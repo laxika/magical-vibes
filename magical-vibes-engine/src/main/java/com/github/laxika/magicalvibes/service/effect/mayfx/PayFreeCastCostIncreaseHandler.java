@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.mayfx;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
@@ -10,18 +11,23 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CastCardWithoutPayingManaCostIfAbleEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.MayCastHandlerService;
+import com.github.laxika.magicalvibes.service.input.PermanentChoiceSpellHandlerService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
+import java.util.UUID;
+
 /**
  * Answers the cost-increase payment question of a free cast ({@link PayFreeCastCostIncreaseEffect}). The caster has
  * activated the mana abilities they chose while it was asked (CR 601.2g); accepted with enough mana in the pool, the
- * paused flow goes on and pays from it, otherwise the card is not cast.
+ * paused flow goes on and pays from it, otherwise the card is not cast. A payment asked after the spell's targets were
+ * chosen ({@link PayFreeCastCostIncreaseEffect.AfterTargets}) is paid here and completes the target choice again.
  */
 @Component
 public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
@@ -48,6 +54,12 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
     @Autowired
     @Lazy
     private SplitCardCastSupport splitCardCastSupport;
+    @Autowired
+    @Lazy
+    private FreeCastCostIncreaseSupport freeCastCostIncreaseSupport;
+    @Autowired
+    @Lazy
+    private PermanentChoiceSpellHandlerService permanentChoiceSpellHandlerService;
 
     public PayFreeCastCostIncreaseHandler(GameLogService gameLogService) {
         this.gameLogService = gameLogService;
@@ -71,7 +83,17 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
             gameLogService.append(gameData, GameLog.textCardText(player.getUsername()
                     + " doesn't pay the cost increase of ", ability.sourceCard(), "."));
         }
-        switch (payment.paused()) {
+        resume(gameData, player, ability, payment, payment.paused(), paid);
+    }
+
+    private void resume(GameData gameData, Player player, PendingMayAbility ability,
+                        PayFreeCastCostIncreaseEffect payment, PayFreeCastCostIncreaseEffect.PausedCast paused,
+                        boolean paid) {
+        switch (paused) {
+            case PayFreeCastCostIncreaseEffect.AfterTargets afterTargets -> resumeAfterTargets(gameData, player,
+                    ability, payment, afterTargets, paid);
+            case PayFreeCastCostIncreaseEffect.QueueEntryCast queued -> exileFreeCastQueueSupport
+                    .resumePreparedCastAfterCostIncreaseDecision(gameData, queued, payment.zone(), paid);
             case PayFreeCastCostIncreaseEffect.ExileCast exile -> exileFreeCastSupport.resumeAfterCostIncreaseDecision(
                     gameData, player, payment.cardId(), exile.offer(), paid);
             case PayFreeCastCostIncreaseEffect.QueueCast ignored -> exileFreeCastQueueSupport
@@ -96,6 +118,37 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
                     .resumeGraveyardCastAfterCostIncreaseDecision(gameData, player, graveyard, paid);
             case PayFreeCastCostIncreaseEffect.CastOneOtherToHand castOne -> libraryChoiceHandlerService
                     .resumeCastOneAfterCostIncreaseDecision(gameData, player, castOne, paid);
+        }
+    }
+
+    /**
+     * Paid, the spell's cost increases are paid from the pool, the card leaves its zone as it is cast (CR 601.2a) and
+     * its target choice is completed again with the target it chose, which isn't checked again (CR 601.2c, 608.2b).
+     * Declined, the cast flow it came from is answered as declined, the card still where that flow left it.
+     */
+    private void resumeAfterTargets(GameData gameData, Player player, PendingMayAbility ability,
+                                    PayFreeCastCostIncreaseEffect payment,
+                                    PayFreeCastCostIncreaseEffect.AfterTargets afterTargets, boolean paid) {
+        if (!paid) {
+            gameData.spellsGrantedHasteOnEntry.remove(payment.cardId());
+            gameData.spellsGrantedSuspendHasteOnEntry.remove(payment.cardId());
+            resume(gameData, player, ability, payment, afterTargets.origin(), false);
+            return;
+        }
+        spellCastingService.payFreeCastCostIncreases(gameData, player.getId(), ability.sourceCard(), payment.zone());
+        freeCastCostIncreaseSupport.leaveZone(gameData, payment.cardId(), payment.zone(), afterTargets.origin());
+        gameData.freeCastTargetsChosenBeforePayment.add(payment.cardId());
+        UUID chosenId = afterTargets.chosenId();
+        switch (afterTargets.targetChoice()) {
+            case PermanentChoiceContext.ExileCastSpellTarget choice -> permanentChoiceSpellHandlerService
+                    .handleExileCastSpellTarget(gameData, chosenId, choice);
+            case PermanentChoiceContext.LibraryCastSpellTarget choice -> permanentChoiceSpellHandlerService
+                    .handleLibraryCastSpellTarget(gameData, chosenId, choice);
+            case PermanentChoiceContext.HandCastSpellTarget choice -> permanentChoiceSpellHandlerService
+                    .handleHandCastSpellTarget(gameData, chosenId, choice);
+            case PermanentChoiceContext.GraveyardCastSpellTarget choice -> permanentChoiceSpellHandlerService
+                    .handleGraveyardCastSpellTarget(gameData, chosenId, choice);
+            default -> throw new IllegalStateException("Not a free-cast target choice: " + afterTargets.targetChoice());
         }
     }
 }

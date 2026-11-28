@@ -3,8 +3,10 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.FreeCastKickerOffer;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.SplitCardCast;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
@@ -27,7 +29,57 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
 
     /** The cast flow the payment paused. */
     public sealed interface PausedCast permits ExileCast, QueueCast, HandCast, LibraryCast, RevealedCast, SplitCast,
-            LibraryTopCast, GraveyardSpellCast, GraveyardCardCast, GraveyardPlay, CastOneOtherToHand {
+            LibraryTopCast, GraveyardSpellCast, GraveyardCardCast, GraveyardPlay, CastOneOtherToHand, AfterTargets,
+            QueueEntryCast {
+    }
+
+    /**
+     * A targeted free cast whose cost-increase payment waits for its targets: the total cost is determined and its
+     * mana paid only after the targets are chosen (CR 601.2c, 601.2f, 601.2g). Until then the card stays where its
+     * cast flow left it, so declining the payment leaves it where {@code origin} puts a card it doesn't cast.
+     *
+     * @param zone   the zone the card is cast from, which the cost increase is judged for
+     * @param origin the cast flow, answered as declined when the payment isn't made
+     */
+    public record Deferred(Zone zone, PausedCast origin) {
+        public Deferred {
+            Objects.requireNonNull(zone, "zone");
+            Objects.requireNonNull(origin, "origin");
+        }
+    }
+
+    /**
+     * A free cast paused on its cost-increase payment after its targets were chosen ({@link Deferred}). Paid, the
+     * target choice is completed again with {@code chosenId} and isn't checked again: a mana ability activated while
+     * the payment was asked may have made the target illegal, and the spell is still cast (CR 601.2g, 608.2b).
+     * Declined, {@code origin} is answered as declined.
+     *
+     * @param origin       the cast flow that deferred the payment
+     * @param targetChoice the completed target choice
+     * @param chosenId     the target chosen last
+     */
+    public record AfterTargets(PausedCast origin, PermanentChoiceContext targetChoice, UUID chosenId)
+            implements PausedCast {
+        public AfterTargets {
+            Objects.requireNonNull(origin, "origin");
+            Objects.requireNonNull(targetChoice, "targetChoice");
+            Objects.requireNonNull(chosenId, "chosenId");
+        }
+    }
+
+    /**
+     * An untargeted spell of the free-cast queue with its modes chosen, about to be put onto the stack
+     * ({@code ExileFreeCastQueueSupport}): its modes were chosen before its cost increases are paid (CR 601.2b,
+     * 601.2g).
+     *
+     * @param entry        the prepared spell
+     * @param physicalCard the exiled card it is cast from
+     */
+    public record QueueEntryCast(StackEntry entry, Card physicalCard) implements PausedCast {
+        public QueueEntryCast {
+            Objects.requireNonNull(entry, "entry");
+            Objects.requireNonNull(physicalCard, "physicalCard");
+        }
     }
 
     /** A single cast from exile ({@code ExileFreeCastSupport}), resumed with its options. */

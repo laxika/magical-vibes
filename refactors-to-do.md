@@ -1264,7 +1264,7 @@ run's Outcome and the lines they found (N1 to N100) are in `rules-fixes.md`; its
 run commits are `git log --oneline 0e1a0e686aa..75990c830da`. What the effect cleanup and the runs built for card and engine
 authors is in `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict.
 
-**Problem.** 14 lines are left: what the runs didn't fix or drop. Each starts with its ID: a
+**Problem.** 13 lines are left: what the runs didn't fix or drop. Each starts with its ID: a
 letter and number refers to entry 18 at commit `0e1a0e686aa` (print them with the awk command under "Line IDs" in
 `git show 75990c830da:rules-fixes.md`), an N number to that file's `N<n>` line. The run named after the ID is the one whose Outcome
 left it. The owner answered every entry 17 question that held a line here (2026-11-28); the answers that change play are
@@ -1274,7 +1274,8 @@ N5, O86, O90 and O91 to `missing-features-to-do.md` entry 83, N80 and O47 to its
 N7 to entries 20 to 23 here. The latent lines (the owner, 2026-11-28): F2, N99, O60 and O76 fixed, O71 dropped (no
 printed or implemented card has a mana ability that works from the graveyard, exile or the command zone), T5 moved to entry 24;
 H1 dropped (no card reveals a card in its library, reorders that library and then reads the card again, CR
-701.20d), and L11 moved to `missing-features-to-do.md` entry 86.
+701.20d), and L11 moved to `missing-features-to-do.md` entry 86. P12 was fixed except for the library modal casts and Invasion of Alara,
+which moved to entry 25.
 
 **Why it matters.** Rules accuracy first (AGENTS.md); each line is behaviour the engine gets wrong or can't show.
 
@@ -1292,9 +1293,8 @@ Don't commit.
 
 
 
-#### Payments and costs (2)
+#### Payments and costs (1)
 
-- P12 (FC-1): the free casts ask for their cost-increase mana before their targets are chosen (the queue also asks before its modes). Since FC-1, a spell with no legal mode or target isn't asked. A mana ability activated in that window that removes the only target leaves the mana in the pool and the card uncast. With the target chosen first, the spell would be cast (CR 601.2c, 601.2g). A fix moves `FreeCastCostIncreaseSupport.payOrAsk` after the target prompts of every `PausedCast` flow. Sure of the code.
 - P25 (0): Madame Null, Power Broker asks "pay 0 life" for a creature with 0 power. That is HEAD's behaviour, pinned in U8 by `MadameNullPowerBrokerTest.zeroPowerAsksForZeroLife`. The owner decided (2026-11-28) that it doesn't ask, as orchestrator decision U3b Q4 said; no rule needs the 0-life prompt. The pinning test is rewritten. Sure of the code.
 
 #### Layers and copy values (1)
@@ -1486,6 +1486,43 @@ beginMultiPermanentOrPlayerChoice count and auto-pick only candidates that can b
 AGENTS.md and agent-docs/ARCHITECTURE.md first and the TR-3 Outcome in rules-fixes.md (git show 75990c830da:rules-fixes.md).
 Confirm the defect with a failing test first (Glimpse the Unthinkable's ability on the only candidate). Propose the shared
 candidate list, then move the callers in batches. Run only the touched test classes by FQCN. Don't commit.
+```
+
+## 25. Library free casts of modal spells ask for their cost increases before the mode
+
+**Status:** open · **Found:** 2026-11-28, entry 18 line P12 (the free casts now ask for their cost-increase mana after their
+targets, `FreeCastCostIncreaseSupport.payOrDefer` / `askAfterTargets`)
+
+**Problem.** Two free-cast flows still ask for a spell's cost-increase mana (the `PayFreeCastCostIncreaseEffect` question, during
+which mana abilities may be activated) before the choices that come first in casting:
+- a single-choice modal spell found by a library search (`LibraryChoiceHandlerService.castCardWithoutPaying`, then
+  `handleLibraryCastModeChoice`) or played from the top of a library (`MayCastHandlerService.payLibraryTopCostIncreases`, then
+  `completeLibraryFreeCastModeChoice`) is asked before its mode is chosen, so before that mode's targets;
+- Invasion of Alara's cast-one-put-other (`PausedCast.CastOneOtherToHand`) is asked before any card moves, so before the chosen
+  card's targets.
+
+CR 601.2b and 601.2c put the mode and targets before the mana abilities and payment (CR 601.2g, 601.2h). It shows only when a
+mana ability activated while the question is asked removes the only target of a mode (or of the Invasion card), which keeps the
+spell from being cast instead of letting it be cast and fizzle (CR 608.2b).
+
+**Why it matters.** Rules accuracy (AGENTS.md). No test shows it; the queue, exile, hand, revealed-card, library-search,
+library-top and graveyard flows already ask after targets, and the queue after modes.
+
+**Proposed direction.** Defer the payment through the mode choice as the targeted flows do: `payOrDefer` for a modal spell, the
+mode-choice completion re-keying the deferral to the face it casts (a modal double-faced card's back face), the target choice
+asking as now, and an untargeted mode asking before its stack entry with a new `PausedCast` that completes the mode choice again.
+Invasion of Alara needs the other card moved to the hand only after the cast, or put back when the payment is declined (the
+card's ruling lets its caster choose the card for the hand when nothing is cast).
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 25: make the library-search and library-top free casts of single-choice modal spells, and Invasion
+of Alara's cast-one-put-other, ask for their cost-increase mana after the mode and targets are chosen (CR 601.2b, 601.2c,
+601.2g). Read AGENTS.md, agent-docs/ARCHITECTURE.md and FreeCastCostIncreaseSupport (payOrDefer, askAfterTargets) first; the
+queue's QueueEntryCast is the modal pattern. Confirm each with a failing test (Thalia on the battlefield, a modal spell with a
+targeted mode, the target sacrificed for mana while the payment is asked). Run only the touched test classes by FQCN. Don't
+commit.
 ```
 
 ---

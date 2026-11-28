@@ -2057,6 +2057,19 @@ public class GameData {
     /** Exiled cards whose free cast already had its kicker offer answered (so it is not offered twice). */
     public final Set<UUID> freeCastKickerDecidedIds = ConcurrentHashMap.newKeySet();
 
+    /**
+     * Targeted free casts whose cost-increase payment waits for their targets (CR 601.2c, 601.2g), by the id of the
+     * card being cast; the target choice's completion asks for it.
+     */
+    public final Map<UUID, com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect.Deferred>
+            freeCastCostIncreasesAfterTargets = new ConcurrentHashMap<>();
+
+    /**
+     * Free casts whose cost increases were paid after their targets were chosen, by the id of the card being cast:
+     * completing the target choice again doesn't recheck the target, which a mana ability may have made illegal.
+     */
+    public final Set<UUID> freeCastTargetsChosenBeforePayment = ConcurrentHashMap.newKeySet();
+
     /** Exiled cards whose kicker cost was paid for the free cast in progress; the spell enters the stack kicked. */
     public final Set<UUID> freeCastKickedIds = ConcurrentHashMap.newKeySet();
 
@@ -11295,6 +11308,8 @@ public class GameData {
         copy.pendingFreeCastLifeLosses.addAll(this.pendingFreeCastLifeLosses);
         copy.pendingFreeCastKickerOffers.putAll(this.pendingFreeCastKickerOffers);
         copy.freeCastKickerDecidedIds.addAll(this.freeCastKickerDecidedIds);
+        copy.freeCastCostIncreasesAfterTargets.putAll(this.freeCastCostIncreasesAfterTargets);
+        copy.freeCastTargetsChosenBeforePayment.addAll(this.freeCastTargetsChosenBeforePayment);
         copy.freeCastKickedIds.addAll(this.freeCastKickedIds);
         copy.freeCastEscalateModeCounts.putAll(this.freeCastEscalateModeCounts);
         copy.deferredExileBottomSourceIds.addAll(this.deferredExileBottomSourceIds);

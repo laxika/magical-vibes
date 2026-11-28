@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
+import com.github.laxika.magicalvibes.cards.b.BloodPet;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -548,6 +549,81 @@ class SunbirdsInvocationTest extends BaseCardTest {
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Tear"));
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class})
+    @DisplayName("A targeted spell chooses its target before its cost increase is asked")
+    void targetIsChosenBeforeTheCostIncreaseIsAsked() {
+        setupSunbirdsOnBattlefield();
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Shock shock = new Shock();
+        harness.setLibrary(player1, List.of(shock, new Forest(), new Plains()));
+
+        castGrizzlyBears();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack.getLast().getCard()).isSameAs(shock);
+        assertThat(gd.stack.getLast().getTargetId()).isEqualTo(player2.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, BloodPet.class})
+    @DisplayName("Sacrificing the chosen target for mana while the cost increase is asked doesn't stop the cast")
+    void manaAbilityRemovingTheTargetStillCastsTheSpell() {
+        setupSunbirdsOnBattlefield();
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Permanent bloodPet = harness.addToBattlefieldAndReturn(player1, new BloodPet());
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Shock shock = new Shock();
+        harness.setLibrary(player1, List.of(shock, new Forest(), new Plains()));
+
+        castGrizzlyBears();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handlePermanentChosen(player1, bloodPet.getId());
+        gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(bloodPet), 0, null,
+                null, null);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack.getLast().getCard()).isSameAs(shock);
+        assertThat(gd.stack.getLast().getTargetId()).isEqualTo(bloodPet.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(mountain.isTapped()).isFalse();
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Shock");
+        harness.assertInGraveyard(player1, "Blood Pet");
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class})
+    @DisplayName("Declining the cost increase after choosing a target leaves the spell uncast, on the bottom")
+    void decliningAfterTheTargetBottomsTheSpell() {
+        setupSunbirdsOnBattlefield();
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.addToBattlefield(player1, new Mountain());
+        Shock shock = new Shock();
+        harness.setLibrary(player1, List.of(shock, new Forest(), new Plains()));
+
+        castGrizzlyBears();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).noneMatch(se -> se.getCard() == shock);
+        assertThat(gd.playerDecks.get(player1.getId())).contains(shock);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.assertLife(player2, 20);
     }
 
     private void castGrizzlyBears() {

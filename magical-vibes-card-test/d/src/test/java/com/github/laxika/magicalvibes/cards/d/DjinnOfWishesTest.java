@@ -444,4 +444,58 @@ class DjinnOfWishesTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(pyroclasm);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(pyroclasm);
     }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Mountain.class})
+    @DisplayName("A targeted revealed spell chooses its target before its cost increase is asked")
+    void targetIsChosenBeforeTheCostIncrease() {
+        addDjinnToBattlefield();
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Card shock = new Shock();
+        gd.playerDecks.get(player1.getId()).addFirst(shock);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        addDjinnMana();
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(shock);
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack.getLast().getCard()).isSameAs(shock);
+        assertThat(gd.stack.getLast().getTargetId()).isEqualTo(player2.getId());
+        assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(shock);
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Mountain.class})
+    @DisplayName("Declining the cost increase after the target is chosen leaves the spell unplayed, and it is exiled")
+    void decliningAfterTheTargetExilesTheCard() {
+        addDjinnToBattlefield();
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.addToBattlefield(player1, new Mountain());
+        Card shock = new Shock();
+        gd.playerDecks.get(player1.getId()).addFirst(shock);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        addDjinnMana();
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).noneMatch(se -> se.getCard() == shock);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(shock);
+        assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(shock);
+        harness.assertLife(player2, 20);
+    }
 }

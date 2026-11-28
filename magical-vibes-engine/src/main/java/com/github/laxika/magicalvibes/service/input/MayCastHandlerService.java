@@ -489,8 +489,11 @@ public class MayCastHandlerService {
                 return;
             }
 
-            // Cast the spell without paying its mana cost
-            deck.removeFirst();
+            // Cast the spell without paying its mana cost; one whose payment waits for its target stays on top
+            // until it is paid.
+            if (!gameData.freeCastCostIncreasesAfterTargets.containsKey(cardToPlay.getId())) {
+                deck.removeFirst();
+            }
 
             StackEntryType spellType = switch (cardToPlay.getType()) {
                 case CREATURE -> StackEntryType.CREATURE_SPELL;
@@ -583,21 +586,28 @@ public class MayCastHandlerService {
     /**
      * Pays the cost increases (CR 601.2f) of the library's top card being played without paying its mana cost, from
      * the pool or after a question during which mana abilities may be activated (CR 601.2g). A targeted spell with no
-     * legal target pays nothing: the flow then puts it where a card that isn't played goes. Returns {@code false}
-     * when the flow stops here: paused on the question, or ended as a card that isn't played.
+     * legal target pays nothing: the flow then puts it where a card that isn't played goes. A targeted spell's are
+     * paid after its target is chosen (CR 601.2c): when the pool can't pay them the target choice asks, and the card
+     * stays on top of the library until then. Returns {@code false} when the flow stops here: paused on the
+     * question, or ended as a card that isn't played.
      */
     private boolean payLibraryTopCostIncreases(GameData gameData, Player player, Card card, PendingMayAbility ability,
                                                LookDestination notPlayedDestination, boolean publiclyRevealed) {
-        if (singleChoiceModal(card) == null
-                && (EffectResolution.needsTarget(card) || EffectResolution.needsSpellTarget(card))
-                && buildValidSpellTargets(gameData, card, permanentSpell(card) ? List.of()
+        boolean targeted = singleChoiceModal(card) == null
+                && (EffectResolution.needsTarget(card) || EffectResolution.needsSpellTarget(card));
+        if (targeted && buildValidSpellTargets(gameData, card, permanentSpell(card) ? List.of()
                 : new ArrayList<>(card.getCastingCostsAndSpellEffects()), player.getId()).isEmpty()) {
             return true;
         }
-        FreeCastCostIncreaseSupport.Payment payment = freeCastCostIncreaseSupport.payOrAsk(gameData, player.getId(),
-                card, card.getId(), Zone.LIBRARY,
-                new PayFreeCastCostIncreaseEffect.LibraryTopCast(ability, notPlayedDestination, publiclyRevealed));
-        if (payment == FreeCastCostIncreaseSupport.Payment.PAID) {
+        PayFreeCastCostIncreaseEffect.LibraryTopCast topCast =
+                new PayFreeCastCostIncreaseEffect.LibraryTopCast(ability, notPlayedDestination, publiclyRevealed);
+        FreeCastCostIncreaseSupport.Payment payment = targeted
+                ? freeCastCostIncreaseSupport.payOrDefer(gameData, player.getId(), card, card.getId(), Zone.LIBRARY,
+                topCast)
+                : freeCastCostIncreaseSupport.payOrAsk(gameData, player.getId(), card, card.getId(), Zone.LIBRARY,
+                topCast);
+        if (payment == FreeCastCostIncreaseSupport.Payment.PAID
+                || payment == FreeCastCostIncreaseSupport.Payment.DEFERRED) {
             return true;
         }
         if (payment == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
@@ -706,10 +716,15 @@ public class MayCastHandlerService {
         boolean targeted = EffectResolution.needsTarget(card) || EffectResolution.needsSpellTarget(card);
         if (!targeted || !buildValidSpellTargets(gameData, card, spellEffects, player.getId()).isEmpty()) {
             // Its total cost is its cost increases (CR 601.2f), paid once nothing else can stop the cast, from the
-            // pool or after a question during which mana abilities may be activated (CR 601.2g).
-            FreeCastCostIncreaseSupport.Payment payment = freeCastCostIncreaseSupport.payOrAsk(gameData,
-                    player.getId(), card, card.getId(), Zone.LIBRARY,
-                    new PayFreeCastCostIncreaseEffect.RevealedCast(ownerId, cardsToBottom, deferCompletion));
+            // pool or after a question during which mana abilities may be activated (CR 601.2g); a targeted spell's
+            // are paid after its targets are chosen (CR 601.2c), which the target choice asks for.
+            PayFreeCastCostIncreaseEffect.RevealedCast revealedCast =
+                    new PayFreeCastCostIncreaseEffect.RevealedCast(ownerId, cardsToBottom, deferCompletion);
+            FreeCastCostIncreaseSupport.Payment payment = targeted
+                    ? freeCastCostIncreaseSupport.payOrDefer(gameData, player.getId(), card, card.getId(),
+                    Zone.LIBRARY, revealedCast)
+                    : freeCastCostIncreaseSupport.payOrAsk(gameData, player.getId(), card, card.getId(),
+                    Zone.LIBRARY, revealedCast);
             if (payment == FreeCastCostIncreaseSupport.Payment.ASKED) {
                 return;
             }
@@ -1064,10 +1079,13 @@ public class MayCastHandlerService {
                             gameLogService.append(gameData, GameLog.cardThen(cardToCast, " has no valid targets."));
                             log.info("Game {} - {} cast-from-graveyard has no valid targets", gameData.id, cardToCast.getName());
                         } else if (withoutPayingManaCost
-                                && !payGraveyardCostIncrease(gameData, player, cardToCast, paused)) {
+                                && !payGraveyardCostIncrease(gameData, player, cardToCast, cardToCast.getId(),
+                                paused)) {
                             return;
                         } else {
-                            permanentRemovalService.removeCardFromGraveyardById(gameData, cardToCast.getId());
+                            if (!paysAfterTargets(gameData, cardToCast.getId())) {
+                                permanentRemovalService.removeCardFromGraveyardById(gameData, cardToCast.getId());
+                            }
                             gameData.interaction.setPermanentChoiceContext(
                             new PermanentChoiceContext.GraveyardCastSpellTarget(cardToCast, player.getId(),
                                             spellEffects, spellType, exileInsteadOfGraveyard,
@@ -1326,11 +1344,13 @@ public class MayCastHandlerService {
 
             // Without paying its mana cost, the total cost is still its cost increases (CR 601.2f).
             if (castEffect.withoutPayingManaCost() && tieredManaCost.isEmpty()
-                    && !payGraveyardCostIncrease(gameData, player, spellCard,
+                    && !payGraveyardCostIncrease(gameData, player, spellCard, cardToCast.getId(),
                     new PayFreeCastCostIncreaseEffect.GraveyardCardCast(ability, castEffect, chosenX, chosenMode))) {
                 return;
             }
-            permanentRemovalService.removeCardFromGraveyardById(gameData, cardToCast.getId());
+            if (!paysAfterTargets(gameData, cardToCast.getId())) {
+                permanentRemovalService.removeCardFromGraveyardById(gameData, cardToCast.getId());
+            }
             gameData.interaction.setPermanentChoiceContext(
                     new PermanentChoiceContext.GraveyardCastSpellTarget(
                             cardToCast, player.getId(), spellEffects, spellType,
@@ -1456,9 +1476,24 @@ public class MayCastHandlerService {
      */
     private boolean payGraveyardCostIncrease(GameData gameData, Player player, Card card,
                                              PayFreeCastCostIncreaseEffect.PausedCast paused) {
-        FreeCastCostIncreaseSupport.Payment payment = freeCastCostIncreaseSupport.payOrAsk(gameData, player.getId(),
-                card, card.getId(), Zone.GRAVEYARD, paused);
-        if (payment == FreeCastCostIncreaseSupport.Payment.PAID) {
+        return payGraveyardCostIncrease(gameData, player, card, null, paused);
+    }
+
+    /**
+     * As {@link #payGraveyardCostIncrease(GameData, Player, Card, PayFreeCastCostIncreaseEffect.PausedCast)}, for a
+     * targeted spell when {@code targetedCardId} (the id of the card its target choice casts) isn't null: its cost
+     * increases are paid after its targets are chosen (CR 601.2c), so a payment the pool can't make is left for the
+     * target choice to ask, and the card stays in the graveyard until then ({@link #paysAfterTargets}).
+     */
+    private boolean payGraveyardCostIncrease(GameData gameData, Player player, Card card, UUID targetedCardId,
+                                             PayFreeCastCostIncreaseEffect.PausedCast paused) {
+        FreeCastCostIncreaseSupport.Payment payment = targetedCardId != null
+                ? freeCastCostIncreaseSupport.payOrDefer(gameData, player.getId(), card, targetedCardId,
+                Zone.GRAVEYARD, paused)
+                : freeCastCostIncreaseSupport.payOrAsk(gameData, player.getId(), card, card.getId(), Zone.GRAVEYARD,
+                paused);
+        if (payment == FreeCastCostIncreaseSupport.Payment.PAID
+                || payment == FreeCastCostIncreaseSupport.Payment.DEFERRED) {
             return true;
         }
         if (payment == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
@@ -1466,6 +1501,11 @@ public class MayCastHandlerService {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
         }
         return false;
+    }
+
+    /** Whether the cast of the card with id {@code cardId} waits for its target to pay its cost increases. */
+    private static boolean paysAfterTargets(GameData gameData, UUID cardId) {
+        return gameData.freeCastCostIncreasesAfterTargets.containsKey(cardId);
     }
 
     /** Whether {@code card} played from a graveyard needs a target and has none (CR 601.2c). */
@@ -1582,15 +1622,19 @@ public class MayCastHandlerService {
         }
 
         // Its cost increases are paid while the card is still in the graveyard, so a question about them leaves it there
-        // (CR 601.2f, 601.2g); a targeted spell with no legal target pays nothing.
+        // (CR 601.2f, 601.2g); a targeted spell with no legal target pays nothing, and one with a legal target pays
+        // after its target is chosen (CR 601.2c).
+        boolean targeted = EffectResolution.needsTarget(cardToPlay) || EffectResolution.needsSpellTarget(cardToPlay);
         if (!cardToPlay.hasType(CardType.LAND) && !targetedWithoutLegalTarget(gameData, player, cardToPlay)
-                && !payGraveyardCostIncrease(gameData, player, cardToPlay,
+                && !payGraveyardCostIncrease(gameData, player, cardToPlay, targeted ? cardToPlay.getId() : null,
                 new PayFreeCastCostIncreaseEffect.GraveyardPlay(ability, filter, expectedGraveyardOwnerId,
                         exileInsteadOfGraveyard, allowLand))) {
             return;
         }
 
-        permanentRemovalService.removeCardFromGraveyardById(gameData, cardToPlay.getId());
+        if (!paysAfterTargets(gameData, cardToPlay.getId())) {
+            permanentRemovalService.removeCardFromGraveyardById(gameData, cardToPlay.getId());
+        }
 
         if (cardToPlay.hasType(CardType.LAND)) {
             if (!allowLand) {

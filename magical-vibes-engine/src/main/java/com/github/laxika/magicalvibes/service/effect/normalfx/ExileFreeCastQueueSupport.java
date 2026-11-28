@@ -726,7 +726,13 @@ public class ExileFreeCastQueueSupport {
                 return;
             }
 
-            if (!payCostIncreasesOrSkip(gameData, playerId, physicalCard, cardToCast, asCopy)) {
+            // Its cost increases are paid after its targets are chosen (CR 601.2c, 601.2g): when the pool can't pay
+            // them, the target choice asks.
+            if (freeCastCostIncreaseSupport.payOrDefer(gameData, playerId, cardToCast, cardToCast.getId(),
+                    gameData.exileCastZone(physicalCard.getId()), new PayFreeCastCostIncreaseEffect.QueueCast())
+                    == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
+                logUnpaidCostIncrease(gameData, physicalCard, asCopy);
+                castNextFromQueue(gameData, playerId);
                 return;
             }
             if (asCopy) {
@@ -763,23 +769,56 @@ public class ExileFreeCastQueueSupport {
             entry.setSourceZone(Zone.EXILE);
             entry.setOwnerIdOverride(ownerId);
         }
-        if (!payCostIncreasesOrSkip(gameData, playerId, physicalCard, cardToCast, asCopy)) {
+        // A modal spell's modes are chosen before its cost increases are paid (CR 601.2b, 601.2g), so the payment of
+        // one the pool can't cover is asked here; any other spell's was asked as the queue reached it.
+        FreeCastCostIncreaseSupport.Payment payment = freeCastCostIncreaseSupport.payOrAsk(gameData, playerId,
+                cardToCast, cardToCast.getId(), gameData.exileCastZone(physicalCard.getId()),
+                new PayFreeCastCostIncreaseEffect.QueueEntryCast(entry, physicalCard));
+        if (payment == FreeCastCostIncreaseSupport.Payment.ASKED) {
             return;
         }
+        if (payment == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
+            logUnpaidCostIncrease(gameData, physicalCard, asCopy);
+            castNextFromQueue(gameData, playerId);
+            return;
+        }
+        putPreparedSpellOnStack(gameData, entry, physicalCard);
+    }
+
+    private void putPreparedSpellOnStack(GameData gameData, StackEntry entry, Card physicalCard) {
+        UUID playerId = entry.getControllerId();
+        boolean asCopy = entry.isCopy();
         if (beginSacrificeCostIfNeeded(gameData, entry)) return;
         if (gameData.removeFromExile(physicalCard.getId()) && !asCopy) {
             gameData.recordCardPlayedFromExile(playerId);
         }
         gameData.stack.add(entry);
-        gameData.recordSpellCast(playerId, cardToCast);
+        gameData.recordSpellCast(playerId, entry.getCard());
         gameData.priorityPassedBy.clear();
-        gameLogService.append(gameData, GameLog.textCardText(playerName + " casts ", physicalCard,
-                " without paying its mana cost."));
-        spellEvents.cast(gameData, cardToCast, playerId, Zone.EXILE);
+        gameLogService.append(gameData, GameLog.textCardText(gameData.playerIdToName.get(playerId) + " casts ",
+                physicalCard, " without paying its mana cost."));
+        spellEvents.cast(gameData, entry.getCard(), playerId, Zone.EXILE);
         if (asCopy && spellweaverVoluteSupport.handleSuccessfulCopyCast(gameData, physicalCard.getId())) {
             return;
         }
         castNextFromQueue(gameData, playerId);
+    }
+
+    /**
+     * Answers the payment question of a queued modal spell with its modes chosen ({@link #castPreparedSpell}): paid,
+     * it is put onto the stack, paying from the pool; otherwise it is skipped as an uncast card and the queue goes on.
+     */
+    public void resumePreparedCastAfterCostIncreaseDecision(GameData gameData,
+                                                            PayFreeCastCostIncreaseEffect.QueueEntryCast cast,
+                                                            Zone zone, boolean paid) {
+        StackEntry entry = cast.entry();
+        if (paid && spellCastingService.payFreeCastCostIncreases(gameData, entry.getControllerId(), entry.getCard(),
+                zone)) {
+            putPreparedSpellOnStack(gameData, entry, cast.physicalCard());
+            return;
+        }
+        logUnpaidCostIncrease(gameData, cast.physicalCard(), entry.isCopy());
+        castNextFromQueue(gameData, entry.getControllerId());
     }
 
     /** Pauses a prepared free cast for a required creature sacrifice, after target selection. */
@@ -1248,11 +1287,13 @@ public class ExileFreeCastQueueSupport {
      * caster's untapped sources could make can, the queue pauses with the card still first on the payment question,
      * during which mana abilities may be activated (CR 601.2g, 608.2g). Its answer is
      * {@link #resumeAfterCostIncreaseDecision}. A spell that can't be cast, or has no legal mode or target to be cast
-     * with (CR 601.2c), is skipped as the queue reaches it, never asked for mana it can't use.
+     * with (CR 601.2c), is skipped as the queue reaches it, never asked for mana it can't use. A modal or targeted
+     * spell is asked once its modes and targets are chosen instead.
      */
     private boolean asksForCostIncreaseMana(GameData gameData, UUID playerId, UUID cardId) {
         ExiledCardEntry exiled = gameData.findExiledCard(cardId);
         if (exiled == null || exiled.card().hasType(CardType.LAND)
+                || choosesModeOrTargetFirst(queuedFace(gameData, exiled))
                 || spellCastingService.canPayFreeCastCostIncreases(gameData, playerId, queuedFace(gameData, exiled),
                 gameData.exileCastZone(cardId))
                 || !castableFromExile(gameData, playerId, queuedFace(gameData, exiled))
@@ -1262,6 +1303,15 @@ public class ExileFreeCastQueueSupport {
         return freeCastCostIncreaseSupport.payOrAsk(gameData, playerId, queuedFace(gameData, exiled), cardId,
                 gameData.exileCastZone(cardId), new PayFreeCastCostIncreaseEffect.QueueCast())
                 == FreeCastCostIncreaseSupport.Payment.ASKED;
+    }
+
+    /**
+     * Whether {@code card}'s modes or targets are chosen before its cost increases are paid (CR 601.2b, 601.2c,
+     * 601.2g): {@link #castPreparedSpell} pays them once they are, so the queue doesn't ask as it reaches the card.
+     */
+    private boolean choosesModeOrTargetFirst(Card card) {
+        List<CardEffect> spellEffects = card.getCastingCostsAndSpellEffects();
+        return spellEffects.stream().anyMatch(ChooseOneEffect::isCastersModal) || needsCastTarget(card, spellEffects);
     }
 
     /**

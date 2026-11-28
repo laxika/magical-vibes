@@ -35,6 +35,7 @@ import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
@@ -79,6 +80,10 @@ public class PermanentChoiceSpellHandlerService {
     private final LifeSupport lifeSupport;
     private final DealDividedDamageSupport dealDividedDamageSupport;
     private final SpellweaverVoluteSupport spellweaverVoluteSupport;
+    @Autowired
+    @Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport
+            freeCastCostIncreaseSupport;
 
     public PermanentChoiceSpellHandlerService(GameQueryService gameQueryService,
                                               GraveyardService graveyardService,
@@ -251,8 +256,13 @@ public class PermanentChoiceSpellHandlerService {
         boolean isPlayerTarget = gameData.playerIds.contains(permanentId);
         boolean isSpellTarget = isValidSpellTarget(gameData, lct.cardToCast(), lct.spellEffects(), permanentId,
                 lct.controllerId(), 0);
+        boolean chosenBeforePayment = gameData.freeCastTargetsChosenBeforePayment.remove(lct.cardToCast().getId());
 
-        if (target != null || isPlayerTarget || isSpellTarget) {
+        if (chosenBeforePayment || target != null || isPlayerTarget || isSpellTarget) {
+            if (freeCastCostIncreaseSupport.askAfterTargets(gameData, lct.controllerId(), lct.cardToCast(),
+                    lct.cardToCast().getId(), lct, permanentId)) {
+                return;
+            }
             StackEntry entry = new StackEntry(
                     lct.spellType(),
                     lct.cardToCast(),
@@ -286,7 +296,8 @@ public class PermanentChoiceSpellHandlerService {
 
             String targetName = isPlayerTarget
                     ? gameData.playerIdToName.get(permanentId)
-                    : isSpellTarget ? getTargetDisplayName(gameData, permanentId) : FaceDownVisibility.publicName(gameData, target);
+                    : isSpellTarget || target == null ? getTargetDisplayName(gameData, permanentId)
+                    : FaceDownVisibility.publicName(gameData, target);
             
             gameLogService.append(gameData, GameLog.builder().card(lct.cardToCast()).text(" targets " + targetName + ".").build());
             log.info("Game {} - {} cast-from-library targets {}", gameData.id, lct.cardToCast().getName(), targetName);
@@ -371,8 +382,13 @@ public class PermanentChoiceSpellHandlerService {
         // A cipher copy of a graveyard-targeting spell (Midnight Recovery) targets a card in a
         // graveyard, which is neither a permanent nor a player.
         boolean isGraveyardTarget = gameQueryService.findCardInGraveyardById(gameData, permanentId) != null;
+        boolean chosenBeforePayment = gameData.freeCastTargetsChosenBeforePayment.remove(ect.cardToCast().getId());
 
-        if (target != null || isLegalPlayerTarget || isGraveyardTarget || isSpellTarget) {
+        if (chosenBeforePayment || target != null || isLegalPlayerTarget || isGraveyardTarget || isSpellTarget) {
+            if (freeCastCostIncreaseSupport.askAfterTargets(gameData, ect.controllerId(), ect.cardToCast(),
+                    ect.cardToCast().getId(), ect, permanentId)) {
+                return;
+            }
             if (ect.resolutionCast() || ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard()) {
                 try {
                     spellCastingService.playCardFromExileAsResolutionCast(gameData,
@@ -583,6 +599,11 @@ public class PermanentChoiceSpellHandlerService {
         }
 
         // Every target slot is filled — put the spell on the stack preserving the declared order.
+        gameData.freeCastTargetsChosenBeforePayment.remove(card.getId());
+        if (freeCastCostIncreaseSupport.askAfterTargets(gameData, ect.controllerId(), card, card.getId(), ect,
+                permanentId)) {
+            return;
+        }
         if (ect.resolutionCast()) {
             try {
                 spellCastingService.playCardFromExileAsResolutionCast(gameData,
@@ -715,7 +736,12 @@ public class PermanentChoiceSpellHandlerService {
         }
         boolean isSpellTarget = !isGraveyardTarget && isValidSpellTarget(
                 gameData, spellCard, gct.spellEffects(), permanentId, gct.controllerId(), gct.xValue());
-        if (target != null || isPlayerTarget || isGraveyardTarget || isSpellTarget) {
+        boolean chosenBeforePayment = gameData.freeCastTargetsChosenBeforePayment.remove(gct.cardToCast().getId());
+        if (chosenBeforePayment || target != null || isPlayerTarget || isGraveyardTarget || isSpellTarget) {
+            if (freeCastCostIncreaseSupport.askAfterTargets(gameData, gct.controllerId(), spellCard,
+                    gct.cardToCast().getId(), gct, permanentId)) {
+                return;
+            }
             String tieredManaCost = gct.tieredManaCost() == null ? "" : gct.tieredManaCost();
             if (!gct.withoutPayingManaCost() || !tieredManaCost.isEmpty()) {
                 try {
@@ -786,7 +812,8 @@ public class PermanentChoiceSpellHandlerService {
             String targetName = isPlayerTarget
                     ? gameData.playerIdToName.get(permanentId)
                     : isGraveyardTarget ? graveyardTarget.getName()
-                    : isSpellTarget ? getTargetDisplayName(gameData, permanentId) : FaceDownVisibility.publicName(gameData, target);
+                    : isSpellTarget || target == null ? getTargetDisplayName(gameData, permanentId)
+                    : FaceDownVisibility.publicName(gameData, target);
             
             gameLogService.append(gameData, GameLog.builder().card(castCharacteristics).text(" targets " + targetName + ".").build());
             log.info("Game {} - {} cast-from-graveyard targets {}", gameData.id, spellCard.getName(), targetName);
@@ -838,8 +865,13 @@ public class PermanentChoiceSpellHandlerService {
         }
         boolean isSpellTarget = isValidSpellTarget(gameData, hct.cardToCast(), hct.spellEffects(), permanentId,
                 hct.controllerId(), hct.xValue());
+        boolean chosenBeforePayment = gameData.freeCastTargetsChosenBeforePayment.remove(hct.cardToCast().getId());
 
-        if (isPermanentOrPlayerTarget || isGraveyardTarget || isSpellTarget) {
+        if (chosenBeforePayment || isPermanentOrPlayerTarget || isGraveyardTarget || isSpellTarget) {
+            if (freeCastCostIncreaseSupport.askAfterTargets(gameData, hct.controllerId(), hct.cardToCast(),
+                    hct.cardToCast().getId(), hct, permanentId)) {
+                return;
+            }
             var distribution = hct.spellEffects().stream()
                     .filter(com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect.class::isInstance)
                     .map(com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect.class::cast)
@@ -887,7 +919,8 @@ public class PermanentChoiceSpellHandlerService {
             String targetName = isPlayerTarget
                     ? gameData.playerIdToName.get(permanentId)
                     : isGraveyardTarget ? graveyardTarget.getName()
-                    : isSpellTarget ? getTargetDisplayName(gameData, permanentId) : FaceDownVisibility.publicName(gameData, target);
+                    : isSpellTarget || target == null ? getTargetDisplayName(gameData, permanentId)
+                    : FaceDownVisibility.publicName(gameData, target);
             gameLogService.append(gameData, GameLog.builder().card(hct.cardToCast()).text(" targets " + targetName + ".").build());
             log.info("Game {} - {} cast-from-hand targets {}", gameData.id, hct.cardToCast().getName(), targetName);
 

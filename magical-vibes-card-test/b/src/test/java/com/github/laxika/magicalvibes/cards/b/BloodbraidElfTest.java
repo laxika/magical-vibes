@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
@@ -291,5 +292,51 @@ class BloodbraidElfTest extends BaseCardTest {
 
     private void castBloodbraidElf() {
         harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Shock.class})
+    @DisplayName("A targeted cascade hit chooses its target before its cost increase is asked")
+    void targetedHitChoosesItsTargetBeforeTheCostIncrease() {
+        setupCasterTurn();
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Shock hit = new Shock();
+        harness.setLibrary(player1, List.of(hit));
+
+        castBloodbraidElf();
+        harness.passBothPriorities();
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack.getLast().getCard()).isSameAs(hit);
+        assertThat(gd.stack.getLast().getTargetId()).isEqualTo(player2.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Shock.class})
+    @DisplayName("Declining a targeted cascade hit's cost increase after its target leaves it uncast")
+    void decliningAfterTheTargetLeavesTheHitUncast() {
+        setupCasterTurn();
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.addToBattlefield(player1, new Mountain());
+        Shock hit = new Shock();
+        harness.setLibrary(player1, List.of(hit));
+
+        castBloodbraidElf();
+        harness.passBothPriorities();
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).noneMatch(se -> se.getCard() == hit);
+        assertThat(gd.playerDecks.get(player1.getId())).contains(hit);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 }

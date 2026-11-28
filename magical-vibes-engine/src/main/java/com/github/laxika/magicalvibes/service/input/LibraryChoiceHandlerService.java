@@ -5710,11 +5710,19 @@ public class LibraryChoiceHandlerService
         boolean asAdventure = isAdventurer(chosenCard) && faces.equals(Set.of(SpellFace.ADVENTURE));
         Card face = asAdventure ? adventureFace(chosenCard) : chosenCard;
         // Its total cost is its cost increases (CR 601.2f), paid once nothing else can stop the cast, from the pool or
-        // after a question during which mana abilities may be activated (CR 601.2g).
-        FreeCastCostIncreaseSupport.Payment payment = freeCastCostIncreaseSupport.payOrAsk(gameData, player.getId(),
-                face, chosenCard.getId(), sourceZone, new PayFreeCastCostIncreaseEffect.LibraryCast(
-                        ifNotCastZoneOwnerId, discoverValue, grantHaste, sacrificeAtEndStep, spellManaValueLimit,
-                        ifNotCast).castAs(chosenCard, faces));
+        // after a question during which mana abilities may be activated (CR 601.2g). A targeted spell's are paid
+        // after its targets are chosen (CR 601.2c): when the pool can't pay them, the target choice asks, and the card
+        // stays where it is until then.
+        PayFreeCastCostIncreaseEffect.LibraryCast libraryCast = new PayFreeCastCostIncreaseEffect.LibraryCast(
+                ifNotCastZoneOwnerId, discoverValue, grantHaste, sacrificeAtEndStep, spellManaValueLimit,
+                ifNotCast).castAs(chosenCard, faces);
+        boolean paysAfterTargets = legalModalOptions(gameData, face, player.getId(), spellManaValueLimit, faces,
+                sourceZone) == null && (EffectResolution.needsTarget(face) || EffectResolution.needsSpellTarget(face));
+        FreeCastCostIncreaseSupport.Payment payment = paysAfterTargets
+                ? freeCastCostIncreaseSupport.payOrDefer(gameData, player.getId(), face, chosenCard.getId(),
+                sourceZone, libraryCast)
+                : freeCastCostIncreaseSupport.payOrAsk(gameData, player.getId(), face, chosenCard.getId(),
+                sourceZone, libraryCast);
         if (payment == FreeCastCostIncreaseSupport.Payment.ASKED) {
             return;
         }
@@ -5723,7 +5731,7 @@ public class LibraryChoiceHandlerService
                     ifNotCastZoneOwnerId);
             return;
         }
-        if (sourceZone == Zone.EXILE) {
+        if (sourceZone == Zone.EXILE && payment == FreeCastCostIncreaseSupport.Payment.PAID) {
             gameData.removeFromExile(chosenCard.getId());
         }
         UUID playerId = player.getId();

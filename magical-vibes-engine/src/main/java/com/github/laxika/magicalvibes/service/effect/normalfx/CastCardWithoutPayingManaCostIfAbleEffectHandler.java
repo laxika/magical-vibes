@@ -149,8 +149,13 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
                     .text(" has no valid targets and stays in " + playerName + "'s hand.").build());
             return;
         }
-        FreeCastCostIncreaseSupport.Payment payment = freeCastCostIncreaseSupport.payOrAsk(gameData, casterId, card,
-                card.getId(), Zone.HAND, new PayFreeCastCostIncreaseEffect.HandCast());
+        // A targeted spell's cost increases are paid after its targets are chosen (CR 601.2c, 601.2g): when the pool
+        // can't pay them, the target choice asks, and the card stays in the hand until then.
+        FreeCastCostIncreaseSupport.Payment payment = targeted
+                ? freeCastCostIncreaseSupport.payOrDefer(gameData, casterId, card, card.getId(), Zone.HAND,
+                new PayFreeCastCostIncreaseEffect.HandCast())
+                : freeCastCostIncreaseSupport.payOrAsk(gameData, casterId, card, card.getId(), Zone.HAND,
+                new PayFreeCastCostIncreaseEffect.HandCast());
         if (payment == FreeCastCostIncreaseSupport.Payment.ASKED) {
             return;
         }
@@ -158,7 +163,9 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
             logUnpaidCostIncrease(gameData, card, playerName);
             return;
         }
-        hand.remove(cardIndex);
+        if (payment == FreeCastCostIncreaseSupport.Payment.PAID) {
+            hand.remove(cardIndex);
+        }
         if (targeted) {
             gameData.interaction.setPermanentChoiceContext(
                     new PermanentChoiceContext.HandCastSpellTarget(card, casterId, spellEffects, spellType));

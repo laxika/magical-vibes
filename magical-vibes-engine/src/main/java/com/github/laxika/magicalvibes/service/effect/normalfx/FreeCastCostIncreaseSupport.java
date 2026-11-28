@@ -5,8 +5,10 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
+import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -25,6 +27,10 @@ import org.springframework.stereotype.Component;
  * mid-resolution mana payment, {@code GameService.isMayCostManaPayment}); its answer is
  * {@link PayFreeCastCostIncreaseEffect}'s handler, which resumes or abandons the paused flow. When even that mana
  * can't cover them, the spell can't be cast.
+ *
+ * <p>A targeted spell's payment waits for its targets ({@link #payOrDefer}, {@link #askAfterTargets}): its total cost
+ * is determined and paid after they are chosen (CR 601.2c, 601.2f, 601.2g), so a mana ability activated while it is
+ * asked can't keep a chosen target from being targeted.
  */
 @Component
 public class FreeCastCostIncreaseSupport {
@@ -36,7 +42,9 @@ public class FreeCastCostIncreaseSupport {
         /** The cast paused on the payment question; the flow returns and its answer resumes it. */
         ASKED,
         /** Not payable even with mana abilities: the spell can't be cast. */
-        UNPAYABLE
+        UNPAYABLE,
+        /** Payable with mana abilities, asked once the targets are chosen ({@link #askAfterTargets}). */
+        DEFERRED
     }
 
     private final CastingCostService castingCostService;
@@ -47,6 +55,9 @@ public class FreeCastCostIncreaseSupport {
     @Autowired
     @Lazy
     private PlayerInputService playerInputService;
+    @Autowired
+    @Lazy
+    private PermanentRemovalService permanentRemovalService;
 
     public FreeCastCostIncreaseSupport(CastingCostService castingCostService,
                                        PotentialManaService potentialManaService) {
@@ -68,6 +79,77 @@ public class FreeCastCostIncreaseSupport {
         if (!payableWithManaAbilities(gameData, casterId, card, zone)) {
             return Payment.UNPAYABLE;
         }
+        ask(gameData, casterId, card, cardId, zone, paused);
+        return Payment.ASKED;
+    }
+
+    /**
+     * For a targeted spell: pays {@code card}'s cost increases from the pool, or, when its caster's mana abilities
+     * could cover them, leaves the payment for its target choice's completion to ask ({@link #askAfterTargets}). The
+     * card stays where it is until then, so the flow doesn't move it on {@link Payment#DEFERRED}.
+     *
+     * @param cardId the id of the card its target choice casts
+     * @param origin the cast flow, answered as declined when the deferred payment isn't made
+     */
+    public Payment payOrDefer(GameData gameData, UUID casterId, Card card, UUID cardId, Zone zone,
+                              PayFreeCastCostIncreaseEffect.PausedCast origin) {
+        if (spellCastingService.payFreeCastCostIncreases(gameData, casterId, card, zone)) {
+            return Payment.PAID;
+        }
+        if (!payableWithManaAbilities(gameData, casterId, card, zone)) {
+            return Payment.UNPAYABLE;
+        }
+        gameData.freeCastCostIncreasesAfterTargets.put(cardId,
+                new PayFreeCastCostIncreaseEffect.Deferred(zone, origin));
+        return Payment.DEFERRED;
+    }
+
+    /**
+     * Completing the target choice of a spell whose payment {@link #payOrDefer} deferred: pays from the pool and moves
+     * the card out of its zone, or pauses the cast on the payment question, during which mana abilities may be
+     * activated (CR 601.2g). Its answer completes {@code targetChoice} again with {@code chosenId}.
+     *
+     * @param card   the spell whose cost increases are paid
+     * @param cardId the id of the card the target choice casts
+     * @return whether the cast paused on the question
+     */
+    public boolean askAfterTargets(GameData gameData, UUID casterId, Card card, UUID cardId,
+                                   PermanentChoiceContext targetChoice, UUID chosenId) {
+        PayFreeCastCostIncreaseEffect.Deferred deferred = gameData.freeCastCostIncreasesAfterTargets.remove(cardId);
+        if (deferred == null) {
+            return false;
+        }
+        if (spellCastingService.payFreeCastCostIncreases(gameData, casterId, card, deferred.zone())) {
+            leaveZone(gameData, cardId, deferred.zone(), deferred.origin());
+            return false;
+        }
+        ask(gameData, casterId, card, cardId, deferred.zone(),
+                new PayFreeCastCostIncreaseEffect.AfterTargets(deferred.origin(), targetChoice, chosenId));
+        return true;
+    }
+
+    /**
+     * Moves a card whose deferred payment was made out of the zone its flow left it in, as casting it does
+     * (CR 601.2a): its hand, graveyard or library, or exile for a searched card. An exile cast's target choice moves
+     * it itself, and a searched or revealed card is already out of every zone.
+     */
+    public void leaveZone(GameData gameData, UUID cardId, Zone zone, PayFreeCastCostIncreaseEffect.PausedCast origin) {
+        if (origin instanceof PayFreeCastCostIncreaseEffect.ExileCast
+                || origin instanceof PayFreeCastCostIncreaseEffect.QueueCast) {
+            return;
+        }
+        switch (zone) {
+            case HAND -> gameData.playerHands.values().forEach(hand -> hand.removeIf(c -> c.getId().equals(cardId)));
+            case GRAVEYARD -> permanentRemovalService.removeCardFromGraveyardById(gameData, cardId);
+            case LIBRARY -> gameData.playerDecks.values().forEach(deck -> deck.removeIf(c -> c.getId().equals(cardId)));
+            case EXILE -> gameData.removeFromExile(cardId);
+            default -> {
+            }
+        }
+    }
+
+    private void ask(GameData gameData, UUID casterId, Card card, UUID cardId, Zone zone,
+                     PayFreeCastCostIncreaseEffect.PausedCast paused) {
         int increase = castingCostService.getCastCostModifier(gameData, casterId, card, 0, zone);
         String cost = "{" + increase + "}";
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, casterId,
@@ -76,7 +158,6 @@ public class FreeCastCostIncreaseSupport {
         if (!gameData.interaction.isAwaitingInput()) {
             playerInputService.processNextMayAbility(gameData);
         }
-        return Payment.ASKED;
     }
 
     /**

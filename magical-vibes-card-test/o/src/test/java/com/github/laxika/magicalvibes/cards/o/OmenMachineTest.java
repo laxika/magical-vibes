@@ -565,4 +565,51 @@ class OmenMachineTest extends BaseCardTest {
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(16);
     }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Mountain.class})
+    @DisplayName("A targeted spell chooses its target before its cost increase is asked")
+    void targetIsChosenBeforeTheCostIncrease() {
+        harness.addToBattlefield(player1, new OmenMachine());
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Card shock = new Shock();
+        harness.setLibrary(player1, List.of(shock));
+
+        advanceToDraw(player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.findExiledCard(shock.getId())).isNotNull();
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack.getLast().getCard()).isSameAs(shock);
+        assertThat(gd.stack.getLast().getTargetId()).isEqualTo(player2.getId());
+        assertThat(gd.findExiledCard(shock.getId())).isNull();
+        assertThat(gd.pendingEffectResolutionEntry).isNull();
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Mountain.class})
+    @DisplayName("A cost increase declined after the target is chosen leaves the card in exile")
+    void declinedAfterTheTargetLeavesCardInExile() {
+        harness.addToBattlefield(player1, new OmenMachine());
+        harness.addToBattlefield(player1, new Mountain());
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Card shock = new Shock();
+        harness.setLibrary(player1, List.of(shock));
+
+        advanceToDraw(player1);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.findExiledCard(shock.getId())).isNotNull();
+        assertThat(gd.stack).noneMatch(se -> se.getCard() == shock);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.assertLife(player2, 20);
+    }
 }

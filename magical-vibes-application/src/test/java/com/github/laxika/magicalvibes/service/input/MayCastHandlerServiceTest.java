@@ -130,6 +130,8 @@ class MayCastHandlerServiceTest {
                 svc, "freeCastCostIncreaseSupport", freeCastCostIncreaseSupport);
         lenient().when(freeCastCostIncreaseSupport.payOrAsk(any(), any(), any(), any(), any(), any()))
                 .thenReturn(FreeCastCostIncreaseSupport.Payment.PAID);
+        lenient().when(freeCastCostIncreaseSupport.payOrDefer(any(), any(), any(), any(), any(), any()))
+                .thenReturn(FreeCastCostIncreaseSupport.Payment.PAID);
         lenient().when(freeCastCostIncreaseSupport.payableWithManaAbilities(any(), any(), any(), any()))
                 .thenReturn(true);
         lenient().when(additionalSpellCostService.satisfiable(any(), any(), any())).thenReturn(true);

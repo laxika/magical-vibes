@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LanternSpirit;
@@ -129,5 +131,61 @@ class SpectralArcanistTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(spirit.isTapped()).isTrue();
         harness.assertInGraveyard(player1, "Vitalize");
+    }
+
+    @Test
+    @CardUsed({ThornOfAmethyst.class, Shock.class, Mountain.class})
+    @DisplayName("A targeted free cast chooses its target before its cost increase is asked")
+    void targetIsChosenBeforeTheCostIncrease() {
+        var spirit = harness.addToBattlefieldAndReturn(player1, new LanternSpirit());
+        spirit.tap();
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        harness.addToBattlefield(player2, new ThornOfAmethyst());
+        Shock shock = new Shock();
+        harness.setGraveyard(player1, List.of(shock));
+        harness.setHand(player1, List.of(new SpectralArcanist()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.assertInGraveyard(player1, "Shock");
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == shock
+                && player2.getId().equals(entry.getTargetId()));
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(shock);
+    }
+
+    @Test
+    @CardUsed({ThornOfAmethyst.class, Shock.class, Mountain.class})
+    @DisplayName("A cost increase declined after the target is chosen leaves the card in the graveyard")
+    void declinedAfterTheTargetLeavesCardInGraveyard() {
+        var spirit = harness.addToBattlefieldAndReturn(player1, new LanternSpirit());
+        spirit.tap();
+        harness.addToBattlefield(player1, new Mountain());
+        harness.addToBattlefield(player2, new ThornOfAmethyst());
+        harness.setGraveyard(player1, List.of(new Shock()));
+        harness.setHand(player1, List.of(new SpectralArcanist()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Shock"));
+        harness.assertInGraveyard(player1, "Shock");
+        harness.assertLife(player2, 20);
     }
 }

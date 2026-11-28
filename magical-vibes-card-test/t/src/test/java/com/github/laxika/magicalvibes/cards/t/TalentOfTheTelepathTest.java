@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.f.FieryConclusion;
@@ -306,5 +308,28 @@ class TalentOfTheTelepathTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Counsel of the Soratami");
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(7);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Mountain.class})
+    @DisplayName("A targeted revealed spell chooses its target before its cost increase is asked")
+    void targetIsChosenBeforeTheCostIncrease() {
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Shock shock = new Shock();
+        harness.setLibrary(player2, topSeven(shock));
+        harness.setHand(player1, new ArrayList<>(List.of(new TalentOfTheTelepath())));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).anyMatch(se -> se.getCard() == shock && player2.getId().equals(se.getTargetId()));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 }

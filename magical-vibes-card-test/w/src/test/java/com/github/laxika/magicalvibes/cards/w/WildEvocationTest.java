@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -482,5 +483,50 @@ class WildEvocationTest extends BaseCardTest {
         assertThat(mountain.isTapped()).isTrue();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.pendingEffectResolutionEntry).isNull();
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Shock.class, Mountain.class})
+    @DisplayName("A targeted revealed spell chooses its target before its cost increase is asked")
+    void targetIsChosenBeforeTheCostIncrease() {
+        harness.addToBattlefield(player1, new WildEvocation());
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Card shock = new Shock();
+        harness.setHand(player1, List.of(shock));
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack.getLast().getCard()).isSameAs(shock);
+        assertThat(gd.stack.getLast().getTargetId()).isEqualTo(player2.getId());
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Shock.class, Mountain.class})
+    @DisplayName("A cost increase declined after the target is chosen leaves the card in hand")
+    void declinedAfterTheTargetLeavesCardInHand() {
+        harness.addToBattlefield(player1, new WildEvocation());
+        harness.addToBattlefield(player1, new Mountain());
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Card shock = new Shock();
+        harness.setHand(player1, List.of(shock));
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard() == shock);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
+        harness.assertLife(player2, 20);
     }
 }

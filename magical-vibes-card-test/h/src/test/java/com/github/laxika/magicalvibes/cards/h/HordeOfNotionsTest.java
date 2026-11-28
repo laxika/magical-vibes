@@ -237,7 +237,7 @@ class HordeOfNotionsTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("The cost increase may be paid with mana from a land tapped while its payment is asked for")
+    @DisplayName("The cost increase is asked for after the target is chosen and may be paid with a land tapped then")
     void paysCostIncreaseWithManaAbilityDuringThePrompt() {
         addReadyHorde();
         harness.addToBattlefield(player2, new ThornOfAmethyst());
@@ -249,12 +249,12 @@ class HordeOfNotionsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, spell.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, target.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(spell);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(forest));
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, target.getId());
 
         assertThat(gd.stack).anyMatch(e -> e.getEntryType() == StackEntryType.INSTANT_SPELL
                 && e.getCard() == spell);

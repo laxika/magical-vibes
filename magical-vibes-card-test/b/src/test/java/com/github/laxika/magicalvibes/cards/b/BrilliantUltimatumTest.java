@@ -7,7 +7,9 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.r.ResoundingThunder;
+import com.github.laxika.magicalvibes.cards.r.ReturnOfTheWildspeaker;
 import com.github.laxika.magicalvibes.cards.s.Shatter;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.model.Card;
@@ -58,6 +60,116 @@ class BrilliantUltimatumTest extends BaseCardTest {
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == shatter);
         assertThat(gd.findExiledCard(shatter.getId())).isNotNull();
         assertThat(mountain.isTapped()).isFalse();
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Shock.class, Mountain.class})
+    @DisplayName("A chosen targeted spell chooses its target before its cost increase is asked")
+    void targetIsChosenBeforeTheCostIncrease() {
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Card shock = new Shock();
+        harness.setLibrary(player1, List.of(shock, new Forest(), new Swamp(), new Island(), new Plains()));
+        harness.setHand(player1, List.of(new BrilliantUltimatum()));
+        harness.addMana(player1, ManaColor.WHITE, 3); // {W}{W}{U}{U}{U}{B}{B} plus Thalia's {1}
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handleMultipleCardsChosen(player2, List.of(shock.getId()));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == shock
+                && player2.getId().equals(entry.getTargetId()));
+        assertThat(gd.findExiledCard(shock.getId())).isNull();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Shock.class, Mountain.class})
+    @DisplayName("A cost increase declined after the target is chosen leaves the spell uncast in exile")
+    void declinedAfterTheTargetLeavesTheSpellInExile() {
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.addToBattlefield(player1, new Mountain());
+        Card shock = new Shock();
+        harness.setLibrary(player1, List.of(shock, new Forest(), new Swamp(), new Island(), new Plains()));
+        harness.setHand(player1, List.of(new BrilliantUltimatum()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handleMultipleCardsChosen(player2, List.of(shock.getId()));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard() == shock);
+        assertThat(gd.findExiledCard(shock.getId())).isNotNull();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, ReturnOfTheWildspeaker.class, Mountain.class})
+    @DisplayName("A chosen modal spell chooses its mode before its cost increase is asked")
+    void modeIsChosenBeforeTheCostIncrease() {
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Card wildspeaker = new ReturnOfTheWildspeaker();
+        harness.setLibrary(player1, List.of(wildspeaker, new Forest(), new Swamp(), new Island(), new Plains()));
+        harness.setHand(player1, List.of(new BrilliantUltimatum()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handleMultipleCardsChosen(player2, List.of(wildspeaker.getId()));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(wildspeaker.getId()));
+
+        assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleListChoice(player1, "Non-Human creatures you control get +3/+3 until end of turn");
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(wildspeaker.getId()));
+        assertThat(gd.findExiledCard(wildspeaker.getId())).isNull();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, ReturnOfTheWildspeaker.class, Mountain.class})
+    @DisplayName("A cost increase declined after the mode is chosen leaves the modal spell uncast in exile")
+    void declinedAfterTheModeLeavesTheSpellInExile() {
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.addToBattlefield(player1, new Mountain());
+        Card wildspeaker = new ReturnOfTheWildspeaker();
+        harness.setLibrary(player1, List.of(wildspeaker, new Forest(), new Swamp(), new Island(), new Plains()));
+        harness.setHand(player1, List.of(new BrilliantUltimatum()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handleMultipleCardsChosen(player2, List.of(wildspeaker.getId()));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(wildspeaker.getId()));
+        harness.handleListChoice(player1, "Non-Human creatures you control get +3/+3 until end of turn");
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(wildspeaker.getId()));
+        assertThat(gd.findExiledCard(wildspeaker.getId())).isNotNull();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test

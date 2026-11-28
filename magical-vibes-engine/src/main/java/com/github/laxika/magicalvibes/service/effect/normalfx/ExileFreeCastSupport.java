@@ -305,16 +305,24 @@ public class ExileFreeCastSupport {
                 return;
             }
 
-            if (!payCostIncreases(gameData, playerId, card, exileCardId, grantHaste, returnToHandIfUnable, suspendHaste,
-                completeInput, face)) {
+            // Its cost increases are paid after its targets are chosen (CR 601.2c, 601.2g): when the pool can't pay
+            // them, the target choice asks, and the card stays exiled until then.
+            FreeCastCostIncreaseSupport.Payment payment = freeCastCostIncreaseSupport.payOrDefer(gameData, playerId,
+                    card, exileCardId, Zone.EXILE, new PayFreeCastCostIncreaseEffect.ExileCast(
+                            new FreeCastKickerOffer(grantHaste, returnToHandIfUnable, suspendHaste, true, face)));
+            if (payment == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
+                abandonForUnpaidCostIncrease(gameData, card, exileCardId, returnToHandIfUnable, completeInput);
                 return;
             }
-            // Remove from exile now that it will be cast; the ExileCastSpellTarget flow puts it on the stack.
             gameData.freeCastKickerDecidedIds.remove(exileCardId);
-            gameData.removeFromExile(exileCardId);
-            if (exileInsteadOfGraveyard) {
-                // Leaving exile ended it (CR 400.7); it follows the card onto the stack as the spell it becomes.
-                gameData.exileInsteadOfGraveyard(card.getName(), playerId, exileCardId);
+            if (payment == FreeCastCostIncreaseSupport.Payment.PAID) {
+                // Remove from exile now that it will be cast; the ExileCastSpellTarget flow puts it on the stack.
+                gameData.removeFromExile(exileCardId);
+                if (exileInsteadOfGraveyard) {
+                    // Leaving exile ended it (CR 400.7); it follows the card onto the stack as the spell it becomes.
+                    gameData.exileInsteadOfGraveyard(card.getName(), playerId, exileCardId);
+                }
+                gameData.recordCardPlayedFromExile(playerId);
             }
             if (grantHaste && card.hasType(CardType.CREATURE)) {
                 gameData.spellsGrantedHasteOnEntry.add(exileCardId);
@@ -322,7 +330,6 @@ public class ExileFreeCastSupport {
             if (suspendHaste && card.hasType(CardType.CREATURE)) {
                 gameData.spellsGrantedSuspendHasteOnEntry.add(exileCardId);
             }
-            gameData.recordCardPlayedFromExile(playerId);
             gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ExileCastSpellTarget(
                     card, playerId, spellEffects, spellType, false, List.of(), 0, false, 0,
                     false, false, null, exiledEntry.sourcePermanentId(), 0, physicalCard));
