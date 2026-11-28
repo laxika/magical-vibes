@@ -1185,7 +1185,7 @@ public class CombatDamageService {
     private boolean turnMaskedCombatantFaceUp(GameData gameData, Permanent combatant, CombatantStats stats,
                                               DamagePhase phase) {
         if (!combatant.isFaceDown() || !combatant.isTurnsFaceUpOnDamageOrTap() || stats == null
-                || stats.combatDamage() <= 0 || stats.preventedFromDealingCombatDamage()
+                || stats.combatDamage() <= 0 || stats.assignsNoCombatDamage()
                 || !stats.participatesInDamagePhase(phase)
                 || gameQueryService.isTurnFaceUpPrevented(gameData, combatant)) {
             return false;
@@ -1258,11 +1258,10 @@ public class CombatDamageService {
             boolean assignAsUnblocked = assignsCombatDamageAsThoughUnblocked(gameData, atk);
 
             if (playerAssignment != null) {
-                if (atkParticipates && !atkStats.preventedFromDealingCombatDamage()) {
+                if (atkParticipates && !atkStats.assignsNoCombatDamage()) {
                     if (phase != DamagePhase.FIRSTEST_STRIKE) {
                         applyPlayerAssignedDamage(gameData, state, atk, atkStats, defBf,
                                 playerAssignment, activeId, defenderId,
-                                damagePreventableFrom(gameData, snap.damagePreventable(), atk),
                                 assignsCombatDamageAmongDefendingPlayerAndCreatures(gameData, atk),
                                 blkIndices.isEmpty() && !atk.isBlockedWithoutBlockers());
                     }
@@ -1271,15 +1270,15 @@ public class CombatDamageService {
                 // A creature made blocked without a creature blocking it deals no damage unless it
                 // has trample, which can assign all its damage to the defending player.
                 if (phase != DamagePhase.FIRSTEST_STRIKE
-                        && atkParticipates && !atkStats.preventedFromDealingCombatDamage()
+                        && atkParticipates && !atkStats.assignsNoCombatDamage()
                         && (!atk.isBlockedWithoutBlockers() || atkStats.trample() || assignAsUnblocked)) {
                     int power = atkStats.combatDamage();
                     accumulatePlayerDamage(gameData, atk, atkStats, power, defenderId,
                             state, !atk.isBlockedWithoutBlockers());
                 }
             } else {
-                if (atkParticipates && !atkStats.preventedFromDealingCombatDamage()) {
-                    distributeAttackerDamageToBlockers(gameData, state, atk, atkIdx, atkStats, blkIndices, defBf,
+                if (atkParticipates && !atkStats.assignsNoCombatDamage()) {
+                    distributeAttackerDamageToBlockers(gameData, state, atk, atkStats, blkIndices, defBf,
                             activeId, defenderId, phase, snap);
                 }
             }
@@ -1290,9 +1289,7 @@ public class CombatDamageService {
                     Permanent blk = defBf.get(blkIdx);
                     CombatantStats blkStats = snap.defenderStats().get(blkIdx);
                     boolean blkParticipates = blkStats.participatesInDamagePhase(phase);
-                    if (blkParticipates && !blkStats.preventedFromDealingCombatDamage()
-                            && !(damagePreventableFrom(gameData, snap.damagePreventable(), blk)
-                                    && snap.isAttackerProtectedFromBlocker(atkIdx, blkIdx))) {
+                    if (blkParticipates && !blkStats.assignsNoCombatDamage()) {
                         int blkTargetCount = blk.getBlockingTargets().size();
                         Map<UUID, Integer> blockerAssignment = gameData.combatDamageBlockerAssignments.get(blkIdx);
                         int assignedDmg;
@@ -1336,7 +1333,7 @@ public class CombatDamageService {
             if (!assignsCombatDamageAmongDefendingPlayerAndCreatures(gameData, blocker)
                     && !gameQueryService.hasKeyword(gameData, blocker, Keyword.TANTRUM)
                     || stats == null || !stats.participatesInDamagePhase(phase)
-                    || stats.preventedFromDealingCombatDamage()
+                    || stats.assignsNoCombatDamage()
                     || (phase == DamagePhase.REGULAR && state.deadDefenderIndices.contains(blockerIndex))) continue;
             Map<UUID, Integer> assignments = assignmentEntry.getValue();
             if (gameQueryService.hasKeyword(gameData, blocker, Keyword.TANTRUM)) {
@@ -1353,8 +1350,7 @@ public class CombatDamageService {
             for (int targetIndex = 0; targetIndex < defBf.size(); targetIndex++) {
                 Permanent target = defBf.get(targetIndex);
                 int damage = assignments.getOrDefault(target.getId(), 0);
-                if (damage <= 0 || (damagePreventableFrom(gameData, snap.damagePreventable(), blocker)
-                        && protectionPreventsCombatDamage(gameData, target, blocker))) continue;
+                if (damage <= 0) continue;
                 if (!applyCombatCreatureDamage(gameData, state, blocker, stats, target, damage)) {
                     state.combatDamageDealt.merge(blocker, damage, Integer::sum);
                     recordCombatDamageToCreature(gameData, state, blocker, defenderId, target, damage);
@@ -1405,7 +1401,7 @@ public class CombatDamageService {
                                   boolean tookPartInFirstestStrikeStep,
                                   boolean firstStrike,
                                   boolean doubleStrike, boolean deathtouch, boolean trample,
-                                  boolean infect, boolean preventedFromDealingCombatDamage,
+                                  boolean infect, boolean assignsNoCombatDamage,
                                   CardColor color) {
 
         boolean participatesInDamagePhase(DamagePhase phase) {
@@ -1418,24 +1414,12 @@ public class CombatDamageService {
         }
     }
 
-    /** Pre-damage stats for every combat participant plus the per-pair protection matrix. */
+    /**
+     * Pre-damage stats for every combat participant. Protection and every other prevention of the damage are
+     * options of the recipient's damage pool, ordered by the affected player (CR 616.1), not part of the snapshot.
+     */
     private record DamagePhaseSnapshot(Map<Integer, CombatantStats> attackerStats,
-                                       Map<Integer, CombatantStats> defenderStats,
-                                       boolean damagePreventable,
-                                       Set<Long> attackerProtectedFromBlocker,
-                                       Set<Long> blockerProtectedFromAttacker) {
-
-        private static long pairKey(int atkIdx, int blkIdx) {
-            return ((long) atkIdx << 32) | (blkIdx & 0xFFFFFFFFL);
-        }
-
-        boolean isAttackerProtectedFromBlocker(int atkIdx, int blkIdx) {
-            return attackerProtectedFromBlocker.contains(pairKey(atkIdx, blkIdx));
-        }
-
-        boolean isBlockerProtectedFromAttacker(int atkIdx, int blkIdx) {
-            return blockerProtectedFromAttacker.contains(pairKey(atkIdx, blkIdx));
-        }
+                                       Map<Integer, CombatantStats> defenderStats) {
     }
 
     /** Captures {@link CombatantStats} for every attacker and blocker under one shared layered pass. */
@@ -1445,8 +1429,6 @@ public class CombatDamageService {
         return gameQueryService.withQueryScope(gameData, () -> {
             Map<Integer, CombatantStats> attackerStats = new HashMap<>();
             Map<Integer, CombatantStats> defenderStats = new HashMap<>();
-            Set<Long> attackerProtectedFromBlocker = new HashSet<>();
-            Set<Long> blockerProtectedFromAttacker = new HashSet<>();
             for (var entry : blockerMap.entrySet()) {
                 int atkIdx = entry.getKey();
                 Permanent atk = atkBf.get(atkIdx);
@@ -1456,29 +1438,10 @@ public class CombatDamageService {
                     if (!defenderStats.containsKey(blkIdx)) {
                         defenderStats.put(blkIdx, snapshotCombatant(gameData, blk));
                     }
-                    if (protectionPreventsCombatDamage(gameData, atk, blk)) {
-                        attackerProtectedFromBlocker.add(DamagePhaseSnapshot.pairKey(atkIdx, blkIdx));
-                    }
-                    if (protectionPreventsCombatDamage(gameData, blk, atk)) {
-                        blockerProtectedFromAttacker.add(DamagePhaseSnapshot.pairKey(atkIdx, blkIdx));
-                    }
                 }
             }
-            return new DamagePhaseSnapshot(attackerStats, defenderStats,
-                    gameQueryService.isDamagePreventable(gameData, true),
-                    attackerProtectedFromBlocker, blockerProtectedFromAttacker);
+            return new DamagePhaseSnapshot(attackerStats, defenderStats);
         });
-    }
-
-    /**
-     * Whether protection keeps combat damage from {@code source} from reaching {@code target} at all. A creature
-     * whose own damage prevention removes +1/+1 counters (Phantom Centaur) is not shielded up front: its controller
-     * chooses between that prevention and protection (CR 616.1), so the damage goes on to the prevention step.
-     */
-    private boolean protectionPreventsCombatDamage(GameData gameData, Permanent target, Permanent source) {
-        return gameQueryService.hasProtectionFromDamageSource(gameData, target, source)
-                && gameQueryService.getActiveStaticEffects(gameData, target).stream().noneMatch(
-                com.github.laxika.magicalvibes.model.effect.PreventDamageAndRemovePlusOnePlusOneCountersEffect.class::isInstance);
     }
 
     private CombatantStats snapshotCombatant(GameData gameData, Permanent creature) {
@@ -1492,13 +1455,12 @@ public class CombatDamageService {
                 gameQueryService.hasKeyword(gameData, creature, Keyword.DEATHTOUCH),
                 gameQueryService.hasKeyword(gameData, creature, Keyword.TRAMPLE),
                 gameQueryService.hasKeyword(gameData, creature, Keyword.INFECT),
-                gameData.assignsNoCombatDamage(creature.getId())
-                        || gameQueryService.isPreventedFromDealingDamage(gameData, creature, true),
+                gameData.assignsNoCombatDamage(creature.getId()),
                 gameQueryService.getEffectiveColor(gameData, creature));
     }
 
     private void distributeAttackerDamageToBlockers(GameData gameData, CombatDamageState state,
-                                                     Permanent atk, int atkIdx, CombatantStats atkStats,
+                                                     Permanent atk, CombatantStats atkStats,
                                                      List<Integer> blkIndices,
                                                      List<Permanent> defBf,
                                                      UUID activeId, UUID defenderId,
@@ -1518,13 +1480,9 @@ public class CombatDamageService {
             int dmg = i == damageRecipients.size() - 1 && !atkStats.trample()
                     ? remaining
                     : Math.min(remaining, Math.max(0, lethalNeeded));
-            if (!(damagePreventableFrom(gameData, snap.damagePreventable(), atk)
-                    && snap.isBlockerProtectedFromAttacker(atkIdx, blkIdx))) {
-                int actualDmg = dmg;
-                if (!applyCombatCreatureDamage(gameData, state, atk, atkStats, blk, actualDmg)) {
-                    state.combatDamageDealt.merge(atk, actualDmg, Integer::sum);
-                    recordCombatDamageToCreature(gameData, state, atk, activeId, blk, actualDmg);
-                }
+            if (!applyCombatCreatureDamage(gameData, state, atk, atkStats, blk, dmg)) {
+                state.combatDamageDealt.merge(atk, dmg, Integer::sum);
+                recordCombatDamageToCreature(gameData, state, atk, activeId, blk, dmg);
             }
             remaining -= dmg;
         }
@@ -1539,7 +1497,6 @@ public class CombatDamageService {
                                             List<Permanent> defBf,
                                             Map<UUID, Integer> playerAssignment,
                                             UUID activeId, UUID defenderId,
-                                            boolean damagePreventable,
                                             boolean assignsAmongDefendingPlayerAndCreatures,
                                             boolean sourceUnblocked) {
         UUID overflowTargetId = atk.getAttackTarget() != null ? atk.getAttackTarget() : defenderId;
@@ -1572,12 +1529,9 @@ public class CombatDamageService {
                 }
                 if (targetIdx >= 0) {
                     Permanent blk = defBf.get(targetIdx);
-                    if (!(damagePreventable && protectionPreventsCombatDamage(gameData, blk, atk))) {
-                        int actualDmg = dmg;
-                        if (!applyCombatCreatureDamage(gameData, state, atk, atkStats, blk, actualDmg)) {
-                            state.combatDamageDealt.merge(atk, actualDmg, Integer::sum);
-                            recordCombatDamageToCreature(gameData, state, atk, activeId, blk, actualDmg);
-                        }
+                    if (!applyCombatCreatureDamage(gameData, state, atk, atkStats, blk, dmg)) {
+                        state.combatDamageDealt.merge(atk, dmg, Integer::sum);
+                        recordCombatDamageToCreature(gameData, state, atk, activeId, blk, dmg);
                     }
                 }
             }
@@ -2306,15 +2260,6 @@ public class CombatDamageService {
     }
 
     /**
-     * Whether prevention still applies to combat damage dealt by {@code source}: the snapshotted
-     * global answer narrowed by the source's own "damage dealt by this creature can't be prevented"
-     * (Malignus).
-     */
-    private boolean damagePreventableFrom(GameData gameData, boolean snapshotPreventable, Permanent source) {
-        return snapshotPreventable && !gameQueryService.damageCantBePreventedFromSource(gameData, source, true);
-    }
-
-    /**
      * Runs a damage-dealing action with every prevention path suppressed when the source permanent's
      * damage can't be prevented (Malignus). Reuses the global preventability gate for the duration of
      * the event — the same shape {@code DealDamageEffectHandler} uses for Banefire — so no
@@ -2962,7 +2907,7 @@ public class CombatDamageService {
                             : (!atkFirstStrike && !tookPartInFirstestStrikeStep(gameData, bAtk) || atkDoubleStrike);
                 }
                 if (!participates) continue;
-                if (gameQueryService.isPreventedFromDealingDamage(gameData, bAtk, true)) continue;
+                if (gameData.assignsNoCombatDamage(bAtk.getId())) continue;
                 List<Integer> livingBlockers = new ArrayList<>();
                 for (int i : bEntry.getValue()) {
                     if (!state.deadDefenderIndices.contains(i)) livingBlockers.add(i);
@@ -2994,7 +2939,7 @@ public class CombatDamageService {
                         ? (blkFirstStrike || blkDoubleStrike)
                         : (!blkFirstStrike && !tookPartInFirstestStrikeStep(gameData, blk) || blkDoubleStrike);
                 if (!participates) continue;
-                if (gameQueryService.isPreventedFromDealingDamage(gameData, blk, true)) continue;
+                if (gameData.assignsNoCombatDamage(blk.getId())) continue;
                 if (gameQueryService.getEffectiveCombatDamage(gameData, blk) <= 0) continue;
                 blockers.add(blkIdx);
             }

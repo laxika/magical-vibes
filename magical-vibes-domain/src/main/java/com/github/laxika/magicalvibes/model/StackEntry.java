@@ -206,6 +206,12 @@ public class StackEntry {
     private boolean divisionAnnounced;
     @Getter(AccessLevel.NONE)
     private final Map<UUID, Card> lastKnownPermanentCards = new HashMap<>();
+    /**
+     * Copies of permanents an effect of this resolution referenced, as they last existed on the battlefield before
+     * the effect removed them (CR 608.2h), for a later step in which they still do something.
+     */
+    @Getter(AccessLevel.NONE)
+    private final Map<UUID, Permanent> lastKnownPermanents = new HashMap<>();
     /** Results of {@code DeterminedOnce} amounts already evaluated during this resolution (CR 608.2h). */
     private final Map<com.github.laxika.magicalvibes.model.amount.DynamicAmount, Integer> amountsDeterminedOnce =
             new HashMap<>();
@@ -1410,6 +1416,7 @@ public class StackEntry {
         this.damageAssignments = source.damageAssignments.isEmpty() ? Map.of() : new LinkedHashMap<>(source.damageAssignments);
         this.divisionAnnounced = source.divisionAnnounced;
         this.lastKnownPermanentCards.putAll(source.lastKnownPermanentCards);
+        this.lastKnownPermanents.putAll(source.lastKnownPermanents);
         this.battlefieldChosenTargetCardIds.addAll(source.battlefieldChosenTargetCardIds);
         this.lastKnownPermanentPowers.putAll(source.lastKnownPermanentPowers);
         this.lastKnownPermanentToughnesses.putAll(source.lastKnownPermanentToughnesses);
@@ -2961,6 +2968,18 @@ public class StackEntry {
     /** The controller {@code permanentId} had when it left the battlefield, if this entry recorded it. */
     public UUID lastKnownPermanentController(UUID permanentId) {
         return permanentId == null ? null : removedPermanentControllers.get(permanentId);
+    }
+
+    /** Records a copy of {@code permanent} as it is now, before an effect of this resolution removes it. */
+    public void rememberLastKnownPermanent(Permanent permanent) {
+        if (permanent != null) {
+            lastKnownPermanents.put(permanent.getId(), new Permanent(permanent));
+        }
+    }
+
+    /** The copy {@link #rememberLastKnownPermanent} recorded of {@code permanentId}, or {@code null}. */
+    public Permanent lastKnownPermanent(UUID permanentId) {
+        return permanentId == null ? null : lastKnownPermanents.get(permanentId);
     }
 
     public Card lastKnownPermanentCard(UUID permanentId) {

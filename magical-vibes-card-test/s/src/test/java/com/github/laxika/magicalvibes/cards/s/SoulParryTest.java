@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.cards.m.MoriokReplica;
 import com.github.laxika.magicalvibes.cards.v.VulshokReplica;
 import com.github.laxika.magicalvibes.cards.l.LeylineOfPunishment;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -20,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SoulParry.class, MoriokReplica.class, SpikeshotElder.class,
+@CardUsed({SoulParry.class, SelflessSquire.class, MoriokReplica.class, SpikeshotElder.class,
         VulshokReplica.class, LeylineOfPunishment.class})
 class SoulParryTest extends BaseCardTest {
 
@@ -67,6 +68,24 @@ class SoulParryTest extends BaseCardTest {
 
         // Player should not have taken damage
         harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Prevented combat damage to a player is seen as prevented")
+    void preventedCombatDamageToPlayerIsSeenAsPrevented() {
+        harness.setLife(player1, 20);
+        Permanent squire = harness.addToBattlefieldAndReturn(player1, new SelflessSquire());
+        Permanent attacker = addCreature(player2);
+        harness.setHand(player1, List.of(new SoulParry()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player1, 0, List.of(attacker.getId()));
+
+        attacker.setAttacking(true);
+        resolveCombat(player2);
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 20);
+        assertThat(squire.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test

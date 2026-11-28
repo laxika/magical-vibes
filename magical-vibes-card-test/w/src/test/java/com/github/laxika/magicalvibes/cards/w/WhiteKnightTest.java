@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.b.BogWraith;
 import com.github.laxika.magicalvibes.cards.c.CrawWurm;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HealingSalve;
 import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.cards.p.Pestilence;
 import com.github.laxika.magicalvibes.cards.s.SwordsToPlowshares;
@@ -10,6 +11,7 @@ import com.github.laxika.magicalvibes.cards.t.Terror;
 import com.github.laxika.magicalvibes.cards.u.UnholyStrength;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -114,6 +116,30 @@ class WhiteKnightTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Bog Wraith");
         harness.assertOnBattlefield(player2, "White Knight");
+    }
+
+    @Test
+    @CardUsed({HealingSalve.class})
+    @DisplayName("Its controller orders protection against another prevention of the combat damage")
+    void controllerOrdersProtectionAgainstAShield() {
+        addCreatureReady(player1, new BogWraith());
+        Permanent knight = addCreatureReady(player2, new WhiteKnight());
+        harness.setHand(player2, List.of(new HealingSalve()));
+        harness.addMana(player2, ManaColor.WHITE, 1);
+        harness.castInstant(player2, 0, 1, knight.getId());
+        harness.passBothPriorities();
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        resolveCombat();
+
+        var choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+        harness.handleListChoice(player2, choice.options().stream()
+                .filter(option -> option.contains("protection")).findFirst().orElseThrow());
+
+        harness.assertOnBattlefield(player2, "White Knight");
+        assertThat(gd.permanentDamagePreventionShield(knight.getId())).isEqualTo(3);
     }
 
     @Test

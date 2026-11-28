@@ -1033,13 +1033,19 @@ public class DamageSupport {
     }
 
     /**
+     * Whether the permanent that deals {@code entry}'s damage, read live or as it last existed, can't deal damage
+     * (Soul Parry, Defang, a combat-only "prevent all combat damage it would deal" when {@code combat}).
+     *
+     * @param combat {@code true} for combat damage, which the combat-only preventions also apply to
      * @param includeGlobalCreaturePrevention {@code false} leaves out "prevent all damage dealt by creatures"
      *        effects, which carry their own rider (Chant of Vitu-Ghazi's life gain) and are applied by their own
      *        rule rather than as a plain source prevention
      */
-    public boolean isSourcePermanentPreventedFromDealingDamage(GameData gameData, StackEntry entry,
+    public boolean isSourcePermanentPreventedFromDealingDamage(GameData gameData, StackEntry entry, boolean combat,
                                                                boolean includeGlobalCreaturePrevention) {
-        if (!gameQueryService.isDamagePreventable(gameData) || entry.getSourcePermanentId() == null) return false;
+        if (!gameQueryService.isDamagePreventable(gameData, combat) || entry.getSourcePermanentId() == null) {
+            return false;
+        }
         Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         if (source == null) {
             // Damage from a source that has since left uses its last known information (CR 608.2h).
@@ -1051,7 +1057,7 @@ public class DamageSupport {
             // that granted the ability), so restrictions on the permanent's own damage don't apply.
             return false;
         }
-        if (source != null && (gameQueryService.isPreventedFromDealingDamage(gameData, source)
+        if (source != null && (gameQueryService.isPreventedFromDealingDamage(gameData, source, combat)
                 || gameQueryService.isDamageFromPermanentSourcePrevented(gameData, source)
                 || (includeGlobalCreaturePrevention && gameQueryService.isDamageByCreaturePrevented(gameData, source))
                 || gameData.isPreventedFromDealingDamage(entry.getSourcePermanentId()))) return true;
@@ -1060,7 +1066,7 @@ public class DamageSupport {
         return source != null
                 && gameQueryService.hasAuraWithEffect(gameData, source,
                         effect -> effect instanceof PreventAllDamageDealtByEnchantedCreatureEffect prevented
-                                && !prevented.combatOnly());
+                                && (combat || !prevented.combatOnly()));
     }
 
     public boolean isGlobalCreaturePreventionForEntry(GameData gameData, StackEntry entry) {

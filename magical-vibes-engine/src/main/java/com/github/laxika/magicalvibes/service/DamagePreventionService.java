@@ -921,14 +921,6 @@ public class DamagePreventionService {
         return List.copyOf(steps);
     }
 
-    /**
-     * Whether {@code permanent} has its own "prevent that damage and remove +1/+1 counters" effect (Phantom Centaur),
-     * which its controller orders against protection (CR 616.1).
-     */
-    public boolean hasPreventRemovePlusOneCountersEffect(GameData gameData, Permanent permanent) {
-        return preventRemovePlusOneCountersEffect(gameData, permanent) != null;
-    }
-
     private PreventDamageAndRemovePlusOnePlusOneCountersEffect preventRemovePlusOneCountersEffect(
             GameData gameData, Permanent permanent) {
         return gameQueryService.getActiveStaticEffects(gameData, permanent).stream()

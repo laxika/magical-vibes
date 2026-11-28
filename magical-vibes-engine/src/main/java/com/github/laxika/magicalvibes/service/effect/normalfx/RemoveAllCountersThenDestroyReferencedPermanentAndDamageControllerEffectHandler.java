@@ -26,7 +26,8 @@ import java.util.UUID;
  * resolving step ({@link StepDepartureSupport#destroyThenContinue}), so its CR 616.1 questions are asked before it
  * leaves, and then has it deal the damage to its controller. The creature deals the damage whether or not it was
  * destroyed, and even when it already left the battlefield, as it last existed there (the card's rulings; CR 608.2h),
- * so its card, controller and whether its damage is prevented are taken before the destruction.
+ * so the creature as it was before the destruction is the damage's source: the player's damage pool reads it to
+ * prevent the damage of a creature that can't deal damage (Soul Parry), as every other prevention is applied there.
  */
 @Component
 @RequiredArgsConstructor
@@ -52,14 +53,12 @@ public class RemoveAllCountersThenDestroyReferencedPermanentAndDamageControllerE
         if (referenced == null) {
             if (e.subject() instanceof PermanentSubject.Triggering && entry.getDamageSourceCard() != null) {
                 dealDamage(gameData, entry.getTriggeringPermanentControllerId(), entry.getDamageSourceCard(),
-                        entry.getTriggeringPermanentId(), e.damage());
+                        entry.getTriggeringPermanentId(), entry.getTriggeringPermanentSnapshot(), e.damage());
             }
             return;
         }
 
         UUID controllerId = gameQueryService.findPermanentController(gameData, referenced.getId());
-        boolean damagePrevented = gameQueryService.isDamagePreventable(gameData)
-                && gameQueryService.isPreventedFromDealingDamage(gameData, referenced);
 
         int removed = referenced.getCounterCount(e.counterType());
         referenced.setCounterCount(e.counterType(), 0);
@@ -73,11 +72,11 @@ public class RemoveAllCountersThenDestroyReferencedPermanentAndDamageControllerE
                     .build());
         }
 
-        if (controllerId == null || damagePrevented) {
+        if (controllerId == null) {
             stepDepartureSupport.destroy(gameData, entry, effect, List.of(referenced), false);
             return;
         }
-        entry.rememberLastKnownPermanentCard(referenced.getId(), referenced.getCard());
+        entry.rememberLastKnownPermanent(referenced);
         entry.rememberRemovedPermanentController(referenced.getId(), controllerId);
         stepDepartureSupport.destroyThenContinue(gameData, entry, effect, referenced.getId(), false, this);
     }
@@ -87,16 +86,20 @@ public class RemoveAllCountersThenDestroyReferencedPermanentAndDamageControllerE
     public void continueAfterDeparture(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (RemoveAllCountersThenDestroyReferencedPermanentAndDamageControllerEffect) effect;
         for (DepartureResult result : entry.getResolutionResults().departures()) {
-            Card card = entry.lastKnownPermanentCard(result.permanentId());
+            Permanent lastKnown = entry.lastKnownPermanent(result.permanentId());
             UUID controllerId = entry.lastKnownPermanentController(result.permanentId());
-            if (card != null && controllerId != null) {
-                dealDamage(gameData, controllerId, card, result.permanentId(), e.damage());
+            if (lastKnown != null && controllerId != null) {
+                dealDamage(gameData, controllerId, lastKnown.getCard(), result.permanentId(), lastKnown, e.damage());
             }
         }
     }
 
+    /**
+     * The creature deals the damage; {@code lastKnown}, the creature as it last existed on the battlefield, is the
+     * source the damage pool reads once it has left (CR 608.2h).
+     */
     private void dealDamage(GameData gameData, UUID controllerId, Card damageSourceCard, UUID damageSourceId,
-                            int damage) {
+                            Permanent lastKnown, int damage) {
         if (controllerId == null) {
             return;
         }
@@ -106,6 +109,7 @@ public class RemoveAllCountersThenDestroyReferencedPermanentAndDamageControllerE
                 List.of(),
                 null,
                 damageSourceId);
+        damageEntry.setSourcePermanentSnapshot(lastKnown);
         damageSupport.dealDamageToPlayer(gameData, damageEntry, controllerId, damage);
     }
 }

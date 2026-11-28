@@ -62,7 +62,7 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource {
                 effect("TargetSpellPrevented", PREVENTION,
                         ctx -> gameQueryService.isDamageFromTargetSpellPrevented(ctx.gameData(), ctx.entry())
                                 && !(!ctx.combat() && damageSupport.getObject().isSourcePermanentPreventedFromDealingDamage(
-                                ctx.gameData(), ctx.entry(), false)
+                                ctx.gameData(), ctx.entry(), false, false)
                                 && gameQueryService.isTargetSpellShieldPlainPermanentSourcePrevention(
                                 ctx.gameData(), ctx.entry())),
                         ctx -> "Prevent the targeted spell's damage",
@@ -103,8 +103,8 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource {
                         ctx -> "Prevent damage dealt by creatures",
                         this::preventedWithCreatureLifeGain),
                 preventAll("SourcePreventedFromDealingDamage", "Prevent all damage the source would deal",
-                        ctx -> !ctx.combat() && damageSupport.getObject().isSourcePermanentPreventedFromDealingDamage(
-                                ctx.gameData(), ctx.entry(), false)),
+                        ctx -> damageSupport.getObject().isSourcePermanentPreventedFromDealingDamage(
+                                ctx.gameData(), ctx.entry(), ctx.combat(), false)),
                 pure("PlayerProtection", PREVENTION,
                         ctx -> preventable(ctx) && protection(ctx) != null,
                         ctx -> "Protection from " + protection(ctx),

@@ -69,9 +69,9 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
     private List<Rule<PermanentDamageContext>> buildRules() {
         List<Rule<PermanentDamageContext>> all = new ArrayList<>();
         all.add(pure("SourcePreventedFromDealing", PREVENTION,
-                ctx -> !ctx.combat() && preventionSource(ctx) != null
+                ctx -> preventionSource(ctx) != null
                         && gameQueryService.isPreventedFromDealingDamage(
-                        ctx.gameData(), preventionSource(ctx), false, false),
+                        ctx.gameData(), preventionSource(ctx), ctx.combat(), false),
                 ctx -> "Prevent all damage " + ctx.nameShownToChooser(preventionSource(ctx)) + " would deal",
                 PermanentDamageCandidateSource::prevented,
                 (ctx, result) -> logSourcePrevented(ctx)));
@@ -347,16 +347,15 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
      * Protection (CR 702.16e): damage from a source with the stated quality is prevented. A spell or ability's own
      * damage is judged by its card and controller; noncombat damage a permanent deals as itself (the entry's own
      * source, read live or as it last existed; a fight or bite carrier's dealer; the creature an Aura's ability makes
-     * deal damage) by that permanent. Combat damage, whose protection the combat damage step applies, only when the
-     * damaged permanent also has its own +1/+1-counter prevention to order it against (Phantom Centaur).
+     * deal damage) by that permanent, as is combat damage, so its controller orders protection against the other
+     * preventions of the damage (CR 616.1).
      */
     private boolean protectionPrevents(PermanentDamageContext ctx) {
         if (!gameQueryService.isDamagePreventable(ctx.gameData(), ctx.combat())) {
             return false;
         }
         Permanent source = ctx.damageSource();
-        if (source != null && (!ctx.combat()
-                || prevention.hasPreventRemovePlusOneCountersEffect(ctx.gameData(), ctx.target()))
+        if (source != null
                 && !gameQueryService.damageCantBePreventedFromSource(ctx.gameData(), source, ctx.combat())
                 && gameQueryService.hasProtectionFromDamageSource(ctx.gameData(), ctx.target(), source)) {
             return true;

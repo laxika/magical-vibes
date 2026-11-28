@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GravebaneZombie;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.r.Repel;
+import com.github.laxika.magicalvibes.cards.s.SelflessSquire;
+import com.github.laxika.magicalvibes.cards.s.SoulParry;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -127,6 +129,29 @@ class BombSquadTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Dwarven Grunt");
         assertThat(gameData.playerDecks.get(player2.getId())).first().isSameAs(grunt.getCard());
         harness.assertLife(player2, 16);
+    }
+
+    @Test
+    @CardUsed({SoulParry.class, SelflessSquire.class})
+    @DisplayName("Damage the detonated creature can't deal is prevented after it is destroyed and is seen as prevented")
+    void preventedCreatureDamageIsPreventedAfterItIsDestroyed() {
+        addReadyBombSquad(player1);
+        Permanent grunt = harness.addToBattlefieldAndReturn(player2, new DwarvenGrunt());
+        Permanent squire = harness.addToBattlefieldAndReturn(player2, new SelflessSquire());
+        grunt.setCounterCount(CounterType.FUSE, 3);
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new SoulParry()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player1, 0, List.of(grunt.getId()));
+
+        harness.activateAbility(player1, 0, null, grunt.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Dwarven Grunt");
+        harness.assertLife(player2, 20);
+        assertThat(squire.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
     }
 
     @Test
