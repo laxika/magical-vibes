@@ -74,6 +74,7 @@ class GilraenDNedainProtectorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a creature an opponent controls")
     void cannotTargetOpponentsCreature() {
         addCreatureReady(player1, new GilraenDNedainProtector());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
@@ -84,6 +85,7 @@ class GilraenDNedainProtectorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Immediate return puts the card under its owner's control as a new object without its old counters")
     void immediateReturnGoesToOwnerAndRemovesOldCounters() {
         addCreatureReady(player1, new GilraenDNedainProtector());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
@@ -101,6 +103,7 @@ class GilraenDNedainProtectorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("End-step return puts the card under its owner's control even after Gilraen leaves")
     void delayedReturnGoesToOwnerEvenAfterGilraenLeaves() {
         Permanent gilraen = addCreatureReady(player1, new GilraenDNedainProtector());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
@@ -121,6 +124,7 @@ class GilraenDNedainProtectorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A card that left exile before the end step doesn't return")
     void cardRemovedFromExileDoesNotReturn() {
         addCreatureReady(player1, new GilraenDNedainProtector());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
@@ -137,6 +141,7 @@ class GilraenDNedainProtectorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Activating during an end step returns the card at the following end step")
     void activatingDuringEndStepWaitsForFollowingEndStep() {
         addCreatureReady(player1, new GilraenDNedainProtector());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
@@ -158,6 +163,7 @@ class GilraenDNedainProtectorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot activate without two mana")
     void cannotActivateWithoutTwoMana() {
         addCreatureReady(player1, new GilraenDNedainProtector());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
@@ -169,6 +175,7 @@ class GilraenDNedainProtectorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot activate while Gilraen is tapped")
     void cannotActivateWhileTapped() {
         Permanent gilraen = addCreatureReady(player1, new GilraenDNedainProtector());
         gilraen.tap();
@@ -180,6 +187,7 @@ class GilraenDNedainProtectorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot activate while Gilraen is summoning sick")
     void cannotActivateWhileSummoningSick() {
         Permanent gilraen = addCreatureReady(player1, new GilraenDNedainProtector());
         gilraen.setSummoningSick(true);
@@ -191,6 +199,7 @@ class GilraenDNedainProtectorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Losing control of the target before resolution leaves it on the battlefield")
     void losingControlOfTargetBeforeResolutionPreventsExile() {
         addCreatureReady(player1, new GilraenDNedainProtector());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());

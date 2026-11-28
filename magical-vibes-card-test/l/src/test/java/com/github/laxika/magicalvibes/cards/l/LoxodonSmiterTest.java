@@ -68,6 +68,8 @@ class LoxodonSmiterTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
+        // Mind Rot's two discards happen together, so Smiter enters once both cards are picked.
+        harness.handleCardChosen(player2, 0);
         harness.handleCardChosen(player2, 0);
 
         harness.assertOnBattlefield(player2, "Loxodon Smiter");

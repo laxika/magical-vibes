@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class CrypticCruiserTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Puts an opponent-owned exiled card into its owner's graveyard and taps the target creature")
     void putsOpponentOwnedExiledCardIntoItsOwnersGraveyardAndTapsTargetCreature() {
         Permanent cruiser = harness.addToBattlefieldAndReturn(player1, new CrypticCruiser());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new EldraziDevastator());
@@ -38,6 +40,7 @@ class CrypticCruiserTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't activate without an opponent-owned card in exile")
     void doesNotAllowActivatingWithoutOpponentOwnedExiledCard() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new EldraziDevastator());
         harness.addToBattlefield(player1, new CrypticCruiser());
@@ -50,6 +53,7 @@ class CrypticCruiserTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't pay the cost with an exiled card its controller owns")
     void cannotUseControllerOwnedExiledCardsAsCost() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new EldraziDevastator());
         harness.addToBattlefield(player1, new CrypticCruiser());
@@ -63,6 +67,7 @@ class CrypticCruiserTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Lets the controller choose among several opponent-owned exiled cards")
     void canChooseAmongMultipleOpponentOwnedExiledCards() {
         harness.addToBattlefield(player1, new CrypticCruiser());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new EldraziDevastator());
@@ -87,6 +92,7 @@ class CrypticCruiserTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Pays the exile cost on activation but taps only on resolution")
     void paysExileCostImmediatelyButTapsOnlyOnResolution() {
         harness.addToBattlefield(player1, new CrypticCruiser());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new EldraziDevastator());
@@ -108,6 +114,7 @@ class CrypticCruiserTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target itself and activate again while tapped and summoning sick")
     void canTargetItselfAndActivateAgainWhileTappedAndSummoningSick() {
         Permanent cruiser = harness.addToBattlefieldAndReturn(player1, new CrypticCruiser());
         cruiser.setSummoningSick(true);
@@ -133,6 +140,7 @@ class CrypticCruiserTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't refund the cost when the target leaves before resolution")
     void doesNotRefundCostWhenTargetLeavesBeforeResolution() {
         harness.addToBattlefield(player1, new CrypticCruiser());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new EldraziDevastator());
@@ -156,6 +164,7 @@ class CrypticCruiserTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't pay the blue mana requirement with only colorless mana")
     void cannotPayBlueManaRequirementWithOnlyColorlessMana() {
         harness.addToBattlefield(player1, new CrypticCruiser());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new EldraziDevastator());
@@ -173,12 +182,14 @@ class CrypticCruiserTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The cost choice doesn't reveal face-down cards the opponent exiled")
     void choosingFaceDownExileCostDoesNotRevealHiddenCardIdentities() {
         Permanent cruiser = harness.addToBattlefieldAndReturn(player1, new CrypticCruiser());
         ScourFromExistence first = new ScourFromExistence();
         EldraziDevastator second = new EldraziDevastator();
-        gd.addToExile(player2.getId(), first, cruiser.getId(), true);
-        gd.addToExile(player2.getId(), second, cruiser.getId(), true);
+        // Exiled face down by no permanent of player1's (as a foretell would), so player1 may not look at them.
+        gd.addToExile(player2.getId(), first, null, true);
+        gd.addToExile(player2.getId(), second, null, true);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.clearMessages();

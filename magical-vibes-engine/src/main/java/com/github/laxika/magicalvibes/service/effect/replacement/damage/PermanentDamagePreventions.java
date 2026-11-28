@@ -94,9 +94,9 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
         all.add(effect("TargetSpellPrevented", PREVENTION,
                 ctx -> !ctx.targetProtectedFromPrevention() && ctx.dealtByStackEntry()
                         && gameQueryService.isDamageFromTargetSpellPrevented(ctx.gameData(), ctx.entry())
-                        && !(!ctx.combat() && preventionSource(ctx) != null
+                        && !(preventionSource(ctx) != null
                         && gameQueryService.isPreventedFromDealingDamage(
-                        ctx.gameData(), preventionSource(ctx), false, false)
+                        ctx.gameData(), preventionSource(ctx), ctx.combat(), false)
                         && gameQueryService.isTargetSpellShieldPlainPermanentSourcePrevention(
                         ctx.gameData(), ctx.entry())),
                 ctx -> "Prevent the targeted spell's damage",

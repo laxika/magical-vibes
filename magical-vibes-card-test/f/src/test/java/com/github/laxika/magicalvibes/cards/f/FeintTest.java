@@ -11,6 +11,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -39,6 +40,8 @@ class FeintTest extends BaseCardTest {
         assertThat(firstBlocker.isTapped()).isTrue();
         assertThat(secondBlocker.isTapped()).isTrue();
         resolveCombat();
+        // A creature whose combat damage is prevented still assigns it (CR 510.1); prevention applies afterwards.
+        harness.handleCombatDamageAssigned(player1, 0, Map.of(firstBlocker.getId(), 1, secondBlocker.getId(), 1));
 
         assertThat(targetAttacker.getMarkedDamage()).isZero();
         assertThat(firstBlocker.getMarkedDamage()).isZero();

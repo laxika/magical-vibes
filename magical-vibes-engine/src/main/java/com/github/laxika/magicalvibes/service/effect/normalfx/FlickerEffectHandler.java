@@ -124,10 +124,8 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
-        UUID ownerId = gameData.stolenCreatures.getOrDefault(target.getId(),
-                target.getCard().getOwnerId() != null ? target.getCard().getOwnerId() : controllerId);
         entry.rememberLastKnownPermanentCard(target.getId(), target.getCard());
-        entry.rememberRemovedPermanentController(target.getId(), ownerId);
+        entry.rememberRemovedPermanentController(target.getId(), controllerId);
         permanentRemovalService.removePermanentToExile(gameData, target);
         permanentRemovalService.removeOrphanedAuras(gameData);
         gameLogService.append(gameData, GameLog.cardThen(target.getCard(), " is exiled."));
@@ -145,7 +143,11 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
         if (card == null || gameData.findExiledCard(card.getId()) == null) {
             return;
         }
-        UUID ownerId = entry.lastKnownPermanentController(targetId);
+        // The card is in its owner's exile zone; the entry's record of the target is its controller as it left.
+        UUID ownerId = gameQueryService.findExileOwnerById(gameData, card.getId());
+        if (ownerId == null) {
+            ownerId = entry.lastKnownPermanentController(targetId);
+        }
         if (e.timing() == ReturnTiming.IMMEDIATE) {
             returnImmediateBatch(gameData, entry, e, List.of(new FlickeredPermanent(card, ownerId, ownerId, false)));
             return;
