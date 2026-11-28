@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.e.EsixFractalBloom;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.n.NestInvader;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -16,7 +18,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SplinterTwin.class, SporecapSpider.class, NestInvader.class, EsixFractalBloom.class})
+@CardUsed({SplinterTwin.class, SporecapSpider.class, NestInvader.class, EsixFractalBloom.class, GrizzlyBears.class})
 class SplinterTwinTest extends BaseCardTest {
 
     @Test
@@ -187,15 +189,25 @@ class SplinterTwinTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Esix isn't offered for the copy exiled at the next end step (its rider is the owner's question)")
-    void esixIsNotOfferedForTheCopyWithAnEndStepExile() {
+    @DisplayName("Esix's substitute is exiled at the next end step but doesn't get the copy's haste")
+    void esixSubstituteKeepsTheEndStepExile() {
         Permanent creature = enchantedCreature(player1, player1);
         harness.addToBattlefield(player1, new EsixFractalBloom());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
 
-        assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(tokenCopy(player1).getCard().getName()).isEqualTo(creature.getCard().getName());
+        Permanent token = tokenCopy(player1);
+        assertThat(token.getCard().getName()).isEqualTo(bears.getCard().getName());
+        assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isFalse();
+
+        advanceToEndStep();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(token).contains(creature);
     }
 }

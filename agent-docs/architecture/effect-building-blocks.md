@@ -468,7 +468,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `CreateTokenCopyOfCardEffect.of`, `AddTokenCreationEffect` and `TokenCreationReplacementSupport.withEventModifiers` (CR 506.3);
   `CreateTokenEffect` investigate N times is N events (CR 701.16a).
   `CreateTokenCopyOfTargetPermanentEffectHandler.replaceFirstTokenCreation(gd, entry, amount)` (run T1): the Esix / Mirrormind Crown /
-  Moonlit Meditation offer for a token copy, parked and answered on the re-run (target and source copies).
+  Moonlit Meditation offer for a token copy, parked and answered on the re-run (target and source copies). The substitutes keep the
+  replaced creation's instructions, not its copy exceptions: `SubstituteTokenInstructions` (built from
+  `CreateTokenCopyOfTargetPermanentEffect.instructionsOnly()`, plus a named attack target and a follow-up) through
+  `replaceFirstTokenCreation(gd, entry, amount, creatorId, instructions)` and `TokenCopySupport.createSubstituteTokenCopies`.
 - `CopyTriggeringSpellEffect` (`copiedBy`, `mayBeCopiedBy`, `targetingEach`), `CopyTargetActivatedOrTriggeredAbilityEffect`,
   `CopyControllerActivatedAbilityEffectHandler.copy` (the one ability copier), `RegisterDelayedControllerSpellCastTriggerEffect.nextThisTurn`.
 - `ConjureCardsEffect` + `ConjureDestination` (`atRandomFrom`, `duplicateOf`, `named`, `eachOf(printings)`, `of(List<EachOf.Printing>)`,

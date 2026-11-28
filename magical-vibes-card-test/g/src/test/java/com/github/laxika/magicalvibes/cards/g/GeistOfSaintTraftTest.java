@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.e.EsixFractalBloom;
 import com.github.laxika.magicalvibes.cards.s.SpideryGrasp;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -22,7 +24,7 @@ import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({GeistOfSaintTraft.class, SpideryGrasp.class})
+@CardUsed({GeistOfSaintTraft.class, SpideryGrasp.class, EsixFractalBloom.class, GrizzlyBears.class})
 class GeistOfSaintTraftTest extends BaseCardTest {
 
     @Test
@@ -172,6 +174,35 @@ class GeistOfSaintTraftTest extends BaseCardTest {
 
         // Pending exiles should be cleared
         assertThat(DelayedPermanentMoves.waiting(gd)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Esix's substitute for the Angel enters tapped and attacking and is exiled at end of combat")
+    void esixSubstituteKeepsTheAttackAndTheEndOfCombatExile() {
+        addCreatureReady(player1, new GeistOfSaintTraft());
+        harness.addToBattlefield(player1, new EsixFractalBloom());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        bears.tap();
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(0));
+            harness.passBothPriorities();
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+            harness.handleMayAbilityChosen(player1, true);
+            harness.handlePermanentChosen(player1, bears.getId());
+        });
+
+        Permanent substitute = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken())
+                .findFirst().orElseThrow();
+        assertThat(substitute.getCard().getName()).isEqualTo("Grizzly Bears");
+        assertThat(substitute.isTapped()).isTrue();
+        assertThat(substitute.isAttacking()).isTrue();
+
+        harness.passUntil(TurnStep.END_OF_COMBAT);
+        harness.withAutoStop(TurnStep.END_OF_COMBAT, harness::passBothPriorities);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(substitute);
     }
 
     @Test

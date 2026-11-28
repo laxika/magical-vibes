@@ -7,8 +7,11 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
 import java.util.Map;
@@ -381,6 +384,25 @@ public record CreateTokenCopyOfTargetPermanentEffect(
                 sacrificeAtNextUpkeep, additionalAbilities, creatureSubtypeOverride, tapped, removeLegendary,
                 amount, exileAtEndOfCombat, additionalSupertypes, chooseAttackTarget, additionalColors,
                 nameOverride, replaceCardTypes, hasteUntilEndOfTurn, animation, subject, tokenController);
+    }
+
+    /**
+     * This copy effect's instructions without its copy exceptions: how its tokens enter (tapped, tapped and attacking,
+     * with counters) and what then happens to them (they gain haste, get a granted "when this dies" ability, are
+     * exiled or sacrificed later, are linked to the source). A "create ... instead" replacement (Esix, Fractal Bloom,
+     * Mirrormind Crown, Moonlit Meditation) creates its substitutes with these, since they still apply to the tokens
+     * created instead; the exceptions (CR 707.9) describe the replaced copy, not the substitutes.
+     */
+    public CreateTokenCopyOfTargetPermanentEffect instructionsOnly() {
+        List<Ability> grantedAbilities = additionalAbilities == null ? List.of() : additionalAbilities.stream()
+                .filter(ability -> ability instanceof TriggeredAbility triggered
+                        && triggered.hasTrigger(Triggers.dies(ObjectRelation.THIS)))
+                .toList();
+        return new CreateTokenCopyOfTargetPermanentEffect(List.of(), Set.of(), null, null, initialCounters,
+                grantHaste, exileAtEndStep, sacrificeAtEndStep, tappedAndAttacking, trackWithSource, false, null,
+                Set.of(), sacrificeAtNextUpkeep, grantedAbilities, List.of(), tapped, false, amount,
+                exileAtEndOfCombat, Set.of(), chooseAttackTarget, List.of(), null, false, hasteUntilEndOfTurn,
+                animateIfNotCreature, Subjects.target(), null);
     }
 
     /** Backward-compatible full constructor without a name override. */

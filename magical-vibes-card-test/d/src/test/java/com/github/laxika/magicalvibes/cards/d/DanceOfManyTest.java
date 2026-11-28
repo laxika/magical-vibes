@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.e.EsixFractalBloom;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JinnieFayJetmirsSecond;
 import com.github.laxika.magicalvibes.cards.p.ParallelLives;
+import com.github.laxika.magicalvibes.cards.p.PygmyRazorback;
 import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
 import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
@@ -25,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({DanceOfMany.class, FountainOfYouth.class, GrizzlyBears.class, RayOfCommand.class, DoublingSeason.class,
-        TurnToFrog.class})
+        TurnToFrog.class, EsixFractalBloom.class, PygmyRazorback.class})
 class DanceOfManyTest extends BaseCardTest {
 
     private void castDanceCopying(UUID targetId) {
@@ -138,6 +140,33 @@ class DanceOfManyTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve LTB trigger -> exile the token
 
         assertThat(tokenCopy(player1)).isNull();
+    }
+
+    @Test
+    @DisplayName("A token Esix creates instead is the token: Dance of Many leaving exiles it")
+    void esixSubstituteIsLinkedToDanceOfMany() {
+        harness.addToBattlefield(player1, new EsixFractalBloom());
+        Permanent razorback = harness.addToBattlefieldAndReturn(player1, new PygmyRazorback());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new DanceOfMany()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castEnchantment(player1, 0, harness.getPermanentId(player2, "Grizzly Bears"));
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, razorback.getId());
+        Permanent substitute = findPermanents(player1, "Pygmy Razorback").stream()
+                .filter(permanent -> permanent.getCard().isToken())
+                .findFirst().orElseThrow();
+        assertThat(tokenCopy(player1)).isNull();
+
+        harness.inMutationScope(
+                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, danceOfMany(player1)));
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(substitute).contains(razorback);
     }
 
     @Test

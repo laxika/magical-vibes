@@ -7,6 +7,14 @@ import com.github.laxika.magicalvibes.model.AbilityEffects;
 import com.github.laxika.magicalvibes.model.PendingTokenCreationReplacement;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.SubstituteTokenInstructions;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
@@ -25,6 +33,8 @@ import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
@@ -150,22 +160,17 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
             Boolean accepted = gameData.resolvedMayAccepted;
             gameData.resolvedMayAccepted = null;
             if (Boolean.TRUE.equals(accepted)) {
-                // The player who would have created the tokens creates the copies instead.
+                // The player who would have created the tokens creates the copies instead, with the creating
+                // effect's instructions: the replacement changes what is created, not how the tokens enter or what
+                // then happens to them.
+                SubstituteTokenInstructions instructions = substituteInstructions(gameData, entry, e, controllerId);
                 if (pending.copyChosenCreature()) {
                     chosenCreatureTokenCopyHandler.resolveFor(gameData, entry,
                             new CreateTokenCopyOfChosenCreatureEffect(
-                                    pending.amount(), pending.replacementPermanentId()), controllerId);
+                                    pending.amount(), pending.replacementPermanentId()), controllerId, instructions);
                 } else {
-                    int createdBefore = entry.getCreatedPermanentIds().size();
                     tokenCopyHandler.createCopiesOfHost(gameData, entry, pending.replacementPermanentId(),
-                            pending.amount(), controllerId);
-                    if (e.tapped()) {
-                        // The replacement changes what is created, not how the original event had it enter.
-                        entry.getCreatedPermanentIds().stream().skip(createdBefore)
-                                .map(id -> gameQueryService.findPermanentById(gameData, id))
-                                .filter(java.util.Objects::nonNull)
-                                .forEach(Permanent::tap);
-                    }
+                            pending.amount(), controllerId, instructions);
                 }
                 return;
             }
@@ -215,6 +220,32 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
             attackTargetsHandler.createdTokensAttack(gameData, entry, tokenController, createdFromIndex, false);
         }
         entry.getCreatedPermanentIds().addAll(createdIds);
+    }
+
+    /**
+     * The instructions of {@code e} the substitutes of a "create ... instead" replacement keep: they enter tapped, or
+     * tapped and attacking (what each attacks chosen by their controller, CR 508.4, and only on that player's turn
+     * during combat, as the replaced tokens would), with the +1/+1 counters the tokens would have entered with, are
+     * exiled at end of combat or at the next end step, and gain the keywords the tokens would have gained until end of
+     * turn.
+     */
+    private SubstituteTokenInstructions substituteInstructions(GameData gameData, StackEntry entry, CreateTokenEffect e,
+                                                               UUID controllerId) {
+        boolean attacks = e.tappedAndAttacking() && controllerId.equals(gameData.activePlayerId)
+                && gameData.currentStep != null && gameData.currentStep.isCombatPhase();
+        Map<CounterType, Integer> counters = e.initialPlusOnePlusOneCounters() > 0
+                ? Map.of(CounterType.PLUS_ONE_PLUS_ONE, e.initialPlusOnePlusOneCounters()) : Map.of();
+        CreateTokenCopyOfTargetPermanentEffect copyEffect = new CreateTokenCopyOfTargetPermanentEffect(
+                List.of(), Set.of(), null, null, counters, false, e.exileAtEndStep(), false, attacks, false, false,
+                null, Set.of(), false, List.of(), List.of(), e.tapped() || e.tappedAndAttacking(), false,
+                new Fixed(1), e.exileAtEndOfCombat(), Set.of(), attacks);
+        Set<Keyword> grantedKeywords = e.grantedKeywordsUntilEndOfTurn();
+        if (grantedKeywords == null || grantedKeywords.isEmpty()) {
+            return SubstituteTokenInstructions.of(copyEffect);
+        }
+        return new SubstituteTokenInstructions(copyEffect, null, (game, tokens) -> tokens.forEach(token ->
+                game.addEffectOnPermanent(entry, new GrantKeywordEffect(Set.copyOf(grantedKeywords), Subjects.target()),
+                        token.getId(), Duration.UNTIL_END_OF_TURN)));
     }
 
     /**

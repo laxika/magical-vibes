@@ -142,7 +142,7 @@ class CreateTokenEffectHandlerTest {
         gd.resolvedMayAccepted = true;
         handler.resolve(gd, entry, effect);
 
-        verify(tokenCopyHandler).createCopiesOfHost(gd, entry, moonlit.getId(), 1, playerId);
+        verify(tokenCopyHandler).createCopiesOfHost(eq(gd), eq(entry), eq(moonlit.getId()), eq(1), eq(playerId), any());
     }
 
     /** The rules events emitted into {@code gameData} and not yet matched. */

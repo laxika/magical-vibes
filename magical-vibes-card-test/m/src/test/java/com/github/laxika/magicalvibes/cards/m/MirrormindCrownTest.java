@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.cards.c.ClachanFestival;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JadeMage;
 import com.github.laxika.magicalvibes.cards.r.RecklessRansacking;
+import com.github.laxika.magicalvibes.cards.s.SplinterTwin;
+import com.github.laxika.magicalvibes.cards.s.SporecapSpider;
 import com.github.laxika.magicalvibes.cards.s.SyggsCommand;
 import com.github.laxika.magicalvibes.cards.w.WoodlandChampion;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -28,7 +30,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({MirrormindCrown.class, GrizzlyBears.class, JadeMage.class, ChitinousGraspling.class,
         ClachanFestival.class, MutableExplorer.class, RecklessRansacking.class, SyggsCommand.class,
-        WoodlandChampion.class, AshlingRekindled.class, AshlingRimebound.class})
+        WoodlandChampion.class, AshlingRekindled.class, AshlingRimebound.class, SporecapSpider.class,
+        SplinterTwin.class})
 class MirrormindCrownTest extends BaseCardTest {
 
     @Test
@@ -431,6 +434,35 @@ class MirrormindCrownTest extends BaseCardTest {
         assertThat(token.getCard().getName()).isEqualTo("Ashling, Rimebound");
         harness.passBothPriorities();
         harness.handleListChoice(player1, "RED");
+    }
+
+    @Test
+    @DisplayName("Copies replacing Splinter Twin's copy are exiled at the next end step")
+    void substitutesKeepTheReplacedCopysEndStepExile() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent crown = harness.addToBattlefieldAndReturn(player1, new MirrormindCrown());
+        crown.setAttachedTo(bears.getId());
+        Permanent spider = harness.addToBattlefieldAndReturn(player1, new SporecapSpider());
+        spider.setSummoningSick(false);
+        Permanent twin = harness.addToBattlefieldAndReturn(player1, new SplinterTwin());
+        twin.setAttachedTo(spider.getId());
+
+        harness.activateAbility(player1, 2, null, null);
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+
+        Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken())
+                .findFirst().orElseThrow();
+        assertThat(token.getCard().getName()).isEqualTo("Grizzly Bears");
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.passUntil(player1, TurnStep.END_STEP);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(token).contains(bears, spider);
     }
 
     private Permanent setupCrownAndFestival() {

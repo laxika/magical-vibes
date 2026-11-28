@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.SubstituteTokenInstructions;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
@@ -19,6 +20,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -72,18 +74,12 @@ public class CreateTokenCopyOfSourceEffectHandler implements NormalEffectHandler
         if (amount <= 0) {
             return;
         }
-        // A token copy of the source is a token its controller creates (CR 701.7a), so a "first time you would create
-        // one or more tokens" replacement is offered for it (Esix's ruling: "This effect can apply to any token").
-        if ((gameData.pendingTokenCreationReplacement != null || substitutesNeedNoInstructions(e))
-                && targetCopyHandler.replaceFirstTokenCreation(gameData, entry, amount)) {
-            return;
-        }
-
         int entersWithPlusOneCounters = amountEvaluationService.evaluate(gameData, e.initialPlusOnePlusOneCounters(),
                 amountContext);
         Map<CounterType, Integer> entersWithCounters = entersWithPlusOneCounters > 0
                 ? Map.of(CounterType.PLUS_ONE_PLUS_ONE, entersWithPlusOneCounters) : Map.of();
-        // "Except it has haste" is part of the copy (CR 707.9b), so it is an added keyword rather than a grant.
+        // "Except it has haste" is part of the copy (CR 707.9b), so it is an added keyword rather than a grant. Copies
+        // entering attacking attack what their controller chooses (CR 508.4).
         CreateTokenCopyOfTargetPermanentEffect copyEffect = new CreateTokenCopyOfTargetPermanentEffect(
                 e.addedSubtype() == null ? List.of() : List.of(e.addedSubtype()),
                 e.additionalTypes() == null ? Set.of() : e.additionalTypes(),
@@ -91,7 +87,7 @@ public class CreateTokenCopyOfSourceEffectHandler implements NormalEffectHandler
                 false, e.exileAtEndStep(), false, e.tappedAndAttacking(), false, false,
                 e.colorOverride(), e.grantHaste() ? Set.of(Keyword.HASTE) : Set.of(),
                 false, List.of(), List.of(), e.tapped(), e.removeLegendary(), new Fixed(1),
-                e.exileAtEndOfCombat(), Set.of(), false, List.of());
+                e.exileAtEndOfCombat(), Set.of(), e.tappedAndAttacking(), List.of());
 
         // "Put N counters on that token" is measured as the effect resolves and done once the tokens have entered;
         // the creating effect's instructions apply to every token of the event (Queen Allenal ruling).
@@ -105,22 +101,21 @@ public class CreateTokenCopyOfSourceEffectHandler implements NormalEffectHandler
             });
         }
 
-        tokenCopySupport.createSourceTokenCopiesThen(gameData, entry, sourceCard, amount, sourcePermanent,
-                copyEffect, copyException(e), e.tappedAndAttacking(),
-                putCounters.isEmpty() ? null : (game, tokens) -> putCounters(game, entry, tokens, putCounters));
-    }
+        BiConsumer<GameData, List<Permanent>> afterEntry = putCounters.isEmpty()
+                ? null : (game, tokens) -> putCounters(game, entry, tokens, putCounters);
 
-    /**
-     * Whether the replacement's substitutes would be created as this effect creates its copies: none of its
-     * instructions about how the tokens enter or what then happens to them (tapped, tapped and attacking, counters,
-     * exiled at the next end step or end of combat) is carried over to the substitutes yet, so a copy with one is
-     * not offered the replacement, as before.
-     */
-    private static boolean substitutesNeedNoInstructions(CreateTokenCopyOfSourceEffect e) {
-        return !e.tappedAndAttacking() && !e.tapped() && !e.exileAtEndStep() && !e.exileAtEndOfCombat()
-                && (e.initialCounters() == null || e.initialCounters().isEmpty())
-                && (e.initialPlusOnePlusOneCounters() == null
-                || e.initialPlusOnePlusOneCounters() instanceof Fixed fixed && fixed.value() == 0);
+        // A token copy of the source is a token its controller creates (CR 701.7a), so a "first time you would create
+        // one or more tokens" replacement is offered for it (Esix's ruling: "This effect can apply to any token"). Its
+        // substitutes keep this effect's instructions (tapped and attacking, the counters they enter with or get, the
+        // exile at end of combat or the next end step) but not the copy exceptions (CR 707.9).
+        SubstituteTokenInstructions instructions = new SubstituteTokenInstructions(copyEffect, null, afterEntry);
+        if (targetCopyHandler.replaceFirstTokenCreation(gameData, entry, amount, entry.getControllerId(),
+                instructions)) {
+            return;
+        }
+
+        tokenCopySupport.createSourceTokenCopiesThen(gameData, entry, sourceCard, amount, sourcePermanent,
+                copyEffect, copyException(e), e.tappedAndAttacking(), afterEntry);
     }
 
     /** The parts of the copy exception the shared token-copy effect doesn't express, or {@code null}. */

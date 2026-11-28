@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StaticAbility;
+import com.github.laxika.magicalvibes.model.SubstituteTokenInstructions;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
@@ -178,6 +179,34 @@ public class TokenCopySupport {
         createOrderedTokenCopies(gameData, entry, Collections.nCopies(amount, sourceCard), sourcePermanent,
                 entry.getControllerId(), effect, copyException, null, null, null, null, chooseAttackTargets,
                 afterEntry);
+    }
+
+    /**
+     * Creates the {@code amount} copies of {@code sourceCard} a "create ... instead" replacement (Esix, Fractal Bloom,
+     * Mirrormind Crown, Moonlit Meditation) creates in place of the replaced creation's tokens, as one ordered token
+     * creation event (CR 616.1), with that creation's {@code instructions}. Tapped and attacking substitutes attack
+     * the replaced tokens' attack target; with none named, the creating player chooses (CR 508.4) when the creation
+     * let them, else they attack what {@code sourcePermanent} attacks. The creation's follow-up runs once they entered.
+     */
+    public void createSubstituteTokenCopies(GameData gameData, StackEntry entry, Card sourceCard, int amount,
+                                            Permanent sourcePermanent, UUID tokenControllerId,
+                                            SubstituteTokenInstructions instructions) {
+        if (sourceCard == null || amount <= 0) {
+            return;
+        }
+        CreateTokenCopyOfTargetPermanentEffect effect = instructions.copyEffect();
+        List<Card> sourceCards = Collections.nCopies(amount, sourceCard);
+        Map<Card, UUID> attackTargets = null;
+        if (effect.tappedAndAttacking() && instructions.attackTargetId() != null) {
+            List<Card> copiedCards = new ArrayList<>();
+            attackTargets = keyCopiesByAttackTarget(sourceCards, List.of(instructions.attackTargetId()), copiedCards,
+                    new IdentityHashMap<>());
+            sourceCards = copiedCards;
+        }
+        createOrderedTokenCopies(gameData, entry, sourceCards, sourcePermanent, tokenControllerId, effect, null,
+                attackTargets, null, null, null,
+                attackTargets == null && effect.tappedAndAttacking() && effect.chooseAttackTarget(),
+                instructions.afterEntry());
     }
 
     /**

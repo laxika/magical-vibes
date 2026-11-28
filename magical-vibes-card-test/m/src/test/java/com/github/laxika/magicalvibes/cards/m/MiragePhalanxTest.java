@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({MiragePhalanx.class, GrizzlyBears.class})
+@CardUsed({MiragePhalanx.class, GrizzlyBears.class, MoonlitMeditation.class})
 class MiragePhalanxTest extends BaseCardTest {
 
     @Test
@@ -58,6 +59,37 @@ class MiragePhalanxTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Mirage Phalanx"))
                 .filteredOn(permanent -> permanent.getCard().isToken()).isEmpty();
         assertThat(findPermanents(player1, "Grizzly Bears"))
+                .filteredOn(permanent -> permanent.getCard().isToken()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Moonlit Meditation's substitute for a copy is exiled at end of combat too")
+    void moonlitMeditationSubstituteIsExiledAtEndOfCombat() {
+        Permanent bears = castAndPairWithBears();
+        Permanent meditation = harness.addToBattlefieldAndReturn(player1, new MoonlitMeditation());
+        meditation.setAttachedTo(bears.getId());
+        advanceToBeginningOfCombat();
+
+        boolean offered = false;
+        for (int i = 0; i < 10 && (!gd.stack.isEmpty() || gd.interaction.activeInteraction() != null); i++) {
+            if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
+                harness.handleMayAbilityChosen(player1, true);
+                offered = true;
+            } else {
+                harness.passBothPriorities();
+            }
+        }
+
+        assertThat(offered).isTrue();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().isToken()).hasSize(2);
+        assertThat(findPermanents(player1, "Grizzly Bears"))
+                .filteredOn(permanent -> permanent.getCard().isToken()).isNotEmpty();
+
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_OF_COMBAT);
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard().isToken()).isEmpty();
     }
 

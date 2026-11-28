@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.b.BladeOfTheSixthPride;
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.cards.g.GoblinWarDrums;
 import com.github.laxika.magicalvibes.cards.z.ZoeticCavern;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -245,21 +246,35 @@ class NacatlWarPrideTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Esix isn't offered for the tapped and attacking copies (kept as today, the owner's question)")
-    void esixIsNotOfferedForTappedAndAttackingCopies() {
+    @DisplayName("Esix's substitutes enter tapped and attacking and are exiled at the next end step")
+    void esixSubstitutesKeepTheAttackAndTheEndStepExile() {
         addCreatureReady(player1, new NacatlWarPride());
         harness.addToBattlefield(player1, new EsixFractalBloom());
-        addCreatureReady(player2, new BladeOfTheSixthPride()).tap();
+        Permanent blade = addCreatureReady(player2, new BladeOfTheSixthPride());
+        blade.tap();
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(player1, List.of(0));
-            resolveAllTriggers();
+            harness.passBothPriorities();
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+            harness.handleMayAbilityChosen(player1, true);
+            harness.handlePermanentChosen(player1, blade.getId());
         });
 
-        assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(findPermanents(player1, "Nacatl War-Pride").stream()
-                .filter(permanent -> permanent.getCard().isToken()))
-                .singleElement()
-                .satisfies(copy -> assertThat(copy.isAttacking()).isTrue());
+        Permanent substitute = findPermanents(player1, "Blade of the Sixth Pride").stream()
+                .filter(permanent -> permanent.getCard().isToken())
+                .findFirst().orElseThrow();
+        assertThat(substitute.isTapped()).isTrue();
+        assertThat(substitute.isAttacking()).isTrue();
+        assertThat(findPermanents(player1, "Nacatl War-Pride")).singleElement()
+                .satisfies(warPride -> assertThat(warPride.getCard().isToken()).isFalse());
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.withAutoStop(TurnStep.END_STEP, () -> harness.passBothPriorities());
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(substitute);
     }
 }

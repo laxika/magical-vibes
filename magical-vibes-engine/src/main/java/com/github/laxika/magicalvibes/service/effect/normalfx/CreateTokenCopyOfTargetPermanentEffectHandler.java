@@ -5,10 +5,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.SubstituteTokenInstructions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.PendingTokenCreationReplacement;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfChosenCreatureEffect;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -80,15 +80,15 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
             case PermanentSubject.Triggering ignored -> triggeringPermanentToCopy(gameData, entry, effect);
             default -> subjectResolutionService.permanentIds(gameData, entry, effect, subject);
         };
-        resolveCopies(gameData, entry, copyEffect, targetIds, true);
+        resolveCopies(gameData, entry, copyEffect, targetIds);
     }
 
     /**
-     * Creates {@code copyEffect}'s tokens for each of {@code targetIds}; {@code offerReplacement} offers a "first time
-     * you would create tokens" replacement (Esix, Mirrormind Crown, Moonlit Meditation) first.
+     * Creates {@code copyEffect}'s tokens for each of {@code targetIds}, offering a "first time you would create
+     * tokens" replacement (Esix, Mirrormind Crown, Moonlit Meditation) first.
      */
     private void resolveCopies(GameData gameData, StackEntry entry, CreateTokenCopyOfTargetPermanentEffect copyEffect,
-                               List<UUID> targetIds, boolean offerReplacement) {
+                               List<UUID> targetIds) {
         Permanent sourcePermanent = entry.getSourcePermanentId() == null
                 ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         int copyCount = amountEvaluationService.evaluate(
@@ -97,7 +97,7 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
             return;
         }
 
-        if (offerReplacement && resolveEsixReplacement(gameData, entry, copyEffect, targetIds, copyCount)) {
+        if (resolveEsixReplacement(gameData, entry, copyEffect, targetIds, copyCount)) {
             return;
         }
 
@@ -193,35 +193,40 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
     }
 
     /**
-     * Mirrormind Crown, Moonlit Meditation: creates {@code amount} token copies of the creature or permanent
-     * {@code attachmentId} is attached to, instead of the tokens the replaced effect would have created; nothing when
-     * that Aura or Equipment is no longer attached to a permanent. Offers no replacement of its own.
+     * Mirrormind Crown, Moonlit Meditation: {@code tokenControllerId}, the player who would have created the replaced
+     * tokens, creates {@code amount} token copies of the creature or permanent {@code attachmentId} is attached to
+     * instead, with the replaced creation's {@code instructions}; nothing when that Aura or Equipment is no longer
+     * attached to a permanent. Offers no replacement of its own.
      */
-    public void createCopiesOfHost(GameData gameData, StackEntry entry, UUID attachmentId, int amount) {
-        createCopiesOfHost(gameData, entry, attachmentId, amount, entry.getControllerId());
+    public void createCopiesOfHost(GameData gameData, StackEntry entry, UUID attachmentId, int amount,
+                                   UUID tokenControllerId, SubstituteTokenInstructions instructions) {
+        Permanent attachment = gameQueryService.findPermanentById(gameData, attachmentId);
+        UUID hostId = attachment == null ? null : attachment.getAttachedTo();
+        Permanent host = hostId == null ? null : gameQueryService.findPermanentById(gameData, hostId);
+        if (host == null) {
+            return;
+        }
+        createSubstitutes(gameData, entry, host, amount, tokenControllerId, instructions);
     }
 
     /**
-     * {@link #createCopiesOfHost(GameData, StackEntry, UUID, int)} for the tokens {@code tokenControllerId} would have
-     * created: that player creates the copies ("its controller creates a token" with that player's Mirrormind Crown).
+     * The tokens a "create ... instead" replacement (Esix, Mirrormind Crown, Moonlit Meditation) creates in place of
+     * {@code entry}'s: {@code tokenControllerId} creates {@code amount} copies of {@code copied} with the replaced
+     * creation's {@code instructions} (tapped and attacking, entering with counters, exiled or sacrificed later,
+     * linked to the source), which still apply to the tokens created instead. Offers no replacement of its own.
      */
-    public void createCopiesOfHost(GameData gameData, StackEntry entry, UUID attachmentId, int amount,
-                                   UUID tokenControllerId) {
-        Permanent attachment = gameQueryService.findPermanentById(gameData, attachmentId);
-        UUID hostId = attachment == null ? null : attachment.getAttachedTo();
-        if (hostId == null || gameData.playerIds.contains(hostId)) {
-            return;
-        }
-        CreateTokenCopyOfTargetPermanentEffect copyEffect =
-                new CreateTokenCopyOfTargetPermanentEffect(new Fixed(amount)).ofNamed(hostId);
+    public void createSubstitutes(GameData gameData, StackEntry entry, Permanent copied, int amount,
+                                  UUID tokenControllerId, SubstituteTokenInstructions instructions) {
+        Permanent sourcePermanent = entry.getSourcePermanentId() == null
+                ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         if (tokenControllerId.equals(entry.getControllerId())) {
-            resolveCopies(gameData, entry, copyEffect,
-                    subjectResolutionService.permanentIds(gameData, entry, copyEffect, copyEffect.subject()), false);
+            tokenCopySupport.createSubstituteTokenCopies(gameData, entry, copySourceFor(copied), amount,
+                    sourcePermanent, tokenControllerId, instructions);
             return;
         }
         StackEntry copyEntry = new StackEntry(entry.getCard(), tokenControllerId);
-        resolveCopies(gameData, copyEntry, copyEffect,
-                subjectResolutionService.permanentIds(gameData, copyEntry, copyEffect, copyEffect.subject()), false);
+        tokenCopySupport.createSubstituteTokenCopies(gameData, copyEntry, copySourceFor(copied), amount,
+                sourcePermanent, tokenControllerId, instructions);
         entry.getCreatedPermanentIds().addAll(copyEntry.getCreatedPermanentIds());
     }
 
@@ -235,11 +240,12 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
     private boolean resolveEsixReplacement(GameData gameData, StackEntry entry,
                                            CreateTokenCopyOfTargetPermanentEffect copyEffect,
                                            List<UUID> targetIds, int copyCount) {
+        SubstituteTokenInstructions instructions = new SubstituteTokenInstructions(copyEffect,
+                replacedAttackTarget(gameData, entry, copyEffect, targetIds), null);
         if (gameData.pendingTokenCreationReplacement != null) {
-            return replaceFirstTokenCreation(gameData, entry, copyCount);
+            return replaceFirstTokenCreation(gameData, entry, copyCount, entry.getControllerId(), instructions);
         }
-        if (copyEffect.chooseAttackTarget() || copyEffect.createForTargetController()
-                || copyEffect.tokenController() != null || copyEffect.tappedAndAttacking()) {
+        if (copyEffect.createForTargetController() || copyEffect.tokenController() != null) {
             return false;
         }
         // A copy of a permanent that left is made from its last known information (Red Sun's Twilight's destroyed
@@ -251,7 +257,30 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
         if (existingTargets == 0) {
             return false;
         }
-        return replaceFirstTokenCreation(gameData, entry, (int) (copyCount * existingTargets));
+        return replaceFirstTokenCreation(gameData, entry, (int) (copyCount * existingTargets),
+                entry.getControllerId(), instructions);
+    }
+
+    /**
+     * What the replaced tapped-and-attacking copies would have attacked, for the substitutes: the entry's attacked
+     * player or permanent, else what the first copied permanent attacks; {@code null} when the copies don't enter
+     * attacking or their controller chooses.
+     */
+    private UUID replacedAttackTarget(GameData gameData, StackEntry entry,
+                                      CreateTokenCopyOfTargetPermanentEffect copyEffect, List<UUID> targetIds) {
+        if (!copyEffect.tappedAndAttacking() || copyEffect.chooseAttackTarget()) {
+            return null;
+        }
+        if (entry.getAttackedTargetId() != null) {
+            return entry.getAttackedTargetId();
+        }
+        return targetIds.stream()
+                .map(targetId -> gameQueryService.findPermanentById(gameData, targetId))
+                .filter(java.util.Objects::nonNull)
+                .map(Permanent::getAttackTarget)
+                .filter(java.util.Objects::nonNull)
+                .findFirst()
+                .orElse(null);
     }
 
     /**
@@ -274,6 +303,16 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
      * them (CR 111.2), and that player creates the substitutes.
      */
     public boolean replaceFirstTokenCreation(GameData gameData, StackEntry entry, int amount, UUID creatorId) {
+        return replaceFirstTokenCreation(gameData, entry, amount, creatorId, SubstituteTokenInstructions.NONE);
+    }
+
+    /**
+     * {@link #replaceFirstTokenCreation(GameData, StackEntry, int, UUID)} for a creation whose {@code instructions}
+     * the substitutes keep: the replacement changes which tokens are created, not what the creating effect does with
+     * them.
+     */
+    public boolean replaceFirstTokenCreation(GameData gameData, StackEntry entry, int amount, UUID creatorId,
+                                             SubstituteTokenInstructions instructions) {
         PendingTokenCreationReplacement pending = gameData.pendingTokenCreationReplacement;
         if (pending != null) {
             gameData.pendingTokenCreationReplacement = null;
@@ -285,9 +324,10 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
             if (pending.copyChosenCreature()) {
                 chosenCreatureCopyHandler.getObject().resolveFor(gameData, entry,
                         new CreateTokenCopyOfChosenCreatureEffect(pending.amount(), pending.replacementPermanentId()),
-                        creatorId);
+                        creatorId, instructions);
             } else {
-                createCopiesOfHost(gameData, entry, pending.replacementPermanentId(), pending.amount(), creatorId);
+                createCopiesOfHost(gameData, entry, pending.replacementPermanentId(), pending.amount(), creatorId,
+                        instructions);
             }
             return true;
         }

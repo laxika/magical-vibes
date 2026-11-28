@@ -1480,9 +1480,13 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** Populate (CR 701.36a): the controller chooses which creature token they control is copied. */
     record Populate(UUID controllerId) implements PermanentChoiceContext {}
 
-    /** Esix: choose the creature whose copiable characteristics the replacement creates. */
+    /**
+     * Esix: choose the creature whose copiable characteristics the replacement creates; the copies get the replaced
+     * creation's {@code instructions}.
+     */
     record EsixCreatureChoice(UUID controllerId, Card sourceCard, StackEntry resolvingEntry,
-                              int amount, UUID excludedPermanentId) implements PermanentChoiceContext {}
+                              int amount, UUID excludedPermanentId, SubstituteTokenInstructions instructions)
+            implements PermanentChoiceContext {}
 
     /** Soulbond self-enter: choose another unpaired creature you control to pair with the source. */
     record SoulbondChoosePartner(UUID sourcePermanentId, UUID controllerId) implements PermanentChoiceContext {}

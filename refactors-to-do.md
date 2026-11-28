@@ -368,7 +368,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 695 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 694 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part; and 28 step-10 leftovers stay on their own records. One line each: the class or card, what
 it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
 
@@ -425,7 +425,7 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Demonic Hordes' `OpponentChoosesPermanentToSacrificeEffect` and Infernal Denizen's `OpponentMayGainControlOfCreatureYouControlEffect` were `blocked-other` on the old forced-cost fallback list; both are now ordinary steps of their resolution (U4a), so their folds (`ChoosePlayerEffect` + `ChoosePermanentsEffect.chosenBy(playersThisWay(CHOOSE))` + the verb) are open for a fold run. Sure of the code.
 - Eye for an Eye, Harm's Way, Jade Monolith, Shaman en-Kor, General's Regalia, Nova Pentacle: their chosen-source handlers now ask `DamageSourceChoiceSupport.choosable` (rules-fixes DM-3); fold them onto `ChooseDamageSourceEffect` plus a step that reads the choice.
 
-#### Blocked records by cause (682)
+#### Blocked records by cause (681)
 
 #### The first half prompts mid-step (blocked-step-model) (127)
 
@@ -971,7 +971,7 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `EachOtherPlayerDrawsCardEffect`: the 4 non-gift files moved (Words of Wisdom, Deadpool Trading Card, Master of the Feast to DrawCardEffect(1, eachOpponent()); Baleful Mastery to ChoosePlayerEffect.opponent() + DrawCardEffect(1, playersThisWay(CHOOSE)), its multiplayer ruling).
 - `TargetOpponentCreatesTokenEffect`: declares no target and derives the opponent (two players): the target or promised opponent must reach the entry before it can be a subject; also fires the gift-given event.
 
-#### Other (each note names the missing part) (194)
+#### Other (each note names the missing part) (193)
 
 - `ActivePlayerExilesCardFromGraveyardEffect`: "if the player doesn't" also covers an accepted exile from an empty graveyard: needs the player graveyard choice to record an EXILE step (Web of Inertia).
 - `ActivePlayerRevealsUntilCreatureToBattlefieldRestToGraveyardEffect`: the handler now enters the creature through the entry batch (as-enters choices, a card that can't enter from the library stays there); still blocked on the record declaring Oath of Druids' player target.
@@ -1009,7 +1009,6 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `CopyTargetSpellOrAbilityEffect`: copies a targeted stack entry of any of those kinds with its own retarget choice (Return the Favor): one copy path with the triggering sibling first.
 - `CopyTriggeringSpellOrAbilityEffect`: dispatches to three copy paths by what triggered (spell, activated, triggered ability), from the trigger snapshot; the target sibling has a fourth: one copy path first (step 10).
 - `CreateTokenAttachedToDefendingPlayerEffect`: host is a player (defending player), not a PermanentSubject; folds once the attach verb takes a player host.
-- `CreateTokenCopyAndLinkToSourceEffect`: face-down copies are decided; the token copy with trackWithSource would express it, but its Esix replacement (a625b69fdc's survivor path) creates copies the source doesn't track, so Dance of Many's 'the token' would miss them (Faerie Artisans already has that ….
 - `CreateTokenCopyOfSourceForEachOtherPlayerEffect`: token-controller axis of CreateTokenCopyOfTargetPermanentEffect (its createForTargetController flag is controllerOf(target())); the source copies belong with CreateTokenCopyOfSourceEffect (step 10).
 - `CreateTokenCopyOfSourceForTargetPlayerEffect`: token-controller axis of CreateTokenCopyOfTargetPermanentEffect (its createForTargetController flag is controllerOf(target())); the source copies belong with CreateTokenCopyOfSourceEffect (step 10).
 - `CreaturesMustAttackTargetPlayerUntilNextTurnEffect`: no card: the floating requirement payload two handlers make and AttackLegalityService reads.
@@ -1264,7 +1263,7 @@ run's Outcome and the lines they found (N1 to N100) are in `rules-fixes.md`; its
 run commits are `git log --oneline 0e1a0e686aa..75990c830da`. What the effect cleanup and the runs built for card and engine
 authors is in `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict.
 
-**Problem.** 12 lines are left: what the runs didn't fix or drop. Each starts with its ID: a
+**Problem.** 11 lines are left: what the runs didn't fix or drop. Each starts with its ID: a
 letter and number refers to entry 18 at commit `0e1a0e686aa` (print them with the awk command under "Line IDs" in
 `git show 75990c830da:rules-fixes.md`), an N number to that file's `N<n>` line. The run named after the ID is the one whose Outcome
 left it. The owner answered every entry 17 question that held a line here (2026-11-28); the answers that change play are
@@ -1292,10 +1291,6 @@ Don't commit.
 ```
 
 
-
-#### Layers and copy values (1)
-
-- L2 (0): Esix's copies keep none of the replaced copy's instructions (Faerie Artisans), and Dance of Many waits for it. The owner decided (2026-11-28) that the substitute tokens of Esix, Mirrormind Crown and Moonlit Meditation keep all three kinds of the creating effect's instructions: tapped and attacking, enters-with, and exiled later (Splinter Twin, Nacatl War-Pride, Furnace-Blessed Conqueror, Mirage Phalanx). Today they aren't offered. Sure of the code.
 
 #### Logs and hidden information (1)
 

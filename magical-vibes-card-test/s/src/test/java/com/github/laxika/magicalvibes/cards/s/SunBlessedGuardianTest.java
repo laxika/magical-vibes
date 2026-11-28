@@ -1,10 +1,13 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.c.ChandraHopesBeacon;
+import com.github.laxika.magicalvibes.cards.e.EsixFractalBloom;
 import com.github.laxika.magicalvibes.cards.f.FurnaceBlessedConqueror;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -17,7 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SunBlessedGuardian.class, FurnaceBlessedConqueror.class, ChandraHopesBeacon.class})
+@CardUsed({SunBlessedGuardian.class, FurnaceBlessedConqueror.class, ChandraHopesBeacon.class, EsixFractalBloom.class,
+        GrizzlyBears.class})
 class SunBlessedGuardianTest extends BaseCardTest {
 
     @Test
@@ -73,6 +77,40 @@ class SunBlessedGuardianTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(token);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(guardian);
+    }
+
+    @Test
+    @DisplayName("Esix's substitute enters tapped and attacking, gets the counters and is sacrificed at the next end step")
+    void esixSubstituteKeepsTheCreatingInstructions() {
+        Permanent guardian = addTransformedGuardian();
+        guardian.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        harness.addToBattlefield(player1, new EsixFractalBloom());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(player1, List.of(0));
+            harness.passBothPriorities();
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+            harness.handleMayAbilityChosen(player1, true);
+            harness.handlePermanentChosen(player1, bears.getId());
+        });
+
+        Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(p -> p.getCard().isToken())
+                .findFirst()
+                .orElseThrow();
+        assertThat(token.getCard().getName()).isEqualTo("Grizzly Bears");
+        assertThat(token.isTapped()).isTrue();
+        assertThat(token.isAttacking()).isTrue();
+        assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(token).contains(guardian);
     }
 
     @Test

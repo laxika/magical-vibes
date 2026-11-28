@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.e.EsixFractalBloom;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KrenkosCommand;
 import com.github.laxika.magicalvibes.cards.p.PygmyRazorback;
 import com.github.laxika.magicalvibes.cards.s.SoulWarden;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -17,7 +20,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 
 
-@CardUsed({FaerieArtisans.class, PygmyRazorback.class, KrenkosCommand.class, SoulWarden.class})
+@CardUsed({FaerieArtisans.class, PygmyRazorback.class, KrenkosCommand.class, SoulWarden.class,
+        EsixFractalBloom.class, GrizzlyBears.class})
 class FaerieArtisansTest extends BaseCardTest {
 
     @Test
@@ -180,6 +184,31 @@ class FaerieArtisansTest extends BaseCardTest {
 
         harness.assertLife(player1, 22);
         assertThat(findPermanents(player1, "Soul Warden")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Esix's substitute is created with Faerie Artisans, so the next copy exiles it")
+    void esixSubstituteIsExiledWithTheArtisansTokens() {
+        harness.addToBattlefield(player1, new FaerieArtisans());
+        harness.addToBattlefield(player1, new EsixFractalBloom());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.forceActivePlayer(player1);
+
+        harness.enterBattlefieldAndReturn(player2, new PygmyRazorback());
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+        Permanent substitute = findPermanents(player1, "Grizzly Bears").stream()
+                .filter(permanent -> permanent.getCard().isToken())
+                .findFirst().orElseThrow();
+
+        harness.enterBattlefieldAndReturn(player2, new PygmyRazorback());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(substitute).contains(bears);
+        assertThat(findPermanents(player1, "Pygmy Razorback")).singleElement()
+                .satisfies(token -> assertThat(token.getCard().isToken()).isTrue());
     }
 
     private void resolvePendingTriggers() {
