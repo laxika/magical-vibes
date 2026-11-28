@@ -433,11 +433,24 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * splits them into a keep-on-top pile and a reject pile. When {@code toGraveyard} is false the
      * reject pile goes to the bottom of the library; when true it goes to the graveyard. The
      * {@code causesScryTriggers} flag distinguishes fateseal from scry while sharing the same
-     * interaction shape and answer.
+     * interaction shape and answer. {@code scrycastCardIndices} are the indices of the cards the
+     * player may cast with Scrycast as they scry: only a scry offers them, and only those cards
+     * nothing prohibits the player from casting during the resolution (CR 608.2g, 601.3).
      */
     record Scry(UUID playerId, java.util.List<Card> cards, boolean toGraveyard, UUID libraryOwnerId,
-                boolean causesScryTriggers)
+                boolean causesScryTriggers, java.util.List<Integer> scrycastCardIndices)
             implements PendingInteraction {
+
+        public Scry {
+            scrycastCardIndices = scrycastCardIndices == null ? java.util.List.of()
+                    : java.util.List.copyOf(scrycastCardIndices);
+        }
+
+        /** A top/bottom split that offers no Scrycast cast. */
+        public Scry(UUID playerId, java.util.List<Card> cards, boolean toGraveyard, UUID libraryOwnerId,
+                    boolean causesScryTriggers) {
+            this(playerId, cards, toGraveyard, libraryOwnerId, causesScryTriggers, java.util.List.of());
+        }
 
         /** Scry variant: the reject pile goes to the bottom of the library. */
         public Scry(UUID playerId, java.util.List<Card> cards) {

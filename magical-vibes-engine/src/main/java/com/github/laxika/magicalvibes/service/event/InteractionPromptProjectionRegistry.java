@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingKnowledgePoolCast;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.ScrycastCast;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -376,14 +375,8 @@ public class InteractionPromptProjectionRegistry {
                             ? "Keep on top or put on the bottom of " + library + "."
                             : "Put cards on the top or bottom of " + library + ".";
         }
-        List<Integer> scrycastCardIndices = interaction.toGraveyard()
-                ? List.of()
-                : java.util.stream.IntStream.range(0, interaction.cards().size())
-                        .filter(i -> interaction.cards().get(i).getCastingOption(ScrycastCast.class).isPresent())
-                        .boxed()
-                        .toList();
         return InteractionPromptMessage.scryOrder(
-                cardViews(interaction.cards()), prompt, interaction.toGraveyard(), scrycastCardIndices);
+                cardViews(interaction.cards()), prompt, interaction.toGraveyard(), interaction.scrycastCardIndices());
     }
 
     private InteractionPromptMessage projectHandTopBottomChoice(

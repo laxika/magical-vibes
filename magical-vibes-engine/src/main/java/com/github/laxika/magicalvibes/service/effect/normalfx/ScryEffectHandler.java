@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.ScrycastCast;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -14,6 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import java.util.*;
@@ -31,6 +33,7 @@ public class ScryEffectHandler implements NormalEffectHandlerBean {
     private final AmountEvaluationService amountEvaluationService;
     private final GameQueryService gameQueryService;
     private final SubjectResolutionService subjectResolutionService;
+    private final CastingPermissionService castingPermissionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -87,7 +90,8 @@ public class ScryEffectHandler implements NormalEffectHandlerBean {
         deck.subList(0, count).clear();
 
         interactionHandlerRegistry.begin(gameData,
-                new PendingInteraction.Scry(scryingPlayerId, topCards, false, libraryOwnerId, e.causesScryTriggers()));
+                new PendingInteraction.Scry(scryingPlayerId, topCards, false, libraryOwnerId, e.causesScryTriggers(),
+                        e.causesScryTriggers() ? scrycastCardIndices(gameData, scryingPlayerId, topCards) : List.of()));
 
         String logMsg = targetLibrary
                 ? gameData.playerIdToName.get(controllerId) + " looks at the top " + count
@@ -103,6 +107,23 @@ public class ScryEffectHandler implements NormalEffectHandlerBean {
         } else {
             log.info("Game {} - {} scries {}", gameData.id, gameData.playerIdToName.get(scryingPlayerId), count);
         }
+    }
+
+    /**
+     * The scried cards the scrying player may cast with Scrycast. That cast is made while the scry's spell or ability
+     * resolves (CR 608.2g), so it is offered only when nothing prohibits the player from casting the card then
+     * (CR 601.3): Rule of Law, Grand Abolisher or Teferi, Time Raveler stop it as they stop any resolution cast.
+     */
+    private List<Integer> scrycastCardIndices(GameData gameData, UUID playerId, List<Card> cards) {
+        List<Integer> indices = new ArrayList<>();
+        for (int i = 0; i < cards.size(); i++) {
+            Card card = cards.get(i);
+            if (card.getCastingOption(ScrycastCast.class).isPresent()
+                    && castingPermissionService.canCastDuringResolution(gameData, playerId, card)) {
+                indices.add(i);
+            }
+        }
+        return indices;
     }
 
     private static String libraryName(GameData gameData, UUID controllerId, UUID libraryOwnerId) {

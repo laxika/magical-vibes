@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingAbilityActivation;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.ScrycastCast;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -55,6 +56,25 @@ class SpecializedInteractionAiStrategiesTest {
                 aiPlayerId,
                 mock(GameQueryService.class),
                 actions);
+    }
+
+    @Test
+    @DisplayName("Scry answer casts with Scrycast only a card the scry offers")
+    void scryCastsOnlyAnOfferedScrycastCard() throws Exception {
+        Card scrycastCard = new Card();
+        scrycastCard.addCastingOption(new ScrycastCast("{0}"));
+        var notOffered = new PendingInteraction.Scry(aiPlayerId, List.of(scrycastCard), false, aiPlayerId, true);
+        var offered = new PendingInteraction.Scry(aiPlayerId, List.of(scrycastCard), false, aiPlayerId, true,
+                List.of(0));
+
+        AiInteractionStrategies.forInteraction(notOffered).answer(notOffered, context);
+        AiInteractionStrategies.forInteraction(offered).answer(offered, context);
+
+        ArgumentCaptor<InteractionAnswer> answers = ArgumentCaptor.forClass(InteractionAnswer.class);
+        verify(actions, org.mockito.Mockito.times(2)).answerInteraction(answers.capture());
+        assertThat(answers.getAllValues()).containsExactly(
+                new InteractionAnswer.ScryOrder(List.of(0), List.of(), null),
+                new InteractionAnswer.ScryOrder(List.of(), List.of(), 0));
     }
 
     @Test

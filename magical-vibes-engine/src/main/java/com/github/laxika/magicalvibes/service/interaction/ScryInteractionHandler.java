@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.ScrycastCast;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.SurveilThenEffect;
@@ -83,9 +82,9 @@ public class ScryInteractionHandler implements InteractionHandler<PendingInterac
         if (scrycastCardIndex != null && interaction.toGraveyard()) {
             throw new IllegalStateException("Scrycast is not available during surveil");
         }
-        if (scrycastCardIndex != null
-                && (scrycastCardIndex < 0 || scrycastCardIndex >= count
-                || scryCards.get(scrycastCardIndex).getCastingOption(ScrycastCast.class).isEmpty())) {
+        // Only the cards the scry offered may be cast: a card something prohibits the player from casting during
+        // the resolution isn't offered (CR 608.2g, 601.3).
+        if (scrycastCardIndex != null && !interaction.scrycastCardIndices().contains(scrycastCardIndex)) {
             throw new IllegalStateException("Invalid Scrycast card index: " + scrycastCardIndex);
         }
 

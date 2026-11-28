@@ -97,7 +97,8 @@ class ScryEffectHandlerTest {
                 gameQueryService,
                 new com.github.laxika.magicalvibes.service.effect.SubjectResolutionService(gameQueryService,
                         mock(PredicateEvaluationService.class),
-                        mock(com.github.laxika.magicalvibes.service.target.TargetLegalityService.class)));
+                        mock(com.github.laxika.magicalvibes.service.target.TargetLegalityService.class)),
+                mock(com.github.laxika.magicalvibes.service.cast.CastingPermissionService.class));
 
     }
 

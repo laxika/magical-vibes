@@ -1263,7 +1263,7 @@ run's Outcome and the lines they found (N1 to N100) are in `rules-fixes.md`; its
 run commits are `git log --oneline 0e1a0e686aa..75990c830da`. What the effect cleanup and the runs built for card and engine
 authors is in `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict.
 
-**Problem.** 10 lines are left: what the runs didn't fix or drop. Each starts with its ID: a
+**Problem.** 9 lines are left: what the runs didn't fix or drop. Each starts with its ID: a
 letter and number refers to entry 18 at commit `0e1a0e686aa` (print them with the awk command under "Line IDs" in
 `git show 75990c830da:rules-fixes.md`), an N number to that file's `N<n>` line. The run named after the ID is the one whose Outcome
 left it. The owner answered every entry 17 question that held a line here (2026-11-28); the answers that change play are
@@ -1292,9 +1292,8 @@ Don't commit.
 
 
 
-#### Other (10)
+#### Other (9)
 
-- O1 (FC-2): casting checks left from runs 40 and 41. Scrycast (Biting Remark): the scry answer (`ScryInteractionHandler`) casts it with no `canCastDuringResolution` check, and the AI strategies (`ScryAiStrategy`) have no `CastingPermissionService`. Biting Remark has no Oracle data in Scryfall or MTGJSON. The may-cast offers don't ask the shared check. An ability leaves the stack before it resolves, though CR 608.2n removes it last. FC-2 fixed Knowledge Pool's timing, the split exile cast and suspend's type restriction. Unverified.
 - O3 (EB-2): Krovikan Vampire's `ReturnDamagedCreaturesThatDiedUnderControlEffect` puts an Aura card that died animated onto the battlefield with no host choice (CR 303.4f, 303.4g). It is a mass return with control and sacrifice links, so the whole return must move onto the entry batch. Lim-Dûl's head (EB-1), `ReturnDyingCreatureToBattlefieldEffect` and `ReturnDyingCreatureToOwnerBattlefieldEffect` (EB-2) already go through it. Unverified.
 - O9 (DM-1): DM-1 removed the effect handlers' `isPreventedFromDealingDamage` pre-checks. Two are left, and they skip the damage event (Selfless Squire misses them) and the CR 616.1 order. (1) Bomb Squad's `RemoveAllCountersThenDestroyReferencedPermanentAndDamageControllerEffectHandler` asks before the destruction. The owner decided (2026-11-28) that a "prevent all damage that creature would deal" effect (Soul Parry) still prevents the damage after the creature has left the battlefield, since the creature deals it as it last existed (CR 608.2h); the check moving into the player's damage pool must keep that. (2) The combat damage step has three `isPreventedFromDealingDamage(…, true)` checks in `CombatDamageService`, which should move into the damage pools. Sure of the code.
 - O11 (0): the set exchanges (Reins of Power, Twist Allegiance) and Perplexing Chimera don't check `cantBeControlledByOtherPlayers`. The owner decided (2026-11-28) that they check it; by CR 701.12a, if the entire exchange can't be completed, none of it happens. Unverified.
@@ -1545,6 +1544,39 @@ SubstituteTokenInstructions, including copies created for another player (create
 AGENTS.md, agent-docs/ARCHITECTURE.md and CreateTokenCopyOfSourceEffectHandler (the pattern) first. Confirm each with a failing
 card test (Esix or Mirrormind Crown out, the card's copy offered and the substitute keeping its instructions). Run only the
 touched test classes by FQCN. Don't commit.
+```
+
+## 27. A resolving ability leaves the stack before it resolves
+
+**Status:** open · **Found:** 2026-11-28, entry 18 line O1 (confirmed with a failing test, not fixed)
+
+**Problem.** `StackResolutionService.resolveTopOfStack` removes every stack object but an instant or sorcery spell before it
+resolves (`removeResolvingSpellFromStack`), while CR 608.2n removes an ability only as the final part of its resolution. A spell
+cast while an ability resolves (CR 608.2g) can't target that ability: Bloodbraid Elf cascading into Stifle bottoms Stifle ("can't be
+cast"), though Stifle may be cast targeting the cascade ability and then fizzles once it has left. Some reads already work around
+it (`ConditionEvaluationService`'s `StackIsEmpty` asks `resolvingEntry`, `DamageSourceChoiceSupport` adds the resolving ability).
+Keeping abilities on the stack there (skipping the removal for `ACTIVATED_ABILITY` / `TRIGGERED_ABILITY`, as for instants) makes
+the cascade case work, but abilities whose resolution pauses for a choice and resumes are then never disposed on some resume paths:
+`ClovenCastingTest.payingCopiesMulticoloredSorcery` (the may-pay copy) and `KnowledgePoolTest.replacementSpellDoesNotRetrigger`
+leave the trigger on the stack.
+
+**Why it matters.** Rules accuracy (AGENTS.md): a resolution cast can't target the resolving ability, and any other read of the
+stack during an ability's resolution ("sorcery timing", stack counts) sees it gone.
+
+**Proposed direction.** Keep an ability on the stack until its disposition, like an instant: find every resume path that finishes a
+parked or may-choice ability resolution (the may-ability handlers, `EffectResolutionService.resolveEffectsFrom`'s completion when
+`currentlyResolvingControllerId` is set, the free-cast and choice handlers) and route them all through
+`StackResolutionService.handleSpellDisposition`; then drop the `resolvingEntry` workarounds. Audit the effect handlers that scan
+`gameData.stack` for ones that must skip the resolving ability ("other", "each ability").
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 27: keep a resolving activated or triggered ability on the stack until the final part of its
+resolution (CR 608.2n). Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Start from a failing BloodbraidElfTest case (cascade
+into Stifle: Stifle may target the cascade ability, then fizzles). Stop removing abilities in StackResolutionService.resolveTopOfStack
+and make every resume path dispose of the ability (ClovenCastingTest and KnowledgePoolTest show two that don't). Run only the
+touched and related test classes by FQCN. Don't commit.
 ```
 
 ---

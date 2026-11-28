@@ -15,7 +15,7 @@ Owner: `SpellCastingService` (`playFromHandOf`), `StackResolutionService.keepWit
 Why: the card goes to its owner's zones while the permanent stays with its controller.
 
 ### Every cast asks the shared "can't" checks (CR 101.2, 601.3, 608.2g)
-A casting path asks `isSpellCastingAllowed` (suspend: `isPlayerPreventedFromCasting`); a cast during a resolution asks `canCastDuringResolution(gameData, player, card)` before anything moves (`mayBeginCastDuringResolution` for a whole card offered before a land play or a split half is chosen; `SplitCardCastSupport` judges each half). A resolution cast from exile also asks the zone restrictions for the face cast (`ExileFreeCastQueueSupport.castableFromExile`). A "can't cast spells" restriction is never a type set.
+A casting path asks `isSpellCastingAllowed` (suspend: `isPlayerPreventedFromCasting`); a cast during a resolution asks `canCastDuringResolution(gameData, player, card)` before anything moves (`mayBeginCastDuringResolution` for a whole card offered before a land play or a split half is chosen; `SplitCardCastSupport` judges each half; a scry offers a Scrycast cast only for the cards it allows, `PendingInteraction.Scry.scrycastCardIndices`, which the answer, the prompt and both AIs read). A resolution cast from exile also asks the zone restrictions for the face cast (`ExileFreeCastQueueSupport.castableFromExile`). A "can't cast spells" restriction is never a type set.
 Owner: `CastingPermissionService`.
 Why: resolution casts skipped Rule of Law, Grand Abolisher and Teferi, Time Raveler; each flow refused alone ends as its decline does.
 

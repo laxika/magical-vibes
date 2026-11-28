@@ -1065,8 +1065,8 @@ public class CastingPermissionService {
      * (CR 601.3), so it asks every check of {@link #isSpellCastingAllowed} (Rule of Law, Ethersworn Canonist, a type
      * or name restriction, split second) as well as the player and timing locks of
      * {@link #canCastDuringResolution(GameData, UUID)}. The effect's permission replaces only the card's own timing.
-     * A cast during a resolution asks this before anything moves, for each half of a split card as it is offered (the
-     * Scrycast cast chosen in a scry answer does not yet).
+     * A cast during a resolution asks this before anything moves, for each half of a split card as it is offered, and
+     * a scry offers a Scrycast cast only when it holds.
      */
     public boolean canCastDuringResolution(GameData gameData, UUID playerId, Card card) {
         return canCastDuringResolution(gameData, playerId) && isSpellCastingAllowed(gameData, playerId, card);

@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.s.SigiledStarfish;
 import com.github.laxika.magicalvibes.cards.f.FlamespeakerAdept;
 import com.github.laxika.magicalvibes.cards.o.Omenspeaker;
+import com.github.laxika.magicalvibes.cards.t.TeferiTimeRaveler;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -17,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BitingRemark.class, SigiledStarfish.class, FlamespeakerAdept.class, Omenspeaker.class})
 class BitingRemarkTest extends BaseCardTest {
@@ -105,6 +108,29 @@ class BitingRemarkTest extends BaseCardTest {
                 .anyMatch(permanent -> permanent.getCard() == bitingRemark);
         assertThat(gqs.getEffectivePower(gd, adept)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, adept, Keyword.FIRST_STRIKE)).isTrue();
+    }
+
+    @Test
+    @CardUsed({TeferiTimeRaveler.class})
+    @DisplayName("An opponent's Teferi, Time Raveler stops the scrycast, so Biting Remark isn't offered and stays in the library")
+    void teferiStopsTheScrycast() {
+        harness.addToBattlefieldAndReturn(player2, new TeferiTimeRaveler()).setCounterCount(CounterType.LOYALTY, 4);
+        BitingRemark bitingRemark = new BitingRemark();
+        harness.setLibrary(player1, List.of(bitingRemark));
+        addReadyStarfish();
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class).scrycastCardIndices()).isEmpty();
+        assertThatThrownBy(() -> gs.handleInteractionAnswer(gd, player1,
+                new InteractionAnswer.ScryOrder(List.of(), List.of(), 0)))
+                .isInstanceOf(IllegalStateException.class);
+
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(0), List.of()));
+
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(bitingRemark);
+        assertThat(gd.stack).isEmpty();
     }
 
     private Permanent addReadyStarfish() {

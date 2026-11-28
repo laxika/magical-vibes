@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.ScrycastCast;
 import com.github.laxika.magicalvibes.model.VirtualManaPool;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -3416,15 +3415,10 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         List<Integer> topOrder = new ArrayList<>();
         List<Integer> bottomOrder = new ArrayList<>();
-        Integer scrycastIndex = null;
-        if (!scryContext.toGraveyard()) {
-            for (int i = 0; i < cards.size(); i++) {
-                if (cards.get(i).getCastingOption(ScrycastCast.class).isPresent()) {
-                    scrycastIndex = i;
-                    break;
-                }
-            }
-        }
+        // Only the cards the scry offers may be cast with Scrycast.
+        Integer scrycastIndex = scryContext.scrycastCardIndices().isEmpty()
+                ? null
+                : scryContext.scrycastCardIndices().getFirst();
 
         for (int i = 0; i < cards.size(); i++) {
             Card card = cards.get(i);
