@@ -113,3 +113,21 @@ only stops the creature controller's opponents (CR 702.11b), and the only one is
 **Needs.** A breadth on `IgnoreOpponentHexproofEffect` for "spells and abilities" of any player: the hexproof of a creature is
 lifted for every targeting player when a player of whom the creature's controller is an opponent has the effect. Test: in a
 three-player game, the third player can target a hexproof creature of Nowhere to Run's controller's opponent.
+
+## 8. A token-creation substitute created for another player isn't linked to the source
+
+**Found:** 2026-11-28, refactors-to-do.md entry 18 line L2 (the substitutes of Esix, Mirrormind Crown and Moonlit Meditation keep
+the creating effect's instructions)
+
+**Problem.** When the player offered the replacement isn't the resolving entry's controller (Life of the Party's opponents, each
+with their own Mirrormind Crown or Esix), `CreateTokenCopyOfTargetPermanentEffectHandler.createSubstitutes` creates the copies
+through a fresh `StackEntry(entry.getCard(), creatorId)`. That entry has no source permanent, so a `trackWithSource` instruction
+doesn't link the substitutes to the source, a tapped-and-attacking one can't read the source's attack target, the delayed exile or
+sacrifice is controlled by the creator rather than the ability's controller (CR 603.7e), and ids created after a pause (a
+replacement-order choice) never reach the resolving entry. With two players the creator other than the controller only arises
+for effects that create no such instructions.
+
+**Needs.** Create the substitutes on the resolving entry with `creatorId` as the token controller (or a copy of the entry keeping
+its source and controller), so the instructions and created ids stay with the creating ability. Test: in a three-player game,
+an opponent's Mirrormind Crown replaces a tracked copy, and the substitute is linked to the source.
+

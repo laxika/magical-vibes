@@ -1516,6 +1516,41 @@ targeted mode, the target sacrificed for mana while the payment is asked). Run o
 commit.
 ```
 
+## 26. Most token-copy creations aren't offered the first-token-creation replacements
+
+**Status:** open · **Found:** 2026-11-28, entry 18 line L2 (the substitutes of Esix, Mirrormind Crown and Moonlit Meditation keep
+the creating effect's instructions, `SubstituteTokenInstructions`)
+
+**Problem.** Only `CreateTokenEffectHandler`, `CreateTokenCopyOfTargetPermanentEffectHandler`, `CreateTokenCopyOfSourceEffectHandler`
+and the two source-copy-for-another-player handlers offer the "first time you would create one or more tokens" replacements
+(`CreateTokenCopyOfTargetPermanentEffectHandler.replaceFirstTokenCreation`). About 30 other token-copy handlers that create through
+`TokenCopySupport` never offer them (for example `PopulateSupport`, `EncoreEffectHandler`,
+`CreateTokenCopyOfEnteringPermanentEffectHandler`, `CreateTokenCopyOfSacrificedPermanentEffectHandler`,
+`CreateTokenCopyOfImprintedCardEffectHandler`, `ExileTargetPermanentAndCreateTokenCopyEffectHandler`,
+`DestroyTargetCreatureAndCreateTokenCopiesEffectHandler`; `rg -l tokenCopySupport` in `service/effect/normalfx` lists them). And
+`CreateTokenCopyOfTargetPermanentEffectHandler.resolveEsixReplacement` still returns early for copies created for another player
+(`createForTargetController`, `tokenController`), so that player's Mirrormind Crown or Moonlit Meditation is never offered. Esix's
+ruling: "This effect can apply to any token."
+
+**Why it matters.** Rules accuracy (AGENTS.md): Populate, encore or a copy of a sacrificed creature with Esix or Mirrormind Crown
+out creates the original tokens without the optional replacement, and the replacement stays available for a later creation that
+turn.
+
+**Proposed direction.** Offer through `replaceFirstTokenCreation(gd, entry, amount, creatorId, instructions)` in each handler before
+it creates, passing `SubstituteTokenInstructions.of(copyEffect)` (and a follow-up where the handler acts on its tokens), parking on
+the re-run as the target and source copies do; for another player's creation, pass that player as `creatorId`.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 26: make every token-copy handler offer the first-token-creation replacements (Esix, Mirrormind
+Crown, Moonlit Meditation) through CreateTokenCopyOfTargetPermanentEffectHandler.replaceFirstTokenCreation with the creation's
+SubstituteTokenInstructions, including copies created for another player (createForTargetController, tokenController). Read
+AGENTS.md, agent-docs/ARCHITECTURE.md and CreateTokenCopyOfSourceEffectHandler (the pattern) first. Confirm each with a failing
+card test (Esix or Mirrormind Crown out, the card's copy offered and the substitute keeping its instructions). Run only the
+touched test classes by FQCN. Don't commit.
+```
+
 ---
 
 <!--
