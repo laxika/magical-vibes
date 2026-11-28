@@ -1,13 +1,18 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandEffect;
+import com.github.laxika.magicalvibes.model.effect.EnterBattlefieldOnDiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
@@ -16,12 +21,15 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 /**
  * Resolves {@link DiscardHandEffect}: each player {@link SubjectResolutionService} names discards their entire hand,
  * in APNAP order. There is no player choice, so nothing is asked before the discards (CR 101.4); every card goes to
- * the graveyard, firing discard triggers per card. A {@code you()} discard records the number of cards discarded as
+ * the graveyard, firing discard triggers per card, except that one an opponent's spell or ability makes its owner
+ * discard and that says so (Obstinate Baloth, Wilt-Leaf Liege) enters the battlefield instead. A {@code you()} discard records the number of cards discarded as
  * the entry's event value.
  */
 @Slf4j
@@ -33,6 +41,9 @@ public class DiscardHandEffectHandler implements NormalEffectHandlerBean {
     private final GraveyardService graveyardService;
     private final SubjectResolutionService subjectResolutionService;
     private final GameQueryService gameQueryService;
+    @Autowired
+    @Lazy
+    private BattlefieldEntryService battlefieldEntryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -79,7 +90,12 @@ public class DiscardHandEffectHandler implements NormalEffectHandlerBean {
 
         gameData.beginDiscardEvent(playerId);
         for (Card card : discarded) {
-            graveyardService.discardCard(gameData, playerId, card);
+            if (gameData.discardCausedByOpponent && card.getStaticEffects(Zone.HAND).stream()
+                    .anyMatch(EnterBattlefieldOnDiscardEffect.class::isInstance)) {
+                enterInstead(gameData, playerId, card);
+            } else {
+                graveyardService.discardCard(gameData, playerId, card);
+            }
             gameData.discarded(playerId, card);
         }
         gameData.finishDiscardEvent();
@@ -88,5 +104,14 @@ public class DiscardHandEffectHandler implements NormalEffectHandlerBean {
                 + discarded.size() + " card" + (discarded.size() != 1 ? "s" : "") + ") (" + cardName + ")."));
         log.info("Game {} - {} discards hand of {} cards for {}", gameData.id, playerName, discarded.size(), cardName);
         return discarded.size();
+    }
+
+    private void enterInstead(GameData gameData, UUID playerId, Card card) {
+        battlefieldEntryService.putPermanentOntoBattlefieldFromOpponentDiscard(gameData, playerId, new Permanent(card));
+        gameLogService.append(gameData, GameLog.textCardText(gameData.playerIdToName.get(playerId) + " discards ",
+                card, " — it enters the battlefield instead."));
+        if (card.hasType(CardType.CREATURE)) {
+            battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, playerId, card, null, false);
+        }
     }
 }

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.a.AirCultElemental;
 import com.github.laxika.magicalvibes.cards.p.PowerWordKill;
 import com.github.laxika.magicalvibes.cards.s.SpikedPitTrap;
+import com.github.laxika.magicalvibes.cards.t.TamiyoCollectorOfTales;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +17,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({WestgateRegent.class, AirCultElemental.class, PowerWordKill.class, SpikedPitTrap.class})
+@CardUsed({WestgateRegent.class, AirCultElemental.class, PowerWordKill.class, SpikedPitTrap.class,
+        TamiyoCollectorOfTales.class})
 class WestgateRegentTest extends BaseCardTest {
 
     @Test
@@ -84,6 +86,24 @@ class WestgateRegentTest extends BaseCardTest {
         harness.assertNotInHand(player2, "Air-Cult Elemental");
         harness.assertInGraveyard(player1, "Westgate Regent");
         harness.assertNotOnBattlefield(player1, "Westgate Regent");
+    }
+
+    @Test
+    @DisplayName("Ward counters the spell of a player whom opponents' abilities can't cause to discard, without offering the discard")
+    void wardCantBePaidUnderAnOpponentDiscardLock() {
+        Permanent regent = addReadyWestgateRegent();
+        prepareOpponentMainPhase();
+        harness.addToBattlefieldAndReturn(player2, new TamiyoCollectorOfTales())
+                .setCounterCount(CounterType.LOYALTY, 4);
+        harness.setHand(player2, List.of(new PowerWordKill(), new AirCultElemental()));
+        harness.addMana(player2, ManaColor.BLACK, 2);
+        harness.castInstant(player2, 0, regent.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.assertInHand(player2, "Air-Cult Elemental");
+        harness.assertOnBattlefield(player1, "Westgate Regent");
+        harness.assertInGraveyard(player2, "Power Word Kill");
     }
 
     @Test

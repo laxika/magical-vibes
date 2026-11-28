@@ -398,8 +398,8 @@ alternative, so a human player can't cast these spells by discarding a card.
 **Why it's large.** The game view has to tell the client which alternatives a hand card's additional cost has and which are
 payable now (today it sends only the life-and-mana pair), and the client needs a chooser plus a hand-card picker for the discard,
 fitted into the cast flow before targets (CR 601.2b, before 601.2c). Free casts have their own engine chooser
-(`ExileFreeCastQueueSupport`, "Choose how to pay the additional cost."), which refactors-to-do.md entry 18 lines O86, O90 and O91
-track.
+(`ExileFreeCastQueueSupport`, "Choose how to pay the additional cost."), which entry 83 tracks (refactors-to-do.md entry 18
+lines O86, O90 and O91, moved there).
 
 **Prompt to start it:**
 

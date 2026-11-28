@@ -186,6 +186,22 @@ class ResolutionCostPaymentServiceTest {
     }
 
     @Test
+    @DisplayName("A discard asked for by an opponent whose spells and abilities can't cause the payer to discard isn't paid")
+    void discardsCantBePaidToAnOpponentUnderTheDiscardLock() {
+        UUID opponentId = UUID.randomUUID();
+        when(gameQueryService.canEffectCauseDiscard(gd, payerId, opponentId)).thenReturn(false);
+        gd.playerHands.put(payerId, new ArrayList<>(List.of(new GrizzlyBears())));
+        ResolutionCostPaymentService.Payment payment =
+                new ResolutionCostPaymentService.Payment(new GrizzlyBears(), opponentId, null);
+
+        assertThat(service.pay(gd, new Player(payerId, "Payer"), new DiscardHandCost(), payment))
+                .isEqualTo(ResolutionCostPaymentService.Outcome.NOT_PAID);
+        assertThat(service.pay(gd, new Player(payerId, "Payer"), new DiscardCardTypeCost(null, null), payment))
+                .isEqualTo(ResolutionCostPaymentService.Outcome.NOT_PAID);
+        assertThat(gd.playerHands.get(payerId)).hasSize(1);
+    }
+
+    @Test
     @DisplayName("A player who can't get poison counters can't pay poison counters (CR 118.3)")
     void poisonNeedsAPlayerWhoCanGetPoisonCounters() {
         when(gameQueryService.canPlayerGetPoisonCounters(gd, payerId)).thenReturn(false);

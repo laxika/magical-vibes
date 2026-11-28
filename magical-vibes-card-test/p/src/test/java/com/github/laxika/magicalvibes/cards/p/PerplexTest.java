@@ -4,7 +4,10 @@ import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IsaoEnlightenedBushi;
 import com.github.laxika.magicalvibes.cards.l.LoreBroker;
+import com.github.laxika.magicalvibes.cards.o.ObstinateBaloth;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.t.TamiyoCollectorOfTales;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,7 +20,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Perplex.class, GrizzlyBears.class, Shock.class, LoreBroker.class, IsaoEnlightenedBushi.class})
+@CardUsed({Perplex.class, GrizzlyBears.class, Shock.class, LoreBroker.class, IsaoEnlightenedBushi.class,
+        ObstinateBaloth.class, TamiyoCollectorOfTales.class})
 class PerplexTest extends BaseCardTest {
 
     @Test
@@ -319,5 +323,49 @@ class PerplexTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Discarding the hand to an opponent's Perplex is a discard that opponent's spell causes, so Obstinate Baloth enters")
+    void ransomDiscardIsCausedByThePerplexController() {
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(bears, new ObstinateBaloth()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        castPerplexOn(bears);
+
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertOnBattlefield(player1, "Obstinate Baloth");
+        harness.assertNotInGraveyard(player1, "Obstinate Baloth");
+    }
+
+    @Test
+    @DisplayName("A player whom opponents' spells can't cause to discard can't discard their hand to an opponent's Perplex")
+    void ransomCantBePaidUnderAnOpponentDiscardLock() {
+        GrizzlyBears bears = new GrizzlyBears();
+        Shock cardInHand = new Shock();
+        harness.addToBattlefieldAndReturn(player1, new TamiyoCollectorOfTales())
+                .setCounterCount(CounterType.LOYALTY, 4);
+        harness.setHand(player1, List.of(bears, cardInHand));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        castPerplexOn(bears);
+
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
+            harness.handleMayAbilityChosen(player1, true);
+        }
+
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(cardInHand);
+    }
+
+    private void castPerplexOn(GrizzlyBears bears) {
+        harness.setHand(player2, List.of(new Perplex()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.addMana(player2, ManaColor.BLACK, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        harness.castCreature(player1, 0);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, bears.getId());
     }
 }

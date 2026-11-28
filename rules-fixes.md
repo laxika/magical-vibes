@@ -60,7 +60,7 @@ detail, is in `git show 3b0d60d42d4:effect-cleanup-queues.md` under "Defect queu
 | UI Frontend | UI-1 | UI-1 done 2026-11-27 |
 | LG, CL Logs and non-rules cleanup | LG-1, CL-1 | CL-1, LG-1 done 2026-11-27 |
 | FT Missing features | FT-1, FT-2 | FT-1, FT-2 done 2026-11-27 (N86 to MC-2e) |
-| Z Close | Z | bookkeeping done 2026-11-28 (entry 18 holds the 50 lines left; owner questions open; full suite run still to ask) |
+| Z Close | Z | bookkeeping done 2026-11-28 (entry 18 held the 50 lines left; they were fixed or moved one by one and entry 18 closed 2026-11-28; full suite run still to ask) |
 
 ## Ground rules for every run
 

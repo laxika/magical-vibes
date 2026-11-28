@@ -420,7 +420,7 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files).
 - `MayCastDiscardedCardWithoutPayingManaCostEffect(CardSubject)` and `CastCardFromGraveyardEffect.of(CardSubject)` are two graveyard free-cast offers over a card subject: a step-10 merge. Sure.
 - `AllPermanentsGainChosenColorEffect` (Painter's Servant) and `ControlledNonlandPermanentsAreColorEffect` (Celestial Dawn) are `GrantColorEffect` parameters now; `BecomeColorlessUntilEndOfTurnEffect`, `SetTargetColorEffect`'s colorless branch, `SetChosenColorUntilEndOfTurnEffect` and `GrantColorUntilEndOfTurnEffect` overlap `BecomeChosenColorsUntilEndOfTurnEffect`: step-10 merges. Sure.
-- Confiscation Coup and Behemoth of Vault 0 keep their pay-energy records: Coup is now `UnlessPaysEffect.youMayPay(new PayEnergyCost(new TargetManaValue()), new GainControlOfTargetEffect(Duration.PERMANENT))` (a fold run; mind the AI's control-stealing view); Behemoth's reflexive "that permanent" is a rules defect, entry 18.
+- Confiscation Coup and Behemoth of Vault 0 keep their pay-energy records: Coup is now `UnlessPaysEffect.youMayPay(new PayEnergyCost(new TargetManaValue()), new GainControlOfTargetEffect(Duration.PERMANENT))` (a fold run; mind the AI's control-stealing view); Behemoth's reflexive "that permanent" was fixed by rules-fixes run MC-2e (2026-11-28).
 - Transcantation (`TargetSpellBecomesCopyOfCardEffectHandler`) queues its own new-targets offer; fold it onto `MayEffect(ChooseNewTargetsForTargetSpellEffect…)` (CR 115.7d). Sure.
 - Demonic Hordes' `OpponentChoosesPermanentToSacrificeEffect` and Infernal Denizen's `OpponentMayGainControlOfCreatureYouControlEffect` were `blocked-other` on the old forced-cost fallback list; both are now ordinary steps of their resolution (U4a), so their folds (`ChoosePlayerEffect` + `ChoosePermanentsEffect.chosenBy(playersThisWay(CHOOSE))` + the verb) are open for a fold run. Sure of the code.
 - Eye for an Eye, Harm's Way, Jade Monolith, Shaman en-Kor, General's Regalia, Nova Pentacle: their chosen-source handlers now ask `DamageSourceChoiceSupport.choosable` (rules-fixes DM-3); fold them onto `ChooseDamageSourceEffect` plus a step that reads the choice.
@@ -1180,7 +1180,8 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `python3 -I scripts/effect-inventory.py` the inventory.
 
 50 items: every open question of the owner's and every orchestrator decision logged for the owner to review (the date is
-the run's). An answer that changes play becomes a defect run (entry 18); one that confirms a decision just removes its line.
+the run's). An answer that changes play becomes a new entry here (template at the bottom); one that confirms a decision just removes
+its line.
 
 The full text of each item is in the cleanup plan's last version, `git show 3b0d60d42d4:effect-cleanup-refactor.md`: the open
 questions under "The owner's open questions", the decisions under "The owner's decisions" (grep the run name), the T1 question in
@@ -1251,50 +1252,6 @@ questions under "The owner's open questions", the decisions under "The owner's d
 - 2026-11-26, gated runs Q4 (U8): the strict question rule for "pay X" (asked unless the payer certainly can't pay X = 1); a rare extra prompt.
 - 2026-11-26, gated runs Q5 (R2): Bogardan Phoenix's counter is put after it enters (its Oracle), not "enters with".
 - 2026-11-26, gated runs Q6: the only player-facing changes beyond the rules are the survivors' log lines and U8's prompt text ("Pay {X}{R}?").
-
----
-
-## 18. Rules defects seen during the effect cleanup
-
-**Status:** open · **Found:** 2026-11-23 to 2026-11-26, the effect cleanup's defect queue; 2026-11-27 to 2026-11-28, the rules-fixes runs
-
-The 252 defect lines this entry held were worked through by the rules-fixes runs (2026-11-27 to 2026-11-28). Their plan, every
-run's Outcome and the lines they found (N1 to N100) are in `rules-fixes.md`; its history is `git log -- rules-fixes.md`, and the
-run commits are `git log --oneline 0e1a0e686aa..75990c830da`. What the effect cleanup and the runs built for card and engine
-authors is in `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict.
-
-**Problem.** 1 line is left: what the runs didn't fix or drop. Each starts with its ID: a
-letter and number refers to entry 18 at commit `0e1a0e686aa` (print them with the awk command under "Line IDs" in
-`git show 75990c830da:rules-fixes.md`), an N number to that file's `N<n>` line. The run named after the ID is the one whose Outcome
-left it. The owner answered every entry 17 question that held a line here (2026-11-28); the answers that change play are
-written into their lines. Lines that need proper multiplayer move to `required-by-multiplayer.md` (the owner, 2026-11-28). The lines that were missing
-features or redesigns rather than fixes moved out on 2026-11-28: M11, O81 and T13 to `required-by-multiplayer.md` entries 5 to 7;
-N5, O86, O90 and O91 to `missing-features-to-do.md` entry 83, N80 and O47 to its entry 84, N77 to its entry 85; T1, L8, O33 and
-N7 to entries 20 to 23 here. The latent lines (the owner, 2026-11-28): F2, N99, O60 and O76 fixed, O71 dropped (no
-printed or implemented card has a mana ability that works from the graveyard, exile or the command zone), T5 moved to entry 24;
-H1 dropped (no card reveals a card in its library, reorders that library and then reads the card again, CR
-701.20d), and L11 moved to `missing-features-to-do.md` entry 86. P12 was fixed except for the library modal casts and Invasion of Alara,
-which moved to entry 25. O13's spell-casting counter costs moved to entry 29.
-
-**Why it matters.** Rules accuracy first (AGENTS.md); each line is behaviour the engine gets wrong or can't show.
-
-**Proposed direction.** One group per run, failing tests first, each fix with its Oracle text, ruling or CR rule.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 18, group "<group>" (or line <ID>). For each line, read the Outcome of the run it names in
-rules-fixes.md (git show 75990c830da:rules-fixes.md; the old line text is under "Line IDs", an N line under its run), then
-confirm the defect with a failing test and fix it. Read AGENTS.md and agent-docs/ARCHITECTURE.md first; check Oracle text and
-rulings with the Scryfall MCP and every CR number with get_rule. A line that turns out not to be a defect is removed with the reason in the report. Run only the touched test classes by FQCN.
-Don't commit.
-```
-
-
-
-#### Other (1)
-
-- O65 (CT-1): Perplex's discard-hand ransom names the payer as the discard's cause. So an opponent's Perplex doesn't count as "a spell or ability an opponent controls causes you to discard" for Obstinate Baloth or Wilt-Leaf Liege. The owner decided (2026-11-28) that it does: the payer discards because the opponent's spell offers the ransom (CR 118.12a), so the discard is caused by that spell, and Obstinate Baloth and Wilt-Leaf Liege enter the battlefield. Naming the payer as the only cause is the bug. CT-1 fixed The Serpent Society's poison half. Sure of the code.
 
 ---
 
