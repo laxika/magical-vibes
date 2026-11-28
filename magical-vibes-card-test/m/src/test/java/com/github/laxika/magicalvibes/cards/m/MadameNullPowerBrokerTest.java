@@ -154,8 +154,8 @@ class MadameNullPowerBrokerTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A creature with 0 power entering asks for 0 life; paying it changes nothing")
-    void zeroPowerAsksForZeroLife() {
+    @DisplayName("A creature with 0 power entering doesn't ask for life and gets no counters")
+    void zeroPowerDoesNotAsk() {
         harness.addToBattlefield(player1, new MadameNullPowerBroker());
         harness.setLife(player1, 20);
 
@@ -163,11 +163,30 @@ class MadameNullPowerBrokerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player1, 20);
+        assertThat(findPermanent(player1, "Ornithopter").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("A 0-power creature whose power rises before the ability resolves is asked for that much life")
+    void zeroPowerRaisedBeforeResolutionAsks() {
+        harness.addToBattlefield(player1, new MadameNullPowerBroker());
+        harness.setLife(player1, 20);
+
+        harness.castFromHand(player1, new Ornithopter(), "{0}");
+        harness.passBothPriorities();
+
+        Permanent ornithopter = findPermanent(player1, "Ornithopter");
+        ornithopter.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        harness.passBothPriorities();
+
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
         harness.handleMayAbilityChosen(player1, true);
 
-        harness.assertLife(player1, 20);
-        assertThat(findPermanent(player1, "Ornithopter").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        harness.assertLife(player1, 19);
+        assertThat(ornithopter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 }

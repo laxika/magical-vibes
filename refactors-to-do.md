@@ -1264,7 +1264,7 @@ run's Outcome and the lines they found (N1 to N100) are in `rules-fixes.md`; its
 run commits are `git log --oneline 0e1a0e686aa..75990c830da`. What the effect cleanup and the runs built for card and engine
 authors is in `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict.
 
-**Problem.** 13 lines are left: what the runs didn't fix or drop. Each starts with its ID: a
+**Problem.** 12 lines are left: what the runs didn't fix or drop. Each starts with its ID: a
 letter and number refers to entry 18 at commit `0e1a0e686aa` (print them with the awk command under "Line IDs" in
 `git show 75990c830da:rules-fixes.md`), an N number to that file's `N<n>` line. The run named after the ID is the one whose Outcome
 left it. The owner answered every entry 17 question that held a line here (2026-11-28); the answers that change play are
@@ -1292,10 +1292,6 @@ Don't commit.
 ```
 
 
-
-#### Payments and costs (1)
-
-- P25 (0): Madame Null, Power Broker asks "pay 0 life" for a creature with 0 power. That is HEAD's behaviour, pinned in U8 by `MadameNullPowerBrokerTest.zeroPowerAsksForZeroLife`. The owner decided (2026-11-28) that it doesn't ask, as orchestrator decision U3b Q4 said; no rule needs the 0-life prompt. The pinning test is rewritten. Sure of the code.
 
 #### Layers and copy values (1)
 
