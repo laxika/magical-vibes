@@ -56,5 +56,5 @@ public record StoredSet(
      *
      * <p>The CI cache key for {@code card-data-cache} hashes this file, so it changes with it.
      */
-    public static final int CONVERSION_VERSION = 3;
+    public static final int CONVERSION_VERSION = 4;
 }

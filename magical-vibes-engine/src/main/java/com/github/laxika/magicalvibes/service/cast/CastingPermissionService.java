@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastingCost;
@@ -3533,9 +3534,8 @@ public class CastingPermissionService {
 
     /**
      * Lukka's "you may cast this card from exile as long as you control a Lukka planeswalker": the permission holds
-     * while {@code playerId} controls a permanent that is a planeswalker now, by the layered pass, and is named as a
-     * Lukka. A face-down permanent has neither (CR 708.2a). {@code CardSubtype} has no Lukka type, so the name stands
-     * in for the planeswalker type.
+     * while {@code playerId} controls a permanent that is a planeswalker with the Lukka planeswalker type now, by the
+     * layered pass. A face-down permanent has neither (CR 708.2a).
      */
     private boolean hasLukkaExilePermission(GameData gameData, UUID playerId,
                                             ExiledCardEntry entry) {
@@ -3545,6 +3545,6 @@ public class CastingPermissionService {
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         return battlefield != null && battlefield.stream().anyMatch(permanent -> !permanent.isFaceDown()
                 && gameQueryService.isPlaneswalker(gameData, permanent)
-                && String.valueOf(gameQueryService.getEffectiveName(gameData, permanent)).startsWith("Lukka,"));
+                && gameQueryService.hasEffectiveSubtype(gameData, permanent, CardSubtype.LUKKA));
     }
 }

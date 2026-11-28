@@ -299,6 +299,7 @@ public enum CardSubtype {
     TENTACLE("Tentacle"),
     LEVIATHAN("Leviathan"),
     TEFERI("Teferi"),
+    LUKKA("Lukka"),
     TYVAR("Tyvar"),
     UGIN("Ugin"),
     TREASURE("Treasure"),
@@ -378,7 +379,7 @@ SYNTH("Synth"),
 
     private static final List<CardSubtype> PLANESWALKER_TYPES = List.of(
             AJANI, BASRI, GARRUK, KOTH, HUATLI, ASHIOK, KARN, GIDEON, LILIANA, JACE, NISSA,
-            OKO, SARKHAN, CHANDRA, BOLAS, DOMRI, DOVIN, TEZZERET, VIVIEN, TEFERI, TYVAR, UGIN, SAMUT, ROWAN, YANGGU, YANLING, WRENN, ELSPETH);
+            OKO, SARKHAN, CHANDRA, BOLAS, DOMRI, DOVIN, TEZZERET, VIVIEN, TEFERI, TYVAR, UGIN, SAMUT, ROWAN, YANGGU, YANLING, WRENN, ELSPETH, LUKKA);
 
     private static final Set<CardSubtype> NON_CREATURE_TYPES = EnumSet.of(
             FOREST,
