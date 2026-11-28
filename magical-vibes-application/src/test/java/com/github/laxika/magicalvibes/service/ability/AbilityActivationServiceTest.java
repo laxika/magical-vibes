@@ -148,6 +148,10 @@ class AbilityActivationServiceTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(gameQueryService.removableCounterCount(any(), any(), any())).thenCallRealMethod();
+        lenient().when(gameQueryService.removableCounterKinds(any(), any(), anyInt())).thenCallRealMethod();
+        lenient().when(gameQueryService.removableCounterTotal(any(), any())).thenCallRealMethod();
+        lenient().when(gameQueryService.hasCountersToRemove(any(), any(), any(), anyInt())).thenCallRealMethod();
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
         player1 = new Player(player1Id, "Player1");

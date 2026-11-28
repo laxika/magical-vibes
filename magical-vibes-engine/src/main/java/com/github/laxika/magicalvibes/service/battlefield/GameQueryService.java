@@ -4883,6 +4883,44 @@ public class GameQueryService {
         return false;
     }
 
+    /**
+     * How many of {@code permanent}'s counters of {@code kind} can be removed: none of the stun counters
+     * {@link #stunCountersLocked} keeps on it. A cost that would need those counters can't be paid with them
+     * (CR 118.3), and an effect can't choose to remove them.
+     */
+    public int removableCounterCount(GameData gameData, Permanent permanent, CounterType kind) {
+        return kind == CounterType.STUN && stunCountersLocked(gameData, permanent) ? 0 : permanent.getCounterCount(kind);
+    }
+
+    /** How many counters of any kind can be removed from {@code permanent} ({@link #removableCounterCount}). */
+    public int removableCounterTotal(GameData gameData, Permanent permanent) {
+        return removableCounterKinds(gameData, permanent, 1).stream()
+                .mapToInt(kind -> removableCounterCount(gameData, permanent, kind))
+                .sum();
+    }
+
+    /**
+     * The kinds of counter {@code permanent} has at least {@code count} removable ones of
+     * ({@link #removableCounterCount}), in {@link CounterType} order: what "remove {@code count} counters of any one
+     * kind from it" may remove.
+     */
+    public List<CounterType> removableCounterKinds(GameData gameData, Permanent permanent, int count) {
+        return Arrays.stream(CounterType.values())
+                .filter(kind -> kind != CounterType.ANY && kind != CounterType.SILVER)
+                .filter(kind -> removableCounterCount(gameData, permanent, kind) >= Math.max(1, count))
+                .toList();
+    }
+
+    /**
+     * Whether {@code count} counters of {@code kind} can be removed from {@code permanent} ("remove two oil counters
+     * from it" can't remove one), of any one kind for {@link CounterType#ANY}.
+     */
+    public boolean hasCountersToRemove(GameData gameData, Permanent permanent, CounterType kind, int count) {
+        return kind == CounterType.ANY
+                ? !removableCounterKinds(gameData, permanent, count).isEmpty()
+                : removableCounterCount(gameData, permanent, kind) >= count;
+    }
+
     /** Returns whether the permanent cannot be sacrificed. */
     public boolean cantBeSacrificed(GameData gameData, Permanent permanent) {
         // Call for Aid: the player its effect names can't sacrifice it this turn.

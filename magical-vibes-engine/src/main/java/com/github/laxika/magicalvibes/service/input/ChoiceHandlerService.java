@@ -3407,7 +3407,7 @@ public class ChoiceHandlerService {
                 permanentCounterSupport.placeCounterOnPermanent(gameData, sourceEntry, target, kind, 1);
             } else {
                 int current = target.getCounterCount(kind);
-                if (current > 0) {
+                if (gameQueryService.removableCounterCount(gameData, target, kind) > 0) {
                     target.setCounterCount(kind, current - 1);
                     // The last time counter's removal triggers vanishing's sacrifice (CR 702.63a), and the
                     // removal is seen by "when you remove the last [kind] counter" abilities.
@@ -3483,7 +3483,7 @@ public class ChoiceHandlerService {
                 if (ChoiceContext.AdjustChosenCounterActionChoice.ADD.equals(choice)) {
                     permanentCounterSupport.placeCounterOnPermanent(
                             gameData, gameData.pendingEffectResolutionEntry, target, ctx.counterType(), 1);
-                } else if (target.getCounterCount(ctx.counterType()) > 0) {
+                } else if (gameQueryService.removableCounterCount(gameData, target, ctx.counterType()) > 0) {
                     int previousCount = target.getCounterCount(ctx.counterType());
                     target.setCounterCount(ctx.counterType(), previousCount - 1);
                     permanentCounterSupport.checkLastTimeCounterRemoved(gameData, target, ctx.counterType(),

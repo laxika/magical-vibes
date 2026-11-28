@@ -1,9 +1,14 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.c.ChiseiHeartOfOceans;
 import com.github.laxika.magicalvibes.cards.d.DazzlingTheaterPropRoom;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LochMare;
+import com.github.laxika.magicalvibes.cards.m.MoxiteRefinery;
 import com.github.laxika.magicalvibes.cards.n.NestingGrounds;
+import com.github.laxika.magicalvibes.cards.r.RenderInert;
+import com.github.laxika.magicalvibes.cards.s.SoulDiviner;
 import com.github.laxika.magicalvibes.cards.v.VampireHexmage;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,9 +23,11 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({FearOfSleepParalysis.class, DazzlingTheaterPropRoom.class, GloriousAnthem.class, GrizzlyBears.class,
-        VampireHexmage.class, NestingGrounds.class})
+        VampireHexmage.class, NestingGrounds.class, ChiseiHeartOfOceans.class, SoulDiviner.class, LochMare.class,
+        MoxiteRefinery.class, RenderInert.class})
 class FearOfSleepParalysisTest extends BaseCardTest {
 
     @Test
@@ -162,5 +169,91 @@ class FearOfSleepParalysisTest extends BaseCardTest {
 
         assertThat(stunned.getCounterCount(CounterType.STUN)).isEqualTo(1);
         assertThat(destination.getCounterCount(CounterType.STUN)).isZero();
+    }
+
+    @Test
+    @DisplayName("A locked stun counter can't pay an upkeep \"remove a counter\" cost, so Chisei is sacrificed")
+    void lockedStunCounterCantPayAResolutionCost() {
+        harness.addToBattlefield(player1, new FearOfSleepParalysis());
+        harness.addToBattlefield(player2, new ChiseiHeartOfOceans());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        bears.setCounterCount(CounterType.STUN, 1);
+
+        advanceToUpkeep(player2);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertNotOnBattlefield(player2, "Chisei, Heart of Oceans");
+        assertThat(bears.getCounterCount(CounterType.STUN)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A locked stun counter can't pay an activation cost of removing a counter from a permanent you control")
+    void lockedStunCounterCantPayAControlledPermanentActivationCost() {
+        harness.addToBattlefield(player1, new FearOfSleepParalysis());
+        addCreatureReady(player2, new SoulDiviner());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        bears.setCounterCount(CounterType.STUN, 1);
+        preparePlayer2MainPhase();
+
+        assertThatThrownBy(() -> harness.activateAbility(player2, 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(bears.getCounterCount(CounterType.STUN)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("\"Remove a counter from this creature\" removes another kind, never the locked stun counter")
+    void sourceCounterCostSkipsTheLockedStunCounter() {
+        harness.addToBattlefield(player1, new FearOfSleepParalysis());
+        Permanent lochMare = addCreatureReady(player2, new LochMare());
+        lochMare.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);
+        lochMare.setCounterCount(CounterType.STUN, 1);
+        preparePlayer2MainPhase();
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        harness.activateAbility(player2, 0, 0, null, null);
+
+        assertThat(lochMare.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
+        assertThat(lochMare.getCounterCount(CounterType.STUN)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A locked stun counter can't pay \"remove X counters from an artifact or creature you control\"")
+    void lockedStunCounterCantPayAVariableCounterCost() {
+        harness.addToBattlefield(player1, new FearOfSleepParalysis());
+        Permanent refinery = harness.addToBattlefieldAndReturn(player2, new MoxiteRefinery());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        bears.setCounterCount(CounterType.STUN, 1);
+        preparePlayer2MainPhase();
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.activateAbility(player2, 0, 0, 1, refinery.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(bears.getCounterCount(CounterType.STUN)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("\"Remove up to five counters\" offers no locked stun counter to remove")
+    void removeUpToCountersOffersNoLockedStunCounter() {
+        harness.addToBattlefield(player1, new FearOfSleepParalysis());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        bears.setCounterCount(CounterType.STUN, 2);
+        preparePlayer2MainPhase();
+        harness.setHand(player2, List.of(new RenderInert()));
+        harness.setLibrary(player2, List.of(new GrizzlyBears()));
+        harness.addMana(player2, ManaColor.BLACK, 3);
+
+        harness.castSorcery(player2, 0, bears.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(bears.getCounterCount(CounterType.STUN)).isEqualTo(2);
+        harness.assertInHand(player2, "Grizzly Bears");
+    }
+
+    private void preparePlayer2MainPhase() {
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
     }
 }

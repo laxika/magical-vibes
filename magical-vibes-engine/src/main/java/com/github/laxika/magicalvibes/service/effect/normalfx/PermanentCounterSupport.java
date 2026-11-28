@@ -669,9 +669,15 @@ public class PermanentCounterSupport {
         return moved;
     }
 
-    /** The kinds of counter {@code permanent} has, in {@link CounterType} order. */
+    /**
+     * The kinds of counter {@code permanent} has, in {@link CounterType} order. What a removal may take is
+     * {@link GameQueryService#removableCounterKinds} instead.
+     */
     public static List<CounterType> counterKindsOn(Permanent permanent) {
-        return removableCounterKinds(permanent, 1);
+        return java.util.Arrays.stream(CounterType.values())
+                .filter(kind -> kind != CounterType.ANY && kind != CounterType.SILVER)
+                .filter(kind -> permanent.getCounterCount(kind) > 0)
+                .toList();
     }
 
     /**
@@ -685,8 +691,8 @@ public class PermanentCounterSupport {
             ChoiceContext.CounterMoveSlot slot = slots.get(i);
             Permanent from = gameQueryService.findPermanentById(gameData, slot.fromPermanentId());
             Permanent to = gameQueryService.findPermanentById(gameData, slot.toPermanentId());
-            if (from == null || to == null || from.getId().equals(to.getId())
-                    || from.getCounterCount(slot.counterType()) <= 0
+            int max = from == null ? 0 : gameQueryService.removableCounterCount(gameData, from, slot.counterType());
+            if (max <= 0 || to == null || from.getId().equals(to.getId())
                     || !canReceiveCounter(gameData, to, slot.counterType())) {
                 continue;
             }
@@ -694,7 +700,6 @@ public class PermanentCounterSupport {
             while (answered.size() < i) {
                 answered.add(0);
             }
-            int max = from.getCounterCount(slot.counterType());
             playerInputService.beginMoveCountersAmountChoice(gameData, controllerId,
                     new ChoiceContext.MoveCountersAmountChoice(slots, i, answered, sourceCardName),
                     FaceDownVisibility.publicName(gameData, from), FaceDownVisibility.publicName(gameData, to),
@@ -769,27 +774,6 @@ public class PermanentCounterSupport {
             case HEXPROOF_FROM_GREEN -> "hexproof from green";
             default -> counterType.name().toLowerCase();
         };
-    }
-
-    /**
-     * The kinds of counter {@code permanent} has at least {@code count} of, in {@link CounterType} order: what "remove
-     * {@code count} counters of any one kind from it" may remove.
-     */
-    public static List<CounterType> removableCounterKinds(Permanent permanent, int count) {
-        return java.util.Arrays.stream(CounterType.values())
-                .filter(kind -> kind != CounterType.ANY && kind != CounterType.SILVER)
-                .filter(kind -> permanent.getCounterCount(kind) >= Math.max(1, count))
-                .toList();
-    }
-
-    /**
-     * Whether {@code permanent} has {@code count} counters of {@code kind} to remove ("remove two oil counters from
-     * it" can't remove one), of any one kind for {@link CounterType#ANY}.
-     */
-    public static boolean hasCountersToRemove(Permanent permanent, CounterType kind, int count) {
-        return kind == CounterType.ANY
-                ? !removableCounterKinds(permanent, count).isEmpty()
-                : permanent.getCounterCount(kind) >= count;
     }
 
     public void removeCounterFromPermanent(GameData gameData, Permanent target,

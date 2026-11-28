@@ -80,6 +80,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 
@@ -102,6 +103,10 @@ class ResolutionCostPaymentServiceTest {
         gd.playerManaPools.put(payerId, new ManaPool());
         gd.playerLifeTotals.put(payerId, 5);
         service = new ResolutionCostPaymentService(gameQueryService, lifeSupport);
+        lenient().when(gameQueryService.removableCounterCount(any(), any(), any())).thenCallRealMethod();
+        lenient().when(gameQueryService.removableCounterKinds(any(), any(), anyInt())).thenCallRealMethod();
+        lenient().when(gameQueryService.removableCounterTotal(any(), any())).thenCallRealMethod();
+        lenient().when(gameQueryService.hasCountersToRemove(any(), any(), any(), anyInt())).thenCallRealMethod();
     }
 
     @Test

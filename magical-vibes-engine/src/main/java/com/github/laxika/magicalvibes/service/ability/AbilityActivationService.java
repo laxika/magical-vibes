@@ -4436,7 +4436,7 @@ public class AbilityActivationService {
         if (pendingSourceCounterKindCost != null && pendingSourceCounterKindCost.count() == 1
                 && pendingSourceCounterKindCost.counterType() == CounterType.ANY
                 && gameData.chosenCostCounterType == null) {
-            List<CounterType> counterKinds = presentCounterKinds(permanent);
+            List<CounterType> counterKinds = presentCounterKinds(gameData, permanent);
             if (counterKinds.size() > 1) {
                 ChoiceContext.SourceCounterCostTypeChoice kindChoice = new ChoiceContext.SourceCounterCostTypeChoice(
                         permanent.getId(), abilityIndex, xValue, targetId, targetZone, targetIds,
@@ -4450,8 +4450,8 @@ public class AbilityActivationService {
         if (pendingSourceCounterKindCost != null && pendingSourceCounterKindCost.count() > 1
                 && pendingSourceCounterKindCost.counterType() == CounterType.ANY
                 && gameData.chosenCostCounterTypes == null
-                && countPermanentCounters(permanent) > pendingSourceCounterKindCost.count()) {
-            List<CounterType> counterKinds = presentCounterKinds(permanent);
+                && gameQueryService.removableCounterTotal(gameData, permanent) > pendingSourceCounterKindCost.count()) {
+            List<CounterType> counterKinds = presentCounterKinds(gameData, permanent);
             if (counterKinds.size() > 1) {
                 ChoiceContext.SourceCounterCostTypeChoice kindChoice = new ChoiceContext.SourceCounterCostTypeChoice(
                         permanent.getId(), abilityIndex, xValue, targetId, targetZone, targetIds,
@@ -5881,9 +5881,10 @@ public class AbilityActivationService {
         if (effect instanceof TapTwoCreaturesSharingTypeCost c) return new TapTwoSharingCreatureTypeCostHandler(c, gameQueryService, gameLogService, chosenSoFar);
         if (effect instanceof PowerBasedTapCost c) return new CrewCostHandler(c, gameQueryService, gameLogService, sourcePermanentId);
         if (effect instanceof RemoveCounterFromControlledPermanentCost c) return new RemoveCounterFromPermanentCostHandler(
-                c, gameLogService, predicateEvaluationService, sourcePermanentId);
+                c, gameLogService, predicateEvaluationService, gameQueryService, sourcePermanentId);
         if (effect instanceof RemoveCounterFromControlledCreatureCost c) return new RemoveCounterFromCreatureCostHandler(c, gameQueryService, gameLogService);
-        if (effect instanceof RemoveOneOrMoreCountersFromControlledPermanentsCost c) return new RemoveCounterFromControlledPermanentsCostHandler(c, xValue, predicateEvaluationService, gameLogService);
+        if (effect instanceof RemoveOneOrMoreCountersFromControlledPermanentsCost c) return new RemoveCounterFromControlledPermanentsCostHandler(
+                c, xValue, predicateEvaluationService, gameLogService, gameQueryService);
         if (effect instanceof PutCounterOnControlledCreatureCost c) return new PutCounterOnCreatureCostHandler(c, xValue, gameQueryService, amountEvaluationService, gameLogService);
         if (effect instanceof UnattachEquipmentFromSourceCost c) return new UnattachEquipmentFromSourceCostHandler(
                 c, sourcePermanentId, gameQueryService, equipSupport, durationClock, gameLogService);
@@ -6035,13 +6036,13 @@ public class AbilityActivationService {
                 && handler.getValidChoiceIds(gameData, playerId).stream()
                 .map(id -> gameQueryService.findPermanentById(gameData, id))
                 .filter(Objects::nonNull)
-                .anyMatch(candidate -> counterHandler.removableKinds(candidate).size() > 1);
+                .anyMatch(candidate -> counterHandler.removableKinds(gameData, candidate).size() > 1);
         boolean severalCounterKindChoice = handler instanceof RemoveCounterFromControlledPermanentsCostHandler multiHandler
                 && gameData.chosenCostCounterTypes == null
                 && handler.getValidChoiceIds(gameData, playerId).stream()
                 .map(id -> gameQueryService.findPermanentById(gameData, id))
                 .filter(Objects::nonNull)
-                .anyMatch(multiHandler::needsKindChoice);
+                .anyMatch(candidate -> multiHandler.needsKindChoice(gameData, candidate));
         if (!counterKindChoice && !severalCounterKindChoice && handler.shouldAutoPayAll(gameData, playerId, required)) {
             try {
                 List<UUID> validIds = handler.getValidChoiceIds(gameData, playerId);
@@ -6084,14 +6085,16 @@ public class AbilityActivationService {
         if (counterKindChoice && validIds.size() == 1
                 && handler instanceof RemoveCounterFromPermanentCostHandler counterHandler) {
             beginControlledCounterKindChoice(gameData, playerId, costChoice, validIds.getFirst(),
-                    counterHandler.removableKinds(gameQueryService.findPermanentById(gameData, validIds.getFirst())),
+                    counterHandler.removableKinds(gameData,
+                            gameQueryService.findPermanentById(gameData, validIds.getFirst())),
                     1, List.of());
             return true;
         }
         if (severalCounterKindChoice && validIds.size() == 1
                 && handler instanceof RemoveCounterFromControlledPermanentsCostHandler multiHandler) {
             beginControlledCounterKindChoice(gameData, playerId, costChoice, validIds.getFirst(),
-                    multiHandler.removableKinds(gameQueryService.findPermanentById(gameData, validIds.getFirst())),
+                    multiHandler.removableKinds(gameData,
+                            gameQueryService.findPermanentById(gameData, validIds.getFirst())),
                     handler.requiredCount(), List.of());
             return true;
         }
@@ -6246,7 +6249,7 @@ public class AbilityActivationService {
         if (handler instanceof RemoveCounterFromPermanentCostHandler counterHandler
                 && gameData.chosenCostCounterType == null
                 && handler.getValidChoiceIds(gameData, playerId).contains(chosenPermanentId)) {
-            List<CounterType> kinds = counterHandler.removableKinds(chosen);
+            List<CounterType> kinds = counterHandler.removableKinds(gameData, chosen);
             if (kinds.size() > 1) {
                 beginControlledCounterKindChoice(gameData, playerId, context, chosenPermanentId, kinds, 1, List.of());
                 return;
@@ -6255,9 +6258,9 @@ public class AbilityActivationService {
         if (handler instanceof RemoveCounterFromControlledPermanentsCostHandler multiHandler
                 && gameData.chosenCostCounterTypes == null
                 && handler.getValidChoiceIds(gameData, playerId).contains(chosenPermanentId)
-                && multiHandler.needsKindChoice(chosen)) {
+                && multiHandler.needsKindChoice(gameData, chosen)) {
             beginControlledCounterKindChoice(gameData, playerId, context, chosenPermanentId,
-                    multiHandler.removableKinds(chosen), handler.requiredCount(), List.of());
+                    multiHandler.removableKinds(gameData, chosen), handler.requiredCount(), List.of());
             return;
         }
 
@@ -7592,7 +7595,7 @@ public class AbilityActivationService {
             CounterType ct = removeCounterCost.get().counterType();
             int available = switch (ct) {
                 case SILVER -> 0; // Silver counters are on exiled cards, not permanents
-                case ANY -> countPermanentCounters(permanent);
+                case ANY -> gameQueryService.removableCounterTotal(gameData, permanent);
                 default -> permanent.getCounterCount(ct);
             };
             if (available < required) {
@@ -7611,7 +7614,7 @@ public class AbilityActivationService {
             CounterType ct = removeGrantingCounterCost.get().counterType();
             int available = switch (ct) {
                 case SILVER -> 0;
-                case ANY -> countPermanentCounters(grantingPermanent);
+                case ANY -> gameQueryService.removableCounterTotal(gameData, grantingPermanent);
                 default -> grantingPermanent.getCounterCount(ct);
             };
             if (available < required) {
@@ -8457,14 +8460,12 @@ public class AbilityActivationService {
         gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " returns " , target.getCard(), " to hand."));
         }
 
-    private static List<CounterType> presentCounterKinds(Permanent permanent) {
-        List<CounterType> kinds = new ArrayList<>();
-        for (CounterType type : CounterType.values()) {
-            if (type != CounterType.ANY && type != CounterType.SILVER && permanent.getCounterCount(type) > 0) {
-                kinds.add(type);
-            }
-        }
-        return kinds;
+    /**
+     * The kinds of counter a cost may remove from {@code permanent}: not the stun counters an opponent's Fear of Sleep
+     * Paralysis keeps on it (CR 118.3).
+     */
+    private List<CounterType> presentCounterKinds(GameData gameData, Permanent permanent) {
+        return gameQueryService.removableCounterKinds(gameData, permanent, 1);
     }
 
     /**
@@ -8483,7 +8484,7 @@ public class AbilityActivationService {
         if (choice.required() > 1) {
             pickedKinds = new ArrayList<>(choice.chosenSoFar());
             pickedKinds.add(chosen);
-            List<CounterType> remainingKinds = fillForcedCounterKinds(source, pickedKinds, choice.required());
+            List<CounterType> remainingKinds = fillForcedCounterKinds(gameData, source, pickedKinds, choice.required());
             if (!remainingKinds.isEmpty()) {
                 ChoiceContext.SourceCounterCostTypeChoice nextChoice = new ChoiceContext.SourceCounterCostTypeChoice(
                         choice.sourcePermanentId(), choice.abilityIndex(), choice.xValue(), choice.targetId(),
@@ -8513,10 +8514,10 @@ public class AbilityActivationService {
      * {@code permanent}, every pick left with nothing to choose, until {@code required} are picked. Returns
      * the kinds the payer still chooses the next counter from, or an empty list once every pick is made.
      */
-    private static List<CounterType> fillForcedCounterKinds(Permanent permanent, List<CounterType> pickedKinds,
-                                                            int required) {
+    private List<CounterType> fillForcedCounterKinds(GameData gameData, Permanent permanent,
+                                                     List<CounterType> pickedKinds, int required) {
         while (pickedKinds.size() < required) {
-            List<CounterType> remainingKinds = remainingCounterKinds(permanent, pickedKinds);
+            List<CounterType> remainingKinds = remainingCounterKinds(gameData, permanent, pickedKinds);
             int remainingCounters = 0;
             for (CounterType kind : remainingKinds) {
                 remainingCounters += permanent.getCounterCount(kind) - Collections.frequency(pickedKinds, kind);
@@ -8536,8 +8537,8 @@ public class AbilityActivationService {
         return List.of();
     }
 
-    private static List<CounterType> remainingCounterKinds(Permanent permanent, List<CounterType> picked) {
-        return presentCounterKinds(permanent).stream()
+    private List<CounterType> remainingCounterKinds(GameData gameData, Permanent permanent, List<CounterType> picked) {
+        return presentCounterKinds(gameData, permanent).stream()
                 .filter(kind -> permanent.getCounterCount(kind) > Collections.frequency(picked, kind))
                 .toList();
     }
@@ -8566,7 +8567,8 @@ public class AbilityActivationService {
         }
         List<CounterType> pickedKinds = new ArrayList<>(choice.chosenSoFar());
         pickedKinds.add(chosen);
-        List<CounterType> remainingKinds = fillForcedCounterKinds(chosenPermanent, pickedKinds, choice.required());
+        List<CounterType> remainingKinds = fillForcedCounterKinds(gameData, chosenPermanent, pickedKinds,
+                choice.required());
         if (!remainingKinds.isEmpty()) {
             beginControlledCounterKindChoice(gameData, player.getId(), choice.costChoice(), choice.chosenPermanentId(),
                     remainingKinds, choice.required(), pickedKinds);
@@ -8587,17 +8589,7 @@ public class AbilityActivationService {
                 .orElseThrow(() -> new IllegalArgumentException("Invalid counter kind: " + label));
     }
 
-    private static int countPermanentCounters(Permanent permanent) {
-        int total = 0;
-        for (CounterType type : CounterType.values()) {
-            if (type != CounterType.ANY && type != CounterType.SILVER) {
-                total += permanent.getCounterCount(type);
-            }
-        }
-        return total;
-    }
-
-    private static void removeOtherPermanentCounters(GameData gameData, Permanent permanent, int count) {
+    private void removeOtherPermanentCounters(GameData gameData, Permanent permanent, int count) {
         int remaining = count;
         for (CounterType type : CounterType.values()) {
             if (remaining == 0) {
@@ -8607,7 +8599,7 @@ public class AbilityActivationService {
                     || type == CounterType.MINUS_ONE_MINUS_ONE || type == CounterType.PLUS_ONE_PLUS_ONE) {
                 continue;
             }
-            int removed = Math.min(remaining, permanent.getCounterCount(type));
+            int removed = Math.min(remaining, gameQueryService.removableCounterCount(gameData, permanent, type));
             permanent.setCounterCount(type, permanent.getCounterCount(type) - removed);
             if (type == CounterType.OIL) {
                 gameData.recordOilCounterRemoved(permanent, removed);

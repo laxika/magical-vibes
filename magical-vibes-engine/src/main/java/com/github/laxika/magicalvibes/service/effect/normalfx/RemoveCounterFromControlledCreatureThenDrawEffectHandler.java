@@ -62,7 +62,7 @@ public class RemoveCounterFromControlledCreatureThenDrawEffectHandler implements
             return;
         }
 
-        List<CounterType> counterTypes = PermanentCounterSupport.counterKindsOn(permanent);
+        List<CounterType> counterTypes = gameQueryService.removableCounterKinds(gameData, permanent, 1);
         if (counterTypes.isEmpty()) {
             return;
         }

@@ -1510,8 +1510,8 @@ public class ResolutionCostPaymentService {
                                   StackEntry entry) {
         UUID sourceId = entry == null ? null : entry.getSourcePermanentId();
         return counterCandidates(gameData, payerId, counters, sourceId).stream()
-                .mapToInt(permanent -> removableKinds(permanent, counters).stream()
-                        .mapToInt(permanent::getCounterCount).sum())
+                .mapToInt(permanent -> removableKinds(gameData, permanent, counters).stream()
+                        .mapToInt(kind -> gameQueryService.removableCounterCount(gameData, permanent, kind)).sum())
                 .sum();
     }
 
@@ -1522,18 +1522,18 @@ public class ResolutionCostPaymentService {
                 .filter(permanent -> counters.permanentFilter() == null
                         || predicateEvaluationService.matchesPermanentPredicate(gameData, permanent,
                         counters.permanentFilter()))
-                .filter(permanent -> !removableKinds(permanent, counters).isEmpty())
+                .filter(permanent -> !removableKinds(gameData, permanent, counters).isEmpty())
                 .toList();
     }
 
-    /** The kinds of counter on {@code permanent} that {@code counters} allows, in a fixed order. */
-    private static List<CounterType> removableKinds(Permanent permanent,
-                                                    RemoveCounterFromControlledPermanentCost counters) {
-        return permanent.getCounters().entrySet().stream()
-                .filter(entry -> entry.getValue() > 0)
-                .map(Map.Entry::getKey)
-                .filter(kind -> kind != CounterType.ANY && kind != CounterType.SILVER && counters.allows(kind))
-                .sorted()
+    /**
+     * The kinds of counter on {@code permanent} that {@code counters} allows and that can be removed from it (not the
+     * stun counters an opponent's Fear of Sleep Paralysis keeps on it, CR 118.3), in a fixed order.
+     */
+    private List<CounterType> removableKinds(GameData gameData, Permanent permanent,
+                                             RemoveCounterFromControlledPermanentCost counters) {
+        return gameQueryService.removableCounterKinds(gameData, permanent, 1).stream()
+                .filter(counters::allows)
                 .toList();
     }
 
@@ -1546,10 +1546,11 @@ public class ResolutionCostPaymentService {
                                        RemoveCounterFromControlledPermanentCost counters, UUID sourceId,
                                        int remaining, boolean firstPick) {
         List<Permanent> candidates = counterCandidates(gameData, payerId, counters, sourceId);
-        if (firstPick && candidates.size() == 1 && removableKinds(candidates.getFirst(), counters).size() == 1) {
+        if (firstPick && candidates.size() == 1
+                && removableKinds(gameData, candidates.getFirst(), counters).size() == 1) {
             Permanent only = candidates.getFirst();
             permanentCounterSupport.removeCounterFromPermanent(gameData, only,
-                    removableKinds(only, counters).getFirst(), remaining);
+                    removableKinds(gameData, only, counters).getFirst(), remaining);
             return afterImmediatePayment(gameData);
         }
         Map<String, ChoiceContext.CounterSelection> options = new java.util.LinkedHashMap<>();
@@ -1560,7 +1561,7 @@ public class ResolutionCostPaymentService {
             String name = FaceDownVisibility.publicName(permanent);
             int occurrence = seen.merge(name, 1, Integer::sum);
             String label = names.get(name) == 1 ? name : name + " (" + occurrence + ")";
-            List<CounterType> kinds = removableKinds(permanent, counters);
+            List<CounterType> kinds = removableKinds(gameData, permanent, counters);
             for (CounterType kind : kinds) {
                 String kindLabel = ChoiceContext.AdjustChosenCounterTypeChoice.counterLabel(kind);
                 options.put(kinds.size() == 1 ? label : candidates.size() == 1 ? kindLabel : label + " - " + kindLabel,
@@ -1588,7 +1589,7 @@ public class ResolutionCostPaymentService {
         Permanent permanent = gameQueryService.findPermanentById(gameData, selection.permanentId());
         if (permanent == null || !context.payerId().equals(
                 gameQueryService.findPermanentController(gameData, permanent.getId()))
-                || !removableKinds(permanent, context.cost()).contains(selection.counterType())) {
+                || !removableKinds(gameData, permanent, context.cost()).contains(selection.counterType())) {
             throw new IllegalArgumentException("That permanent can't pay this counter removal");
         }
         gameData.interaction.clearAwaitingInput();

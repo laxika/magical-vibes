@@ -112,7 +112,7 @@ public class ChooseOneAtResolutionEffectHandler implements NormalEffectHandlerBe
     private boolean lacksCounters(GameData gameData, StackEntry entry, RemoveCountersEffect removal) {
         Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         return source == null
-                || !PermanentCounterSupport.hasCountersToRemove(source, removal.counterType(), removal.amount());
+                || !gameQueryService.hasCountersToRemove(gameData, source, removal.counterType(), removal.amount());
     }
 
     private static boolean isOwnSacrificeOrDiscard(CardEffect effect) {

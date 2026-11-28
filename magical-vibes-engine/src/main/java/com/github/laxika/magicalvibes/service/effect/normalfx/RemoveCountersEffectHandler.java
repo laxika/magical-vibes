@@ -95,7 +95,7 @@ public class RemoveCountersEffectHandler implements NormalEffectHandlerBean {
         if (permanents.isEmpty()) {
             return;
         }
-        List<CounterType> kinds = PermanentCounterSupport.removableCounterKinds(permanents.getFirst(), e.amount());
+        List<CounterType> kinds = gameQueryService.removableCounterKinds(gameData, permanents.getFirst(), e.amount());
         if (kinds.size() == 1) {
             resolve(gameData, entry, e.withKind(kinds.getFirst()));
         } else if (kinds.size() > 1) {

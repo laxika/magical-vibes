@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveOneOrMoreCountersFromControlledPermanentsCost;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 
 import java.util.List;
@@ -18,7 +19,8 @@ import java.util.UUID;
  * them, or, with {@link RemoveOneOrMoreCountersFromControlledPermanentsCost#fromOnePermanent()}, all X from the one
  * permanent chosen. X = 0 is a cost paid by removing nothing when the cost allows it. A cost of any kind of counter
  * removes, from a permanent with several kinds, the kind its payer picks for each counter
- * ({@link #needsKindChoice}, {@code GameData.chosenCostCounterTypes}).
+ * ({@link #needsKindChoice}, {@code GameData.chosenCostCounterTypes}). Stun counters an opponent's Fear of Sleep
+ * Paralysis keeps on a permanent can't pay it (CR 118.3, {@link GameQueryService#removableCounterCount}).
  */
 public class RemoveCounterFromControlledPermanentsCostHandler implements PermanentChoiceCostHandler {
 
@@ -26,6 +28,7 @@ public class RemoveCounterFromControlledPermanentsCostHandler implements Permane
     private final int requiredCount;
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameLogService gameLogService;
+    private final GameQueryService gameQueryService;
     private int pendingBulkRemoval;
     private boolean payAllCountersOnChosenPermanent;
     private int lastRemoved = 1;
@@ -34,11 +37,13 @@ public class RemoveCounterFromControlledPermanentsCostHandler implements Permane
             RemoveOneOrMoreCountersFromControlledPermanentsCost cost,
             int xValue,
             PredicateEvaluationService predicateEvaluationService,
-            GameLogService gameLogService) {
+            GameLogService gameLogService,
+            GameQueryService gameQueryService) {
         this.cost = cost;
         this.requiredCount = xValue;
         this.predicateEvaluationService = predicateEvaluationService;
         this.gameLogService = gameLogService;
+        this.gameQueryService = gameQueryService;
     }
 
     @Override
@@ -76,7 +81,7 @@ public class RemoveCounterFromControlledPermanentsCostHandler implements Permane
         int minimum = cost.fromOnePermanent() ? Math.max(1, requiredCount) : 1;
         return battlefield.stream()
                 .filter(p -> matchesFilter(gameData, p))
-                .filter(p -> counterCount(p) >= minimum)
+                .filter(p -> counterCount(gameData, p) >= minimum)
                 .map(Permanent::getId)
                 .toList();
     }
@@ -91,7 +96,7 @@ public class RemoveCounterFromControlledPermanentsCostHandler implements Permane
             throw new IllegalStateException("Permanent does not match the counter-removal restriction");
         }
 
-        int available = counterCount(chosen);
+        int available = counterCount(gameData, chosen);
         int toRemove = cost.fromOnePermanent() ? requiredCount
                 : pendingBulkRemoval > 0 ? pendingBulkRemoval
                 : payAllCountersOnChosenPermanent ? available : 1;
@@ -100,7 +105,7 @@ public class RemoveCounterFromControlledPermanentsCostHandler implements Permane
             throw new IllegalStateException("Not enough " + counterLabel() + " counters on the chosen permanent");
         }
 
-        removeCounters(chosen, toRemove, gameData.chosenCostCounterTypes);
+        removeCounters(gameData, chosen, toRemove, gameData.chosenCostCounterTypes);
         lastRemoved = toRemove;
         String counterWord = toRemove == 1
                 ? "a " + counterLabel() + " counter"
@@ -139,7 +144,7 @@ public class RemoveCounterFromControlledPermanentsCostHandler implements Permane
         }
         if (validIds.size() == 1) {
             Permanent only = findPermanent(gameData, validIds.getFirst());
-            if (only != null && counterCount(only) >= remaining) {
+            if (only != null && counterCount(gameData, only) >= remaining) {
                 pendingBulkRemoval = remaining;
                 return true;
             }
@@ -155,17 +160,15 @@ public class RemoveCounterFromControlledPermanentsCostHandler implements Permane
      * Whether paying with {@code chosen} needs its payer to pick the kind of each counter removed: a cost of any kind of
      * counter, all X from the one chosen permanent, where that permanent has several kinds and more counters than X.
      */
-    public boolean needsKindChoice(Permanent chosen) {
+    public boolean needsKindChoice(GameData gameData, Permanent chosen) {
         return cost.counterType() == CounterType.ANY && cost.fromOnePermanent() && requiredCount > 0
-                && removableKinds(chosen).size() > 1 && chosen.getTotalCounterCount() > requiredCount;
+                && removableKinds(gameData, chosen).size() > 1 && counterCount(gameData, chosen) > requiredCount;
     }
 
     /** The kinds of counter on {@code permanent} this cost could remove, in {@link CounterType} order. */
-    public List<CounterType> removableKinds(Permanent permanent) {
-        return java.util.Arrays.stream(CounterType.values())
-                .filter(type -> type != CounterType.ANY && type != CounterType.SILVER
-                        && (cost.counterType() == CounterType.ANY || type == cost.counterType())
-                        && permanent.getCounterCount(type) > 0)
+    public List<CounterType> removableKinds(GameData gameData, Permanent permanent) {
+        return gameQueryService.removableCounterKinds(gameData, permanent, 1).stream()
+                .filter(type -> cost.counterType() == CounterType.ANY || type == cost.counterType())
                 .toList();
     }
 
@@ -182,25 +185,26 @@ public class RemoveCounterFromControlledPermanentsCostHandler implements Permane
         }
         return battlefield.stream()
                 .filter(p -> matchesFilter(gameData, p))
-                .mapToInt(this::counterCount)
+                .mapToInt(p -> counterCount(gameData, p))
                 .sum();
     }
 
-    private int counterCount(Permanent permanent) {
+    private int counterCount(GameData gameData, Permanent permanent) {
         if (cost.counterType() != CounterType.ANY) {
-            return permanent.getCounterCount(cost.counterType());
+            return gameQueryService.removableCounterCount(gameData, permanent, cost.counterType());
         }
-        return permanent.getTotalCounterCount();
+        return gameQueryService.removableCounterTotal(gameData, permanent);
     }
 
-    private void removeCounters(Permanent permanent, int count, List<CounterType> pickedKinds) {
+    private void removeCounters(GameData gameData, Permanent permanent, int count, List<CounterType> pickedKinds) {
         if (cost.counterType() != CounterType.ANY) {
             permanent.setCounterCount(cost.counterType(), permanent.getCounterCount(cost.counterType()) - count);
             return;
         }
         if (pickedKinds != null && pickedKinds.size() == count) {
             for (CounterType kind : pickedKinds) {
-                if (permanent.getCounterCount(kind) < java.util.Collections.frequency(pickedKinds, kind)) {
+                if (gameQueryService.removableCounterCount(gameData, permanent, kind)
+                        < java.util.Collections.frequency(pickedKinds, kind)) {
                     throw new IllegalStateException("Not enough " + counterLabel() + " counters on the chosen permanent");
                 }
             }
@@ -215,10 +219,9 @@ public class RemoveCounterFromControlledPermanentsCostHandler implements Permane
             if (counterType == CounterType.ANY || counterType == CounterType.SILVER) {
                 continue;
             }
-            int available = permanent.getCounterCount(counterType);
-            int removed = Math.min(available, remaining);
+            int removed = Math.min(gameQueryService.removableCounterCount(gameData, permanent, counterType), remaining);
             if (removed > 0) {
-                permanent.setCounterCount(counterType, available - removed);
+                permanent.setCounterCount(counterType, permanent.getCounterCount(counterType) - removed);
                 remaining -= removed;
             }
             if (remaining == 0) {

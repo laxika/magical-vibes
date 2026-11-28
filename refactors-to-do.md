@@ -1263,7 +1263,7 @@ run's Outcome and the lines they found (N1 to N100) are in `rules-fixes.md`; its
 run commits are `git log --oneline 0e1a0e686aa..75990c830da`. What the effect cleanup and the runs built for card and engine
 authors is in `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict.
 
-**Problem.** 5 lines are left: what the runs didn't fix or drop. Each starts with its ID: a
+**Problem.** 4 lines are left: what the runs didn't fix or drop. Each starts with its ID: a
 letter and number refers to entry 18 at commit `0e1a0e686aa` (print them with the awk command under "Line IDs" in
 `git show 75990c830da:rules-fixes.md`), an N number to that file's `N<n>` line. The run named after the ID is the one whose Outcome
 left it. The owner answered every entry 17 question that held a line here (2026-11-28); the answers that change play are
@@ -1274,7 +1274,7 @@ N7 to entries 20 to 23 here. The latent lines (the owner, 2026-11-28): F2, N99, 
 printed or implemented card has a mana ability that works from the graveyard, exile or the command zone), T5 moved to entry 24;
 H1 dropped (no card reveals a card in its library, reorders that library and then reads the card again, CR
 701.20d), and L11 moved to `missing-features-to-do.md` entry 86. P12 was fixed except for the library modal casts and Invasion of Alara,
-which moved to entry 25.
+which moved to entry 25. O13's spell-casting counter costs moved to entry 29.
 
 **Why it matters.** Rules accuracy first (AGENTS.md); each line is behaviour the engine gets wrong or can't show.
 
@@ -1292,9 +1292,8 @@ Don't commit.
 
 
 
-#### Other (5)
+#### Other (4)
 
-- O13 (MC-1): Fear of Sleep Paralysis' lock (`GameQueryService.stunCountersLocked`) is read by the untap replacement and, since MC-1, by `PermanentCounterSupport`'s and `DestructionSupport`'s shared removals. The removals that set counts directly don't read it: the remove-counter costs in `ActivatedAbilityExecutionService` and `ResolutionCostPaymentService`, the counter-kind choice lists of `removableCounterKinds`, and handlers calling `setCounterCount`. Fairly sure, low.
 - O14 (CP-1): `hasLukkaExilePermission` matches a name starting "Lukka,", not the Lukka planeswalker type, because `CardSubtype` has no LUKKA. Adding it bumps `StoredSet.CONVERSION_VERSION`, so batch it with another mapping change. CP-1 made it read the live planeswalker type and skip face-down permanents. Sure, low.
 - O23 (0): Reality Twist lets a Volcanic Island tap for the unlisted Island type's U, and `RealityTwistTest` asserts it. The owner decided (2026-11-28) that it can't: a land of a listed type produces the listed colour instead of any other type, so Volcanic Island (a Mountain) taps only for W. The test is rewritten. Sure of the code.
 - O24 (0): Boseiju, Hall of the Bandit Lord's mana may lose its rider when a land-mana replacement applies (CR 106.6a). The owner decided (2026-11-28) that the "can't be countered" rider survives a replacement that changes the mana's type. Confirm with a failing test first. Unverified.
@@ -1600,6 +1599,36 @@ Do refactors-to-do.md entry 28: route ReturnDelayedGraveyardCardUnderControlEffe
 Aura card that died animated gets its host choice (CR 303.4f, 303.4g), keeping its counters, grants, control and Seraph's
 control-loss link. Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Start from a failing SeraphTest case (a manifested Aura card
 Seraph kills, as KrovikanVampireTest does). Run only the touched and related test classes by FQCN. Don't commit.
+```
+
+---
+
+## 29. Spell-casting counter costs can be paid with a stun counter Fear of Sleep Paralysis locks
+
+**Status:** open · **Found:** 2026-11-28, fixing entry 18 line O13
+
+**Problem.** `GameQueryService.removableCounterCount` / `removableCounterKinds` / `removableCounterTotal` leave out the stun
+counters an opponent's Fear of Sleep Paralysis keeps on a permanent (`stunCountersLocked`), and the activated-ability, resolution
+and effect removals read them since O13. The spell-casting counter costs don't: `SpellCastingService.removeOneCounter` (its
+`null` kind takes the first kind present), `removeAnyCounter`, `countAnyCounters` and `payExileCounterCost`, and the availability
+checks in `CastingCostService` and `AdditionalSpellCostService` behind them (`RemoveCountersFromControlledCreaturesCastingCost`,
+`RemoveCountersForCostReductionEffect`, the flashback and exile-cast counter costs) count and remove counters with
+`getCounterCount`/`setCounterCount`. Unverified: confirm with a failing test first.
+
+**Why it matters.** A locked stun counter can't be removed (Fear of Sleep Paralysis rulings), so a cost that needs it can't be
+paid with it (CR 118.3); a payment that removes it breaks the lock.
+
+**Proposed direction.** Count and pick the kinds of those costs through `GameQueryService.removableCounterCount` /
+`removableCounterKinds`, as `RemoveCounterFromPermanentCostHandler` does.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 29: make the spell-casting counter costs in SpellCastingService, CastingCostService and
+AdditionalSpellCostService read GameQueryService.removableCounterCount/removableCounterKinds so a stun counter an opponent's Fear
+of Sleep Paralysis locks can't pay them (CR 118.3). Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Start from a failing
+FearOfSleepParalysisTest case (e.g. a spell cast by removing a counter from a creature you control, as Falco Spara, Pactweaver
+allows). Run only the touched and related test classes by FQCN. Don't commit.
 ```
 
 ---

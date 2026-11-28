@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MoveCounterFromSourceToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -34,6 +35,7 @@ public class MoveCounterFromSourceToTargetCreatureEffectHandler implements Norma
     private final AmountEvaluationService amountEvaluationService;
     private final SubjectResolutionService subjectResolutionService;
     private final PlayerInputService playerInputService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -57,7 +59,7 @@ public class MoveCounterFromSourceToTargetCreatureEffectHandler implements Norma
             return;
         }
         if (move.counterType() == CounterType.ANY) {
-            List<CounterType> kinds = PermanentCounterSupport.counterKindsOn(from).stream()
+            List<CounterType> kinds = gameQueryService.removableCounterKinds(gameData, from, 1).stream()
                     .filter(kind -> permanentCounterSupport.canReceiveCounter(gameData, to, kind))
                     .toList();
             if (kinds.size() == 1) {
