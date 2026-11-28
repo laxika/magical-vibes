@@ -4,10 +4,14 @@ import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.d.DarkBanishing;
 import com.github.laxika.magicalvibes.cards.f.FolkOfThePines;
 import com.github.laxika.magicalvibes.cards.f.FyndhornElves;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
+import com.github.laxika.magicalvibes.cards.s.SoulSummons;
 import com.github.laxika.magicalvibes.cards.w.WordOfUndoing;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -22,7 +26,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({KrovikanVampire.class, BalduvianBears.class, DarkBanishing.class,
-        FolkOfThePines.class, FyndhornElves.class, WordOfUndoing.class, RayOfCommand.class})
+        FolkOfThePines.class, FyndhornElves.class, WordOfUndoing.class, RayOfCommand.class,
+        GrizzlyBears.class, Pacifism.class, SoulSummons.class})
 class KrovikanVampireTest extends BaseCardTest {
 
     /** Krovikan Vampire blocks and kills a Balduvian Bears in combat. */
@@ -38,6 +43,60 @@ class KrovikanVampireTest extends BaseCardTest {
     private void advanceToEndStepAndResolve() {
         harness.passUntil(player2, TurnStep.END_STEP);
         harness.passBothPriorities();
+    }
+
+    /**
+     * Player 1 manifests a Pacifism and attacks with it into player 2's Krovikan Vampire, which kills it; the Pacifism
+     * card goes to player 1's graveyard. Player 1 also controls a Grizzly Bears. Advances to the end step's trigger.
+     */
+    private Permanent vampireKillsManifestedPacifismAndTriggers() {
+        Permanent vampire = addCreatureReady(player2, new KrovikanVampire());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(new Pacifism()));
+        harness.castFromHand(player1, new SoulSummons(), "{1}{W}");
+        harness.passBothPriorities();
+        Permanent manifested = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(Permanent::isFaceDown).findFirst().orElseThrow();
+        manifested.setSummoningSick(false);
+
+        int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(manifested);
+        declareAttackersAndPrepareBlockers(player1, List.of(attackerIndex));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
+                gd.playerBattlefields.get(player2.getId()).indexOf(vampire), attackerIndex)));
+        harness.passUntil(player1, TurnStep.END_STEP);
+        harness.assertInGraveyard(player1, "Pacifism");
+        harness.passBothPriorities();
+        return bears;
+    }
+
+    @Test
+    @DisplayName("A returned Aura card is attached to what the Vampire's controller chooses as it enters (CR 303.4f)")
+    void returnedAuraChoosesWhatItEnchants() {
+        Permanent bears = vampireKillsManifestedPacifismAndTriggers();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player2, bears.getId());
+
+        Permanent returned = findPermanent(player2, "Pacifism");
+        assertThat(returned.getAttachedTo()).isEqualTo(bears.getId());
+        harness.assertNotInGraveyard(player1, "Pacifism");
+    }
+
+    @Test
+    @DisplayName("A returned Aura is sacrificed when its controller loses control of the Vampire")
+    void returnedAuraIsSacrificedOnControlLoss() {
+        Permanent bears = vampireKillsManifestedPacifismAndTriggers();
+        harness.handlePermanentChosen(player2, bears.getId());
+        harness.assertOnBattlefield(player2, "Pacifism");
+
+        Permanent vampire = findPermanent(player2, "Krovikan Vampire");
+        gd.playerBattlefields.get(player2.getId()).remove(vampire);
+        gd.playerBattlefields.get(player1.getId()).add(vampire);
+        harness.runStateBasedActions();
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Pacifism");
+        harness.assertInGraveyard(player1, "Pacifism");
     }
 
     @Test

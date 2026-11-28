@@ -1263,7 +1263,7 @@ run's Outcome and the lines they found (N1 to N100) are in `rules-fixes.md`; its
 run commits are `git log --oneline 0e1a0e686aa..75990c830da`. What the effect cleanup and the runs built for card and engine
 authors is in `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict.
 
-**Problem.** 9 lines are left: what the runs didn't fix or drop. Each starts with its ID: a
+**Problem.** 8 lines are left: what the runs didn't fix or drop. Each starts with its ID: a
 letter and number refers to entry 18 at commit `0e1a0e686aa` (print them with the awk command under "Line IDs" in
 `git show 75990c830da:rules-fixes.md`), an N number to that file's `N<n>` line. The run named after the ID is the one whose Outcome
 left it. The owner answered every entry 17 question that held a line here (2026-11-28); the answers that change play are
@@ -1292,9 +1292,8 @@ Don't commit.
 
 
 
-#### Other (9)
+#### Other (8)
 
-- O3 (EB-2): Krovikan Vampire's `ReturnDamagedCreaturesThatDiedUnderControlEffect` puts an Aura card that died animated onto the battlefield with no host choice (CR 303.4f, 303.4g). It is a mass return with control and sacrifice links, so the whole return must move onto the entry batch. Lim-Dûl's head (EB-1), `ReturnDyingCreatureToBattlefieldEffect` and `ReturnDyingCreatureToOwnerBattlefieldEffect` (EB-2) already go through it. Unverified.
 - O9 (DM-1): DM-1 removed the effect handlers' `isPreventedFromDealingDamage` pre-checks. Two are left, and they skip the damage event (Selfless Squire misses them) and the CR 616.1 order. (1) Bomb Squad's `RemoveAllCountersThenDestroyReferencedPermanentAndDamageControllerEffectHandler` asks before the destruction. The owner decided (2026-11-28) that a "prevent all damage that creature would deal" effect (Soul Parry) still prevents the damage after the creature has left the battlefield, since the creature deals it as it last existed (CR 608.2h); the check moving into the player's damage pool must keep that. (2) The combat damage step has three `isPreventedFromDealingDamage(…, true)` checks in `CombatDamageService`, which should move into the damage pools. Sure of the code.
 - O11 (0): the set exchanges (Reins of Power, Twist Allegiance) and Perplexing Chimera don't check `cantBeControlledByOtherPlayers`. The owner decided (2026-11-28) that they check it; by CR 701.12a, if the entire exchange can't be completed, none of it happens. Unverified.
 - O13 (MC-1): Fear of Sleep Paralysis' lock (`GameQueryService.stunCountersLocked`) is read by the untap replacement and, since MC-1, by `PermanentCounterSupport`'s and `DestructionSupport`'s shared removals. The removals that set counts directly don't read it: the remove-counter costs in `ActivatedAbilityExecutionService` and `ResolutionCostPaymentService`, the counter-kind choice lists of `removableCounterKinds`, and handlers calling `setCounterCount`. Fairly sure, low.
@@ -1577,6 +1576,33 @@ resolution (CR 608.2n). Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Sta
 into Stifle: Stifle may target the cascade ability, then fizzles). Stop removing abilities in StackResolutionService.resolveTopOfStack
 and make every resume path dispose of the ability (ClovenCastingTest and KnowledgePoolTest show two that don't). Run only the
 touched and related test classes by FQCN. Don't commit.
+```
+
+---
+
+## 28. Seraph-style delayed returns put an Aura card onto the battlefield with no host choice
+
+**Status:** open · **Found:** 2026-11-28, fixing entry 18 line O3 (Krovikan Vampire)
+
+**Problem.** `ReturnDelayedGraveyardCardUnderControlEffectHandler` (the delayed return of `RegisterDelayedReturnDyingCreatureUnderControlEffect`:
+Seraph, Endless Whispers, Grave Betrayal, Marchesa, Shirei, Liliana Defiant Necromancer and others) places the card itself with
+`putPermanentOntoBattlefield`, so an Aura card that died animated enters attached to nothing and no host is chosen (CR 303.4f, 303.4g).
+Krovikan Vampire's return had the same shape and now goes through the entry batch with a following
+`RegisterSourceControlLossSacrificeTriggerEffect(Subjects.returnedThisResolution())`. Unverified.
+
+**Why it matters.** Rules accuracy first (AGENTS.md): the Aura should enchant what its new controller chooses, or stay in the graveyard.
+
+**Proposed direction.** Send the returned card through `BattlefieldEntryBatchSupport.begin` with its riders (counters, colour and subtype
+grants as `EnteringAs`), as `ReturnDyingCreatureToBattlefieldEffectHandler` does for an Aura card, and link Seraph's control-loss
+sacrifice after the batch has placed it (`RegisterSourceControlLossSacrificeTriggerEffect` reads `returnedThisResolution()`).
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 28: route ReturnDelayedGraveyardCardUnderControlEffectHandler's return through the entry batch so an
+Aura card that died animated gets its host choice (CR 303.4f, 303.4g), keeping its counters, grants, control and Seraph's
+control-loss link. Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Start from a failing SeraphTest case (a manifested Aura card
+Seraph kills, as KrovikanVampireTest does). Run only the touched and related test classes by FQCN. Don't commit.
 ```
 
 ---

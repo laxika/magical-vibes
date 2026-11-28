@@ -1,0 +1,52 @@
+package com.github.laxika.magicalvibes.service.effect.normalfx;
+
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterSourceControlLossSacrificeTriggerEffect;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Resolves {@link RegisterSourceControlLossSacrificeTriggerEffect}: links the subject's permanents to the source for
+ * the control-loss sacrifice, watched from the ability's controller, only while the source is still on the battlefield.
+ */
+@Component
+@RequiredArgsConstructor
+public class RegisterSourceControlLossSacrificeTriggerEffectHandler implements NormalEffectHandlerBean {
+
+    private final GameQueryService gameQueryService;
+    private final SubjectResolutionService subjectResolutionService;
+
+    @Override
+    public Class<? extends CardEffect> handledEffect() {
+        return RegisterSourceControlLossSacrificeTriggerEffect.class;
+    }
+
+    @Override
+    public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
+        var e = (RegisterSourceControlLossSacrificeTriggerEffect) effect;
+        UUID sourcePermanentId = entry.getSourcePermanentId();
+        if (sourcePermanentId == null || gameQueryService.findPermanentById(gameData, sourcePermanentId) == null) {
+            return;
+        }
+        List<Permanent> linked = subjectResolutionService.permanents(gameData, entry, e, e.subject());
+        if (linked.isEmpty()) {
+            return;
+        }
+        for (Permanent permanent : linked) {
+            gameData.seraphReturnedCreatures
+                    .computeIfAbsent(sourcePermanentId, k -> ConcurrentHashMap.newKeySet())
+                    .add(permanent.getId());
+        }
+        gameData.seraphControlWatch.putIfAbsent(sourcePermanentId, entry.getControllerId());
+        gameData.seraphLinkedController.putIfAbsent(sourcePermanentId, entry.getControllerId());
+    }
+}
