@@ -1263,7 +1263,7 @@ run's Outcome and the lines they found (N1 to N100) are in `rules-fixes.md`; its
 run commits are `git log --oneline 0e1a0e686aa..75990c830da`. What the effect cleanup and the runs built for card and engine
 authors is in `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict.
 
-**Problem.** 3 lines are left: what the runs didn't fix or drop. Each starts with its ID: a
+**Problem.** 2 lines are left: what the runs didn't fix or drop. Each starts with its ID: a
 letter and number refers to entry 18 at commit `0e1a0e686aa` (print them with the awk command under "Line IDs" in
 `git show 75990c830da:rules-fixes.md`), an N number to that file's `N<n>` line. The run named after the ID is the one whose Outcome
 left it. The owner answered every entry 17 question that held a line here (2026-11-28); the answers that change play are
@@ -1292,9 +1292,8 @@ Don't commit.
 
 
 
-#### Other (3)
+#### Other (2)
 
-- O23 (0): Reality Twist lets a Volcanic Island tap for the unlisted Island type's U, and `RealityTwistTest` asserts it. The owner decided (2026-11-28) that it can't: a land of a listed type produces the listed colour instead of any other type, so Volcanic Island (a Mountain) taps only for W. The test is rewritten. Sure of the code.
 - O24 (0): Boseiju, Hall of the Bandit Lord's mana may lose its rider when a land-mana replacement applies (CR 106.6a). The owner decided (2026-11-28) that the "can't be countered" rider survives a replacement that changes the mana's type. Confirm with a failing test first. Unverified.
 - O65 (CT-1): Perplex's discard-hand ransom names the payer as the discard's cause. So an opponent's Perplex doesn't count as "a spell or ability an opponent controls causes you to discard" for Obstinate Baloth or Wilt-Leaf Liege. The owner decided (2026-11-28) that it does: the payer discards because the opponent's spell offers the ransom (CR 118.12a), so the discard is caused by that spell, and Obstinate Baloth and Wilt-Leaf Liege enter the battlefield. Naming the payer as the only cause is the bug. CT-1 fixed The Serpent Society's poison half. Sure of the code.
 

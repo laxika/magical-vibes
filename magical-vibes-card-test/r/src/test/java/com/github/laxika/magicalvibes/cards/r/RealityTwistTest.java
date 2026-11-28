@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.i.InfernalDarkness;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.p.Plateau;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.v.VolcanicIsland;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -20,7 +21,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({RealityTwist.class, Plains.class, Swamp.class, Mountain.class, Forest.class,
-        Island.class, VolcanicIsland.class, InfernalDarkness.class})
+        Island.class, VolcanicIsland.class, Plateau.class, InfernalDarkness.class})
 class RealityTwistTest extends BaseCardTest {
 
     @BeforeEach
@@ -68,9 +69,24 @@ class RealityTwistTest extends BaseCardTest {
 
     @Test
     @CardUsed(VolcanicIsland.class)
-    @DisplayName("A land with multiple basic types can choose either applicable mana color")
-    void multiTypeLandCanChooseEitherApplicableColor() {
+    @DisplayName("A land with a listed and an unlisted basic type produces only the listed type's color")
+    void unlistedBasicTypeAddsNoColor() {
         harness.addToBattlefield(player1, new VolcanicIsland());
+        harness.addToBattlefield(player2, new RealityTwist());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
+    }
+
+    @Test
+    @CardUsed(Plateau.class)
+    @DisplayName("A land with two listed basic types can choose either listed color")
+    void twoListedTypesCanChooseEitherListedColor() {
+        harness.addToBattlefield(player1, new Plateau());
         harness.addToBattlefield(player2, new RealityTwist());
 
         harness.activateAbility(player1, 0, 0, null, null);
@@ -78,11 +94,11 @@ class RealityTwistTest extends BaseCardTest {
         PendingInteraction.ColorChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.options()).containsExactlyInAnyOrder("BLUE", "WHITE");
+        assertThat(choice.options()).containsExactlyInAnyOrder("RED", "WHITE");
 
-        harness.handleListChoice(player1, "BLUE");
+        harness.handleListChoice(player1, "RED");
 
-        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isZero();
     }
 

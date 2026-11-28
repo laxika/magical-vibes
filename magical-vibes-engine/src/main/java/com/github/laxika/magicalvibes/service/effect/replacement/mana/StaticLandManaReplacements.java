@@ -122,26 +122,19 @@ class StaticLandManaReplacements extends LandManaCandidateSource {
         return effects;
     }
 
-    /** Each of the land's basic types as this effect remaps it; unmapped types keep their color. */
+    /**
+     * The colors this effect's listed types among the land's basic types produce. An unlisted type adds
+     * nothing: "instead of any other type" replaces all the land's mana, so a Volcanic Island under Reality
+     * Twist taps for {W} only, not its Island's {U}.
+     */
     private static Set<ManaColor> twistedColors(TwistBasicLandManaColorsEffect twist, Set<CardSubtype> landTypes) {
         Set<ManaColor> colors = EnumSet.noneOf(ManaColor.class);
         for (CardSubtype type : landTypes) {
-            ManaColor color = twist.landColorMapping().getOrDefault(type, intrinsicColor(type));
+            ManaColor color = twist.landColorMapping().get(type);
             if (color != null) {
                 colors.add(color);
             }
         }
         return colors;
-    }
-
-    private static ManaColor intrinsicColor(CardSubtype type) {
-        return switch (type) {
-            case PLAINS -> ManaColor.WHITE;
-            case ISLAND -> ManaColor.BLUE;
-            case SWAMP -> ManaColor.BLACK;
-            case MOUNTAIN -> ManaColor.RED;
-            case FOREST -> ManaColor.GREEN;
-            default -> null;
-        };
     }
 }

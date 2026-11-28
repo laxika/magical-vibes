@@ -2636,8 +2636,9 @@ public class GameQueryService {
      * Mana colors a land produces under a Reality Twist-style replacement, based on its effective
      * basic land types and the remappings of every {@link TwistBasicLandManaColorsEffect} on the
      * battlefield. Empty when no such effect is active or the permanent has no remapped basic land
-     * type. When multiple colors apply the controller chooses one for all mana produced
-     * (Gatherer 2013-04-15).
+     * type. An unlisted type adds no color ("instead of any other type"), so a Volcanic Island under
+     * Reality Twist produces only {W}. When multiple colors apply the controller chooses one for all
+     * mana produced (Gatherer 2013-04-15).
      */
     public Set<ManaColor> twistedLandManaColors(GameData gameData, Permanent permanent) {
         Map<CardSubtype, Set<ManaColor>> mappings = activeTwistLandManaMappings(gameData);
@@ -2653,18 +2654,6 @@ public class GameQueryService {
             Set<ManaColor> replacements = mappings.get(type);
             if (replacements != null) {
                 colors.addAll(replacements);
-            } else {
-                ManaColor intrinsicColor = switch (type) {
-                    case PLAINS -> ManaColor.WHITE;
-                    case ISLAND -> ManaColor.BLUE;
-                    case SWAMP -> ManaColor.BLACK;
-                    case MOUNTAIN -> ManaColor.RED;
-                    case FOREST -> ManaColor.GREEN;
-                    default -> null;
-                };
-                if (intrinsicColor != null) {
-                    colors.add(intrinsicColor);
-                }
             }
         }
         return colors;
