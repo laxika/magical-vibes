@@ -1196,11 +1196,11 @@ questions under "The owner's open questions", the decisions under "The owner's d
 - 2026-11-27, PL-1 (entry 18, line S5): Gilded Ambusher "deals damage to them equal to the total mana value of the cards exiled
   this way": each opponent is dealt the total of their own two exiled cards (as now), or every opponent the total of all the cards
   exiled for every opponent? There is no ruling; the two readings differ only with two or more opponents.
-- 2026-11-28, MC-2g (rules-fixes.md N93): a masked creature (Illusionary Mask) that bites or fights is turned face up before it
-  deals the damage (its Oracle text: "instead it's turned face up and ... deals damage"), but the amount is the power read as the
-  effect began, the face-down 2/2's (a fight reads both powers before either deals damage). Should "damage equal to its power"
-  be its face-up power instead? Neither the card's rulings nor CR 614 says whether the replacement changes an amount already
-  fixed.
+- 2026-11-28, MC-2g (N93 in `git show 283841a860d:rules-fixes.md`): a masked creature (Illusionary Mask) that bites or fights
+  is turned face up before it deals the damage (its Oracle text: "instead it's turned face up and ... deals damage"), but the
+  amount is the power read as the effect began, the face-down 2/2's (a fight reads both powers before either deals damage).
+  Should "damage equal to its power" be its face-up power instead? Neither the card's rulings nor CR 614 says whether the
+  replacement changes an amount already fixed.
 - 2026-11-28, O60 (entry 18): is mana an opponent contributes to a join forces spell or to Mana-Charged Dragon
   ("each player may pay any amount of mana": Minds Aglow, Shared Trauma, Collective Voyage, Alliance of Arms;
   `EachPlayerPaysAnyManaEffectHandler`) a tax for Tax Taker? Its reminder text counts each time "a spell you control or an
