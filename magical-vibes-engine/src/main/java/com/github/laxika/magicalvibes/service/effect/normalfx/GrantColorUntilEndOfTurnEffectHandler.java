@@ -103,9 +103,10 @@ public class GrantColorUntilEndOfTurnEffectHandler implements NormalEffectHandle
             if (e.canTargetSpell()) {
                 StackEntry targetSpell = gameQueryService.findStackEntryByCardId(gameData, entry.getTargetId());
                 if (targetSpell != null) {
+                    // Recorded by the spell's card: a face-down spell's target id is its own stack id (CR 708.5).
                     gameData.addCardEffect(entry,
                             new com.github.laxika.magicalvibes.model.effect.SpellColorUntilEndOfTurnEffect(e.color()),
-                            entry.getTargetId(), com.github.laxika.magicalvibes.model.Zone.STACK,
+                            targetSpell.getCard().getId(), com.github.laxika.magicalvibes.model.Zone.STACK,
                             com.github.laxika.magicalvibes.model.effect.Duration.UNTIL_END_OF_TURN);
                     String colorName = e.color().name().charAt(0)
                             + e.color().name().substring(1).toLowerCase();

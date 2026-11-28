@@ -77,8 +77,10 @@ public class SetChosenColorUntilEndOfTurnEffectHandler implements NormalEffectHa
         }
         StackEntry targetSpell = gameQueryService.findStackEntryByCardId(gameData, targetId);
         if (targetSpell != null) {
+            // Recorded by the spell's card: a face-down spell's target id is its own stack id (CR 708.5).
             gameData.addFloatingEffect(FloatingContinuousEffect.onCard(sourceCardName, null, controllerId,
-                    new SpellColorUntilEndOfTurnEffect(color), targetId, Zone.STACK, Duration.UNTIL_END_OF_TURN));
+                    new SpellColorUntilEndOfTurnEffect(color), targetSpell.getCard().getId(), Zone.STACK,
+                    Duration.UNTIL_END_OF_TURN));
             gameLogService.append(gameData, GameLog.cardThen(targetSpell.getCard(),
                     " becomes " + colorName + " until end of turn."));
             log.info("Game {} - spell {} becomes {} until end of turn",

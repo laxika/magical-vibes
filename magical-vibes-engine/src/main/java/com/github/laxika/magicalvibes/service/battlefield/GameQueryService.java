@@ -4490,11 +4490,14 @@ public class GameQueryService {
      * trigger, {@code StackEntry.grantedColorsOnEntry}).
      */
     public Set<CardColor> getEffectiveSpellColors(GameData gameData, StackEntry entry) {
+        // A face-down spell has only its face-down characteristics, so it is colorless unless an effect colors it
+        // (CR 708.2, 708.4).
+        Card card = CastingPermissionService.spellAsEffectsSeeIt(entry).getCard();
         if (entry.getGrantedColorsOnEntry().isEmpty()) {
-            return getEffectiveCardColors(gameData, entry.getCard());
+            return getEffectiveCardColors(gameData, card);
         }
         Set<CardColor> colors = EnumSet.noneOf(CardColor.class);
-        colors.addAll(getEffectiveCardColors(gameData, entry.getCard()));
+        colors.addAll(getEffectiveCardColors(gameData, card));
         colors.addAll(entry.getGrantedColorsOnEntry());
         return colors;
     }

@@ -1263,7 +1263,7 @@ run's Outcome and the lines they found (N1 to N100) are in `rules-fixes.md`; its
 run commits are `git log --oneline 0e1a0e686aa..75990c830da`. What the effect cleanup and the runs built for card and engine
 authors is in `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict.
 
-**Problem.** 11 lines are left: what the runs didn't fix or drop. Each starts with its ID: a
+**Problem.** 10 lines are left: what the runs didn't fix or drop. Each starts with its ID: a
 letter and number refers to entry 18 at commit `0e1a0e686aa` (print them with the awk command under "Line IDs" in
 `git show 75990c830da:rules-fixes.md`), an N number to that file's `N<n>` line. The run named after the ID is the one whose Outcome
 left it. The owner answered every entry 17 question that held a line here (2026-11-28); the answers that change play are
@@ -1291,10 +1291,6 @@ Don't commit.
 ```
 
 
-
-#### Logs and hidden information (1)
-
-- N98 (MC-2g): since MC-2g, a face-down spell's target id is its own stack id, not its card's (CR 708.5). MC-2g found and fixed three handlers that keyed a `GameData` record by the target id, but there was no full sweep of handlers that use a spell target's `entry.getTargetId()` as a card id (a map key, `findCardById`, an exile lookup). Each such reader should go through `StackEntry.isIdentifiedBy` or the entry's card. Of the code.
 
 #### Other (10)
 

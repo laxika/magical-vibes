@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.w.Willbender;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -20,7 +21,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({EightAndAHalfTails.class, Forest.class, GrizzlyBears.class, LlanowarElves.class, Shock.class})
+@CardUsed({EightAndAHalfTails.class, Forest.class, GrizzlyBears.class, LlanowarElves.class, Shock.class,
+        Willbender.class})
 class EightAndAHalfTailsTest extends BaseCardTest {
 
     @Test
@@ -151,6 +153,29 @@ class EightAndAHalfTailsTest extends BaseCardTest {
         harness.passUntil(TurnStep.CLEANUP);
 
         assertThat(gqs.getEffectiveColors(gd, target)).containsExactly(CardColor.GREEN);
+    }
+
+    @Test
+    @DisplayName("A face-down spell targeted by its stack id becomes white and stays white as a face-down creature")
+    void faceDownSpellBecomesWhite() {
+        harness.addToBattlefield(player1, new EightAndAHalfTails());
+        Willbender willbender = new Willbender();
+        harness.setHand(player1, List.of(willbender));
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.castCreatureWithMorph(player1, 0);
+        harness.activateAbility(player1, 0, 1, null, harness.stackIdOf(willbender), Zone.STACK);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectiveSpellColors(gd, gd.stack.getFirst())).containsExactly(CardColor.WHITE);
+
+        harness.passBothPriorities();
+
+        Permanent faceDown = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(Permanent::isFaceDown)
+                .findFirst()
+                .orElseThrow();
+        assertThat(gqs.getEffectiveColors(gd, faceDown)).containsExactly(CardColor.WHITE);
     }
 
     @Test

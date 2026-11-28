@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.l.LivingLands;
 import com.github.laxika.magicalvibes.cards.l.LordOfAtlantis;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.t.Tsunami;
+import com.github.laxika.magicalvibes.cards.w.Willbender;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -25,7 +26,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({MagicalHack.class, GrizzlyBears.class, LordOfAtlantis.class,
-        MerfolkOfThePearlTrident.class, Swamp.class, Tsunami.class, Island.class})
+        MerfolkOfThePearlTrident.class, Swamp.class, Tsunami.class, Island.class,
+        Willbender.class})
 class MagicalHackTest extends BaseCardTest {
 
     @Test
@@ -80,6 +82,30 @@ class MagicalHackTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve the Grizzly Bears spell
 
         assertThat(gd.textReplacements(findPermanent(player1, "Grizzly Bears").getId()))
+                .containsExactly(new TextReplacement("Swamp", "Plains"));
+    }
+
+    @Test
+    @DisplayName("A text change to a face-down spell targeted by its stack id carries onto the face-down permanent")
+    void changesTextOnFaceDownSpellCarriesToFaceDownPermanent() {
+        Willbender willbender = new Willbender();
+        harness.setHand(player1, List.of(new MagicalHack(), willbender));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castCreatureWithMorph(player1, 1);
+        harness.castAndResolveInstant(player1, 0, harness.stackIdOf(willbender));
+
+        harness.handleListChoice(player1, "SWAMP");
+        harness.handleListChoice(player1, "PLAINS");
+
+        harness.passBothPriorities();
+
+        Permanent faceDown = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(Permanent::isFaceDown)
+                .findFirst()
+                .orElseThrow();
+        assertThat(gd.textReplacements(faceDown.getId()))
                 .containsExactly(new TextReplacement("Swamp", "Plains"));
     }
 

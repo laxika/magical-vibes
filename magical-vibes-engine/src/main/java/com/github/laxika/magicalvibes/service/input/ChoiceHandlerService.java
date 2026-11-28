@@ -2930,12 +2930,13 @@ public class ChoiceHandlerService {
             log.info("Game {} - {} changes {} to {} on {}", gameData.id, player.getUsername(), fromText, toText, target.getCard().getName());
         } else {
             // A text change affects the spell's resolving effects and carries onto a permanent
-            // that spell becomes.
+            // that spell becomes. It is recorded by the spell's card: a face-down spell's target id is its own stack
+            // id (CR 708.5), and effects applied to it still apply once its permanent is turned face up (CR 708.8).
             StackEntry targetSpell = gameQueryService.findStackEntryByCardId(gameData, ctx.targetId());
             if (targetSpell != null) {
                 TextReplacement replacement = new TextReplacement(fromText, toText, ctx.untilEndOfTurn(), gameData.nextTimestamp());
                 gameData.spellTextReplacements
-                        .computeIfAbsent(ctx.targetId(), k -> new ArrayList<>())
+                        .computeIfAbsent(targetSpell.getCard().getId(), k -> new ArrayList<>())
                         .add(replacement);
                 List<CardEffect> effects = targetSpell.getEffectsToResolve();
                 for (int i = 0; i < effects.size(); i++) {
