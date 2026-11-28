@@ -61,6 +61,19 @@ public record AwardHasteGrantingManaEffect(ManaColor color, int amount, CardSubt
 
     public void applyTo(ManaPool pool) {
         pool.add(color, amount);
+        tagRider(pool, color, amount);
+    }
+
+    /**
+     * Puts this rider on {@code amount} mana of {@code manaColor} already in (or about to land in) the pool. A
+     * replacement that changes the mana's type or amount keeps the rider on all the mana produced (CR 106.6a).
+     */
+    public void tagRider(ManaPool pool, ManaColor manaColor, int manaAmount) {
+        if (manaAmount <= 0) {
+            return;
+        }
+        ManaColor color = manaColor;
+        int amount = manaAmount;
         switch (rider) {
             case PERMANENT_HASTE -> pool.addPermanentHasteGrantingMana(color, amount);
             case INSTANT_OR_SORCERY_CANT_BE_COUNTERED -> pool.addUncounterableGrantingMana(color, amount);

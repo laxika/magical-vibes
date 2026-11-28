@@ -1256,6 +1256,20 @@ public class ActivatedAbilityExecutionService {
         return riders;
     }
 
+    /**
+     * The "if that mana is spent on ..." riders a mana ability puts on its mana (Boseiju, Who Shelters All, Hall of the
+     * Bandit Lord), which a land-mana replacement keeps on the mana it makes (CR 106.6a).
+     */
+    private static List<AwardHasteGrantingManaEffect> manaSpendRiders(List<CardEffect> effects) {
+        List<AwardHasteGrantingManaEffect> riders = new ArrayList<>();
+        for (CardEffect effect : effects) {
+            if (effect instanceof AwardHasteGrantingManaEffect rider) {
+                riders.add(rider);
+            }
+        }
+        return riders;
+    }
+
     private List<CardEffect> snapshotEffects(GameData gameData, List<CardEffect> abilityEffects,
                                              Permanent permanent, ActivatedAbility ability,
                                              UUID activatedPermanentControllerId) {
@@ -1414,7 +1428,8 @@ public class ActivatedAbilityExecutionService {
                             .withDesertSource(desertSource)
                             .withBasicLandSource(basicLandSource)
                             .withArtifactSource(nonTreasureArtifactSource),
-                    false, sharedManaRestriction(snapshotEffects), manaCopyRiders(snapshotEffects));
+                    false, sharedManaRestriction(snapshotEffects), manaCopyRiders(snapshotEffects),
+                    manaSpendRiders(snapshotEffects));
             landManaReplaced = !(resolution instanceof LandManaReplacementService.Resolution.Unchanged);
             if (resolution instanceof LandManaReplacementService.Resolution.Produced produced
                     && produced.event().colors().size() == 1) {

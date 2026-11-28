@@ -2308,6 +2308,7 @@ public class ChoiceHandlerService {
                 manaPool.addCopyGrantingMana(rider, manaColor,
                         gameData.consumePendingCopyRiderManaChoice(ctx.sourcePermanentId(), rider, amount));
             }
+            gameData.consumePendingSpendRiderManaChoice(ctx.sourcePermanentId(), manaPool, manaColor, amount);
             if (ctx.tracksSourceForSpellCastTriggers() && ctx.sourcePermanentId() != null) {
                 manaPool.addSpellCastTriggerMana(ctx.sourcePermanentId(), manaColor, amount);
             }

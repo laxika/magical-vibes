@@ -1,13 +1,18 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.c.Contamination;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.d.DrippingTongueZubera;
+import com.github.laxika.magicalvibes.cards.h.HarvestMage;
+import com.github.laxika.magicalvibes.cards.m.Mossdog;
 import com.github.laxika.magicalvibes.cards.t.Thoughtbind;
 import com.github.laxika.magicalvibes.cards.m.ManaReflection;
 import com.github.laxika.magicalvibes.cards.y.YamabushisFlame;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -19,7 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BoseijuWhoSheltersAll.class, CounselOfTheSoratami.class, DrippingTongueZubera.class,
-        Thoughtbind.class, YamabushisFlame.class, ManaReflection.class})
+        Thoughtbind.class, YamabushisFlame.class, ManaReflection.class, Contamination.class,
+        HarvestMage.class, Mossdog.class})
 class BoseijuWhoSheltersAllTest extends BaseCardTest {
 
     private void addBoseiju(int count) {
@@ -239,5 +245,64 @@ class BoseijuWhoSheltersAllTest extends BaseCardTest {
         assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(2);
         assertThat(pool.getUncounterableGrantingManaTotal()).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Under Contamination Boseiju's mana becomes {B} and a sorcery paid with it still can't be countered")
+    void riderSurvivesALandManaTypeReplacement() {
+        addBoseiju(1);
+        harness.addToBattlefield(player1, new Contamination());
+
+        harness.activateAbility(player1, 0, null, null);
+
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.get(ManaColor.BLACK)).isEqualTo(1);
+        assertThat(pool.get(ManaColor.COLORLESS)).isZero();
+        assertThat(pool.getUncounterableGrantingManaTotal()).isEqualTo(1);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.setLibrary(player1, List.of(new DrippingTongueZubera(), new DrippingTongueZubera()));
+        CounselOfTheSoratami counsel = new CounselOfTheSoratami();
+        harness.setHand(player1, List.of(counsel));
+        harness.setHand(player2, List.of(new Thoughtbind()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+
+        harness.forceActivePlayer(player1);
+        harness.castSorcery(player1, 0, 0);
+        harness.ensurePriority(player2);
+        harness.castInstant(player2, 0, counsel.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Thoughtbind");
+        harness.assertInGraveyard(player1, "Counsel of the Soratami");
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Under Harvest Mage Boseiju's mana becomes the chosen color and keeps its can't-be-countered rider")
+    void riderSurvivesAReplacementThatAsksForTheColor() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        addBoseiju(1);
+        Permanent mage = harness.addToBattlefieldAndReturn(player1, new HarvestMage());
+        mage.setSummoningSick(false);
+        harness.setHand(player1, List.of(new Mossdog()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.activateAbility(player1, 1, null, null);
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+
+        harness.activateAbility(player1, 0, null, null);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
+        harness.handleListChoice(player1, "BLUE");
+
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.get(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.get(ManaColor.COLORLESS)).isZero();
+        assertThat(pool.getUncounterableGrantingManaTotal()).isEqualTo(1);
     }
 }

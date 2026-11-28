@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.AwardHasteGrantingManaEffect;
 import com.github.laxika.magicalvibes.model.effect.DeclarationReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventionScope;
@@ -2012,6 +2013,12 @@ public class GameData {
      *  Wellspring's color choice; Sunken Palace's mana after a land-mana replacement prompt), keyed by
      *  source permanent id, then by rider, to the number of units still to be tagged. */
     public final Map<UUID, Map<ManaCopyRider, Integer>> pendingCopyRiderManaChoices = new ConcurrentHashMap<>();
+
+    /** Mana choices awaiting completion whose chosen mana carries an {@link AwardHasteGrantingManaEffect} rider
+     *  (Boseiju, Who Shelters All's mana after a land-mana replacement asks for its color), keyed by source
+     *  permanent id, then by the rider's effect, to the number of units still to be tagged. */
+    public final Map<UUID, Map<AwardHasteGrantingManaEffect, Integer>> pendingSpendRiderManaChoices =
+            new ConcurrentHashMap<>();
 
 
 
@@ -7492,6 +7499,31 @@ public class GameData {
         return consumed;
     }
 
+    /** Records that {@code amount} mana {@code sourcePermanentId} is about to add once its color is chosen carries {@code rider}'s rider. */
+    public void markPendingSpendRiderManaChoice(UUID sourcePermanentId, AwardHasteGrantingManaEffect rider, int amount) {
+        if (sourcePermanentId != null && amount > 0) {
+            pendingSpendRiderManaChoices.computeIfAbsent(sourcePermanentId, ignored -> new ConcurrentHashMap<>())
+                    .merge(rider, amount, Integer::sum);
+        }
+    }
+
+    /** Tags the {@code amount} mana of {@code color} just chosen for {@code sourcePermanentId} with the riders marked for it. */
+    public void consumePendingSpendRiderManaChoice(UUID sourcePermanentId, ManaPool pool, ManaColor color, int amount) {
+        if (sourcePermanentId == null) {
+            return;
+        }
+        Map<AwardHasteGrantingManaEffect, Integer> pending = pendingSpendRiderManaChoices.get(sourcePermanentId);
+        if (pending == null) {
+            return;
+        }
+        for (AwardHasteGrantingManaEffect rider : List.copyOf(pending.keySet())) {
+            rider.tagRider(pool, color, consumePendingManaChoice(pending, rider, amount));
+        }
+        if (pending.isEmpty()) {
+            pendingSpendRiderManaChoices.remove(sourcePermanentId);
+        }
+    }
+
     private static <K> int consumePendingManaChoice(Map<K, Integer> pendingChoices, K key, int amount) {
         if (key == null || amount <= 0) {
             return 0;
@@ -11224,6 +11256,8 @@ public class GameData {
         // --- Pending one-shot spell copy triggers (Primal Wellspring) ---
         this.pendingCopyRiderManaChoices.forEach((sourceId, riders) ->
                 copy.pendingCopyRiderManaChoices.put(sourceId, new ConcurrentHashMap<>(riders)));
+        this.pendingSpendRiderManaChoices.forEach((sourceId, riders) ->
+                copy.pendingSpendRiderManaChoices.put(sourceId, new ConcurrentHashMap<>(riders)));
         copy.spellsPaidUsingPendingAnyManaTypeThisTurn.addAll(this.spellsPaidUsingPendingAnyManaTypeThisTurn);
 
         this.exileSpellTypePermissionHistory.forEach((groupId, history) ->

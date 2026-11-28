@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.AwardHasteGrantingManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.replacement.LandManaEvent;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -101,11 +102,24 @@ public class LandManaReplacementService {
     public Resolution produce(GameData gameData, UUID playerId, Permanent land, Set<ManaColor> baseColors,
                               int baseAmount, ChoiceContext.ManaColorChoice production, boolean spellOnly,
                               ManaRestriction restriction, Set<ManaCopyRider> copyRiders) {
+        return produce(gameData, playerId, land, baseColors, baseAmount, production, spellOnly, restriction,
+                copyRiders, List.of());
+    }
+
+    /**
+     * {@link #produce(GameData, UUID, Permanent, Set, int, ChoiceContext.ManaColorChoice, boolean, ManaRestriction, Set)}
+     * for a mana ability whose mana carries {@code spendRiders} (Boseiju, Who Shelters All's "that spell can't be
+     * countered"). The riders go on all the mana the replacements produce, whatever its type (CR 106.6a).
+     */
+    public Resolution produce(GameData gameData, UUID playerId, Permanent land, Set<ManaColor> baseColors,
+                              int baseAmount, ChoiceContext.ManaColorChoice production, boolean spellOnly,
+                              ManaRestriction restriction, Set<ManaCopyRider> copyRiders,
+                              List<AwardHasteGrantingManaEffect> spendRiders) {
         if (baseAmount <= 0) {
             return new Resolution.Unchanged();
         }
         LandManaEvent event = new LandManaEvent(playerId, land.getId(), baseColors, baseAmount, production, Set.of(),
-                spellOnly, restriction, copyRiders);
+                spellOnly, restriction, copyRiders, spendRiders);
         return switch (replacementOrderService.run(gameData, event)) {
             case ReplacementOrderService.Outcome.Prompted<LandManaEvent> ignored -> new Resolution.Prompted();
             case ReplacementOrderService.Outcome.Suspended<LandManaEvent> ignored ->
@@ -158,7 +172,7 @@ public class LandManaReplacementService {
     /**
      * Finishes an event whose last replacement was chosen through a prompt. Returns the single
      * color to add through the mana-color choice handler, or {@code null} after asking the player
-     * to choose among several colors. Either way the event's copy riders go on the mana it adds.
+     * to choose among several colors. Either way the event's copy and spend riders go on the mana it adds.
      */
     public ManaColor finishAfterChoice(GameData gameData, LandManaEvent event) {
         if (event.colors().size() == 1) {
@@ -167,6 +181,7 @@ public class LandManaReplacementService {
             for (ManaCopyRider rider : event.copyRiders()) {
                 pool.addCopyGrantingMana(rider, color, event.amount());
             }
+            tagSpendRiders(pool, event, color);
             return color;
         }
         askForColor(gameData, event);
@@ -182,6 +197,7 @@ public class LandManaReplacementService {
         ManaColor color = event.colors().iterator().next();
         int amount = event.amount();
         ManaPool pool = gameData.playerManaPools.get(event.playerId());
+        tagSpendRiders(pool, event, color);
         if (event.restriction() != null) {
             event.restriction().applyTo(pool, color, amount);
             return;
@@ -214,6 +230,13 @@ public class LandManaReplacementService {
         }
     }
 
+    /** CR 106.6a: the mana ability's "if that mana is spent on ..." riders go on all the mana the replacements made. */
+    private static void tagSpendRiders(ManaPool pool, LandManaEvent event, ManaColor color) {
+        for (AwardHasteGrantingManaEffect rider : event.spendRiders()) {
+            rider.tagRider(pool, color, event.amount());
+        }
+    }
+
     private void askForColor(GameData gameData, LandManaEvent event) {
         List<String> colors = event.colors().stream().sorted().map(Enum::name).toList();
         if (event.restriction() != null) {
@@ -238,10 +261,13 @@ public class LandManaReplacementService {
         } else {
             ChoiceContext.ManaColorChoice production = event.production().withAmount(event.amount())
                     .withReplacementsApplied();
-            if (!event.copyRiders().isEmpty()) {
+            if (!event.copyRiders().isEmpty() || !event.spendRiders().isEmpty()) {
                 production = production.withSourcePermanentId(event.permanentId());
                 for (ManaCopyRider rider : event.copyRiders()) {
                     gameData.markPendingCopyRiderManaChoice(event.permanentId(), rider, event.amount());
+                }
+                for (AwardHasteGrantingManaEffect rider : event.spendRiders()) {
+                    gameData.markPendingSpendRiderManaChoice(event.permanentId(), rider, event.amount());
                 }
             }
             context = production;
