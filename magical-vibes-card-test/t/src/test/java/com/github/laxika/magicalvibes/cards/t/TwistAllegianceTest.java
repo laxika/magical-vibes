@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.CantBeControlledByOtherPlayersEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -154,6 +156,23 @@ class TwistAllegianceTest extends BaseCardTest {
         assertThat(controls(player1.getId(), theirs.getId())).isTrue();
         assertThat(gqs.hasKeyword(gd, theirs, Keyword.HASTE)).isTrue();
         assertThat(gqs.hasKeyword(gd, mine, Keyword.HASTE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("No creature changes control if one of them can't be controlled by other players")
+    void restrictedCreatureStopsTheWholeExchange() {
+        // No implemented creature has this restriction; use a runtime copy to exercise the engine's control prohibition.
+        Card restrictedCard = new GrizzlyBears().createRuntimeCopy();
+        restrictedCard.addStaticEffect(new CantBeControlledByOtherPlayersEffect());
+        Permanent restricted = harness.addToBattlefieldAndReturn(player2, restrictedCard);
+        Permanent mine = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent theirs = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        castAndResolve();
+
+        assertThat(controls(player1.getId(), mine.getId())).isTrue();
+        assertThat(controls(player2.getId(), theirs.getId())).isTrue();
+        assertThat(controls(player2.getId(), restricted.getId())).isTrue();
     }
 
     private void castAndResolve() {

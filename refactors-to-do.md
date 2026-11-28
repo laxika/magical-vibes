@@ -1263,7 +1263,7 @@ run's Outcome and the lines they found (N1 to N100) are in `rules-fixes.md`; its
 run commits are `git log --oneline 0e1a0e686aa..75990c830da`. What the effect cleanup and the runs built for card and engine
 authors is in `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict.
 
-**Problem.** 6 lines are left: what the runs didn't fix or drop. Each starts with its ID: a
+**Problem.** 5 lines are left: what the runs didn't fix or drop. Each starts with its ID: a
 letter and number refers to entry 18 at commit `0e1a0e686aa` (print them with the awk command under "Line IDs" in
 `git show 75990c830da:rules-fixes.md`), an N number to that file's `N<n>` line. The run named after the ID is the one whose Outcome
 left it. The owner answered every entry 17 question that held a line here (2026-11-28); the answers that change play are
@@ -1292,9 +1292,8 @@ Don't commit.
 
 
 
-#### Other (6)
+#### Other (5)
 
-- O11 (0): the set exchanges (Reins of Power, Twist Allegiance) and Perplexing Chimera don't check `cantBeControlledByOtherPlayers`. The owner decided (2026-11-28) that they check it; by CR 701.12a, if the entire exchange can't be completed, none of it happens. Unverified.
 - O13 (MC-1): Fear of Sleep Paralysis' lock (`GameQueryService.stunCountersLocked`) is read by the untap replacement and, since MC-1, by `PermanentCounterSupport`'s and `DestructionSupport`'s shared removals. The removals that set counts directly don't read it: the remove-counter costs in `ActivatedAbilityExecutionService` and `ResolutionCostPaymentService`, the counter-kind choice lists of `removableCounterKinds`, and handlers calling `setCounterCount`. Fairly sure, low.
 - O14 (CP-1): `hasLukkaExilePermission` matches a name starting "Lukka,", not the Lukka planeswalker type, because `CardSubtype` has no LUKKA. Adding it bumps `StoredSet.CONVERSION_VERSION`, so batch it with another mapping change. CP-1 made it read the live planeswalker type and skip face-down permanents. Sure, low.
 - O23 (0): Reality Twist lets a Volcanic Island tap for the unlisted Island type's U, and `RealityTwistTest` asserts it. The owner decided (2026-11-28) that it can't: a land of a listed type produces the listed colour instead of any other type, so Volcanic Island (a Mountain) taps only for W. The test is rewritten. Sure of the code.

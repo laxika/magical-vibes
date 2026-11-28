@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.ExchangeControlOfAllMatchingP
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -17,7 +18,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Resolves a mass control exchange by collecting both sides before applying any control changes.
+ * Resolves a mass control exchange by collecting both sides before applying any control changes. If any collected
+ * permanent can't be controlled by other players, the entire exchange can't be completed, so none of it happens
+ * (CR 701.12a).
  */
 @Component
 @RequiredArgsConstructor
@@ -25,6 +28,7 @@ public class ExchangeControlOfAllMatchingPermanentsWithTargetPlayerEffectHandler
         implements NormalEffectHandlerBean {
 
     private final CreatureControlService creatureControlService;
+    private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
 
     @Override
@@ -45,6 +49,10 @@ public class ExchangeControlOfAllMatchingPermanentsWithTargetPlayerEffectHandler
         FilterContext filterContext = FilterContext.of(gameData).withSourceControllerId(controllerId);
         List<Permanent> controlledPermanents = matchingPermanents(gameData, controllerId, exchange, filterContext);
         List<Permanent> targetPermanents = matchingPermanents(gameData, targetPlayerId, exchange, filterContext);
+        if (controlledPermanents.stream().anyMatch(permanent -> gameQueryService.cantBeControlledByOtherPlayers(gameData, permanent))
+                || targetPermanents.stream().anyMatch(permanent -> gameQueryService.cantBeControlledByOtherPlayers(gameData, permanent))) {
+            return;
+        }
         GainControlOfTargetEffect controlEffect = new GainControlOfTargetEffect(exchange.duration());
 
         for (Permanent permanent : controlledPermanents) {

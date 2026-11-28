@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.CantBeControlledByOtherPlayersEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -175,6 +177,28 @@ class ReinsOfPowerTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(opposingCreature);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(ownCreature);
+        assertThat(gqs.hasKeyword(gd, ownCreature, Keyword.HASTE)).isTrue();
+        assertThat(gqs.hasKeyword(gd, opposingCreature, Keyword.HASTE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("No creature changes control if one of them can't be controlled by other players, but all still untap and gain haste")
+    void restrictedCreatureStopsTheWholeExchange() {
+        // No implemented creature has this restriction; use a runtime copy to exercise the engine's control prohibition.
+        Card restrictedCard = new HammerheadShark().createRuntimeCopy();
+        restrictedCard.addStaticEffect(new CantBeControlledByOtherPlayersEffect());
+        Permanent restricted = harness.addToBattlefieldAndReturn(player1, restrictedCard);
+        Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new HammerheadShark());
+        Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new HammerheadShark());
+        ownCreature.tap();
+        opposingCreature.tap();
+
+        castReins(player2.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactlyInAnyOrder(restricted, ownCreature);
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(opposingCreature);
+        assertThat(ownCreature.isTapped()).isFalse();
+        assertThat(opposingCreature.isTapped()).isFalse();
         assertThat(gqs.hasKeyword(gd, ownCreature, Keyword.HASTE)).isTrue();
         assertThat(gqs.hasKeyword(gd, opposingCreature, Keyword.HASTE)).isTrue();
     }

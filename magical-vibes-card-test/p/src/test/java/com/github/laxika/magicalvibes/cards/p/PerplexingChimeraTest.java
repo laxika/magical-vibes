@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.CantBeControlledByOtherPlayersEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -213,6 +215,26 @@ class PerplexingChimeraTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player1.getId());
+    }
+
+    @Test
+    @DisplayName("A Chimera that can't be controlled by other players leaves the spell with its controller")
+    void restrictedChimeraStopsTheWholeExchange() {
+        // No implemented card grants this restriction to a creature; use a runtime copy to exercise the prohibition.
+        Card restrictedChimera = new PerplexingChimera().createRuntimeCopy();
+        restrictedChimera.addStaticEffect(new CantBeControlledByOtherPlayersEffect());
+        harness.addToBattlefield(player1, restrictedChimera);
+        harness.setHand(player2, List.of(new GrizzlyBears()));
+        harness.addMana(player2, ManaColor.GREEN, 2);
+        preparePlayerTwoMainPhase();
+
+        harness.castCreature(player2, 0);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Perplexing Chimera");
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
     }
 
     private void preparePlayerTwoMainPhase() {
