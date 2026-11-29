@@ -5,7 +5,14 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.PutCounterOnSelfThenCastTargetInstantOrSorceryFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
+import com.github.laxika.magicalvibes.model.filter.CardManaValueEqualsSourceCountersPredicate;
 
 import java.util.List;
 
@@ -16,9 +23,11 @@ public class WishingWell extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new PutCounterOnSelfThenCastTargetInstantOrSorceryFromGraveyardEffect(
-                        CounterType.COIN,
-                        true)),
+                List.of(PutCountersEffect.onSelf(CounterType.COIN),
+                        new ConditionalEffect(new HappenedThisWay(StepKind.PUT_COUNTERS),
+                                new QueueReflexiveAbilityEffect(new CastTargetInstantOrSorceryFromGraveyardEffect(
+                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, true, true,
+                                        new CardManaValueEqualsSourceCountersPredicate(CounterType.COIN))))),
                 "{T}: Put a coin counter on Wishing Well. When you do, you may cast target instant or sorcery "
                         + "card with mana value equal to the number of coin counters on Wishing Well from your "
                         + "graveyard without paying its mana cost. If that spell would be put into your graveyard, "

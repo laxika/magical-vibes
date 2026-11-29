@@ -20,7 +20,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.SurveilThenEffect;
+import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -57,10 +57,7 @@ public class KaitoBaneOfNightmares extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 0,
-                List.of(SurveilThenEffect.direct(
-                        2,
-                        new DrawCardEffect(new OpponentsWhoLostLifeThisTurn())
-                )),
+                List.of(new SurveilEffect(2), new DrawCardEffect(new OpponentsWhoLostLifeThisTurn())),
                 "0: Surveil 2. Then draw a card for each opponent who lost life this turn."
         ));
 

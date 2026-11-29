@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.SurveilThenEffect;
+import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasGreatestManaValueAmongControllerPermanentsPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -23,7 +23,7 @@ import java.util.List;
 public class DiscoveryDispersal extends Card {
 
     public DiscoveryDispersal() {
-        CardEffect discovery = SurveilThenEffect.direct(2, new DrawCardEffect(1));
+        CardEffect discovery = SequenceEffect.of(new SurveilEffect(2), new DrawCardEffect(1));
         // Each opponent chooses, then the chosen permanents return together; then each chooses a card, and the
         // chosen cards are discarded together (its ruling).
         CardEffect dispersal = SequenceEffect.of(

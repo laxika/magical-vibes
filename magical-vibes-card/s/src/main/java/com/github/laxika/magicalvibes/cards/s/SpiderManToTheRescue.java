@@ -5,10 +5,15 @@ import java.util.List;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.TapSourceThenEffect;
+import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
@@ -31,8 +36,9 @@ public class SpiderManToTheRescue extends Card {
         ));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                new TapSourceThenEffect(new GrantKeywordEffect(
-                        Keyword.INDESTRUCTIBLE, Subjects.target(), targetFilter)),
+                SequenceEffect.of(new TapPermanentsEffect(Subjects.source()),
+                        new ConditionalEffect(new HappenedThisWay(StepKind.TAP), new QueueReflexiveAbilityEffect(
+                                new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.target(), targetFilter)))),
                 "Tap Spider-Man?"
         ));
     }

@@ -691,10 +691,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record ExploreOrderChoice(StackEntry resolvingEntry, java.util.List<UUID> candidateIds)
             implements PermanentChoiceContext {}
 
-    /** Mister Hyde: choose a creature you control from which to remove a counter, then draw a card. */
-    record RemoveCounterFromControlledCreatureThenDraw(StackEntry resolvingEntry)
-            implements PermanentChoiceContext {}
-
     /**
      * Hand of Vecna: the controller chooses between the equipped creature and a creature they control
      * with the matching name; the chosen creature gets the boost.

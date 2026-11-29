@@ -19,21 +19,21 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 582 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
-each waiting for a missing part; 9 more are `fold-ready` (re-triage R1 found their block gone); and 28 step-10 leftovers
-stay on their own records. One line each: the class or card, what it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
+**Problem.** 586 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
+ledger steps `entry 16 F1` to `entry 16 F5`); and 28 step-10 leftovers stay on their own records. One line each: the class or card, what it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
 
 **Why it matters.** Each is a record a new card can't reuse and a handler that copies rules knowledge the shared pieces already
 have; three or more blocked by the same cause are worth building the missing part for.
 
-**Proposed direction.** Fold the `fold-ready` records first, one family at a time (discard, sacrifice, mill, the
-`…ThenEffect` wrappers), each with the gaps listed under them. Then take one cause at a time: build the missing step, subject
-or loop, fold every record waiting for it (update its ledger row), and lower `EffectCountRatchetTest`'s baselines.
+**Proposed direction.** Take one cause at a time: build the missing step, subject or loop, fold every record waiting for it
+(update its ledger row), and lower `EffectCountRatchetTest`'s baselines. `entry-16-retriage.md` has the per-card detail of the
+re-triaged records that stayed blocked.
 
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 16 for the cause "<cause>" (or the fold-ready family "<family>"): build the part its lines need and fold the records waiting for it onto
+Do refactors-to-do.md entry 16 for the cause "<cause>": build the part its lines need and fold the records waiting for it onto
 the existing verbs and subjects. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
 agent-docs/architecture/effect-building-blocks.md first; read each record and handler to the end and its ledger note in
 scripts/effect-audit-ledger.csv. Check Oracle text with get_card and rulings with get_rulings, verify CR numbers with get_rule.
@@ -76,36 +76,6 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Transcantation (`TargetSpellBecomesCopyOfCardEffectHandler`) queues its own new-targets offer; fold it onto `MayEffect(ChooseNewTargetsForTargetSpellEffect…)` (CR 115.7d). Sure.
 - Demonic Hordes' `OpponentChoosesPermanentToSacrificeEffect` and Infernal Denizen's `OpponentMayGainControlOfCreatureYouControlEffect` were `blocked-other` on the old forced-cost fallback list; both are now ordinary steps of their resolution (U4a), so their folds (`ChoosePlayerEffect` + `ChoosePermanentsEffect.chosenBy(playersThisWay(CHOOSE))` + the verb) are open for a fold run. Sure of the code.
 - Eye for an Eye, Harm's Way, Jade Monolith, Shaman en-Kor, General's Regalia, Nova Pentacle: their chosen-source handlers now ask `DamageSourceChoiceSupport.choosable` (rules-fixes DM-3); fold them onto `ChooseDamageSourceEffect` plus a step that reads the choice.
-
-#### Fold-ready after the step-model re-triage (R1, 2026-11-29) (9)
-
-Their `blocked-step-model` verdicts were written at cleanup steps 4e to 5f (2026-11-19), a day before step 7 made discard,
-sacrifice, mill, counters and tap valid earlier steps; step 8 never wrote a later row for them. Re-triage R1 read each
-record, handler and card again (ledger step `entry 16 R1`): 92 composed then and 9 moved to their real cause below;
-fold run F1 folded the sacrifice family (ledger step `entry 16 F1`), F2 the discard-hand and discard-any-number
-fusions (ledger step `entry 16 F2`), F3 the remaining discard fusions (ledger step `entry 16 F3`), F4 the mill
-fusions (ledger step `entry 16 F4`). Each line is its ledger note: the
-composition, then any gap; `entry-16-retriage.md` has the Java per card, the Oracle text and the rulings. Fold them family by family (discard, sacrifice, mill, the `…ThenEffect` wrappers), building the
-gaps a family needs first.
-
-Gaps the folds need (each checked in code by R1):
-
-- One card: surveil records no step, so Starving Revenant's "cards put on top" comes only through
-  `ScryInteractionHandler.setDirectSurveilEventValue`, keyed to `SurveilThenEffect` (the other 8 `SurveilThenEffect`
-  users fold as is).
-
-Bugs today's fused handlers have that the compositions fix (say so in the fold's findings, add a test for each):
-The Grand Evolution misses replacement-exiled milled cards; Dyadrine sets counter counts directly; Xira registers its death
-watch only if the counter was placed.
-- `PutCounterOnSelfThenCastTargetInstantOrSorceryFromGraveyardEffect`: Wishing Well = PutCountersEffect.onSelf(COIN) + ConditionalEffect(new HappenedThisWay(PUT_COUNTERS), new QueueReflexiveAbilityEffect(new CastTargetInstantOrSorceryFromGraveyardEffect(CONTROLLERS_GRAVEYARD, true, true, CardManaValueEqualsSourceCountersPredicate(COIN)))); no gap (Dimension X Pizzasaur pattern)
-- `PutCounterOnSelfThenDrawAndLoseLifePerCounterEffect`: Savanti Romero = PutCountersEffect.onSelf(PLUS_ONE_PLUS_ONE) + DrawCardEffect(new TotalCountersOnSource()) + LoseLifeEffect(new TotalCountersOnSource(), you()); no gap (both handlers fall back to the source snapshot); NoteAmountEffect not usable as is: no snapshot fallback
-- `PutCounterOnSelfThenDrawPerCounterEffect`: Mind Unbound = PutCountersEffect.onSelf(LORE) + DrawCardEffect(new CountersOnSource(LORE)); no gap; the record Javadoc's reason (separate stack entries) is stale
-- `PutTargetPermanentIntoLibraryNFromTopThenEffect`: Oust (only user, wrapper can go) = PutTargetPermanentIntoLibraryNFromTopEffect(1) + GainLifeEffect(3, controllerOf(target())); no gap: ControllerOf reads the departed controller (departedPermanentControllerIds), as Word of Blasting does; no StepKind needed
-- `RemoveCounterFromControlledCreatureThenDrawEffect`: Mister Hyde mode 2 = ChoosePermanentsEffect.exactly(1, controlledBy(you(), creature+PermanentHasCountersPredicate(ANY)), ..) + RemoveCountersEffect(thisWay(CHOOSE), ANY, 1) + ConditionalEffect(HappenedThisWay.removedCounters(), new DrawCardEffect()); no gap
-- `RemoveCounterFromTwoCreaturesThenEffect`: Dyadrine (only user) = MayEffect(ConditionalEffect(ControlsPermanentCount(2, creature+hasCounters(P1P1)), Sequence(ChoosePermanentsEffect.exactly(2, ..), RemoveCountersEffect(thisWay(CHOOSE), P1P1, 1), ConditionalEffect(HappenedThisWay.atLeast(REMOVE_COUNTERS, 2), draw + Robot)))); no gap
-- `SurveilThenEffect`: wrapper only splices SurveilEffect(n) + then (or QueueReflexiveAbilityEffect(then)); 8 of 9 users fold as is; Starving Revenant can't: its EventValue is set only by ScryInteractionHandler.setDirectSurveilEventValue (line 238) when it sees the wrapper; gap: surveil records cards kept on top (PUT_INTO_LIBRARY), read by AmountThisWay
-- `TapSourceThenEffect`: Fire Nation Drill, Spider-Man To the Rescue = MayEffect(Sequence(new TapPermanentsEffect(source()), ConditionalEffect(new HappenedThisWay(TAP), new QueueReflexiveAbilityEffect(payload))), prompt); TapPermanentsEffect records TAP (0 if already tapped); wrapper can go for both; no gap
-- `TapTargetThenEffect`: Spirit Flare (only user) = target(group 0).addSpellEffect(new TapPermanentsEffect(target())) + target(group 1).addSpellEffect(new ConditionalEffect(new HappenedThisWay(TAP), DealDamageEffect.bite())); no gap; wrapper can go
 
 #### Blocked records by cause (586)
 
@@ -687,7 +657,7 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `LukkaExileCastPermissionEffect`: ExileTopCardMayPlayThisTurnEffect.mayOnlyCast(creature) gives the permission to creature cards but also limits the cast to creature spells, while Lukka's ruling lets an adventurer card be cast as its Adventure.
 - `ManaEchoesEffect`: AwardManaEffect(PermanentCount(creature + PermanentSharesCreatureTypeWithTriggeringPermanentPredicate)) can't say it: AmountEvaluationService.countPermanents' FilterContext carries no triggering permanent, and the predicate's last-known read is only the leave ….
 - `ManifestDreadXTimesThenPutCountersEffect`: Valgavoth's Onslaught: RepeatEffect(X, ManifestDreadEffect.forController()) + counters over thisWay(MANIFEST) needs the repetitions to add to one MANIFEST step: ManifestDreadEffect's completion (LibraryChoiceHandlerService.resolveManifestChoice) records ….
-- `MillControllerAndPutMilledCreaturesOntoBattlefieldEffect`: The Grand Evolution composes now (Mill 10, ChooseCardEffect.upTo(cardsThisWay(MILL, creature), 2), PutCardsOntoBattlefieldEffect(CHOOSE)); Avatar Destiny's 'return this card to hand and up to one creature card to the battlefield' is one graveyard-leave event (Ark of Hunger sees one); missing: a simultaneous zone-change sequence (SequenceEffect.simultaneous batches only damage)
+- `MillControllerAndPutMilledCreaturesOntoBattlefieldEffect`: The Grand Evolution composes now (Mill 10, ChooseCardEffect.upTo(cardsThisWay(MILL, creature), 2), PutCardsOntoBattlefieldEffect(CHOOSE)), and the fused handler misses milled cards a replacement exiled (CR 701.17c), which the composition fixes; Avatar Destiny's 'return this card to hand and up to one creature card to the battlefield' is one graveyard-leave event (Ark of Hunger sees one); missing: a simultaneous zone-change sequence (SequenceEffect.simultaneous batches only damage)
 - `MillTwoThenSacrificeSelfIfMilledCardsShareAllTypesEffect`: Demonic Covenant = MillEffect(2, you()) + ConditionalEffect(<missing>, new SacrificeSelfEffect()); missing a Condition over the MILL step: two recorded cards have exactly the same set of card types (ruling: supertypes/subtypes ignored); mill half is a valid step
 - `MugEffect`: Locke, Treasure Hunter: the steps exist (MillEffect(1, eachPlayer()) recording MILL; ConditionalEffect(HappenedThisWay.toACard(MILL, land), CreateTokenEffect.ofTreasureToken(1))).
 - `MultiplyCombatDamageFromTargetCreatureToOpponentsUntilNextTurnEffect`: left: 'one of your opponents' is the opponents of the ability's controller (the float's controller), not the creature's controller's; DoubleDamageFromCreaturesEffect would need a multiplier and a caster's-opponents recipient scope, each set by it alone.

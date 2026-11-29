@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.cards.o;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.PutTargetPermanentIntoLibraryNFromTopThenEffect;
-import com.github.laxika.magicalvibes.model.effect.ThenEffectRecipient;
+import com.github.laxika.magicalvibes.model.effect.PutTargetPermanentIntoLibraryNFromTopEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 @CardRegistration(set = "ROE", collectorNumber = "40")
@@ -14,7 +14,8 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 public class Oust extends Card {
 
     public Oust() {
-        target(TargetFilters.creature()).addSpellEffect(new PutTargetPermanentIntoLibraryNFromTopThenEffect(
-                        1, new GainLifeEffect(3), ThenEffectRecipient.TARGET_CONTROLLER));
+        target(TargetFilters.creature())
+                .addSpellEffect(new PutTargetPermanentIntoLibraryNFromTopEffect(1))
+                .addSpellEffect(new GainLifeEffect(3, Subjects.controllerOf(Subjects.target())));
     }
 }

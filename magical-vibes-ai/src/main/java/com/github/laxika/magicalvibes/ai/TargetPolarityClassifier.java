@@ -784,7 +784,6 @@ public class TargetPolarityClassifier {
             entry("PutTargetOnTopOfLibraryEffect", TargetPolarity.HARMFUL_REMOVAL),
             entry("PutTargetCreatureOnTopOrOptionalBottomOfLibraryEffect", TargetPolarity.HARMFUL_REMOVAL),
             entry("PutTargetPermanentIntoLibraryNFromTopOrBottomEffect", TargetPolarity.HARMFUL_REMOVAL),
-            entry("PutTargetPermanentIntoLibraryNFromTopThenEffect", TargetPolarity.HARMFUL_REMOVAL),
             // Chronostutter: library tuck of a permanent at a fixed depth.
             entry("PutTargetPermanentIntoLibraryNFromTopEffect", TargetPolarity.HARMFUL_REMOVAL),
             entry("PutTargetSpellOrCreatureOnTopOrBottomOfLibraryEffect", TargetPolarity.HARMFUL_REMOVAL),
@@ -868,9 +867,6 @@ public class TargetPolarityClassifier {
             entry("MakeTargetCreatureCommanderEffect", TargetPolarity.BENEFICIAL),
             // Predator's Rapport: targets a creature you control and only reads its stats.
             entry("GainLifeEqualToTargetCreatureStatEffect", TargetPolarity.BENEFICIAL),
-            // Chandra's Ignition: the target is a creature you control and is only the damage
-            // source — it takes no damage itself, so the AI should aim at its own board.
-            entry("TapTargetThenEffect", TargetPolarity.BENEFICIAL),
             entry("GrantActivatedAbilityEffect", TargetPolarity.BENEFICIAL),
             entry("CanBlockAnyNumberOfCreaturesUntilEndOfTurnEffect", TargetPolarity.BENEFICIAL),
             entry("CantBeBlockedEffect", TargetPolarity.BENEFICIAL),

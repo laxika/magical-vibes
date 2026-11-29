@@ -48,7 +48,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerChoosesP
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PhaseOutUpToNControlledPermanentsEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveCounterFromTwoCreaturesThenEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnChosenPermanentsToHandEffectHandler;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
@@ -135,7 +134,6 @@ public class MultiPermanentChoiceHandlerService {
     private final ChoosePermanentsEffectHandler choosePermanentsEffectHandler;
     private final CopySpellForEachOtherCreatureWithManaEffectHandler
             copySpellForEachOtherCreatureWithManaEffectHandler;
-    private final RemoveCounterFromTwoCreaturesThenEffectHandler removeCounterFromTwoCreaturesThenEffectHandler;
     private final ReturnChosenPermanentsToHandEffectHandler returnChosenPermanentsToHandEffectHandler;
     private final PhaseOutUpToNControlledPermanentsEffectHandler phaseOutUpToNControlledPermanentsEffectHandler;
     private final EachPlayerChoosesPermanentsThenPhaseOutRestEffectHandler
@@ -481,8 +479,7 @@ public class MultiPermanentChoiceHandlerService {
                 && permanentIds.size() != 1) {
             throw new IllegalStateException("Exactly one creature must be selected");
         }
-        if ((context instanceof MultiPermanentChoiceContext.ChooseTwoCreaturesByPowerDifference
-                || context instanceof MultiPermanentChoiceContext.RemoveCounterFromTwoCreatures)
+        if (context instanceof MultiPermanentChoiceContext.ChooseTwoCreaturesByPowerDifference
                 && permanentIds.size() != 2) {
             throw new IllegalStateException("Exactly two creatures must be selected");
         }
@@ -736,8 +733,6 @@ public class MultiPermanentChoiceHandlerService {
             handleUntapPermanentsForAmount(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.ReturnTargetPermanentsToHand ctx) {
             handleReturnTargetPermanentsToHand(gameData, playerId, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.RemoveCounterFromTwoCreatures ctx) {
-            handleRemoveCounterFromTwoCreatures(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.ReturnChosenPermanentsToHand ctx) {
             handleReturnChosenPermanentsToHand(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.PhaseOutUpToNControlledPermanents ctx) {
@@ -988,13 +983,6 @@ public class MultiPermanentChoiceHandlerService {
         }
         chooseTwoCreaturesByPowerDifferenceEffectHandler.completeChoice(gameData, permanentIds, entry);
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private void handleRemoveCounterFromTwoCreatures(
-            GameData gameData, List<UUID> permanentIds,
-            MultiPermanentChoiceContext.RemoveCounterFromTwoCreatures context) {
-        removeCounterFromTwoCreaturesThenEffectHandler.completeChoice(gameData, permanentIds, context);
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 
     private void handleTapAnyNumberPermanents(GameData gameData, List<UUID> permanentIds) {

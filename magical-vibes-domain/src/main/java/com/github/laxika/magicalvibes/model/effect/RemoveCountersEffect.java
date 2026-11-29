@@ -22,9 +22,10 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * permanent the counters come off. The player-targeting form ({@link #fromSelfCountingTargetPlayer}) uses the stack
  * entry's target player for that amount while still removing counters from the source permanent.</p>
  *
- * <p>{@link CounterType#ANY} is "remove a counter" of any kind: only from the source or a target, a fixed number, of a
- * kind the permanent has at least that many of; with several such kinds the controller chooses one as the effect
- * resolves.</p>
+ * <p>{@link CounterType#ANY} is "remove a counter" of any kind: only from the source, a target or the one permanent an
+ * earlier step chose ({@code thisWay(CHOOSE)} after {@code ChoosePermanentsEffect.exactly(1, ..)}: "remove a counter
+ * from a creature you control"), a fixed number, of a kind the permanent has at least that many of; with several such
+ * kinds the controller chooses one as the effect resolves.</p>
  *
  * <p>{@code all} is "remove all [kind] counters" ({@link #allFromSelf}, {@link #allFrom}, {@link #allFromTarget}): every
  * counter of the kind each permanent has as it resolves, {@code amount} unused. It can always be done, also from a
@@ -58,9 +59,11 @@ public record RemoveCountersEffect(CounterType counterType, int amount, DynamicA
         }
         if (counterType == CounterType.ANY
                 && (dynamicAmount != null || targetsPlayer
-                || !(subject instanceof PermanentSubject.Source || subject instanceof PermanentSubject.Target))) {
+                || !(subject instanceof PermanentSubject.Source || subject instanceof PermanentSubject.Target
+                || subject instanceof PermanentSubject.ThisWay))) {
             throw new IllegalArgumentException(
-                    "A counter of any kind is removed only from the source or a target, a fixed number");
+                    "A counter of any kind is removed only from the source, a target or the permanent an earlier step"
+                            + " chose, a fixed number");
         }
     }
 

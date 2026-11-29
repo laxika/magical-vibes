@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DyadrineSynthesisAmalgamTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Enters with a +1/+1 counter for each mana spent to cast it")
     void entersWithCountersEqualToManaSpent() {
         harness.setHand(player1, List.of(new DyadrineSynthesisAmalgam()));
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -33,6 +35,7 @@ class DyadrineSynthesisAmalgamTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Removing a +1/+1 counter from each of two creatures draws a card and creates a Robot")
     void removesCountersFromTwoCreaturesDrawsAndCreatesRobot() {
         addCreatureReady(player1, new DyadrineSynthesisAmalgam());
         Permanent first = addCreatureReady(player1, new DockworkerDrone());
@@ -47,13 +50,8 @@ class DyadrineSynthesisAmalgamTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
-
-        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
-
+        // Exactly two creatures have a counter, so both are taken without a choice.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.playerHands.get(player1.getId()))
@@ -69,6 +67,7 @@ class DyadrineSynthesisAmalgamTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining leaves the counters and the board unchanged")
     void decliningLeavesCountersAndBoardUnchanged() {
         addCreatureReady(player1, new DyadrineSynthesisAmalgam());
         Permanent first = addCreatureReady(player1, new DockworkerDrone());
@@ -86,6 +85,7 @@ class DyadrineSynthesisAmalgamTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing when fewer than two of your creatures have a +1/+1 counter")
     void doesNothingWhenFewerThanTwoCreaturesHaveCounters() {
         addCreatureReady(player1, new DyadrineSynthesisAmalgam());
         Permanent creature = addCreatureReady(player1, new DockworkerDrone());
@@ -100,6 +100,7 @@ class DyadrineSynthesisAmalgamTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cast with X of 0 still counts the colored mana spent")
     void castingWithZeroXStillCountsColoredManaSpent() {
         harness.setHand(player1, List.of(new DyadrineSynthesisAmalgam()));
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -113,6 +114,7 @@ class DyadrineSynthesisAmalgamTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Triggers once for several attackers, Dyadrine itself not attacking")
     void triggersOnceForMultipleAttackersWithoutDyadrineAttacking() {
         Permanent dyadrine = addCreatureReady(player1, new DyadrineSynthesisAmalgam());
         Permanent first = addCreatureReady(player1, new DockworkerDrone());
@@ -126,7 +128,6 @@ class DyadrineSynthesisAmalgamTest extends BaseCardTest {
         declareAttackers(player1, List.of(1, 2));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(dyadrine.getId(), first.getId()));
         resolveAllTriggers();
 
         assertThat(dyadrine.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -139,6 +140,7 @@ class DyadrineSynthesisAmalgamTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's creature can't supply the second counter")
     void opponentsCreaturesCannotSupplyTheSecondCounter() {
         addCreatureReady(player1, new DyadrineSynthesisAmalgam());
         Permanent own = addCreatureReady(player1, new DockworkerDrone());
@@ -162,6 +164,7 @@ class DyadrineSynthesisAmalgamTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't trigger when an opponent attacks")
     void doesNotTriggerWhenOpponentAttacks() {
         Permanent dyadrine = addCreatureReady(player1, new DyadrineSynthesisAmalgam());
         Permanent own = addCreatureReady(player1, new DockworkerDrone());
@@ -177,5 +180,55 @@ class DyadrineSynthesisAmalgamTest extends BaseCardTest {
         assertThat(dyadrine.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(own.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(findPermanents(player1, "Robot")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Each counter comes off through the shared removal, which logs it")
+    void removesEachCounterThroughTheSharedRemoval() {
+        addCreatureReady(player1, new DyadrineSynthesisAmalgam());
+        Permanent first = addCreatureReady(player1, new DockworkerDrone());
+        Permanent second = addCreatureReady(player1, new DockworkerDrone());
+        first.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        second.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        harness.setLibrary(player1, List.of(new DockworkerDrone()));
+
+        declareAttackers(player1, List.of(0));
+        harness.passBothPriorities();
+        gd.gameLog.clear();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gd.gameLog.stream().map(entry -> entry.plainText())
+                .filter(text -> text.contains("removes 1 +1/+1 counter")))
+                .hasSize(2);
+        assertThat(findPermanents(player1, "Robot")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("With three creatures with counters you choose the two that lose one")
+    void choosesTwoOfThreeCreaturesWithCounters() {
+        addCreatureReady(player1, new DyadrineSynthesisAmalgam());
+        Permanent first = addCreatureReady(player1, new DockworkerDrone());
+        Permanent second = addCreatureReady(player1, new DockworkerDrone());
+        Permanent third = addCreatureReady(player1, new DockworkerDrone());
+        first.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        second.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        third.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        harness.setLibrary(player1, List.of(new DockworkerDrone()));
+
+        declareAttackers(player1, List.of(0));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(first.getId(), second.getId(), third.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), third.getId()));
+
+        assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(third.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(findPermanents(player1, "Robot")).hasSize(1);
     }
 }

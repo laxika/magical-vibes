@@ -8,9 +8,10 @@ import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.CastCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.SurveilThenEffect;
+import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
@@ -36,7 +37,7 @@ public class SwordOfOnceAndFuture extends Card {
         addStaticEffect(new ProtectionFromColorsEffect(
                 Set.of(CardColor.BLUE, CardColor.BLACK), Subjects.attachedCreature()));
         addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(),
-                SurveilThenEffect.direct(2, new CastCardFromGraveyardEffect(
+                SequenceEffect.of(new SurveilEffect(2), new CastCardFromGraveyardEffect(
                         INSTANT_OR_SORCERY_WITH_MAX_MANA_VALUE_TWO,
                         GraveyardSearchScope.CONTROLLERS_GRAVEYARD,
                         new CardTruePredicate(),

@@ -1,10 +1,11 @@
 # Entry 16 re-triage R1: per-card compositions
 
-The detail behind `refactors-to-do.md` entry 16's "Fold-ready after the step-model re-triage (R1, 2026-11-29)" section and
-the ledger rows with step `entry 16 R1` in `scripts/effect-audit-ledger.csv`: for each of the 102 re-triaged records, its
-cards, their Oracle text, the composition per card, the gaps, and how the composition differs from today's handler.
+Re-triage R1 (ledger step `entry 16 R1` in `scripts/effect-audit-ledger.csv`) re-read 102 records; fold runs F1 to F5
+folded every one it found composable. What is left here are the notes on the re-triaged records that stayed blocked: their
+cards, Oracle text, the composition each would have, the missing part and how it would differ from today's handler. Each
+belongs to its cause in `refactors-to-do.md` entry 16; read it when a run takes that cause.
 Line numbers are as of 2026-11-29 (`286bf2acb31`) and drift; check the code before relying on one.
-Delete a batch's section once its family is folded, and this file with the last one.
+Delete a record's subsection once it is folded, and this file with the last one.
 
 ## Entry 16 re-triage, batch A (discard fusions; F3 folded the rest, the blocked ones remain)
 
@@ -108,9 +109,9 @@ composing removes that. Readers already in use on cards: `cardsThisWay(MILL, fil
   sees one event. Two steps would make two. Blocked until G5 exists, or split the class: Grand Evolution folds now and
   the fused record stays only for Avatar Destiny.
 
-## Entry 16 re-triage, batch E (mill, counter, put-into-library, surveil, tap; F4 folded the mill fusions)
+## Entry 16 re-triage, batch E (mill, counter, put-into-library, surveil, tap; F4 and F5 folded the rest, the blocked ones remain)
 
-These are the pieces checked in code. `MillEffectHandler` never prompts and records MILL (graveyard plus replacement-exile cards, `MillEffectHandler.java:91`). `PutCountersEffect` records PUT_COUNTERS. `RemoveCountersEffect` records REMOVE_COUNTERS; with ANY it records NONE first, then a mode choice, then the kind-specific removal records. `TapPermanentsEffect` records TAP, opening with NONE, and doesn't count a permanent that was already tapped. `ChoosePermanentsEffect` and `ChooseCardEffect` record CHOOSE. The stated causes ("has no StepKind", "not an earlier step") are gone for all 19 classes. The 3 still blocked are each missing a condition or a delayed-trigger shape.
+These are the pieces checked in code. `MillEffectHandler` never prompts and records MILL (graveyard plus replacement-exile cards, `MillEffectHandler.java:91`). `PutCountersEffect` records PUT_COUNTERS. `RemoveCountersEffect` records REMOVE_COUNTERS; with ANY it records NONE first, then a mode choice, then the kind-specific removal records. `TapPermanentsEffect` records TAP, opening with NONE, and doesn't count a permanent that was already tapped. `ChoosePermanentsEffect` and `ChooseCardEffect` record CHOOSE. The stated causes ("has no StepKind", "not an earlier step") are gone for all 19 classes; F4 and F5 folded 16. The 3 still blocked are each missing a condition or a delayed-trigger shape.
 
 ---
 
@@ -131,120 +132,8 @@ These are the pieces checked in code. `MillEffectHandler` never prompts and reco
 - Missing: a delayed "when that creature dies" about a target with no "this turn" limit. `ResolveEffectOnTargetDeathThisTurnEffect` (which has an `ifCondition` intervening-if) is this-turn only. `RegisterDelayedEventTriggerEffect` has no dies event (only SOURCE_LEAVES*, PERMANENT_LEAVES, …). Either addition, an untimed form or a `PERMANENT_DIES` event, would unblock it.
 - Diff: the fused handler registers the trigger only if the counter was placed. By the Oracle text the delayed trigger is always created, and the intervening-if decides.
 
-### PutCounterOnSelfThenCastTargetInstantOrSorceryFromGraveyardEffect — fold-ready
-- Users: Wishing Well (BLB 81).
-- Oracle: "{T}: Put a coin counter on this artifact. When you do, you may cast target instant or sorcery card with mana value equal to the number of coin counters on this artifact from your graveyard without paying its mana cost. If that spell would be put into your graveyard, exile it instead. Activate only as a sorcery."
-- Composition:
-  ```java
-  List.of(PutCountersEffect.onSelf(CounterType.COIN),
-          new ConditionalEffect(new HappenedThisWay(StepKind.PUT_COUNTERS), new QueueReflexiveAbilityEffect(
-                  new CastTargetInstantOrSorceryFromGraveyardEffect(GraveyardSearchScope.CONTROLLERS_GRAVEYARD, true, true,
-                          new CardManaValueEqualsSourceCountersPredicate(CounterType.COIN)))))
-  ```
-  This is the Dimension X Pizzasaur shape. The reflexive ability chooses its graveyard target as it goes on the stack (CR 603.12). `PutCountersEffect` refreshes the source snapshot, which the reflexive record copies.
-
-### PutCounterOnSelfThenDrawAndLoseLifePerCounterEffect — fold-ready
-- Users: Savanti Romero, Time's Exile (TMT 72).
-- Oracle: "At the beginning of combat on your turn, put a +1/+1 counter on Savanti Romero. Then you draw X cards and lose X life, where X is the number of counters on Savanti Romero."
-- Composition:
-  ```java
-  SequenceEffect.of(PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE),
-          new DrawCardEffect(new TotalCountersOnSource()),
-          new LoseLifeEffect(new TotalCountersOnSource(), Subjects.you()))
-  ```
-  The draw and life-loss handlers both fall back to the source snapshot, as the fused handler does.
-- Note: `NoteAmountEffect` + `noted()` would fix X exactly once, but `NoteAmountEffectHandler` has no snapshot fallback: its source is null once the source has left, so it reads 0. That is a small gap only if a run prefers Note.
-
-### PutCounterOnSelfThenDrawPerCounterEffect — fold-ready
-- Users: Mind Unbound (M12 68).
-- Oracle: "At the beginning of your upkeep, put a lore counter on this enchantment, then draw a card for each lore counter on this enchantment."
-- Composition:
-  ```java
-  SequenceEffect.of(PutCountersEffect.onSelf(CounterType.LORE), new DrawCardEffect(new CountersOnSource(CounterType.LORE)))
-  ```
-- The record's Javadoc reason ("separate effects would become separate stack entries") is stale.
-
 ### PutCounterOnTargetCreatureAndCreateTokenIfSharesManaColorEffect — blocked-other
 - Users: C.A.M.P. (PIP 129).
 - Oracle: "Whenever fortified land is tapped for mana, put a +1/+1 counter on target creature you control. If that creature shares a color with the mana that land produced, create a Junk token."
 - Would be: `PutCountersEffect` on the target + `ConditionalEffect(<missing>, junkToken())`.
 - Missing: a `Condition` for "the target shares a color with the mana the triggering tap produced", reading `StackEntry.getProducedManaColors()`. No condition reads it today. One card.
-
-### PutTargetPermanentIntoLibraryNFromTopThenEffect — fold-ready (generic wrapper; drop it)
-- Users: Oust (ROE 40), the only user, so the wrapper can be dropped. `ThenEffectRecipient` stays for the Destroy, Exile and Return wrappers.
-- Oracle: "Put target creature into its owner's library second from the top. Its controller gains 3 life."
-- Composition:
-  ```java
-  target(TargetFilters.creature())
-          .addSpellEffect(new PutTargetPermanentIntoLibraryNFromTopEffect(1))
-          .addSpellEffect(new GainLifeEffect(3, Subjects.controllerOf(Subjects.target())));
-  ```
-- `ControllerOf` resolves the departed permanent's controller from `departedPermanentControllerIds`, which is filled by `processRemovalCleanup` on the tuck and on its exile replacement. Word of Blasting uses the same shape. No step result is needed, so the missing PUT_INTO_LIBRARY recording in `PutTargetPermanentIntoLibraryNFromTopEffectHandler` doesn't matter here.
-
-### RemoveCounterFromControlledCreatureThenDrawEffect — fold-ready
-- Users: Mister Hyde, Monster Within (MSH 176), mode 2. There are no rulings.
-- Oracle: "Remove a counter from a creature you control. If you do, draw a card."
-- Composition (the option's effect):
-  ```java
-  SequenceEffect.of(
-          ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(), new PermanentAllOfPredicate(List.of(
-                  new PermanentIsCreaturePredicate(), new PermanentHasCountersPredicate(CounterType.ANY)))),
-                  "a creature you control with a counter on it"),
-          new RemoveCountersEffect(Subjects.thisWay(StepKind.CHOOSE), CounterType.ANY, 1),
-          new ConditionalEffect(HappenedThisWay.removedCounters(), new DrawCardEffect()))
-  ```
-  The ANY path records NONE first, then the chosen kind's removal records. Garnet and Chandra use `RemoveCountersEffect(thisWay(CHOOSE), ..)`. ANY skips SILVER, as the fused handler does.
-
-### RemoveCounterFromTwoCreaturesThenEffect — fold-ready (generic wrapper; drop it)
-- Users: Dyadrine, Synthesis Amalgam (EOE 216), the only user.
-- Oracle: "Whenever you attack, you may remove a +1/+1 counter from each of two creatures you control. If you do, draw a card and create a 2/2 colorless Robot artifact creature token."
-- Composition:
-  ```java
-  PermanentPredicate withCounter = new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
-          new PermanentHasCountersPredicate(CounterType.PLUS_ONE_PLUS_ONE)));
-  new MayEffect(new ConditionalEffect(new ControlsPermanentCount(2, withCounter), SequenceEffect.of(
-          ChoosePermanentsEffect.exactly(2, Subjects.controlledBy(Subjects.you(), withCounter), "two creatures you control"),
-          new RemoveCountersEffect(Subjects.thisWay(StepKind.CHOOSE), CounterType.PLUS_ONE_PLUS_ONE, 1),
-          new ConditionalEffect(HappenedThisWay.atLeast(StepKind.REMOVE_COUNTERS, 2),
-                  SequenceEffect.of(new DrawCardEffect(1), robotToken())))), prompt)
-  ```
-  The `ControlsPermanentCount` guard keeps today's "nothing with fewer than two". Without it, `exactly(2)` takes a lone candidate unasked and removes one counter for nothing.
-- Diff: the fused handler uses `setCounterCount` directly. `RemoveCountersEffect` goes through the shared removal path (its events and report), which is more correct.
-
-### SurveilThenEffect — fold-ready (generic wrapper; one user needs a gap fixed)
-- The wrapper's handler only splices `SurveilEffect(n)` + `then`, or + `QueueReflexiveAbilityEffect(then)`, into the entry. Writing those steps directly is the same thing. Surveil already pauses at the end of its step (the Scry or may answer), and the epilogue then resumes the next step.
-- Users that fold as is:
-  - Sword of Once and Future (MOM 265): `SurveilEffect(2)` + its `CastCardFromGraveyardEffect(...)`.
-  - Kaito, Bane of Nightmares (DSK 220): `SurveilEffect(2)` + `DrawCardEffect(new OpponentsWhoLostLifeThisTurn())`.
-  - Dream Eater (GRN 38): `SurveilEffect(4)` + `new QueueReflexiveAbilityEffect(MayEffect(ReturnToHandEffect.target(..)))`. The ruling says the reflexive ability triggers even with fewer than four cards in the library.
-  - Discovery (GRN 223): `SurveilEffect(2)` + `DrawCardEffect(1)`.
-  - Deeproot Wayfinder (MOM 184): `SurveilEffect(1)` + its `MayEffect(ReturnCardFromGraveyardEffect..)`.
-  - Concoct (GRN 222): `SequenceEffect.of(SurveilEffect(3), ReturnCardFromGraveyardEffect..)` inside the mode.
-  - Charnel Serenade (MKC 26): `SurveilEffect(3)` + its return.
-  - Audacious Knuckleblade (YTDM 18): `SurveilEffect(2)` + `UntapPermanentsEffect(source())`.
-- Can't yet: Starving Revenant (LCI 123). Oracle: "When this creature enters, surveil 2. Then for each card you put on top of your library, you draw a card and you lose 3 life." Its `EventValue` is set only by `ScryInteractionHandler.setDirectSurveilEventValue` (line 238, called at 151), which looks for a direct `SurveilThenEffect` on the pending entry.
-- Gap: surveil should record a step result for the cards kept on top. PUT_INTO_LIBRARY fits: cards put on top of a library, their owner. Record it on the Scry completion; the surveil-1 may path and the empty-library path record 0. Then:
-  ```java
-  SurveilEffect(2), DrawCardEffect(new AmountThisWay(StepKind.PUT_INTO_LIBRARY)),
-  LoseLifeEffect(new Scaled(new AmountThisWay(StepKind.PUT_INTO_LIBRARY), 3), Subjects.you())
-  ```
-  After that, remove `setDirectSurveilEventValue`.
-
-### TapSourceThenEffect — fold-ready (generic wrapper; drop it for both users)
-- Users: The Fire Nation Drill (TLA 98): "you may tap it. When you do, destroy target creature with power 4 or less." Spider-Man, To the Rescue (MSH 228): "you may tap him. When you do, another target nonattacking creature you control gains indestructible until end of turn."
-- Composition:
-  ```java
-  new MayEffect(SequenceEffect.of(new TapPermanentsEffect(Subjects.source()),
-          new ConditionalEffect(new HappenedThisWay(StepKind.TAP), new QueueReflexiveAbilityEffect(payload))), prompt)
-  ```
-- `QueueReflexiveAbilityEffect.targetSpec()` is NONE (its target is chosen by the reflexive ability), so the trigger declares no target, as `TapSourceThenEffect.targetSpec()` does today. TAP records nothing tapped when the source was already tapped or is gone, which matches the fused handler's "only if newly tapped".
-
-### TapTargetThenEffect — fold-ready (generic wrapper; drop it)
-- Users: Spirit Flare (TOR 15), the only user.
-- Oracle: "Tap target untapped creature you control. If you do, it deals damage equal to its power to target attacking or blocking creature an opponent controls."
-- Composition:
-  ```java
-  target(firstFilter).addSpellEffect(new TapPermanentsEffect(Subjects.target()));
-  target(secondFilter).addSpellEffect(new ConditionalEffect(new HappenedThisWay(StepKind.TAP), DealDamageEffect.bite()));
-  ```
-  This follows the Wolf Strike layout. If the creature was tapped before resolution, nothing is tapped this way and no damage is dealt, which matches both the Oracle text and today's handler.

@@ -68,8 +68,8 @@ package com.github.laxika.magicalvibes.model;
  *       ({@code EachPlayerPaysAnyManaEffect} with that resource; a life ransom of {@code UnlessPaysEffect} records
  *       PAY_LIFE too);</li>
  *   <li>{@link #PUT_INTO_LIBRARY}: the number of cards put into libraries on top or on the bottom
- *       ({@code PutCardsIntoLibraryEffect}), those cards, their owners: a hidden zone, so no card subject names them
- *       there.</li>
+ *       ({@code PutCardsIntoLibraryEffect}; the cards a surveil keeps on top, {@code SurveilEffect}, CR 701.25a), those
+ *       cards, their owners: a hidden zone, so no card subject names them there.</li>
  *   <li>{@link #NOTE}: the number noted ({@code NoteAmountEffect}: "note its power", "note that excess damage"),
  *       nothing, no player; a delayed ability the same resolution makes keeps it ("where X is the noted number",
  *       {@code TemporaryGlobalTriggeredAbility.keepingNotedAmount}).</li>
@@ -139,7 +139,8 @@ package com.github.laxika.magicalvibes.model;
  * cards ({@code DiscardCardsEffect}: a replacement's question ends it) and the any-amount payment
  * ({@code EachPlayerPaysAnyManaEffect}: it resolves again at its own index for each answer and records after the last),
  * the coin flips ({@code FlipUntilLoseEffect}: it resolves again from its last checkpoint and records after
- * its last flip), the tap ({@code TapPermanentsEffect}: its up-to-N choice adds what it taps as it is answered), the goad
+ * its last flip), the tap ({@code TapPermanentsEffect}: its up-to-N choice adds what it taps as it is answered), the surveil
+ * ({@code SurveilEffect}: it records as its choice is answered), the goad
  * ({@code GoadTargetCreatureUntilNextTurnEffect}, never prompting), the shuffle of each player's zones into their library
  * ({@code EachPlayerShufflesZonesIntoLibraryEffect}, never prompting), the vote ({@code VoteEffect}: it records as its last
  * vote is cast), the life bid ({@code BidLifeEffect}: it resolves again for each bid and records as the high bid stands), the library search ({@code SearchLibraryEffect}, {@code SearchTargetLibraryEffect}: nothing as it begins,

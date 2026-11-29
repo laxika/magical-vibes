@@ -31,7 +31,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.BoostEquippedCreat
 import com.github.laxika.magicalvibes.service.effect.normalfx.DrawDiscardAndConniveEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExploreEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChangeTargetOfTargetSpellToSourceEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveCounterFromControlledCreatureThenDrawEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TurnOwnCreatureFaceUpEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnCardFromGraveyardToHandOfOpponentsChoiceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveCounterFromChosenOwnPermanentEffectHandler;
@@ -106,8 +105,6 @@ public class PermanentChoiceHandlerService {
     private final MemoriesReturningEffectHandler memoriesReturningEffectHandler;
     private final ChosenOpponentSupport chosenOpponentSupport;
     private final TurnOwnCreatureFaceUpEffectHandler turnOwnCreatureFaceUpEffectHandler;
-    private final RemoveCounterFromControlledCreatureThenDrawEffectHandler
-            removeCounterFromControlledCreatureThenDrawEffectHandler;
     private final ChangeTargetOfTargetSpellToSourceEffectHandler changeTargetOfTargetSpellToSourceEffectHandler;
     private final ExploreEffectHandler exploreEffectHandler;
     private final DrawDiscardAndConniveEffectHandler drawDiscardAndConniveEffectHandler;
@@ -672,10 +669,6 @@ public class PermanentChoiceHandlerService {
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
         } else if (context instanceof PermanentChoiceContext.ChangeSpellTargetToSource changeTarget) {
             changeTargetOfTargetSpellToSourceEffectHandler.completeChoice(gameData, permanentId, changeTarget);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        } else if (context instanceof PermanentChoiceContext.RemoveCounterFromControlledCreatureThenDraw removeCounter) {
-            removeCounterFromControlledCreatureThenDrawEffectHandler.completeChoice(
-                    gameData, permanentId, removeCounter);
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
         } else if (context instanceof PermanentChoiceContext.BoostEquippedOrMatchingCreatureChoice boostChoice) {
             boostEquippedCreatureUntilEndOfTurnEffectHandler.completeChoice(gameData, permanentId, boostChoice);

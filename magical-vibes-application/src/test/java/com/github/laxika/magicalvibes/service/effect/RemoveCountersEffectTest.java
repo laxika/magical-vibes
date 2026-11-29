@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
@@ -101,6 +103,36 @@ class RemoveCountersEffectTest extends BaseCardTest {
     @DisplayName("\"Remove all\" names one kind and no amount")
     void removeAllRejectsAnyKind() {
         assertThatThrownBy(() -> RemoveCountersEffect.allFromSelf(CounterType.ANY))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("A counter of any kind comes off the permanent an earlier step chose, of the kind its controller picks")
+    void removesAnyKindFromTheChosenPermanent() {
+        Permanent own = addCreatureReady(player1, bearsWithAbility(SequenceEffect.of(
+                ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(),
+                        new PermanentIsCreaturePredicate()), "a creature you control"),
+                new RemoveCountersEffect(Subjects.thisWay(StepKind.CHOOSE), CounterType.ANY),
+                new DrawCardEffect(new AmountThisWay(StepKind.REMOVE_COUNTERS)))));
+        Permanent other = addCreatureReady(player1, new GrizzlyBears());
+        other.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        other.setCounterCount(CounterType.CHARGE, 1);
+        int handBefore = gd.playerHands.get(player1.getId()).size();
+
+        harness.activateAbilityOfPermanent(player1, own, 0, null, null);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, other.getId());
+        harness.handleListChoice(player1, "Remove 1 charge counters");
+
+        assertThat(other.getCounterCount(CounterType.CHARGE)).isZero();
+        assertThat(other.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
+    }
+
+    @Test
+    @DisplayName("A counter of any kind isn't removed from each permanent of a set")
+    void anyKindRejectsASet() {
+        assertThatThrownBy(() -> new RemoveCountersEffect(Subjects.allCreatures(), CounterType.ANY))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

@@ -9,8 +9,9 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.SurveilThenEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.MayCastHandlerService;
@@ -148,7 +149,7 @@ public class ScryInteractionHandler implements InteractionHandler<PendingInterac
                         .computeIfAbsent(player.getId(), ignored -> java.util.concurrent.ConcurrentHashMap.newKeySet())
                         .add(card.getId());
             }
-            setDirectSurveilEventValue(gameData, topCardOrder.size());
+            recordCardsKeptOnTop(gameData, deck, topCardOrder.size(), libraryOwnerId);
             gameData.surveilled(player.getId());
         } else {
             // Scry: the reject pile goes to the bottom of the library in order.
@@ -235,17 +236,17 @@ public class ScryInteractionHandler implements InteractionHandler<PendingInterac
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
-    private void setDirectSurveilEventValue(GameData gameData, int cardsKeptOnTop) {
+    /**
+     * The surveil step's result (CR 701.25a): the cards put back on top of the library, now its top {@code keptOnTop}
+     * cards, which "for each card you put on top of your library" counts ({@code AmountThisWay(PUT_INTO_LIBRARY)}).
+     */
+    private void recordCardsKeptOnTop(GameData gameData, List<Card> deck, int keptOnTop, UUID libraryOwnerId) {
         StackEntry entry = gameData.pendingEffectResolutionEntry;
         if (entry == null) {
             return;
         }
-
-        entry.getEffectsToResolve().stream()
-                .filter(SurveilThenEffect.class::isInstance)
-                .map(SurveilThenEffect.class::cast)
-                .filter(effect -> !effect.queueReflexiveAbility())
-                .findFirst()
-                .ifPresent(effect -> entry.setEventValue(cardsKeptOnTop));
+        List<UUID> cardIds = deck.subList(0, keptOnTop).stream().map(Card::getId).toList();
+        entry.recordStep(StepKind.PUT_INTO_LIBRARY, StepOutcome.ofObjects(cardIds,
+                cardIds.isEmpty() ? List.of() : List.of(libraryOwnerId)));
     }
 }

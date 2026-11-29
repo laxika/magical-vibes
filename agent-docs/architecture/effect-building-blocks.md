@@ -168,7 +168,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `new RemoveCountersEffect(subject, kind[, int])`. One removal path (`PermanentCounterSupport.removeCounterFromPermanent`): vanishing's
   last time counter (CR 702.63a), oil, the controller's LAST_REMOVED event per permanent (CR 603.2c), the REMOVED report
   (`GameData.reportCountersRemoved`), a Siege's defeat after its last
-  defense counter (CR 310.12b), REMOVE_COUNTERS recorded after the kind is chosen (`ANY`). "Remove all counters from it" is
+  defense counter (CR 310.12b), REMOVE_COUNTERS recorded after the kind is chosen (`ANY`, from the source, a target or the one
+  permanent an earlier step chose: `thisWay(CHOOSE)` after `ChoosePermanentsEffect.exactly(1, ..)`, "remove a counter from a creature you control"). "Remove all counters from it" is
   `PermanentCounterSupport.removeAllCounters`. Run C1: "remove all [kind] counters" is the `all` component, `allFromSelf(kind)`,
   `allFrom(subject, kind)` (`triggering()`, `allCreatures()` / `allLands()` / `allPermanents()`), `allFromTarget(kind, predicate)`; never
   refused for want of counters by a may or a mode; "that many" is `AmountThisWay(REMOVE_COUNTERS)`.
@@ -401,7 +402,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `SearchOutsideGameForCardToHandEffect`, `SearchLibraryForSameNameAsEachPermanentEffect`, `SearchLibraryForOneCardOfEachSubtypeEffect`,
   `LibrarySearchFollowUp.ToHandPick`, `PlayerCanSearchTheirLibraryPredicate` / `LibrarySearchRestrictions.find`; `SeekLibraryEffect`
   (`.fromAmongTop(n)`, `.by(seeker)`), `SeekCardsToHandEffect.alsoSought`; `LookAtTopCardsAndMayCastEffect` (`lookAt`, `reveal`, records
-  REVEAL; split cards by half, CR 709.3a; CR 603.2h), `LookAtTopCardMayRevealMatchingToHandEffect`,
+  REVEAL; split cards by half, CR 709.3a; CR 603.2h), `SurveilEffect` (records the cards kept on top as PUT_INTO_LIBRARY as its choice
+  is answered: "for each card you put on top of your library" is `AmountThisWay(PUT_INTO_LIBRARY)`), `LookAtTopCardMayRevealMatchingToHandEffect`,
   `LookAtTopCardMayPutMatchingOntoBattlefieldEffect`, `LookAtTopCardsOfTargetLibraryEffect.lookingAt`, `LibrarySelectionFollowUp.inResolution`.
 - Casting now: `CastCardsWithoutPayingManaCostEffect` (`anyNumber`, `upTo`, `withTotalManaValueAtMost`; one ordered choice, CR 608.2g;
   with graveyard cards among those named, one spell at a time over graveyard and exile in one choice group, a total limit only on

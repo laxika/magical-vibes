@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.AdditionalSurveilCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -17,11 +19,20 @@ import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.*;
-import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+/**
+ * Surveil N (CR 701.25a): the controller looks at the top N cards of their library and puts any number of them into
+ * their graveyard and the rest back on top in any order.
+ *
+ * <p>A {@link StepKind#PUT_INTO_LIBRARY} step: it records nothing as it begins, and the cards kept on top of the library
+ * as the choice is answered ({@code ScryInteractionHandler} for surveil 2 or more, the "put it into your graveyard?"
+ * answer for surveil 1), so "for each card you put on top of your library" after it is
+ * {@code AmountThisWay(PUT_INTO_LIBRARY)} (Starving Revenant). The step pauses only at its end, with its result recorded
+ * by then; surveil 0 and an empty library record nothing kept.</p>
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -40,6 +51,7 @@ public class SurveilEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         SurveilEffect e = (SurveilEffect) effect;
+        entry.recordStep(StepKind.PUT_INTO_LIBRARY, StepOutcome.NONE);
         int count = Math.max(0, amountEvaluationService.evaluate(
                 gameData, e.count(), AmountContext.forStackEntry(entry, null)));
 

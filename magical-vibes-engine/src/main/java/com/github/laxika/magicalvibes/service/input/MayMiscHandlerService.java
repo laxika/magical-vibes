@@ -494,6 +494,12 @@ public class MayMiscHandlerService {
             log.info("Game {} - {} puts {} into graveyard (surveil)",
                     gameData.id, player.getUsername(), topCard.getName());
         } else {
+            // The card is put back on top (CR 701.25a): "for each card you put on top of your library".
+            StackEntry resolving = gameData.pendingEffectResolutionEntry;
+            if (resolving != null && !deck.isEmpty()) {
+                resolving.recordStep(StepKind.PUT_INTO_LIBRARY,
+                        StepOutcome.ofObjects(List.of(deck.getFirst().getId()), List.of(controllerId)));
+            }
             String logEntry = player.getUsername() + " leaves the card on top of their library (surveil).";
             gameLogService.append(gameData, GameLog.text(logEntry));
             log.info("Game {} - {} leaves card on top (surveil)", gameData.id, player.getUsername());
