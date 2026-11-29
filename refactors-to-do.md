@@ -9,49 +9,6 @@ Remove an entry once its refactor has landed.
 
 ---
 
-## 9. Pile-separation restrictions have no source name
-
-**Status:** done 2026-11-24 (effect cleanup step 9, fold run 14b): the restrictions are now `CantAttackThisTurnEffect` and `CantBlockThisTurnEffect` steps after `SeparateIntoPilesEffect`, named by their stack entry's source · **Found:** 2026-11-19, closing the durations refactor
-
-**Problem.** Fight or Flight's and Stand or Fall's "until end of turn" pile restrictions are floating effects recorded
-with an empty source card name, because `PendingPileSeparation` carries no source card.
-
-**Why it matters.** The game log, the views and the trigger ledger show the effect with no source.
-
-**Proposed direction.** Add the source card (or its name) to `PendingPileSeparation` and pass it to the floating effect.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 9: give PendingPileSeparation its source card so the pile restrictions Fight or Flight and
-Stand or Fall create name their source. Copy the new field for simulations (GameDataDeepCopyTest). Run both cards'
-tests. Don't commit until I say so.
-```
-
----
-
-## 10. Two architecture tests fail on HEAD
-
-**Status:** open · **Found:** 2026-11-19, closing the durations refactor
-
-**Problem.** `GameMutationBoundaryRatchetTest` (engine) flags `GameService.completeTurnFaceUpAfterCostSacrificeAnswers`,
-and `CardImmutabilityArchTest` (application) fails with "failed to check any classes".
-
-**Why it matters.** Both guard invariants in `agent-docs/ARCHITECTURE.md`; while red they guard nothing.
-
-**Proposed direction.** Route the flagged mutation through the boundary the ratchet expects (or lower its allowlist if
-the count is right); fix `CardImmutabilityArchTest`'s class import so it scans the card classes again.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 10: run GameMutationBoundaryRatchetTest and CardImmutabilityArchTest alone, fix the
-GameService.completeTurnFaceUpAfterCostSacrificeAnswers mutation boundary and the arch test's class import so both pass.
-Don't commit until I say so.
-```
-
----
-
 ## 11. `SpellFilter.firstThisGame` is read by one matcher only
 
 **Status:** open · **Found:** 2026-11-19, closing the durations refactor
