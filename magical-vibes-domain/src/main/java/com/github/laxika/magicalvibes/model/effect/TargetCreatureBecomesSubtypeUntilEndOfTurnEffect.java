@@ -9,9 +9,9 @@ import java.util.Objects;
  * One-shot effect: the targeted creature (or the permanent or set {@code subject} names:
  * {@link Subjects#source()} for "this creature becomes an Angel", Paragon of the Amesha) <em>becomes</em> the given creature type(s) until end of
  * turn, replacing all of its other creature types (e.g. Boldwyr Intimidator: "{R}: Target creature
- * becomes a Coward until end of turn."). Sets {@code Permanent.transientCreatureTypeOverride(s)},
- * which the layered pass reads to strip every creature subtype and add the new ones. Cleared at end
- * of turn by {@code resetModifiers()}. Contrast {@link GrantSubtypeToTargetCreatureEffect}, which is
+ * becomes a Coward until end of turn."). Registers one timestamped floating {@link GrantSubtypeEffect}
+ * per type until end of turn, the first of which strips every other creature type in the layered pass,
+ * so a type-adding effect that begins later is kept. Contrast {@link GrantSubtypeToTargetCreatureEffect}, which is
  * permanent and additive ("in addition to its other types").
  *
  * @param subtypes the creature types the target becomes

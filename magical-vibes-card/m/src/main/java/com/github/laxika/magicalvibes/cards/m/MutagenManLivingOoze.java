@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -40,7 +41,7 @@ public class MutagenManLivingOoze extends Card {
         );
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofArtifactToken(
-                new XValue(), "Mutagen", List.of(), List.of(mutagenAbility)));
+                new XValue(), "Mutagen", List.of(CardSubtype.MUTAGEN), List.of(mutagenAbility)));
         addStaticEffect(new ReduceActivatedAbilityCostEffect(
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsArtifactPredicate(),

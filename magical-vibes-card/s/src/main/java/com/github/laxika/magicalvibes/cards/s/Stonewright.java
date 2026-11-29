@@ -29,7 +29,7 @@ import java.util.List;
 public class Stonewright extends Card {
 
     public Stonewright() {
-        // Soulbond (CR 702.94): may pair when this or another unpaired creature enters.
+        // Soulbond (CR 702.95): may pair when this or another unpaired creature enters.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new SourceCanSoulbond()),
                 new MayEffect(new SoulbondChoosePartnerEffect(),

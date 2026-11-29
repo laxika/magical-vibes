@@ -153,10 +153,7 @@ public class TurnCleanupService {
 
         List<DamagePersistence> persistences = new ArrayList<>();
         gameData.forEachPermanent((playerId, p) -> {
-            if (gameQueryService.hasLostPrintedAbilities(gameData, p)) {
-                return;
-            }
-            for (CardEffect effect : p.getCard().getStaticEffects()) {
+            for (CardEffect effect : gameQueryService.getActiveStaticEffects(gameData, p, playerId)) {
                 if (effect instanceof OpponentCreatureDamagePersistenceEffect persistence) {
                     persistences.add(new DamagePersistence(p, playerId, persistence.creatures()));
                 }
@@ -375,13 +372,9 @@ public class TurnCleanupService {
         for (UUID playerId : gameData.orderedPlayerIds) {
             ManaPool manaPool = gameData.playerManaPools.get(playerId);
             if (manaPool != null) {
-                List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-                ManaColor replacementColor = battlefield == null ? null : battlefield.stream()
-                        .filter(permanent -> !gameQueryService.hasLostAllAbilities(gameData, permanent))
-                        .flatMap(permanent -> permanent.getCard().getStaticEffects().stream())
-                        .filter(ReplaceManaDrainWithColorlessEffect.class::isInstance)
-                        .map(ReplaceManaDrainWithColorlessEffect.class::cast)
-                        .map(ReplaceManaDrainWithColorlessEffect::replacementColor)
+                ManaColor replacementColor = gameQueryService
+                        .activeStaticEffects(gameData, playerId, ReplaceManaDrainWithColorlessEffect.class).stream()
+                        .map(active -> active.effect().replacementColor())
                         .findFirst()
                         .orElse(null);
                 Set<ManaColor> protectedColors = protectedManaColors(gameData, playerId);

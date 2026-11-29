@@ -9,33 +9,6 @@ Remove an entry once its refactor has landed.
 
 ---
 
-## 3. Small cleanups left by the D-card test fixes
-
-**Status:** open · **Found:** 2026-10-10
-
-- Discord, Lord of Disharmony's copy ability is now queued in `SpellCastingService`; the old
-  collector path for it is dead code — remove it.
-- Driftgloom Coyote added a narrow last-known-power special case in
-  `EffectResolutionService.isConditionMet`; replace it with a general last-known-information
-  aware `TargetPermanentMatches` evaluation.
-- `SourceBecomesSubtypeUntilEndOfTurnEffect` Javadoc still says it sets
-  `transientCreatureTypeOverride` (it uses a floating `GrantSubtype`).
-- Soulbond code cites "CR 702.94" in several files (CreatureControlService, SoulbondSupport,
-  ConditionEvaluationService); soulbond is 702.95 — re-verify and fix.
-- About 12 cards create Mutagen tokens with `List.of()` subtypes instead of `CardSubtype.MUTAGEN`.
-- `TurnCleanupService` still reads raw card STATIC effects in several places, so permanents that
-  lost their abilities are still honoured there.
-
-**Prompt to start it:**
-
-```
-Do the small cleanups in refactors-to-do.md, entry 3. Verify every CR number with the rules MCP
-before writing it. Run only the affected card test classes (ask me for anything broader).
-Don't commit until I say so.
-```
-
----
-
 ## 4. Delayed step abilities judge `lastsWhile` only as a step begins
 
 **Status:** open · **Found:** 2026-11-19, closing the durations refactor
