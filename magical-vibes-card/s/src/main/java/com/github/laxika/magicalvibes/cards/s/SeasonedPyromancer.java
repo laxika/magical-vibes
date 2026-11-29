@@ -33,11 +33,11 @@ public class SeasonedPyromancer extends Card {
                 new DiscardCardThenEffect(
                         null, elemental, "a card",
                         new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
-                        false, null, null, Subjects.you(), true),
+                        false, Subjects.you(), true),
                 new DiscardCardThenEffect(
                         null, elemental, "a card",
                         new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
-                        false, null, null, Subjects.you(), true),
+                        false, Subjects.you(), true),
                 new DrawCardEffect(2)
         ));
 

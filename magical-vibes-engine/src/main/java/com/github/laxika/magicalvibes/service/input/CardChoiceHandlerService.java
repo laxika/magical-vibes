@@ -1330,15 +1330,11 @@ public class CardChoiceHandlerService {
             gameLogService.append(gameData, GameLog.text(drawPlayerName + " draws " + drawCount + " card" + (drawCount != 1 ? "s" : "") + "."));
         }
 
-        // Self-discard triggers (e.g. Guerrilla Tactics) are processed after the counters and rummage
-        // draw above; a triggered ability is put on the stack only at the next priority point (CR 603.3).
+        // Self-discard triggers (e.g. Guerrilla Tactics) are processed after the rummage draw above;
+        // a triggered ability is put on the stack only at the next priority point (CR 603.3).
 
         // Push "if you do" rider after a filtered discard (DiscardCardThenEffect / Pack Guardian)
         CardEffect selectedThenEffect = followUp.thenEffect();
-        if (discardedCard != null && followUp.thenEffectAlternateCardType() != null
-                && discardedCard.hasType(followUp.thenEffectAlternateCardType())) {
-            selectedThenEffect = followUp.thenEffectAlternate();
-        }
         if (discardedCard != null && gameData.pendingEffectResolutionEntry != null
                 && gameData.pendingEffectResolutionEntry.getDiscardedCardSnapshot() == null) {
             gameData.pendingEffectResolutionEntry.setDiscardedCardSnapshot(discardedCard.createCardCopy());
@@ -1432,10 +1428,8 @@ public class CardChoiceHandlerService {
         if (followUp.thenEffectSourcePermanentSnapshot() != null) {
             record.setSourcePermanentSnapshot(followUp.thenEffectSourcePermanentSnapshot());
         }
-        int eventValue = followUp.thenEffectEventValue() > 0
-                ? followUp.thenEffectEventValue() : followUp.eachPlayerNoDiscardCount();
-        if (eventValue > 0) {
-            record.setEventValue(eventValue);
+        if (followUp.thenEffectEventValue() > 0) {
+            record.setEventValue(followUp.thenEffectEventValue());
         }
         if (followUp.thenEffectTriggeringPlayerId() != null) {
             record.setTriggeringPlayerId(followUp.thenEffectTriggeringPlayerId());

@@ -21,9 +21,7 @@ public class FlamethrowerSonata extends Card {
                 DealDamageEffect.toTargetCreatureOrPlaneswalker(new LastDiscardedCardManaValue(), new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())),
                 "a card",
                 instantOrSorcery(),
-                false,
-                null,
-                null));
+                false));
         addSpellEffect(new DrawCardEffect());
     }
 

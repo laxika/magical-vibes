@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.model.effect;
 
 import java.util.Objects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.CardType;
 
 /**
  * "Discard a [card matching filter]. If you do, [thenEffect]."
@@ -19,9 +18,6 @@ import com.github.laxika.magicalvibes.model.CardType;
  *                         {@code thenEffect}
  * @param useEntryTarget   when true, the entry's pre-bound target is carried through the discard
  *                         choice to the reflexive effect instead of asking for a new target
- * @param alternateCardType if non-null, use {@code alternateThenEffect} when the discarded card
- *                          has this type
- * @param alternateThenEffect alternate reflexive effect selected by {@code alternateCardType}
  * @param player            who must discard ({@code you()} by default); never a declared target: the
  *                          player is read from the entry ({@code triggeringPlayer()},
  *                          {@code targetPlayerDeclaredElsewhere()}, ...)
@@ -39,8 +35,6 @@ public record DiscardCardThenEffect(
         String cardDescription,
         CardPredicate condition,
         boolean useEntryTarget,
-        CardType alternateCardType,
-        CardEffect alternateThenEffect,
         PlayerSubject player,
         boolean resolveThenDuringSameResolution,
         boolean thenWithoutDiscard,
@@ -56,11 +50,10 @@ public record DiscardCardThenEffect(
 
     public DiscardCardThenEffect(CardPredicate filter, CardEffect thenEffect, String cardDescription,
                                  CardPredicate condition, boolean useEntryTarget,
-                                 CardType alternateCardType, CardEffect alternateThenEffect,
                                  PlayerSubject player, boolean resolveThenDuringSameResolution,
                                  boolean thenWithoutDiscard) {
-        this(filter, thenEffect, cardDescription, condition, useEntryTarget, alternateCardType,
-                alternateThenEffect, player, resolveThenDuringSameResolution, thenWithoutDiscard, false);
+        this(filter, thenEffect, cardDescription, condition, useEntryTarget, player,
+                resolveThenDuringSameResolution, thenWithoutDiscard, false);
     }
 
     /**
@@ -68,70 +61,57 @@ public record DiscardCardThenEffect(
      * card's mana value as X.
      */
     public static DiscardCardThenEffect withDiscardedManaValueAsX(CardEffect thenEffect) {
-        return new DiscardCardThenEffect(null, thenEffect, "a card", null, false, null, null, Subjects.you(),
+        return new DiscardCardThenEffect(null, thenEffect, "a card", null, false, Subjects.you(),
                 false, false, true);
     }
 
     public DiscardCardThenEffect(CardPredicate filter, CardEffect thenEffect, String cardDescription,
                                  CardPredicate condition, boolean useEntryTarget,
-                                 CardType alternateCardType, CardEffect alternateThenEffect,
                                  PlayerSubject player, boolean resolveThenDuringSameResolution) {
-        this(filter, thenEffect, cardDescription, condition, useEntryTarget, alternateCardType,
-                alternateThenEffect, player, resolveThenDuringSameResolution, false);
+        this(filter, thenEffect, cardDescription, condition, useEntryTarget, player,
+                resolveThenDuringSameResolution, false);
     }
 
     public DiscardCardThenEffect(CardPredicate filter, CardEffect thenEffect, String cardDescription,
                                  CardPredicate condition, boolean useEntryTarget,
-                                 CardType alternateCardType, CardEffect alternateThenEffect,
                                  PlayerSubject player) {
-        this(filter, thenEffect, cardDescription, condition, useEntryTarget, alternateCardType,
-                alternateThenEffect, player, false);
+        this(filter, thenEffect, cardDescription, condition, useEntryTarget, player, false);
     }
 
     /** Continues resolving the current spell after the discard instead of creating a trigger. */
     public static DiscardCardThenEffect continuing(CardPredicate filter, CardEffect thenEffect,
                                                    String cardDescription) {
         return new DiscardCardThenEffect(filter, thenEffect, cardDescription, null, false,
-                null, null, Subjects.you(), true);
+                Subjects.you(), true);
     }
 
     public DiscardCardThenEffect(CardPredicate filter, CardEffect thenEffect, String cardDescription) {
-        this(filter, thenEffect, cardDescription, null, false, null, null, Subjects.you());
+        this(filter, thenEffect, cardDescription, null, false, Subjects.you());
     }
 
     public DiscardCardThenEffect(CardPredicate filter, CardEffect thenEffect, String cardDescription,
                                  CardPredicate condition) {
-        this(filter, thenEffect, cardDescription, condition, false, null, null,
-                Subjects.you());
+        this(filter, thenEffect, cardDescription, condition, false, Subjects.you());
     }
 
     public DiscardCardThenEffect(CardPredicate filter, CardEffect thenEffect, String cardDescription,
                                  boolean useEntryTarget) {
-        this(filter, thenEffect, cardDescription, null, useEntryTarget, null, null,
-                Subjects.you());
+        this(filter, thenEffect, cardDescription, null, useEntryTarget, Subjects.you());
     }
 
     public DiscardCardThenEffect(CardPredicate filter, CardEffect thenEffect, String cardDescription,
-                                 CardType alternateCardType, CardEffect alternateThenEffect) {
-        this(filter, thenEffect, cardDescription, null, false, alternateCardType, alternateThenEffect,
-                Subjects.you());
-    }
-
-    public DiscardCardThenEffect(CardPredicate filter, CardEffect thenEffect, String cardDescription,
-                                 CardPredicate condition, boolean useEntryTarget,
-                                 CardType alternateCardType, CardEffect alternateThenEffect) {
-        this(filter, thenEffect, cardDescription, condition, useEntryTarget, alternateCardType,
-                alternateThenEffect, Subjects.you());
+                                 CardPredicate condition, boolean useEntryTarget) {
+        this(filter, thenEffect, cardDescription, condition, useEntryTarget, Subjects.you());
     }
 
     public DiscardCardThenEffect(CardPredicate filter, CardEffect thenEffect, String cardDescription,
                                  PlayerSubject player) {
-        this(filter, thenEffect, cardDescription, null, false, null, null, player);
+        this(filter, thenEffect, cardDescription, null, false, player);
     }
 
     public DiscardCardThenEffect(CardPredicate filter, CardEffect thenEffect, String cardDescription,
                                  PlayerSubject player, boolean useEntryTarget) {
-        this(filter, thenEffect, cardDescription, null, useEntryTarget, null, null, player);
+        this(filter, thenEffect, cardDescription, null, useEntryTarget, player);
     }
 
     @Override

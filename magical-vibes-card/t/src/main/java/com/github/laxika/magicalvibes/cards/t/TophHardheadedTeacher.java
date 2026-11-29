@@ -32,7 +32,7 @@ public class TophHardheadedTeacher extends Card {
                                 new CardAnyOfPredicate(List.of(
                                         new CardTypePredicate(CardType.INSTANT),
                                         new CardTypePredicate(CardType.SORCERY)))),
-                        "a card", null, true, null, null, Subjects.you(), true),
+                        "a card", null, true, Subjects.you(), true),
                 "Discard a card to return target instant or sorcery card from your graveyard to your hand?"));
 
         target(TargetFilters.landYouControl()).addTrigger(Triggers.youCastSpell()

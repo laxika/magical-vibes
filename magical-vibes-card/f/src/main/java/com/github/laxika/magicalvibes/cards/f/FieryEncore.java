@@ -21,9 +21,7 @@ public class FieryEncore extends Card {
                 DealDamageEffect.toTargetCreatureOrPlaneswalker(new LastDiscardedCardManaValue()),
                 "a card",
                 new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
-                false,
-                null,
-                null));
+                false));
         addSpellEffect(new DrawCardEffect());
         addTrigger(Triggers.youCastThisSpell(), CopyTriggeringSpellEffect.storm());
     }

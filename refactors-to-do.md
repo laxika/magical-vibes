@@ -1298,38 +1298,6 @@ classes by FQCN. Don't commit.
 
 ---
 
-## 33. `DiscardFollowUp` carries components nothing reads
-
-**Status:** open · **Found:** 2026-11-29, entry 16's fold runs F2 and F3
-
-**Problem.** The fold runs deleted the fused discard handlers that read several of `DiscardFollowUp`'s 29 positional
-components (`model/DiscardFollowUp.java`). Six are now never read anywhere: `untapPermanentId`, `graveyardReturnCount`,
-`plusOnePlusOneCounterPermanentId`, `plusOnePlusOneCounterAmount`, `rummageDrawPlayerId` and
-`discardedCardSelectionControllerId`. Five more have a single reader each (`eachPlayerAmount`, `eachPlayerAmounts`,
-`eachPlayerNoDiscardCount`, `thenEffectAlternate`, `thenEffectUsesDiscardedManaValue`) and may be on their way out too.
-Every factory in the record calls the canonical constructor positionally (17 calls, plus a compatibility constructor), so
-removing a component means editing each call.
-
-**Why it matters.** Each dead component is a place a future handler can write state nobody reads, and the positional
-calls make every change to the record error-prone (two adjacent `UUID`s or `int`s swap silently).
-
-**Proposed direction.** Delete the six unread components and the compatibility constructor. Check whether the five
-single-reader components still serve a live card, and fold or delete them. If the record still has more than a handful of
-components afterwards, give the factories a small builder or named factory per follow-up kind instead of positional calls.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 33: remove DiscardFollowUp's components nothing reads (untapPermanentId, graveyardReturnCount,
-plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, rummageDrawPlayerId, discardedCardSelectionControllerId)
-and its compatibility constructor; re-check each component's readers with /usr/bin/grep first. For the single-reader
-components, find the card that still needs them and decide whether they stay. Read AGENTS.md and agent-docs/ARCHITECTURE.md
-first. Run the unit tests of the services that build or read DiscardFollowUp and the card tests of the discard cards that
-reach them (by FQCN). Don't commit.
-```
-
----
-
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

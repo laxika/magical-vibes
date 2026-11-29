@@ -1110,14 +1110,12 @@ public class PlayerInteractionSupport {
             gameData.discardCausedByOpponent = !nextPlayerId.equals(followUp.eachPlayerControllerId());
             if (gameData.discardCausedByOpponent
                     && gameQueryService.isDiscardPrevented(gameData, nextPlayerId)) {
-                followUp = followUp.incrementEachPlayerNoDiscardCount();
                 continue;
             }
             List<Card> hand = gameData.playerHands.get(nextPlayerId);
             if (hand == null || hand.isEmpty()) {
                 String logEntry = gameData.playerIdToName.get(nextPlayerId) + " has no cards to discard.";
                 gameLogService.append(gameData, GameLog.text(logEntry));
-                followUp = followUp.incrementEachPlayerNoDiscardCount();
                 continue;
             }
             DiscardFollowUp nextFollowUp = followUp.withRemainingEachPlayer(remaining, amounts);

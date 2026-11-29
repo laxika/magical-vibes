@@ -103,8 +103,7 @@ public class DiscardCardThenEffectHandler implements NormalEffectHandlerBean {
                 && entry.getTargetCardIds() != null && !entry.getTargetCardIds().isEmpty();
         DiscardFollowUp followUp = DiscardFollowUp.thenEffect(entry.getCard(),
                         e.useEntryTarget() && preservedTargetId == null && !keepsEntryCardTargets ? null : e.thenEffect(),
-                        e.condition(), followUpTargetId,
-                        e.alternateCardType(), e.alternateThenEffect())
+                        e.condition(), followUpTargetId)
                 .withSourceContext(entry.getSourcePermanentId(),
                         sourceSnapshot, entry.getEventValue())
                 .withSameResolutionContinuation(e.resolveThenDuringSameResolution())
