@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.condition.CardsStillInZone;
 import com.github.laxika.magicalvibes.model.effect.AwardHasteGrantingManaEffect;
 import com.github.laxika.magicalvibes.model.effect.DeclarationReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
@@ -3882,6 +3883,27 @@ public class GameData {
         java.util.Map<UUID, Long> versions = new java.util.LinkedHashMap<>();
         cardIds.forEach(cardId -> versions.put(cardId, exileEntryVersions.getOrDefault(cardId, 0L)));
         return versions;
+    }
+
+    /**
+     * Whether {@code cardId} is exiled in the stay whose entry version is {@code entryVersion}: a card that left exile
+     * and was exiled again is a new object (CR 400.7).
+     */
+    public boolean isInExileStay(UUID cardId, long entryVersion) {
+        return findExiledCard(cardId) != null && exileEntryVersions.getOrDefault(cardId, 0L) == entryVersion;
+    }
+
+    /**
+     * Ends the delayed triggered abilities that last for as long as any of their cards remains exiled (a
+     * {@link TemporaryGlobalTriggeredAbility#lastsWhile()} of {@link CardsStillInZone} in {@link Zone#EXILE}; Ertai's
+     * Meddling, Dimensional Breach) once {@code cardId}, one of those cards, is no longer in its stay and none of the
+     * others is (CR 603.7b): they end as the last of their cards leaves, not at the next step they would trigger at.
+     */
+    public void endDelayedAbilitiesLastingWhileExiled(UUID cardId) {
+        temporaryGlobalTriggeredAbilities.removeIf(delayed -> delayed.lastsWhile() instanceof CardsStillInZone stays
+                && stays.zone() == Zone.EXILE && stays.entryVersions().containsKey(cardId)
+                && stays.entryVersions().entrySet().stream()
+                .noneMatch(stay -> isInExileStay(stay.getKey(), stay.getValue())));
     }
 
     /**
@@ -9190,6 +9212,7 @@ public class GameData {
                     && cardId.equals(grant.expirationCardId())
                     || fe.effect() instanceof com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect triggeredGrant
                     && cardId.equals(triggeredGrant.expirationCardId())));
+            endDelayedAbilitiesLastingWhileExiled(cardId);
         }
         return removed;
     }

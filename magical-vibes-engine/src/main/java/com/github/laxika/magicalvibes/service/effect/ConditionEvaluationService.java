@@ -5041,8 +5041,7 @@ public class ConditionEvaluationService {
             case HAND -> gameData.playerHands.getOrDefault(ctx.controllerId(), List.of()).stream()
                     .anyMatch(inHand -> inHand.getId().equals(card.getKey()))
                     && gameData.handEntryVersions.getOrDefault(card.getKey(), 0L).equals(card.getValue());
-            case EXILE -> gameData.findExiledCard(card.getKey()) != null
-                    && gameData.exileEntryVersions.getOrDefault(card.getKey(), 0L).equals(card.getValue());
+            case EXILE -> gameData.isInExileStay(card.getKey(), card.getValue());
             default -> throw new IllegalArgumentException("No cards-still-in-zone condition reads " + condition.zone());
         });
     }

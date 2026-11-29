@@ -323,7 +323,8 @@ public class RulesEventPipeline {
         }
         if (delayed != null && delayed.lastsWhile() != null
                 && !conditionEvaluationService.isMet(gameData, delayed.lastsWhile(), context)) {
-            // Its "for as long as ..." duration has ended (CR 603.7b).
+            // Its "for as long as ..." duration has ended (CR 603.7b). The known conditions end it as they stop
+            // holding; this judges any condition a change didn't end.
             gameData.temporaryGlobalTriggeredAbilities.removeIf(listed -> listed == delayed);
             return;
         }

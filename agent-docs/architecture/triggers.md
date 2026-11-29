@@ -852,8 +852,9 @@ card's. Delayed graveyard returns use `CardIdSetPredicate` with entry versions.
   what its permanent had attached (`permanentAttachments`) and a different triggering object (`triggeringPermanentId`);
   `RulesEventPipeline.delayedStepRecord` stamps them. It triggers once (CR 603.7b), even if its objects left, which it
   then doesn't affect (CR 603.7c); a false "if" as the step begins removes it. `atEveryStep` repeats (CR 603.7b; paradigm's, CR 702.192a); its
-  `lastsWhile` (`CardsStillInZone`, `SourceRemainsTapped`) is judged in `RulesEventPipeline.putStepAbility`, false
-  removing it untriggered.
+  `lastsWhile` ends it untriggered as the condition stops holding: `GameData.removeFromExile` for
+  `CardsStillInZone` in exile, `DurationClock` for `SourceRemainsTapped`; `RulesEventPipeline.putStepAbility` judges any
+  condition again as its step begins.
 - **Grouping.** A delayed ability belongs to its resolution (CR 603.7a): `resolveTopOfStack` counts resolutions
   (`GameData.resolutionOrdinal`, copied for simulations and kept across turn restarts) and
   `DelayedPermanentActions.schedule` stamps `DelayedPermanentAction.scheduledBy`. A resolution's scheduled permanent moves for a step are one ability with a

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.condition.SourceRemainsTapped;
 import com.github.laxika.magicalvibes.model.effect.BombardmentEffect;
 import com.github.laxika.magicalvibes.model.effect.ResolvedCopyEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -63,7 +64,9 @@ import java.util.function.Predicate;
  * source leaves the battlefield ({@link #sourceLeft}), phases out ({@link #trackedPermanentPhasedOut}, CR 702.26f),
  * untaps ({@link #sourceUntapped}), becomes unattached or attached to another object ({@link #sourceUnattached}), or
  * comes under the control of a player other than the effect's creator ({@link #sourceChangedControl}). Whatever their
- * durations, the effects on a permanent end as it leaves the battlefield ({@link #affectedLeft}, CR 400.7). {@link #holds} judges the same conditions against the board, for the control
+ * durations, the effects on a permanent end as it leaves the battlefield ({@link #affectedLeft}, CR 400.7). A delayed
+ * triggered ability that lasts for as long as its source remains tapped ({@link SourceRemainsTapped}, Giant Oyster)
+ * ends at the same changes: its source leaving, phasing out or untapping. {@link #holds} judges the same conditions against the board, for the control
  * reconciliation that catches a change made without telling the clock. Whatever ends an effect, the clock undoes what
  * it kept on the permanent it affected; control itself is recomputed by its caller, which may be iterating a
  * battlefield.
@@ -148,6 +151,7 @@ public class DurationClock {
      * battlefield, as it leaves, and returns them.
      */
     public List<FloatingContinuousEffect> sourceLeft(GameData gameData, UUID sourcePermanentId) {
+        endDelayedAbilitiesWhileTapped(gameData, sourcePermanentId);
         return end(gameData, effect -> sourcePermanentId.equals(effect.sourcePermanentId())
                 && asLongAs(effect) != null && asLongAs(effect).needsSourceOnBattlefield());
     }
@@ -173,6 +177,7 @@ public class DurationClock {
      * attachment a rule or a static ability keeps.
      */
     public List<FloatingContinuousEffect> trackedPermanentPhasedOut(GameData gameData, UUID permanentId) {
+        endDelayedAbilitiesWhileTapped(gameData, permanentId);
         return end(gameData, effect -> {
             Duration.AsLongAs asLongAs = asLongAs(effect);
             if (asLongAs == null) {
@@ -188,8 +193,20 @@ public class DurationClock {
 
     /** Ends the effects that last for as long as {@code sourcePermanentId} remains tapped, as it untaps. */
     public List<FloatingContinuousEffect> sourceUntapped(GameData gameData, UUID sourcePermanentId) {
+        endDelayedAbilitiesWhileTapped(gameData, sourcePermanentId);
         return end(gameData, effect -> sourcePermanentId.equals(effect.sourcePermanentId())
                 && asLongAs(effect) != null && asLongAs(effect).needsSourceTapped());
+    }
+
+    /**
+     * Ends the delayed triggered abilities that last for as long as {@code sourcePermanentId} remains tapped
+     * ({@link SourceRemainsTapped}), as it untaps, leaves the battlefield or phases out: its stated duration (CR 603.7b)
+     * is the one its "remains tapped" continuous effect has, which phasing out ends too (CR 702.26f). An untap ends it
+     * for good.
+     */
+    private static void endDelayedAbilitiesWhileTapped(GameData gameData, UUID sourcePermanentId) {
+        gameData.temporaryGlobalTriggeredAbilities.removeIf(delayed -> delayed.lastsWhile() instanceof SourceRemainsTapped
+                && sourcePermanentId.equals(delayed.sourcePermanentId()));
     }
 
     /**

@@ -181,6 +181,40 @@ class DimensionalBreachTest extends BaseCardTest {
                 .extracting(permanent -> permanent.getCard()).containsExactly(land, creature);
     }
 
+    @Test
+    @DisplayName("The returns end as soon as the last exiled card comes back")
+    void returnsEndAsTheLastExiledCardComesBack() {
+        Card land = new TempleOfTheFalseGod();
+        harness.addToBattlefield(player2, land);
+        harness.castFromHand(player1, new DimensionalBreach(), "{5}{W}{W}");
+        harness.passBothPriorities();
+        assertThat(gd.temporaryGlobalTriggeredAbilities).hasSize(1);
+
+        advanceToSecondTurnUpkeep(player2);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId()))
+                .extracting(permanent -> permanent.getCard()).containsExactly(land);
+        assertThat(gd.temporaryGlobalTriggeredAbilities).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The returns go on while any of the exiled cards remains exiled")
+    void returnsGoOnWhileAnyExiledCardRemains() {
+        Card creature = new DaruSpiritualist();
+        Card land = new TempleOfTheFalseGod();
+        harness.addToBattlefield(player1, creature);
+        harness.addToBattlefield(player2, land);
+        harness.castFromHand(player1, new DimensionalBreach(), "{5}{W}{W}");
+        harness.passBothPriorities();
+
+        harness.inMutationScope(() -> gd.removeFromExile(creature.getId()));
+        assertThat(gd.temporaryGlobalTriggeredAbilities).hasSize(1);
+
+        harness.inMutationScope(() -> gd.removeFromExile(land.getId()));
+        assertThat(gd.temporaryGlobalTriggeredAbilities).isEmpty();
+    }
+
     private void advanceToSecondTurnUpkeep(Player activePlayer) {
         gd.turnNumber = 2;
         advanceToUpkeep(activePlayer);

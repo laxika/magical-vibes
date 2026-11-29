@@ -10,6 +10,14 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DelayedReferents;
+import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
+import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.condition.CardsStillInZone;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.SourceRemainsTapped;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -249,6 +257,33 @@ class DurationClockTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its source untapping, leaving or phasing out ends the delayed abilities that last while it remains tapped")
+    void sourceUntappingLeavingOrPhasingOutEndsWhileTappedDelayedAbilities() {
+        Permanent untapping = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent leaving = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent phasing = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        addDrawStepAbility(untapping, new SourceRemainsTapped(0));
+        TemporaryGlobalTriggeredAbility leaves = addDrawStepAbility(leaving, new SourceRemainsTapped(0));
+        TemporaryGlobalTriggeredAbility phases = addDrawStepAbility(phasing, new SourceRemainsTapped(0));
+        TemporaryGlobalTriggeredAbility forever = addDrawStepAbility(untapping, null);
+
+        clock().sourceUntapped(gd, untapping.getId());
+        assertThat(gd.temporaryGlobalTriggeredAbilities).containsExactly(leaves, phases, forever);
+        clock().sourceLeft(gd, leaving.getId());
+        assertThat(gd.temporaryGlobalTriggeredAbilities).containsExactly(phases, forever);
+        clock().trackedPermanentPhasedOut(gd, phasing.getId());
+        assertThat(gd.temporaryGlobalTriggeredAbilities).containsExactly(forever);
+    }
+
+    private TemporaryGlobalTriggeredAbility addDrawStepAbility(Permanent source, Condition lastsWhile) {
+        TemporaryGlobalTriggeredAbility delayed = TemporaryGlobalTriggeredAbility.atEveryStep(player1.getId(),
+                source.getCard(), new TriggeredAbility(Triggers.drawStep(ActivePlayer.YOU), BoostEffect.target(1, 1)),
+                source.getId(), null, DelayedReferents.NONE, lastsWhile);
+        gd.temporaryGlobalTriggeredAbilities.add(delayed);
+        return delayed;
+    }
+
+    @Test
     @DisplayName("Its source becoming unattached ends only the effects that last while it stays attached")
     void sourceUnattachedEndsAttachedEffects() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -311,6 +346,23 @@ class DurationClockTest extends BaseCardTest {
         assertThat(gd.floatingEffects).containsExactly(grant);
         gd.removeFromExile(lesson.getId());
         assertThat(gd.floatingEffects).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A delayed ability that lasts while any of its cards remains exiled ends as the last of them leaves")
+    void lastCardLeavingExileEndsWhileExiledDelayedAbility() {
+        Card first = new GrizzlyBears();
+        Card second = new GrizzlyBears();
+        gd.addToExile(player1.getId(), first);
+        gd.addToExile(player1.getId(), second);
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        TemporaryGlobalTriggeredAbility delayed = addDrawStepAbility(source, new CardsStillInZone(Zone.EXILE,
+                gd.exileEntryVersionsOf(List.of(first.getId(), second.getId()))));
+
+        gd.removeFromExile(first.getId());
+        assertThat(gd.temporaryGlobalTriggeredAbilities).containsExactly(delayed);
+        gd.removeFromExile(second.getId());
+        assertThat(gd.temporaryGlobalTriggeredAbilities).isEmpty();
     }
 
     @Test

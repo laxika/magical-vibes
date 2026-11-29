@@ -2,11 +2,15 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.a.AysenAbbey;
 import com.github.laxika.magicalvibes.cards.l.LabyrinthMinotaur;
+import com.github.laxika.magicalvibes.cards.r.RealityRipple;
 import com.github.laxika.magicalvibes.cards.w.WillowFaerie;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.condition.SourceRemainsTapped;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -17,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({GiantOyster.class, WillowFaerie.class, AysenAbbey.class, LabyrinthMinotaur.class})
+@CardUsed({GiantOyster.class, WillowFaerie.class, AysenAbbey.class, LabyrinthMinotaur.class, RealityRipple.class})
 class GiantOysterTest extends BaseCardTest {
 
     @Test
@@ -281,6 +285,68 @@ class GiantOysterTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("The draw-step ability ends as soon as Giant Oyster untaps")
+    void drawStepAbilityEndsAsOysterUntaps() {
+        Permanent oyster = addOyster(player1);
+        lockCreature(oyster);
+        assertThat(drawStepAbilities()).hasSize(1);
+
+        harness.performUntapStep(player1);
+        harness.inMutationScope(() ->
+                harness.getPlayerInputService().processNextMayAbility(gd));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(oyster.isTapped()).isFalse();
+        assertThat(drawStepAbilities()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The draw-step ability ends as soon as Giant Oyster leaves the battlefield")
+    void drawStepAbilityEndsAsOysterLeaves() {
+        Permanent oyster = addOyster(player1);
+        lockCreature(oyster);
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, oyster));
+
+        assertThat(drawStepAbilities()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The draw-step ability ends as soon as Giant Oyster phases out")
+    void drawStepAbilityEndsAsOysterPhasesOut() {
+        Permanent oyster = addOyster(player1);
+        lockCreature(oyster);
+        harness.setHand(player1, List.of(new RealityRipple()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.castInstant(player1, 0, oyster.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(oyster);
+        assertThat(drawStepAbilities()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The draw-step ability stays while Giant Oyster remains tapped")
+    void drawStepAbilityStaysWhileOysterRemainsTapped() {
+        Permanent oyster = addOyster(player1);
+        lockCreature(oyster);
+
+        advanceToDraw(player1);
+        harness.passBothPriorities();
+
+        assertThat(oyster.isTapped()).isTrue();
+        assertThat(drawStepAbilities()).hasSize(1);
+    }
+
+    /** The delayed abilities that last for as long as Giant Oyster remains tapped. */
+    private List<TemporaryGlobalTriggeredAbility> drawStepAbilities() {
+        return gd.temporaryGlobalTriggeredAbilities.stream()
+                .filter(delayed -> delayed.lastsWhile() instanceof SourceRemainsTapped)
+                .toList();
     }
 
     private Permanent addOyster(Player player) {

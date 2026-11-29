@@ -47,9 +47,14 @@ import java.util.UUID;
  * @param repeats            whether its stated duration lets it trigger every time its trigger event occurs, however
  *                           many turns that takes: "for the rest of the game", "for as long as ...", which a turn's end
  *                           doesn't remove (CR 603.7b)
- * @param lastsWhile         the condition its "for as long as ..." duration holds while, judged as its trigger event
- *                           occurs: once it is false the ability has ended and is removed without triggering; {@code
- *                           null} for a duration with no such condition. Read for step abilities
+ * @param lastsWhile         the condition its "for as long as ..." duration holds while: once it is false the
+ *                           ability has ended and is removed without triggering; {@code null} for a duration with no
+ *                           such condition. Read for step abilities. The known conditions end it as they stop holding
+ *                           ({@link com.github.laxika.magicalvibes.model.condition.CardsStillInZone} in exile as the
+ *                           last of its cards leaves, {@code GameData.endDelayedAbilitiesLastingWhileExiled};
+ *                           {@link com.github.laxika.magicalvibes.model.condition.SourceRemainsTapped} as its source
+ *                           untaps, leaves or phases out, {@code DurationClock}); any condition is also judged as its
+ *                           step begins
  * @param payToPrevent       the mana cost the player or planeswalker's controller it is about may pay, as a special
  *                           action, to stop it from triggering ("unless that player pays {2} before that step",
  *                           CR 116.2c); {@code null} when nothing stops it
@@ -351,8 +356,8 @@ public record TemporaryGlobalTriggeredAbility(UUID controllerId, Card sourceCard
      * spell or ability with the source {@code sourceCard} and {@code sourcePermanentId} (or none) created, controlled
      * by {@code controllerId}, with a stated duration that lets it trigger every time its step begins: "at the
      * beginning of each of your upkeeps for the rest of the game", or, with {@code lastsWhile}, "for as long as ...
-     * at the beginning of each upkeep" (CR 603.7b). It ends, without triggering, as its step begins while
-     * {@code lastsWhile} is false. It is about the permanent {@code permanentId} (or none) and {@code referents}.
+     * at the beginning of each upkeep" (CR 603.7b). It ends, without triggering, once {@code lastsWhile} is false
+     * (see the record's {@code lastsWhile}). It is about the permanent {@code permanentId} (or none) and {@code referents}.
      */
     public static TemporaryGlobalTriggeredAbility atEveryStep(UUID controllerId, Card sourceCard,
                                                               TriggeredAbility ability, UUID sourcePermanentId,

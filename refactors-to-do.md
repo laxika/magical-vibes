@@ -9,33 +9,6 @@ Remove an entry once its refactor has landed.
 
 ---
 
-## 4. Delayed step abilities judge `lastsWhile` only as a step begins
-
-**Status:** open · **Found:** 2026-11-19, closing the durations refactor
-
-**Problem.** A `TemporaryGlobalTriggeredAbility` made with `atEveryStep(...)` and a `lastsWhile` condition
-(`CardsStillInZone`, `SourceRemainsTapped`; Ertai's Meddling) is checked only in
-`RulesEventPipeline.putStepAbility`, when its step begins. Between steps the ability stays in
-`GameData.temporaryGlobalTriggeredAbilities` after its condition stopped holding.
-
-**Why it matters.** Nothing triggers it in between today, but any reader that lists delayed abilities (a "has a
-boon"-style count, a view, a non-step family matching it) sees an ability that has already ended.
-
-**Proposed direction.** End it where the state changes, as `DurationClock` does for `Duration.AsLongAs` (the card
-leaving its zone, CR 400.7; the source untapping), or have the clock own `lastsWhile` too.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 4: make a TemporaryGlobalTriggeredAbility's lastsWhile end the ability as its
-condition stops holding (card leaves the zone, source untaps or leaves), not only when RulesEventPipeline.putStepAbility
-judges it as a step begins. Read agent-docs/ARCHITECTURE.md and agent-docs/architecture/triggers.md (grep
-"lastsWhile"). Add tests (Ertai's Meddling's card leaving exile mid-turn). Verify CR numbers with the rules MCP.
-Don't commit until I say so.
-```
-
----
-
 ## 5. State-based actions poll for counter removal
 
 **Status:** open · **Found:** 2026-11-19, closing the durations refactor

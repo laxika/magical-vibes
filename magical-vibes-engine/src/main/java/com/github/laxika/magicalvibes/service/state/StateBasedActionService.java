@@ -314,6 +314,8 @@ public class StateBasedActionService {
             gameData.endExileInsteadOfGraveyard(cardId);
             gameData.foretoldCardIds.remove(cardId);
             gameData.endFloatingEffectsOnCard(cardId);
+            // An exiled token that ceased to exist no longer keeps "for as long as those cards remain exiled" going.
+            gameData.endDelayedAbilitiesLastingWhileExiled(cardId);
         }
         gameData.dynamicTokenCardIds.removeAll(removedTokenIds);
         gameData.imprintedCards.entrySet().removeIf(entry -> removedTokenIds.contains(entry.getValue().getId()));

@@ -252,6 +252,30 @@ class ErtaisMeddlingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The delay ability ends as soon as the delayed card leaves exile, before any upkeep")
+    void delayAbilityEndsAsTheCardLeavesExileMidTurn() {
+        LowlandGiant giant = castGiantAndMeddle(2);
+        assertThat(gd.temporaryGlobalTriggeredAbilities).hasSize(1);
+
+        harness.inMutationScope(() -> gd.removeFromExile(giant.getId()));
+
+        assertThat(gd.temporaryGlobalTriggeredAbilities).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The delay ability ends as its last counter casts the card from exile")
+    void delayAbilityEndsAsTheLastCounterPutsTheCardOnTheStack() {
+        castGiantAndMeddle(1);
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities(); // resolve the trigger — Lowland Giant goes back onto the stack
+
+        assertThat(gd.stack).singleElement()
+                .extracting(e -> e.getCard().getName()).isEqualTo("Lowland Giant");
+        assertThat(gd.temporaryGlobalTriggeredAbilities).isEmpty();
+    }
+
+    @Test
     @DisplayName("Leaving and reentering exile does not restore the original delay effect")
     void reexiledCardIsNotReturnedByOldDelayTrigger() {
         LowlandGiant giant = castGiantAndMeddle(1);
