@@ -1105,5 +1105,4 @@ fingerprint), same build otherwise: steady state 433.9 → 753.0 sweeps/s, one t
   `GrantActivatedAbilityEffect` would leave a stale mana ability after a later effect replaces the type.
 - **Tests**: `SevenLayerTest` (100/100) and `LayerDependencyTest` are the spec; `testutil.PermanentGrants` gives and
   reads floating grants; a test ends a duration by emitting its event (`gd.rulesEvents.occur(...)`).
-  `python3 -I scripts/duration-inventory.py` counts any duration still held outside `Duration`.
 - **History**: the per-step migration log (steps 1-20) is in `git show e59a9b3e0b:agent-docs/LAYER_SYSTEM.md`.

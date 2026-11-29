@@ -9,27 +9,6 @@ Remove an entry once its refactor has landed.
 
 ---
 
-## 8. `scripts/duration-inventory.py` misses some duration fields
-
-**Status:** open · **Found:** 2026-11-19, closing the durations refactor
-
-**Problem.** Its `EFFECT` field regex doesn't match names containing `WhileSource`, `TurnsRemaining` or `Revealed`, and
-its docstring still counts `EffectDuration` constants (the enum is gone; `Duration` replaced it).
-
-**Why it matters.** A new field holding a duration under such a name would be counted as neither effect nor history.
-
-**Proposed direction.** Add the three to `EFFECT` and drop `EffectDuration` from the docstring and the constant count.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 8: extend scripts/duration-inventory.py's EFFECT regex with WhileSource, TurnsRemaining and
-Revealed, remove its EffectDuration references, and run python3 -I scripts/duration-inventory.py --list FILE to check no
-new field is flagged. Don't commit until I say so.
-```
-
----
-
 ## 9. Pile-separation restrictions have no source name
 
 **Status:** done 2026-11-24 (effect cleanup step 9, fold run 14b): the restrictions are now `CantAttackThisTurnEffect` and `CantBlockThisTurnEffect` steps after `SeparateIntoPilesEffect`, named by their stack entry's source · **Found:** 2026-11-19, closing the durations refactor
