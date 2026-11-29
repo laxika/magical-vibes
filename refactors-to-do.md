@@ -9,28 +9,6 @@ Remove an entry once its refactor has landed.
 
 ---
 
-## 12. Kjeldoran Royal Guard: two redirects have no test
-
-**Status:** open · **Found:** 2026-11-19, closing the durations refactor
-
-**Problem.** With two activated Kjeldoran Royal Guards, both redirects are offered to the affected player (CR 616.1),
-but no card test covers it.
-
-**Why it matters.** The behaviour came with the shields becoming floating effects and nothing guards it.
-
-**Proposed direction.** Add a `KjeldoranRoyalGuardTest` case: two Guards activated, the player chooses which redirect
-applies.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 12: add a KjeldoranRoyalGuardTest case with two activated Guards and unblocked attackers,
-asserting both redirects are offered (CR 616.1, verify with get_rule) and the chosen Guard takes the damage. Don't commit
-until I say so.
-```
-
----
-
 ## 13. `EndOfTurnStateField`'s Javadoc names removed stores
 
 **Status:** open · **Found:** 2026-11-19, closing the durations refactor

@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -396,6 +398,33 @@ class KjeldoranRoyalGuardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With two activated Guards, the attacked player chooses which one takes the damage")
+    void twoActivatedGuardsOfferTheRedirectChoice() {
+        Permanent firstGuard = addGuardReady(player2);
+        Permanent secondGuard = addGuardReady(player2);
+        addUnblockedAttacker(player1);
+        prepareDeclareBlockers(player1);
+
+        activateBothGuardsBeforeDamage();
+        resolveCombat();
+
+        // Each Guard's redirect is its own replacement effect, so the affected player chooses one (CR 616.1).
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.context()).isInstanceOf(ChoiceContext.ReplacementEffectOrder.class);
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+        assertThat(choice.options()).containsExactlyInAnyOrder(
+                "Kjeldoran Royal Guard (1): deal the damage to it instead (Grizzly Bears)",
+                "Kjeldoran Royal Guard (2): deal the damage to it instead (Grizzly Bears)");
+
+        harness.handleListChoice(player2, "Kjeldoran Royal Guard (2): deal the damage to it instead (Grizzly Bears)");
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
+        assertThat(firstGuard.getMarkedDamage()).isZero();
+        assertThat(secondGuard.getMarkedDamage()).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("Earlier Guard redirection remains active after a later Guard leaves the battlefield")
     void earlierGuardEffectSurvivesLaterGuardLeaving() {
         Permanent firstGuard = addGuardReady(player2);
@@ -403,10 +432,7 @@ class KjeldoranRoyalGuardTest extends BaseCardTest {
         addUnblockedAttacker(player1);
         prepareDeclareBlockers(player1);
 
-        harness.activateAbility(player2, 0, null, null);
-        harness.passBothPriorities();
-        harness.activateAbility(player2, 1, null, null);
-        harness.passBothPriorities();
+        activateBothGuardsBeforeDamage();
         gd.playerBattlefields.get(player2.getId()).remove(secondGuard);
         resolveCombat();
 
@@ -430,6 +456,18 @@ class KjeldoranRoyalGuardTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
         assertThat(guard.getMarkedDamage()).isZero();
+    }
+
+    /** Activates and resolves both Guards' abilities, staying in the declare-blockers step until both have. */
+    private void activateBothGuardsBeforeDamage() {
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
+            harness.activateAbility(player2, 0, null, null);
+            harness.passBothPriorities();
+            harness.activateAbility(player2, 1, null, null);
+            harness.passBothPriorities();
+        });
+        assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_BLOCKERS);
+        assertThat(gd.floatingEffectsOnPlayer(player2.getId(), RedirectPlayerDamageToSelfEffect.class)).hasSize(2);
     }
 
     private Permanent addGuardReady(Player player) {
