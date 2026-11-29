@@ -34,7 +34,7 @@ public class ConjureDuplicateOfTargetExiledCardIntoHandEffectTargetValidator {
             throw new IllegalStateException("Target card is not face up in exile");
         }
         if (!predicateEvaluationService.matchesCardPredicate(
-                exiled.card(), effect.filter(), ctx.sourceCard() == null ? null : ctx.sourceCard().getId())) {
+                exiled.card(), effect.filter(), ctx.sourceCard() == null ? null : ctx.sourceCard().getId(), ctx.gameData())) {
             throw new IllegalStateException("Target card does not match the effect");
         }
 

@@ -309,9 +309,9 @@ class GameQueryServiceTest {
         creature.setType(CardType.CREATURE);
 
         assertThat(gqs.matchesCardPredicate(
-                creature, new CardTypePredicate(CardType.CREATURE), UUID.randomUUID())).isTrue();
+                creature, new CardTypePredicate(CardType.CREATURE), UUID.randomUUID(), gd)).isTrue();
         assertThat(gqs.matchesCardPredicate(
-                creature, new CardTypePredicate(CardType.LAND), UUID.randomUUID())).isFalse();
+                creature, new CardTypePredicate(CardType.LAND), UUID.randomUUID(), gd)).isFalse();
     }
 
     @Test

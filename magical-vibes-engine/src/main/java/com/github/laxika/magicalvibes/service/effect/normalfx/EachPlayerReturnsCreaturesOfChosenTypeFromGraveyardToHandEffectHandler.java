@@ -74,7 +74,7 @@ public class EachPlayerReturnsCreaturesOfChosenTypeFromGraveyardToHandEffectHand
             CardPredicate filter = filterFor(chosenSubtype);
             int matchingCount = 0;
             for (Card card : graveyard) {
-                if (predicateEvaluationService.matchesCardPredicate(card, filter, null)) {
+                if (predicateEvaluationService.matchesCardPredicate(card, filter, null, gameData)) {
                     matchingCount++;
                 }
             }

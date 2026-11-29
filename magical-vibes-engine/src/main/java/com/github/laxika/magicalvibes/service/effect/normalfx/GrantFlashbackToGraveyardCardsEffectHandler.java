@@ -51,7 +51,7 @@ public class GrantFlashbackToGraveyardCardsEffectHandler implements NormalEffect
         if (graveyard == null) return 0;
         int count = 0;
         for (Card card : graveyard) {
-            if (!predicateEvaluationService.matchesCardPredicate(card, effect.filter(), null)) {
+            if (!predicateEvaluationService.matchesCardPredicate(card, effect.filter(), null, gameData)) {
                 continue;
             }
             gameData.addCardEffect(entry, GrantedCardAbilityEffect.of(GrantedCardAbilityEffect.Ability.FLASHBACK,

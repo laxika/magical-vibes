@@ -1963,7 +1963,7 @@ class ValidTargetServiceTest {
                     .thenReturn(player2Id);
 
             // Stub matchesCardPredicate for the filtered graveyard-exile tests
-            lenient().when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(CardPredicate.class), any()))
+            lenient().when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(CardPredicate.class), any(), any()))
                     .thenAnswer(inv -> {
                         Card c = inv.getArgument(0);
                         CardPredicate p = inv.getArgument(1);

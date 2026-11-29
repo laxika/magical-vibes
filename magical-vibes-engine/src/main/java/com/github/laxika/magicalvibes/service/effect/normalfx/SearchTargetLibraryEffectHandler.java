@@ -90,7 +90,7 @@ public class SearchTargetLibraryEffectHandler implements NormalEffectHandlerBean
         List<Card> candidates = filter == null
                 ? new ArrayList<>(begun.searchableCards(gameData))
                 : new ArrayList<>(begun.searchableCards(gameData).stream()
-                        .filter(card -> predicateEvaluationService.matchesCardPredicate(card, filter, null))
+                        .filter(card -> predicateEvaluationService.matchesCardPredicate(card, filter, null, gameData))
                         .toList());
         if (candidates.isEmpty()) {
             librarySearchSupport.endSearch(gameData, begun, true, searcherName + " searches " + targetName

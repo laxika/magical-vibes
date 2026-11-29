@@ -173,7 +173,7 @@ class ExileCardsFromGraveyardEffectHandlerTest {
                 when(gameQueryService.findCardInGraveyardById(gd, creature.getId())).thenReturn(creature);
                 when(gameQueryService.findCardInGraveyardById(gd, noncreature.getId())).thenReturn(noncreature);
                 when(predicateEvaluationService.matchesCardPredicate(
-                        eq(creature), eq(effect.conditionalFilter()), eq(source.getId()))).thenReturn(true);
+                        eq(creature), eq(effect.conditionalFilter()), eq(source.getId()), eq(gd))).thenReturn(true);
 
                 entry.setResolvingEffectIndex(0);
                 exileCardsFromGraveyardHandler.resolve(gd, entry, effect);

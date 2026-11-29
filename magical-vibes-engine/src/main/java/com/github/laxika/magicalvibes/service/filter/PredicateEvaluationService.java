@@ -617,10 +617,13 @@ public class PredicateEvaluationService {
      * @param card         the card to test
      * @param predicate    the predicate to evaluate, or {@code null} (always matches)
      * @param sourceCardId the ID of the source card, used by {@link CardIsSelfPredicate}
+     * @param gameData     the game the card is in, whose perpetual changes and effects the card has; {@code null}
+     *                     only for a card outside any game (a catalog card), which is judged by its printed values
      * @return {@code true} if the card matches the predicate
      */
-    public boolean matchesCardPredicate(Card card, CardPredicate predicate, UUID sourceCardId) {
-        return matchesCardPredicateInternal(card, predicate, sourceCardId, null, null, null, null, null, null);
+    public boolean matchesCardPredicate(Card card, CardPredicate predicate, UUID sourceCardId, GameData gameData) {
+        return matchesCardPredicateInternal(card, predicate, sourceCardId, gameData,
+                card == null ? null : card.getOwnerId(), null, null, null, null);
     }
 
     /**
@@ -892,9 +895,7 @@ public class PredicateEvaluationService {
             case CardIsSelfPredicate ignored ->
                     sourceCardId != null && card.getId().equals(sourceCardId);
             case CardColorPredicate p ->
-                    gameData != null
-                            ? gameQueryService.getEffectiveCardColors(gameData, card).contains(p.color())
-                            : card.getColors().contains(p.color());
+                    cardColors(gameData, card).contains(p.color());
             case CardHasColorManaSymbolPredicate p -> {
                 ManaCost manaCost = cardManaCost(gameData, card);
                 yield manaCost != null && manaCost.countColorSymbols(p.color()) > 0;
@@ -923,24 +924,19 @@ public class PredicateEvaluationService {
                         .noneMatch(creatureColors -> creatureColors.stream().anyMatch(cardColors::contains));
             }
             case CardHasExactlyTwoColorsPredicate ignored ->
-                    (gameData != null ? gameQueryService.getEffectiveCardColors(gameData, card)
-                            : card.getColors()).size() == 2;
+                    cardColors(gameData, card).size() == 2;
             case CardIdSetPredicate p -> p.cardIds().contains(card.getId())
                     && (p.graveyardVersions().isEmpty() || (gameData != null
                     && p.graveyardVersions().getOrDefault(card.getId(), -1L)
                     == gameData.graveyardEntryVersion(card.getId())));
             case CardHasExactlyNColorsPredicate p ->
-                    (gameData != null
-                            ? gameQueryService.getEffectiveCardColors(gameData, card).size()
-                            : card.getColors().size()) == p.colorCount();
+                    cardColors(gameData, card).size() == p.colorCount();
             case CardInStartingDeckPredicate ignored -> gameData != null
                     && gameData.startingDeckCardIds.values().stream().anyMatch(ids -> ids.contains(card.getId()));
             case CardIsMulticoloredPredicate ignored ->
-                    (gameData != null ? gameQueryService.getEffectiveCardColors(gameData, card)
-                            : card.getColors()).size() >= 2;
+                    cardColors(gameData, card).size() >= 2;
             case CardIsColorlessPredicate ignored ->
-                    (gameData != null ? gameQueryService.getEffectiveCardColors(gameData, card)
-                            : card.getColors()).isEmpty();
+                    cardColors(gameData, card).isEmpty();
             case CardIsDoubleFacedPredicate ignored ->
                     card.getBackFaceCard() != null
                             && (card.isModalDoubleFaced()
@@ -1164,7 +1160,7 @@ public class PredicateEvaluationService {
                             ? xValue * cardManaCost(gameData, card).getXSymbolCount() : 0)
                             <= p.maxManaValue();
             case CardGenericManaCostAtMostPredicate p -> {
-                String costText = gameData != null ? gameData.baseManaCostOf(card) : card.getManaCost();
+                String costText = cardBaseManaCost(gameData, card);
                 if (costText == null || costText.isBlank()) {
                     yield false;
                 }
@@ -5451,6 +5447,21 @@ public class PredicateEvaluationService {
         return null;
     }
 
+    /** {@link GameQueryService#getEffectiveCardColors}, or the printed colours when no game is given. */
+    private Set<CardColor> cardColors(GameData gameData, Card card) {
+        return gameData != null ? gameQueryService.getEffectiveCardColors(gameData, card) : Set.copyOf(printedColors(card));
+    }
+
+    /** The colours printed on {@code card}: the fallback of a predicate judged with no game. */
+    private static List<CardColor> printedColors(Card card) {
+        return card.getColors();
+    }
+
+    /** {@link GameData#baseManaCostOf(Card)}, or the printed mana cost when no game is given. */
+    private static String cardBaseManaCost(GameData gameData, Card card) {
+        return gameData != null ? gameData.baseManaCostOf(card) : card.getManaCost();
+    }
+
     /** {@link GameData#manaValueOf(Card)}, or the printed mana value when no game is given. */
     private static int cardManaValue(GameData gameData, Card card) {
         return gameData != null ? gameData.manaValueOf(card) : card.getManaValue();
@@ -5545,7 +5556,7 @@ public class PredicateEvaluationService {
                     yield gameQueryService.getEffectiveSpellColors(gameData, entry).stream()
                             .anyMatch(colorIn.colors()::contains);
                 }
-                List<CardColor> colors = entry.getCard().getColors();
+                List<CardColor> colors = printedColors(entry.getCard());
                 if (colors == null) yield false;
                 for (CardColor color : colors) {
                     if (colorIn.colors().contains(color)) yield true;
@@ -5555,7 +5566,7 @@ public class PredicateEvaluationService {
             case StackEntryIsLoyaltyAbilityPredicate ignored -> entry.isLoyaltyAbility();
             case StackEntryIsMulticoloredPredicate ignored -> gameData != null
                     ? gameQueryService.getEffectiveSpellColors(gameData, entry).size() >= 2
-                    : entry.getCard().getColors() != null && entry.getCard().getColors().size() >= 2;
+                    : printedColors(entry.getCard()) != null && printedColors(entry.getCard()).size() >= 2;
             case StackEntryCardTypeInPredicate cardTypeIn -> liveSource != null
                     ? gameQueryService.getEffectiveCardTypes(gameData, liveSource).stream()
                     .anyMatch(cardTypeIn.cardTypes()::contains)

@@ -40,7 +40,7 @@ public class ExileCardFromHandAndPlotEffectHandler implements NormalEffectHandle
 
         List<Integer> validIndices = new ArrayList<>();
         for (int i = 0; i < hand.size(); i++) {
-            if (predicateEvaluationService.matchesCardPredicate(hand.get(i), e.filter(), entry.getCard().getId())) {
+            if (predicateEvaluationService.matchesCardPredicate(hand.get(i), e.filter(), entry.getCard().getId(), gameData)) {
                 validIndices.add(i);
             }
         }

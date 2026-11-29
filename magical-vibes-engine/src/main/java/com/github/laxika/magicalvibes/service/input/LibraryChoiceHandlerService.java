@@ -1881,7 +1881,7 @@ public class LibraryChoiceHandlerService
                 newSearchCards = deck.stream().filter(c -> filterCardName.equals(c.getName())).toList();
             } else if (filterPredicate != null) {
                 final com.github.laxika.magicalvibes.model.filter.CardPredicate fp = filterPredicate;
-                newSearchCards = deck.stream().filter(c -> predicateEvaluationService.matchesCardPredicate(c, fp, null)).toList();
+                newSearchCards = deck.stream().filter(c -> predicateEvaluationService.matchesCardPredicate(c, fp, null, gameData)).toList();
             } else if (filterCardTypes != null) {
                 newSearchCards = deck.stream().filter(c -> filterCardTypes.contains(c.getType()) || c.getAdditionalTypes().stream().anyMatch(filterCardTypes::contains)).toList();
             } else {

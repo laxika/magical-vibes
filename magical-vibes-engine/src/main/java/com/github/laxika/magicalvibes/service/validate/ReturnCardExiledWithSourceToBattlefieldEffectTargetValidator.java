@@ -37,7 +37,7 @@ public class ReturnCardExiledWithSourceToBattlefieldEffectTargetValidator {
             throw new IllegalStateException("Target card is not face up in exile");
         }
         if (effect.filter() != null && !predicateEvaluationService.matchesCardPredicate(
-                exiled.card(), effect.filter(), ctx.sourceCard() == null ? null : ctx.sourceCard().getId())) {
+                exiled.card(), effect.filter(), ctx.sourceCard() == null ? null : ctx.sourceCard().getId(), ctx.gameData())) {
             throw new IllegalStateException("Target card does not match the effect");
         }
         if (effect.requiresManaValueEqualsX() && ctx.gameData().manaValueOf(exiled.card()) != ctx.xValue()) {

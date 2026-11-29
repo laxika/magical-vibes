@@ -43,7 +43,7 @@ public class ExileAllMatchingCardsFromLibraryWithSourceThenEffectHandler impleme
 
         List<Card> matchingCards = library.stream()
                 .filter(card -> predicateEvaluationService.matchesCardPredicate(
-                        card, exileThen.exileFilter(), entry.getCard().getId()))
+                        card, exileThen.exileFilter(), entry.getCard().getId(), gameData))
                 .toList();
         if (matchingCards.isEmpty()) {
             return;

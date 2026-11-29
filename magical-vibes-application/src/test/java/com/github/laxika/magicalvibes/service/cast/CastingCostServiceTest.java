@@ -168,7 +168,7 @@ class CastingCostServiceTest {
      * build, so a scope merge cannot pass by accident of an always-true mock.
      */
     private void evaluateCardTypePredicates() {
-        lenient().when(predicateEvaluationService.matchesCardPredicate(any(), any(), any()))
+        lenient().when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any()))
                 .thenAnswer(inv -> matchesCardType(inv.getArgument(0), inv.getArgument(1)));
         lenient().when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any()))
                 .thenAnswer(inv -> matchesCardType(inv.getArgument(0), inv.getArgument(1)));
@@ -2132,7 +2132,7 @@ class CastingCostServiceTest {
             gd.playerHands.get(player1Id).add(spell);
             gd.playerHands.get(player1Id).add(graveyardCard("Bear", CardType.CREATURE));
 
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any()))
+            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any()))
                     .thenAnswer(inv -> ((Card) inv.getArgument(0)).hasType(CardType.LAND));
 
             assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
@@ -2152,7 +2152,7 @@ class CastingCostServiceTest {
             gd.playerHands.get(player1Id).add(graveyardCard("Bear", CardType.CREATURE));
             gd.playerHands.get(player1Id).add(graveyardCard("Island", CardType.LAND));
 
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any()))
+            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any()))
                     .thenAnswer(inv -> ((Card) inv.getArgument(0)).hasType(CardType.LAND));
 
             assertThat(svc.validDiscardCostIndices(gd, player1Id, spell)).containsExactly(0, 3);

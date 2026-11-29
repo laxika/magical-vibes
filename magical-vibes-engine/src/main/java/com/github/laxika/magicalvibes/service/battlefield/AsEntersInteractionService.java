@@ -826,7 +826,7 @@ public class AsEntersInteractionService {
                     .filter(c -> filteredGraveyardExile == null
                             ? c.hasType(CardType.CREATURE)
                             : predicateEvaluationService.matchesCardPredicate(
-                            c, filteredGraveyardExile.filter(), card.getId()))
+                            c, filteredGraveyardExile.filter(), card.getId(), gameData))
                     .toList();
             int maxExiledCards;
             int minExiledCards;

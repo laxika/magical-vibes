@@ -73,7 +73,7 @@ public class LookAtTopXCardsPermanentsToBattlefieldRestToGraveyardEffectHandler 
                 eligibleCards.add(card);
             } else if (e.mvCappedEligiblePredicate() != null
                     && gameData.manaValueOf(card) <= xValue
-                    && predicateEvaluationService.matchesCardPredicate(card, e.mvCappedEligiblePredicate(), null)) {
+                    && predicateEvaluationService.matchesCardPredicate(card, e.mvCappedEligiblePredicate(), null, gameData)) {
                 eligibleCards.add(card);
             }
         }

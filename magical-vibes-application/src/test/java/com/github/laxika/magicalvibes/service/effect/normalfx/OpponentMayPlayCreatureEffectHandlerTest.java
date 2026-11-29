@@ -66,7 +66,7 @@ class OpponentMayPlayCreatureEffectHandlerTest extends AbstractPlayerInteraction
         gd.playerHands.get(player2Id).addAll(List.of(nonlegendaryCreature, legendaryCreature));
 
         when(gameQueryService.getOpponentId(gd, player1Id)).thenReturn(player2Id);
-        when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any()))
+        when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any(), any()))
                 .thenAnswer(invocation -> invocation.getArgument(0) == legendaryCreature);
 
         resolveEffect(gd, entry, new OpponentMayPlayCreatureEffect(

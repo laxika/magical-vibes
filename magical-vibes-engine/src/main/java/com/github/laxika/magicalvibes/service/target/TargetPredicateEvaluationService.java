@@ -74,7 +74,7 @@ public class TargetPredicateEvaluationService {
         return leaf(predicate, TargetPredicate.Kind.GRAVEYARD_CARD, TargetPredicate.GraveyardCards.class)
                 .map(graveyard -> inScope(graveyard.scope(), graveyardOwnerId, controllerId)
                         && predicateEvaluationService.matchesCardPredicate(
-                                card, graveyard.inner(), context.sourceCardId()))
+                                card, graveyard.inner(), context.sourceCardId(), context.gameData()))
                 .orElse(false);
     }
 

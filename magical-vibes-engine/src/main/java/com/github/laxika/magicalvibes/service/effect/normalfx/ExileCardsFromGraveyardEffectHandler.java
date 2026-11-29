@@ -82,7 +82,7 @@ public class ExileCardsFromGraveyardEffectHandler implements NormalEffectHandler
                     card = null;
                 }
                 if (card != null && e.filter() != null && !predicateEvaluationService.matchesCardPredicate(
-                        card, e.filter(), entry.getCard().getId())) {
+                        card, e.filter(), entry.getCard().getId(), gameData)) {
                     card = null;
                 }
                 if (card != null) {
@@ -121,7 +121,7 @@ public class ExileCardsFromGraveyardEffectHandler implements NormalEffectHandler
 
         int conditionalMatchCount = e.conditionalFilter() == null ? 0
                 : (int) exiledCards.stream().filter(card -> predicateEvaluationService.matchesCardPredicate(
-                        card, e.conditionalFilter(), entry.getCard().getId())).count();
+                        card, e.conditionalFilter(), entry.getCard().getId(), gameData)).count();
         if (conditionalMatchCount > 0) {
             int riderMultiplier = e.conditionalLifePerMatchingCard() ? conditionalMatchCount : 1;
             if (e.conditionalLifeLossEachOpponent() > 0) {

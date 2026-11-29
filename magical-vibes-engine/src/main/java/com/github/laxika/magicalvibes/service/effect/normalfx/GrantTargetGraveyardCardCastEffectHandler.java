@@ -63,7 +63,7 @@ public class GrantTargetGraveyardCardCastEffectHandler implements NormalEffectHa
         }
 
         if (e.filter() != null
-                && !predicateEvaluationService.matchesCardPredicate(targetCard, e.filter(), entry.getCard().getId())) {
+                && !predicateEvaluationService.matchesCardPredicate(targetCard, e.filter(), entry.getCard().getId(), gameData)) {
             gameLogService.append(gameData, GameLog.text(entry.getDescription()
                     + " fizzles (target no longer matches)."));
             return;

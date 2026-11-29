@@ -1817,7 +1817,7 @@ public class ResolutionCostPaymentService {
 
     private static int graveyardManaValue(GameData gameData, UUID playerId) {
         List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-        return graveyard == null ? 0 : graveyard.stream().mapToInt(Card::getManaValue).sum();
+        return graveyard == null ? 0 : graveyard.stream().mapToInt(gameData::manaValueOf).sum();
     }
 
     /**

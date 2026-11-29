@@ -846,7 +846,7 @@ public class CardChoiceHandlerService {
         int remainingDiscards = Math.max(discardChoice.remainingCount() - 1, 0);
         boolean matchesStopCondition = discardChoice.stopAfterDiscardingPredicate() != null
                 ? predicateEvaluationService.matchesCardPredicate(
-                        card, discardChoice.stopAfterDiscardingPredicate(), null)
+                        card, discardChoice.stopAfterDiscardingPredicate(), null, gameData)
                 : discardChoice.stopAfterDiscardingType() != null
                 && card.hasType(discardChoice.stopAfterDiscardingType());
         boolean mayDecline = remainingDiscards > 0 && matchesStopCondition;
@@ -1341,7 +1341,7 @@ public class CardChoiceHandlerService {
         }
         boolean thenEffectConditionMet = followUp.thenEffectCondition() == null
                 || discardedCard != null && predicateEvaluationService.matchesCardPredicate(
-                        discardedCard, followUp.thenEffectCondition(), followUp.thenEffectSourceCard().getId());
+                        discardedCard, followUp.thenEffectCondition(), followUp.thenEffectSourceCard().getId(), gameData);
         if (thenEffectConditionMet && selectedThenEffect != null && followUp.thenEffectSourceCard() != null) {
             CardEffect thenEffect = selectedThenEffect;
             Card sourceCard = followUp.thenEffectSourceCard();
@@ -1717,7 +1717,7 @@ public class CardChoiceHandlerService {
         List<Integer> newValidIndices = new ArrayList<>();
         for (int i = 0; i < targetHand.size(); i++) {
             if (choosableFilter == null
-                    || predicateEvaluationService.matchesCardPredicate(targetHand.get(i), choosableFilter, null)) {
+                    || predicateEvaluationService.matchesCardPredicate(targetHand.get(i), choosableFilter, null, gameData)) {
                 newValidIndices.add(i);
             }
         }
@@ -1969,7 +1969,7 @@ public class CardChoiceHandlerService {
         if (chosenCardThenEffect != null
                 && chosenCards.stream().anyMatch(card -> revealedHandChoice.chosenCardCondition() == null
                 || predicateEvaluationService.matchesCardPredicate(
-                card, revealedHandChoice.chosenCardCondition(), null))
+                card, revealedHandChoice.chosenCardCondition(), null, gameData))
                 && gameData.pendingEffectResolutionEntry != null) {
             gameData.pendingEffectResolutionEntry.insertEffectsToResolve(
                     gameData.pendingEffectResolutionIndex,

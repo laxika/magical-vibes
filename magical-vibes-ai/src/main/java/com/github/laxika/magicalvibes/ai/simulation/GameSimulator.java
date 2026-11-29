@@ -900,7 +900,7 @@ public class GameSimulator {
             if (!candidate.getId().equals(card.getId())
                     && (chooseCreatureOrRevealCreatureCard
                     ? candidate.hasType(CardType.CREATURE)
-                    : predicateEvaluationService.matchesCardPredicate(candidate, cardFilter, candidate.getId()))) {
+                    : predicateEvaluationService.matchesCardPredicate(candidate, cardFilter, candidate.getId(), gd))) {
                 return new BeholdSelection(null, i);
             }
         }
@@ -1354,7 +1354,7 @@ public class GameSimulator {
                     if ((requiredType == null || c.hasType(requiredType))
                             && (exactCost == null || exactCost.predicate() == null
                             || predicateEvaluationService.matchesCardPredicate(
-                            c, exactCost.predicate(), c.getId()))) {
+                            c, exactCost.predicate(), c.getId(), gd))) {
                         matchingIndices.add(i);
                     }
                 }
@@ -1395,9 +1395,9 @@ public class GameSimulator {
         }
         long matching = hand.stream()
                 .filter(candidate -> predicateEvaluationService.matchesCardPredicate(
-                        candidate, cost.predicate(), candidate.getId()))
+                        candidate, cost.predicate(), candidate.getId(), gd))
                 .count();
-        if (predicateEvaluationService.matchesCardPredicate(card, cost.predicate(), card.getId())) {
+        if (predicateEvaluationService.matchesCardPredicate(card, cost.predicate(), card.getId(), gd)) {
             matching--;
         }
         return (int) Math.max(0, matching);
@@ -1428,7 +1428,7 @@ public class GameSimulator {
         for (int i = 0; i < hand.size() && indices.size() < xValue; i++) {
             Card candidate = hand.get(i);
             if (i != spellIndex && (cost.predicate() == null
-                    || predicateEvaluationService.matchesCardPredicate(candidate, cost.predicate(), candidate.getId()))) {
+                    || predicateEvaluationService.matchesCardPredicate(candidate, cost.predicate(), candidate.getId(), gd))) {
                 indices.add(i);
             }
         }
@@ -1833,7 +1833,7 @@ public class GameSimulator {
                 candidates = getSimGraveyardCandidates(gd, rge.source(), playerId, opponentId);
                 if (rge.filter() != null) {
                     candidates = candidates.stream()
-                            .filter(c -> predicateEvaluationService.matchesCardPredicate(c, rge.filter(), card.getId()))
+                            .filter(c -> predicateEvaluationService.matchesCardPredicate(c, rge.filter(), card.getId(), gd))
                             .toList();
                 }
             } else {

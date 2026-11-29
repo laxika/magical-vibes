@@ -38,7 +38,7 @@ public class AllowPlayMatchingCardsFromGraveyardThisTurnEffectHandler implements
         List<Card> graveyard = gameData.playerGraveyards.get(controllerId);
         if (graveyard != null) {
             for (Card card : List.copyOf(graveyard)) {
-                if (predicateEvaluationService.matchesCardPredicate(card, permissionEffect.filter(), null)) {
+                if (predicateEvaluationService.matchesCardPredicate(card, permissionEffect.filter(), null, gameData)) {
                     gameData.addCardEffect(entry, new GameData.GraveyardCardPlayGrant(controllerId, false),
                             card.getId(), Zone.GRAVEYARD, Duration.UNTIL_END_OF_TURN);
                 }

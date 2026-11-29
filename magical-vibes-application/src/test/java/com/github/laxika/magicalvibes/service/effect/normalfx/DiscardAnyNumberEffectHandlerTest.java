@@ -135,7 +135,7 @@ class DiscardAnyNumberEffectHandlerTest extends AbstractPlayerInteractionHandler
         Card bears = createCard("Grizzly Bears");
         Card mountain = createCard("Mountain");
         gd.playerHands.get(player1Id).addAll(List.of(forest, bears, mountain));
-        when(predicateEvaluationService.matchesCardPredicate(any(Card.class), eq(land), any()))
+        when(predicateEvaluationService.matchesCardPredicate(any(Card.class), eq(land), any(), any()))
                 .thenAnswer(invocation -> invocation.getArgument(0) != bears);
 
         resolveEffect(gd, entry, effect);

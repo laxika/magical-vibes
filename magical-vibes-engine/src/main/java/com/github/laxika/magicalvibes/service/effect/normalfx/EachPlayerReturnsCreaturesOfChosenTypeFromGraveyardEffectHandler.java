@@ -101,7 +101,7 @@ public class EachPlayerReturnsCreaturesOfChosenTypeFromGraveyardEffectHandler
 
                 List<Card> matching = new ArrayList<>();
                 for (Card card : graveyard) {
-                    if (predicateEvaluationService.matchesCardPredicate(card, filter, null)) {
+                    if (predicateEvaluationService.matchesCardPredicate(card, filter, null, gameData)) {
                         matching.add(card);
                     }
                 }

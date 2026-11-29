@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -1373,8 +1374,8 @@ public class StackResolutionService {
         int startingLoyalty = entry.getStartingLoyalty() != null
                 ? entry.getStartingLoyalty()
                 : card.getLoyalty() != null ? card.getLoyalty() : 0;
-        if (entry.getStartingLoyalty() == null
-                && card.getParsedManaCost() != null && card.getParsedManaCost().hasX()) {
+        ManaCost manaCost = gameData.manaCostOf(card);
+        if (entry.getStartingLoyalty() == null && manaCost != null && manaCost.hasX()) {
             startingLoyalty = entry.getXValue();
         }
         startingLoyalty += entry.getGrantedAdditionalLoyaltyCounters();

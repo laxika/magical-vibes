@@ -209,7 +209,7 @@ public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean
 
         List<Card> toExile = new ArrayList<>();
         for (Card card : graveyard) {
-            if (e.filter() == null || predicateEvaluationService.matchesCardPredicate(card, e.filter(), null)) {
+            if (e.filter() == null || predicateEvaluationService.matchesCardPredicate(card, e.filter(), null, gameData)) {
                 toExile.add(card);
             }
         }
@@ -359,7 +359,7 @@ public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean
         } else if (e.eventValueFilter() != null) {
             int matchingExiledCards = (int) exiledCards.stream()
                     .filter(card -> predicateEvaluationService.matchesCardPredicate(
-                            card, e.eventValueFilter(), null))
+                            card, e.eventValueFilter(), null, gameData))
                     .count();
             entry.setEventValue(matchingExiledCards);
         }
@@ -520,7 +520,7 @@ public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean
                 ? toExile.size()
                 : (int) toExile.stream()
                         .filter(card -> predicateEvaluationService.matchesCardPredicate(
-                                card, e.eventValueFilter(), null))
+                                card, e.eventValueFilter(), null, gameData))
                         .count();
         entry.setEventValue(eventValue);
 
@@ -571,7 +571,7 @@ public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean
                 continue;
             }
             if (permission.filter() != null
-                    && !predicateEvaluationService.matchesCardPredicate(card, permission.filter(), null)) {
+                    && !predicateEvaluationService.matchesCardPredicate(card, permission.filter(), null, gameData)) {
                 continue;
             }
             UUID permittedPlayer = permission.accessScope() == ExileAccessScope.EXILER
@@ -609,7 +609,7 @@ public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean
                 for (Card card : graveyard) {
                     if ((battlefieldCards == null || battlefieldCards.contains(card.getId()))
                             && (effect.filter() == null
-                            || predicateEvaluationService.matchesCardPredicate(card, effect.filter(), null))) {
+                            || predicateEvaluationService.matchesCardPredicate(card, effect.filter(), null, gameData))) {
                         toExile.add(card);
                     }
                 }

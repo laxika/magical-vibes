@@ -151,7 +151,7 @@ public class GraveyardTargetingService {
         if (graveyard != null) {
             for (Card graveyardCard : graveyard) {
                 if (choice.graveyardChoiceFilter() == null || predicateEvaluationService.matchesCardPredicate(
-                        graveyardCard, choice.graveyardChoiceFilter(), card.getId())) {
+                        graveyardCard, choice.graveyardChoiceFilter(), card.getId(), gameData)) {
                     matchingCards.add(graveyardCard);
                 }
             }
@@ -301,7 +301,7 @@ public class GraveyardTargetingService {
         List<Card> graveyard = targetableGraveyard(gameData, controllerId, controllerId);
         if (graveyard != null) {
             for (Card graveyardCard : graveyard) {
-                if (predicateEvaluationService.matchesCardPredicate(graveyardCard, filter, card.getId())) {
+                if (predicateEvaluationService.matchesCardPredicate(graveyardCard, filter, card.getId(), gameData)) {
                     matchingCards.add(graveyardCard);
                 }
             }
@@ -384,7 +384,7 @@ public class GraveyardTargetingService {
         if (graveyard != null) {
             for (Card graveyardCard : graveyard) {
                 if (effect.filters().stream().anyMatch(filter ->
-                        predicateEvaluationService.matchesCardPredicate(graveyardCard, filter, card.getId()))) {
+                        predicateEvaluationService.matchesCardPredicate(graveyardCard, filter, card.getId(), gameData))) {
                     matchingCards.add(graveyardCard);
                 }
             }
@@ -475,7 +475,7 @@ public class GraveyardTargetingService {
                 }
                 if (predicateEvaluationService.matchesCardPredicate(
                         graveyardCard, effect.targetFilters().get(groupIndex),
-                        gameData.graveyardTargetOperation.card.getId())) {
+                        gameData.graveyardTargetOperation.card.getId(), gameData)) {
                     matchingCards.add(graveyardCard);
                 }
             }
@@ -657,7 +657,7 @@ public class GraveyardTargetingService {
             if (graveyard == null) continue;
             for (Card graveyardCard : graveyard) {
                 if (!gameQueryService.isLandCardTargetRestricted(gameData, graveyardCard, controllerId)
-                        && predicateEvaluationService.matchesCardPredicate(graveyardCard, filter, card.getId())) {
+                        && predicateEvaluationService.matchesCardPredicate(graveyardCard, filter, card.getId(), gameData)) {
                     matchingCards.add(graveyardCard);
                 }
             }
@@ -684,7 +684,7 @@ public class GraveyardTargetingService {
         List<Card> graveyard = targetableGraveyard(gameData, targetPlayerId, controllerId);
         if (graveyard != null) {
             for (Card graveyardCard : graveyard) {
-                if (predicateEvaluationService.matchesCardPredicate(graveyardCard, filter, card.getId())) {
+                if (predicateEvaluationService.matchesCardPredicate(graveyardCard, filter, card.getId(), gameData)) {
                     matchingCards.add(graveyardCard);
                 }
             }
@@ -765,7 +765,7 @@ public class GraveyardTargetingService {
             return new ArrayList<>();
         }
         return graveyard.stream()
-                .filter(card -> predicateEvaluationService.matchesCardPredicate(card, filter, sourceCardId))
+                .filter(card -> predicateEvaluationService.matchesCardPredicate(card, filter, sourceCardId, gameData))
                 .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
     }
 
@@ -777,7 +777,7 @@ public class GraveyardTargetingService {
         List<Card> graveyard = targetableGraveyard(gameData, targetPlayerId, controllerId);
         if (graveyard != null) {
             for (Card graveyardCard : graveyard) {
-                if (predicateEvaluationService.matchesCardPredicate(graveyardCard, filter, card.getId())) {
+                if (predicateEvaluationService.matchesCardPredicate(graveyardCard, filter, card.getId(), gameData)) {
                     matchingCards.add(graveyardCard);
                 }
             }
@@ -814,7 +814,7 @@ public class GraveyardTargetingService {
             if (graveyard == null) continue;
             List<Card> matchingGraveyardCards = graveyard.stream()
                     .filter(candidate -> filter == null
-                            || predicateEvaluationService.matchesCardPredicate(candidate, filter, card.getId()))
+                            || predicateEvaluationService.matchesCardPredicate(candidate, filter, card.getId(), gameData))
                     .toList();
             matchingCards.addAll(matchingGraveyardCards);
             if (matchingGraveyardCards.size() >= maxTargetsCap) {
@@ -848,7 +848,7 @@ public class GraveyardTargetingService {
             List<Card> graveyard = targetableGraveyard(gameData, playerId, controllerId);
             if (graveyard == null) continue;
             for (Card graveyardCard : graveyard) {
-                if (predicateEvaluationService.matchesCardPredicate(graveyardCard, filter, card.getId())) {
+                if (predicateEvaluationService.matchesCardPredicate(graveyardCard, filter, card.getId(), gameData)) {
                     matchingCards.add(graveyardCard);
                 }
             }

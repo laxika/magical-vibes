@@ -259,8 +259,8 @@ class ExileGraveyardCardsEffectHandlerTest {
         when(gameQueryService.findCardInGraveyardById(gd, noncreature.getId())).thenReturn(noncreature);
         when(gameQueryService.findGraveyardOwnerById(gd, creature.getId())).thenReturn(player2Id);
         when(gameQueryService.findGraveyardOwnerById(gd, noncreature.getId())).thenReturn(player2Id);
-        when(predicateEvaluationService.matchesCardPredicate(creature, creatureFilter, null)).thenReturn(true);
-        when(predicateEvaluationService.matchesCardPredicate(noncreature, creatureFilter, null)).thenReturn(false);
+        when(predicateEvaluationService.matchesCardPredicate(creature, creatureFilter, null, gd)).thenReturn(true);
+        when(predicateEvaluationService.matchesCardPredicate(noncreature, creatureFilter, null, gd)).thenReturn(false);
 
         ExileGraveyardCardsEffect effect = ExileGraveyardCardsEffect
                 .targetedFromAnyGraveyardWithEventValue(2, creatureFilter);
@@ -282,8 +282,8 @@ class ExileGraveyardCardsEffectHandlerTest {
         gd.playerGraveyards.get(player2Id).addAll(List.of(creature, noncreature));
         CardPredicate creatureFilter = new CardTypePredicate(CardType.CREATURE);
 
-        when(predicateEvaluationService.matchesCardPredicate(creature, creatureFilter, null)).thenReturn(true);
-        when(predicateEvaluationService.matchesCardPredicate(noncreature, creatureFilter, null)).thenReturn(false);
+        when(predicateEvaluationService.matchesCardPredicate(creature, creatureFilter, null, gd)).thenReturn(true);
+        when(predicateEvaluationService.matchesCardPredicate(noncreature, creatureFilter, null, gd)).thenReturn(false);
 
         ExileGraveyardCardsEffect effect = new ExileGraveyardCardsEffect(
                 0, GraveyardExileScope.TARGET_PLAYER_ALL_MATCHING, null,

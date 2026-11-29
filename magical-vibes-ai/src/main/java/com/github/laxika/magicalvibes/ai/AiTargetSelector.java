@@ -1212,7 +1212,7 @@ class AiTargetSelector {
                 candidates = getGraveyardCandidates(gameData, rge.source(), aiPlayerId, opponentId);
                 if (rge.filter() != null) {
                     candidates = candidates.stream()
-                            .filter(c -> predicateEvaluationService.matchesCardPredicate(c, rge.filter(), card.getId()))
+                            .filter(c -> predicateEvaluationService.matchesCardPredicate(c, rge.filter(), card.getId(), gameData))
                             .toList();
                 }
                 if (rge.requiresManaValueEqualsX() && maxAffordableX < Integer.MAX_VALUE) {
@@ -1236,7 +1236,7 @@ class AiTargetSelector {
                 } else if (effect instanceof ExileGraveyardCardsEffect e
                         && e.scope() == GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD && e.filter() != null) {
                     candidates = candidates.stream()
-                            .filter(c -> predicateEvaluationService.matchesCardPredicate(c, e.filter(), card.getId())).toList();
+                            .filter(c -> predicateEvaluationService.matchesCardPredicate(c, e.filter(), card.getId(), gameData)).toList();
                 } else if (effect instanceof GrantFlashbackToTargetGraveyardCardEffect e) {
                     candidates = candidates.stream()
                             .filter(c -> e.cardTypes().stream().anyMatch(c::hasType)).toList();
@@ -1276,7 +1276,7 @@ class AiTargetSelector {
         }
         List<Card> candidates = gameData.playerGraveyards.getOrDefault(aiPlayerId, List.of()).stream()
                 .filter(candidate -> predicateEvaluationService.matchesCardPredicate(
-                        candidate, effect.filter(), card.getId()))
+                        candidate, effect.filter(), card.getId(), gameData))
                 .toList();
         if (!effect.requireSharedCreatureType()) {
             return candidates;

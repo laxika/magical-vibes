@@ -93,7 +93,7 @@ public class ExileBottomCardsToSourceEffectHandler implements NormalEffectHandle
                     gameData.grantExileLookPermission(card.getId(), permittedPlayer);
                 }
                 if (permission.filter() == null || predicateEvaluationService.matchesCardPredicate(
-                        card, permission.filter(), null)) {
+                        card, permission.filter(), null, gameData)) {
                     gameData.grantExilePlayPermission(card.getId(), permittedPlayer, Duration.PERMANENT);
                     if (permission.anyManaType()) {
                         gameData.updateExilePlayPermission(card.getId(),

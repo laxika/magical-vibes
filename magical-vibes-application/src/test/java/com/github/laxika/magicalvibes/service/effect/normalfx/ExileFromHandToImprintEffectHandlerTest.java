@@ -169,7 +169,7 @@ class ExileFromHandToImprintEffectHandlerTest {
                 );
 
                 when(gameQueryService.findPermanentById(gd, anvilPerm.getId())).thenReturn(anvilPerm);
-                when(predicateEvaluationService.matchesCardPredicate(eq(handCard), any(), any())).thenReturn(true);
+                when(predicateEvaluationService.matchesCardPredicate(eq(handCard), any(), any(), any())).thenReturn(true);
 
                 exileFromHandToImprintHandler.resolve(gd, entry, effect);
 
@@ -194,7 +194,7 @@ class ExileFromHandToImprintEffectHandlerTest {
                 );
 
                 when(gameQueryService.findPermanentById(gd, anvilPerm.getId())).thenReturn(anvilPerm);
-                when(predicateEvaluationService.matchesCardPredicate(eq(handCard), any(), any())).thenReturn(true);
+                when(predicateEvaluationService.matchesCardPredicate(eq(handCard), any(), any(), any())).thenReturn(true);
 
                 exileFromHandToImprintHandler.resolve(gd, entry, effect);
 
@@ -240,7 +240,7 @@ class ExileFromHandToImprintEffectHandlerTest {
                 );
 
                 when(gameQueryService.findPermanentById(gd, anvilPerm.getId())).thenReturn(anvilPerm);
-                when(predicateEvaluationService.matchesCardPredicate(eq(handCard), any(), any())).thenReturn(false);
+                when(predicateEvaluationService.matchesCardPredicate(eq(handCard), any(), any(), any())).thenReturn(false);
 
                 exileFromHandToImprintHandler.resolve(gd, entry, effect);
 

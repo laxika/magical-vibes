@@ -147,7 +147,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 - Perpetual changes live in the perpetual stores keyed by the physical card id (`PerpetuallyGrantCardCharacteristicsEffectHandler.grant`,
   `grantPerpetualKeywords`, `setPerpetualColors`, `setPerpetualManaCost`, `grantPerpetualSupertypes`, …), off copiable values
   (CR 707.2). A card's colours, supertypes, mana cost and mana value are read through `GameData.colorsOf`, `supertypesOf`,
-  `manaCostOf` and `manaValueOf` (a permanent's: `GameQueryService.getPermanentManaValue`), never off the `Card`.
+  `manaCostOf` and `manaValueOf` (a permanent's: `GameQueryService.getPermanentManaValue`), never off the `Card`
+  (`PerpetualCharacteristicReadArchTest`); a card predicate is judged with the `GameData`.
 - A record that reads a graveyard's order ("the top card of your graveyard", "the top creature card", "the bottom card")
   implements `GraveyardOrderReader` (`graveyardOrderType()` for a "top [type] card" reader), and one that makes a card picked from
   every implemented card implements `CatalogCardGenerator`; a card a record makes from listed printings names them with

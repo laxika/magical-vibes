@@ -66,7 +66,7 @@ public class AllowCastTargetCardFromGraveyardThisTurnEffectHandler implements No
                 case ALL_GRAVEYARDS -> true;
             };
             if (!validScope || !predicateEvaluationService.matchesCardPredicate(
-                    targetCard, permission.filter(), null)) {
+                    targetCard, permission.filter(), null, gameData)) {
                 gameLogService.append(gameData, GameLog.text(entry.getDescription()
                         + " fizzles (target is no longer legal)."));
                 continue;

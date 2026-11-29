@@ -1670,7 +1670,7 @@ public class GameService {
                 Card toReveal = hand.get(revealedHandCardIndex);
                 if (morphRevealCost.predicate() != null
                         && !predicateEvaluationService.matchesCardPredicate(toReveal,
-                        morphRevealCost.predicate(), toReveal.getId())) {
+                        morphRevealCost.predicate(), toReveal.getId(), gameData)) {
                     throw new IllegalStateException("Revealed card must be " + morphRevealLabel(morphRevealCost));
                 }
                 cardRevealService.revealToAllPlayers(gameData, player.getId(),

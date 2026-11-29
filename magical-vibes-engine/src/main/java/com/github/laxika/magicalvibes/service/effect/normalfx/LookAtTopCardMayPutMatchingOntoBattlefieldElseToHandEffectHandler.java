@@ -52,7 +52,7 @@ public class LookAtTopCardMayPutMatchingOntoBattlefieldElseToHandEffectHandler
                 GameLog.text(playerName + " looks at the top card of their library (" + sourceName + ")."));
 
         Card topCard = deck.getFirst();
-        if (predicateEvaluationService.matchesCardPredicate(topCard, typed.predicate(), entry.getCard().getId())) {
+        if (predicateEvaluationService.matchesCardPredicate(topCard, typed.predicate(), entry.getCard().getId(), gameData)) {
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                     entry.getCard(),
                     controllerId,

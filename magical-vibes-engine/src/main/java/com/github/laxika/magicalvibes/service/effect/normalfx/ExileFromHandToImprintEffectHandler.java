@@ -52,7 +52,7 @@ public class ExileFromHandToImprintEffectHandler implements NormalEffectHandlerB
 
         List<Integer> validIndices = new ArrayList<>();
         for (int i = 0; i < hand.size(); i++) {
-            if (predicateEvaluationService.matchesCardPredicate(hand.get(i), e.filter(), null)
+            if (predicateEvaluationService.matchesCardPredicate(hand.get(i), e.filter(), null, gameData)
                     && (!e.manaValueEqualsX() || gameData.manaValueOf(hand.get(i)) == entry.getXValue())) {
                 validIndices.add(i);
             }

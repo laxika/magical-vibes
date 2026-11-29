@@ -42,14 +42,14 @@ public class AllowCastCardsExiledWithSourceUntilEndOfTurnEffectHandler implement
                     && sourcePermanentId.equals(targetEntry.sourcePermanentId())
                     && (!e.ownOnly() || entry.getControllerId().equals(targetEntry.ownerId()))
                     && (e.filter() == null
-                    || predicateEvaluationService.matchesCardPredicate(targetEntry.card(), e.filter(), null))
+                    || predicateEvaluationService.matchesCardPredicate(targetEntry.card(), e.filter(), null, gameData))
                     ? List.of(targetEntry) : List.of();
         } else {
             matchingEntries = gameData.getExiledWithPermanentEntries(sourcePermanentId, entry.getCard().getId()).stream()
                     .filter(exiledEntry -> !e.ownOnly()
                             || entry.getControllerId().equals(exiledEntry.ownerId()))
                     .filter(exiledEntry -> e.filter() == null
-                            || predicateEvaluationService.matchesCardPredicate(exiledEntry.card(), e.filter(), null))
+                            || predicateEvaluationService.matchesCardPredicate(exiledEntry.card(), e.filter(), null, gameData))
                     .toList();
         }
         UUID grantId = UUID.randomUUID();

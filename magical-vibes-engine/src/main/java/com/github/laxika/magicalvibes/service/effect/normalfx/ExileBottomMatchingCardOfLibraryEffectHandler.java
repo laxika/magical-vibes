@@ -39,7 +39,7 @@ public class ExileBottomMatchingCardOfLibraryEffectHandler implements NormalEffe
         List<Card> library = gameData.playerDecks.getOrDefault(controllerId, List.of());
         for (int index = library.size() - 1; index >= 0; index--) {
             Card card = library.get(index);
-            if (!predicateEvaluationService.matchesCardPredicate(card, exile.filter(), null)) {
+            if (!predicateEvaluationService.matchesCardPredicate(card, exile.filter(), null, gameData)) {
                 continue;
             }
             library.remove(index);

@@ -1486,7 +1486,7 @@ public class AbilityActivationService {
                 .findFirst()
                 .orElse(null);
         if (exileNGraveyardCost != null) {
-            List<Card> candidates = matchingGraveyardExileCandidates(graveyard, exileNGraveyardCost, card);
+            List<Card> candidates = matchingGraveyardExileCandidates(gameData, graveyard, exileNGraveyardCost, card);
             if (candidates.size() < exileNGraveyardCost.count()) {
                 String typeName = graveyardExileFilterLabel(exileNGraveyardCost.requiredType(), null);
                 throw new IllegalStateException("Not enough " + typeName + "cards in graveyard to exile (need "
@@ -1522,7 +1522,7 @@ public class AbilityActivationService {
                 .findFirst()
                 .orElse(null);
         if (exileXGraveyardCost != null
-                && matchingGraveyardExileCandidates(graveyard, exileXGraveyardCost, card).size() < xValue) {
+                && matchingGraveyardExileCandidates(gameData, graveyard, exileXGraveyardCost, card).size() < xValue) {
             String typeName = graveyardExileFilterLabel(exileXGraveyardCost.requiredType(), null);
             throw new IllegalStateException("Not enough " + typeName + "cards in graveyard to exile (need "
                     + xValue + ")");
@@ -4553,7 +4553,7 @@ public class AbilityActivationService {
                 .findFirst()
                 .orElse(null);
         if (exileNFromControllerGraveyardCost != null) {
-            List<Card> validCards = matchingGraveyardExileCandidates(
+            List<Card> validCards = matchingGraveyardExileCandidates(gameData, 
                     gameData.playerGraveyards.get(playerId), exileNFromControllerGraveyardCost, null);
             if (validCards.size() < exileNFromControllerGraveyardCost.count()) {
                 throw new IllegalStateException("Not enough matching cards in graveyard to exile");
@@ -4689,7 +4689,7 @@ public class AbilityActivationService {
         if (collectEvidenceCost != null && exileXGraveyardCardIndices == null) {
             List<Card> graveyard = gameData.playerGraveyards.get(playerId);
             List<Card> validCards = graveyard == null ? List.of() : graveyard.stream()
-                    .filter(card -> matchesCollectEvidenceCard(card, collectEvidenceCost))
+                    .filter(card -> matchesCollectEvidenceCard(gameData, card, collectEvidenceCost))
                     .toList();
             int availableValue = validCards.stream()
                     .mapToInt(card -> collectEvidenceValue(gameData, card, collectEvidenceCost))
@@ -7486,7 +7486,7 @@ public class AbilityActivationService {
                 .orElse(null);
         if (exileNGraveyardCost != null) {
             List<Card> gy = gameData.playerGraveyards.get(playerId);
-            if (matchingGraveyardExileCandidates(gy, exileNGraveyardCost, null).size()
+            if (matchingGraveyardExileCandidates(gameData, gy, exileNGraveyardCost, null).size()
                     < exileNGraveyardCost.count()) {
                 String typeName = graveyardExileFilterLabel(exileNGraveyardCost.requiredType(), null);
                 throw new IllegalStateException("Not enough " + typeName + "cards in graveyard to exile (need "
@@ -7523,7 +7523,7 @@ public class AbilityActivationService {
                 .orElse(null);
         if (exileXGraveyardCost != null) {
             List<Card> gy = gameData.playerGraveyards.get(playerId);
-            if (matchingGraveyardExileCandidates(gy, exileXGraveyardCost, null).size() < xValue) {
+            if (matchingGraveyardExileCandidates(gameData, gy, exileXGraveyardCost, null).size() < xValue) {
                 String typeName = graveyardExileFilterLabel(exileXGraveyardCost.requiredType(), null);
                 throw new IllegalStateException("Not enough " + typeName + "cards in graveyard to exile (need "
                         + xValue + ")");
@@ -7538,7 +7538,7 @@ public class AbilityActivationService {
         if (collectEvidenceCost != null) {
             List<Card> gy = gameData.playerGraveyards.get(playerId);
             int totalValue = gy == null ? 0 : gy.stream()
-                    .filter(card -> matchesCollectEvidenceCard(card, collectEvidenceCost))
+                    .filter(card -> matchesCollectEvidenceCard(gameData, card, collectEvidenceCost))
                     .mapToInt(card -> collectEvidenceValue(gameData, card, collectEvidenceCost))
                     .sum();
             if (totalValue < collectEvidenceCost.minimumManaValue()) {
@@ -7954,7 +7954,7 @@ public class AbilityActivationService {
         List<Card> graveyard = gameData.playerGraveyards.get(playerId);
         if (graveyard != null) {
             graveyard.stream()
-                    .filter(card -> matchesCraftMaterial(card, cost))
+                    .filter(card -> matchesCraftMaterial(gameData, card, cost))
                     .forEach(candidates::add);
         }
         return candidates;
@@ -8007,7 +8007,7 @@ public class AbilityActivationService {
         return !cost.requireActivatedAbility() || hasActivatedAbility(gameData, permanent);
     }
 
-    private boolean matchesCraftMaterial(Card card, CraftMaterialCost cost) {
+    private boolean matchesCraftMaterial(GameData gameData, Card card, CraftMaterialCost cost) {
         if (cost.nonlandOnly() && card.hasType(CardType.LAND)) {
             return false;
         }
@@ -8016,7 +8016,7 @@ public class AbilityActivationService {
         }
         if (cost.requiredSubtype() != null
                 && !predicateEvaluationService.matchesCardPredicate(
-                card, new CardSubtypePredicate(cost.requiredSubtype()), card.getId())) {
+                card, new CardSubtypePredicate(cost.requiredSubtype()), card.getId(), gameData)) {
             return false;
         }
         if (!cost.requiredSubtypes().isEmpty()
@@ -8025,7 +8025,7 @@ public class AbilityActivationService {
         }
         if (cost.requiredCardPredicate() != null
                 && !predicateEvaluationService.matchesCardPredicate(
-                card, cost.requiredCardPredicate(), null)) {
+                card, cost.requiredCardPredicate(), null, gameData)) {
             return false;
         }
         return !cost.requireActivatedAbility()
@@ -8180,7 +8180,7 @@ public class AbilityActivationService {
                     .filter(card -> card.getId().equals(cardId))
                     .findFirst()
                     .orElse(null);
-            if (graveyardChoice == null || !matchesCraftMaterial(graveyardChoice, cost)) {
+            if (graveyardChoice == null || !matchesCraftMaterial(gameData, graveyardChoice, cost)) {
                 throw new IllegalStateException("Selected card is not a legal craft material");
             }
             graveyardChoices.add(graveyardChoice);
@@ -10001,7 +10001,7 @@ public class AbilityActivationService {
      * the source is eligible unless the cost's predicate excludes it (e.g. Despoiler of Souls' "other"
      * via {@code CardNotPredicate(CardIsSelfPredicate)}), since a card may exile itself to pay its own cost.
      */
-    private List<Card> matchingGraveyardExileCandidates(List<Card> graveyard,
+    private List<Card> matchingGraveyardExileCandidates(GameData gameData, List<Card> graveyard,
                                                         ExileNCardsFromGraveyardCost cost,
                                                         Card sourceCard) {
         List<Card> candidates = new ArrayList<>();
@@ -10012,14 +10012,14 @@ public class AbilityActivationService {
         for (Card card : graveyard) {
             if ((cost.requiredType() == null || card.hasType(cost.requiredType()))
                     && (cost.predicate() == null
-                    || predicateEvaluationService.matchesCardPredicate(card, cost.predicate(), sourceCardId))) {
+                    || predicateEvaluationService.matchesCardPredicate(card, cost.predicate(), sourceCardId, gameData))) {
                 candidates.add(card);
             }
         }
         return candidates;
     }
 
-    private List<Card> matchingGraveyardExileCandidates(List<Card> graveyard,
+    private List<Card> matchingGraveyardExileCandidates(GameData gameData, List<Card> graveyard,
                                                         ExileXCardsFromGraveyardCost cost,
                                                         Card sourceCard) {
         List<Card> candidates = new ArrayList<>();
@@ -10037,7 +10037,7 @@ public class AbilityActivationService {
     private List<Card> collectAnySingleGraveyardExileCandidates(
             GameData gameData, ExileNCardsFromSingleGraveyardCost cost) {
         boolean canPayFromOneGraveyard = gameData.playerGraveyards.values().stream()
-                .anyMatch(graveyard -> matchingSingleGraveyardExileCandidates(graveyard, cost).size() >= cost.count());
+                .anyMatch(graveyard -> matchingSingleGraveyardExileCandidates(gameData, graveyard, cost).size() >= cost.count());
         if (!canPayFromOneGraveyard) {
             return List.of();
         }
@@ -10045,14 +10045,14 @@ public class AbilityActivationService {
         List<Card> candidates = new ArrayList<>();
         boolean eligibleGraveyardFound = false;
         for (List<Card> graveyard : gameData.playerGraveyards.values()) {
-            List<Card> matchingCards = matchingSingleGraveyardExileCandidates(graveyard, cost);
+            List<Card> matchingCards = matchingSingleGraveyardExileCandidates(gameData, graveyard, cost);
             if (matchingCards.size() >= cost.count() && !eligibleGraveyardFound) {
                 candidates.addAll(matchingCards);
                 eligibleGraveyardFound = true;
             }
         }
         for (List<Card> graveyard : gameData.playerGraveyards.values()) {
-            List<Card> matchingCards = matchingSingleGraveyardExileCandidates(graveyard, cost);
+            List<Card> matchingCards = matchingSingleGraveyardExileCandidates(gameData, graveyard, cost);
             if (matchingCards.size() < cost.count() || !candidates.containsAll(matchingCards)) {
                 candidates.addAll(matchingCards);
             }
@@ -10092,7 +10092,7 @@ public class AbilityActivationService {
         return validIndices;
     }
 
-    private List<Card> matchingSingleGraveyardExileCandidates(
+    private List<Card> matchingSingleGraveyardExileCandidates(GameData gameData, 
             List<Card> graveyard, ExileNCardsFromSingleGraveyardCost cost) {
         List<Card> candidates = new ArrayList<>();
         if (graveyard == null) {
@@ -10101,7 +10101,7 @@ public class AbilityActivationService {
         for (Card card : graveyard) {
             if ((cost.requiredType() == null || card.hasType(cost.requiredType()))
                     && (cost.predicate() == null
-                    || predicateEvaluationService.matchesCardPredicate(card, cost.predicate(), null))) {
+                    || predicateEvaluationService.matchesCardPredicate(card, cost.predicate(), null, gameData))) {
                 candidates.add(card);
             }
         }
@@ -10145,7 +10145,7 @@ public class AbilityActivationService {
         UUID graveyardOwnerId = findGraveyardOwner(gameData, cardIds.get(0));
         List<Card> graveyard = gameData.playerGraveyards.get(graveyardOwnerId);
         Set<UUID> selectedIds = Set.copyOf(cardIds);
-        List<Card> matchingCards = matchingSingleGraveyardExileCandidates(graveyard, cost);
+        List<Card> matchingCards = matchingSingleGraveyardExileCandidates(gameData, graveyard, cost);
         if (matchingCards.stream().map(Card::getId).filter(selectedIds::contains).count() != cost.count()) {
             throw new IllegalStateException("Selected card is no longer a valid graveyard exile cost");
         }
@@ -10210,7 +10210,7 @@ public class AbilityActivationService {
             GameData gameData, Player player, ExileNCardsFromGraveyardCost cost, Card sourceCard) {
         UUID playerId = player.getId();
         List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-        List<Card> candidates = matchingGraveyardExileCandidates(graveyard, cost, sourceCard);
+        List<Card> candidates = matchingGraveyardExileCandidates(gameData, graveyard, cost, sourceCard);
         if (candidates.size() < cost.count()) {
             throw new IllegalStateException("Not enough cards in graveyard to exile");
         }
@@ -10242,7 +10242,7 @@ public class AbilityActivationService {
             throw new IllegalStateException("Must choose exactly " + cost.count()
                     + " distinct graveyard cards to exile");
         }
-        List<Card> candidates = matchingGraveyardExileCandidates(
+        List<Card> candidates = matchingGraveyardExileCandidates(gameData, 
                 gameData.playerGraveyards.get(playerId), cost, sourceCard);
         Set<UUID> candidateIds = candidates.stream().map(Card::getId).collect(Collectors.toSet());
         if (!candidateIds.containsAll(cardIds)) {
@@ -10284,7 +10284,7 @@ public class AbilityActivationService {
 
         UUID playerId = player.getId();
         List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-        List<Card> candidates = matchingGraveyardExileCandidates(graveyard, cost, sourceCard);
+        List<Card> candidates = matchingGraveyardExileCandidates(gameData, graveyard, cost, sourceCard);
         if (candidates.size() < count) {
             throw new IllegalStateException("Not enough cards in graveyard to exile");
         }
@@ -10371,7 +10371,7 @@ public class AbilityActivationService {
                 throw new IllegalStateException("Selected card is no longer a valid evidence cost");
             }
             Card card = graveyard.get(index);
-            if (!matchesCollectEvidenceCard(card, cost)) {
+            if (!matchesCollectEvidenceCard(gameData, card, cost)) {
                 throw new IllegalStateException("Selected card is no longer a valid evidence cost");
             }
             totalValue += collectEvidenceValue(gameData, card, cost);
@@ -10408,7 +10408,7 @@ public class AbilityActivationService {
                 throw new IllegalStateException("Selected graveyard cards are no longer available");
             }
             Card card = graveyard.get(index);
-            if (!matchesCollectEvidenceCard(card, cost)) {
+            if (!matchesCollectEvidenceCard(gameData, card, cost)) {
                 throw new IllegalStateException("Selected card is no longer a valid evidence cost");
             }
             toExile.add(card);
@@ -10441,9 +10441,9 @@ public class AbilityActivationService {
         return toExile.stream().map(Card::getId).toList();
     }
 
-    private boolean matchesCollectEvidenceCard(Card card, CollectEvidenceCost cost) {
+    private boolean matchesCollectEvidenceCard(GameData gameData, Card card, CollectEvidenceCost cost) {
         return cost.cardFilter() == null
-                || predicateEvaluationService.matchesCardPredicate(card, cost.cardFilter(), null);
+                || predicateEvaluationService.matchesCardPredicate(card, cost.cardFilter(), null, gameData);
     }
 
     private int collectEvidenceValue(GameData gameData, Card card, CollectEvidenceCost cost) {

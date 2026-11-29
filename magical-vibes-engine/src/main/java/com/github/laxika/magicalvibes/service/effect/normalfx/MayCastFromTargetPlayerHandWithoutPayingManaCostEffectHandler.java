@@ -59,7 +59,7 @@ public class MayCastFromTargetPlayerHandWithoutPayingManaCostEffectHandler imple
         boolean offerLands = e.optionalLook() && e.spellFilter() == null;
         List<Card> eligible = hand.stream()
                 .filter(c -> offerLands || !c.hasType(CardType.LAND))
-                .filter(c -> predicateEvaluationService.matchesCardPredicate(c, e.spellFilter(), null))
+                .filter(c -> predicateEvaluationService.matchesCardPredicate(c, e.spellFilter(), null, gameData))
                 .toList();
 
         for (int i = eligible.size() - 1; i >= 0; i--) {

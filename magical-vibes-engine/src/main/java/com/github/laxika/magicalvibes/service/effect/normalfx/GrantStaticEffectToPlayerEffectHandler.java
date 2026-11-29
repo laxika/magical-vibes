@@ -120,7 +120,7 @@ public class GrantStaticEffectToPlayerEffectHandler implements NormalEffectHandl
                                                                   GrantEscapeToGraveyardCardsEffect escape) {
         Map<UUID, Long> versions = new HashMap<>();
         for (Card card : gameData.playerGraveyards.getOrDefault(playerId, List.of())) {
-            if (predicateEvaluationService.matchesCardPredicate(card, escape.filter(), entry.getCard().getId())) {
+            if (predicateEvaluationService.matchesCardPredicate(card, escape.filter(), entry.getCard().getId(), gameData)) {
                 versions.put(card.getId(), gameData.graveyardEntryVersion(card.getId()));
             }
         }

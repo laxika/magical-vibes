@@ -39,8 +39,8 @@ public class ExileArtifactOrCreatureCardFromHandOrGraveyardWithCageCounterEffect
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         List<Card> matchingCards = new ArrayList<>();
-        addMatchingCards(gameData.playerHands.get(entry.getControllerId()), matchingCards, entry);
-        addMatchingCards(gameData.playerGraveyards.get(entry.getControllerId()), matchingCards, entry);
+        addMatchingCards(gameData, gameData.playerHands.get(entry.getControllerId()), matchingCards, entry);
+        addMatchingCards(gameData, gameData.playerGraveyards.get(entry.getControllerId()), matchingCards, entry);
         if (matchingCards.isEmpty()) {
             return;
         }
@@ -51,13 +51,13 @@ public class ExileArtifactOrCreatureCardFromHandOrGraveyardWithCageCounterEffect
                 new PutCageCounterOnExiledCardWithSourceEffect());
     }
 
-    private void addMatchingCards(List<Card> cards, List<Card> matchingCards, StackEntry entry) {
+    private void addMatchingCards(GameData gameData, List<Card> cards, List<Card> matchingCards, StackEntry entry) {
         if (cards == null) {
             return;
         }
         cards.stream()
                 .filter(card -> predicateEvaluationService.matchesCardPredicate(
-                        card, ARTIFACT_OR_CREATURE, entry.getCard().getId()))
+                        card, ARTIFACT_OR_CREATURE, entry.getCard().getId(), gameData))
                 .forEach(matchingCards::add);
     }
 }

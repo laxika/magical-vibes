@@ -63,7 +63,7 @@ public class ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffectHandler
                 Card card = gameData.playerGraveyards.getOrDefault(entry.getControllerId(), List.of())
                         .stream().filter(candidate -> candidate.getId().equals(targetId)).findFirst().orElse(null);
                 if (card != null && predicateEvaluationService.matchesCardPredicate(
-                        card, returnEffect.targetFilters().get(groupIndex), entry.getCard().getId())) {
+                        card, returnEffect.targetFilters().get(groupIndex), entry.getCard().getId(), gameData)) {
                     legalTargetIds.add(targetId);
                 }
             }

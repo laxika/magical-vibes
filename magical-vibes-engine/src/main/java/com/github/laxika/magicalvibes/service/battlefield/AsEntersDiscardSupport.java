@@ -169,7 +169,7 @@ public class AsEntersDiscardSupport {
             Card card = hand.get(i);
             if (!card.getId().equals(entering.getCard().getId())
                     && predicateEvaluationService.matchesCardPredicate(
-                    card, effect.cardFilter(), entering.getCard().getId())) {
+                    card, effect.cardFilter(), entering.getCard().getId(), gameData)) {
                 indices.add(i);
             }
         }

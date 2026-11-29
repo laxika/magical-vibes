@@ -37,7 +37,7 @@ public class GrantUnearthToGraveyardCardsEffectHandler implements NormalEffectHa
         int count = 0;
         if (graveyard != null) {
             for (Card card : graveyard) {
-                if (predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null)) {
+                if (predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData)) {
                     gameData.addCardEffect(entry, GrantedCardAbilityEffect.of(
                             GrantedCardAbilityEffect.Ability.UNEARTH, grant.unearthCost()),
                             card.getId(), Zone.GRAVEYARD, Duration.UNTIL_END_OF_TURN);

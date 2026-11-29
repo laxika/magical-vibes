@@ -98,7 +98,7 @@ public class TargetOpponentChoosesCardFromGraveyardEffectHandler implements Norm
             return List.of();
         }
         return graveyard.stream()
-                .filter(card -> predicateEvaluationService.matchesCardPredicate(card, filter, sourceCardId))
+                .filter(card -> predicateEvaluationService.matchesCardPredicate(card, filter, sourceCardId, gameData))
                 .toList();
     }
 

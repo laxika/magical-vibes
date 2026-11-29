@@ -81,7 +81,7 @@ public class ExileAnyNumberOfOwnGraveyardCardsThenEffectHandler implements Norma
         UUID sourceCardId = entry.getCard().getId();
         return graveyard.stream()
                 .filter(card -> predicateEvaluationService.matchesCardPredicate(
-                        card, effect.exileFilter(), sourceCardId))
+                        card, effect.exileFilter(), sourceCardId, gameData))
                 .toList();
     }
 

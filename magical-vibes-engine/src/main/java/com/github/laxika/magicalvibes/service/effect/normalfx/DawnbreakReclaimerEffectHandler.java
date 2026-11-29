@@ -88,7 +88,7 @@ public class DawnbreakReclaimerEffectHandler implements NormalEffectHandlerBean 
         List<Card> opponentCards = gameData.orderedPlayerIds.stream()
                 .filter(playerId -> !playerId.equals(controllerId))
                 .flatMap(playerId -> gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream())
-                .filter(card -> matches(card, reclaimerEffect.filter(), entry.getCard().getId()))
+                .filter(card -> matches(gameData, card, reclaimerEffect.filter(), entry.getCard().getId()))
                 .toList();
 
         if (!opponentCards.isEmpty()) {
@@ -156,7 +156,7 @@ public class DawnbreakReclaimerEffectHandler implements NormalEffectHandlerBean 
             return;
         }
 
-        List<Card> ownCards = matchingCards(gameData.playerGraveyards.get(entry.getControllerId()),
+        List<Card> ownCards = matchingCards(gameData, gameData.playerGraveyards.get(entry.getControllerId()),
                 effect.filter(), entry.getCard().getId());
         if (ownCards.isEmpty()) {
             askToReturnChosenCards(gameData, entry, effect, state.dawnbreakReclaimerChosenOpponentCardId, null);
@@ -220,7 +220,7 @@ public class DawnbreakReclaimerEffectHandler implements NormalEffectHandlerBean 
             Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
             UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
             if (card == null || graveyardOwnerId == null
-                    || !matches(card, effect.filter(), entry.getCard().getId())) {
+                    || !matches(gameData, card, effect.filter(), entry.getCard().getId())) {
                 continue;
             }
             if (cardId.equals(effect.opponentCardId()) && graveyardOwnerId.equals(controllerId)) {
@@ -240,17 +240,17 @@ public class DawnbreakReclaimerEffectHandler implements NormalEffectHandlerBean 
         }
     }
 
-    private List<Card> matchingCards(List<Card> cards, CardPredicate filter, UUID sourceCardId) {
+    private List<Card> matchingCards(GameData gameData, List<Card> cards, CardPredicate filter, UUID sourceCardId) {
         if (cards == null) {
             return List.of();
         }
         return cards.stream()
-                .filter(card -> matches(card, filter, sourceCardId))
+                .filter(card -> matches(gameData, card, filter, sourceCardId))
                 .toList();
     }
 
-    private boolean matches(Card card, CardPredicate filter, UUID sourceCardId) {
-        return predicateEvaluationService.matchesCardPredicate(card, filter, sourceCardId);
+    private boolean matches(GameData gameData, Card card, CardPredicate filter, UUID sourceCardId) {
+        return predicateEvaluationService.matchesCardPredicate(card, filter, sourceCardId, gameData);
     }
 
     private void clearState(GameData gameData) {

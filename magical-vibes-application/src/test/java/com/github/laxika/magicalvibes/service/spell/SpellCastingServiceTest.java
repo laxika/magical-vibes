@@ -1314,7 +1314,7 @@ class SpellCastingServiceTest {
             setHand(player1Id, List.of(xSpell, blueCard));
             addMana(player1Id, ManaColor.BLUE, 1);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
-            when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any())).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any(), any())).thenReturn(true);
 
             svc.playCard(gd, player1, 0, 2, null, null, null, List.of(), false, null,
                     null, List.of(), null, List.of(), false, null, List.of(1));

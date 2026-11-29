@@ -41,7 +41,7 @@ public class CastAnyNumberOfEldraziSpellsFromOutsideGameEffectHandler implements
                 .filter(card -> !card.hasType(CardType.LAND))
                 .filter(card -> predicateEvaluationService.matchesCardPredicate(
                         card, new CardSubtypePredicate(CardSubtype.ELDRAZI),
-                        entry.getCard() == null ? null : entry.getCard().getId()))
+                        entry.getCard() == null ? null : entry.getCard().getId(), gameData))
                 .toList();
         for (int i = eldraziSpells.size() - 1; i >= 0; i--) {
             Card card = eldraziSpells.get(i);

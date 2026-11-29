@@ -2015,7 +2015,7 @@ public class GraveyardService {
                 continue;
             }
             if (replacement.filter() != null
-                    && !predicateEvaluationService.matchesCardPredicate(card, replacement.filter(), null)) {
+                    && !predicateEvaluationService.matchesCardPredicate(card, replacement.filter(), null, gameData)) {
                 continue;
             }
             return !gameQueryService.hasLostAllAbilities(gameData, permanent);

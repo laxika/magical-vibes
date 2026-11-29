@@ -662,7 +662,7 @@ public class TargetLegalityService {
                     }
                     if (returnCardsEffect.filter() != null
                             && !predicateEvaluationService.matchesCardPredicate(
-                            card, returnCardsEffect.filter(), sourceCardId)) {
+                            card, returnCardsEffect.filter(), sourceCardId, gameData)) {
                         throw new IllegalStateException("Target card must be a "
                                 + CardPredicateUtils.describeFilter(returnCardsEffect.filter()));
                     }
@@ -828,7 +828,7 @@ public class TargetLegalityService {
                 throw new IllegalStateException("Target must be in your graveyard");
             }
             if (effect.filter() != null
-                    && !predicateEvaluationService.matchesCardPredicate(card, effect.filter(), sourceCardId)) {
+                    && !predicateEvaluationService.matchesCardPredicate(card, effect.filter(), sourceCardId, gameData)) {
                 throw new IllegalStateException("Target card must be a "
                         + CardPredicateUtils.describeFilter(effect.filter()));
             }
@@ -852,7 +852,7 @@ public class TargetLegalityService {
                     || gameQueryService.cardHasSubtype(card, chosenSubtype, gameData, cardOwnerId));
         }
         return effect.filter() == null
-                || predicateEvaluationService.matchesCardPredicate(card, effect.filter(), sourceCardId);
+                || predicateEvaluationService.matchesCardPredicate(card, effect.filter(), sourceCardId, gameData);
     }
 
     private CardSubtype findSourceChosenSubtype(GameData gameData, UUID sourceCardId) {
@@ -893,7 +893,7 @@ public class TargetLegalityService {
                 throw new IllegalStateException("Target card not found in any graveyard");
             }
             if (effect.filter() != null
-                    && !predicateEvaluationService.matchesCardPredicate(card, effect.filter(), null)) {
+                    && !predicateEvaluationService.matchesCardPredicate(card, effect.filter(), null, gameData)) {
                 throw new IllegalStateException("Target card must be a "
                         + CardPredicateUtils.describeFilter(effect.filter()));
             }
@@ -3641,7 +3641,7 @@ public class TargetLegalityService {
                                     .contains(colorPredicate.color());
                         } else {
                             legal = predicateEvaluationService.matchesCardPredicate(
-                                    graveyardCard, graveyardFilter.predicate(), entry.getCard().getId());
+                                    graveyardCard, graveyardFilter.predicate(), entry.getCard().getId(), gameData);
                         }
                     }
                 } else if (targetFilter == null && entry.getTargetCardIds().contains(targetId)) {
@@ -4122,7 +4122,7 @@ public class TargetLegalityService {
                     if (candidate instanceof ReturnTargetCardsFromGraveyardToHandEffect returnTargets
                             && position < returnTargets.targetGroups().size()) {
                         return returnTargets.filter() == null || predicateEvaluationService.matchesCardPredicate(
-                                card, returnTargets.filter(), entry.getCard().getId());
+                                card, returnTargets.filter(), entry.getCard().getId(), gameData);
                     }
                 }
             }
@@ -4174,7 +4174,7 @@ public class TargetLegalityService {
             return gameData.playerGraveyards.getOrDefault(entry.getControllerId(), List.of()).stream()
                     .anyMatch(graveyardCard -> graveyardCard.getId().equals(cardId))
                     && predicateEvaluationService.matchesCardPredicate(
-                    card, effect.returnFilter(), entry.getCard().getId());
+                    card, effect.returnFilter(), entry.getCard().getId(), gameData);
         }
 
         Permanent permanent = findPermanentByCardId(gameData, cardId);

@@ -62,8 +62,8 @@ public class MayCastCardExiledWithSourceEffectHandler implements NormalEffectHan
                         || controllerId.equals(gameData.findExiledCard(card.getId()).ownerId()))
                 .filter(card -> castEffect.filter() == null
                         ? !card.hasType(CardType.LAND)
-                        : predicateEvaluationService.matchesCardPredicate(card, castEffect.filter(), null)
-                        || matchesAsAdventure(card, castEffect))
+                        : predicateEvaluationService.matchesCardPredicate(card, castEffect.filter(), null, gameData)
+                        || matchesAsAdventure(gameData, card, castEffect))
                 .filter(card -> manaValue == null || gameData.manaValueOf(card) == manaValue)
                 .toList();
         if (exiled.isEmpty()) {
@@ -99,11 +99,11 @@ public class MayCastCardExiledWithSourceEffectHandler implements NormalEffectHan
     }
 
     /** An exiled Adventurer may be cast as its Adventure spell, so that spell's characteristics count. */
-    private boolean matchesAsAdventure(Card card, MayCastCardExiledWithSourceEffect castEffect) {
+    private boolean matchesAsAdventure(GameData gameData, Card card, MayCastCardExiledWithSourceEffect castEffect) {
         Card adventureFace = card.getCastingOption(AdventureCast.class).isPresent()
                 ? card.getBackFaceCard() : null;
         return adventureFace != null
-                && predicateEvaluationService.matchesCardPredicate(adventureFace, castEffect.filter(), null);
+                && predicateEvaluationService.matchesCardPredicate(adventureFace, castEffect.filter(), null, gameData);
     }
 
     /**

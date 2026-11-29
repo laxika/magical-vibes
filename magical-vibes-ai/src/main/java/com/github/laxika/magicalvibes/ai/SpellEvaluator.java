@@ -163,7 +163,7 @@ public class SpellEvaluator {
                 if (effect instanceof AllowPlayMatchingCardsFromGraveyardThisTurnEffect permission) {
                     value -= estimatedExiledCards.stream()
                             .filter(card -> predicateEvaluationService.matchesCardPredicate(
-                                    card, permission.filter(), card.getId()))
+                                    card, permission.filter(), card.getId(), gameData))
                             .mapToDouble(card -> graveyardPlayPermissionValue(gameData, card))
                             .sum();
                 }
@@ -565,7 +565,7 @@ public class SpellEvaluator {
         if (effect instanceof AllowPlayMatchingCardsFromGraveyardThisTurnEffect permission) {
             return gameData.playerGraveyards.getOrDefault(aiPlayerId, List.of()).stream()
                     .filter(card -> predicateEvaluationService.matchesCardPredicate(
-                            card, permission.filter(), card.getId()))
+                            card, permission.filter(), card.getId(), gameData))
                     .mapToDouble(card -> graveyardPlayPermissionValue(gameData, card))
                     .sum();
         }
@@ -617,7 +617,7 @@ public class SpellEvaluator {
                 .filter(card -> cost.requiredType() == null || card.hasType(cost.requiredType()))
                 .filter(card -> cost.predicate() == null
                         || predicateEvaluationService.matchesCardPredicate(
-                        card, cost.predicate(), card.getId()))
+                        card, cost.predicate(), card.getId(), gameData))
                 .toList();
     }
 

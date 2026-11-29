@@ -131,7 +131,7 @@ public class ExileTopCardMayPlayThisTurnEffectHandler implements NormalEffectHan
                     StepOutcome.ofObjects(List.of(topCard.getId()), List.of(libraryOwnerId)));
             exiledIds.add(topCard.getId());
 
-            boolean permitted = !exileEffect.chooseOne() && permits(exileEffect, topCard);
+            boolean permitted = !exileEffect.chooseOne() && permits(gameData, exileEffect, topCard);
             if (permitted) {
                 permittedIds.add(topCard.getId());
                 if (exileEffect.faceDown()) {
@@ -157,7 +157,7 @@ public class ExileTopCardMayPlayThisTurnEffectHandler implements NormalEffectHan
                 }
                 boolean freeCast = withoutPaying || exileEffect.freeCastFilter() != null
                         && predicateEvaluationService.matchesCardPredicate(
-                                topCard, exileEffect.freeCastFilter(), null);
+                                topCard, exileEffect.freeCastFilter(), null, gameData);
                 if (freeCast) {
                     gameData.setExilePlayWithoutPayingManaCost(topCard.getId(), true);
                 } else if (exileEffect.anyManaType() && (!topCard.hasType(CardType.LAND)
@@ -185,18 +185,18 @@ public class ExileTopCardMayPlayThisTurnEffectHandler implements NormalEffectHan
      * Whether an exiled card gets the permission: with a cast filter, when it can be cast as a matching spell (its
      * front face, a modal double-faced card's back face, or its Adventure); "you may cast": not a land card.
      */
-    private boolean permits(ExileTopCardMayPlayThisTurnEffect exileEffect, Card card) {
+    private boolean permits(GameData gameData, ExileTopCardMayPlayThisTurnEffect exileEffect, Card card) {
         CardPredicate castFilter = exileEffect.castFilter();
         if (castFilter == null) {
             return !exileEffect.castOnly() || !card.hasType(CardType.LAND);
         }
-        if (predicateEvaluationService.matchesCardPredicate(card, castFilter, null)) {
+        if (predicateEvaluationService.matchesCardPredicate(card, castFilter, null, gameData)) {
             return true;
         }
         Card backFace = card.getBackFaceCard();
         return backFace != null
                 && (card.isModalDoubleFaced() || card.getCastingOption(AdventureCast.class).isPresent())
-                && predicateEvaluationService.matchesCardPredicate(backFace, castFilter, null);
+                && predicateEvaluationService.matchesCardPredicate(backFace, castFilter, null, gameData);
     }
 
     /** How long the permission lasts, as the log says it; "your" is the permission holder's. */

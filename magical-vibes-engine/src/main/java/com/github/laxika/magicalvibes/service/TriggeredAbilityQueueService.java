@@ -1236,7 +1236,7 @@ public class TriggeredAbilityQueueService {
                 List<Card> graveyard = gameData.playerGraveyards.get(graveyardOwnerId);
                 if (graveyard != null && graveyardCardsTargetable) {
                     for (Card graveyardCard : graveyard) {
-                        if (predicateEvaluationService.matchesCardPredicate(graveyardCard, filter, null)
+                        if (predicateEvaluationService.matchesCardPredicate(graveyardCard, filter, null, gameData)
                                 && (!anyNumber || gameData.manaValueOf(graveyardCard) <= maxTotalManaValue)) {
                             matchingCards.add(graveyardCard);
                         }

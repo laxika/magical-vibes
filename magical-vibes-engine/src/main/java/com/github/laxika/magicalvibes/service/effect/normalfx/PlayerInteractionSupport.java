@@ -269,7 +269,7 @@ public class PlayerInteractionSupport {
         if (hand != null) {
             for (int i = 0; i < hand.size(); i++) {
                 Card handCard = hand.get(i);
-                if (predicateEvaluationService.matchesCardPredicate(handCard, predicate, handCard.getId())) {
+                if (predicateEvaluationService.matchesCardPredicate(handCard, predicate, handCard.getId(), gameData)) {
                     validIndices.add(i);
                 }
             }

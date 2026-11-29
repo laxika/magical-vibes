@@ -1227,8 +1227,8 @@ public class GameQueryService {
     }
 
     /** Evaluates a card predicate with the engine's canonical predicate semantics. */
-    public boolean matchesCardPredicate(Card card, CardPredicate predicate, UUID sourceCardId) {
-        return predicateEvaluationService.matchesCardPredicate(card, predicate, sourceCardId);
+    public boolean matchesCardPredicate(Card card, CardPredicate predicate, UUID sourceCardId, GameData gameData) {
+        return predicateEvaluationService.matchesCardPredicate(card, predicate, sourceCardId, gameData);
     }
 
     /**
@@ -2851,7 +2851,7 @@ public class GameQueryService {
         if (gameData.floatingEffectsOfTypes(CardsCantEnterBattlefieldFromZonesEffect.class).stream()
                 .map(floating -> (CardsCantEnterBattlefieldFromZonesEffect) floating.effect())
                 .anyMatch(e -> e.zones().contains(zone)
-                        && predicateEvaluationService.matchesCardPredicate(card, e.filter(), null))) {
+                        && predicateEvaluationService.matchesCardPredicate(card, e.filter(), null, gameData))) {
             return true;
         }
         return gameData.anyPermanentMatches(p ->
@@ -2859,7 +2859,7 @@ public class GameQueryService {
                         && p.getCard().getStaticEffects().stream()
                         .filter(CardsCantEnterBattlefieldFromZonesEffect.class::isInstance)
                         .map(CardsCantEnterBattlefieldFromZonesEffect.class::cast)
-                        .anyMatch(e -> e.zones().contains(zone) && predicateEvaluationService.matchesCardPredicate(card, e.filter(), null)));
+                        .anyMatch(e -> e.zones().contains(zone) && predicateEvaluationService.matchesCardPredicate(card, e.filter(), null, gameData)));
     }
 
     /**
@@ -4005,7 +4005,7 @@ public class GameQueryService {
     public boolean hasControllerCastTwoOrMoreSpellsThisTurn(
             GameData gameData, UUID controllerId, CardPredicate filter) {
         return gameData.getSpellsCastThisTurn(controllerId).stream()
-                .filter(spell -> predicateEvaluationService.matchesCardPredicate(spell, filter, spell.getId()))
+                .filter(spell -> predicateEvaluationService.matchesCardPredicate(spell, filter, spell.getId(), gameData))
                 .limit(2)
                 .count() == 2;
     }
@@ -4161,7 +4161,7 @@ public class GameQueryService {
     public boolean hasControllerCastThreeOrMoreSpellsThisTurn(
             GameData gameData, UUID controllerId, CardPredicate filter) {
         return gameData.getSpellsCastThisTurn(controllerId).stream()
-                .filter(spell -> predicateEvaluationService.matchesCardPredicate(spell, filter, spell.getId()))
+                .filter(spell -> predicateEvaluationService.matchesCardPredicate(spell, filter, spell.getId(), gameData))
                 .limit(3)
                 .count() == 3;
     }
@@ -4173,7 +4173,7 @@ public class GameQueryService {
     public boolean hasControllerCastFourOrMoreSpellsThisTurn(
             GameData gameData, UUID controllerId, CardPredicate filter) {
         return gameData.getSpellsCastThisTurn(controllerId).stream()
-                .filter(spell -> predicateEvaluationService.matchesCardPredicate(spell, filter, spell.getId()))
+                .filter(spell -> predicateEvaluationService.matchesCardPredicate(spell, filter, spell.getId(), gameData))
                 .limit(4)
                 .count() == 4;
     }
@@ -7815,7 +7815,7 @@ public class GameQueryService {
         CharacteristicState state = board.states().get(target.getId());
         if (state != null) {
             Set<CardSupertype> layeredGrantedSupertypes = new HashSet<>(state.getSupertypes());
-            layeredGrantedSupertypes.removeAll(target.getCard().getSupertypes());
+            layeredGrantedSupertypes.removeAll(gameData.supertypesOf(target.getCard()));
             if (target.getOriginalCard() != null) {
                 layeredGrantedSupertypes.removeAll(gameData.perpetualCardSupertypes
                         .getOrDefault(target.getOriginalCard().getId(), Set.of()));
@@ -11019,7 +11019,7 @@ public class GameQueryService {
                 : activeStaticEffects(gameData, sourceControllerId, ETBDoubleTriggerEffect.class)) {
             ETBDoubleTriggerEffect etb = active.effect();
             if ((!etb.requiresEnteringControllerMatch() || sourceControllerId.equals(enteringControllerId))
-                    && predicateEvaluationService.matchesCardPredicate(enteringCharacteristics, etb.predicate(), null)) {
+                    && predicateEvaluationService.matchesCardPredicate(enteringCharacteristics, etb.predicate(), null, gameData)) {
                 count++;
             }
         }

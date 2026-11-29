@@ -3178,7 +3178,7 @@ public class AmountEvaluationService {
                 if (card.isToken()) continue;
                 var exiledEntry = gameData.findExiledCard(card.getId());
                 if (exiledEntry != null && exiledEntry.faceDown() && count.filter() != null) continue;
-                if (predicateEvaluationService.matchesCardPredicate(card, count.filter(), null)) {
+                if (predicateEvaluationService.matchesCardPredicate(card, count.filter(), null, gameData)) {
                     matches++;
                 }
             }
@@ -3209,7 +3209,7 @@ public class AmountEvaluationService {
         for (UUID cardId : ctx.stackEntry().getDelvedCardIds()) {
             var exiledCard = gameData.findExiledCard(cardId);
             if (exiledCard != null && !exiledCard.card().isToken()
-                    && predicateEvaluationService.matchesCardPredicate(exiledCard.card(), count.filter(), null)) {
+                    && predicateEvaluationService.matchesCardPredicate(exiledCard.card(), count.filter(), null, gameData)) {
                 matches++;
             }
         }
@@ -4165,7 +4165,7 @@ public class AmountEvaluationService {
                     .filter(card -> !count.stillOnBattlefield()
                             || gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                             .anyMatch(permanent -> permanent.getCard().getId().equals(card.getId())))
-                    .filter(card -> predicateEvaluationService.matchesCardPredicate(card, count.filter(), null))
+                    .filter(card -> predicateEvaluationService.matchesCardPredicate(card, count.filter(), null, gameData))
                     .count();
         }
         return total;
@@ -4185,7 +4185,7 @@ public class AmountEvaluationService {
                         .filter(card -> !count.excludeCurrentCastSacrifices()
                                 || !gameData.currentCastSacrificedPermanentIds.contains(card.getId()))
                         .filter(card -> count.filter() == null
-                                || predicateEvaluationService.matchesCardPredicate(card, count.filter(), null))
+                                || predicateEvaluationService.matchesCardPredicate(card, count.filter(), null, gameData))
                         .count();
             }
         }

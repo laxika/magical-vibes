@@ -1371,7 +1371,7 @@ public class CastingPermissionService {
                     if (effect instanceof GrantFlashToCardTypeEffect grant
                             && (includeAlternativeCostFlash || !grant.alternativeCostOnly())
                             && (grant.appliesToAllPlayers() || Objects.equals(planarControllerId, playerId))
-                            && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null)) {
+                            && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData)) {
                         return true;
                     }
                 }
@@ -1823,7 +1823,7 @@ public class CastingPermissionService {
                 .anyMatch(grant -> grant.playerId().equals(playerId)
                         && grant.scope().graveyardOwners(gameData.orderedPlayerIds, playerId)
                         .contains(graveyardOwnerId)
-                        && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null));
+                        && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData));
     }
 
     /**
@@ -1959,7 +1959,7 @@ public class CastingPermissionService {
                 .anyMatch(permission -> permission.playerId().equals(playerId)
                         && permission.scope().graveyardOwners(gameData.orderedPlayerIds, playerId)
                         .contains(graveyardOwnerId)
-                        && predicateEvaluationService.matchesCardPredicate(card, permission.filter(), null))) {
+                        && predicateEvaluationService.matchesCardPredicate(card, permission.filter(), null, gameData))) {
             return true;
         }
         if (card.hasType(CardType.LAND) && canPlayLandsFromGraveyard(gameData, playerId, card)) {
@@ -1971,7 +1971,7 @@ public class CastingPermissionService {
                 .filter(CastSpellsFromGraveyardPermission.class::isInstance)
                 .map(CastSpellsFromGraveyardPermission.class::cast)
                 .anyMatch(permission -> predicateEvaluationService.matchesCardPredicate(
-                        card, permission.filter(), null));
+                        card, permission.filter(), null, gameData));
     }
 
     private boolean cardWasPutIntoGraveyardFromLibraryThisTurn(GameData gameData, Card card) {
@@ -1999,7 +1999,7 @@ public class CastingPermissionService {
         return gameData.graveyardCastFilterPermissions().stream()
                 .filter(permission -> permission.playerId().equals(playerId)
                         && graveyardCastFilterPermissionAppliesToCard(permission, graveyardOwnerId)
-                        && predicateEvaluationService.matchesCardPredicate(card, permission.filter(), null))
+                        && predicateEvaluationService.matchesCardPredicate(card, permission.filter(), null, gameData))
                 .sorted((first, second) -> Boolean.compare(first.singleUse(), second.singleUse()))
                 .findFirst();
     }
@@ -2017,7 +2017,7 @@ public class CastingPermissionService {
                 .anyMatch(permission -> permission.playerId().equals(playerId)
                         && graveyardCastFilterPermissionAppliesToCard(permission, graveyardOwnerId)
                         && permission.exileInsteadOfGraveyard()
-                        && predicateEvaluationService.matchesCardPredicate(card, permission.filter(), null));
+                        && predicateEvaluationService.matchesCardPredicate(card, permission.filter(), null, gameData));
     }
 
     private boolean graveyardCastFilterPermissionAppliesToCard(
@@ -3046,7 +3046,7 @@ public class CastingPermissionService {
                 if (covered
                         || wildcard.ownOnly() && !wildcard.castingPlayerId().equals(exiled.ownerId())
                         || wildcard.filter() != null && !predicateEvaluationService.matchesCardPredicate(
-                                exiled.card(), wildcard.filter(), null)) {
+                                exiled.card(), wildcard.filter(), null, gameData)) {
                     continue;
                 }
                 gameData.grantExileCastPermission(new GameData.ExileCastPermission(
@@ -3118,7 +3118,7 @@ public class CastingPermissionService {
                     gameData, source, playerId).toList()) {
                 if (!permission.collectionCounterOnly()
                         || (permission.filter() != null
-                        && !predicateEvaluationService.matchesCardPredicate(entry.card(), permission.filter(), null))
+                        && !predicateEvaluationService.matchesCardPredicate(entry.card(), permission.filter(), null, gameData))
                         || (permission.oncePerTurn()
                         && gameData.freeCastPermanentUsedThisTurn.contains(source.getId()))) {
                     continue;
@@ -3283,7 +3283,7 @@ public class CastingPermissionService {
                 || source.getControlChangeSequence() > 0)) return false;
         if (permission.waterbendManaValue() && source.getControlChangeSequence() > 0) return false;
         if (permission.filter() != null
-                && !predicateEvaluationService.matchesCardPredicate(entry.card(), permission.filter(), null)) {
+                && !predicateEvaluationService.matchesCardPredicate(entry.card(), permission.filter(), null, gameData)) {
             return false;
         }
         if (permission.manaValueLimit() != null) {
@@ -3433,7 +3433,7 @@ public class CastingPermissionService {
                         || !gameData.freeCastPermanentUsedThisTurn.contains(source.getId()))
                         && (effect.filter() == null
                         || predicateEvaluationService.matchesCardPredicate(
-                        entry.card(), effect.filter(), null))))
+                        entry.card(), effect.filter(), null, gameData))))
                 .toList().stream();
     }
 
@@ -3461,7 +3461,7 @@ public class CastingPermissionService {
                         .filter(effect -> effect.fetchCounterOnly()
                                 && (effect.filter() == null
                                 || predicateEvaluationService.matchesCardPredicate(
-                                entry.card(), effect.filter(), null))))
+                                entry.card(), effect.filter(), null, gameData))))
                 .toList().stream();
     }
 

@@ -1837,7 +1837,7 @@ public class BattlefieldPlacementService {
         List<Integer> discardable = new ArrayList<>();
         for (int i = 0; i < hand.size(); i++) {
             if (predicateEvaluationService.matchesCardPredicate(
-                    hand.get(i), effect.cardFilter(), permanent.getCard().getId())) {
+                    hand.get(i), effect.cardFilter(), permanent.getCard().getId(), gameData)) {
                 discardable.add(i);
             }
         }

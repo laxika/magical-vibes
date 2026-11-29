@@ -1,25 +1,30 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.b.BloodMoon;
 import com.github.laxika.magicalvibes.cards.c.CalciformPools;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.r.RampantGrowth;
 import com.github.laxika.magicalvibes.cards.v.Vesuva;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({HydroponicsArchitect.class, Forest.class, CalciformPools.class, Vesuva.class})
+@CardUsed({HydroponicsArchitect.class, Forest.class, CalciformPools.class, Vesuva.class, RampantGrowth.class,
+        BloodMoon.class})
 class HydroponicsArchitectTest extends BaseCardTest {
 
     @Test
@@ -169,5 +174,43 @@ class HydroponicsArchitectTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
         assertThat(gqs.hasEffectiveSupertype(gd, pools, CardSupertype.BASIC)).isTrue();
         assertThat(gqs.effectiveBasicLandTypes(gd, pools)).contains(CardSubtype.ISLAND);
+    }
+
+    @Nested
+    @DisplayName("Every zone reads the changed land as a basic Island")
+    class ChangedLandReaders {
+
+        @Test
+        @DisplayName("In the library Rampant Growth finds it as a basic land card")
+        void librarySearchFindsItAsBasic() {
+            Card changedPools = changeLibraryLand();
+            harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+            harness.clearPriorityPassed();
+            harness.castFromHand(player1, new RampantGrowth(), "{1}{G}");
+            harness.passBothPriorities();
+
+            PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+            assertThat(search.params().cards()).containsExactly(changedPools);
+        }
+
+        @Test
+        @DisplayName("On the battlefield Blood Moon leaves it an Island, as it is basic")
+        void bloodMoonLeavesItAnIsland() {
+            Card changedPools = changeLibraryLand();
+            harness.setLibrary(player1, List.of());
+            Permanent pools = harness.addToBattlefieldAndReturn(player1, changedPools);
+            harness.addToBattlefield(player2, new BloodMoon());
+
+            assertThat(gqs.effectiveLandTypes(gd, pools)).containsExactly(CardSubtype.ISLAND);
+        }
+
+        private Card changeLibraryLand() {
+            harness.setHand(player1, List.of());
+            harness.setLibrary(player1, List.of(new CalciformPools()));
+            addCreatureReady(player1, new HydroponicsArchitect());
+            declareAttackers(List.of(0));
+            resolveAllTriggers();
+            return gd.playerDecks.get(player1.getId()).getFirst();
+        }
     }
 }

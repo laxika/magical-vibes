@@ -2262,7 +2262,7 @@ public class ValidTargetService {
         } else if (effect instanceof GrantTargetCreatureCardGraveyardCastAndCopyActivatedAbilitiesEffect) {
             return c.hasType(CardType.CREATURE);
         } else if (effect instanceof GrantTargetGraveyardCardCastEffect e) {
-            return e.filter() == null || predicateEvaluationService.matchesCardPredicate(c, e.filter(), sourceCardId);
+            return e.filter() == null || predicateEvaluationService.matchesCardPredicate(c, e.filter(), sourceCardId, gameData);
         } else if (effect instanceof ExileGraveyardCardsEffect e
                 && (e.scope() == GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD
                 || e.scope() == GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD)
@@ -2270,16 +2270,16 @@ public class ValidTargetService {
             return predicateEvaluationService.matchesCardPredicate(c, e.filter(), sourceCardId, gameData,
                     cardOwnerId, null, null, xValue);
         } else if (effect instanceof ExileGraveyardCardWithConditionalBonusEffect e && e.filter() != null) {
-            return predicateEvaluationService.matchesCardPredicate(c, e.filter(), sourceCardId);
+            return predicateEvaluationService.matchesCardPredicate(c, e.filter(), sourceCardId, gameData);
         } else if (effect instanceof GrantFlashbackToTargetGraveyardCardEffect e) {
             return e.cardTypes().stream().anyMatch(c::hasType);
         } else if (effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect e && e.filter() != null) {
             return predicateEvaluationService.matchesCardPredicate(c, e.filter(), sourceCardId,
                     gameData, controllerId, null, null, xValue);
         } else if (effect instanceof PlayTargetCardFromGraveyardWithoutPayingManaCostEffect e && e.filter() != null) {
-            return predicateEvaluationService.matchesCardPredicate(c, e.filter(), sourceCardId);
+            return predicateEvaluationService.matchesCardPredicate(c, e.filter(), sourceCardId, gameData);
         } else if (effect instanceof PutCardFromOpponentGraveyardOntoBattlefieldEffect e) {
-            return (e.filter() == null || predicateEvaluationService.matchesCardPredicate(c, e.filter(), sourceCardId))
+            return (e.filter() == null || predicateEvaluationService.matchesCardPredicate(c, e.filter(), sourceCardId, gameData))
                     && (e.maxManaValue() == null || e.checkManaValueOnlyOnResolution()
                     || gameData.manaValueOf(c) <= amountEvaluationService.evaluate(
                     gameData, e.maxManaValue(), AmountContext.forCasting(controllerId)));
@@ -2295,7 +2295,7 @@ public class ValidTargetService {
                     || gameData.cardsPutIntoGraveyardFromLibraryThisTurn
                     .getOrDefault(graveyardOwnerId, Set.of()).contains(c.getId())));
         } else if (effect instanceof ReturnTargetCardFromGraveyardOrExileToHandEffect e) {
-            return predicateEvaluationService.matchesCardPredicate(c, e.graveyardFilter(), sourceCardId);
+            return predicateEvaluationService.matchesCardPredicate(c, e.graveyardFilter(), sourceCardId, gameData);
         } else if (effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect e) {
             return e.filter() == null || predicateEvaluationService.matchesCardPredicate(c, e.filter(),
                     sourceCardId, gameData, controllerId, null, null, xValue);

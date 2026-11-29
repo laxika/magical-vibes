@@ -124,7 +124,7 @@ public class DiscardAnyNumberEffectHandler implements NormalEffectHandlerBean {
         }
         for (int i = 0; i < hand.size(); i++) {
             if (effect.filter() == null
-                    || predicateEvaluationService.matchesCardPredicate(hand.get(i), effect.filter(), sourceCardId)) {
+                    || predicateEvaluationService.matchesCardPredicate(hand.get(i), effect.filter(), sourceCardId, gameData)) {
                 validIndices.add(i);
             }
         }

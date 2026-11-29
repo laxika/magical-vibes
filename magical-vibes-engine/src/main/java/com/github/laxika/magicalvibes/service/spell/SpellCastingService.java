@@ -421,7 +421,7 @@ public class SpellCastingService {
                         && grant.grantedAbility() == ability
                         && grant.appliesToSourceZone(sourceZone)
                         && !gameQueryService.hasLostAllAbilities(gameData, permanent)
-                        && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null)) {
+                        && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData)) {
                     if (grant.appliesOnlyToFirstMatchingSpellEachTurn()
                             && gameData.getSpellsCastThisTurn(playerId).stream().anyMatch(previousSpell ->
                             predicateEvaluationService.matchesCardPredicate(
@@ -905,7 +905,7 @@ public class SpellCastingService {
                         .filter(candidate -> !candidate.getId().equals(card.getId()))
                         .filter(candidate -> cost.predicate() == null
                                 || predicateEvaluationService.matchesCardPredicate(
-                                candidate, cost.predicate(), candidate.getId()))
+                                candidate, cost.predicate(), candidate.getId(), gameData))
                         .toList();
                 Card toDiscard = eligibleCards.get(ThreadLocalRandom.current().nextInt(eligibleCards.size()));
                 discardedManaValue += gameData.manaValueOf(toDiscard);
@@ -1406,7 +1406,7 @@ public class SpellCastingService {
                     continue;
                 }
                 boolean legalTargetExists = graveyard.stream().anyMatch(card -> returnEffect.filter() == null
-                        || predicateEvaluationService.matchesCardPredicate(card, returnEffect.filter(), null));
+                        || predicateEvaluationService.matchesCardPredicate(card, returnEffect.filter(), null, gameData));
                 if (!legalTargetExists) {
                     throw new IllegalStateException("No legal target for the chosen mode");
                 }
@@ -1523,7 +1523,7 @@ public class SpellCastingService {
         }
         List<Card> matchingCards = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
                 .filter(graveyardCard -> predicateEvaluationService.matchesCardPredicate(
-                        graveyardCard, effect.filter(), null))
+                        graveyardCard, effect.filter(), null, gameData))
                 .toList();
         if (matchingCards.size() < requiredTargets) {
             throw new IllegalStateException("The chosen mode requires " + requiredTargets
@@ -4324,7 +4324,7 @@ public class SpellCastingService {
         boolean playingModalBackLand = selectingModalBackFace
                 && preparedCard.getBackFaceCard().hasType(CardType.LAND);
         final Card card = adventure || playingModalBackLand ? preparedCard.getBackFaceCard() : preparedCard;
-        final String printedManaCost = card == null ? null : card.getManaCost();
+        final String printedManaCost = card == null ? null : printedManaCostOf(card);
         if (card == null) {
             throw new IllegalStateException("Card does not have an Adventure face");
         }
@@ -4580,7 +4580,7 @@ public class SpellCastingService {
                     && card.getSubtypes().contains(CardSubtype.ROOM)) {
                 modePool.promoteRoomSpellsOrUnlocksMana();
             }
-            ManaCost modeCost = card.getParsedManaCost();
+            ManaCost modeCost = gameData.manaCostOf(card);
             int modeAdditionalCost = castingCostService.getCastCostModifier(
                     gameData, playerId, card, effectiveXValue, null, kicked, collectEvidenceCostPaid);
             ManaPool.ColoredSpellWithoutXManaState coloredSpellWithoutXMana =
@@ -4594,7 +4594,7 @@ public class SpellCastingService {
                         : modeCost == null || modeCost.canPayWithConvoke(modePool, modeAdditionalCost,
                                 modePlannedConvoke);
                 if (!modeAffordable) {
-                    throw new IllegalStateException("Not enough mana to pay " + card.getManaCost()
+                    throw new IllegalStateException("Not enough mana to pay " + gameData.baseManaCostOf(card)
                             + " for " + card.getName());
                 }
             } finally {
@@ -5819,7 +5819,7 @@ public class SpellCastingService {
         if (sacrificeAndReturnEffect != null) {
             long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
                     .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                            c, sacrificeAndReturnEffect.returnFilter(), card.getId()))
+                            c, sacrificeAndReturnEffect.returnFilter(), card.getId(), gameData))
                     .count();
             if (sacrificeAndReturnEffect.targetCount() > matchingCount) {
                 throw new IllegalStateException("Not enough matching creature cards in graveyard (need "
@@ -5838,10 +5838,10 @@ public class SpellCastingService {
         if (xScaledToHandEffect != null && effectiveXValue > 0) {
             var matchingCards = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
                     .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                            c, xScaledToHandEffect.filter(), card.getId()))
+                            c, xScaledToHandEffect.filter(), card.getId(), gameData))
                     .toList();
             long matchingCount = card.getMultiTargetConstraint() == MultiTargetConstraint.DIFFERENT_MANA_VALUES
-                    ? matchingCards.stream().map(Card::getManaValue).distinct().count()
+                    ? matchingCards.stream().map(gameData::manaValueOf).distinct().count()
                     : matchingCards.size();
             if (effectiveXValue > matchingCount) {
                 throw new IllegalStateException("Not enough matching cards in graveyard (need "
@@ -5857,7 +5857,7 @@ public class SpellCastingService {
         if (exactToHandEffect != null) {
             long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
                     .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                            c, exactToHandEffect.filter(), card.getId()))
+                            c, exactToHandEffect.filter(), card.getId(), gameData))
                     .count();
             if (exactToHandEffect.maxTargets() > matchingCount) {
                 throw new IllegalStateException("Not enough matching cards in graveyard (need "
@@ -6733,7 +6733,7 @@ public class SpellCastingService {
                         .graveyardOwners(gameData.orderedPlayerIds, playerId)) {
                     matchingCount += gameData.playerGraveyards.getOrDefault(pid, List.of()).stream()
                             .filter(c -> !gameQueryService.isLandCardTargetRestricted(gameData, c, playerId))
-                            .filter(c -> predicateEvaluationService.matchesCardPredicate(c, pileSeparationEffect.filter(), card.getId()))
+                            .filter(c -> predicateEvaluationService.matchesCardPredicate(c, pileSeparationEffect.filter(), card.getId(), gameData))
                             .count();
                 }
                 if (matchingCount > 0) {
@@ -6767,7 +6767,7 @@ public class SpellCastingService {
                 }
                 long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
                         .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                                c, shuffleOwnGraveyardCardsEffect.filter(), card.getId()))
+                                c, shuffleOwnGraveyardCardsEffect.filter(), card.getId(), gameData))
                         .count();
                 if (matchingCount > 0 && gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
                     gameData.graveyardTargetOperation.spellCounterTargetId = spellCounterTargetId;
@@ -6810,7 +6810,7 @@ public class SpellCastingService {
                 List<UUID> carriedTargetIds = carriesOtherModalTargets ? new ArrayList<>(targetIds) : List.of();
                 long matchingCount = gameData.playerGraveyards.getOrDefault(targetGraveyardOwner, List.of()).stream()
                         .filter(c -> !gameQueryService.isLandCardTargetRestricted(gameData, c, playerId))
-                        .filter(c -> predicateEvaluationService.matchesCardPredicate(c, shuffleGraveyardCardsEffect.filter(), card.getId()))
+                        .filter(c -> predicateEvaluationService.matchesCardPredicate(c, shuffleGraveyardCardsEffect.filter(), card.getId(), gameData))
                         .count();
                 if (matchingCount > 0) {
                     gameData.graveyardTargetOperation.spellCounterTargetId = spellCounterTargetId;
@@ -6845,7 +6845,7 @@ public class SpellCastingService {
                             ? gameData.playerGraveyards.getOrDefault(targetGraveyardOwner, List.of()).stream()
                             .filter(c -> !gameQueryService.isLandCardTargetRestricted(gameData, c, playerId))
                             .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                                    c, targetPlayerGraveyardExileEffect.filter(), card.getId()))
+                                    c, targetPlayerGraveyardExileEffect.filter(), card.getId(), gameData))
                             .count()
                             : 0;
                     if (matchingCount < resolvedXValue) {
@@ -6864,7 +6864,7 @@ public class SpellCastingService {
             } else if (oneOfEachFilterGraveyardEffect != null) {
                 long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
                         .filter(c -> oneOfEachFilterGraveyardEffect.filters().stream().anyMatch(filter ->
-                                predicateEvaluationService.matchesCardPredicate(c, filter, card.getId())))
+                                predicateEvaluationService.matchesCardPredicate(c, filter, card.getId(), gameData)))
                         .count();
                 if (matchingCount > 0) {
                     graveyardTargetingService.handleUpToOneOfEachFilterGraveyardSpellTargeting(
@@ -6908,7 +6908,7 @@ public class SpellCastingService {
             } else if (oneOfEachFilterGraveyardEffect != null) {
                 long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
                         .filter(c -> oneOfEachFilterGraveyardEffect.filters().stream().anyMatch(filter ->
-                                predicateEvaluationService.matchesCardPredicate(c, filter, card.getId())))
+                                predicateEvaluationService.matchesCardPredicate(c, filter, card.getId(), gameData)))
                         .count();
                 if (matchingCount > 0) {
                     graveyardTargetingService.handleUpToOneOfEachFilterGraveyardSpellTargeting(
@@ -7056,13 +7056,13 @@ public class SpellCastingService {
                     matchingCount = gameData.playerGraveyards.getOrDefault(targetId, List.of()).stream()
                             .filter(c -> !gameQueryService.isLandCardTargetRestricted(gameData, c, playerId))
                             .filter(c -> predicateEvaluationService.matchesCardPredicate(c,
-                                    graveyardToTopEffect.filter(), card.getId()))
+                                    graveyardToTopEffect.filter(), card.getId(), gameData))
                             .count();
                 } else if (graveyardToTopEffect.source() == GraveyardSearchScope.ALL_GRAVEYARDS) {
                     for (UUID pid : gameData.orderedPlayerIds) {
                         matchingCount += gameData.playerGraveyards.getOrDefault(pid, List.of()).stream()
                                 .filter(c -> !gameQueryService.isLandCardTargetRestricted(gameData, c, playerId))
-                                .filter(c -> predicateEvaluationService.matchesCardPredicate(c, graveyardToTopEffect.filter(), card.getId()))
+                                .filter(c -> predicateEvaluationService.matchesCardPredicate(c, graveyardToTopEffect.filter(), card.getId(), gameData))
                                 .count();
                     }
                 } else if (graveyardToTopEffect.source() == GraveyardSearchScope.OPPONENT_GRAVEYARD) {
@@ -7072,12 +7072,12 @@ public class SpellCastingService {
                         }
                         matchingCount += gameData.playerGraveyards.getOrDefault(pid, List.of()).stream()
                                 .filter(c -> !gameQueryService.isLandCardTargetRestricted(gameData, c, playerId))
-                                .filter(c -> predicateEvaluationService.matchesCardPredicate(c, graveyardToTopEffect.filter(), card.getId()))
+                                .filter(c -> predicateEvaluationService.matchesCardPredicate(c, graveyardToTopEffect.filter(), card.getId(), gameData))
                                 .count();
                     }
                 } else {
                     matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                            .filter(c -> predicateEvaluationService.matchesCardPredicate(c, graveyardToTopEffect.filter(), card.getId()))
+                            .filter(c -> predicateEvaluationService.matchesCardPredicate(c, graveyardToTopEffect.filter(), card.getId(), gameData))
                             .count();
                 }
                 if (matchingCount > 0) {
@@ -7135,7 +7135,7 @@ public class SpellCastingService {
                     matchingCount += gameData.playerGraveyards.getOrDefault(pid, List.of()).stream()
                             .filter(candidate -> exileFromGraveyardEffect.filter() == null
                                     || predicateEvaluationService.matchesCardPredicate(
-                                    candidate, exileFromGraveyardEffect.filter(), card.getId()))
+                                    candidate, exileFromGraveyardEffect.filter(), card.getId(), gameData))
                             .filter(candidate -> !gameQueryService.isLandCardTargetRestricted(
                                     gameData, candidate, playerId))
                             .count();
@@ -8429,7 +8429,7 @@ public class SpellCastingService {
                 .map(Permanent::getId).forEach(candidates::add);
         gameData.playerHands.getOrDefault(entry.getControllerId(), List.of()).stream()
                 .filter(card -> predicateEvaluationService.matchesCardPredicate(card,
-                        new com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate(cost.subtype()), card.getId()))
+                        new com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate(cost.subtype()), card.getId(), gameData))
                 .map(Card::getId).forEach(candidates::add);
         return candidates;
     }
@@ -9900,7 +9900,7 @@ public class SpellCastingService {
             if (additionalCost != null
                     && (additionalCost.requiredType() == null || selected.hasType(additionalCost.requiredType()))
                     && (additionalCost.predicate() == null
-                    || predicateEvaluationService.matchesCardPredicate(selected, additionalCost.predicate(), null))) {
+                    || predicateEvaluationService.matchesCardPredicate(selected, additionalCost.predicate(), null, gameData))) {
                 matchingAdditionalCostCards++;
             }
         }
@@ -9948,7 +9948,7 @@ public class SpellCastingService {
             }
             Card selected = graveyard.get(index);
             if (cost.predicate() != null
-                    && !predicateEvaluationService.matchesCardPredicate(selected, cost.predicate(), selected.getId())) {
+                    && !predicateEvaluationService.matchesCardPredicate(selected, cost.predicate(), selected.getId(), gameData)) {
                 String label = cost.label() == null ? "a matching" : "a " + cost.label();
                 throw new IllegalStateException("Each card exiled for the flashback cost must be " + label);
             }
@@ -11524,7 +11524,7 @@ public class SpellCastingService {
             }
             long matchingCount = gameData.playerGraveyards.getOrDefault(targetGraveyardOwner, List.of()).stream()
                     .filter(c -> !gameQueryService.isLandCardTargetRestricted(gameData, c, playerId))
-                    .filter(c -> predicateEvaluationService.matchesCardPredicate(c, shuffleGraveyardCardsEffect.filter(), card.getId()))
+                    .filter(c -> predicateEvaluationService.matchesCardPredicate(c, shuffleGraveyardCardsEffect.filter(), card.getId(), gameData))
                     .count();
             if (matchingCount > 0) {
                 graveyardTargetingService.handleUpToNTargetPlayerGraveyardSpellTargeting(gameData, playerId,
@@ -11596,7 +11596,7 @@ public class SpellCastingService {
                             .getOrDefault(playerIdToSearch, List.of()).stream())
                     .filter(candidate -> exileFromGraveyardEffect.filter() == null
                             || predicateEvaluationService.matchesCardPredicate(
-                            candidate, exileFromGraveyardEffect.filter(), card.getId()))
+                            candidate, exileFromGraveyardEffect.filter(), card.getId(), gameData))
                     .filter(candidate -> !gameQueryService.isLandCardTargetRestricted(
                             gameData, candidate, playerId))
                     .count();
@@ -15110,7 +15110,7 @@ public class SpellCastingService {
         ManaPool.CreatureSpellWithoutAbilitiesManaState creatureSpellWithoutAbilitiesMana =
                 card.hasType(CardType.CREATURE)
                         && predicateEvaluationService.matchesCardPredicate(
-                        card, new CardHasNoAbilitiesPredicate(), null)
+                        card, new CardHasNoAbilitiesPredicate(), null, gameData)
                         && pool.getCreatureSpellWithoutAbilitiesOnlyManaTotal() > 0
                         ? pool.promoteCreatureSpellWithoutAbilitiesOnlyMana() : null;
         ManaPool.BlueCreatureSpellManaState blueCreatureSpellMana =
@@ -15241,6 +15241,14 @@ public class SpellCastingService {
                 pool.restorePromotedBlueCreatureSpellOnlyMana(blueCreatureSpellMana);
             }
         }
+    }
+
+    /**
+     * The mana cost printed on {@code card}, restored on the runtime copy after the cost of a chosen mode was set on it;
+     * the perpetual stores are keyed apart from it.
+     */
+    private static String printedManaCostOf(Card card) {
+        return card.getManaCost();
     }
 
     private boolean isColoredSpellWithoutX(GameData gameData, Card card) {
@@ -16894,7 +16902,7 @@ public class SpellCastingService {
                 }
                 if (exileCost.predicate() != null
                         && !predicateEvaluationService.matchesCardPredicate(
-                        selected, exileCost.predicate(), selected.getId())) {
+                        selected, exileCost.predicate(), selected.getId(), gameData)) {
                     String label = exileCost.label() == null ? "a matching" : "a " + exileCost.label();
                     throw new IllegalStateException("Each card exiled for the graveyard cast cost must be " + label);
                 }
@@ -17033,7 +17041,7 @@ public class SpellCastingService {
                 Card selected = hand.get(handIndex);
                 if (discardCost.predicate() != null
                         && !predicateEvaluationService.matchesCardPredicate(
-                        selected, discardCost.predicate(), selected.getId())) {
+                        selected, discardCost.predicate(), selected.getId(), gameData)) {
                     String label = discardCost.label() == null ? "a matching card" : discardCost.label();
                     throw new IllegalStateException("Each discarded card must be " + label);
                 }
@@ -18242,7 +18250,7 @@ public class SpellCastingService {
         if (predicate instanceof CardColorPredicate colorPredicate) {
             return gameQueryService.getEffectiveCardColors(gameData, card).contains(colorPredicate.color());
         }
-        return predicateEvaluationService.matchesCardPredicate(card, predicate, card.getId());
+        return predicateEvaluationService.matchesCardPredicate(card, predicate, card.getId(), gameData);
     }
 
     private List<Integer> validateExileFromHandAlternateCost(GameData gameData, UUID playerId, Card card,
@@ -18345,7 +18353,7 @@ public class SpellCastingService {
         }
         Card toDiscard = hand.get(spellStillInHand ? discardHandCardIndex : effectiveIndex);
         if (cost.predicate() != null
-                && !predicateEvaluationService.matchesCardPredicate(toDiscard, cost.predicate(), toDiscard.getId())) {
+                && !predicateEvaluationService.matchesCardPredicate(toDiscard, cost.predicate(), toDiscard.getId(), gameData)) {
             throw new IllegalStateException("Discarded card must be " + label);
         }
         return spellStillInHand ? discardHandCardIndex : effectiveIndex;
@@ -18377,7 +18385,7 @@ public class SpellCastingService {
         }
         Card toReveal = hand.get(effectiveIndex);
         if (cost.predicate() != null
-                && !predicateEvaluationService.matchesCardPredicate(toReveal, cost.predicate(), toReveal.getId())) {
+                && !predicateEvaluationService.matchesCardPredicate(toReveal, cost.predicate(), toReveal.getId(), gameData)) {
             throw new IllegalStateException("Revealed card must be " + label);
         }
         return effectiveIndex;
@@ -18396,7 +18404,7 @@ public class SpellCastingService {
             for (int i = graveyard.size() - 1; i >= 0 && matching.size() < cost.count(); i--) {
                 Card candidate = graveyard.get(i);
                 if (cost.predicate() == null
-                        || predicateEvaluationService.matchesCardPredicate(candidate, cost.predicate(), candidate.getId())) {
+                        || predicateEvaluationService.matchesCardPredicate(candidate, cost.predicate(), candidate.getId(), gameData)) {
                     matching.add(candidate);
                 }
             }

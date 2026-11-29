@@ -52,7 +52,7 @@ public class PlayTargetCardFromGraveyardWithoutPayingManaCostEffectHandler imple
         // Must still be in the controller's own graveyard and match the filter.
         UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, targetCard.getId());
         if (graveyardOwnerId == null || !graveyardOwnerId.equals(controllerId)
-                || !predicateEvaluationService.matchesCardPredicate(targetCard, e.filter(), null)) {
+                || !predicateEvaluationService.matchesCardPredicate(targetCard, e.filter(), null, gameData)) {
             gameLogService.append(gameData, GameLog.text(entry.getDescription() + " fizzles (illegal target)."));
             return;
         }

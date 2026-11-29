@@ -68,7 +68,7 @@ public class EachPlayerReturnsCardsFromGraveyardToBattlefieldEffectHandler imple
                 List<Card> matching = new ArrayList<>();
                 for (Card card : graveyard) {
                     if ((trackedIds == null || trackedIds.contains(card.getId()))
-                            && predicateEvaluationService.matchesCardPredicate(card, filter, null)) {
+                            && predicateEvaluationService.matchesCardPredicate(card, filter, null, gameData)) {
                         matching.add(card);
                     }
                 }

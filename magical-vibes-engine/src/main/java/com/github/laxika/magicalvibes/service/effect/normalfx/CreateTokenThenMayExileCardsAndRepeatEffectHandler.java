@@ -43,7 +43,7 @@ public class CreateTokenThenMayExileCardsAndRepeatEffectHandler implements Norma
         UUID sourceCardId = entry.getCard() == null ? null : entry.getCard().getId();
         long matchingCards = graveyard == null ? 0 : graveyard.stream()
                 .filter(card -> predicateEvaluationService.matchesCardPredicate(
-                        card, repeat.exileFilter(), sourceCardId))
+                        card, repeat.exileFilter(), sourceCardId, gameData))
                 .count();
         if (matchingCards < repeat.exileCount()) {
             return;

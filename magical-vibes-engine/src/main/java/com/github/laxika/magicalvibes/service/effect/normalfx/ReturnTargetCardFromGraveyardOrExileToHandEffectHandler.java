@@ -51,7 +51,7 @@ public class ReturnTargetCardFromGraveyardOrExileToHandEffectHandler implements 
                 return;
             }
             predicateCard = targetCard;
-            if (!predicateEvaluationService.matchesCardPredicate(predicateCard, e.graveyardFilter(), null)) {
+            if (!predicateEvaluationService.matchesCardPredicate(predicateCard, e.graveyardFilter(), null, gameData)) {
                 fizzle(gameData, entry, "target is not a " + CardPredicateUtils.describeFilter(e.graveyardFilter()));
                 return;
             }
@@ -64,7 +64,7 @@ public class ReturnTargetCardFromGraveyardOrExileToHandEffectHandler implements 
                 return;
             }
             predicateCard = targetCard;
-            if (!predicateEvaluationService.matchesCardPredicate(predicateCard, e.exileFilter(), null)) {
+            if (!predicateEvaluationService.matchesCardPredicate(predicateCard, e.exileFilter(), null, gameData)) {
                 fizzle(gameData, entry, "target is not a " + CardPredicateUtils.describeFilter(e.exileFilter()));
                 return;
             }

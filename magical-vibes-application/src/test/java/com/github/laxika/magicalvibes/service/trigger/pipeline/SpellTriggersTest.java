@@ -528,7 +528,7 @@ class SpellTriggersTest {
             Card card = createCard("Graveyard Watcher");
             gd.playerGraveyards.put(player1Id, new ArrayList<>(List.of(card)));
             when(triggerIndex.graveyardAbilities(gd, card)).thenReturn(List.of(firstSpellAbility(AbilityZones.GRAVEYARD)));
-            lenient().when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any()))
+            lenient().when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any(), any()))
                     .thenReturn(true);
 
             triggersOnTheFirstSpellOnly(card);
@@ -540,7 +540,7 @@ class SpellTriggersTest {
             Card card = createCard("Hand Watcher");
             gd.playerHands.put(player1Id, new ArrayList<>(List.of(card)));
             when(triggerIndex.cardAbilities(gd, card)).thenReturn(List.of(firstSpellAbility(AbilityZones.HAND)));
-            lenient().when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any()))
+            lenient().when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any(), any()))
                     .thenReturn(true);
 
             triggersOnTheFirstSpellOnly(card);
@@ -552,7 +552,7 @@ class SpellTriggersTest {
             Card card = createCard("Command Zone Watcher");
             gd.playerCommandZones.put(player1Id, new ArrayList<>(List.of(card)));
             when(triggerIndex.cardAbilities(gd, card)).thenReturn(List.of(firstSpellAbility(AbilityZones.COMMAND)));
-            lenient().when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any()))
+            lenient().when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any(), any()))
                     .thenReturn(true);
 
             triggersOnTheFirstSpellOnly(card);

@@ -927,7 +927,7 @@ public class AdditionalSpellCostService {
                 long matchingCount = graveyard.stream()
                         .filter(c -> (cost.requiredType() == null || c.hasType(cost.requiredType()))
                                 && (cost.predicate() == null
-                                || predicateEvaluationService.matchesCardPredicate(c, cost.predicate(), null)))
+                                || predicateEvaluationService.matchesCardPredicate(c, cost.predicate(), null, gameData)))
                         .count();
                 if (matchingCount < cost.count()) return false;
             }
@@ -949,7 +949,7 @@ public class AdditionalSpellCostService {
             case ExileAnyNumberOfCardsFromGraveyardCost ignored -> { }
             case CollectEvidenceCost cost -> {
                 if (!cost.optional() && graveyard.stream()
-                        .filter(cardInGraveyard -> matchesCollectEvidenceCard(cardInGraveyard, cost))
+                        .filter(cardInGraveyard -> matchesCollectEvidenceCard(gameData, cardInGraveyard, cost))
                         .mapToInt(cardInGraveyard -> collectEvidenceValue(gameData, cardInGraveyard, cost)).sum()
                         < cost.minimumManaValue()) return false;
             }
@@ -1014,7 +1014,7 @@ public class AdditionalSpellCostService {
                 boolean hasHandCard = hand.stream().anyMatch(c ->
                         !c.getId().equals(card.getId())
                                 && predicateEvaluationService.matchesCardPredicate(
-                                c, new CardSubtypePredicate(cost.subtype()), c.getId()));
+                                c, new CardSubtypePredicate(cost.subtype()), c.getId(), gameData));
                 if (!hasPermanent && !hasHandCard) return false;
             }
             // Fixed BeholdCost is a flashback-only additional cost. Optional chosen-type
@@ -1026,7 +1026,7 @@ public class AdditionalSpellCostService {
                                     new PermanentHasSubtypePredicate(cost.subtype())))
                             || hand.stream().anyMatch(candidate -> !candidate.getId().equals(card.getId())
                             && predicateEvaluationService.matchesCardPredicate(candidate,
-                                    new CardSubtypePredicate(cost.subtype()), candidate.getId()));
+                                    new CardSubtypePredicate(cost.subtype()), candidate.getId(), gameData));
                     if (!canBehold && !canAffordManaOption(gameData, playerId, card,
                             cost.alternativeManaCost())) return false;
                 }
@@ -1038,7 +1038,7 @@ public class AdditionalSpellCostService {
                     long matchingHandCards = hand.stream()
                             .filter(c -> !c.getId().equals(card.getId()))
                             .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                                    c, new CardSubtypePredicate(cost.subtype()), c.getId()))
+                                    c, new CardSubtypePredicate(cost.subtype()), c.getId(), gameData))
                             .count();
                     if (matchingPermanents + matchingHandCards < cost.count()) return false;
                 }
@@ -1092,7 +1092,7 @@ public class AdditionalSpellCostService {
             Card candidate = hand.get(i);
             if (!candidate.getId().equals(card.getId())
                     && (cost.predicate() == null
-                    || predicateEvaluationService.matchesCardPredicate(candidate, cost.predicate(), candidate.getId()))) {
+                    || predicateEvaluationService.matchesCardPredicate(candidate, cost.predicate(), candidate.getId(), gameData))) {
                 indices.add(i);
             }
         }
@@ -1106,7 +1106,7 @@ public class AdditionalSpellCostService {
             Card candidate = hand.get(i);
             if (candidate.getId().equals(card.getId())) continue;
             if (cost.predicate() != null
-                    && !predicateEvaluationService.matchesCardPredicate(candidate, cost.predicate(), candidate.getId())) continue;
+                    && !predicateEvaluationService.matchesCardPredicate(candidate, cost.predicate(), candidate.getId(), gameData)) continue;
             indices.add(i);
         }
         return indices;
@@ -1449,7 +1449,7 @@ public class AdditionalSpellCostService {
         }
         Card beheldCard = hand.get(effectiveIndex);
         if (!predicateEvaluationService.matchesCardPredicate(
-                beheldCard, new CardSubtypePredicate(cost.subtype()), beheldCard.getId())) {
+                beheldCard, new CardSubtypePredicate(cost.subtype()), beheldCard.getId(), gameData)) {
             throw new IllegalStateException("Beheld card must be a " + cost.subtype().name().toLowerCase());
         }
         return beheldCard;
@@ -1504,7 +1504,7 @@ public class AdditionalSpellCostService {
             Card beheldCard = hand.get(effectiveIndex);
             if (beheldCard.getId().equals(card.getId())
                     || !predicateEvaluationService.matchesCardPredicate(
-                    beheldCard, new CardSubtypePredicate(cost.subtype()), beheldCard.getId())) {
+                    beheldCard, new CardSubtypePredicate(cost.subtype()), beheldCard.getId(), gameData)) {
                 throw new IllegalStateException("Beheld card must be a " + cost.subtype().name().toLowerCase());
             }
             if (!chosenObjectIds.add(beheldCard.getId())) {
@@ -1559,7 +1559,7 @@ public class AdditionalSpellCostService {
             if (beheldCard.getId().equals(card.getId())
                     || !beheldCard.hasType(CardType.CREATURE)
                     || !predicateEvaluationService.matchesCardPredicate(
-                    beheldCard, new CardSubtypePredicate(chosenSubtype), beheldCard.getId())) {
+                    beheldCard, new CardSubtypePredicate(chosenSubtype), beheldCard.getId(), gameData)) {
                 throw new IllegalStateException("Beheld cards must be creatures of the chosen type");
             }
             if (!chosenObjectIds.add(beheldCard.getId())) {
@@ -2636,7 +2636,7 @@ public class AdditionalSpellCostService {
                 throw new IllegalStateException("Invalid graveyard card index: " + idx);
             }
             Card selected = graveyard.get(idx);
-            if (!matchesCollectEvidenceCard(selected, cost)) {
+            if (!matchesCollectEvidenceCard(gameData, selected, cost)) {
                 throw new IllegalStateException("Selected card cannot be used to collect evidence for "
                         + card.getName());
             }
@@ -2648,9 +2648,9 @@ public class AdditionalSpellCostService {
         }
     }
 
-    private boolean matchesCollectEvidenceCard(Card card, CollectEvidenceCost cost) {
+    private boolean matchesCollectEvidenceCard(GameData gameData, Card card, CollectEvidenceCost cost) {
         return cost.cardFilter() == null
-                || predicateEvaluationService.matchesCardPredicate(card, cost.cardFilter(), null);
+                || predicateEvaluationService.matchesCardPredicate(card, cost.cardFilter(), null, gameData);
     }
 
     private int collectEvidenceValue(GameData gameData, Card card, CollectEvidenceCost cost) {
@@ -2722,7 +2722,7 @@ public class AdditionalSpellCostService {
             Card selected = graveyard.get(actualIdx);
             if ((cost.requiredType() != null && !selected.hasType(cost.requiredType()))
                     || (cost.predicate() != null
-                    && !predicateEvaluationService.matchesCardPredicate(selected, cost.predicate(), null))) {
+                    && !predicateEvaluationService.matchesCardPredicate(selected, cost.predicate(), null, gameData))) {
                 String typeName = cost.requiredType() != null
                         ? cost.requiredType().name().toLowerCase()
                         : "matching";
@@ -2823,7 +2823,7 @@ public class AdditionalSpellCostService {
         }
         Card toDiscard = hand.get(effectiveIndex);
         if (cost.predicate() != null
-                && !predicateEvaluationService.matchesCardPredicate(toDiscard, cost.predicate(), toDiscard.getId())) {
+                && !predicateEvaluationService.matchesCardPredicate(toDiscard, cost.predicate(), toDiscard.getId(), gameData)) {
             throw new IllegalStateException("Discarded card must be " + label);
         }
         return effectiveIndex;
@@ -2849,7 +2849,7 @@ public class AdditionalSpellCostService {
         Card toReveal = hand.get(effectiveIndex);
         if (toReveal.getId().equals(card.getId())
                 || (cost.predicate() != null
-                && !predicateEvaluationService.matchesCardPredicate(toReveal, cost.predicate(), toReveal.getId()))) {
+                && !predicateEvaluationService.matchesCardPredicate(toReveal, cost.predicate(), toReveal.getId(), gameData))) {
             throw new IllegalStateException("Revealed card must be " + label);
         }
         return effectiveIndex;
@@ -2950,7 +2950,7 @@ public class AdditionalSpellCostService {
             }
             Card toDiscard = hand.get(effectiveIndex);
             if (cost.predicate() != null
-                    && !predicateEvaluationService.matchesCardPredicate(toDiscard, cost.predicate(), toDiscard.getId())) {
+                    && !predicateEvaluationService.matchesCardPredicate(toDiscard, cost.predicate(), toDiscard.getId(), gameData)) {
                 throw new IllegalStateException("Discarded cards must be " + label);
             }
             effectiveIndices.add(effectiveIndex);
@@ -2982,7 +2982,7 @@ public class AdditionalSpellCostService {
             }
             Card toExile = hand.get(effectiveIndex);
             if (cost.predicate() != null
-                    && !predicateEvaluationService.matchesCardPredicate(toExile, cost.predicate(), toExile.getId())) {
+                    && !predicateEvaluationService.matchesCardPredicate(toExile, cost.predicate(), toExile.getId(), gameData)) {
                 throw new IllegalStateException("Exiled cards must match the additional cost for " + card.getName());
             }
             effectiveIndices.add(effectiveIndex);
@@ -3016,7 +3016,7 @@ public class AdditionalSpellCostService {
                 throw new IllegalStateException("Cannot exile the spell itself to pay for " + card.getName());
             }
             if (cost.predicate() != null
-                    && !predicateEvaluationService.matchesCardPredicate(toExile, cost.predicate(), toExile.getId())) {
+                    && !predicateEvaluationService.matchesCardPredicate(toExile, cost.predicate(), toExile.getId(), gameData)) {
                 throw new IllegalStateException("Exiled cards must match the additional cost for " + card.getName());
             }
             effectiveIndices.add(index);
@@ -3064,7 +3064,7 @@ public class AdditionalSpellCostService {
                     .filter(candidate -> !candidate.getId().equals(card.getId()))
                     .filter(candidate -> cost.predicate() == null
                             || predicateEvaluationService.matchesCardPredicate(
-                            candidate, cost.predicate(), candidate.getId()))
+                            candidate, cost.predicate(), candidate.getId(), gameData))
                     .count();
             if (eligibleCount < announcedX) {
                 throw new IllegalStateException("Must discard " + announcedX + " card"
@@ -3098,7 +3098,7 @@ public class AdditionalSpellCostService {
             }
             Card toDiscard = hand.get(effectiveIndex);
             if (cost != null && cost.predicate() != null
-                    && !predicateEvaluationService.matchesCardPredicate(toDiscard, cost.predicate(), toDiscard.getId())) {
+                    && !predicateEvaluationService.matchesCardPredicate(toDiscard, cost.predicate(), toDiscard.getId(), gameData)) {
                 throw new IllegalStateException("Discarded cards must be " + cost.label());
             }
             effectiveIndices.add(effectiveIndex);

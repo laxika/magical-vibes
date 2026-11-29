@@ -1735,7 +1735,7 @@ public class CastingCostService {
                 GraveyardActivatedAbilityCostReducingEffect.class)) {
             GraveyardActivatedAbilityCostReducingEffect reducer = active.effect();
             if (predicateEvaluationService.matchesCardPredicate(
-                            graveyardCard, reducer.affectedGraveyardCards(), null)) {
+                            graveyardCard, reducer.affectedGraveyardCards(), null, gameData)) {
                 if (reducer.minimumManaCost() == 0) {
                     reduction += reducer.genericCostReduction();
                 } else {
@@ -1859,7 +1859,7 @@ public class CastingCostService {
         if (source.nextSpellPredicate() != null) {
             gameData.floatingEffectsOnPlayer(playerId, GrantFreeCastForNextMatchingSpellEffect.class).stream()
                     .filter(fe -> predicateEvaluationService.matchesCardPredicate(card,
-                            ((GrantFreeCastForNextMatchingSpellEffect) fe.effect()).predicate(), null))
+                            ((GrantFreeCastForNextMatchingSpellEffect) fe.effect()).predicate(), null, gameData))
                     .forEach(gameData::endFloatingEffect);
         } else if (source.effect() != null && source.effect().oncePerTurn()
                 && source.permanent() != null) {
@@ -1876,7 +1876,7 @@ public class CastingCostService {
     public void discardNextSpellFreeCastPermission(GameData gameData, UUID playerId, Card card) {
         gameData.floatingEffectsOnPlayer(playerId, GrantFreeCastForNextMatchingSpellEffect.class).stream()
                 .filter(fe -> predicateEvaluationService.matchesCardPredicate(card,
-                        ((GrantFreeCastForNextMatchingSpellEffect) fe.effect()).predicate(), null))
+                        ((GrantFreeCastForNextMatchingSpellEffect) fe.effect()).predicate(), null, gameData))
                 .findFirst().ifPresent(gameData::endFloatingEffect);
     }
 
@@ -1915,7 +1915,7 @@ public class CastingCostService {
         }
         for (var floating : gameData.floatingEffectsOnPlayer(playerId, GrantFreeCastForNextMatchingSpellEffect.class)) {
             CardPredicate predicate = ((GrantFreeCastForNextMatchingSpellEffect) floating.effect()).predicate();
-            if (predicateEvaluationService.matchesCardPredicate(card, predicate, null)) {
+            if (predicateEvaluationService.matchesCardPredicate(card, predicate, null, gameData)) {
                 return new FreeCastSource(null, null, predicate);
             }
         }
@@ -1954,7 +1954,7 @@ public class CastingCostService {
                     || altCost.controllerTurnOnly()
                     || (altCost.allowedZones() != null && !altCost.allowedZones().contains(sourceZone))
                     || new ManaCost(altCost.manaCostFor(gameData.manaValueOf(card))).getManaValue() != 0
-                    || !predicateEvaluationService.matchesCardPredicate(card, altCost.filter(), null)) {
+                    || !predicateEvaluationService.matchesCardPredicate(card, altCost.filter(), null, gameData)) {
                 continue;
             }
             return new FreeCastSource(null, altCost, null);
@@ -2147,7 +2147,7 @@ public class CastingCostService {
         for (Permanent permanent : battlefield) {
             for (CardEffect effect : gameQueryService.getActiveStaticEffects(gameData, permanent, playerId)) {
                 if (effect instanceof WebSlingingEffect webSlinging
-                        && predicateEvaluationService.matchesCardPredicate(card, webSlinging.filter(), null)) {
+                        && predicateEvaluationService.matchesCardPredicate(card, webSlinging.filter(), null, gameData)) {
                     return webSlinging;
                 }
             }
@@ -2193,13 +2193,13 @@ public class CastingCostService {
         CollectEvidenceCost cost = findCollectEvidenceAlternativeCostFromBattlefield(gameData, playerId, card);
         if (cost == null) return false;
         return gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                .mapToInt(Card::getManaValue)
+                .mapToInt(gameData::manaValueOf)
                 .sum() >= cost.minimumManaValue();
     }
 
     public boolean canPayCollectEvidenceCost(GameData gameData, UUID playerId, Card card) {
         int graveyardManaValue = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                .mapToInt(Card::getManaValue)
+                .mapToInt(gameData::manaValueOf)
                 .sum();
         return card.getCastingCosts().stream()
                 .filter(CollectEvidenceCost.class::isInstance)
@@ -2378,7 +2378,7 @@ public class CastingCostService {
                     .filter(c -> c != card)
                     .anyMatch(c -> revealHandCost.get().predicate() == null
                             || predicateEvaluationService.matchesCardPredicate(
-                                    c, revealHandCost.get().predicate(), c.getId()));
+                                    c, revealHandCost.get().predicate(), c.getId(), gameData));
             if (!hasMatchingCard) return false;
         }
 
@@ -2389,7 +2389,7 @@ public class CastingCostService {
             long matchingCount = graveyard.stream()
                     .filter(c -> exileGraveyardCost.get().predicate() == null
                             || predicateEvaluationService.matchesCardPredicate(
-                                    c, exileGraveyardCost.get().predicate(), c.getId()))
+                                    c, exileGraveyardCost.get().predicate(), c.getId(), gameData))
                     .count();
             if (matchingCount < exileGraveyardCost.get().count()) return false;
         }
@@ -2400,7 +2400,7 @@ public class CastingCostService {
             if (graveyard == null || graveyard.stream().noneMatch(c ->
                     chosenExileGraveyardCost.get().predicate() == null
                             || predicateEvaluationService.matchesCardPredicate(
-                            c, chosenExileGraveyardCost.get().predicate(), c.getId()))) return false;
+                            c, chosenExileGraveyardCost.get().predicate(), c.getId(), gameData))) return false;
         }
 
         var manaCost = altCast.getCost(ManaCastingCost.class);
@@ -2452,7 +2452,7 @@ public class CastingCostService {
         if (predicate instanceof CardColorPredicate colorPredicate) {
             return gameQueryService.getEffectiveCardColors(gameData, card).contains(colorPredicate.color());
         }
-        return predicateEvaluationService.matchesCardPredicate(card, predicate, card.getId());
+        return predicateEvaluationService.matchesCardPredicate(card, predicate, card.getId(), gameData);
     }
 
     private boolean canPayDiscardCosts(GameData gameData, UUID playerId, Card sourceCard,
@@ -2466,10 +2466,10 @@ public class CastingCostService {
                 individualCosts.add(cost);
             }
         }
-        return canMatchDiscardCosts(hand, sourceCard, individualCosts, 0, new HashSet<>());
+        return canMatchDiscardCosts(gameData, hand, sourceCard, individualCosts, 0, new HashSet<>());
     }
 
-    private boolean canMatchDiscardCosts(List<Card> hand, Card sourceCard,
+    private boolean canMatchDiscardCosts(GameData gameData, List<Card> hand, Card sourceCard,
                                          List<DiscardCardCastingCost> costs, int costIndex,
                                          Set<UUID> usedCardIds) {
         if (costIndex == costs.size()) return true;
@@ -2480,9 +2480,9 @@ public class CastingCostService {
                 continue;
             }
             if (cost.predicate() == null || predicateEvaluationService.matchesCardPredicate(
-                    candidate, cost.predicate(), candidate.getId())) {
+                    candidate, cost.predicate(), candidate.getId(), gameData)) {
                 usedCardIds.add(candidate.getId());
-                if (canMatchDiscardCosts(hand, sourceCard, costs, costIndex + 1, usedCardIds)) {
+                if (canMatchDiscardCosts(gameData, hand, sourceCard, costs, costIndex + 1, usedCardIds)) {
                     return true;
                 }
                 usedCardIds.remove(candidate.getId());
@@ -3238,7 +3238,7 @@ public class CastingCostService {
                         .filter(graveyardCard -> !graveyardCard.getId().equals(card.getId()))
                         .filter(graveyardCard -> exileCost.predicate() == null
                                 || predicateEvaluationService.matchesCardPredicate(
-                                graveyardCard, exileCost.predicate(), graveyardCard.getId()))
+                                graveyardCard, exileCost.predicate(), graveyardCard.getId(), gameData))
                         .toList();
                 if (matchingCards.size() < exileCost.count()) {
                     return false;

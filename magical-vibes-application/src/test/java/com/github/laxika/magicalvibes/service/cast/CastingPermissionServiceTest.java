@@ -1056,7 +1056,7 @@ class CastingPermissionServiceTest {
             CardPredicate filter = new CardSubtypePredicate(CardSubtype.ZOMBIE);
             grantGraveyardCastFilter(
                     new GameData.GraveyardCastFilterPermission(player1Id, filter));
-            when(predicateEvaluationService.matchesCardPredicate(card, filter, null)).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicate(card, filter, null, gd)).thenReturn(true);
 
             assertThat(svc.hasGraveyardPlayPermission(gd, card, player1Id)).isTrue();
         }
@@ -1068,7 +1068,7 @@ class CastingPermissionServiceTest {
             CardPredicate filter = new CardSubtypePredicate(CardSubtype.ZOMBIE);
             grantGraveyardCastFilter(
                     new GameData.GraveyardCastFilterPermission(player1Id, filter));
-            when(predicateEvaluationService.matchesCardPredicate(card, filter, null)).thenReturn(false);
+            when(predicateEvaluationService.matchesCardPredicate(card, filter, null, gd)).thenReturn(false);
 
             assertThat(svc.hasGraveyardPlayPermission(gd, card, player1Id)).isFalse();
         }
@@ -1114,7 +1114,7 @@ class CastingPermissionServiceTest {
                     new GameData.GraveyardCastFilterPermission(player1Id, filter, true, player2Id, true));
             when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(player2Id);
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
-            when(predicateEvaluationService.matchesCardPredicate(card, filter, null)).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicate(card, filter, null, gd)).thenReturn(true);
 
             assertThat(svc.hasGraveyardPlayPermission(gd, card, player1Id)).isTrue();
             assertThat(svc.hasAnyManaTypePermission(gd, player1Id, card.getId())).isTrue();

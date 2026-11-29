@@ -42,7 +42,7 @@ public class EachPlayerReturnsCardsFromGraveyardToHandEffectHandler implements N
 
             List<Card> matching = new ArrayList<>();
             for (Card card : graveyard) {
-                if (predicateEvaluationService.matchesCardPredicate(card, returnEffect.filter(), null)) {
+                if (predicateEvaluationService.matchesCardPredicate(card, returnEffect.filter(), null, gameData)) {
                     matching.add(card);
                 }
             }

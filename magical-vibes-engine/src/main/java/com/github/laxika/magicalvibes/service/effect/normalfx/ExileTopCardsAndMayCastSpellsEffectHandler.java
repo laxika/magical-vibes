@@ -93,7 +93,7 @@ public class ExileTopCardsAndMayCastSpellsEffectHandler implements NormalEffectH
                 exiledCardIds.add(card.getId());
                 if (e.uncastCardsToHandFilter() != null) {
                     if (predicateEvaluationService.matchesCardPredicate(
-                            card, e.uncastCardsToHandFilter(), entry.getCard().getId())) {
+                            card, e.uncastCardsToHandFilter(), entry.getCard().getId(), gameData)) {
                         uncastCardsToHandIds.add(card.getId());
                     } else {
                         uncastCardsToBottomIds.add(card.getId());
@@ -204,7 +204,7 @@ public class ExileTopCardsAndMayCastSpellsEffectHandler implements NormalEffectH
      */
     private boolean offer(GameData gameData, ExileTopCardsAndMayCastSpellsEffect effect, StackEntry entry, Card card,
                           int manaValueLimit) {
-        java.util.function.Predicate<Card> faceFits = face -> isCastable(face, effect, entry)
+        java.util.function.Predicate<Card> faceFits = face -> isCastable(gameData, face, effect, entry)
                 && gameData.manaValueOf(face) <= manaValueLimit;
         if (effect.normalCost()) {
             return faceFits.test(card) || card.getCastingOption(AdventureCast.class).isPresent()
@@ -213,9 +213,9 @@ public class ExileTopCardsAndMayCastSpellsEffectHandler implements NormalEffectH
         return exileFreeCastQueueSupport.offerFaces(gameData, card, faceFits);
     }
 
-    private boolean isCastable(Card card, ExileTopCardsAndMayCastSpellsEffect effect, StackEntry entry) {
+    private boolean isCastable(GameData gameData, Card card, ExileTopCardsAndMayCastSpellsEffect effect, StackEntry entry) {
         return (isSpell(card) || effect.normalCost() && card.hasType(CardType.LAND))
                 && (effect.castFilter() == null
-                || predicateEvaluationService.matchesCardPredicate(card, effect.castFilter(), entry.getCard().getId()));
+                || predicateEvaluationService.matchesCardPredicate(card, effect.castFilter(), entry.getCard().getId(), gameData));
     }
 }

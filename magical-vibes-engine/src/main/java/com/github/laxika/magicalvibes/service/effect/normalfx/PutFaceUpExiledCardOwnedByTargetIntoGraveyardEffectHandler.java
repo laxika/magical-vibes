@@ -36,7 +36,7 @@ public class PutFaceUpExiledCardOwnedByTargetIntoGraveyardEffectHandler
         synchronized (gameData.exiledCards) {
             for (ExiledCardEntry exiled : gameData.exiledCards) {
                 if (targetId.equals(exiled.ownerId()) && !exiled.faceDown()
-                        && predicateEvaluationService.matchesCardPredicate(exiled.card(), e.filter(), null)) {
+                        && predicateEvaluationService.matchesCardPredicate(exiled.card(), e.filter(), null, gameData)) {
                     validCardIds.add(exiled.card().getId());
                 }
             }

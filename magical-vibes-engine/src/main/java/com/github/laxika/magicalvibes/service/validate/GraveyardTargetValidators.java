@@ -331,7 +331,7 @@ public class GraveyardTargetValidators {
         if (graveyardCard == null) {
             throw new IllegalStateException("Target card not found in any graveyard");
         }
-        if (effect.filter() != null && !predicateEvaluationService.matchesCardPredicate(graveyardCard, effect.filter(), null)) {
+        if (effect.filter() != null && !predicateEvaluationService.matchesCardPredicate(graveyardCard, effect.filter(), null, ctx.gameData())) {
             String label = CardPredicateUtils.describeFilter(effect.filter());
             throw new IllegalStateException("Target must be a " + label);
         }
@@ -356,7 +356,7 @@ public class GraveyardTargetValidators {
             throw new IllegalStateException("Target card not found in any graveyard");
         }
         if (effect.filter() != null
-                && !predicateEvaluationService.matchesCardPredicate(graveyardCard, effect.filter(), null)) {
+                && !predicateEvaluationService.matchesCardPredicate(graveyardCard, effect.filter(), null, ctx.gameData())) {
             String label = CardPredicateUtils.describeFilter(effect.filter());
             throw new IllegalStateException("Target must be a " + label);
         }

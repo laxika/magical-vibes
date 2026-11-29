@@ -41,9 +41,9 @@ class DiscardCardThenEffectHandlerTest extends AbstractPlayerInteractionHandlerT
                 new CardTypePredicate(CardType.LAND), token, "a land card");
         StackEntry entry = createEntry(card, player1Id, List.of(effect));
 
-        when(predicateEvaluationService.matchesCardPredicate(eq(land), any(), any()))
+        when(predicateEvaluationService.matchesCardPredicate(eq(land), any(), any(), any()))
                 .thenReturn(true);
-        when(predicateEvaluationService.matchesCardPredicate(eq(creature), any(), any()))
+        when(predicateEvaluationService.matchesCardPredicate(eq(creature), any(), any(), any()))
                 .thenReturn(false);
 
         resolveEffect(gd, entry, effect);
@@ -70,7 +70,7 @@ class DiscardCardThenEffectHandlerTest extends AbstractPlayerInteractionHandlerT
                 "a land card");
         StackEntry entry = createEntry(card, player1Id, List.of(effect));
 
-        when(predicateEvaluationService.matchesCardPredicate(eq(creature), any(), any()))
+        when(predicateEvaluationService.matchesCardPredicate(eq(creature), any(), any(), any()))
                 .thenReturn(false);
 
         resolveEffect(gd, entry, effect);
@@ -89,7 +89,7 @@ class DiscardCardThenEffectHandlerTest extends AbstractPlayerInteractionHandlerT
         gd.playerHands.get(player2Id).add(discard);
         UUID targetId = UUID.randomUUID();
         when(gameQueryService.findPermanentController(gd, targetId)).thenReturn(player2Id);
-        when(predicateEvaluationService.matchesCardPredicate(eq(discard), isNull(), any()))
+        when(predicateEvaluationService.matchesCardPredicate(eq(discard), isNull(), any(), any()))
                 .thenReturn(true);
 
         CreateTokenEffect copy = new CreateTokenEffect("Copy", 1, 1,
@@ -114,7 +114,7 @@ class DiscardCardThenEffectHandlerTest extends AbstractPlayerInteractionHandlerT
         Card card = createCard("Dokuchi Silencer");
         Card creature = createCard("Bear");
         gd.playerHands.get(player1Id).add(creature);
-        when(predicateEvaluationService.matchesCardPredicate(eq(creature), any(), any())).thenReturn(true);
+        when(predicateEvaluationService.matchesCardPredicate(eq(creature), any(), any(), any())).thenReturn(true);
 
         DestroyTargetPermanentEffect destroy = new DestroyTargetPermanentEffect(
                 new PermanentControlledByTriggeringPlayerPredicate());

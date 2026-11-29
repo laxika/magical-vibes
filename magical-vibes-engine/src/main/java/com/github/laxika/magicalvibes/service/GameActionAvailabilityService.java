@@ -553,7 +553,7 @@ public class GameActionAvailabilityService {
             pool.promoteColorlessSpellOnlyMana();
         }
         if (card.hasType(CardType.CREATURE)
-                && predicateEvaluationService.matchesCardPredicate(card, new CardHasNoAbilitiesPredicate(), null)
+                && predicateEvaluationService.matchesCardPredicate(card, new CardHasNoAbilitiesPredicate(), null, gameData)
                 && pool.getCreatureSpellWithoutAbilitiesOnlyManaTotal() > 0) {
             pool = pool instanceof VirtualManaPool virtual
                     ? new VirtualManaPool(virtual) : new ManaPool(pool);
@@ -794,7 +794,7 @@ public class GameActionAvailabilityService {
             long matchingCount = graveyard.stream()
                     .filter(c -> (exileCost.requiredType() == null || c.hasType(exileCost.requiredType()))
                             && (exileCost.predicate() == null
-                            || predicateEvaluationService.matchesCardPredicate(c, exileCost.predicate(), null)))
+                            || predicateEvaluationService.matchesCardPredicate(c, exileCost.predicate(), null, gameData)))
                     .count();
             if (matchingCount < exileCost.count()) {
                 return false;
@@ -817,7 +817,7 @@ public class GameActionAvailabilityService {
             long matchingCount = graveyard.stream()
                     .filter(c -> (exileAlternative.requiredType() == null || c.hasType(exileAlternative.requiredType()))
                             && (exileAlternative.predicate() == null
-                            || predicateEvaluationService.matchesCardPredicate(c, exileAlternative.predicate(), null)))
+                            || predicateEvaluationService.matchesCardPredicate(c, exileAlternative.predicate(), null, gameData)))
                     .count();
             if (matchingCount < exileAlternative.count()
                     && !castingCostService.canPayManaAlternative(gameData, playerId, card, manaAlternative, pool)) {
@@ -834,7 +834,7 @@ public class GameActionAvailabilityService {
             List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
             long matchingCount = graveyard.stream()
                     .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                            c, sacrificeAndReturnEffect.returnFilter(), card.getId()))
+                            c, sacrificeAndReturnEffect.returnFilter(), card.getId(), gameData))
                     .count();
             if (matchingCount < sacrificeAndReturnEffect.targetCount()) {
                 return false;
@@ -1059,8 +1059,7 @@ public class GameActionAvailabilityService {
      */
     private static List<ManaCost> castableCosts(GameData gameData, Card card, Set<String> forbiddenCardNames) {
         String baseManaCost = gameData.baseManaCostOf(card);
-        ManaCost printed = baseManaCost == null ? null
-                : baseManaCost.equals(card.getManaCost()) ? card.getParsedManaCost() : new ManaCost(baseManaCost);
+        ManaCost printed = baseManaCost == null ? null : new ManaCost(baseManaCost);
         ChooseOneEffect modal = card.getSpellEffects().stream()
                 .filter(ChooseOneEffect::isCastersModal)
                 .map(ChooseOneEffect.class::cast)
@@ -1589,7 +1588,7 @@ public class GameActionAvailabilityService {
         for (UUID targetId : validTargetService.computeValidTargetsForSpell(gameData, card, playerId, List.of())
                 .validGraveyardCardIds()) {
             Card target = gameQueryService.findCardInGraveyardById(gameData, targetId);
-            if (target != null && predicateEvaluationService.matchesCardPredicate(target, predicate, null)) {
+            if (target != null && predicateEvaluationService.matchesCardPredicate(target, predicate, null, gameData)) {
                 return true;
             }
         }
@@ -2075,7 +2074,7 @@ public class GameActionAvailabilityService {
                             .filter(c -> c != card)
                             .filter(c -> (exileNCost.requiredType() == null || c.hasType(exileNCost.requiredType()))
                                     && (exileNCost.predicate() == null
-                                    || predicateEvaluationService.matchesCardPredicate(c, exileNCost.predicate(), null)))
+                                    || predicateEvaluationService.matchesCardPredicate(c, exileNCost.predicate(), null, gameData)))
                             .count();
                     if (availableCards < exileNCost.count()) {
                         continue;

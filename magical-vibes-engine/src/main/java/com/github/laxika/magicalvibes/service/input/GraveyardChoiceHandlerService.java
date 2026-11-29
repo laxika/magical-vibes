@@ -1935,10 +1935,10 @@ public class GraveyardChoiceHandlerService {
         UUID sourceCardId = gameData.graveyardTargetOperation.card == null
                 ? null
                 : gameData.graveyardTargetOperation.card.getId();
-        return canAssignEachFilter(selectedCards, effect.filters(), 0, usedFilters, sourceCardId);
+        return canAssignEachFilter(gameData, selectedCards, effect.filters(), 0, usedFilters, sourceCardId);
     }
 
-    private boolean canAssignEachFilter(List<Card> selectedCards, List<CardPredicate> filters,
+    private boolean canAssignEachFilter(GameData gameData, List<Card> selectedCards, List<CardPredicate> filters,
                                         int cardIndex, boolean[] usedFilters, UUID sourceCardId) {
         if (cardIndex == selectedCards.size()) {
             return true;
@@ -1947,9 +1947,9 @@ public class GraveyardChoiceHandlerService {
         for (int filterIndex = 0; filterIndex < filters.size(); filterIndex++) {
             if (!usedFilters[filterIndex]
                     && predicateEvaluationService.matchesCardPredicate(
-                    selectedCard, filters.get(filterIndex), sourceCardId)) {
+                    selectedCard, filters.get(filterIndex), sourceCardId, gameData)) {
                 usedFilters[filterIndex] = true;
-                if (canAssignEachFilter(selectedCards, filters, cardIndex + 1, usedFilters, sourceCardId)) {
+                if (canAssignEachFilter(gameData, selectedCards, filters, cardIndex + 1, usedFilters, sourceCardId)) {
                     return true;
                 }
                 usedFilters[filterIndex] = false;

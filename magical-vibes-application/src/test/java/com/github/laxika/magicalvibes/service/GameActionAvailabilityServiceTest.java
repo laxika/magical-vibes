@@ -925,7 +925,7 @@ class GameActionAvailabilityServiceTest {
      * build, so the cost-modifier scope is exercised rather than an always-true mock.
      */
     private void evaluateCardTypePredicates() {
-        lenient().when(predicateEvaluationService.matchesCardPredicate(any(), any(), any()))
+        lenient().when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any()))
                 .thenAnswer(inv -> matchesCardType(inv.getArgument(0), inv.getArgument(1)));
         lenient().when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any()))
                 .thenAnswer(inv -> matchesCardType(inv.getArgument(0), inv.getArgument(1)));

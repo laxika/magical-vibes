@@ -225,7 +225,7 @@ public class SpellTriggers {
                 if (filter == null) continue;
                 requireOnlyInterveningIf(ability, card);
                 if (!isFirstThisGameIfAsked(filter, event)) continue;
-                if (!predicateEvaluationService.matchesCardPredicate(spellCard, filter.spell(), null)) continue;
+                if (!predicateEvaluationService.matchesCardPredicate(spellCard, filter.spell(), null, gameData)) continue;
                 if (filter.stackEntry() != null && (castSpellEntry == null
                         || !targetLegalityService.matchesStackEntryPredicate(gameData, castSpellEntry,
                         filter.stackEntry(), castingPlayerId))) {
@@ -259,7 +259,7 @@ public class SpellTriggers {
                 if (filter == null) continue;
                 requireOnlyInterveningIf(ability, card);
                 if (!isFirstThisGameIfAsked(filter, event)
-                        || !predicateEvaluationService.matchesCardPredicate(spellCard, filter.spell(), null)) {
+                        || !predicateEvaluationService.matchesCardPredicate(spellCard, filter.spell(), null, gameData)) {
                     continue;
                 }
                 // The intervening "if" (Covercast's mana spent) is judged by the stack door now and as it resolves,
@@ -290,7 +290,7 @@ public class SpellTriggers {
                 if (filter == null) continue;
                 requireNoOptions(ability, card);
                 if (!isFirstThisGameIfAsked(filter, event)
-                        || !predicateEvaluationService.matchesCardPredicate(spellCard, filter.spell(), null)) {
+                        || !predicateEvaluationService.matchesCardPredicate(spellCard, filter.spell(), null, gameData)) {
                     continue;
                 }
                 triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability, card, null,
@@ -640,7 +640,7 @@ public class SpellTriggers {
 
     private boolean isNthMatchingSpell(GameData gameData, SpellFilter filter, UUID playerId) {
         long matchingSpells = gameData.getSpellsCastThisTurn(playerId).stream()
-                .filter(spell -> predicateEvaluationService.matchesCardPredicate(spell, filter.spell(), null))
+                .filter(spell -> predicateEvaluationService.matchesCardPredicate(spell, filter.spell(), null, gameData))
                 .count();
         return matchingSpells == filter.nthThisTurn();
     }
@@ -1118,8 +1118,8 @@ public class SpellTriggers {
         return physical.getBackFaceCard() != null ? physical.getBackFaceCard() : spellCard;
     }
 
-    public static Card spellOnStackWithChosenX(Card spellCard, Integer chosenX) {
-        String manaCost = spellCard.getManaCost();
+    private static Card spellOnStackWithChosenX(GameData gameData, Card spellCard, Integer chosenX) {
+        String manaCost = gameData.baseManaCostOf(spellCard);
         if (chosenX == null || manaCost == null || !manaCost.contains("{X}")) {
             return spellCard;
         }
@@ -1211,7 +1211,7 @@ public class SpellTriggers {
         // A spell keeps the {X} in its mana cost on the stack (CR 107.3), so a filter asking for it
         // reads the printed cost rather than the cost with the chosen X substituted.
         Card evaluatedSpell = mentionsXInManaCost(trigger.filter().spell())
-                ? spellFace : spellOnStackWithChosenX(spellFace, spellXValue);
+                ? spellFace : spellOnStackWithChosenX(match.gameData(), spellFace, spellXValue);
         if (!predicateEvaluationService.matchesCardPredicate(evaluatedSpell,
                 trigger.filter().spell(), sourceOriginalCardId,
                 match.gameData(), castingPlayerId, null, null, spellXValue)) return false;

@@ -166,7 +166,7 @@ public class ExileSupport {
                 continue;
             }
             if (permission.filter() != null
-                    && !predicateEvaluationService.matchesCardPredicate(exiledCard, permission.filter(), null)) {
+                    && !predicateEvaluationService.matchesCardPredicate(exiledCard, permission.filter(), null, gameData)) {
                 continue;
             }
             UUID permittedPlayer = permission.accessScope() == ExileAccessScope.EXILER

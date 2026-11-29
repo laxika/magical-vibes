@@ -421,8 +421,8 @@ class PredicateEvaluationServiceTest {
             adventure.addCastingOption(new AdventureCast("{1}{G}"));
             Card ordinary = new Card();
 
-            assertThat(evaluator.matchesCardPredicate(adventure, new CardHasAdventurePredicate(), null)).isTrue();
-            assertThat(evaluator.matchesCardPredicate(ordinary, new CardHasAdventurePredicate(), null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(adventure, new CardHasAdventurePredicate(), null, null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(ordinary, new CardHasAdventurePredicate(), null, null)).isFalse();
         }
 
         @Test
@@ -452,9 +452,9 @@ class PredicateEvaluationServiceTest {
             multikickerCard.addCastingCost(RepeatableAdditionalManaCost.multikicker(List.of("{1}{G}")));
             Card ordinary = new Card();
 
-            assertThat(evaluator.matchesCardPredicate(kickerCard, new CardHasKickerPredicate(), null)).isTrue();
-            assertThat(evaluator.matchesCardPredicate(multikickerCard, new CardHasKickerPredicate(), null)).isTrue();
-            assertThat(evaluator.matchesCardPredicate(ordinary, new CardHasKickerPredicate(), null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(kickerCard, new CardHasKickerPredicate(), null, null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(multikickerCard, new CardHasKickerPredicate(), null, null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(ordinary, new CardHasKickerPredicate(), null, null)).isFalse();
         }
 
         @Test
@@ -463,8 +463,8 @@ class PredicateEvaluationServiceTest {
             morph.addMorph("{2}{U}");
             Card ordinary = createCreature("Ordinary Creature", 2, 2, CardColor.GREEN);
 
-            assertThat(evaluator.matchesCardPredicate(morph, new CardHasMorphAbilityPredicate(), null)).isTrue();
-            assertThat(evaluator.matchesCardPredicate(ordinary, new CardHasMorphAbilityPredicate(), null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(morph, new CardHasMorphAbilityPredicate(), null, null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(ordinary, new CardHasMorphAbilityPredicate(), null, null)).isFalse();
         }
 
         @Test
@@ -472,7 +472,7 @@ class PredicateEvaluationServiceTest {
         void nullPredicateReturnsTrue() {
             Card card = createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR));
 
-            assertThat(evaluator.matchesCardPredicate(card, null, null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(card, null, null, null)).isTrue();
         }
 
         @Test
@@ -674,7 +674,7 @@ class PredicateEvaluationServiceTest {
         void cardTruePredicateAlwaysMatches() {
             Card card = createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR));
 
-            assertThat(evaluator.matchesCardPredicate(card, new CardTruePredicate(), null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(card, new CardTruePredicate(), null, null)).isTrue();
         }
 
         @Test
@@ -682,8 +682,8 @@ class PredicateEvaluationServiceTest {
         void cardTypePredicateMatchesPrimaryType() {
             Card card = createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR));
 
-            assertThat(evaluator.matchesCardPredicate(card, new CardTypePredicate(CardType.CREATURE), null)).isTrue();
-            assertThat(evaluator.matchesCardPredicate(card, new CardTypePredicate(CardType.ARTIFACT), null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(card, new CardTypePredicate(CardType.CREATURE), null, null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(card, new CardTypePredicate(CardType.ARTIFACT), null, null)).isFalse();
         }
 
         @Test
@@ -691,7 +691,7 @@ class PredicateEvaluationServiceTest {
         void cardTypePredicateMatchesAdditionalType() {
             Card card = createArtifactCreature("Myr Sire", 1, 1, List.of(CardSubtype.PHYREXIAN, CardSubtype.MYR));
 
-            assertThat(evaluator.matchesCardPredicate(card, new CardTypePredicate(CardType.ARTIFACT), null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(card, new CardTypePredicate(CardType.ARTIFACT), null, null)).isTrue();
         }
 
         @Test
@@ -750,9 +750,9 @@ class PredicateEvaluationServiceTest {
 
             CardPowerToughnessTotalAtMostPredicate predicate = new CardPowerToughnessTotalAtMostPredicate(5);
 
-            assertThat(evaluator.matchesCardPredicate(eligible, predicate, null)).isTrue();
-            assertThat(evaluator.matchesCardPredicate(tooLarge, predicate, null)).isFalse();
-            assertThat(evaluator.matchesCardPredicate(withoutPowerToughness, predicate, null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(eligible, predicate, null, null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(tooLarge, predicate, null, null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(withoutPowerToughness, predicate, null, null)).isFalse();
         }
 
         @Test
@@ -764,9 +764,9 @@ class PredicateEvaluationServiceTest {
 
             CardToughnessAtLeastPredicate predicate = new CardToughnessAtLeastPredicate(6);
 
-            assertThat(evaluator.matchesCardPredicate(eligible, predicate, null)).isTrue();
-            assertThat(evaluator.matchesCardPredicate(tooSmall, predicate, null)).isFalse();
-            assertThat(evaluator.matchesCardPredicate(withoutToughness, predicate, null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(eligible, predicate, null, null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(tooSmall, predicate, null, null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(withoutToughness, predicate, null, null)).isFalse();
         }
 
         @Test
@@ -775,8 +775,8 @@ class PredicateEvaluationServiceTest {
             Card card = createCreature("Elf", 1, 1, CardColor.GREEN);
             card.setSubtypes(List.of(CardSubtype.ELF));
 
-            assertThat(evaluator.matchesCardPredicate(card, new CardSubtypePredicate(CardSubtype.ELF), null)).isTrue();
-            assertThat(evaluator.matchesCardPredicate(card, new CardSubtypePredicate(CardSubtype.GOBLIN), null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(card, new CardSubtypePredicate(CardSubtype.ELF), null, null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(card, new CardSubtypePredicate(CardSubtype.GOBLIN), null, null)).isFalse();
         }
 
         @Test
@@ -893,8 +893,8 @@ class PredicateEvaluationServiceTest {
         void cardKeywordPredicateMatches() {
             Card card = createMirranCrusader();
 
-            assertThat(evaluator.matchesCardPredicate(card, new CardKeywordPredicate(Keyword.DOUBLE_STRIKE), null)).isTrue();
-            assertThat(evaluator.matchesCardPredicate(card, new CardKeywordPredicate(Keyword.FLYING), null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(card, new CardKeywordPredicate(Keyword.DOUBLE_STRIKE), null, null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(card, new CardKeywordPredicate(Keyword.FLYING), null, null)).isFalse();
         }
 
         @Test
@@ -902,9 +902,9 @@ class PredicateEvaluationServiceTest {
         void cardIsSelfPredicateMatches() {
             Card card = createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR));
 
-            assertThat(evaluator.matchesCardPredicate(card, new CardIsSelfPredicate(), card.getId())).isTrue();
-            assertThat(evaluator.matchesCardPredicate(card, new CardIsSelfPredicate(), UUID.randomUUID())).isFalse();
-            assertThat(evaluator.matchesCardPredicate(card, new CardIsSelfPredicate(), null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(card, new CardIsSelfPredicate(), card.getId(), null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(card, new CardIsSelfPredicate(), UUID.randomUUID(), null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(card, new CardIsSelfPredicate(), null, null)).isFalse();
         }
 
         @Test
@@ -912,8 +912,8 @@ class PredicateEvaluationServiceTest {
         void cardColorPredicateMatches() {
             Card card = createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR));
 
-            assertThat(evaluator.matchesCardPredicate(card, new CardColorPredicate(CardColor.GREEN), null)).isTrue();
-            assertThat(evaluator.matchesCardPredicate(card, new CardColorPredicate(CardColor.RED), null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(card, new CardColorPredicate(CardColor.GREEN), null, null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(card, new CardColorPredicate(CardColor.RED), null, null)).isFalse();
         }
 
         @Test
@@ -923,9 +923,9 @@ class PredicateEvaluationServiceTest {
             card.setColors(List.of(CardColor.BLACK, CardColor.GREEN));
 
             // A Black-Green card is both black and green (order-independent), not red.
-            assertThat(evaluator.matchesCardPredicate(card, new CardColorPredicate(CardColor.BLACK), null)).isTrue();
-            assertThat(evaluator.matchesCardPredicate(card, new CardColorPredicate(CardColor.GREEN), null)).isTrue();
-            assertThat(evaluator.matchesCardPredicate(card, new CardColorPredicate(CardColor.RED), null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(card, new CardColorPredicate(CardColor.BLACK), null, null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(card, new CardColorPredicate(CardColor.GREEN), null, null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(card, new CardColorPredicate(CardColor.RED), null, null)).isFalse();
         }
 
         @Test
@@ -937,9 +937,9 @@ class PredicateEvaluationServiceTest {
             Card colorless = createCreatureWithSubtypes("Ornithopter", 0, 2, CardColor.GREEN, List.of());
             colorless.setColors(List.of());
 
-            assertThat(evaluator.matchesCardPredicate(multicolored, new CardIsMulticoloredPredicate(), null)).isTrue();
-            assertThat(evaluator.matchesCardPredicate(monocolored, new CardIsMulticoloredPredicate(), null)).isFalse();
-            assertThat(evaluator.matchesCardPredicate(colorless, new CardIsMulticoloredPredicate(), null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(multicolored, new CardIsMulticoloredPredicate(), null, null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(monocolored, new CardIsMulticoloredPredicate(), null, null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(colorless, new CardIsMulticoloredPredicate(), null, null)).isFalse();
         }
 
         @Test
@@ -952,11 +952,11 @@ class PredicateEvaluationServiceTest {
             Card oneColor = createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of());
 
             assertThat(evaluator.matchesCardPredicate(exactlyTwo,
-                    new CardHasExactlyTwoColorsPredicate(), null)).isTrue();
+                    new CardHasExactlyTwoColorsPredicate(), null, null)).isTrue();
             assertThat(evaluator.matchesCardPredicate(threeColors,
-                    new CardHasExactlyTwoColorsPredicate(), null)).isFalse();
+                    new CardHasExactlyTwoColorsPredicate(), null, null)).isFalse();
             assertThat(evaluator.matchesCardPredicate(oneColor,
-                    new CardHasExactlyTwoColorsPredicate(), null)).isFalse();
+                    new CardHasExactlyTwoColorsPredicate(), null, null)).isFalse();
         }
 
         @Test
@@ -978,13 +978,13 @@ class PredicateEvaluationServiceTest {
             meld.setKeywords(EnumSet.of(Keyword.MELD));
 
             assertThat(evaluator.matchesCardPredicate(transforming,
-                    new CardIsDoubleFacedPredicate(), null)).isTrue();
+                    new CardIsDoubleFacedPredicate(), null, null)).isTrue();
             assertThat(evaluator.matchesCardPredicate(battle,
-                    new CardIsDoubleFacedPredicate(), null)).isTrue();
+                    new CardIsDoubleFacedPredicate(), null, null)).isTrue();
             assertThat(evaluator.matchesCardPredicate(split,
-                    new CardIsDoubleFacedPredicate(), null)).isFalse();
+                    new CardIsDoubleFacedPredicate(), null, null)).isFalse();
             assertThat(evaluator.matchesCardPredicate(meld,
-                    new CardIsDoubleFacedPredicate(), null)).isFalse();
+                    new CardIsDoubleFacedPredicate(), null, null)).isFalse();
         }
 
         @Test
@@ -993,8 +993,8 @@ class PredicateEvaluationServiceTest {
             Card aura = createAura("Heart of Light", new PreventAllDamageDealtByEnchantedCreatureEffect(false));
             Card nonAura = createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR));
 
-            assertThat(evaluator.matchesCardPredicate(aura, new CardIsAuraPredicate(), null)).isTrue();
-            assertThat(evaluator.matchesCardPredicate(nonAura, new CardIsAuraPredicate(), null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(aura, new CardIsAuraPredicate(), null, null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(nonAura, new CardIsAuraPredicate(), null, null)).isFalse();
         }
 
         @Test
@@ -1009,9 +1009,9 @@ class PredicateEvaluationServiceTest {
                     new CardSupertypePredicate(CardSupertype.BASIC),
                     new CardTypePredicate(CardType.LAND)));
 
-            assertThat(evaluator.matchesCardPredicate(basicLand, basicLandFilter, null)).isTrue();
-            assertThat(evaluator.matchesCardPredicate(nonBasicLand, basicLandFilter, null)).isFalse();
-            assertThat(evaluator.matchesCardPredicate(nonLand, basicLandFilter, null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(basicLand, basicLandFilter, null, null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(nonBasicLand, basicLandFilter, null, null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(nonLand, basicLandFilter, null, null)).isFalse();
         }
 
         @Test
@@ -1019,8 +1019,8 @@ class PredicateEvaluationServiceTest {
         void cardNotPredicateNegates() {
             Card card = createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR));
 
-            assertThat(evaluator.matchesCardPredicate(card, new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)), null)).isFalse();
-            assertThat(evaluator.matchesCardPredicate(card, new CardNotPredicate(new CardTypePredicate(CardType.ARTIFACT)), null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(card, new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)), null, null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(card, new CardNotPredicate(new CardTypePredicate(CardType.ARTIFACT)), null, null)).isTrue();
         }
 
         @Test
@@ -1031,12 +1031,12 @@ class PredicateEvaluationServiceTest {
             assertThat(evaluator.matchesCardPredicate(card, new CardAllOfPredicate(List.of(
                     new CardTypePredicate(CardType.CREATURE),
                     new CardColorPredicate(CardColor.GREEN)
-            )), null)).isTrue();
+            )), null, null)).isTrue();
 
             assertThat(evaluator.matchesCardPredicate(card, new CardAllOfPredicate(List.of(
                     new CardTypePredicate(CardType.CREATURE),
                     new CardColorPredicate(CardColor.RED)
-            )), null)).isFalse();
+            )), null, null)).isFalse();
         }
 
         @Test
@@ -1047,12 +1047,12 @@ class PredicateEvaluationServiceTest {
             assertThat(evaluator.matchesCardPredicate(card, new CardAnyOfPredicate(List.of(
                     new CardTypePredicate(CardType.ARTIFACT),
                     new CardColorPredicate(CardColor.GREEN)
-            )), null)).isTrue();
+            )), null, null)).isTrue();
 
             assertThat(evaluator.matchesCardPredicate(card, new CardAnyOfPredicate(List.of(
                     new CardTypePredicate(CardType.ARTIFACT),
                     new CardColorPredicate(CardColor.RED)
-            )), null)).isFalse();
+            )), null, null)).isFalse();
         }
 
         @Test
@@ -2955,7 +2955,7 @@ class PredicateEvaluationServiceTest {
                     null, 3)).isFalse();
             assertThat(evaluator.matchesCardPredicate(cheapCard, predicate, null, gd, player1Id, null, null, 5,
                     null, null)).as("an X is not the event's value").isFalse();
-            assertThat(evaluator.matchesCardPredicate(cheapCard, predicate, null)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(cheapCard, predicate, null, null)).isFalse();
         }
 
         @Test

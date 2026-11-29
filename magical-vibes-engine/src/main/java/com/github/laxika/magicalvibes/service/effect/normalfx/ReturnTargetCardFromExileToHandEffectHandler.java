@@ -53,7 +53,7 @@ public class ReturnTargetCardFromExileToHandEffectHandler implements NormalEffec
             return;
         }
 
-        if (e.filter() != null && !predicateEvaluationService.matchesCardPredicate(targetCard, e.filter(), null)) {
+        if (e.filter() != null && !predicateEvaluationService.matchesCardPredicate(targetCard, e.filter(), null, gameData)) {
             String fizzleLog = entry.getDescription() + " fizzles (target is not a " + filterLabel + ").";
             gameLogService.append(gameData, GameLog.text(fizzleLog));
             return;

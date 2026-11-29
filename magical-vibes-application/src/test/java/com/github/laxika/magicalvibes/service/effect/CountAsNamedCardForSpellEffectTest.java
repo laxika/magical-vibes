@@ -53,7 +53,7 @@ class CountAsNamedCardForSpellEffectTest extends BaseCardTest {
         assertThat(amounts.evaluate(gd, COUNT, context("Other Spell", StackEntryType.INSTANT_SPELL)))
                 .isZero();
         assertThat(graveyardCard.getName()).isEqualTo("Actual Name");
-        assertThat(predicates.matchesCardPredicate(graveyardCard, COUNTED_NAME, null)).isFalse();
+        assertThat(predicates.matchesCardPredicate(graveyardCard, COUNTED_NAME, null, gd)).isFalse();
     }
 
     @ParameterizedTest

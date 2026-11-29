@@ -31,7 +31,7 @@ public class EachPlayerMayReturnCardFromGraveyardToHandEffectHandler implements 
         for (UUID playerId : EachPlayerMayScryEffectHandler.apnapPlayers(gameData)) {
             List<Card> graveyard = gameData.playerGraveyards.get(playerId);
             if (graveyard == null || graveyard.stream()
-                    .noneMatch(card -> predicateEvaluationService.matchesCardPredicate(card, returnEffect.filter(), null))) {
+                    .noneMatch(card -> predicateEvaluationService.matchesCardPredicate(card, returnEffect.filter(), null, gameData))) {
                 continue;
             }
 

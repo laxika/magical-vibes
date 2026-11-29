@@ -86,7 +86,7 @@ public class ExileTargetValidators {
                 .anyMatch(card -> card.getId().equals(ctx.targetId()))) {
             throw new IllegalStateException("Target card must be in the controller's exile");
         }
-        if (effect.filter() != null && !predicateEvaluationService.matchesCardPredicate(exiledCard, effect.filter(), null)) {
+        if (effect.filter() != null && !predicateEvaluationService.matchesCardPredicate(exiledCard, effect.filter(), null, ctx.gameData())) {
             String label = CardPredicateUtils.describeFilter(effect.filter());
             throw new IllegalStateException("Target card must be a " + label);
         }
@@ -120,7 +120,7 @@ public class ExileTargetValidators {
                     && !ctx.sourceControllerId().equals(gameQueryService.findGraveyardOwnerById(ctx.gameData(), ctx.targetId()))) {
                 throw new IllegalStateException("Target card must be in your graveyard");
             }
-            if (!predicateEvaluationService.matchesCardPredicate(targetCard, effect.graveyardFilter(), null)) {
+            if (!predicateEvaluationService.matchesCardPredicate(targetCard, effect.graveyardFilter(), null, ctx.gameData())) {
                 throw new IllegalStateException("Target card must be a "
                         + CardPredicateUtils.describeFilter(effect.graveyardFilter()));
             }
@@ -137,7 +137,7 @@ public class ExileTargetValidators {
                 && !ctx.sourceControllerId().equals(gameQueryService.findExileOwnerById(ctx.gameData(), ctx.targetId()))) {
             throw new IllegalStateException("Target must be an exiled card you own");
         }
-        if (!predicateEvaluationService.matchesCardPredicate(exiledCard, effect.exileFilter(), null)) {
+        if (!predicateEvaluationService.matchesCardPredicate(exiledCard, effect.exileFilter(), null, ctx.gameData())) {
             throw new IllegalStateException("Target card must be a "
                     + CardPredicateUtils.describeFilter(effect.exileFilter()));
         }

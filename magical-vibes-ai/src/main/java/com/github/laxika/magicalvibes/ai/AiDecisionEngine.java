@@ -2630,12 +2630,12 @@ public abstract class AiDecisionEngine {
             }
             if (exileCost != null
                     && (exileCost.predicate() == null
-                    || !predicateEvaluationService.matchesCardPredicate(candidate, exileCost.predicate(), candidate.getId()))) {
+                    || !predicateEvaluationService.matchesCardPredicate(candidate, exileCost.predicate(), candidate.getId(), gameData))) {
                 continue;
             }
             if (revealCost != null
                     && (revealCost.predicate() == null
-                    || !predicateEvaluationService.matchesCardPredicate(candidate, revealCost.predicate(), candidate.getId()))) {
+                    || !predicateEvaluationService.matchesCardPredicate(candidate, revealCost.predicate(), candidate.getId(), gameData))) {
                 continue;
             }
             return i;
@@ -2675,7 +2675,7 @@ public abstract class AiDecisionEngine {
             if (!candidate.getId().equals(card.getId())
                     && (chooseCreatureOrRevealCreatureCard
                     ? candidate.hasType(CardType.CREATURE)
-                    : predicateEvaluationService.matchesCardPredicate(candidate, cardFilter, candidate.getId()))) {
+                    : predicateEvaluationService.matchesCardPredicate(candidate, cardFilter, candidate.getId(), gameData))) {
                 return new BeholdSelection(null, i);
             }
         }
@@ -2931,13 +2931,13 @@ public abstract class AiDecisionEngine {
         if (returnEffect != null) {
             maxX = Math.min(maxX, (int) graveyard.stream()
                     .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                            c, returnEffect.filter(), card.getId()))
+                            c, returnEffect.filter(), card.getId(), gameData))
                     .count());
         }
         if (xScaledToHandEffect != null) {
             var matchingCards = graveyard.stream()
                     .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                            c, xScaledToHandEffect.filter(), card.getId()))
+                            c, xScaledToHandEffect.filter(), card.getId(), gameData))
                     .toList();
             int matchingCount = card.getMultiTargetConstraint()
                     == com.github.laxika.magicalvibes.model.MultiTargetConstraint.DIFFERENT_MANA_VALUES
@@ -2976,7 +2976,7 @@ public abstract class AiDecisionEngine {
         return (int) gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
                 .filter(candidate -> effect.graveyardChoiceFilter() == null
                         || predicateEvaluationService.matchesCardPredicate(
-                        candidate, effect.graveyardChoiceFilter(), card.getId()))
+                        candidate, effect.graveyardChoiceFilter(), card.getId(), gameData))
                 .filter(candidate -> !gameQueryService.isLandCardTargetRestricted(
                         gameData, candidate, aiPlayer.getId()))
                 .count();
@@ -3006,7 +3006,7 @@ public abstract class AiDecisionEngine {
         }
         return (int) gameData.playerGraveyards.getOrDefault(targetPlayerId, List.of()).stream()
                 .filter(graveyardCard -> predicateEvaluationService.matchesCardPredicate(
-                        graveyardCard, effect.filter(), card.getId()))
+                        graveyardCard, effect.filter(), card.getId(), gameData))
                 .count();
     }
 
@@ -3047,9 +3047,9 @@ public abstract class AiDecisionEngine {
         // The spell is still in hand here, but it can never match a cost that excludes it; when it
         // does match, one copy must be reserved for the spell being cast.
         long matching = hand.stream()
-                .filter(c -> predicateEvaluationService.matchesCardPredicate(c, cost.predicate(), c.getId()))
+                .filter(c -> predicateEvaluationService.matchesCardPredicate(c, cost.predicate(), c.getId(), gameData))
                 .count();
-        if (predicateEvaluationService.matchesCardPredicate(card, cost.predicate(), card.getId())) {
+        if (predicateEvaluationService.matchesCardPredicate(card, cost.predicate(), card.getId(), gameData)) {
             matching--;
         }
         return (int) Math.max(0, matching);
@@ -3096,7 +3096,7 @@ public abstract class AiDecisionEngine {
         for (int i = 0; i < hand.size() && indices.size() < count; i++) {
             Card candidate = hand.get(i);
             if (i != cardIndex && (cost.predicate() == null
-                    || predicateEvaluationService.matchesCardPredicate(candidate, cost.predicate(), candidate.getId()))) {
+                    || predicateEvaluationService.matchesCardPredicate(candidate, cost.predicate(), candidate.getId(), gameData))) {
                 indices.add(i);
             }
         }
@@ -3409,7 +3409,7 @@ public abstract class AiDecisionEngine {
             Card c = graveyard.get(i);
             if ((cost.requiredType() == null || c.hasType(cost.requiredType()))
                     && (cost.predicate() == null
-                    || predicateEvaluationService.matchesCardPredicate(c, cost.predicate(), null))) {
+                    || predicateEvaluationService.matchesCardPredicate(c, cost.predicate(), null, gameData))) {
                 matchingIndices.add(i);
             }
         }
@@ -4222,7 +4222,7 @@ public abstract class AiDecisionEngine {
             for (CardEffect effect : permanent.getCard().getStaticEffects()) {
                 if (effect instanceof SpellCastingAbilityGrantingEffect grant
                         && grant.grantedAbility() == Keyword.CONVOKE
-                        && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null)) {
+                        && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData)) {
                     return true;
                 }
             }

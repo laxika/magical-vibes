@@ -53,7 +53,7 @@ public class DiscardCardThenEffectHandler implements NormalEffectHandlerBean {
         if (hand != null) {
             UUID sourceCardId = entry.getCard() != null ? entry.getCard().getId() : null;
             for (int i = 0; i < hand.size(); i++) {
-                if (predicateEvaluationService.matchesCardPredicate(hand.get(i), e.filter(), sourceCardId)) {
+                if (predicateEvaluationService.matchesCardPredicate(hand.get(i), e.filter(), sourceCardId, gameData)) {
                     validIndices.add(i);
                 }
             }

@@ -64,7 +64,7 @@ public class MayCastDiscardedCardWithoutPayingManaCostEffectHandler implements N
             if (located.zone() != Zone.EXILE && !casterId.equals(located.ownerId())
                     || card.hasType(CardType.LAND)
                     || filter != null && !predicateEvaluationService.matchesCardPredicate(
-                    card, filter, entry.getCard().getId())) {
+                    card, filter, entry.getCard().getId(), gameData)) {
                 continue;
             }
             String prompt = entry.getCard().getName() + " — Cast " + card.getName()

@@ -3694,7 +3694,7 @@ public class ConditionEvaluationService {
                     .getOrDefault(playerId, List.of())
                     .stream()
                     .filter(card -> predicateEvaluationService.matchesCardPredicate(
-                            card, condition.predicate(), null))
+                            card, condition.predicate(), null, gameData))
                     .count();
             if (count >= condition.minCount()) return true;
         }
@@ -4004,7 +4004,7 @@ public class ConditionEvaluationService {
         for (Card card : graveyard) {
             if (card.isToken() || gameData.graveyardLookBackExcludedCardIds.contains(card.getId())) continue;
             boolean matches = GameQueryService.isStaticEvaluationActive()
-                    ? predicateEvaluationService.matchesCardPredicate(card, filter, null)
+                    ? predicateEvaluationService.matchesCardPredicate(card, filter, null, gameData)
                     : filter == null || predicateEvaluationService.matchesCardPredicate(card, filter,
                             null, gameData, ctx.controllerId());
             if (matches) count++;
@@ -4062,7 +4062,7 @@ public class ConditionEvaluationService {
                 ? ctx.sourceCard().getId()
                 : ctx.sourcePermanent() == null ? null : ctx.sourcePermanent().getOriginalCard().getId();
         return GameQueryService.isStaticEvaluationActive()
-                ? predicateEvaluationService.matchesCardPredicate(card, filter, sourceCardId)
+                ? predicateEvaluationService.matchesCardPredicate(card, filter, sourceCardId, gameData)
                 : predicateEvaluationService.matchesCardPredicate(
                         card, filter, sourceCardId, gameData, ctx.controllerId());
     }
@@ -4666,7 +4666,7 @@ public class ConditionEvaluationService {
         }
         return gameData.playerHands.getOrDefault(controllerId, List.of()).stream()
                 .anyMatch(card -> predicateEvaluationService.matchesCardPredicate(
-                        card, new CardSubtypePredicate(subtype), card.getId()));
+                        card, new CardSubtypePredicate(subtype), card.getId(), gameData));
     }
 
     /**
@@ -4869,7 +4869,7 @@ public class ConditionEvaluationService {
                         : gameData.permanentsEnteredBattlefieldThisTurn
                                 .getOrDefault(playerId, List.of()).stream();
         return entered
-                .filter(card -> predicateEvaluationService.matchesCardPredicate(card, c.predicate(), null))
+                .filter(card -> predicateEvaluationService.matchesCardPredicate(card, c.predicate(), null, gameData))
                 .count();
     }
 
@@ -4882,7 +4882,7 @@ public class ConditionEvaluationService {
                 .stream()
                 .filter(card -> !card.getId().equals(sourceCardId))
                 .anyMatch(card -> predicateEvaluationService.matchesCardPredicate(
-                        card, condition.predicate(), null));
+                        card, condition.predicate(), null, gameData));
     }
 
     private boolean anotherPermanentEnteredLastTurn(
@@ -4894,7 +4894,7 @@ public class ConditionEvaluationService {
                 .stream()
                 .filter(card -> !card.getId().equals(sourceCardId))
                 .anyMatch(card -> predicateEvaluationService.matchesCardPredicate(
-                        card, condition.predicate(), null));
+                        card, condition.predicate(), null, gameData));
     }
 
     private boolean sourceEnteredBattlefieldThisTurn(GameData gameData, ConditionContext ctx, Permanent source) {
@@ -5056,7 +5056,7 @@ public class ConditionEvaluationService {
             if (!ownerId.equals(entry.ownerId()) || entry.card().isToken()) continue;
             if (entry.faceDown() && filter instanceof CardHasAdventurePredicate) continue;
             boolean matches = GameQueryService.isStaticEvaluationActive()
-                    ? predicateEvaluationService.matchesCardPredicate(entry.card(), filter, null)
+                    ? predicateEvaluationService.matchesCardPredicate(entry.card(), filter, null, gameData)
                     : filter == null || predicateEvaluationService.matchesCardPredicate(
                             entry.card(), filter, null, gameData, ownerId);
             if (matches) count++;
@@ -5071,7 +5071,7 @@ public class ConditionEvaluationService {
                 .filter(entry -> ctx.sourcePermanentId().equals(entry.sourcePermanentId()))
                 .filter(entry -> !entry.card().isToken())
                 .filter(entry -> GameQueryService.isStaticEvaluationActive()
-                        ? predicateEvaluationService.matchesCardPredicate(entry.card(), filter, null)
+                        ? predicateEvaluationService.matchesCardPredicate(entry.card(), filter, null, gameData)
                         : predicateEvaluationService.matchesCardPredicate(
                                 entry.card(), filter, null, gameData, entry.ownerId()))
                 .count();

@@ -39,7 +39,7 @@ public class GainLifeIfSacrificedCardMatchesEffectHandler implements NormalEffec
             }
         }
         if (sacrificed == null
-                || !predicateEvaluationService.matchesCardPredicate(sacrificed, gain.filter(), entry.getCard().getId())) {
+                || !predicateEvaluationService.matchesCardPredicate(sacrificed, gain.filter(), entry.getCard().getId(), gameData)) {
             return;
         }
         gainLifeEffectHandler.resolve(gameData, entry, new GainLifeEffect(gain.amount()));

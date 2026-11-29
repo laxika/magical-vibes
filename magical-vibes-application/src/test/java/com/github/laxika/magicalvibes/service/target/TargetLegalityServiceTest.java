@@ -348,7 +348,7 @@ class TargetLegalityServiceTest {
         ReturnTargetCardsFromGraveyardToHandEffect effect =
                 ReturnTargetCardsFromGraveyardToHandEffect.exactlyOne(new CardIsSelfPredicate());
         when(gameQueryService.findCardInGraveyardById(gd, target.getId())).thenReturn(target);
-        when(predicateEvaluationService.matchesCardPredicate(target, effect.filter(), source.getId()))
+        when(predicateEvaluationService.matchesCardPredicate(target, effect.filter(), source.getId(), gd))
                 .thenReturn(false);
 
         assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(

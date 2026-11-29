@@ -34,13 +34,13 @@ public class MayCastLegendarySpellFromAnyZoneEffectHandler implements NormalEffe
         UUID controllerId = entry.getControllerId();
         List<Card> eligible = new ArrayList<>();
 
-        addMatching(eligible, gameData.playerHands.get(controllerId), castEffect);
-        addMatching(eligible, gameData.playerGraveyards.get(controllerId), castEffect);
+        addMatching(gameData, eligible, gameData.playerHands.get(controllerId), castEffect);
+        addMatching(gameData, eligible, gameData.playerGraveyards.get(controllerId), castEffect);
         for (ExiledCardEntry exiled : List.copyOf(gameData.exiledCards)) {
             if (controllerId.equals(exiled.ownerId())
                     && (!exiled.faceDown() || gameData.foretoldCardIds.contains(exiled.card().getId())
                     || FaceDownVisibility.mayLookAtExiledCard(gameData, exiled.card().getId(), controllerId))
-                    && matches(exiled.card(), castEffect)) {
+                    && matches(gameData, exiled.card(), castEffect)) {
                 eligible.add(exiled.card());
             }
         }
@@ -56,20 +56,20 @@ public class MayCastLegendarySpellFromAnyZoneEffectHandler implements NormalEffe
         }
     }
 
-    private void addMatching(List<Card> eligible, List<Card> cards,
+    private void addMatching(GameData gameData, List<Card> eligible, List<Card> cards,
                              MayCastLegendarySpellFromAnyZoneEffect effect) {
         if (cards == null) {
             return;
         }
         for (Card card : cards) {
-            if (matches(card, effect)) {
+            if (matches(gameData, card, effect)) {
                 eligible.add(card);
             }
         }
     }
 
-    private boolean matches(Card card, MayCastLegendarySpellFromAnyZoneEffect effect) {
+    private boolean matches(GameData gameData, Card card, MayCastLegendarySpellFromAnyZoneEffect effect) {
         return effect.filter() == null
-                || predicateEvaluationService.matchesCardPredicate(card, effect.filter(), null);
+                || predicateEvaluationService.matchesCardPredicate(card, effect.filter(), null, gameData);
     }
 }

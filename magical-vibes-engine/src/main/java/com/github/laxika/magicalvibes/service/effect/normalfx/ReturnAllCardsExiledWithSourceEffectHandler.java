@@ -126,7 +126,7 @@ public class ReturnAllCardsExiledWithSourceEffectHandler implements NormalEffect
                         || !excludedCardId.equals(e.card().getId()))
                 .filter(e -> returnEffect.filter() == null
                         || predicateEvaluationService.matchesCardPredicate(
-                        e.card(), returnEffect.filter(), entry.getCard().getId()))
+                        e.card(), returnEffect.filter(), entry.getCard().getId(), gameData))
                 .toList();
     }
 

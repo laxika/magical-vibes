@@ -242,7 +242,7 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         for (int filterIndex = 0; filterIndex < filters.size(); filterIndex++) {
             if (visitedFilters[filterIndex]
                     || !ctx.gameQueryService().matchesCardPredicate(
-                    card, filters.get(filterIndex), sourceCardId)) {
+                    card, filters.get(filterIndex), sourceCardId, ctx.gameData())) {
                 continue;
             }
             visitedFilters[filterIndex] = true;
