@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
 import com.github.laxika.magicalvibes.cards.s.ScionOfDarkness;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.model.Card;
@@ -18,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({DarkSupplicant.class, ScionOfDarkness.class, PsychogenicProbe.class})
+@CardUsed({DarkSupplicant.class, ScionOfDarkness.class, PsychogenicProbe.class, LeoninArbiter.class})
 class DarkSupplicantTest extends BaseCardTest {
 
     @Test
@@ -224,6 +225,67 @@ class DarkSupplicantTest extends BaseCardTest {
 
         assertThat(countPermanents(player1, "Dark Supplicant")).isEqualTo(3);
         assertThat(findPermanent(player1, "Dark Supplicant").isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Choosing to search the library records one search even when the Scion is taken from the hand")
+    void choosingTheLibraryIsRecordedOnce() {
+        addThreeSupplicants();
+        ScionOfDarkness scion = scionOfDarkness();
+        harness.setHand(player1, List.of(scion));
+        harness.setGraveyard(player1, List.of());
+        harness.setLibrary(player1, List.of(new DarkSupplicant()));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(scion.getId()));
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Scion of Darkness");
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+    }
+
+    @Test
+    @DisplayName("Not choosing the library records no search")
+    void decliningTheLibraryIsNotRecorded() {
+        addThreeSupplicants();
+        ScionOfDarkness scion = scionOfDarkness();
+        harness.setHand(player1, List.of(scion));
+        harness.setGraveyard(player1, List.of());
+        harness.setLibrary(player1, List.of(new DarkSupplicant()));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of(scion.getId()));
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+    }
+
+    @Test
+    @DisplayName("While the library can't be searched it isn't offered: no zone question, no shuffle, no search")
+    void preventedLibraryIsNotOffered() {
+        addThreeSupplicants();
+        harness.addToBattlefield(player2, new LeoninArbiter());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        ScionOfDarkness scion = scionOfDarkness();
+        harness.setHand(player1, List.of(scion));
+        harness.setGraveyard(player1, List.of());
+        harness.setLibrary(player1, List.of(new ScionOfDarkness()));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.AndOrSearchZonesChoice.class)).isNull();
+        harness.handleMultipleCardsChosen(player1, List.of(scion.getId()));
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Scion of Darkness");
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        harness.assertLife(player1, 20);
     }
 
     private void addThreeSupplicants() {

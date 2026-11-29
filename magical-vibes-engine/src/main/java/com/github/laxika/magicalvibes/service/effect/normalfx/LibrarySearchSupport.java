@@ -13,6 +13,10 @@ import com.github.laxika.magicalvibes.model.PendingEachPlayerLibraryExile;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
+import com.github.laxika.magicalvibes.model.trigger.Trigger;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.LibrarySearchCastPermission;
 import com.github.laxika.magicalvibes.model.effect.LibraryNinjutsuEffect;
 import com.github.laxika.magicalvibes.model.effect.OppositionAgentEffect;
@@ -22,7 +26,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.library.LibrarySearchRestrictions;
-import com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,8 +44,12 @@ import java.util.function.Predicate;
  * Shared library search helpers used by every normal Library Search effect handler and by
  * input handlers that continue async search flows.
  *
- * <p>Extracted verbatim from the original {@code LibrarySearchResolutionService} monolith;
- * behavior (log strings, interaction ordering, shuffle timing) is identical.
+ * <p>The bookkeeping of a search goes through one place: {@link #beginSearch} (or {@link #continueSearch} for a later
+ * part of the same search, or {@link #maySearch} then {@link #chooseToSearch} for a "may search") checks whether the
+ * search may happen and records it, and returns a {@link BegunSearch}. A begun search either offers its cards through
+ * {@code sendLibrarySearchToPlayer}, which never records, or ends without a choice through {@link #endSearch}. The
+ * later picks of one begun search (the to-hand, same-name, subtype and colour pick queues) stay within the card ids it
+ * fixed as it began. Nothing else presents a search, and nothing else records one.
  */
 @Slf4j
 @Component
@@ -52,10 +59,197 @@ public class LibrarySearchSupport {
     private final GameLogService gameLogService;
     private final com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
     private final GameQueryService gameQueryService;
+    private static final Trigger YOU_SEARCH = Triggers.youSearchYourLibrary();
+    private static final Trigger OPPONENT_SEARCHES = Triggers.opponentSearchesTheirLibrary();
     @Autowired
     private ReverseMiracleSupport reverseMiracleSupport;
     @Autowired
     private PredicateEvaluationService predicateEvaluationService;
+
+    /**
+     * A library search that is allowed to happen and has begun. Holding one proves the prevention check passed and,
+     * unless it continues an earlier part of the same search, that the search has been recorded. It also fixes the
+     * library cards the search can find when it begins: an opponent's Aven Mindcensor replaces the search with one of
+     * the top cards of that library, which is still a search of it (CR 701.23f), and those top cards stay the same for
+     * the whole search (its ruling). Only {@link LibrarySearchSupport} makes one.
+     */
+    public static final class BegunSearch {
+
+        private final UUID searcherId;
+        private final UUID libraryOwnerId;
+        /** The library cards the search can find, or {@code null} for the whole library. */
+        private final Set<UUID> searchableCardIds;
+
+        private BegunSearch(UUID searcherId, UUID libraryOwnerId, Set<UUID> searchableCardIds) {
+            this.searcherId = searcherId;
+            this.libraryOwnerId = libraryOwnerId;
+            this.searchableCardIds = searchableCardIds == null ? null : Set.copyOf(searchableCardIds);
+        }
+
+        /** The player searching. */
+        public UUID searcherId() {
+            return searcherId;
+        }
+
+        /** The player whose library is searched. */
+        public UUID libraryOwnerId() {
+            return libraryOwnerId;
+        }
+
+        /** Whether the searcher searches their own library: only such a search is recorded (Ob Nixilis, Unshackled's ruling). */
+        public boolean ownLibrary() {
+            return searcherId.equals(libraryOwnerId);
+        }
+
+        /**
+         * The cards of the searched library the search can find, in library order: the whole library, or what is left
+         * of the top cards fixed as the search began. A handler filters these, never the whole library, so "no card
+         * among the top cards matches" is its ordinary "finds nothing".
+         */
+        public List<Card> searchableCards(GameData gameData) {
+            List<Card> deck = gameData.playerDecks.get(libraryOwnerId);
+            if (deck == null) {
+                return List.of();
+            }
+            if (searchableCardIds == null) {
+                return List.copyOf(deck);
+            }
+            return deck.stream().filter(card -> searchableCardIds.contains(card.getId())).toList();
+        }
+
+        /** The ids of {@link #searchableCards}, for picks that go on within this search across interactions. */
+        public Set<UUID> searchableCardIds(GameData gameData) {
+            return searchableCards(gameData).stream().map(Card::getId)
+                    .collect(java.util.stream.Collectors.toSet());
+        }
+    }
+
+    /** {@link #beginSearch(GameData, UUID, UUID, boolean)} of the searcher's own library. */
+    public BegunSearch beginSearch(GameData gameData, UUID searcherId, boolean shuffleWhenPrevented) {
+        return beginSearch(gameData, searcherId, searcherId, shuffleWhenPrevented);
+    }
+
+    /**
+     * Begins {@code searcherId}'s search of {@code libraryOwnerId}'s library. When a rule stops the search (Leonin
+     * Arbiter, Stranglehold) it is logged, the library is shuffled when {@code shuffleWhenPrevented} (a prevented
+     * "search ..., then shuffle" still shuffles; a prevented "you may search" does not, the Leonin Arbiter rulings), and
+     * {@code null} is returned: no search happened, so nothing is recorded. A handler that also searches other zones
+     * goes on with those. Otherwise the search is recorded, when it is of the searcher's own library, and the begun
+     * search is returned. Looking through a library is searching it whether or not a card is found (CR 701.23a).
+     */
+    public BegunSearch beginSearch(GameData gameData, UUID searcherId, UUID libraryOwnerId,
+                                   boolean shuffleWhenPrevented) {
+        return beginSearch(gameData, searcherId, libraryOwnerId, shuffleWhenPrevented, resolvingControllerId(gameData));
+    }
+
+    private BegunSearch beginSearch(GameData gameData, UUID searcherId, UUID libraryOwnerId,
+                                    boolean shuffleWhenPrevented, UUID causingControllerId) {
+        BegunSearch begun = continueSearch(gameData, searcherId, libraryOwnerId, shuffleWhenPrevented,
+                causingControllerId);
+        if (begun != null) {
+            recordSearch(gameData, begun);
+        }
+        return begun;
+    }
+
+    /** {@link #continueSearch(GameData, UUID, UUID, boolean)} of the searcher's own library. */
+    public BegunSearch continueSearch(GameData gameData, UUID searcherId, boolean shuffleWhenPrevented) {
+        return continueSearch(gameData, searcherId, searcherId, shuffleWhenPrevented);
+    }
+
+    /**
+     * A later part of a search an earlier effect of the same spell or ability began: several "search ... for"
+     * instructions before one "then shuffle" are one search (CR 701.23h), so it is checked like
+     * {@link #beginSearch(GameData, UUID, UUID, boolean)} but never recorded again. The first part always begins the
+     * search; only the parts after it continue it.
+     */
+    public BegunSearch continueSearch(GameData gameData, UUID searcherId, UUID libraryOwnerId,
+                                      boolean shuffleWhenPrevented) {
+        return continueSearch(gameData, searcherId, libraryOwnerId, shuffleWhenPrevented,
+                resolvingControllerId(gameData));
+    }
+
+    private BegunSearch continueSearch(GameData gameData, UUID searcherId, UUID libraryOwnerId,
+                                       boolean shuffleWhenPrevented, UUID causingControllerId) {
+        if (isSearchPrevented(gameData, searcherId, libraryOwnerId, shuffleWhenPrevented, causingControllerId)) {
+            return null;
+        }
+        return fixSearchableCards(gameData, searcherId, libraryOwnerId);
+    }
+
+    /**
+     * Whether {@code searcherId} could search {@code libraryOwnerId}'s library now, for a "may search" asked before
+     * anything is shown: a player who can't search can't choose to (CR 608.2d), and nothing is shuffled. A prevention
+     * is logged. Nothing is recorded; {@link #chooseToSearch} records the search once the player chooses it.
+     */
+    public boolean maySearch(GameData gameData, UUID searcherId, UUID libraryOwnerId) {
+        return checkSearchRestriction(gameData, searcherId, libraryOwnerId, resolvingControllerId(gameData));
+    }
+
+    /**
+     * {@code searcherId} has chosen to make a "may search" of {@code libraryOwnerId}'s library that
+     * {@link #maySearch} allowed: the search begins and is recorded (own library only), whatever it finds.
+     */
+    public BegunSearch chooseToSearch(GameData gameData, UUID searcherId, UUID libraryOwnerId) {
+        BegunSearch begun = fixSearchableCards(gameData, searcherId, libraryOwnerId);
+        recordSearch(gameData, begun);
+        return begun;
+    }
+
+    /**
+     * Ends a begun search that offers no choice: the library is empty, no searchable card matches, or it looks for zero
+     * cards ("up to X" with X = 0 still searches and shuffles, the Uncage the Menagerie ruling). The searched library
+     * is shuffled when {@code shuffle} (a missing library is not), then {@code logMessage} is logged when non-null.
+     */
+    public void endSearch(GameData gameData, BegunSearch begun, boolean shuffle, String logMessage) {
+        if (shuffle && gameData.playerDecks.get(begun.libraryOwnerId()) != null) {
+            LibraryShuffleHelper.shuffleLibrary(gameData, begun.libraryOwnerId());
+        }
+        if (logMessage != null) {
+            gameLogService.append(gameData, GameLog.text(logMessage));
+        }
+    }
+
+    /**
+     * The one place a search is recorded: a player searching their own library is added to
+     * {@code playersWhoSearchedLibraryThisTurn} and the search is emitted as a rules event, which the "whenever ...
+     * searches their library" abilities trigger on. A search of another player's library is not "their library".
+     */
+    private void recordSearch(GameData gameData, BegunSearch begun) {
+        if (begun.ownLibrary()) {
+            gameData.playersWhoSearchedLibraryThisTurn.add(begun.searcherId());
+            gameData.rulesEvents.emit(LibraryEvent.searched(begun.searcherId()));
+        }
+    }
+
+    /**
+     * Whether any permanent on the battlefield triggers on library searches. An optional search of an empty library is
+     * offered only when this is true or the search reveals what it finds, since nothing else about it can be seen.
+     */
+    public boolean anyPermanentReactsToLibrarySearches(GameData gameData) {
+        boolean[] found = {false};
+        gameData.forEachBattlefield((controllerId, battlefield) -> {
+            for (Permanent permanent : battlefield) {
+                if (permanent.getCard().getTriggeredAbilities().stream().anyMatch(ability ->
+                        ability.hasWatchedTrigger(YOU_SEARCH, Zone.BATTLEFIELD)
+                                || ability.hasWatchedTrigger(OPPONENT_SEARCHES, Zone.BATTLEFIELD))) {
+                    found[0] = true;
+                }
+            }
+        });
+        return found[0];
+    }
+
+    /** The search's card ids fixed as it begins: the top cards an opponent's Aven Mindcensor limits it to, else all. */
+    private BegunSearch fixSearchableCards(GameData gameData, UUID searcherId, UUID libraryOwnerId) {
+        int limit = opponentSearchTopCardsLimit(gameData, searcherId);
+        if (limit == Integer.MAX_VALUE) {
+            return new BegunSearch(searcherId, libraryOwnerId, null);
+        }
+        List<Card> deck = gameData.playerDecks.getOrDefault(libraryOwnerId, List.of());
+        return new BegunSearch(searcherId, libraryOwnerId, deck.subList(0, Math.min(limit, deck.size())).stream()
+                .map(Card::getId).collect(java.util.stream.Collectors.toSet()));
+    }
 
     /**
      * Starts the next targeted player's mandatory unrestricted search for a card to put on top of
@@ -89,29 +283,16 @@ public class LibrarySearchSupport {
      * is one permanent's name; the queue's own destination and creature-only restriction apply to
      * every pick, and the advanced remainder rides the begun search. Names with no matching card in
      * the library are skipped. A queue may also identify a different library owner and battlefield
-     * controller, as used by Dichotomancy. A simultaneous queue is a single search: the first call
-     * records it and fixes the library cards it can find, and later picks stay within those cards.
-     * Returns true if a search was initiated, false if the queue is exhausted or absent, search is
-     * prevented, or the library is empty.
+     * controller, as used by Dichotomancy. The queue is one search begun by {@link #startSameNamePicks},
+     * which fixes the library cards it can find; every pick is offered within those cards and none is
+     * checked or recorded again. Returns true if a pick was offered, false if the queue is exhausted,
+     * absent or not part of a begun search.
      */
     public boolean startNextSameNamePick(GameData gameData, UUID playerId, LibrarySearchFollowUp followUp) {
-        SameNamePickQueue startingQueue = followUp.remainingSameNamePicks();
-        if (startingQueue == null) return false;
+        SameNamePickQueue queue = followUp.remainingSameNamePicks();
+        if (queue == null || queue.searchableCardIds() == null) return false;
 
-        UUID libraryOwnerId = startingQueue.libraryOwnerId() != null ? startingQueue.libraryOwnerId() : playerId;
-        if (isSearchPrevented(gameData, playerId, libraryOwnerId, true, playerId)) return false;
-
-        if (startingQueue.simultaneous() && startingQueue.searchableCardIds() == null) {
-            List<Card> library = gameData.playerDecks.getOrDefault(libraryOwnerId, List.of());
-            int limit = Math.min(opponentSearchTopCardsLimit(gameData, playerId), library.size());
-            startingQueue = startingQueue.withSearchableCardIds(library.subList(0, limit).stream()
-                    .map(Card::getId).collect(java.util.stream.Collectors.toSet()));
-            followUp = followUp.withRemainingSameNamePicks(startingQueue);
-            if (libraryOwnerId.equals(playerId)) {
-                LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, playerId);
-            }
-        }
-        SameNamePickQueue queue = startingQueue;
+        UUID libraryOwnerId = queue.libraryOwnerId() != null ? queue.libraryOwnerId() : playerId;
 
         boolean tapped = queue.destination() == LibrarySearchDestination.BATTLEFIELD_TAPPED;
         List<Card> deck = gameData.playerDecks.get(libraryOwnerId);
@@ -125,13 +306,8 @@ public class LibrarySearchSupport {
                     .filter(card -> !queue.selectedCards().contains(card))
                     .filter(card -> card.hasAllCardNames() || name.equals(card.getName()))
                     .filter(card -> !queue.creatureOnly() || card.hasType(CardType.CREATURE))
-                    .filter(card -> queue.searchableCardIds() == null
-                            || queue.searchableCardIds().contains(card.getId()))
+                    .filter(card -> queue.searchableCardIds().contains(card.getId()))
                     .toList();
-            int topLimit = opponentSearchTopCardsLimit(gameData, playerId);
-            if (queue.searchableCardIds() == null && topLimit != Integer.MAX_VALUE) {
-                matches = restrictToTopCards(gameData, libraryOwnerId, matches, topLimit);
-            }
             if (matches.isEmpty()) {
                 continue;
             }
@@ -140,28 +316,42 @@ public class LibrarySearchSupport {
             String prompt = (queue.optional() ? "You may search " : "Search ") + libraryDescription + " for a "
                     + (queue.creatureOnly() ? "creature card" : "card")
                     + " named " + name + " and put it onto the battlefield" + (tapped ? " tapped." : ".");
-            sendLibrarySearchToPlayer(gameData, playerId,
-                    LibrarySearchParams.builder(playerId, new ArrayList<>(matches))
-                            .targetPlayerId(queue.libraryOwnerId())
-                            .canFailToFind(true)
-                            .filterCardName(name)
-                            .destination(queue.destination())
-                            .battlefieldControllerId(queue.battlefieldControllerId())
-                            .shuffleAfterSelection(!queue.simultaneous())
-                            .followUp(followUp.withRemainingSameNamePicks(queue.withNames(remaining)))
-                            .build(), prompt, true,
-                    gameData.playerIdToName.get(playerId) + " searches " + libraryDescription.replace("your", "their") + ".",
-                    queue.searchableCardIds());
+            LibrarySearchParams params = LibrarySearchParams.builder(playerId, new ArrayList<>(matches))
+                    .targetPlayerId(queue.libraryOwnerId())
+                    .canFailToFind(true)
+                    .filterCardName(name)
+                    .destination(queue.destination())
+                    .battlefieldControllerId(queue.battlefieldControllerId())
+                    .shuffleAfterSelection(false)
+                    .followUp(followUp.withRemainingSameNamePicks(queue.withNames(remaining)))
+                    .build();
+            String logMessage = gameData.playerIdToName.get(playerId) + " searches "
+                    + libraryDescription.replace("your", "their") + ".";
+            presentSearch(gameData, playerId, params, prompt, true, logMessage, queue.searchableCardIds());
             return true;
         }
         return false;
     }
 
     /**
+     * Offers the first pick of a begun simultaneous same-name search (Doubling Chant, Clarion Ultimatum,
+     * Dichotomancy): every pick is of this one search, so the queue is fixed to the cards it can find and
+     * {@link #startNextSameNamePick} offers the picks within them. Returns false when no name has a match.
+     */
+    public boolean startSameNamePicks(GameData gameData, BegunSearch begun, LibrarySearchFollowUp followUp) {
+        SameNamePickQueue queue = followUp.remainingSameNamePicks();
+        if (queue == null) return false;
+        return startNextSameNamePick(gameData, begun.searcherId(), followUp.withRemainingSameNamePicks(
+                queue.withSearchableCardIds(begun.searchableCardIds(gameData))));
+    }
+
+    /**
      * Advances the queued {@link PendingEachPlayerLibraryExile}: begins the controller's search of
      * the next player's library for a nonland card to exile, skipping players whose library holds
-     * no nonland card (they still shuffle) and players nobody may search (Leonin Arbiter). Once
-     * every library has been searched the accumulated exiled cards are offered for free casting.
+     * no nonland card the search can find (they still shuffle) and players nobody may search (Leonin
+     * Arbiter; that player still shuffles). Each library is its own search, recorded when it is the
+     * searcher's own, and is presented like any other search (Aven Mindcensor, Opposition Agent).
+     * Once every library has been searched the accumulated exiled cards are offered for free casting.
      *
      * <p>Returns {@code true} when a search or the free-cast choice was begun, {@code false} when
      * nothing remains to do and the caller should finish the resolution itself.
@@ -180,32 +370,30 @@ public class LibrarySearchSupport {
             UUID targetPlayerId = remaining.removeFirst();
             String targetName = gameData.playerIdToName.get(targetPlayerId);
 
-            if (isSearchPrevented(gameData, searcherId, targetPlayerId, true, searcherId)) {
-                LibraryShuffleHelper.shuffleLibrary(gameData, targetPlayerId);
+            BegunSearch begun = beginSearch(gameData, searcherId, targetPlayerId, true, searcherId);
+            if (begun == null) {
                 gameLogService.append(gameData, GameLog.text(targetName + "'s library is shuffled."));
                 continue;
             }
 
-            List<Card> deck = gameData.playerDecks.get(targetPlayerId);
-            List<Card> nonland = deck == null ? List.of()
-                    : deck.stream().filter(card -> card.hasAllCardNames() || !card.hasType(CardType.LAND)).toList();
+            List<Card> nonland = begun.searchableCards(gameData).stream()
+                    .filter(card -> card.hasAllCardNames() || !card.hasType(CardType.LAND)).toList();
             if (nonland.isEmpty()) {
-                LibraryShuffleHelper.shuffleLibrary(gameData, targetPlayerId);
-                gameLogService.append(gameData, GameLog.text(searcherName + " finds no nonland card in "
-                        + targetName + "'s library. Library is shuffled."));
+                endSearch(gameData, begun, true, searcherName + " finds no nonland card in "
+                        + targetName + "'s library. Library is shuffled.");
                 continue;
             }
 
             gameData.queueInteraction(new PendingEachPlayerLibraryExile(searcherId, remaining, state.exiledCardIds()));
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(
+            sendLibrarySearchToPlayer(gameData, begun,
                     LibrarySearchParams.builder(searcherId, new ArrayList<>(nonland))
                             .targetPlayerId(targetPlayerId)
                             .canFailToFind(true)
                             .destination(LibrarySearchDestination.EXILE_FOR_FREE_CAST)
                             .shuffleAfterSelection(true)
                             .build(),
-                    "Search " + targetName + "'s library for a nonland card to exile.", false));
-            gameLogService.append(gameData, GameLog.text(searcherName + " searches " + targetName + "'s library."));
+                    "Search " + targetName + "'s library for a nonland card to exile.", false,
+                    searcherName + " searches " + targetName + "'s library.");
             return true;
         }
 
@@ -223,16 +411,15 @@ public class LibrarySearchSupport {
         return true;
     }
 
-    /** Starts several choices within one search, retaining its original searchable library cards. */
-    public boolean startSingleSearchToHandPicks(GameData gameData, UUID playerId,
+    /**
+     * Starts the to-hand picks of {@code begun}, one search of the searcher's own library for several cards (CR
+     * 701.23h): every pick stays within the cards the search could find as it began. Returns false when no pick has a
+     * match; the library has then been shuffled.
+     */
+    public boolean startSingleSearchToHandPicks(GameData gameData, BegunSearch begun,
                                                LibrarySearchFollowUp followUp) {
-        if (isSearchPrevented(gameData, playerId)) return false;
-        List<Card> deck = gameData.playerDecks.getOrDefault(playerId, List.of());
-        int limit = Math.min(opponentSearchTopCardsLimit(gameData, playerId), deck.size());
-        Set<UUID> searchableCardIds = deck.subList(0, limit).stream()
-                .map(Card::getId).collect(java.util.stream.Collectors.toSet());
-        LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, playerId);
-        return startNextToHandPick(gameData, playerId, followUp.withRemainingToHandPicks(
+        Set<UUID> searchableCardIds = begun.searchableCardIds(gameData);
+        return startNextToHandPick(gameData, begun.searcherId(), followUp.withRemainingToHandPicks(
                 followUp.remainingToHandPicks().stream()
                         .map(pick -> pick.withinSingleSearch(searchableCardIds)).toList()));
     }
@@ -245,12 +432,12 @@ public class LibrarySearchSupport {
      * also searches the graveyard offers its matches there too and must find one when there is one
      * (CR 701.23b). Descriptors with no matching card left are skipped without shuffling. When the
      * queue is exhausted the library is shuffled once (the single shuffle for the whole search) and
-     * false is returned; returns true if a search was begun, false if the search is prevented or no
-     * descriptor remains to search.
+     * false is returned; returns true if a pick was offered, false if no descriptor remains to
+     * search. Every pick is of one begun search ({@link #startSingleSearchToHandPicks}, or a handler
+     * that fixed the picks to {@link BegunSearch#searchableCardIds}): it stays within those card ids
+     * and is not checked or recorded again.
      */
     public boolean startNextToHandPick(GameData gameData, UUID playerId, LibrarySearchFollowUp followUp) {
-        if (isSearchPrevented(gameData, playerId)) return false;
-
         List<Card> deck = gameData.playerDecks.get(playerId);
         String playerName = gameData.playerIdToName.get(playerId);
         List<LibrarySearchFollowUp.ToHandPick> remaining = new ArrayList<>(followUp.remainingToHandPicks());
@@ -258,8 +445,7 @@ public class LibrarySearchSupport {
             LibrarySearchFollowUp.ToHandPick pick = remaining.remove(0);
             List<Card> matches = new ArrayList<>(deck == null ? List.of()
                     : deck.stream()
-                            .filter(card -> pick.searchableCardIds() == null
-                                    || pick.searchableCardIds().contains(card.getId()))
+                            .filter(card -> pick.searchableCardIds().contains(card.getId()))
                             .filter(card -> matchesToHandPick(gameData, playerId, card, pick)).toList());
             // A card in the graveyard, a public zone, has to be found (CR 701.23b).
             boolean canFailToFind = true;
@@ -292,7 +478,7 @@ public class LibrarySearchSupport {
                 prompt = "Search your " + searched + " for " + descriptor + " to reveal and put into your hand.";
                 logMsg = playerName + " searches their " + searched + " for " + descriptor + ".";
             }
-            sendLibrarySearchToPlayer(gameData, playerId, builder.build(), prompt, canFailToFind, logMsg,
+            presentSearch(gameData, playerId, builder.build(), prompt, canFailToFind, logMsg,
                     pick.searchableCardIds());
             return true;
         }
@@ -306,53 +492,40 @@ public class LibrarySearchSupport {
     }
 
     /**
-     * Begins one search of {@code playerId}'s library for a card of each of {@code subtypes} (and of
-     * {@code requiredType} when non-null) that are put onto the battlefield together (Gaea's Balance).
-     * The search is recorded once, and the cards it can find are fixed when it begins. Returns true
-     * if a pick was begun. Otherwise nothing can be found: the library is shuffled and false is
-     * returned.
+     * Starts the picks of {@code begun}, one search of the searcher's own library for a card of each of
+     * {@code subtypes} (and of {@code requiredType} when non-null) that are put onto the battlefield together
+     * (Gaea's Balance). Every pick stays within the cards the search could find as it began. Returns true if a pick
+     * was begun. Otherwise nothing can be found: the search ends with the library shuffled and false is returned.
      */
-    public boolean startSubtypeToBattlefieldPicks(GameData gameData, UUID playerId,
+    public boolean startSubtypeToBattlefieldPicks(GameData gameData, BegunSearch begun,
                                                   List<com.github.laxika.magicalvibes.model.CardSubtype> subtypes,
                                                   CardType requiredType, LibrarySearchDestination destination) {
-        if (isSearchPrevented(gameData, playerId)) return false;
-        List<Card> deck = gameData.playerDecks.getOrDefault(playerId, List.of());
-        int limit = Math.min(opponentSearchTopCardsLimit(gameData, playerId), deck.size());
-        Set<UUID> searchableCardIds = deck.subList(0, limit).stream()
-                .map(Card::getId).collect(java.util.stream.Collectors.toSet());
-        LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, playerId);
+        UUID playerId = begun.searcherId();
         if (startNextSubtypeToBattlefieldPick(gameData, playerId, LibrarySearchFollowUp.subtypeToBattlefieldPicks(
-                subtypes, requiredType, destination, searchableCardIds))) {
+                subtypes, requiredType, destination, begun.searchableCardIds(gameData)))) {
             return true;
         }
-        LibraryShuffleHelper.shuffleLibrary(gameData, playerId);
-        gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(playerId)
-                + " searches their library and finds no matching cards. Library is shuffled."));
+        endSearch(gameData, begun, true, gameData.playerIdToName.get(playerId)
+                + " searches their library and finds no matching cards. Library is shuffled.");
         return false;
     }
 
     /**
-     * Begins one search of {@code playerId}'s library for a card of each of {@code colors}, all put
-     * into {@code destination} together after the last pick (Lotuslight Dancers). The search is
-     * recorded once, and the cards it can find are fixed when it begins. A multicoloured card may fill
-     * any one colour but only one. Returns true if a pick was begun. Otherwise nothing can be found:
-     * the library is shuffled and false is returned.
+     * Starts the picks of {@code begun}, one search of the searcher's own library for a card of each of
+     * {@code colors}, all put into {@code destination} together after the last pick (Lotuslight Dancers). Every pick
+     * stays within the cards the search could find as it began. A multicoloured card may fill any one colour but only
+     * one. Returns true if a pick was begun. Otherwise nothing can be found: the search ends with the library
+     * shuffled and false is returned.
      */
-    public boolean startColorPicks(GameData gameData, UUID playerId, List<CardColor> colors,
+    public boolean startColorPicks(GameData gameData, BegunSearch begun, List<CardColor> colors,
                                    LibrarySearchDestination destination) {
-        if (isSearchPrevented(gameData, playerId)) return false;
-        List<Card> deck = gameData.playerDecks.getOrDefault(playerId, List.of());
-        int limit = Math.min(opponentSearchTopCardsLimit(gameData, playerId), deck.size());
-        Set<UUID> searchableCardIds = deck.subList(0, limit).stream()
-                .map(Card::getId).collect(java.util.stream.Collectors.toSet());
-        LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, playerId);
+        UUID playerId = begun.searcherId();
         if (startNextSubtypeToBattlefieldPick(gameData, playerId,
-                LibrarySearchFollowUp.colorPicks(colors, destination, searchableCardIds))) {
+                LibrarySearchFollowUp.colorPicks(colors, destination, begun.searchableCardIds(gameData)))) {
             return true;
         }
-        LibraryShuffleHelper.shuffleLibrary(gameData, playerId);
-        gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(playerId)
-                + " searches their library and finds no matching cards. Library is shuffled."));
+        endSearch(gameData, begun, true, gameData.playerIdToName.get(playerId)
+                + " searches their library and finds no matching cards. Library is shuffled.");
         return false;
     }
 
@@ -384,7 +557,7 @@ public class LibrarySearchSupport {
             String descriptor = subtype.getDisplayName()
                     + (queue.requiredType() == null ? "" : " " + queue.requiredType().getDisplayName().toLowerCase());
             String playerName = gameData.playerIdToName.get(playerId);
-            sendLibrarySearchToPlayer(gameData, playerId,
+            presentSearch(gameData, playerId,
                     LibrarySearchParams.builder(playerId, new ArrayList<>(matches))
                             .canFailToFind(true)
                             .destination(queue.destination())
@@ -413,7 +586,7 @@ public class LibrarySearchSupport {
             String playerName = gameData.playerIdToName.get(playerId);
             String destinationText = queue.destination() == LibrarySearchDestination.GRAVEYARD
                     ? "into your graveyard" : "onto the battlefield";
-            sendLibrarySearchToPlayer(gameData, playerId,
+            presentSearch(gameData, playerId,
                     LibrarySearchParams.builder(playerId, new ArrayList<>(matches))
                             .canFailToFind(true)
                             .destination(queue.destination())
@@ -507,6 +680,11 @@ public class LibrarySearchSupport {
                 mayCastManaValueAtMost, true);
     }
 
+    /**
+     * The whole of a search of {@code controllerId}'s own library: it begins (a prevented search shuffles when
+     * {@code shuffleAfterSelection}), ends without a choice when the library is empty or none of its searchable cards
+     * matches, and otherwise offers the matches. Returns true when the matches were offered.
+     */
     public boolean performLibrarySearch(
             GameData gameData,
             UUID controllerId,
@@ -520,45 +698,31 @@ public class LibrarySearchSupport {
             UUID attachToPermanentId,
             Integer mayCastManaValueAtMost,
             boolean shuffleAfterSelection) {
-        if (isSearchPrevented(gameData, controllerId)) return false;
+        BegunSearch begun = beginSearch(gameData, controllerId, shuffleAfterSelection);
+        if (begun == null) return false;
 
         List<Card> deck = gameData.playerDecks.get(controllerId);
         String playerName = gameData.playerIdToName.get(controllerId);
+        String shuffled = shuffleAfterSelection ? " Library is shuffled." : "";
 
         if (deck == null || deck.isEmpty()) {
-            // Searching an empty library is still a search, so opponent-search triggers fire here too
-            // (the interaction-starting path fires them in sendLibrarySearchToPlayer).
-            LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, controllerId);
-            if (shuffleAfterSelection) {
-                LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            }
-            String logMsg = playerName + " searches their library but it is empty."
-                    + (shuffleAfterSelection ? " Library is shuffled." : "");
-            gameLogService.append(gameData, GameLog.text(logMsg));
+            endSearch(gameData, begun, shuffleAfterSelection,
+                    playerName + " searches their library but it is empty." + shuffled);
             return false;
         }
 
-        List<Card> matchingCards = deck.stream()
+        List<Card> matchingCards = begun.searchableCards(gameData).stream()
                 .filter(card -> card.hasAllCardNames() || filter == null || filter.test(card))
                 .toList();
-        int topLimit = opponentSearchTopCardsLimit(gameData, controllerId);
-        if (topLimit != Integer.MAX_VALUE) {
-            matchingCards = restrictToTopCards(gameData, controllerId, matchingCards, topLimit);
-        }
 
         if (matchingCards.isEmpty()) {
-            LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, controllerId);
-            if (shuffleAfterSelection) {
-                LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            }
-            String logMsg = playerName + " searches their library but finds no " + noMatchDescription + "."
-                    + (shuffleAfterSelection ? " Library is shuffled." : "");
-            gameLogService.append(gameData, GameLog.text(logMsg));
+            endSearch(gameData, begun, shuffleAfterSelection,
+                    playerName + " searches their library but finds no " + noMatchDescription + "." + shuffled);
             log.info("Game {} - {} searches library, no {} found", gameData.id, playerName, noMatchDescription);
             return false;
         }
 
-        sendLibrarySearchToPlayer(gameData, controllerId, LibrarySearchParams.builder(controllerId, matchingCards)
+        sendLibrarySearchToPlayer(gameData, begun, LibrarySearchParams.builder(controllerId, matchingCards)
                 .reveals(reveals)
                 .canFailToFind(canFailToFind)
                 .prompt(prompt)
@@ -574,36 +738,12 @@ public class LibrarySearchSupport {
     }
 
     /**
-     * Ends a search of {@code playerId}'s own library that has nothing to offer: the library is empty, or no card in it
-     * matches. Looking through the library is still searching it (CR 701.23a), so the search is recorded and the
-     * "whenever a player searches" abilities trigger; the library is then shuffled (an empty one too) and
-     * {@code logMessage} is logged.
+     * Whether {@code searchingPlayerId} may search {@code libraryOwnerId}'s library now; a prevention is logged. Payment
+     * for a pay-to-ignore restriction is made by the searcher; the library owner is separate because some effects make
+     * one player search another player's library.
      */
-    public void endSearchFindingNothing(GameData gameData, UUID playerId, String logMessage) {
-        LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, playerId);
-        if (gameData.playerDecks.get(playerId) != null) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, playerId);
-        }
-        gameLogService.append(gameData, GameLog.text(logMessage));
-    }
-
-    /**
-     * Checks whether a library search is prevented by a static restriction. Payment for a
-     * pay-to-ignore restriction is made by {@code searchingPlayerId}; the library owner is
-     * separate because some effects make one player search another player's library.
-     */
-    public boolean checkSearchRestriction(GameData gameData, UUID searchingPlayerId) {
-        UUID causingControllerId = resolvingControllerId(gameData);
-        return checkSearchRestriction(gameData, searchingPlayerId, searchingPlayerId, causingControllerId);
-    }
-
-    public boolean checkSearchRestriction(GameData gameData, UUID searchingPlayerId,
-                                          UUID causingControllerId) {
-        return checkSearchRestriction(gameData, searchingPlayerId, searchingPlayerId, causingControllerId);
-    }
-
-    public boolean checkSearchRestriction(GameData gameData, UUID searchingPlayerId,
-                                          UUID libraryOwnerId, UUID causingControllerId) {
+    private boolean checkSearchRestriction(GameData gameData, UUID searchingPlayerId,
+                                           UUID libraryOwnerId, UUID causingControllerId) {
         LibrarySearchRestrictions.Restriction restriction = LibrarySearchRestrictions.find(
                 gameData, gameQueryService, searchingPlayerId, libraryOwnerId, causingControllerId);
         if (restriction == null) {
@@ -713,50 +853,62 @@ public class LibrarySearchSupport {
         return controllerId;
     }
 
-    public void sendLibrarySearchToPlayer(GameData gameData, UUID playerId, LibrarySearchParams params,
-                                            String prompt, boolean canFailToFind) {
-        String playerName = gameData.playerIdToName.get(playerId);
-        sendLibrarySearchToPlayer(gameData, playerId, params, prompt, canFailToFind,
-                playerName + " searches their library.");
+    /**
+     * {@link #sendLibrarySearchToPlayer(GameData, BegunSearch, LibrarySearchParams, String, boolean, String)} logging
+     * that the searcher searches the library.
+     */
+    public void sendLibrarySearchToPlayer(GameData gameData, BegunSearch begun, LibrarySearchParams params,
+                                          String prompt, boolean canFailToFind) {
+        String searcherName = gameData.playerIdToName.get(begun.searcherId());
+        sendLibrarySearchToPlayer(gameData, begun, params, prompt, canFailToFind, begun.ownLibrary()
+                ? searcherName + " searches their library."
+                : searcherName + " searches " + gameData.playerIdToName.get(begun.libraryOwnerId()) + "'s library.");
     }
 
-    public void sendLibrarySearchToPlayer(GameData gameData, UUID playerId, LibrarySearchParams params,
-                                            String prompt, boolean canFailToFind, String logMessage) {
-        sendLibrarySearchToPlayer(gameData, playerId, params, prompt, canFailToFind, logMessage, null);
+    /**
+     * Presents the cards {@code params} offers from a begun search to its searcher. It never records: the search was
+     * recorded as it began. Library cards outside the search's fixed cards (Aven Mindcensor's top cards) are not
+     * offered; the handler is expected to have offered only {@link BegunSearch#searchableCards} already. The
+     * completion path shuffles as {@code params.shuffleAfterSelection()} says.
+     */
+    public void sendLibrarySearchToPlayer(GameData gameData, BegunSearch begun, LibrarySearchParams params,
+                                          String prompt, boolean canFailToFind, String logMessage) {
+        presentSearch(gameData, begun.searcherId(), params, prompt, canFailToFind, logMessage,
+                begun.searchableCardIds == null ? null : begun.searchableCardIds(gameData));
     }
 
-    private void sendLibrarySearchToPlayer(GameData gameData, UUID playerId, LibrarySearchParams params,
-                                           String prompt, boolean canFailToFind, String logMessage,
-                                           Set<UUID> singleSearchCardIds) {
-        // Universal choke point for every library search that presents cards: fire
-        // ON_OPPONENT_SEARCHES_LIBRARY (Ob Nixilis, Unshackled) for a player searching their OWN
-        // library. A search queue's searches are recorded by the queue. A search of someone else's library
-        // (targetPlayerId set) is not "their library".
-        if (singleSearchCardIds == null
-                && !gameData.suppressNextLibrarySearchTriggers
-                && (params.targetPlayerId() == null || params.targetPlayerId().equals(params.playerId()))
-                && params.followUp().basicLandSearchQueue() == null) {
-            LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, params.playerId());
-        }
-
-        // Aven Mindcensor & friends: an opponent's search is limited to the top N cards of that library.
-        int topLimit = singleSearchCardIds != null ? Integer.MAX_VALUE
-                : opponentSearchTopCardsLimit(gameData, params.playerId());
-        if (params.topLibraryCardLimit() > 0) {
-            topLimit = Math.min(topLimit, params.topLibraryCardLimit());
-        }
-        if (topLimit != Integer.MAX_VALUE) {
-            UUID libraryOwnerId = params.targetPlayerId() != null ? params.targetPlayerId() : params.playerId();
-            List<Card> restricted = restrictToTopCards(gameData, libraryOwnerId, params.cards(), topLimit);
+    /**
+     * Presents a search's cards without recording it. {@code searchableCardIds} are the library cards the search can
+     * find ({@code null}: all); a library card outside them is not offered, and when that leaves nothing of what was
+     * offered the search finds nothing. Cards from other zones are kept.
+     */
+    private void presentSearch(GameData gameData, UUID playerId, LibrarySearchParams params,
+                               String prompt, boolean canFailToFind, String logMessage,
+                               Set<UUID> searchableCardIds) {
+        UUID libraryOwnerId = params.targetPlayerId() != null ? params.targetPlayerId() : params.playerId();
+        List<Card> searchedDeck = gameData.playerDecks.getOrDefault(libraryOwnerId, List.of());
+        int topLimit = params.topLibraryCardLimit() > 0 ? params.topLibraryCardLimit() : Integer.MAX_VALUE;
+        if (searchableCardIds != null || topLimit != Integer.MAX_VALUE) {
+            Set<UUID> libraryCardIds = searchedDeck.stream().map(Card::getId)
+                    .collect(java.util.stream.Collectors.toSet());
+            List<Card> restricted = params.cards().stream()
+                    .filter(card -> searchableCardIds == null || !libraryCardIds.contains(card.getId())
+                            || searchableCardIds.contains(card.getId()))
+                    .toList();
+            if (topLimit != Integer.MAX_VALUE) {
+                restricted = restrictToTopCards(gameData, libraryOwnerId, restricted, topLimit);
+            }
             if (restricted.isEmpty() && !params.cards().isEmpty()) {
-                // None of the top N cards match the search: the player searched but found nothing.
+                // None of the cards the search can find match it: the player searched but found nothing.
                 gameLogService.append(gameData, GameLog.text(logMessage));
                 if (params.shuffleAfterSelection()) {
                     LibraryShuffleHelper.shuffleLibrary(gameData, libraryOwnerId);
                 }
+                int searchedCount = Math.min(topLimit,
+                        searchableCardIds == null ? searchedDeck.size() : searchableCardIds.size());
                 String searcherName = gameData.playerIdToName.get(params.playerId());
                 gameLogService.append(gameData, GameLog.text(
-                        searcherName + " finds no matching card among the top " + topLimit
+                        searcherName + " finds no matching card among the top " + searchedCount
                                 + " cards."
                                 + (params.shuffleAfterSelection() ? " Library is shuffled." : "")));
                 return;
@@ -773,9 +925,9 @@ public class LibrarySearchSupport {
         if (ownLibrarySearch) {
             params = params.withAllowCastFromLibraryWhileSearching(true);
             List<Card> castableCards = librarySearchCastableCards(gameData, playerId);
-            if (singleSearchCardIds != null) {
+            if (searchableCardIds != null) {
                 castableCards = castableCards.stream()
-                        .filter(card -> singleSearchCardIds.contains(card.getId())).toList();
+                        .filter(card -> searchableCardIds.contains(card.getId())).toList();
             }
             if (topLimit != Integer.MAX_VALUE) {
                 castableCards = restrictToTopCards(gameData, playerId, castableCards, topLimit);
@@ -799,8 +951,10 @@ public class LibrarySearchSupport {
         params = applyOppositionAgentControl(gameData, params);
 
         // The bottom card is offered only when the search reaches it: Aven Mindcensor's top cards may leave it out.
-        boolean bottomCardSearched = topLimit == Integer.MAX_VALUE
-                || gameData.playerDecks.getOrDefault(playerId, List.of()).size() <= topLimit;
+        List<Card> searcherDeck = gameData.playerDecks.getOrDefault(playerId, List.of());
+        boolean bottomCardSearched = searcherDeck.size() <= topLimit
+                && (searchableCardIds == null || searcherDeck.isEmpty()
+                || searchableCardIds.contains(searcherDeck.getLast().getId()));
         if (reverseMiracleSupport != null && bottomCardSearched
                 && reverseMiracleSupport.offerBeforeSearch(gameData, playerId, params,
                 prompt, canFailToFind, logMessage)) {
@@ -844,24 +998,9 @@ public class LibrarySearchSupport {
         return candidates.stream().filter(topCards::contains).toList();
     }
 
-    public boolean isSearchPrevented(GameData gameData, UUID searchingPlayerId) {
-        UUID causingControllerId = resolvingControllerId(gameData);
-        return isSearchPrevented(gameData, searchingPlayerId, searchingPlayerId, true, causingControllerId);
-    }
-
-    public boolean isSearchPrevented(GameData gameData, UUID searchingPlayerId, boolean shuffleWhenPrevented) {
-        UUID causingControllerId = resolvingControllerId(gameData);
-        return isSearchPrevented(gameData, searchingPlayerId, searchingPlayerId, shuffleWhenPrevented,
-                causingControllerId);
-    }
-
-    public boolean isSearchPrevented(GameData gameData, UUID searchingPlayerId,
-                                     UUID causingControllerId) {
-        return isSearchPrevented(gameData, searchingPlayerId, searchingPlayerId, true, causingControllerId);
-    }
-
-    public boolean isSearchPrevented(GameData gameData, UUID searchingPlayerId, UUID libraryOwnerId,
-                                     boolean shuffleWhenPrevented, UUID causingControllerId) {
+    /** Whether the search is stopped (logged); the owner's library is then shuffled when {@code shuffleWhenPrevented}. */
+    private boolean isSearchPrevented(GameData gameData, UUID searchingPlayerId, UUID libraryOwnerId,
+                                      boolean shuffleWhenPrevented, UUID causingControllerId) {
         if (checkSearchRestriction(gameData, searchingPlayerId, libraryOwnerId, causingControllerId)) return false;
         List<Card> deck = gameData.playerDecks.get(libraryOwnerId);
         if (shuffleWhenPrevented && deck != null) {

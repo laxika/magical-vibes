@@ -99,7 +99,6 @@ import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
-import com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
@@ -334,11 +333,6 @@ public class LibraryChoiceHandlerService
                 handleLibraryNinjutsu(gameData, player, activeSearch, selectedCard, libraryNinjutsu);
                 return;
             }
-        }
-
-        if (cardIndex >= 0) {
-            activeSearch = markSearchChosen(gameData, activeSearch);
-            followUp = activeSearch.params().followUp();
         }
 
         gameData.interaction.clearAwaitingInput();
@@ -2185,28 +2179,6 @@ public class LibraryChoiceHandlerService
                 && librarySearchSupport.startNextToHandPick(gameData, playerId, followUp);
     }
 
-    /**
-     * The searcher of a "may search" in a search queue has chosen to search, by taking a card or by acting while
-     * searching: the search is recorded once and the queue knows them as a searcher, who shuffles with the others
-     * (also when Opposition Agent exiles what is found).
-     */
-    private PendingInteraction.LibrarySearch markSearchChosen(GameData gameData,
-                                                              PendingInteraction.LibrarySearch search) {
-        LibrarySearchParams params = search.params();
-        LibrarySearchFollowUp.BasicLandSearchQueue queue = params.followUp().basicLandSearchQueue();
-        if (queue == null
-                || !com.github.laxika.magicalvibes.service.effect.normalfx.BasicLandSearchQueueSupport
-                        .markSearchedOnPick(queue)
-                || queue.searchedPlayerIds().contains(params.playerId())) {
-            return search;
-        }
-        LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, params.playerId());
-        return new PendingInteraction.LibrarySearch(
-                params.withFollowUp(params.followUp().withBasicLandSearchQueue(
-                        queue.withSearchedPlayer(params.playerId()))),
-                search.messagePrompt(), search.messageCanFailToFind());
-    }
-
     private void handleOppositionAgentChoice(GameData gameData, Player player,
                                              PendingInteraction.LibrarySearch activeSearch,
                                              Card chosenCard, List<Card> sourceZone, List<Card> deck,
@@ -2256,6 +2228,10 @@ public class LibraryChoiceHandlerService
         if (librarySearchSupport.startNextSameNamePick(gameData, playerId, followUp)) return;
         if (startNextToHandPick(gameData, playerId, followUp, librarySearch.shuffleAfterSelection())) return;
         if (basicLandSearchQueueSupport.advance(gameData, followUp)) return;
+        // Jace, Architect of Thought's −8 goes on to the next library. A card the Agent exiled is not one Jace's
+        // ability exiled, so it isn't offered for free casting (Opposition Agent's ruling: the effect can't see it).
+        if (librarySearch.destination() == LibrarySearchDestination.EXILE_FOR_FREE_CAST
+                && librarySearchSupport.advanceEachPlayerNonlandExile(gameData)) return;
         finishSearchAndResume(gameData);
     }
 
@@ -2518,8 +2494,6 @@ public class LibraryChoiceHandlerService
 
     private void continueLibrarySearchAfterLibraryAction(GameData gameData, Player player,
                                                          PendingInteraction.LibrarySearch activeSearch, Card card) {
-        // A card cast, or an ability activated, while searching: that player has chosen to search.
-        activeSearch = markSearchChosen(gameData, activeSearch);
         LibrarySearchParams librarySearch = activeSearch.params();
 
         List<Card> remainingCards = librarySearch.cards().stream()
@@ -3389,7 +3363,9 @@ public class LibraryChoiceHandlerService
 
     /**
      * If a pending card-to-graveyard search is queued (Final Parting / Jarad's Orders second pick),
-     * starts the follow-up library search and returns true. Otherwise returns false.
+     * starts the follow-up library search and returns true. Otherwise returns false. The second pick
+     * is part of the same search, so it offers only the cards that search could find as it began
+     * (Aven Mindcensor's top cards stay the same throughout the search, its ruling).
      */
     private boolean startPendingCardToGraveyardSearch(GameData gameData, UUID playerId, LibrarySearchFollowUp followUp) {
         LibrarySearchFollowUp.CardToGraveyardPick pick = followUp.cardToGraveyard();
@@ -3405,14 +3381,11 @@ public class LibraryChoiceHandlerService
             return false;
         }
 
-        List<Card> candidates;
-        if (pick.filter() == null) {
-            candidates = new ArrayList<>(deck);
-        } else {
-            candidates = deck.stream()
-                    .filter(c -> predicateEvaluationService.matchesCardPredicate(c, pick.filter(), null, gameData, playerId))
-                    .toList();
-        }
+        List<Card> candidates = deck.stream()
+                .filter(c -> pick.searchableCardIds() == null || pick.searchableCardIds().contains(c.getId()))
+                .filter(c -> pick.filter() == null
+                        || predicateEvaluationService.matchesCardPredicate(c, pick.filter(), null, gameData, playerId))
+                .toList();
 
         if (candidates.isEmpty()) {
             LibraryShuffleHelper.shuffleLibrary(gameData, playerId);

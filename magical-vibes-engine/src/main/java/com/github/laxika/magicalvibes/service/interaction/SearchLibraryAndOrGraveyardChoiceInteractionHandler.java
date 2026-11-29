@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSup
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import java.util.HashSet;
@@ -325,15 +324,15 @@ public class SearchLibraryAndOrGraveyardChoiceInteractionHandler
     }
 
     /**
-     * A searched library is recorded whatever was found, and shuffled if the search says "if you search your library
-     * this way, shuffle": whether it was searched is the zone answer, not the find (the Dark Supplicant rulings). A
-     * library that couldn't be searched isn't shuffled (the Leonin Arbiter and Mindlock Orb rulings).
+     * A searched library is shuffled if the search says "if you search your library this way, shuffle", whatever was
+     * found: whether it was searched is the zone answer, not the find (the Dark Supplicant rulings). The search was
+     * begun, and recorded, when the library was chosen (or, with no zone choice, as the effect resolved). A library
+     * that couldn't be searched isn't shuffled (the Leonin Arbiter and Mindlock Orb rulings).
      */
     private void finishSearch(GameData gameData, PendingInteraction.SearchLibraryAndOrGraveyardChoice interaction) {
         if (!interaction.librarySearchAllowed()) {
             return;
         }
-        LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, interaction.playerId());
         if (interaction.shuffleAfterSearch() && gameData.playerDecks.get(interaction.playerId()) != null) {
             LibraryShuffleHelper.shuffleLibrary(gameData, interaction.playerId());
         }

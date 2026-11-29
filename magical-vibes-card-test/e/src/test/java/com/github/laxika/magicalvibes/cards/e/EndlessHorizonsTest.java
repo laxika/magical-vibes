@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -16,7 +18,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({EndlessHorizons.class, Plains.class, Forest.class})
+@CardUsed({EndlessHorizons.class, Plains.class, Forest.class, ObNixilisUnshackled.class, PsychogenicProbe.class})
 class EndlessHorizonsTest extends BaseCardTest {
 
     private void castAndResolveEtb(List<Card> library) {
@@ -223,5 +225,33 @@ class EndlessHorizonsTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(plains);
         assertThat(gd.getCardsExiledByPermanent(sourceId)).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(plains);
+    }
+
+    @Test
+    @DisplayName("A search finding no Plains is still a search: an opponent's Ob Nixilis triggers once")
+    void searchFindingNoPlainsIsRecorded() {
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+
+        castAndResolveEtb(List.of(new Forest(), new Forest()));
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("An empty library is still searched and shuffled")
+    void emptyLibraryIsSearchedAndShuffled() {
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setLife(player1, 30);
+
+        castAndResolveEtb(List.of());
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        // Ob Nixilis's 10 and Psychogenic Probe's 2 for the shuffle.
+        harness.assertLife(player1, 18);
     }
 }

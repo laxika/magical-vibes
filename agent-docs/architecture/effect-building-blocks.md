@@ -134,8 +134,9 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   is `WHILE_REMAINS_ATTACHED` (CR 702.26f).
 - A prevention prevents in the damage pools so the affected player orders it (CR 616.1), and every prevention sends the
   damage-prevented event.
-- A search that finds nothing (an empty library, no match) is still a search (CR 701.23a): it is recorded, once per search however
-  many picks it takes (`LibrarySearchSupport.endSearchFindingNothing`).
+- A library search begins at `LibrarySearchSupport.beginSearch` (a later part of one search: `continueSearch`, CR 701.23h; a "may
+  search": `maySearch`, then `chooseToSearch`), which checks prevention, records it once and fixes Aven Mindcensor's top N; it then
+  ends with `endSearch` or presents with the `BegunSearch` send. Finding nothing is still a search (CR 701.23a).
 - A declined `MayEffect` runs no step and records nothing: an "if you do" after it would read an older step of that kind.
 - A new damage, discard or sacrifice primitive calls `recordStep(kind, NONE)` first: central hooks add results to the latest step of
   that kind.

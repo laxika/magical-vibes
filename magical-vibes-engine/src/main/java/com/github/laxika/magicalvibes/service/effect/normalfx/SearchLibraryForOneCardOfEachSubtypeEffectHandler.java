@@ -40,31 +40,32 @@ public class SearchLibraryForOneCardOfEachSubtypeEffectHandler implements Normal
         SearchLibraryForOneCardOfEachSubtypeEffect searchEffect =
                 (SearchLibraryForOneCardOfEachSubtypeEffect) effect;
         UUID controllerId = entry.getControllerId();
-        if (librarySearchSupport.isSearchPrevented(gameData, controllerId)) return;
+        LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, true);
+        if (begun == null) return;
 
         if (!searchEffect.each().isEmpty()) {
-            librarySearchSupport.startSingleSearchToHandPicks(gameData, controllerId,
+            librarySearchSupport.startSingleSearchToHandPicks(gameData, begun,
                     LibrarySearchFollowUp.toHandPicks(searchEffect.each().stream()
                             .map(each -> LibrarySearchFollowUp.ToHandPick.of(each.filter(), each.label())).toList()));
             return;
         }
         if (!searchEffect.colors().isEmpty()) {
             if (searchEffect.destination() == LibrarySearchDestination.HAND) {
-                librarySearchSupport.startSingleSearchToHandPicks(gameData, controllerId,
+                librarySearchSupport.startSingleSearchToHandPicks(gameData, begun,
                         LibrarySearchFollowUp.colorToHandPicks(searchEffect.colors()));
             } else {
-                librarySearchSupport.startColorPicks(gameData, controllerId, searchEffect.colors(),
+                librarySearchSupport.startColorPicks(gameData, begun, searchEffect.colors(),
                         searchEffect.destination());
             }
             return;
         }
         if (searchEffect.destination() != LibrarySearchDestination.HAND) {
-            librarySearchSupport.startSubtypeToBattlefieldPicks(gameData, controllerId,
+            librarySearchSupport.startSubtypeToBattlefieldPicks(gameData, begun,
                     searchEffect.subtypes(), searchEffect.requiredType(), searchEffect.destination());
             return;
         }
 
-        librarySearchSupport.startSingleSearchToHandPicks(gameData, controllerId,
+        librarySearchSupport.startSingleSearchToHandPicks(gameData, begun,
                 LibrarySearchFollowUp.subtypeToHandPicks(searchEffect.subtypes(), searchEffect.basicOnly()));
     }
 }

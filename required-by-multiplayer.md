@@ -131,3 +131,16 @@ for effects that create no such instructions.
 its source and controller), so the instructions and created ids stay with the creating ability. Test: in a three-player game,
 an opponent's Mirrormind Crown replaces a tracked copy, and the substitute is linked to the source.
 
+
+## 9. A search with no opponent left to choose isn't searched or shuffled
+
+**Found:** 2026-11-29, library-search choke point refactor (refactors-to-do.md entry 1, stage 2)
+
+**Problem.** Threats Undetected, Gifts Ungiven and Turtles Forever return when no opponent is left to choose
+(`ChoosePlayerEffectHandler.onlyOpponent` is null), before or without ending the search. Their library is then not
+searched, recorded or shuffled, though each says "search your library ..., then shuffle". `onlyOpponent` is null only
+when every opponent has left the game, which needs the player-elimination model of entry 1.
+
+**Needs.** Begin the search (`LibrarySearchSupport.beginSearch`) before choosing the opponent, and end it with `endSearch`
+(shuffled) when no opponent can be chosen. Test: once players can leave (entry 1), a search resolving after every
+opponent has left is recorded and the library shuffled.

@@ -3,14 +3,11 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SignalTheClansEffect;
-import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -25,7 +22,8 @@ import org.springframework.stereotype.Component;
  * made once the search ends ({@code LibraryChoiceHandlerService}), because it depends on how many
  * distinct names were actually revealed.
  *
- * <p>A library with no creature cards leaves nothing to reveal, so it just shuffles.
+ * <p>A library with no creature cards leaves nothing to reveal, so it just shuffles; it was still searched, so the
+ * search is recorded. A prevented search still shuffles.
  */
 @Slf4j
 @Component
@@ -34,7 +32,6 @@ public class SignalTheClansEffectHandler implements NormalEffectHandlerBean {
 
     private static final int SEARCH_COUNT = 3;
 
-    private final GameLogService gameLogService;
     private final LibrarySearchSupport librarySearchSupport;
 
     @Override
@@ -45,21 +42,19 @@ public class SignalTheClansEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         UUID controllerId = entry.getControllerId();
-        if (librarySearchSupport.isSearchPrevented(gameData, controllerId)) return;
+        LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, true);
+        if (begun == null) return;
 
         String playerName = gameData.playerIdToName.get(controllerId);
-        List<Card> deck = gameData.playerDecks.get(controllerId);
-        List<Card> creatures = deck == null ? List.of()
-                : deck.stream().filter(card -> card.hasType(CardType.CREATURE)).toList();
+        List<Card> creatures = begun.searchableCards(gameData).stream().filter(card -> card.hasType(CardType.CREATURE)).toList();
 
         if (creatures.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(
-                    playerName + " searches their library but finds no creature cards. Library is shuffled."));
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
+            librarySearchSupport.endSearch(gameData, begun, true,
+                    playerName + " searches their library but finds no creature cards. Library is shuffled.");
             return;
         }
 
-        librarySearchSupport.sendLibrarySearchToPlayer(gameData, controllerId,
+        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun,
                 LibrarySearchParams.builder(controllerId, new ArrayList<>(creatures))
                         .remainingCount(SEARCH_COUNT)
                         .reveals(true)

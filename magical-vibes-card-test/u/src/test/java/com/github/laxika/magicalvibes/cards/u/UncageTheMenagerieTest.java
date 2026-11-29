@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.a.AmbushViper;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
+import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
@@ -21,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({UncageTheMenagerie.class, AirElemental.class, AmbushViper.class, GrizzlyBears.class,
-        LlanowarElves.class, RuneclawBear.class, Shock.class})
+        LlanowarElves.class, RuneclawBear.class, Shock.class, ObNixilisUnshackled.class, PsychogenicProbe.class})
 class UncageTheMenagerieTest extends BaseCardTest {
 
     @Test
@@ -78,6 +80,22 @@ class UncageTheMenagerieTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(deckSizeBefore);
         harness.assertInGraveyard(player1, "Uncage the Menagerie");
+    }
+
+    @Test
+    @DisplayName("X=0 is still a search for an opponent's Ob Nixilis, and the library is shuffled")
+    void xZeroIsStillASearch() {
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setLife(player1, 30);
+        castUncage(0);
+        setupLibrary();
+
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        // Ob Nixilis's 10 for the search and Psychogenic Probe's 2 for the shuffle.
+        harness.assertLife(player1, 18);
     }
 
     @Test

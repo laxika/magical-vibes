@@ -1,7 +1,11 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.service.library.LibrarySearchRestrictions;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.IntuitionEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryForCardsToExileWithSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryForCreatureWithSameTotalPowerToughnessEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchTargetLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchTargetPlayerLibraryForNamedCardToHandEffect;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -60,6 +64,7 @@ import org.springframework.stereotype.Component;
 public class MayEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
+    private final LibrarySearchSupport librarySearchSupport;
     private final SubjectResolutionService subjectResolutionService;
     private final EffectHandlerRegistry effectHandlerRegistry;
     private final DrawService drawService;
@@ -359,12 +364,12 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
             insertElseEffect(entry, e);
             return;
         }
-        if (optionalAction instanceof SearchLibraryEffect search
-                && choicePlayerId.equals(subjectResolutionService.player(gameData, entry, search, search.searchPlayer()))
-                && LibrarySearchRestrictions.find(gameData, gameQueryService, choicePlayerId, choicePlayerId,
-                        entry.getControllerId()) != null) {
-            // "You may search your library ..., then shuffle": a player who can't search can't choose to, so nothing
-            // is searched or shuffled (Leonin Arbiter's ruling, CR 608.2d).
+        SearchedLibrary searched = searchedLibrary(gameData, entry, optionalAction);
+        if (searched != null
+                && !librarySearchSupport.maySearch(gameData, searched.searcherId(), searched.libraryOwnerId())) {
+            // "You may search your library ..., then shuffle", "target player may search their library ...": a search
+            // that can't be made can't be chosen, so nothing is searched or shuffled (Leonin Arbiter's ruling, CR
+            // 608.2d).
             gameData.resolvingMayEffectFromStack = false;
             insertElseEffect(entry, e);
             return;
@@ -633,6 +638,34 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
         return entry.getDefendingPlayerId() != null
                 ? entry.getDefendingPlayerId()
                 : gameQueryService.defendingPlayerOfAttackTarget(gameData, entry.getAttackedTargetId());
+    }
+
+    /** Who searches whose library in a "may search" step. */
+    private record SearchedLibrary(UUID searcherId, UUID libraryOwnerId) {
+    }
+
+    /**
+     * The searcher and library of {@code action} when it is a library search, read the way its handler reads them, or
+     * {@code null} for any other action (an "and/or" search, which can still search its other zones, is not one).
+     */
+    private SearchedLibrary searchedLibrary(GameData gameData, StackEntry entry, CardEffect action) {
+        UUID controllerId = entry.getControllerId();
+        UUID targetId = entry.getTargetId();
+        return switch (action) {
+            case SearchLibraryEffect search -> {
+                UUID searcherId = subjectResolutionService.player(gameData, entry, search, search.searchPlayer());
+                yield searcherId == null ? null : new SearchedLibrary(searcherId, searcherId);
+            }
+            case SearchTargetLibraryEffect search -> targetId == null ? null : new SearchedLibrary(
+                    search.searchPlayer() instanceof PlayerSubject.You ? controllerId : targetId, targetId);
+            case SearchTargetPlayerLibraryForNamedCardToHandEffect ignored ->
+                    targetId == null ? null : new SearchedLibrary(targetId, targetId);
+            case SearchLibraryForCardsToExileWithSourceEffect ignored -> new SearchedLibrary(controllerId, controllerId);
+            case SearchLibraryForCreatureWithSameTotalPowerToughnessEffect ignored ->
+                    new SearchedLibrary(controllerId, controllerId);
+            case IntuitionEffect ignored -> new SearchedLibrary(controllerId, controllerId);
+            default -> null;
+        };
     }
 
     /**

@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -36,6 +35,12 @@ import org.springframework.stereotype.Component;
  * then any forced land sacrifices held on the same {@link LibrarySearchFollowUp.BasicLandSearchQueue}. The queue is
  * advanced from the effect handler and re-entered by the library-search input handler after every pick resolves. Used
  * by {@code EachPlayerSearchesLibraryEffect} and by Natural Balance (searches then sacrifices).
+ *
+ * <p>Each player's search is its own search (CR 701.23i). An instructed search begins (and is recorded) as the
+ * player's turn in the queue comes; a "may search" is first checked with {@link LibrarySearchSupport#maySearch} (a
+ * player who can't search isn't asked and doesn't shuffle) and begins when the player says yes. The queue's
+ * {@code searchedPlayerIds} are the players whose search has begun, so a player with several picks of the queue is
+ * recorded once (CR 701.23h); they are the ones the queue-end shuffle shuffles, so a member's search ends without one.
  */
 @Component
 @RequiredArgsConstructor
@@ -80,14 +85,24 @@ public class BasicLandSearchQueueSupport {
         while (!remaining.isEmpty()) {
             LibrarySearchFollowUp.BasicLandsPick pick = remaining.removeFirst();
             LibrarySearchFollowUp.BasicLandSearchQueue nextQueue = queue.withRemainingPicks(remaining);
-            // "May search" that can't be done isn't chosen (CR 608.2d), so only a search that was instructed still
-            // shuffles the library of a player who can't search, unless a later step does the shuffling.
-            boolean searchAllowed = !librarySearchSupport.isSearchPrevented(
-                    gameData, pick.playerId(), !markSearchedOnPick(queue) && !queue.leavesLibrariesUnshuffled());
-            if (searchAllowed && !markSearchedOnPick(queue)) {
-                nextQueue = nextQueue.withSearchedPlayer(pick.playerId());
+            UUID playerId = pick.playerId();
+            LibrarySearchSupport.BegunSearch begun = null;
+            boolean searchAllowed;
+            if (markSearchedOnPick(queue)) {
+                // "May search" that can't be done isn't chosen (CR 608.2d): nothing is asked or shuffled.
+                searchAllowed = librarySearchSupport.maySearch(gameData, playerId, playerId);
+            } else {
+                // An instructed search that can't be done still shuffles, unless a later step does the shuffling.
+                boolean shuffleWhenPrevented = !queue.leavesLibrariesUnshuffled();
+                begun = queue.searchedPlayerIds().contains(playerId)
+                        ? librarySearchSupport.continueSearch(gameData, playerId, shuffleWhenPrevented)
+                        : librarySearchSupport.beginSearch(gameData, playerId, shuffleWhenPrevented);
+                searchAllowed = begun != null;
+                if (searchAllowed) {
+                    nextQueue = nextQueue.withSearchedPlayer(playerId);
+                }
             }
-            if (searchAllowed && startSearch(gameData, pick, followUp.withBasicLandSearchQueue(nextQueue))) {
+            if (searchAllowed && startSearch(gameData, pick, begun, followUp.withBasicLandSearchQueue(nextQueue))) {
                 return true;
             }
             queue = nextQueue;
@@ -103,7 +118,7 @@ public class BasicLandSearchQueueSupport {
      * searchers shuffle together after the queue ("each player who searched this way shuffles") leaves
      * the player who declines unshuffled.
      */
-    public static boolean markSearchedOnPick(LibrarySearchFollowUp.BasicLandSearchQueue queue) {
+    private static boolean markSearchedOnPick(LibrarySearchFollowUp.BasicLandSearchQueue queue) {
         return queue.optionalSearch() && queue.shuffleAfterQueue();
     }
 
@@ -157,8 +172,12 @@ public class BasicLandSearchQueueSupport {
         return queue.destinationToHand() && !(queue.filter() instanceof CardTruePredicate);
     }
 
+    /**
+     * Offers {@code pick}'s search: an instructed one ({@code begun}, already begun) is shown, or ends finding nothing;
+     * a "may search" ({@code begun} null) asks first. Returns false when nothing is shown or asked.
+     */
     private boolean startSearch(GameData gameData, LibrarySearchFollowUp.BasicLandsPick pick,
-            LibrarySearchFollowUp followUp) {
+            LibrarySearchSupport.BegunSearch begun, LibrarySearchFollowUp followUp) {
         UUID playerId = pick.playerId();
         LibrarySearchFollowUp.BasicLandSearchQueue queue = followUp.basicLandSearchQueue();
         boolean shuffleAfterQueue = queue.shuffleAfterQueue();
@@ -171,15 +190,13 @@ public class BasicLandSearchQueueSupport {
                 // Nobody is made to search without choosing to: the choice is offered where searches are watched, and
                 // for a search that reveals what it finds (Weird Harvest).
                 if (deck == null || !reveals(queue)
-                        && !LibrarySearchTriggerHelper.anyPermanentReactsToLibrarySearches(gameData)) {
+                        && !librarySearchSupport.anyPermanentReactsToLibrarySearches(gameData)) {
                     return false;
                 }
             } else {
-                LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, playerId);
-                if (!shuffleAfterQueue && deck != null) LibraryShuffleHelper.shuffleLibrary(gameData, playerId);
-                gameLogService.append(gameData,
-                        GameLog.text(playerName + " searches their library but it is empty."
-                                + (shuffleAfterQueue ? "" : " Library is shuffled.")));
+                librarySearchSupport.endSearch(gameData, begun, !shuffleAfterQueue,
+                        playerName + " searches their library but it is empty."
+                                + (shuffleAfterQueue ? "" : " Library is shuffled."));
                 return false;
             }
         }
@@ -198,21 +215,17 @@ public class BasicLandSearchQueueSupport {
                         card, queue.filter(), null, gameData, playerId))
                 .toList();
         if (matching.isEmpty() && !choosesWhetherToSearch) {
-            LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, playerId);
-            if (!shuffleAfterQueue) LibraryShuffleHelper.shuffleLibrary(gameData, playerId);
-            gameLogService.append(gameData, GameLog.text(
+            librarySearchSupport.endSearch(gameData, begun, !shuffleAfterQueue,
                     playerName + " searches their library but finds no " + described + "s."
-                            + (shuffleAfterQueue ? "" : " Library is shuffled.")));
+                            + (shuffleAfterQueue ? "" : " Library is shuffled."));
             return false;
         }
 
         int count = pick.count();
         if (count <= 0 && !choosesWhetherToSearch) {
-            LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, playerId);
-            if (!shuffleAfterQueue) LibraryShuffleHelper.shuffleLibrary(gameData, playerId);
-            gameLogService.append(gameData, GameLog.text(
+            librarySearchSupport.endSearch(gameData, begun, !shuffleAfterQueue,
                     playerName + " searches their library for up to zero " + described + "s."
-                            + (shuffleAfterQueue ? "" : " Library is shuffled.")));
+                            + (shuffleAfterQueue ? "" : " Library is shuffled."));
             return false;
         }
         boolean enterTapped = pick.enterTapped();
@@ -221,9 +234,6 @@ public class BasicLandSearchQueueSupport {
         String destinationText = destinationToHand
                 ? " into your hand"
                 : enterTapped ? " onto the battlefield tapped" : " onto the battlefield";
-        if (!queue.optionalSearch()) {
-            LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, playerId);
-        }
         String prompt = "Search your library for up to " + count + " " + described
                 + (count == 1 ? "" : "s")
                 + (reveals ? " to reveal and put them" : " and put them")
@@ -250,7 +260,7 @@ public class BasicLandSearchQueueSupport {
             interactionHandlerRegistry.begin(gameData,
                     new PendingInteraction.MaySearchLibraryChoice(playerId, searchParams, prompt));
         } else {
-            librarySearchSupport.sendLibrarySearchToPlayer(gameData, playerId, searchParams, prompt, true);
+            librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun, searchParams, prompt, true);
         }
         return true;
     }

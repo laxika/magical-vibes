@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.HeadGamesEffect;
 import java.util.ArrayList;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -51,27 +50,9 @@ public class HeadGamesEffectHandler implements NormalEffectHandlerBean {
         String casterName = gameData.playerIdToName.get(casterId);
         String targetName = gameData.playerIdToName.get(targetPlayerId);
 
-        // Check search restriction — if unpaid Arbiters exist, search is prevented.
-        if (!librarySearchSupport.checkSearchRestriction(gameData, casterId, targetPlayerId, casterId)) {
-            // Search prevented — still execute remaining spell steps per rules:
-            // target puts hand on top of library, then library is shuffled.
-            librarySearchSupport.putHandOnTopOfLibrary(gameData, targetHand, targetDeck, targetName);
-            LibraryShuffleHelper.shuffleLibrary(gameData, targetPlayerId);
-            String shuffleLog = targetName + "'s library is shuffled.";
-            gameLogService.append(gameData, GameLog.text(shuffleLog));
-            return;
-        }
-
         int handSize = cardsToFind > 0 ? cardsToFind : targetHand.size();
 
         // Step 1: Target opponent puts hand on top of library
-        if (handSize == 0) {
-            String logMsg = targetName + " has no cards in hand. " + targetName + "'s library is shuffled.";
-            gameLogService.append(gameData, GameLog.text(logMsg));
-            LibraryShuffleHelper.shuffleLibrary(gameData, targetPlayerId);
-            return;
-        }
-
         if (cardsToFind > 0) {
             log.info("Game {} - Head Games continues after {} ordered their hand",
                     gameData.id, targetName);
@@ -93,11 +74,23 @@ public class HeadGamesEffectHandler implements NormalEffectHandlerBean {
             librarySearchSupport.putHandOnTopOfLibrary(gameData, targetHand, targetDeck, targetName);
         }
 
-        // Step 2: Caster searches target's library for that many cards
-        List<Card> allCards = new ArrayList<>(targetDeck);
+        // Step 2: Caster searches target's library for that many cards. The search begins once the hand is on top, so
+        // Aven Mindcensor's top cards include it. A prevented search still has "then shuffles" happen.
+        LibrarySearchSupport.BegunSearch begun =
+                librarySearchSupport.beginSearch(gameData, casterId, targetPlayerId, true);
+        if (begun == null) {
+            gameLogService.append(gameData, GameLog.text(targetName + "'s library is shuffled."));
+            return;
+        }
+        if (handSize == 0) {
+            librarySearchSupport.endSearch(gameData, begun, true,
+                    targetName + " has no cards in hand. " + targetName + "'s library is shuffled.");
+            return;
+        }
+        List<Card> allCards = new ArrayList<>(begun.searchableCards(gameData));
 
         String prompt = "Search " + targetName + "'s library for a card to put into their hand (" + handSize + " remaining).";
-        librarySearchSupport.sendLibrarySearchToPlayer(gameData, casterId, LibrarySearchParams.builder(casterId, allCards)
+        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun, LibrarySearchParams.builder(casterId, allCards)
                 .targetPlayerId(targetPlayerId)
                 .remainingCount(handSize)
                 .build(), prompt, false, casterName + " searches " + targetName + "'s library.");

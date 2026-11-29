@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
@@ -12,9 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ThreatsUndetectedEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -24,13 +21,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Resolves Threats Undetected's different-power creature search and opponent choice. */
+/**
+ * Resolves Threats Undetected's different-power creature search and opponent choice. The search is recorded whatever it
+ * finds, and a prevented search still shuffles.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class ThreatsUndetectedEffectHandler implements NormalEffectHandlerBean {
 
-    private final GameLogService gameLogService;
     private final LibrarySearchSupport librarySearchSupport;
     private final PredicateEvaluationService predicateEvaluationService;
 
@@ -42,26 +41,23 @@ public class ThreatsUndetectedEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         UUID controllerId = entry.getControllerId();
-        if (librarySearchSupport.isSearchPrevented(gameData, controllerId)) {
+        if (ChoosePlayerEffectHandler.onlyOpponent(gameData, controllerId) == null) {
             return;
         }
-
-        if (ChoosePlayerEffectHandler.onlyOpponent(gameData, controllerId) == null) {
+        LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, true);
+        if (begun == null) {
             return;
         }
 
         CardTypePredicate creaturePredicate = new CardTypePredicate(CardType.CREATURE);
         String playerName = gameData.playerIdToName.get(controllerId);
-        List<Card> deck = gameData.playerDecks.get(controllerId);
-        List<Card> matchingCards = deck == null ? List.of() : deck.stream()
+        List<Card> matchingCards = begun.searchableCards(gameData).stream()
                 .filter(card -> predicateEvaluationService.matchesCardPredicate(
                         card, creaturePredicate, null, gameData, controllerId))
                 .toList();
         if (matchingCards.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(
-                    playerName + " searches their library but finds no "
-                            + CardPredicateUtils.describeFilter(creaturePredicate) + ". Library is shuffled."));
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
+            librarySearchSupport.endSearch(gameData, begun, true, playerName + " searches their library but finds no "
+                    + CardPredicateUtils.describeFilter(creaturePredicate) + ". Library is shuffled.");
             return;
         }
 
@@ -70,7 +66,7 @@ public class ThreatsUndetectedEffectHandler implements NormalEffectHandlerBean {
                 List.of(), Map.of(), List.of(), List.of(),
                 com.github.laxika.magicalvibes.model.CardPileDisposition.THREATS_UNDETECTED));
 
-        librarySearchSupport.sendLibrarySearchToPlayer(gameData, controllerId,
+        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun,
                 LibrarySearchParams.builder(controllerId, new ArrayList<>(matchingCards))
                         .remainingCount(4)
                         .reveals(true)

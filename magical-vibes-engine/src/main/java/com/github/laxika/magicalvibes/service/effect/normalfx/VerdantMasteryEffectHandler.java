@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.VerdantMasteryEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -38,29 +36,27 @@ public class VerdantMasteryEffectHandler implements NormalEffectHandlerBean {
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         VerdantMasteryEffect verdantMastery = (VerdantMasteryEffect) effect;
         UUID controllerId = entry.getControllerId();
-        if (controllerId == null || librarySearchSupport.isSearchPrevented(gameData, controllerId)) {
+        if (controllerId == null) {
+            return;
+        }
+        LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, true);
+        if (begun == null) {
             return;
         }
 
-        LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, controllerId);
         List<Card> deck = gameData.playerDecks.get(controllerId);
         if (deck == null || deck.isEmpty()) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            gameLogService.append(gameData, GameLog.text(
-                    gameData.playerIdToName.get(controllerId)
-                            + " searches their library but it is empty. Library is shuffled."));
+            librarySearchSupport.endSearch(gameData, begun, true, gameData.playerIdToName.get(controllerId)
+                    + " searches their library but it is empty. Library is shuffled.");
             return;
         }
 
-        int topLimit = librarySearchSupport.opponentSearchTopCardsLimit(gameData, controllerId);
-        List<Card> searchableCards = deck.subList(0, Math.min(topLimit, deck.size())).stream()
+        List<Card> searchableCards = begun.searchableCards(gameData).stream()
                 .filter(card -> isBasicLand(card, gameData, controllerId))
                 .toList();
         if (searchableCards.isEmpty()) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            gameLogService.append(gameData, GameLog.text(
-                    gameData.playerIdToName.get(controllerId)
-                            + " searches their library but finds no basic land cards. Library is shuffled."));
+            librarySearchSupport.endSearch(gameData, begun, true, gameData.playerIdToName.get(controllerId)
+                    + " searches their library but finds no basic land cards. Library is shuffled.");
             return;
         }
 

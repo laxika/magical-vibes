@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.m.MindlockOrb;
+import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingSphinxAmbassadorChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -307,6 +308,26 @@ class SphinxAmbassadorTest extends BaseCardTest {
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
                 .anyMatch(log -> log.contains(player2.getUsername()) && log.contains("shuffled"));
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @CardUsed({SphinxAmbassador.class, Shock.class, MindlockOrb.class, PsychogenicProbe.class})
+    @DisplayName("A prevented search shuffles only the damaged player's library, never the controller's")
+    void preventedSearchShufflesOnlyTheDamagedPlayersLibrary() {
+        Permanent sphinx = addCreatureReady(player1, new SphinxAmbassador());
+        sphinx.setAttacking(true);
+        harness.addToBattlefield(player2, new MindlockOrb());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setLibrary(player2, List.of(new Shock()));
+
+        resolveCombat();
+        harness.handleListChoice(player2, "Sphinx Ambassador");
+        resolveAllTriggers();
+
+        // Psychogenic Probe deals 2 to each player who shuffles: only the damaged player does.
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20 - 5 - 2);
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
     }
 
     @Test

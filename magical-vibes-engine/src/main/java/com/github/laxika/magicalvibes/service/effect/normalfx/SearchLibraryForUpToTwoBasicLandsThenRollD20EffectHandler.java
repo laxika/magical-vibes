@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
@@ -12,10 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryForUpToTwoBasicLandsThenRollD20Effect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
-import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -28,7 +24,6 @@ import java.util.UUID;
 public class SearchLibraryForUpToTwoBasicLandsThenRollD20EffectHandler
         implements NormalEffectHandlerBean {
 
-    private final GameLogService gameLogService;
     private final LibrarySearchSupport librarySearchSupport;
     private final GameQueryService gameQueryService;
 
@@ -45,29 +40,26 @@ public class SearchLibraryForUpToTwoBasicLandsThenRollD20EffectHandler
         LibrarySearchFollowUp followUp = LibrarySearchFollowUp.forD20BasicLandSearch(
                 searchEffect.oneToNine(), searchEffect.tenToNineteen(), searchEffect.twenty());
 
-        if (librarySearchSupport.isSearchPrevented(gameData, controllerId, false)) {
+        LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, false);
+        if (begun == null) {
             insertRoll(gameData, entry, followUp, List.of());
             return;
         }
 
-        List<Card> deck = gameData.playerDecks.get(controllerId);
-        List<Card> matchingCards = deck == null ? List.of() : deck.stream()
+        List<Card> matchingCards = begun.searchableCards(gameData).stream()
                 .filter(card -> card.hasType(CardType.LAND))
                 .filter(card -> gameQueryService.cardHasSupertype(
                         card, com.github.laxika.magicalvibes.model.CardSupertype.BASIC,
                         gameData, controllerId))
                 .toList();
         if (matchingCards.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(
-                    gameData.playerIdToName.get(controllerId)
-                            + " searches their library but finds no basic land cards. Library is shuffled."));
-            LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, controllerId);
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
+            librarySearchSupport.endSearch(gameData, begun, true, gameData.playerIdToName.get(controllerId)
+                    + " searches their library but finds no basic land cards. Library is shuffled.");
             insertRoll(gameData, entry, followUp, List.of());
             return;
         }
 
-        librarySearchSupport.sendLibrarySearchToPlayer(gameData, controllerId,
+        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun,
                 LibrarySearchParams.builder(controllerId, new ArrayList<>(matchingCards))
                         .remainingCount(2)
                         .reveals(true)

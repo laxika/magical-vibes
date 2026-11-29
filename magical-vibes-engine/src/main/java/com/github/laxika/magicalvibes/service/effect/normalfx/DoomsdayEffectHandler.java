@@ -44,7 +44,9 @@ public class DoomsdayEffectHandler implements NormalEffectHandlerBean {
         // Combine the library and graveyard into a single pool, held out of both zones.
         List<Card> pool = new ArrayList<>();
         List<Card> library = gameData.playerDecks.get(controllerId);
-        boolean canSearchLibrary = !librarySearchSupport.isSearchPrevented(gameData, controllerId, false);
+        // "Search your library and graveyard": the library search is begun, and recorded, whatever is chosen (CR
+        // 701.23a). Doomsday has no shuffle, so a prevented one shuffles nothing and the graveyard is still searched.
+        boolean canSearchLibrary = librarySearchSupport.beginSearch(gameData, controllerId, false) != null;
         if (library != null && canSearchLibrary) {
             pool.addAll(library);
             library.clear();

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.b.BlitzHellion;
 import com.github.laxika.magicalvibes.cards.m.MindlockOrb;
+import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -17,7 +18,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ThoughtHemorrhage.class, BlitzHellion.class, Terminate.class, Swamp.class, MindlockOrb.class})
+@CardUsed({ThoughtHemorrhage.class, BlitzHellion.class, Terminate.class, Swamp.class, MindlockOrb.class,
+        ObNixilisUnshackled.class})
 class ThoughtHemorrhageTest extends BaseCardTest {
 
     private void giveMana() {
@@ -279,5 +281,40 @@ class ThoughtHemorrhageTest extends BaseCardTest {
                 .containsExactly(handCopy.getId());
         harness.handleMultipleCardsChosen(player1, List.of(handCopy.getId()));
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(libraryCopy);
+    }
+
+    @Test
+    @DisplayName("Targeting the caster searches their own library: an opponent's Ob Nixilis triggers once")
+    void targetingSelfRecordsTheOwnLibrarySearch() {
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+        harness.setHand(player1, List.of(new ThoughtHemorrhage()));
+        harness.setGraveyard(player1, List.of());
+        harness.setLibrary(player1, List.of(new Terminate()));
+        giveMana();
+
+        harness.castAndResolveSorcery(player1, 0, player1.getId());
+        harness.handleListChoice(player1, "Blitz Hellion");
+        harness.handleMultipleCardsChosen(player1, List.of());
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Searching an opponent's library is not that player searching their library")
+    void searchingAnOpponentsLibraryIsNotRecorded() {
+        harness.setHand(player2, List.of());
+        harness.setGraveyard(player2, List.of());
+        harness.setLibrary(player2, List.of(new Terminate()));
+        harness.setHand(player1, List.of(new ThoughtHemorrhage()));
+        giveMana();
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+        harness.handleListChoice(player1, "Blitz Hellion");
+        harness.handleMultipleCardsChosen(player1, List.of());
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
     }
 }

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.MindlockOrb;
+import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.InteractionOptions;
@@ -270,5 +271,45 @@ class DoomsdayTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .hasSize(1).allMatch(Doomsday.class::isInstance);
         harness.assertLife(player1, 3);
+    }
+
+    @Test
+    @CardUsed(ObNixilisUnshackled.class)
+    @DisplayName("Searching the library is recorded once whatever is kept: an opponent's Ob Nixilis triggers once")
+    void librarySearchIsRecordedOnce() {
+        Card libraryCard = new Shock();
+        Card graveyardCard = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(libraryCard));
+        harness.setGraveyard(player1, List.of(graveyardCard));
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 40);
+
+        cast();
+        harness.handleMultipleCardsChosen(player1, List.of(libraryCard.getId(), graveyardCard.getId()));
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(0, 1)));
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        // Half of 40 for Doomsday, then 10 for the one Ob Nixilis trigger.
+        harness.assertLife(player1, 10);
+    }
+
+    @Test
+    @CardUsed({MindlockOrb.class, ObNixilisUnshackled.class})
+    @DisplayName("A prohibited library search is not recorded")
+    void prohibitedLibrarySearchIsNotRecorded() {
+        Card graveyardCard = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(new Shock()));
+        harness.setGraveyard(player1, List.of(graveyardCard));
+        harness.addToBattlefield(player2, new MindlockOrb());
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 20);
+
+        cast();
+        harness.handleMultipleCardsChosen(player1, List.of(graveyardCard.getId()));
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        harness.assertLife(player1, 10);
     }
 }

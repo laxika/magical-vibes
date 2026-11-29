@@ -31,8 +31,6 @@ import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
-import com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -54,6 +52,13 @@ import org.springframework.stereotype.Component;
  * mana-value bound) can fail to find, and reveals its pick for {@code HAND},
  * {@code HAND_OR_GRAVEYARD}, or {@code TOP_OF_LIBRARY} destinations; an unrestricted search does
  * neither.
+ *
+ * <p>Every exit goes through one {@link LibrarySearchSupport.BegunSearch}: the first part of a search begins it, a
+ * later part ({@code continuesPreviousSearch}, CR 701.23h) continues it without recording a second search, and the
+ * handler then either ends it without a choice (empty library, X = 0, nothing among the cards the search can find
+ * matches) or presents it. Only {@link LibrarySearchSupport.BegunSearch#searchableCards} are filtered, so a search an
+ * opponent's Aven Mindcensor limits to cards none of which match ends like any other search finding nothing, with
+ * its no-card follow-up.
  */
 @Component
 @RequiredArgsConstructor
@@ -110,7 +115,10 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
             // Imprint: the found card is exiled and imprinted on the source permanent (Strata Scythe, Hoarding Dragon).
             followUp = LibrarySearchFollowUp.imprint(entry.getSourcePermanentId());
         }
-        if (librarySearchSupport.isSearchPrevented(gameData, controllerId, effect.shuffleAfterSelection())) {
+        LibrarySearchSupport.BegunSearch begun = effect.continuesPreviousSearch()
+                ? librarySearchSupport.continueSearch(gameData, controllerId, effect.shuffleAfterSelection())
+                : librarySearchSupport.beginSearch(gameData, controllerId, effect.shuffleAfterSelection());
+        if (begun == null) {
             insertNoCardFollowUp(gameData, entry, followUp);
             return;
         }
@@ -142,26 +150,20 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
         List<Card> deck = gameData.playerDecks.get(controllerId);
         String playerName = gameData.playerIdToName.get(controllerId);
 
+        String shuffled = effect.shuffleAfterSelection() ? " Library is shuffled." : "";
         if (deck == null || deck.isEmpty()) {
-            LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, controllerId);
-            if (effect.shuffleAfterSelection()) {
-                LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            }
+            librarySearchSupport.endSearch(gameData, begun, effect.shuffleAfterSelection(), null);
             insertNoCardFollowUp(gameData, entry, followUp);
-            gameLogService.append(gameData, GameLog.text(playerName + " searches their library but it is empty."
-                    + (effect.shuffleAfterSelection() ? " Library is shuffled." : "")));
+            gameLogService.append(gameData, GameLog.text(
+                    playerName + " searches their library but it is empty." + shuffled));
             return;
         }
 
         // "Up to X" with X=0 still searches and shuffles (Uncage the Menagerie ruling).
         if (count <= 0) {
-            LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, controllerId);
-            if (effect.shuffleAfterSelection()) {
-                LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            }
+            librarySearchSupport.endSearch(gameData, begun, effect.shuffleAfterSelection(), null);
             insertNoCardFollowUp(gameData, entry, followUp);
-            gameLogService.append(gameData, GameLog.text(playerName + " searches their library."
-                    + (effect.shuffleAfterSelection() ? " Library is shuffled." : "")));
+            gameLogService.append(gameData, GameLog.text(playerName + " searches their library." + shuffled));
             return;
         }
 
@@ -172,9 +174,12 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
                         && (!putsOntoBattlefield(effect.destination())
                         || !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.LIBRARY)));
         int topLibraryCardLimit = topLibraryCardLimit(deck.size(), effect.topLibraryFractionDenominator());
-        List<Card> searchableCards = topLibraryCardLimit > 0
-                ? deck.subList(0, topLibraryCardLimit)
-                : deck;
+        List<Card> searchableCards = begun.searchableCards(gameData);
+        if (topLibraryCardLimit > 0) {
+            java.util.Set<UUID> topCardIds = deck.subList(0, topLibraryCardLimit).stream().map(Card::getId)
+                    .collect(java.util.stream.Collectors.toSet());
+            searchableCards = searchableCards.stream().filter(card -> topCardIds.contains(card.getId())).toList();
+        }
         List<Card> matchingCards = searchableCards.stream().filter(deckFilter).toList();
 
         String baseDesc = describe(describedFilter, boundValue, bound);
@@ -187,11 +192,14 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
         }
 
         if (matchingCards.isEmpty()) {
-            if (!librarySearchSupport.librarySearchCastableCards(gameData, controllerId).isEmpty()) {
+            List<Card> searchable = searchableCards;
+            boolean castableCardSearchable = librarySearchSupport.librarySearchCastableCards(gameData, controllerId)
+                    .stream().anyMatch(searchable::contains);
+            if (castableCardSearchable) {
                 LibrarySearchDestination destination = effect.destination();
                 String prompt = buildPrompt(baseDesc, destination, restricted, count,
                         effect.requireDifferentNames(), effect.topLibraryPosition());
-                librarySearchSupport.sendLibrarySearchToPlayer(gameData, controllerId,
+                librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun,
                         LibrarySearchParams.builder(controllerId, new ArrayList<>())
                                 .remainingCount(count)
                                 .canFailToFind(true)
@@ -219,17 +227,14 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
                         prompt, true);
                 return;
             }
-            LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, controllerId);
-            if (effect.shuffleAfterSelection()) {
-                LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            }
+            librarySearchSupport.endSearch(gameData, begun, effect.shuffleAfterSelection(), null);
             insertNoCardFollowUp(gameData, entry, followUp);
             // Pluralize the target description ("artifact card" -> "artifact cards", "card named X"
             // -> "cards named X") by promoting the first whole-word "card"; a mana-value-bound
             // description stays singular ("creature card with mana value N").
             String noMatchDesc = bound != null ? baseDesc : baseDesc.replaceFirst("\\bcard\\b", "cards");
-            gameLogService.append(gameData, GameLog.text(playerName + " searches their library but finds no " + noMatchDesc + "."
-                    + (effect.shuffleAfterSelection() ? " Library is shuffled." : "")));
+            gameLogService.append(gameData, GameLog.text(
+                    playerName + " searches their library but finds no " + noMatchDesc + "." + shuffled));
             log.info("Game {} - {} searches library, no {} found", gameData.id, playerName, noMatchDesc);
             return;
         }
@@ -266,13 +271,7 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
         if (destination == LibrarySearchDestination.BATTLEFIELD_TAPPED_UNDER_TARGET_PLAYER) {
             params.battlefieldControllerId(entry.getTargetId());
         }
-        gameData.suppressNextLibrarySearchTriggers = effect.continuesPreviousSearch();
-        try {
-            librarySearchSupport.sendLibrarySearchToPlayer(gameData, controllerId, params.build(),
-                    prompt, restricted);
-        } finally {
-            gameData.suppressNextLibrarySearchTriggers = false;
-        }
+        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun, params.build(), prompt, restricted);
 
         log.info("Game {} - {} searches library for {} card(s) to {} ({} matches)",
                 gameData.id, playerName, count, destination, matchingCards.size());

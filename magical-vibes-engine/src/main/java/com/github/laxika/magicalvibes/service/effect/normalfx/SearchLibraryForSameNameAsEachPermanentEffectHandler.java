@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -10,10 +9,8 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryForSameNameAsEachPermanentEffect;
-import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -32,7 +29,6 @@ public class SearchLibraryForSameNameAsEachPermanentEffectHandler implements Nor
 
     private final SubjectResolutionService subjectResolutionService;
     private final GameQueryService gameQueryService;
-    private final GameLogService gameLogService;
     private final LibrarySearchSupport librarySearchSupport;
 
     @Override
@@ -58,7 +54,9 @@ public class SearchLibraryForSameNameAsEachPermanentEffectHandler implements Nor
         }
         // "You may search ..., then shuffle": a player who can't search can't choose to, so nothing is shuffled
         // (Leonin Arbiter's ruling); "search ..., then shuffle" still shuffles.
-        if (librarySearchSupport.isSearchPrevented(gameData, searcherId, ownerId, !search.optional(), searcherId)) {
+        LibrarySearchSupport.BegunSearch begun =
+                librarySearchSupport.beginSearch(gameData, searcherId, ownerId, !search.optional());
+        if (begun == null) {
             return;
         }
         boolean yourLibrary = ownerId.equals(searcherId);
@@ -67,14 +65,13 @@ public class SearchLibraryForSameNameAsEachPermanentEffectHandler implements Nor
         LibrarySearchFollowUp followUp = LibrarySearchFollowUp.NONE.withRemainingSameNamePicks(
                 new LibrarySearchFollowUp.SameNamePickQueue(names, search.creatureOnly(), destination,
                         yourLibrary ? null : ownerId, searcherId, search.optional(), true, List.of()));
-        if (librarySearchSupport.startNextSameNamePick(gameData, searcherId, followUp)) {
+        if (librarySearchSupport.startSameNamePicks(gameData, begun, followUp)) {
             return;
         }
-        LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);
         String searcherName = gameData.playerIdToName.get(searcherId);
-        gameLogService.append(gameData, GameLog.text(yourLibrary
+        librarySearchSupport.endSearch(gameData, begun, true, yourLibrary
                 ? searcherName + " finds no matching cards. Library is shuffled."
                 : searcherName + " finds no matching cards. " + gameData.playerIdToName.get(ownerId)
-                        + "'s library is shuffled."));
+                        + "'s library is shuffled.");
     }
 }

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
+import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.s.StoneworkPuma;
 import com.github.laxika.magicalvibes.cards.s.SagesOfTheAnima;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -21,7 +23,8 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArchmageAscension.class, StoneworkPuma.class, Island.class, SagesOfTheAnima.class})
+@CardUsed({ArchmageAscension.class, StoneworkPuma.class, Island.class, SagesOfTheAnima.class, LeoninArbiter.class,
+        PsychogenicProbe.class})
 class ArchmageAscensionTest extends BaseCardTest {
 
     @Test
@@ -232,5 +235,26 @@ class ArchmageAscensionTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(puma);
+    }
+
+    @Test
+    @DisplayName("A player who can't search isn't offered the search: the card is drawn and nothing is shuffled")
+    void preventedSearchIsNotOfferedAndTheCardIsDrawn() {
+        Permanent ascension = addAscension();
+        ascension.setCounterCount(CounterType.QUEST, 6);
+        harness.addToBattlefield(player2, new LeoninArbiter());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setHand(player1, List.of());
+        StoneworkPuma puma = new StoneworkPuma();
+        harness.setLibrary(player1, List.of(puma, new Island()));
+
+        draw(player1);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(puma);
+        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player1, 20);
     }
 }

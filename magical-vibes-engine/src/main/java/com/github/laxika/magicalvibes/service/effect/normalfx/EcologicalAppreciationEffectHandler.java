@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.EcologicalAppreciationEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -39,26 +37,24 @@ public class EcologicalAppreciationEffectHandler implements NormalEffectHandlerB
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         UUID controllerId = entry.getControllerId();
         int maxManaValue = entry.getXValue();
-        boolean librarySearchPrevented = librarySearchSupport.isSearchPrevented(gameData, controllerId);
+        // A prevented library search leaves the graveyard to search; its shuffle is done by beginSearch.
+        LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, true);
+        boolean librarySearchPrevented = begun == null;
 
         List<Card> pool = new ArrayList<>();
-        if (!librarySearchPrevented) {
-            LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, controllerId);
-            gameData.playersWhoSearchedLibraryThisTurn.add(controllerId);
-            List<Card> deck = gameData.playerDecks.get(controllerId);
-            int topLimit = librarySearchSupport.opponentSearchTopCardsLimit(gameData, controllerId);
-            addMatchingCards(pool, deck == null ? null : deck.subList(0, Math.min(topLimit, deck.size())),
-                    maxManaValue);
+        if (begun != null) {
+            addMatchingCards(pool, begun.searchableCards(gameData), maxManaValue);
         }
         addMatchingCards(pool, gameData.playerGraveyards.get(controllerId), maxManaValue);
 
         if (pool.isEmpty()) {
-            if (!librarySearchPrevented) {
-                LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
+            String message = gameData.playerIdToName.get(controllerId)
+                    + " finds no qualifying creature cards for Ecological Appreciation.";
+            if (begun != null) {
+                librarySearchSupport.endSearch(gameData, begun, true, message);
+            } else {
+                gameLogService.append(gameData, GameLog.text(message));
             }
-            gameLogService.append(gameData, GameLog.text(
-                    gameData.playerIdToName.get(controllerId)
-                            + " finds no qualifying creature cards for Ecological Appreciation."));
             return;
         }
 

@@ -372,4 +372,46 @@ assertThat(maySearch().playerId()).isEqualTo(player2.getId());
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
     }
+
+    @Test
+    @DisplayName("A player who chooses to search is recorded exactly once; one who declines is not")
+    void onlyThePlayerWhoSearchesIsRecorded() {
+        setupCreatureLibrary(player1);
+        setupCreatureLibrary(player2);
+        harness.setHand(player1, List.of(new WeirdHarvest()));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+
+        harness.castAndResolveSorcery(player1, 0, 2);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player2, false);
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+    }
+
+    @Test
+    @DisplayName("A player who can't search isn't asked, isn't shuffled and isn't recorded; the other still searches")
+    void preventedQueueMemberIsSkipped() {
+        setupCreatureLibrary(player1);
+        setupCreatureLibrary(player2);
+        harness.addToBattlefield(player1, new PsychogenicProbe());
+        harness.setHand(player1, List.of(new WeirdHarvest()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player2.getId(),
+                new CantSearchLibrariesEffect(Subjects.you(), false), player2.getId(), Duration.UNTIL_END_OF_TURN));
+
+        harness.castAndResolveSorcery(player1, 0, 1);
+        assertThat(maySearch().playerId()).isEqualTo(player1.getId());
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(maySearch()).isNull();
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 18);
+        harness.assertLife(player2, 20);
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(3);
+    }
 }

@@ -93,7 +93,8 @@ class AvenMindcensorTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("top 4 cards"));
+                .anyMatch(entry -> entry.contains("searches their library but finds no basic land"));
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).contains(player1.getId());
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(p -> p.getCard().hasType(CardType.LAND) && p.isTapped());
     }

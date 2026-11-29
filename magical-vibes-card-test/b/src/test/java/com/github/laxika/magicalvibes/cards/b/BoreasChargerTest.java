@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
+import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.w.WormsOfTheEarth;
@@ -24,7 +25,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({BoreasCharger.class, Forest.class, LightningBolt.class, Plains.class,
-        PsychogenicProbe.class, WormsOfTheEarth.class, Unsummon.class})
+        PsychogenicProbe.class, WormsOfTheEarth.class, Unsummon.class, ObNixilisUnshackled.class})
 class BoreasChargerTest extends BaseCardTest {
 
     private Player player3;
@@ -145,6 +146,39 @@ class BoreasChargerTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
         harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("With no opponent controlling more lands the library is still searched: Ob Nixilis triggers once")
+    void searchWithoutEligibleOpponentIsRecorded() {
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new Plains()));
+        Permanent charger = harness.addToBattlefieldAndReturn(player1, new BoreasCharger());
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+
+        destroyWithLightningBolt(charger);
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Searching an empty library is still a search: an opponent's Ob Nixilis triggers once")
+    void searchingAnEmptyLibraryIsRecorded() {
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of());
+        harness.addToBattlefield(player2, new Forest());
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+        Permanent charger = harness.addToBattlefieldAndReturn(player1, new BoreasCharger());
+
+        destroyWithLightningBolt(charger);
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 20);
     }
 
     private void destroyWithLightningBolt(Permanent target) {

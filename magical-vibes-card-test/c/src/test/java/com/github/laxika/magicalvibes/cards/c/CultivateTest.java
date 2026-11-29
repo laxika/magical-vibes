@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.r.RootboundCrag;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -28,7 +29,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Cultivate.class, Forest.class, Island.class, Plains.class, RuneclawBear.class, RootboundCrag.class, CosisTrickster.class})
+@CardUsed({Cultivate.class, Forest.class, Island.class, Plains.class, RuneclawBear.class, RootboundCrag.class, CosisTrickster.class,
+        ObNixilisUnshackled.class})
 class CultivateTest extends BaseCardTest {
 
     
@@ -271,6 +273,36 @@ class CultivateTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player2, true);
 
         assertThat(trickster.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A search finding no basic land is still a search: an opponent's Ob Nixilis triggers once")
+    void searchFindingNoBasicLandIsRecorded() {
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+        setupAndCast();
+        harness.setLibrary(player1, List.of(new RuneclawBear()));
+
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Searching an empty library is still a search: an opponent's Ob Nixilis triggers once")
+    void searchingAnEmptyLibraryIsRecorded() {
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+        setupAndCast();
+        harness.setLibrary(player1, List.of());
+
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 20);
     }
 
     private void setupAndCast() {

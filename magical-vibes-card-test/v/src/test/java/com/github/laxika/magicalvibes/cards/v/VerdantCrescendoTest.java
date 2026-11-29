@@ -1,8 +1,12 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.cards.a.AvenMindcensor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
 import com.github.laxika.magicalvibes.cards.n.NissaNaturesArtisan;
 import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
+import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -15,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({VerdantCrescendo.class, Forest.class, NissaNaturesArtisan.class, ObNixilisUnshackled.class})
+@CardUsed({VerdantCrescendo.class, Forest.class, NissaNaturesArtisan.class, ObNixilisUnshackled.class,
+        AvenMindcensor.class, GrizzlyBears.class, LeoninArbiter.class, PsychogenicProbe.class})
 class VerdantCrescendoTest extends BaseCardTest {
 
     @Test
@@ -85,6 +90,90 @@ class VerdantCrescendoTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
         resolveAllTriggers();
 
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("A library with no basic land is still searched once, not once per part")
+    void noBasicLandIsStillOneSearch() {
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        Card nissa = new NissaNaturesArtisan();
+        harness.setLibrary(player1, List.of(nissa));
+        harness.setLife(player1, 30);
+        castVerdantCrescendo();
+
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(nissa);
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("An empty library is one search, and Nissa is still taken from the graveyard")
+    void emptyLibraryIsOneSearch() {
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        Card nissa = new NissaNaturesArtisan();
+        harness.setGraveyard(player1, List.of(nissa));
+        harness.setLibrary(player1, List.of());
+        harness.setLife(player1, 30);
+        castVerdantCrescendo();
+
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(nissa);
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Under Leonin Arbiter the library isn't searched but still shuffles once, and the graveyard is searched")
+    void leoninArbiterPreventsTheLibrarySearchButStillShufflesOnce() {
+        harness.addToBattlefield(player2, new LeoninArbiter());
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        Card forest = new Forest();
+        Card nissa = new NissaNaturesArtisan();
+        harness.setLibrary(player1, List.of(forest));
+        harness.setGraveyard(player1, List.of(nissa));
+        harness.setLife(player1, 30);
+        castVerdantCrescendo();
+
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
+        assertThat(gd.playerHands.get(player1.getId())).contains(nissa);
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        // Only Psychogenic Probe's 2 for the one shuffle; no Ob Nixilis trigger.
+        harness.assertLife(player1, 28);
+    }
+
+    @Test
+    @DisplayName("Under an opponent's Aven Mindcensor a basic land outside the top four isn't found; still one search")
+    void avenMindcensorHidesADeepBasicLand() {
+        harness.addToBattlefield(player2, new AvenMindcensor());
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        Card nissa = new NissaNaturesArtisan();
+        Card forest = new Forest();
+        harness.setLibrary(player1, List.of(nissa, new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(),
+                forest));
+        harness.setLife(player1, 30);
+        castVerdantCrescendo();
+
+        harness.passBothPriorities();
+
+        PendingInteraction.LibrarySearch nissaSearch =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(nissaSearch).isNotNull();
+        assertThat(nissaSearch.params().filterCardName()).isEqualTo("Nissa, Nature's Artisan");
+        harness.handleCardChosen(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(nissa);
+        assertThat(gd.playerDecks.get(player1.getId())).contains(forest);
         harness.assertLife(player1, 20);
     }
 

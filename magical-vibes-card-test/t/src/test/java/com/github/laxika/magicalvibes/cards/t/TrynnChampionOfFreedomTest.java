@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
+import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.s.SilvarDevourerOfTheFree;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -16,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TrynnChampionOfFreedom.class, SilvarDevourerOfTheFree.class})
+@CardUsed({TrynnChampionOfFreedom.class, SilvarDevourerOfTheFree.class, LeoninArbiter.class,
+        PsychogenicProbe.class})
 class TrynnChampionOfFreedomTest extends BaseCardTest {
 
     @Test
@@ -172,5 +175,28 @@ class TrynnChampionOfFreedomTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard().isToken())
                 .hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A target player who can't search isn't asked: their library isn't searched, shuffled or recorded")
+    void preventedPartnerSearchIsNotOffered() {
+        Card partner = new SilvarDevourerOfTheFree();
+        harness.addToBattlefield(player1, new LeoninArbiter());
+        harness.addToBattlefield(player1, new PsychogenicProbe());
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player2, List.of(partner));
+        harness.setHand(player1, List.of(new TrynnChampionOfFreedom()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castCreature(player1, 0, player2.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(partner);
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        harness.assertLife(player2, 20);
     }
 }

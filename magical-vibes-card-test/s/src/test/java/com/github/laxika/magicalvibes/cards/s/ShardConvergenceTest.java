@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.a.AvenMindcensor;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.t.TempleGarden;
@@ -21,7 +24,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ShardConvergence.class, Plains.class, Island.class, Swamp.class, Mountain.class,
-        GrizzlyBears.class, PsychogenicProbe.class, TempleGarden.class})
+        GrizzlyBears.class, PsychogenicProbe.class, TempleGarden.class, ObNixilisUnshackled.class,
+        LeoninArbiter.class, AvenMindcensor.class})
 class ShardConvergenceTest extends BaseCardTest {
 
     @Test
@@ -162,6 +166,97 @@ class ShardConvergenceTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId()).stream().map(Card::getName))
                 .containsExactlyInAnyOrder("Plains", "Island", "Swamp", "Mountain");
         harness.assertInGraveyard(player1, "Shard Convergence");
+    }
+
+    @Test
+    @DisplayName("Finding all four lands is one search for an opponent's Ob Nixilis (CR 701.23h)")
+    void findingAllFourIsOneSearch() {
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+        setupAndCast();
+        setupLibrary(new Plains(), new Island(), new Swamp(), new Mountain());
+
+        harness.passBothPriorities();
+        for (int i = 0; i < 4; i++) {
+            harness.handleCardChosen(player1, 0);
+        }
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("A basic land type with no match is still part of the one search, not a second one")
+    void absentSubtypeIsNotASecondSearch() {
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+        setupAndCast();
+        setupLibrary(new Plains(), new Swamp()); // no Island, no Mountain
+
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId()).stream().map(Card::getName))
+                .containsExactlyInAnyOrder("Plains", "Swamp");
+        harness.assertLife(player1, 20);
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+    }
+
+    @Test
+    @DisplayName("Searching an empty library is one search for an opponent's Ob Nixilis")
+    void emptyLibraryIsOneSearch() {
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+        setupAndCast();
+        harness.setLibrary(player1, List.of());
+
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Under Leonin Arbiter nothing is searched or found, and the library is shuffled once")
+    void leoninArbiterPreventsTheSearchButStillShufflesOnce() {
+        harness.addToBattlefield(player2, new LeoninArbiter());
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setLife(player1, 30);
+        setupAndCast();
+        setupLibrary(new Plains(), new Island(), new Swamp(), new Mountain());
+
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        // Only Psychogenic Probe's 2 for the one shuffle; no Ob Nixilis trigger.
+        harness.assertLife(player1, 28);
+        harness.assertInGraveyard(player1, "Shard Convergence");
+    }
+
+    @Test
+    @DisplayName("Under an opponent's Aven Mindcensor every part searches only the top four cards, still one search")
+    void avenMindcensorLimitsEveryPartToTheTopFour() {
+        harness.addToBattlefield(player2, new AvenMindcensor());
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+        setupAndCast();
+        setupLibrary(new Plains(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(),
+                new Island(), new Swamp(), new Mountain());
+
+        harness.passBothPriorities();
+        assertNextSearchIsFor(gd, "Plains");
+        harness.handleCardChosen(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId()).stream().map(Card::getName)).containsExactly("Plains");
+        harness.assertLife(player1, 20);
     }
 
     private void setupAndCast() {

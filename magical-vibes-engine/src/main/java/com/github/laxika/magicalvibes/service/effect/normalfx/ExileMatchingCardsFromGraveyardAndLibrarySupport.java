@@ -14,13 +14,17 @@ import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalServic
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+/**
+ * "Search your graveyard and library for any number of matching cards, exile them, then shuffle" (Chandra, Heart of
+ * Fire's −9): the graveyard's matches are chosen first, then the library is searched. The library search is recorded
+ * whatever it finds, its library shuffled even when empty, and a prevented library search still shuffles.
+ */
 @Component
 @RequiredArgsConstructor
 public class ExileMatchingCardsFromGraveyardAndLibrarySupport {
@@ -70,30 +74,30 @@ public class ExileMatchingCardsFromGraveyardAndLibrarySupport {
     }
 
     private boolean beginLibrarySearch(GameData gameData, UUID controllerId, CardPredicate filter) {
-        if (librarySearchSupport.isSearchPrevented(gameData, controllerId)) {
+        LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, true);
+        if (begun == null) {
             return false;
         }
 
         List<Card> deck = gameData.playerDecks.get(controllerId);
         if (deck == null || deck.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(
-                    gameData.playerIdToName.get(controllerId) + " searches their library but it is empty. Library is shuffled."));
+            librarySearchSupport.endSearch(gameData, begun, true,
+                    gameData.playerIdToName.get(controllerId) + " searches their library but it is empty. Library is shuffled.");
             return false;
         }
 
-        List<Card> matchingCards = deck.stream()
+        List<Card> matchingCards = begun.searchableCards(gameData).stream()
                 .filter(card -> predicateEvaluationService.matchesCardPredicate(
                         card, filter, null, gameData, controllerId))
                 .toList();
         if (matchingCards.isEmpty()) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            gameLogService.append(gameData, GameLog.text(
-                    gameData.playerIdToName.get(controllerId) + " searches their library but finds no matching cards. Library is shuffled."));
+            librarySearchSupport.endSearch(gameData, begun, true, gameData.playerIdToName.get(controllerId)
+                    + " searches their library but finds no matching cards. Library is shuffled.");
             return false;
         }
 
         String prompt = "Search your library for matching cards to exile (any number).";
-        librarySearchSupport.sendLibrarySearchToPlayer(gameData, controllerId,
+        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun,
                 LibrarySearchParams.builder(controllerId, new ArrayList<>(matchingCards))
                         .remainingCount(matchingCards.size())
                         .canFailToFind(true)

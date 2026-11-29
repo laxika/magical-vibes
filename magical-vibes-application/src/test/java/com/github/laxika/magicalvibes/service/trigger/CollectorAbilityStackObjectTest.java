@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
-import com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -137,8 +136,7 @@ class CollectorAbilityStackObjectTest extends BaseCardTest {
         card.addTrigger(Triggers.opponentSearchesTheirLibrary(), new GainLifeEffect(1));
         addCreatureReady(player1, card);
 
-        harness.inMutationScope(() -> LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gd,
-                player2.getId()));
+        harness.inMutationScope(() -> gd.rulesEvents.emit(LibraryEvent.searched(player2.getId())));
 
         assertThat(entriesOf("Search Watcher")).hasSize(2)
                 .allSatisfy(entry -> assertThat(entry.getEffectsToResolve()).hasSize(1));

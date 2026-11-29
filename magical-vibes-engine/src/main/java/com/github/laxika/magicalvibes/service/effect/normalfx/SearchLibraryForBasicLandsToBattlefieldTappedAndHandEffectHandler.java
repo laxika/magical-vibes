@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
@@ -15,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.SearchLibraryForBasicLandsToB
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -26,16 +24,19 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.stereotype.Component;
 
+/**
+ * Resolves the Cultivate family: one search of the controller's library for basic lands, some onto the battlefield
+ * tapped and the rest into the hand, then shuffle. The search is recorded whatever it finds, and a prevented search
+ * still shuffles.
+ */
 @Component
 @RequiredArgsConstructor
 @Slf4j
 public class SearchLibraryForBasicLandsToBattlefieldTappedAndHandEffectHandler implements NormalEffectHandlerBean {
 
-    private final GameLogService gameLogService;
     private final LibrarySearchSupport librarySearchSupport;
     private final ConditionEvaluationService conditionEvaluationService;
     private final PredicateEvaluationService predicateEvaluationService;
@@ -54,20 +55,20 @@ public class SearchLibraryForBasicLandsToBattlefieldTappedAndHandEffectHandler i
     private void doResolve(GameData gameData, StackEntry entry,
             SearchLibraryForBasicLandsToBattlefieldTappedAndHandEffect effect) {
         UUID controllerId = entry.getControllerId();
-        if (librarySearchSupport.isSearchPrevented(gameData, controllerId)) return;
+        LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, true);
+        if (begun == null) return;
 
         List<Card> deck = gameData.playerDecks.get(controllerId);
         String playerName = gameData.playerIdToName.get(controllerId);
 
         if (deck == null || deck.isEmpty()) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            String logMsg = playerName + " searches their library but it is empty. Library is shuffled.";
-            gameLogService.append(gameData, GameLog.text(logMsg));
+            librarySearchSupport.endSearch(gameData, begun, true,
+                    playerName + " searches their library but it is empty. Library is shuffled.");
             return;
         }
 
         CardSubtype subtype = effect.subtype();
-        List<Card> matchingCards = deck.stream()
+        List<Card> matchingCards = begun.searchableCards(gameData).stream()
                 .filter(card -> effect.filter() != null
                         ? predicateEvaluationService.matchesCardPredicate(
                                 card, effect.filter(), null, gameData, controllerId)
@@ -79,19 +80,9 @@ public class SearchLibraryForBasicLandsToBattlefieldTappedAndHandEffectHandler i
                 .filter(card -> subtype == null || card.getSubtypes().contains(subtype))
                 .toList();
 
-        int topLimit = librarySearchSupport.opponentSearchTopCardsLimit(gameData, controllerId);
-        if (topLimit < deck.size()) {
-            List<Card> searchable = deck.subList(0, topLimit);
-            matchingCards = matchingCards.stream()
-                    .filter(card -> searchable.stream().anyMatch(top -> top == card))
-                    .toList();
-        }
-
         if (matchingCards.isEmpty()) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            String logMsg = playerName + " searches their library but finds no "
-                    + describeCardType(effect) + " cards. Library is shuffled.";
-            gameLogService.append(gameData, GameLog.text(logMsg));
+            librarySearchSupport.endSearch(gameData, begun, true, playerName + " searches their library but finds no "
+                    + describeCardType(effect) + " cards. Library is shuffled.");
             return;
         }
 
@@ -113,7 +104,7 @@ public class SearchLibraryForBasicLandsToBattlefieldTappedAndHandEffectHandler i
                             new com.github.laxika.magicalvibes.model.filter.CardTypePredicate(CardType.LAND),
                             new CardSubtypePredicate(effect.subtype())));
             int searchCount = effect.battlefieldCount() + toHandCount;
-            librarySearchSupport.sendLibrarySearchToPlayer(gameData, controllerId,
+            librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun,
                     LibrarySearchParams.builder(controllerId, new ArrayList<>(matchingCards))
                             .remainingCount(searchCount)
                             .reveals(true)
@@ -139,7 +130,7 @@ public class SearchLibraryForBasicLandsToBattlefieldTappedAndHandEffectHandler i
                 : effect.basicOnly()
                 ? LibrarySearchFollowUp.forBasicLandToHand(toHandCount, subtype)
                 : LibrarySearchFollowUp.forLandSubtypeToHand(toHandCount, subtype);
-        librarySearchSupport.sendLibrarySearchToPlayer(gameData, controllerId, LibrarySearchParams.builder(controllerId, new ArrayList<>(matchingCards))
+        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun, LibrarySearchParams.builder(controllerId, new ArrayList<>(matchingCards))
                 .reveals(true)
                 .canFailToFind(true)
                 .destination(LibrarySearchDestination.BATTLEFIELD_TAPPED)

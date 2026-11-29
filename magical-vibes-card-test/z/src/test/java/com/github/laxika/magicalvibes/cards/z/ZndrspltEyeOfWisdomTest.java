@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.z;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
+import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
+import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.o.OkaunEyeOfChaos;
 import com.github.laxika.magicalvibes.cards.s.SorcerersStrongbox;
 import com.github.laxika.magicalvibes.model.Card;
@@ -19,7 +22,7 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ZndrspltEyeOfWisdom.class, OkaunEyeOfChaos.class, GrizzlyBears.class,
-        SorcerersStrongbox.class})
+        SorcerersStrongbox.class, ObNixilisUnshackled.class, LeoninArbiter.class, PsychogenicProbe.class})
 class ZndrspltEyeOfWisdomTest extends BaseCardTest {
 
     @Test
@@ -127,6 +130,44 @@ class ZndrspltEyeOfWisdomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An accepted partner search finding no Okaun is still a search: an opponent's Ob Nixilis triggers once")
+    void partnerSearchWithoutMatchingCardIsRecorded() {
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.setHand(player1, List.of());
+        harness.enterBattlefieldAndReturn(player1, new ZndrspltEyeOfWisdom());
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.passBothPriorities();
+
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("An accepted partner search of an empty library is still a search: Ob Nixilis triggers once")
+    void partnerSearchOfEmptyLibraryIsRecorded() {
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+        harness.setLibrary(player1, List.of());
+        harness.setHand(player1, List.of());
+        harness.enterBattlefieldAndReturn(player1, new ZndrspltEyeOfWisdom());
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.passBothPriorities();
+
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
     @DisplayName("The target player may fail to find Okaun even when it is in their library")
     void partnerSearchMayFailToFindMatchingCard() {
         Card okaun = new OkaunEyeOfChaos();
@@ -196,5 +237,25 @@ class ZndrspltEyeOfWisdomTest extends BaseCardTest {
         return IntStream.range(0, count)
                 .mapToObj(index -> (Card) new GrizzlyBears())
                 .toList();
+    }
+
+    @Test
+    @DisplayName("A target player who can't search isn't asked: nothing is searched, shuffled or recorded")
+    void preventedPartnerSearchIsNotOffered() {
+        Card okaun = new OkaunEyeOfChaos();
+        harness.addToBattlefield(player2, new LeoninArbiter());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setLibrary(player1, List.of(okaun));
+        harness.setHand(player1, List.of());
+        harness.enterBattlefieldAndReturn(player1, new ZndrspltEyeOfWisdom());
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(okaun);
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        harness.assertLife(player1, 20);
     }
 }

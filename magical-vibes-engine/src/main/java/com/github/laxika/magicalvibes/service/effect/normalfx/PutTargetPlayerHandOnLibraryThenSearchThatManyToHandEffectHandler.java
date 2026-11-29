@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTargetPlayerHandOnLibraryThenSearchThatManyToHandEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -62,23 +61,25 @@ public class PutTargetPlayerHandOnLibraryThenSearchThatManyToHandEffectHandler i
         }
 
         // A prevented search still leaves the hand on the library — the player finds nothing.
-        if (librarySearchSupport.isSearchPrevented(gameData, controllerId, targetPlayerId, true, controllerId)) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, targetPlayerId);
+        // The prevented search's mandatory "then shuffles" is done once, by beginSearch.
+        LibrarySearchSupport.BegunSearch begun =
+                librarySearchSupport.beginSearch(gameData, controllerId, targetPlayerId, true);
+        if (begun == null) {
             return;
         }
 
-        int effectiveCount = Math.min(handSize, deck.size());
+        List<Card> searchable = begun.searchableCards(gameData);
+        int effectiveCount = Math.min(handSize, searchable.size());
         if (effectiveCount <= 0) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, targetPlayerId);
-            gameLogService.append(gameData, GameLog.text(
-                    controllerName + " searches " + targetName + "'s library for no cards. Library is shuffled."));
+            librarySearchSupport.endSearch(gameData, begun, true,
+                    controllerName + " searches " + targetName + "'s library for no cards. Library is shuffled.");
             return;
         }
 
         String prompt = "Search " + targetName + "'s library for a card to put into their hand ("
                 + effectiveCount + " remaining).";
-        librarySearchSupport.sendLibrarySearchToPlayer(gameData, controllerId,
-                LibrarySearchParams.builder(controllerId, new ArrayList<>(deck))
+        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun,
+                LibrarySearchParams.builder(controllerId, new ArrayList<>(searchable))
                         .targetPlayerId(targetPlayerId)
                         .remainingCount(effectiveCount)
                         .canFailToFind(false)

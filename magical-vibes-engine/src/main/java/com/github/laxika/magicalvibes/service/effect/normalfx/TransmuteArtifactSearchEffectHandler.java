@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
@@ -14,9 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.TransmuteArtifactSearchEffect
 import com.github.laxika.magicalvibes.model.effect.TransmuteArtifactSelectedCardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -30,7 +26,6 @@ import java.util.UUID;
 public class TransmuteArtifactSearchEffectHandler implements NormalEffectHandlerBean {
 
     private final PredicateEvaluationService predicateEvaluationService;
-    private final GameLogService gameLogService;
     private final LibrarySearchSupport librarySearchSupport;
 
     @Override
@@ -45,31 +40,26 @@ public class TransmuteArtifactSearchEffectHandler implements NormalEffectHandler
         if (controllerId == null || sacrificed == null) {
             return;
         }
-        if (librarySearchSupport.isSearchPrevented(gameData, controllerId, true)) {
+        LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, true);
+        if (begun == null) {
             return;
         }
 
         List<Card> deck = gameData.playerDecks.get(controllerId);
         if (deck == null || deck.isEmpty()) {
-            LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, controllerId);
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            gameLogService.append(gameData, GameLog.text(
-                    gameData.playerIdToName.get(controllerId)
-                            + " searches their library but it is empty. Library is shuffled."));
+            librarySearchSupport.endSearch(gameData, begun, true, gameData.playerIdToName.get(controllerId)
+                    + " searches their library but it is empty. Library is shuffled.");
             return;
         }
 
         CardTypePredicate artifactCard = new CardTypePredicate(CardType.ARTIFACT);
-        List<Card> matchingCards = deck.stream()
+        List<Card> matchingCards = begun.searchableCards(gameData).stream()
                 .filter(card -> predicateEvaluationService.matchesCardPredicate(
                         card, artifactCard, null, gameData, controllerId))
                 .toList();
         if (matchingCards.isEmpty()) {
-            LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, controllerId);
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            gameLogService.append(gameData, GameLog.text(
-                    gameData.playerIdToName.get(controllerId)
-                            + " searches their library but finds no artifact cards. Library is shuffled."));
+            librarySearchSupport.endSearch(gameData, begun, true, gameData.playerIdToName.get(controllerId)
+                    + " searches their library but finds no artifact cards. Library is shuffled.");
             return;
         }
 
@@ -83,6 +73,6 @@ public class TransmuteArtifactSearchEffectHandler implements NormalEffectHandler
                 .followUp(LibrarySearchFollowUp.forSelectedCard(
                         new CardTruePredicate(), new TransmuteArtifactSelectedCardEffect()))
                 .build();
-        librarySearchSupport.sendLibrarySearchToPlayer(gameData, controllerId, params, prompt, true);
+        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun, params, prompt, true);
     }
 }

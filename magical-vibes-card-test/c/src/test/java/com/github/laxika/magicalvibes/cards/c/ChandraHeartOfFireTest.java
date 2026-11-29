@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.o.Opt;
+import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.o.OnakkeOgre;
 import com.github.laxika.magicalvibes.cards.v.VolcanicSalvo;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -25,7 +27,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ChandraHeartOfFire.class, Forest.class, Opt.class, Shock.class, ThrillOfPossibility.class, OnakkeOgre.class, VolcanicSalvo.class})
+@CardUsed({ChandraHeartOfFire.class, Forest.class, Opt.class, Shock.class, ThrillOfPossibility.class, OnakkeOgre.class, VolcanicSalvo.class,
+        ObNixilisUnshackled.class, PsychogenicProbe.class})
 class ChandraHeartOfFireTest extends BaseCardTest {
 
     @Test
@@ -275,6 +278,42 @@ class ChandraHeartOfFireTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature, land);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("−9 with an empty library still searches and shuffles it: Ob Nixilis triggers once")
+    void minusNineSearchesAndShufflesAnEmptyLibrary() {
+        addReadyChandra(player1, 9);
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setLife(player1, 30);
+        harness.setGraveyard(player1, List.of());
+        harness.setLibrary(player1, List.of());
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        // Ob Nixilis's 10 and Psychogenic Probe's 2 for the shuffle.
+        harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("−9 finding no red instant or sorcery is still a search: Ob Nixilis triggers once")
+    void minusNineFindingNothingIsRecorded() {
+        addReadyChandra(player1, 9);
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+        harness.setGraveyard(player1, List.of());
+        harness.setLibrary(player1, List.of(new Forest(), new Opt()));
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 20);
     }
 
     private Permanent addReadyChandra(Player player, int loyalty) {

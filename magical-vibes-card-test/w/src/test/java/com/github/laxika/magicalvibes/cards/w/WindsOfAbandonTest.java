@@ -79,8 +79,8 @@ class WindsOfAbandonTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Overload gives one search for each exiled creature, so a search trigger fires for each")
-    void overloadSearchesSeparatelyForEachExiledCreature() {
+    @DisplayName("Overload gives one pick for each exiled creature, all one search of that library: a search trigger fires once")
+    void overloadPicksForEachExiledCreatureAreOneSearch() {
         harness.addToBattlefield(player1, new ObNixilisUnshackled());
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
@@ -91,8 +91,9 @@ class WindsOfAbandonTest extends BaseCardTest {
 
         harness.castWithOverload(player1, 0);
         harness.passBothPriorities();
-        // "For each creature exiled this way, its controller searches their library for a basic land card": two
-        // searches, each for one card.
+        // "For each creature exiled this way, its controller searches their library for a basic land card. Then those
+        // players shuffle": a pick for each creature, but several searches of one library before its one shuffle are a
+        // single search (CR 701.23h).
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().remainingCount())
                 .isEqualTo(1);
         harness.handleCardChosen(player2, 0);
@@ -101,7 +102,7 @@ class WindsOfAbandonTest extends BaseCardTest {
         harness.handleCardChosen(player2, 0);
 
         assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals("Ob Nixilis, Unshackled"))
-                .hasSize(2);
+                .hasSize(1);
     }
 
     @Test

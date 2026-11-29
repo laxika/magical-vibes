@@ -2,17 +2,13 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryForCardsToExileFaceDownPileEffect;
-import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
-import com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -33,7 +29,6 @@ import org.springframework.stereotype.Component;
 public class SearchLibraryForCardsToExileFaceDownPileEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final GameLogService gameLogService;
     private final LibrarySearchSupport librarySearchSupport;
 
     @Override
@@ -52,20 +47,21 @@ public class SearchLibraryForCardsToExileFaceDownPileEffectHandler implements No
             return;
         }
 
-        if (librarySearchSupport.isSearchPrevented(gameData, controllerId)) return;
+        LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, true);
+        if (begun == null) return;
 
         List<Card> deck = gameData.playerDecks.get(controllerId);
         String playerName = gameData.playerIdToName.get(controllerId);
         if (deck == null || deck.isEmpty()) {
-            LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, controllerId);
-            gameLogService.append(gameData, GameLog.text(playerName + " searches their library but it is empty. Library is shuffled."));
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
+            librarySearchSupport.endSearch(gameData, begun, true,
+                    playerName + " searches their library but it is empty. Library is shuffled.");
             return;
         }
 
-        int picks = Math.min(count, deck.size());
-        librarySearchSupport.sendLibrarySearchToPlayer(gameData, controllerId,
-                LibrarySearchParams.builder(controllerId, new ArrayList<>(deck))
+        List<Card> searchable = begun.searchableCards(gameData);
+        int picks = Math.min(count, searchable.size());
+        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun,
+                LibrarySearchParams.builder(controllerId, new ArrayList<>(searchable))
                         .remainingCount(picks)
                         .canFailToFind(false)
                         .destination(LibrarySearchDestination.EXILE_FACE_DOWN_PILE)

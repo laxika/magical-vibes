@@ -1623,8 +1623,6 @@ public class GameData {
      * (recorded in {@link #heldGraveyardHandReturns}) until every player has chosen, then move together.
      */
     public boolean holdGraveyardHandReturns;
-    /** Set while a continuation of an earlier library search begins, so it fires no new "searches" triggers. */
-    public boolean suppressNextLibrarySearchTriggers;
     /** Cards chosen but not yet returned while {@link #holdGraveyardHandReturns} is set, mapped to the player returning each. */
     public final Map<UUID, UUID> heldGraveyardHandReturns = Collections.synchronizedMap(new LinkedHashMap<>());
     /** Owners whose libraries Don't Blink's replacement must shuffle once after a batch of creatures enters from exile together; null outside such a batch (never spans a mutation, so not copied). */
@@ -11276,7 +11274,6 @@ public class GameData {
         copy.castCostMinimumManaOffset = this.castCostMinimumManaOffset;
         copy.simultaneousSacrificeDepth = this.simultaneousSacrificeDepth;
         copy.sacrificeBoonBatchPlayerIds.addAll(this.sacrificeBoonBatchPlayerIds);
-        copy.suppressNextLibrarySearchTriggers = this.suppressNextLibrarySearchTriggers;
         copy.trackingActivationLifePaid = this.trackingActivationLifePaid;
         copy.activationLifePaid = this.activationLifePaid;
         copy.graveyardLookBackExcludedCardIds.addAll(this.graveyardLookBackExcludedCardIds);

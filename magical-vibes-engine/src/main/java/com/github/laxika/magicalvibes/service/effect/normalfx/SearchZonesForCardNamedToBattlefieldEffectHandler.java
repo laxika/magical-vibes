@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
-import com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -28,6 +27,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+/**
+ * Resolves {@link SearchZonesForCardNamedToBattlefieldEffect}. "Graveyard, hand, and library ..., then shuffle"
+ * (Kassandra, Eagle Bearer) always searches, and so begins, the library: a prevented one still shuffles and the other
+ * zones are still searched. "And/or library ... If you search your library this way, shuffle" (Arachnus Spinner,
+ * Agency Outfitter) offers the library only while it can be searched; a library chosen is searched and shuffled
+ * whatever it finds, one not chosen is neither.
+ */
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -75,6 +81,14 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
             }
         }
 
+        // "Graveyard and/or library": a library that can't be searched isn't offered (CR 608.2d), so only the graveyard
+        // is searched and nothing is shuffled.
+        if (effect.attachToTarget() && effect.selectedZones().isEmpty()
+                && !librarySearchSupport.maySearch(gameData, controllerId, controllerId)) {
+            effect = new SearchZonesForCardNamedToBattlefieldEffect(cardName, false, true, List.of(),
+                    Set.of(Zone.GRAVEYARD));
+        }
+
         // Graveyard first (a public zone). A match is taken automatically — no interactive pick.
         if (effect.attachToTarget() && effect.selectedZones().isEmpty()) {
             var options = List.of(
@@ -92,7 +106,8 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
         }
 
         if (!effect.attachToTarget() && effect.includeHand() && effect.alwaysShuffle()
-                && effect.selectedZones().isEmpty() && searchAllZonesAtOnce(gameData, controllerId, effect)) {
+                && effect.selectedZones().isEmpty()) {
+            searchEveryZone(gameData, controllerId, effect);
             return;
         }
 
@@ -103,17 +118,17 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
             if (gameData.playerGraveyards.get(controllerId).stream().anyMatch(card -> cardName.equals(card.getName()))) {
                 options.add(new ChooseOneEffect.ChooseOneOption("Search your graveyard",
                         new SearchZonesForCardNamedToBattlefieldEffect(cardName, true, false,
-                                List.of(), Set.of(Zone.GRAVEYARD), effect.alwaysShuffle())));
+                                List.of(), Set.of(Zone.GRAVEYARD))));
             }
             if (gameData.playerHands.get(controllerId).stream().anyMatch(card -> cardName.equals(card.getName()))) {
                 options.add(new ChooseOneEffect.ChooseOneOption("Search your hand",
                         new SearchZonesForCardNamedToBattlefieldEffect(cardName, true, false,
-                                List.of(), Set.of(Zone.HAND), effect.alwaysShuffle())));
+                                List.of(), Set.of(Zone.HAND))));
             }
             if (gameData.playerDecks.get(controllerId).stream().anyMatch(card -> cardName.equals(card.getName()))) {
                 options.add(new ChooseOneEffect.ChooseOneOption("Search your library",
                         new SearchZonesForCardNamedToBattlefieldEffect(cardName, true, false,
-                                List.of(), Set.of(Zone.LIBRARY), effect.alwaysShuffle())));
+                                List.of(), Set.of(Zone.LIBRARY))));
             }
             if (options.size() > 1) {
                 chooseOneEffectHandler.resolve(gameData, entry, new ChooseOneEffect(options));
@@ -167,7 +182,6 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
                             .build());
                 }
                 log.info("Game {} - {} finds {} in graveyard", gameData.id, playerName, cardName);
-                shuffleIfLibraryAlsoSearched(gameData, effect, controllerId);
                 return;
             }
         }
@@ -188,7 +202,6 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
                         playerName + " reveals ", found, " from their hand and puts it onto the battlefield."));
                 graveyardReturnSupport.handleCreatureEtbAndLegendRule(gameData, controllerId, permanent, found);
                 log.info("Game {} - {} finds {} in hand", gameData.id, playerName, cardName);
-                shuffleIfLibraryAlsoSearched(gameData, effect, controllerId);
                 return;
             }
         }
@@ -212,56 +225,61 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
                 host == null ? null : host.getId());
     }
     /**
-     * "Search your graveyard, hand, and library for a card named X, put it onto the battlefield, then
-     * shuffle" (Kassandra, Eagle Bearer). Every matching card is offered in one pick. The hand and the
-     * library are hidden zones, so the controller may find nothing in them, but a card in the graveyard
-     * (a public zone) must be found, so declining is only possible without a graveyard match
-     * (CR 701.23b). Returns false when nothing needs a choice, leaving the automatic zone-by-zone search
-     * to handle it.
+     * "Search your graveyard, hand, and library for a card named X, put it onto the battlefield, then shuffle"
+     * (Kassandra, Eagle Bearer). The library is searched whatever is found, so its search begins first and is recorded
+     * once; a prevented one shuffles there and the graveyard and hand are still searched (the Leonin Arbiter rulings).
+     * A lone graveyard match is taken; otherwise every match is offered in one pick. The hand and the library are
+     * hidden zones, so the controller may find nothing in them, but a card in the graveyard (a public zone) must be
+     * found, so declining is only possible without a graveyard match (CR 701.23b). A searched library is shuffled once,
+     * whatever is found.
      */
-    private boolean searchAllZonesAtOnce(GameData gameData, UUID controllerId,
-                                         SearchZonesForCardNamedToBattlefieldEffect effect) {
+    private void searchEveryZone(GameData gameData, UUID controllerId,
+                                 SearchZonesForCardNamedToBattlefieldEffect effect) {
         String cardName = effect.cardName();
-        List<Card> graveyardMatches = gameData.playerGraveyards.get(controllerId).stream()
+        String playerName = gameData.playerIdToName.get(controllerId);
+        LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, true);
+        List<Card> graveyardMatches = gameData.playerGraveyards.getOrDefault(controllerId, List.of()).stream()
                 .filter(card -> cardName.equals(card.getName())).toList();
-        List<Card> handMatches = gameData.playerHands.get(controllerId).stream()
+        List<Card> handMatches = gameData.playerHands.getOrDefault(controllerId, List.of()).stream()
                 .filter(card -> cardName.equals(card.getName())).toList();
-        if (librarySearchSupport.opponentSearchTopCardsLimit(gameData, controllerId) != Integer.MAX_VALUE) {
-            return false;
+        List<Card> libraryMatches = begun == null ? List.of() : begun.searchableCards(gameData).stream()
+                .filter(card -> cardName.equals(card.getName())).toList();
+
+        if (handMatches.isEmpty() && libraryMatches.isEmpty()) {
+            if (!graveyardMatches.isEmpty()) {
+                Card found = graveyardMatches.getFirst();
+                gameData.playerGraveyards.get(controllerId).remove(found);
+                graveyardService.notifyCardsLeftGraveyard(gameData, controllerId, found);
+                graveyardReturnSupport.putCardOntoBattlefield(gameData, controllerId, found);
+                log.info("Game {} - {} finds {} in graveyard", gameData.id, playerName, cardName);
+            }
+            if (begun != null) {
+                librarySearchSupport.endSearch(gameData, begun, true, graveyardMatches.isEmpty()
+                        ? playerName + " finds no card named " + cardName + ". Library is shuffled."
+                        : playerName + "'s library is shuffled.");
+            }
+            return;
         }
-        boolean librarySearchAllowed = librarySearchSupport.checkSearchRestriction(gameData, controllerId);
-        List<Card> libraryMatches = librarySearchAllowed
-                ? gameData.playerDecks.get(controllerId).stream()
-                        .filter(card -> cardName.equals(card.getName())).toList()
-                : List.of();
-        boolean needsChoice = !handMatches.isEmpty()
-                || (!libraryMatches.isEmpty() && !graveyardMatches.isEmpty());
-        if (!needsChoice) {
-            return false;
-        }
+
         List<Card> options = new java.util.ArrayList<>(graveyardMatches);
         options.addAll(handMatches);
         options.addAll(libraryMatches);
         String prompt = "Find a card named " + cardName + " in your graveyard, hand, or library.";
-        librarySearchSupport.sendLibrarySearchToPlayer(gameData, controllerId,
-                LibrarySearchParams.builder(controllerId, options)
-                        .reveals(true)
-                        .canFailToFind(graveyardMatches.isEmpty())
-                        .prompt(prompt)
-                        .destination(LibrarySearchDestination.BATTLEFIELD)
-                        .shuffleAfterSelection(librarySearchAllowed)
-                        .build(),
-                prompt, graveyardMatches.isEmpty());
-        return true;
-    }
-
-    private void shuffleIfLibraryAlsoSearched(GameData gameData, SearchZonesForCardNamedToBattlefieldEffect effect,
-                                              UUID controllerId) {
-        if (!effect.alwaysShuffle()) {
-            return;
+        LibrarySearchParams params = LibrarySearchParams.builder(controllerId, options)
+                .reveals(true)
+                .canFailToFind(graveyardMatches.isEmpty())
+                .prompt(prompt)
+                .destination(LibrarySearchDestination.BATTLEFIELD)
+                .shuffleAfterSelection(begun != null)
+                .build();
+        if (begun != null) {
+            librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun, params, prompt,
+                    graveyardMatches.isEmpty());
+        } else {
+            // The library wasn't searched (and has been shuffled): the pick is among the graveyard's and hand's cards.
+            interactionHandlerRegistry.begin(gameData,
+                    new PendingInteraction.LibrarySearch(params, prompt, graveyardMatches.isEmpty()));
         }
-        LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, controllerId);
-        com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
     }
 
     /**
@@ -277,7 +295,9 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
         names.add(effect.cardName());
         names.addAll(effect.additionalCardNames());
         java.util.function.Predicate<Card> named = card -> names.contains(card.getName());
-        boolean librarySearchAllowed = !librarySearchSupport.isSearchPrevented(gameData, controllerId, false);
+        // "And/or": a library that can't be searched isn't offered, nor shuffled (CR 608.2d); one that can is begun when
+        // the player chooses it.
+        boolean librarySearchAllowed = librarySearchSupport.maySearch(gameData, controllerId, controllerId);
         List<Card> graveyardMatches = gameData.playerGraveyards.getOrDefault(controllerId, List.of()).stream()
                 .filter(named)
                 .filter(card -> !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD))

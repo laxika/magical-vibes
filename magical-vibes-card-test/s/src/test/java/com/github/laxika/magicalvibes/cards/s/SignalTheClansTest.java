@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.AdaptiveSnapjaw;
 import com.github.laxika.magicalvibes.cards.d.DiscipleOfTheOldWays;
 import com.github.laxika.magicalvibes.cards.z.ZhurTaaSwine;
 import com.github.laxika.magicalvibes.cards.g.GruulGuildgate;
+import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.z.ZhurTaaSwine;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({SignalTheClans.class, AdaptiveSnapjaw.class, DiscipleOfTheOldWays.class, ZhurTaaSwine.class, GruulGuildgate.class})
+@CardUsed({SignalTheClans.class, AdaptiveSnapjaw.class, DiscipleOfTheOldWays.class, ZhurTaaSwine.class, GruulGuildgate.class,
+        ObNixilisUnshackled.class})
 class SignalTheClansTest extends BaseCardTest {
 
     private void castSignalTheClans(List<Card> library) {
@@ -155,4 +157,17 @@ class SignalTheClansTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Signal the Clans");
     }
 
+
+    @Test
+    @DisplayName("A search finding no creature card is still a search: an opponent's Ob Nixilis triggers once")
+    void searchFindingNoCreatureIsRecorded() {
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+
+        castSignalTheClans(List.of(new GruulGuildgate()));
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 20);
+    }
 }

@@ -13,24 +13,23 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
-import com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
  * Resolves {@link SearchLibraryAndGraveyardForCardsToHandEffect}. The library is searched once for every description
- * (CR 701.23h): the search is recorded as it begins, whatever it finds, unless a rule prevents it. A description with
+ * (CR 701.23h): the search begins, recorded whatever it finds, unless a rule prevents it or an earlier effect of the
+ * spell began it ({@code continuesPreviousSearch}: the search goes on, recorded no second time). A description with
  * no match among the cards the search can see in the library is taken from the graveyard; one with a library match is
  * a pick of that single search through {@link LibrarySearchSupport#startNextToHandPick}, which also offers the
- * graveyard's matches and shuffles once when the picks are done. With no pick, the library is shuffled here, also
- * when it couldn't be searched ("then shuffle", the Leonin Arbiter ruling).
+ * graveyard's matches and shuffles once when the picks are done. With no pick, the search ends with the library
+ * shuffled here. A prevented search still shuffles ("then shuffle", the Leonin Arbiter ruling) and still takes the
+ * graveyard's cards.
  */
 @Component
 @RequiredArgsConstructor
@@ -51,17 +50,11 @@ public class SearchLibraryAndGraveyardForCardsToHandEffectHandler implements Nor
         SearchLibraryAndGraveyardForCardsToHandEffect search = (SearchLibraryAndGraveyardForCardsToHandEffect) effect;
         UUID controllerId = entry.getControllerId();
         String playerName = gameData.playerIdToName.get(controllerId);
-        boolean librarySearched = !librarySearchSupport.isSearchPrevented(gameData, controllerId, false);
+        LibrarySearchSupport.BegunSearch begun = search.continuesPreviousSearch()
+                ? librarySearchSupport.continueSearch(gameData, controllerId, true)
+                : librarySearchSupport.beginSearch(gameData, controllerId, true);
         List<Card> deck = gameData.playerDecks.get(controllerId);
-        Set<UUID> searchableCardIds = Set.of();
-        if (librarySearched && deck != null) {
-            int limit = Math.min(librarySearchSupport.opponentSearchTopCardsLimit(gameData, controllerId),
-                    deck.size());
-            searchableCardIds = deck.subList(0, limit).stream().map(Card::getId).collect(Collectors.toSet());
-        }
-        if (librarySearched) {
-            LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, controllerId);
-        }
+        Set<UUID> searchableCardIds = begun == null ? Set.of() : begun.searchableCardIds(gameData);
 
         List<LibrarySearchFollowUp.ToHandPick> picks = new ArrayList<>();
         for (CardPredicate filter : search.cards()) {
@@ -91,9 +84,11 @@ public class SearchLibraryAndGraveyardForCardsToHandEffectHandler implements Nor
             librarySearchSupport.startNextToHandPick(gameData, controllerId, LibrarySearchFollowUp.toHandPicks(picks));
             return;
         }
-        if (deck != null) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            gameLogService.append(gameData, GameLog.text(playerName + "'s library is shuffled."));
+        String shuffled = deck == null ? null : playerName + "'s library is shuffled.";
+        if (begun != null) {
+            librarySearchSupport.endSearch(gameData, begun, true, shuffled);
+        } else if (shuffled != null) {
+            gameLogService.append(gameData, GameLog.text(shuffled));
         }
     }
 

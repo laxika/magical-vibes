@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 
 import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
 import com.github.laxika.magicalvibes.cards.m.MyrSire;
+import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.p.PlatinumAngel;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
@@ -32,7 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({DistantMemories.class, Plains.class, Swamp.class, MyrSire.class,
-        LeoninArbiter.class, PlatinumAngel.class, PsychogenicProbe.class})
+        LeoninArbiter.class, PlatinumAngel.class, PsychogenicProbe.class, ObNixilisUnshackled.class})
 class DistantMemoriesTest extends BaseCardTest {
 
     @Test
@@ -322,6 +323,44 @@ class DistantMemoriesTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
         harness.assertInGraveyard(player1, "Distant Memories");
+    }
+
+    @Test
+    @CardUsed({DistantMemories.class, PlatinumAngel.class, ObNixilisUnshackled.class})
+    @DisplayName("Searching an empty library is still a search: an opponent's Ob Nixilis triggers once")
+    void searchingAnEmptyLibraryIsRecorded() {
+        harness.addToBattlefield(player1, new PlatinumAngel());
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+        setupAndCast();
+        harness.setLibrary(player1, List.of());
+
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @CardUsed({DistantMemories.class, Plains.class, Swamp.class, MyrSire.class, LeoninArbiter.class,
+            PsychogenicProbe.class, ObNixilisUnshackled.class})
+    @DisplayName("A prevented search shuffles the library once and is not recorded")
+    void preventedSearchShufflesOnce() {
+        harness.addToBattlefield(player2, new LeoninArbiter());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+        setupAndCast();
+        setupLibrary();
+
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        // Psychogenic Probe's 2 for the one shuffle; no Ob Nixilis trigger.
+        harness.assertLife(player1, 28);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
     }
 
     private void setupAndCast() {

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.j;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.i.Incinerate;
 import com.github.laxika.magicalvibes.cards.m.MindlockOrb;
+import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -19,7 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({JestersMask.class, BalduvianBears.class, Incinerate.class, Swamp.class, MindlockOrb.class})
+@CardUsed({JestersMask.class, BalduvianBears.class, Incinerate.class, Swamp.class, MindlockOrb.class,
+        PsychogenicProbe.class})
 class JestersMaskTest extends BaseCardTest {
 
     private void addMaskReady() {
@@ -157,6 +159,24 @@ class JestersMaskTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId()))
                 .containsExactlyInAnyOrder(deckA, oldA, oldB);
         harness.assertInGraveyard(player1, "Jester's Mask");
+    }
+
+    @Test
+    @DisplayName("A prevented search shuffles the target's library exactly once")
+    void preventedSearchShufflesOnce() {
+        harness.setHand(player2, List.of(new BalduvianBears()));
+        harness.setLibrary(player2, List.of(new Swamp()));
+
+        addMaskReady();
+        harness.addToBattlefield(player1, new MindlockOrb());
+        harness.addToBattlefield(player1, new PsychogenicProbe());
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        // Psychogenic Probe deals 2 for each shuffle.
+        harness.assertLife(player2, 18);
+        harness.assertLife(player1, 20);
     }
 
     @Test

@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -13,9 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryForCardsToExileWithSourceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
-import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -26,7 +23,8 @@ import org.springframework.stereotype.Component;
 /**
  * When this enters: the controller searches their library for up to a configured number of
  * cards matching the effect's filter, exiling each one tracked "with" the source permanent, then
- * shuffles. The actual exile and shuffle are driven by
+ * shuffles. The search is recorded whatever it finds, an empty library included, and a prevented search still
+ * shuffles ("search ..., then shuffle", the Leonin Arbiter ruling). The actual exile and shuffle are driven by
  * {@link com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService} via the
  * {@link LibrarySearchDestination#EXILE_WITH_SOURCE} destination.
  */
@@ -36,7 +34,6 @@ import org.springframework.stereotype.Component;
 public class SearchLibraryForCardsToExileWithSourceEffectHandler implements NormalEffectHandlerBean {
 
     private final PredicateEvaluationService predicateEvaluationService;
-    private final GameLogService gameLogService;
     private final LibrarySearchSupport librarySearchSupport;
 
     @Override
@@ -58,25 +55,27 @@ public class SearchLibraryForCardsToExileWithSourceEffectHandler implements Norm
             return;
         }
 
-        if (librarySearchSupport.isSearchPrevented(gameData, controllerId)) return;
+        LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, true);
+        if (begun == null) return;
 
         entry.setEventValue(0);
 
         List<Card> deck = gameData.playerDecks.get(controllerId);
         String playerName = gameData.playerIdToName.get(controllerId);
         if (deck == null || deck.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(playerName + " searches their library but it is empty. Library is shuffled."));
+            librarySearchSupport.endSearch(gameData, begun, true,
+                    playerName + " searches their library but it is empty. Library is shuffled.");
             return;
         }
 
-        List<Card> matchingCards = deck.stream()
+        List<Card> matchingCards = begun.searchableCards(gameData).stream()
                 .filter(c -> predicateEvaluationService.matchesCardPredicate(c, filter, null, gameData, controllerId))
                 .toList();
         String desc = CardPredicateUtils.describeFilter(filter);
 
         if (matchingCards.isEmpty()) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            gameLogService.append(gameData, GameLog.text(playerName + " searches their library but finds no " + desc + ". Library is shuffled."));
+            librarySearchSupport.endSearch(gameData, begun, true,
+                    playerName + " searches their library but finds no " + desc + ". Library is shuffled.");
             return;
         }
 
@@ -85,10 +84,11 @@ public class SearchLibraryForCardsToExileWithSourceEffectHandler implements Norm
                 ? "Search your library for a " + desc + " to exile (any number)."
                 : "Search your library for up to " + maxCount + " " + desc + " to exile.";
         if (maxCount == 0) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
+            librarySearchSupport.endSearch(gameData, begun, true,
+                    playerName + " searches their library for no cards. Library is shuffled.");
             return;
         }
-        librarySearchSupport.sendLibrarySearchToPlayer(gameData, controllerId,
+        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun,
                 LibrarySearchParams.builder(controllerId, new ArrayList<>(matchingCards))
                         .remainingCount(maxCount)
                         .canFailToFind(true)

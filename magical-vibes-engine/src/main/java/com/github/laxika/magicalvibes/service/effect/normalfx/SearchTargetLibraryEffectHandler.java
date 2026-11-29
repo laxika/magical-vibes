@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -73,32 +72,29 @@ public class SearchTargetLibraryEffectHandler implements NormalEffectHandlerBean
         // Leonin Arbiter: the search itself does not happen, but "then that player shuffles" is a
         // separate instruction that still does — and the library that shuffles is the one that was
         // to be searched, not the searcher's own.
-        if (!librarySearchSupport.checkSearchRestriction(gameData, searcherId, targetPlayerId, controllerId)) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, targetPlayerId);
+        LibrarySearchSupport.BegunSearch begun =
+                librarySearchSupport.beginSearch(gameData, searcherId, targetPlayerId, true);
+        if (begun == null) {
             gameLogService.append(gameData, GameLog.text(targetName + "'s library is shuffled."));
             return;
         }
 
         List<Card> deck = gameData.playerDecks.get(targetPlayerId);
         if (deck == null || deck.isEmpty()) {
-            recordOwnLibrarySearch(gameData, searcherId, targetPlayerId);
-            if (deck != null) LibraryShuffleHelper.shuffleLibrary(gameData, targetPlayerId);
-            gameLogService.append(gameData, GameLog.text(searcherName + " searches " + targetName
-                    + "'s library but it is empty. Library is shuffled."));
+            librarySearchSupport.endSearch(gameData, begun, true, searcherName + " searches " + targetName
+                    + "'s library but it is empty. Library is shuffled.");
             return;
         }
 
         CardPredicate filter = e.filter();
         List<Card> candidates = filter == null
-                ? new ArrayList<>(deck)
-                : new ArrayList<>(deck.stream()
+                ? new ArrayList<>(begun.searchableCards(gameData))
+                : new ArrayList<>(begun.searchableCards(gameData).stream()
                         .filter(card -> predicateEvaluationService.matchesCardPredicate(card, filter, null))
                         .toList());
         if (candidates.isEmpty()) {
-            recordOwnLibrarySearch(gameData, searcherId, targetPlayerId);
-            LibraryShuffleHelper.shuffleLibrary(gameData, targetPlayerId);
-            gameLogService.append(gameData, GameLog.text(searcherName + " searches " + targetName
-                    + "'s library but finds no matching cards. Library is shuffled."));
+            librarySearchSupport.endSearch(gameData, begun, true, searcherName + " searches " + targetName
+                    + "'s library but finds no matching cards. Library is shuffled.");
             return;
         }
 
@@ -107,10 +103,8 @@ public class SearchTargetLibraryEffectHandler implements NormalEffectHandlerBean
         if (count <= 0) {
             // "up to X" with X == 0 (e.g. Nightmare Incursion with no Swamps): nothing is found,
             // but the targeted player still shuffles.
-            recordOwnLibrarySearch(gameData, searcherId, targetPlayerId);
-            LibraryShuffleHelper.shuffleLibrary(gameData, targetPlayerId);
-            gameLogService.append(gameData, GameLog.text(searcherName + " searches " + targetName
-                    + "'s library for no cards. Library is shuffled."));
+            librarySearchSupport.endSearch(gameData, begun, true, searcherName + " searches " + targetName
+                    + "'s library for no cards. Library is shuffled.");
             return;
         }
 
@@ -131,24 +125,12 @@ public class SearchTargetLibraryEffectHandler implements NormalEffectHandlerBean
             params.sourceCards(List.of(entry.getCard()));
         }
 
-        librarySearchSupport.sendLibrarySearchToPlayer(gameData, searcherId, params.build(),
+        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun, params.build(),
                 prompt(e.destination(), filter, targetName, count, searcherId.equals(targetPlayerId)), e.canFailToFind(),
                 searcherName + " searches " + targetName + "'s library.");
 
         log.info("Game {} - {} searching {}'s library for {} card(s) to {} ({} candidates)",
                 gameData.id, searcherName, targetName, count, e.destination(), candidates.size());
-    }
-
-    /**
-     * A search that finds nothing is still a search (CR 701.23a): a player searching their own library records it, so
-     * the "whenever a player searches their library" abilities trigger. A search with something to find records it as
-     * its prompt begins.
-     */
-    private static void recordOwnLibrarySearch(GameData gameData, UUID searcherId, UUID libraryOwnerId) {
-        if (searcherId.equals(libraryOwnerId)) {
-            com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper
-                    .recordSearchAndQueueTriggers(gameData, searcherId);
-        }
     }
 
     private static boolean grantsPlayPermission(LibrarySearchDestination destination) {

@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
@@ -10,9 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftsUngivenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
-import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -29,14 +26,14 @@ import org.springframework.stereotype.Component;
  * <p>The search runs with {@link LibrarySearchDestination#GIFTS_UNGIVEN_POOL}, which keeps the found
  * cards out of every zone until the opponent has decided ({@code LibraryChoiceHandlerService});
  * the chooser and final destination are carried on a {@link PendingPileSeparation} queued here so
- * the opponent stays the targeted player rather than being re-derived at completion time.
+ * the opponent stays the targeted player rather than being re-derived at completion time. A search that finds
+ * nothing is still recorded and shuffles; a prevented search still shuffles ("Then shuffle").
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class GiftsUngivenEffectHandler implements NormalEffectHandlerBean {
 
-    private final GameLogService gameLogService;
     private final LibrarySearchSupport librarySearchSupport;
     private final PredicateEvaluationService predicateEvaluationService;
 
@@ -49,8 +46,6 @@ public class GiftsUngivenEffectHandler implements NormalEffectHandlerBean {
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         GiftsUngivenEffect giftsEffect = (GiftsUngivenEffect) effect;
         UUID controllerId = entry.getControllerId();
-        if (librarySearchSupport.isSearchPrevented(gameData, controllerId)) return;
-
         UUID opponentId = giftsEffect.targetOpponent()
                 ? entry.getTargetId()
                 : gameData.orderedPlayerIds.stream()
@@ -58,10 +53,11 @@ public class GiftsUngivenEffectHandler implements NormalEffectHandlerBean {
                         .findFirst()
                         .orElse(null);
         if (opponentId == null || opponentId.equals(controllerId)) return;
+        LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, true);
+        if (begun == null) return;
 
         String playerName = gameData.playerIdToName.get(controllerId);
-        List<Card> deck = gameData.playerDecks.get(controllerId);
-        List<Card> matchingCards = deck == null ? List.of() : deck.stream()
+        List<Card> matchingCards = begun.searchableCards(gameData).stream()
                 .filter(card -> giftsEffect.filterPredicate() == null
                         || predicateEvaluationService.matchesCardPredicate(
                                 card, giftsEffect.filterPredicate(), null, gameData, controllerId))
@@ -69,17 +65,15 @@ public class GiftsUngivenEffectHandler implements NormalEffectHandlerBean {
         if (matchingCards.isEmpty()) {
             String cardDescription = giftsEffect.filterPredicate() == null
                     ? "cards" : CardPredicateUtils.describeFilter(giftsEffect.filterPredicate());
-            gameLogService.append(gameData, GameLog.text(
-                    playerName + " searches their library but finds no " + cardDescription
-                            + ". Library is shuffled."));
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
+            librarySearchSupport.endSearch(gameData, begun, true, playerName + " searches their library but finds no "
+                    + cardDescription + ". Library is shuffled.");
             return;
         }
 
         gameData.queueInteraction(new PendingPileSeparation(controllerId, opponentId, List.of(),
                 List.of(), Map.of(), List.of(), List.of(), giftsEffect.disposition()));
 
-        librarySearchSupport.sendLibrarySearchToPlayer(gameData, controllerId,
+        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun,
                 LibrarySearchParams.builder(controllerId, new ArrayList<>(matchingCards))
                         .remainingCount(4)
                         .reveals(true)

@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.b.BruteForce;
 import com.github.laxika.magicalvibes.cards.c.Calciderm;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
+import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.p.Pongify;
 import com.github.laxika.magicalvibes.cards.z.Zombify;
 import com.github.laxika.magicalvibes.model.Card;
@@ -20,7 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({WildPair.class, GrizzlyBears.class, WallOfEssence.class, HillGiant.class, Zombify.class,
-        BruteForce.class, Calciderm.class, Pongify.class})
+        BruteForce.class, Calciderm.class, Pongify.class, LeoninArbiter.class, PsychogenicProbe.class})
 class WildPairTest extends BaseCardTest {
 
     @Test
@@ -218,4 +220,21 @@ class WildPairTest extends BaseCardTest {
         harness.castCreature(player1, 0);
     }
 
+    @Test
+    @DisplayName("A player who can't search isn't asked: nothing is searched, shuffled or recorded")
+    void preventedSearchIsNotOffered() {
+        harness.addToBattlefield(player2, new LeoninArbiter());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        castWildPair();
+        Card matchingCreature = new WallOfEssence();
+        harness.setLibrary(player1, List.of(matchingCreature, new HillGiant()));
+        castGrizzlyBears();
+
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(2).first().isSameAs(matchingCreature);
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        harness.assertLife(player1, 20);
+    }
 }

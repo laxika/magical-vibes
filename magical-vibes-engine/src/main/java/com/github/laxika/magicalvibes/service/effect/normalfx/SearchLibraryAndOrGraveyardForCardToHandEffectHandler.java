@@ -16,8 +16,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -56,8 +54,17 @@ public class SearchLibraryAndOrGraveyardForCardToHandEffectHandler implements No
         UUID playerId = entry.getControllerId();
         Set<Zone> zones = search.zones();
         boolean searchesLibrary = zones.contains(Zone.LIBRARY);
-        boolean librarySearchAllowed = searchesLibrary
-                && !librarySearchSupport.isSearchPrevented(gameData, playerId, false);
+        // A library searched with other zones is offered only when it can be searched, and is begun when the player
+        // chooses it; a library searched alone is begun now (a prevented "then shuffle" still shuffles).
+        LibrarySearchSupport.BegunSearch begun = null;
+        boolean librarySearchAllowed;
+        if (searchesLibrary && zones.size() == 1) {
+            begun = librarySearchSupport.beginSearch(gameData, playerId,
+                    search.shuffleAfterSearch() && !search.optional());
+            librarySearchAllowed = begun != null;
+        } else {
+            librarySearchAllowed = searchesLibrary && librarySearchSupport.maySearch(gameData, playerId, playerId);
+        }
         CardPredicate filter = search.filter();
 
         Map<UUID, Card> pool = new LinkedHashMap<>();
@@ -127,16 +134,11 @@ public class SearchLibraryAndOrGraveyardForCardToHandEffectHandler implements No
                 return;
             }
             // "If you search your library this way, shuffle": a library that couldn't be searched isn't shuffled.
-            boolean shuffled = librarySearchAllowed && deck != null && search.shuffleAfterSearch();
-            if (librarySearchAllowed) {
-                LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, playerId);
-            }
-            if (shuffled) {
-                LibraryShuffleHelper.shuffleLibrary(gameData, playerId);
-            }
-            if (librarySearchAllowed) {
-                gameLogService.append(gameData, GameLog.text(playerName + " searches their library but finds no "
-                        + cardLabel + "." + (shuffled ? " Library is shuffled." : "")));
+            if (begun != null) {
+                boolean shuffled = deck != null && search.shuffleAfterSearch();
+                librarySearchSupport.endSearch(gameData, begun, shuffled, playerName
+                        + " searches their library but finds no " + cardLabel + "."
+                        + (shuffled ? " Library is shuffled." : ""));
             }
             return;
         }

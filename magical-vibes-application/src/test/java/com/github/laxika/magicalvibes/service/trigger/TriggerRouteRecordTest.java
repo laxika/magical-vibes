@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.trigger;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.BendingType;
@@ -113,7 +114,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.UnattachTriggerSup
 import com.github.laxika.magicalvibes.service.effect.turnup.TurnFaceUpCopyService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
-import com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper;
 import com.github.laxika.magicalvibes.service.planar.PlanechaseService;
 import com.github.laxika.magicalvibes.service.state.StateTriggerService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
@@ -2233,7 +2233,7 @@ class TriggerRouteRecordTest extends BaseCardTest {
         fixturePermanents(cards);
         mainPhaseOf(player1);
         harness.inMutationScope(() ->
-                LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gd, searcher.getId()));
+                gd.rulesEvents.emit(LibraryEvent.searched(searcher.getId())));
     }
 
     /** Each fixture is a Curse attached to player1, who draws a card. */

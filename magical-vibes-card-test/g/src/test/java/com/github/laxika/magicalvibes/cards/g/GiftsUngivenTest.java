@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.Card;
@@ -21,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({GiftsUngiven.class, Island.class, Forest.class, Mountain.class, Plains.class, Swamp.class,
-        LeylineOfTheVoid.class})
+        LeylineOfTheVoid.class, ObNixilisUnshackled.class})
 class GiftsUngivenTest extends BaseCardTest {
 
     private void castGiftsUngiven(List<Card> library) {
@@ -256,5 +257,18 @@ class GiftsUngivenTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, player1.getId()))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Searching an empty library is still a search: an opponent's Ob Nixilis triggers once")
+    void searchingAnEmptyLibraryIsRecorded() {
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+
+        castGiftsUngiven(List.of());
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 20);
     }
 }

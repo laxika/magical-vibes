@@ -18,6 +18,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+/**
+ * Resolves Distant Memories: "Search your library for a card, exile it, then shuffle. Any opponent may have you put
+ * that card into your hand. If no player does, you draw three cards." An empty library is still searched (recorded,
+ * shuffled); a prevented search still shuffles once. With nothing exiled the controller draws three.
+ */
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -39,32 +44,36 @@ public class DistantMemoriesEffectHandler implements NormalEffectHandlerBean {
 
     private void doResolve(GameData gameData, StackEntry entry) {
         UUID controllerId = entry.getControllerId();
-        boolean searchPrevented = librarySearchSupport.isSearchPrevented(gameData, controllerId);
-
-        List<Card> deck = gameData.playerDecks.get(controllerId);
         String playerName = gameData.playerIdToName.get(controllerId);
-
-        if (searchPrevented || deck == null || deck.isEmpty()) {
-            com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            // Empty library: no card to exile, but the "if no player does" clause still triggers — draw 3
-            String logMsg = searchPrevented && deck != null && !deck.isEmpty()
-                    ? playerName + " can't search their library, shuffles, and draws three cards."
-                    : playerName + " finds no card in their library because it is empty, shuffles, and draws three cards.";
-            gameLogService.append(gameData, GameLog.text(logMsg));
-            for (int i = 0; i < 3; i++) {
-                drawService.resolveDrawCard(gameData, controllerId);
-            }
+        LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, true);
+        if (begun == null) {
+            gameLogService.append(gameData, GameLog.text(
+                    playerName + " can't search their library, shuffles, and draws three cards."));
+            drawThree(gameData, controllerId);
             return;
         }
 
-        List<Card> allCards = new ArrayList<>(deck);
+        List<Card> allCards = new ArrayList<>(begun.searchableCards(gameData));
+        if (allCards.isEmpty()) {
+            librarySearchSupport.endSearch(gameData, begun, true, playerName
+                    + " finds no card in their library because it is empty, shuffles, and draws three cards.");
+            drawThree(gameData, controllerId);
+            return;
+        }
 
-        librarySearchSupport.sendLibrarySearchToPlayer(gameData, controllerId, LibrarySearchParams.builder(controllerId, allCards)
+        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun, LibrarySearchParams.builder(controllerId, allCards)
                 .destination(LibrarySearchDestination.EXILE)
                 .followUp(LibrarySearchFollowUp.opponentExile(
                         new com.github.laxika.magicalvibes.model.PendingOpponentExileChoice(controllerId, 3)))
                 .build(), "Search your library for a card to exile.", false);
 
         log.info("Game {} - {} searching library for Distant Memories ({} cards in library)", gameData.id, playerName, allCards.size());
+    }
+
+    /** No card was exiled, so no player can have it put into the hand: "If no player does, you draw three cards." */
+    private void drawThree(GameData gameData, UUID controllerId) {
+        for (int i = 0; i < 3; i++) {
+            drawService.resolveDrawCard(gameData, controllerId);
+        }
     }
 }

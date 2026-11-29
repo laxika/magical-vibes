@@ -125,6 +125,7 @@ public class ExileCardsWithSameNameEffectHandler implements NormalEffectHandlerB
         List<Card> offered = new ArrayList<>();
         Set<Zone> searchedZones = new LinkedHashSet<>();
         int libraryTopCards = 0;
+        LibrarySearchSupport.BegunSearch begun = null;
         // "All cards with the same name as that card", that card being in the graveyard searched, and "all cards with
         // that name", the chosen one: the graveyard's are found with the others as one exile, whatever is picked from
         // the hidden zones.
@@ -137,13 +138,15 @@ public class ExileCardsWithSameNameEffectHandler implements NormalEffectHandlerB
             List<Card> cards = zone(gameData, playerId, zone);
             if (zone == Zone.LIBRARY) {
                 // A library that can't be searched is neither looked at nor offered, though still shuffled; the rest
-                // is done as far as possible (CR 609.3).
-                if (librarySearchSupport.isSearchPrevented(gameData, searcherId, playerId, false, searcherId)) {
+                // is done as far as possible (CR 609.3). A player searching their own library (Thought Hemorrhage
+                // targeting its caster) is recorded; the shuffle is the effect's own "then that player shuffles".
+                begun = librarySearchSupport.beginSearch(gameData, searcherId, playerId, false);
+                if (begun == null) {
                     continue;
                 }
                 // "That player searches the top four cards of that library instead."
                 libraryTopCards = librarySearchSupport.opponentSearchTopCardsLimit(gameData, searcherId);
-                cards = cards.subList(0, Math.min(libraryTopCards, cards.size()));
+                cards = begun.searchableCards(gameData);
             }
             searchedZones.add(zone);
             if (zone == Zone.GRAVEYARD && e.find() == Find.ALL && !graveyardFoundWithTheRest) {
@@ -156,7 +159,7 @@ public class ExileCardsWithSameNameEffectHandler implements NormalEffectHandlerB
                 && searchedZones.contains(Zone.HAND)) {
             // "Search that player's graveyard, hand, and library" with no card chosen: there is nothing to find, but
             // the library may still be searched (CR 701.23a).
-            librarySearchSupport.sendLibrarySearchToPlayer(gameData, searcherId,
+            librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun,
                     LibrarySearchParams.builder(searcherId, List.<Card>of())
                             .targetPlayerId(playerId)
                             .canFailToFind(true)
@@ -178,9 +181,13 @@ public class ExileCardsWithSameNameEffectHandler implements NormalEffectHandlerB
             return;
         }
         if (shuffles && gameData.playerDecks.get(playerId) != null) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, playerId);
-            gameLogService.append(gameData, GameLog.text(
-                    gameData.playerIdToName.get(playerId) + " shuffles their library."));
+            String shuffled = gameData.playerIdToName.get(playerId) + " shuffles their library.";
+            if (begun != null) {
+                librarySearchSupport.endSearch(gameData, begun, true, shuffled);
+            } else {
+                LibraryShuffleHelper.shuffleLibrary(gameData, playerId);
+                gameLogService.append(gameData, GameLog.text(shuffled));
+            }
         }
     }
 

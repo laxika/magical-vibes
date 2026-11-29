@@ -13,15 +13,30 @@ import java.util.List;
  * pick that also offers the graveyard's matches and can find nothing only when the graveyard has none (CR 701.23b).
  * "Then shuffle" shuffles even a library that couldn't be searched (the Leonin Arbiter ruling).
  *
- * @param cards the descriptions searched for, one card each
+ * @param cards                   the descriptions searched for, one card each
+ * @param continuesPreviousSearch whether this is a later part of a search an earlier effect of the same spell or
+ *                                ability began ("search your library for X. Search your library and graveyard for Y,
+ *                                ..., then shuffle" is one library search, CR 701.23h): the library is searched on
+ *                                without being recorded as a new search
  */
-public record SearchLibraryAndGraveyardForCardsToHandEffect(List<CardPredicate> cards) implements CardEffect {
+public record SearchLibraryAndGraveyardForCardsToHandEffect(List<CardPredicate> cards, boolean continuesPreviousSearch)
+        implements CardEffect {
 
     public SearchLibraryAndGraveyardForCardsToHandEffect {
         cards = List.copyOf(cards);
         if (cards.isEmpty()) {
             throw new IllegalArgumentException("A search looks for at least one card");
         }
+    }
+
+    /** A search of its own: the library search is recorded as it begins. */
+    public SearchLibraryAndGraveyardForCardsToHandEffect(List<CardPredicate> cards) {
+        this(cards, false);
+    }
+
+    /** The same search as the later part of a library search an earlier effect began (CR 701.23h). */
+    public SearchLibraryAndGraveyardForCardsToHandEffect asContinuationOfPreviousSearch() {
+        return new SearchLibraryAndGraveyardForCardsToHandEffect(cards, true);
     }
 
     /** "Search your library and graveyard for a card named A, a card named B, ...". */

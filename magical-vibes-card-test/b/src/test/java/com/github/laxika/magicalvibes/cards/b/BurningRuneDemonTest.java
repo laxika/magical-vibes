@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.a.AvenMindcensor;
+import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
 import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
+import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredIsland;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredSwamp;
 import com.github.laxika.magicalvibes.model.Card;
@@ -17,7 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BurningRuneDemon.class, SnowCoveredIsland.class, SnowCoveredSwamp.class})
+@CardUsed({BurningRuneDemon.class, SnowCoveredIsland.class, SnowCoveredSwamp.class, LeoninArbiter.class,
+        PsychogenicProbe.class})
 class BurningRuneDemonTest extends BaseCardTest {
 
     @Test
@@ -191,5 +194,25 @@ class BurningRuneDemonTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, accept);
+    }
+
+    @Test
+    @DisplayName("A player who can't search isn't asked: nothing is searched, shuffled or recorded")
+    void preventedSearchIsNotOffered() {
+        Card first = new SnowCoveredSwamp();
+        Card second = new SnowCoveredIsland();
+        harness.addToBattlefield(player2, new LeoninArbiter());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setLibrary(player1, List.of(first, second));
+
+        harness.castFromHand(player1, new BurningRuneDemon(), "{4}{B}{B}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(first, second);
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        harness.assertLife(player1, 20);
     }
 }

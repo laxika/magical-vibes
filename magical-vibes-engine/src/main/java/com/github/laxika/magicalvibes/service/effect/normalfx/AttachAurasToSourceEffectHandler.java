@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
-import com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -172,8 +171,13 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
         return ids;
     }
 
+    /**
+     * Whether the library's cards are offered: "you may search ... and/or library ... If you search your library this
+     * way, shuffle" (Boonweaver Giant) offers none while the controller can't search it, and then nothing is shuffled
+     * (CR 608.2d, the Leonin Arbiter rulings).
+     */
     private boolean canSearchLibrary(GameData gameData, UUID controllerId) {
-        return !librarySearchSupport.isSearchPrevented(gameData, controllerId);
+        return librarySearchSupport.maySearch(gameData, controllerId, controllerId);
     }
 
     private void addEnchantableCards(GameData gameData, Permanent host, UUID controllerId,
@@ -248,7 +252,9 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
                 && !auraAttachmentService.canEnchant(gameData, card, controllerId, host))) {
             return false;
         }
-        LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, controllerId);
+        // Taking a library card is choosing to search the library; there is no separate zone choice yet, so a library
+        // looked at but left without a card is not counted as searched.
+        librarySearchSupport.chooseToSearch(gameData, controllerId, controllerId);
         library.remove(card);
         putAttachmentOntoBattlefieldAttached(gameData, host, controllerId, card, "library", Zone.LIBRARY);
         LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);

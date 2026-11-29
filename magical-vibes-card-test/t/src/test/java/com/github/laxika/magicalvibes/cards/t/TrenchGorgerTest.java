@@ -1,10 +1,14 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
+import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
+import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.p.Panharmonicon;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -16,7 +20,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TrenchGorger.class, Plains.class, Forest.class, Panharmonicon.class})
+@CardUsed({TrenchGorger.class, Plains.class, Forest.class, Panharmonicon.class, LeoninArbiter.class,
+        PsychogenicProbe.class, ObNixilisUnshackled.class})
 class TrenchGorgerTest extends BaseCardTest {
 
     private Permanent castAndResolve(List<Card> library) {
@@ -144,5 +149,34 @@ class TrenchGorgerTest extends BaseCardTest {
         assertThat(gd.getCardsExiledByPermanent(gorger.getId())).hasSize(3);
         assertThat(gqs.getEffectivePower(gd, gorger)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, gorger)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A player who can't search isn't asked: nothing is searched, shuffled or recorded")
+    void preventedSearchIsNotOffered() {
+        harness.addToBattlefield(player2, new LeoninArbiter());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        Permanent gorger = castAndResolve(List.of(new Plains(), new Forest()));
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        harness.assertLife(player1, 20);
+        assertThat(gqs.getEffectivePower(gd, gorger)).isEqualTo(6);
+        assertThat(gqs.getEffectiveToughness(gd, gorger)).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("An accepted search is recorded once: an opponent's Ob Nixilis triggers once")
+    void acceptedSearchIsRecordedOnce() {
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+        castAndResolve(List.of(new Plains(), new Forest(), new Plains()));
+
+        chooseTwoLandsAndStop();
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 20);
     }
 }

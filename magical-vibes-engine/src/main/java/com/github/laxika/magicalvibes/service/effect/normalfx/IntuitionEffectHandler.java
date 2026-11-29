@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -54,33 +53,28 @@ public class IntuitionEffectHandler implements NormalEffectHandlerBean {
         UUID controllerId = entry.getControllerId();
         entry.recordStep(StepKind.REVEAL, StepOutcome.NONE);
         entry.recordStep(StepKind.SEARCH, StepOutcome.NONE);
-        if (librarySearchSupport.isSearchPrevented(gameData, controllerId, false)) {
+        LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, false);
+        if (begun == null) {
             return;
         }
-        LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, controllerId);
 
         String controllerName = gameData.playerIdToName.get(controllerId);
         List<Card> deck = gameData.playerDecks.get(controllerId);
         if (deck == null || deck.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(
-                    controllerName + " searches their library but it is empty."));
+            librarySearchSupport.endSearch(gameData, begun, false,
+                    controllerName + " searches their library but it is empty.");
             return;
         }
 
         UUID searchControllerId = librarySearchSupport.oppositionAgentControllerId(gameData, controllerId);
-        List<Card> searchable = deck;
-        int topLimit = librarySearchSupport.opponentSearchTopCardsLimit(gameData, controllerId);
-        if (topLimit < deck.size()) {
-            searchable = deck.subList(0, topLimit);
-        }
-        List<Card> candidates = searchable.stream()
+        List<Card> candidates = begun.searchableCards(gameData).stream()
                 .filter(card -> search.filter() == null || predicateEvaluationService.matchesCardPredicate(
                         card, search.filter(), null, gameData, controllerId))
                 .toList();
         if (candidates.isEmpty() || search.differentNames()
                 && candidates.stream().map(Card::getName).distinct().count() < search.count()) {
-            gameLogService.append(gameData, GameLog.text(controllerName + " searches their library and finds "
-                    + (search.differentNames() ? "no " + search.count() + " cards with different names." : "nothing.")));
+            librarySearchSupport.endSearch(gameData, begun, false, controllerName + " searches their library and finds "
+                    + (search.differentNames() ? "no " + search.count() + " cards with different names." : "nothing."));
             return;
         }
         if (candidates.size() == 1) {

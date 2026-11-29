@@ -10,15 +10,16 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BasicLandSearchQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
-import com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * "[Player] may search their library": yes searches (recorded as the search, CR 603.2; in a search queue the player
- * becomes one who searched this way) and shows the search, where finding nothing still counts (CR 701.23b); no goes on
- * without searching: to the queue's next search, or on with the resolution.
+ * "[Player] may search their library", asked only of a player who can search it
+ * ({@link LibrarySearchSupport#maySearch}): yes begins the search ({@link LibrarySearchSupport#chooseToSearch}, which
+ * records it; in a search queue the player becomes one who searched this way, recorded once however many of the
+ * queue's picks are theirs, CR 701.23h) and shows it, where finding nothing still counts (CR 701.23b); no goes on
+ * without searching or shuffling: to the queue's next search, or on with the resolution.
  */
 @Component
 @RequiredArgsConstructor
@@ -54,14 +55,21 @@ public class MaySearchLibraryChoiceInteractionHandler
         gameData.interaction.clearAwaitingInput();
 
         if (searches) {
-            // The search shown records itself, except one of a queue, whose searchers are known to the queue.
+            UUID libraryOwnerId = search.targetPlayerId() != null ? search.targetPlayerId() : playerId;
             LibrarySearchFollowUp.BasicLandSearchQueue queue = followUp.basicLandSearchQueue();
-            if (queue != null && !queue.searchedPlayerIds().contains(playerId)) {
-                LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, playerId);
-                search = search.withFollowUp(followUp.withBasicLandSearchQueue(queue.withSearchedPlayer(playerId)));
+            LibrarySearchSupport.BegunSearch begun;
+            if (queue != null && queue.searchedPlayerIds().contains(playerId)) {
+                begun = librarySearchSupport.continueSearch(gameData, playerId, libraryOwnerId, false);
+            } else {
+                begun = librarySearchSupport.chooseToSearch(gameData, playerId, libraryOwnerId);
+                if (queue != null) {
+                    search = search.withFollowUp(followUp.withBasicLandSearchQueue(queue.withSearchedPlayer(playerId)));
+                }
             }
-            librarySearchSupport.sendLibrarySearchToPlayer(gameData, playerId, search, interaction.searchPrompt(),
-                    true);
+            if (begun != null) {
+                librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun, search, interaction.searchPrompt(),
+                        true);
+            }
             if (gameData.interaction.isAwaitingInput()) {
                 return;
             }

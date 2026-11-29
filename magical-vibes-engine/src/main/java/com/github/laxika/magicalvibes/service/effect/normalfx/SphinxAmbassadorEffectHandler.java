@@ -18,6 +18,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+/**
+ * Resolves Sphinx Ambassador's trigger: its controller searches the damaged player's library for a card, that player
+ * names a card, then shuffles. Whether the search can happen is judged for that library (an Ob Nixilis-style "their
+ * library" record is not made: it is not the searcher's own), and a prevented search shuffles only in the naming step.
+ */
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -44,7 +49,10 @@ public class SphinxAmbassadorEffectHandler implements NormalEffectHandlerBean {
         String controllerName = gameData.playerIdToName.get(controllerId);
         String targetName = gameData.playerIdToName.get(targetPlayerId);
 
-        if (librarySearchSupport.isSearchPrevented(gameData, controllerId)) {
+        // The searched library is the damaged player's; "then that player shuffles" is the name choice's later step.
+        LibrarySearchSupport.BegunSearch begun =
+                librarySearchSupport.beginSearch(gameData, controllerId, targetPlayerId, false);
+        if (begun == null) {
             gameLogService.append(gameData, GameLog.text(controllerName + " can't search " + targetName + "'s library."));
             beginCardNameChoiceWithoutSearch(gameData, entry, controllerId, targetPlayerId);
             return;
@@ -58,14 +66,14 @@ public class SphinxAmbassadorEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        List<Card> allCards = new ArrayList<>(deck);
+        List<Card> allCards = new ArrayList<>(begun.searchableCards(gameData));
 
         // Store the source card for the may ability description later
         gameData.queueInteraction(new PendingSphinxAmbassadorChoice(
                 null, controllerId, targetPlayerId, entry.getCard()));
 
         String prompt = "Search " + targetName + "'s library for a card.";
-        librarySearchSupport.sendLibrarySearchToPlayer(gameData, controllerId, LibrarySearchParams.builder(controllerId, allCards)
+        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun, LibrarySearchParams.builder(controllerId, allCards)
                 .targetPlayerId(targetPlayerId)
                 .destination(LibrarySearchDestination.SPHINX_AMBASSADOR)
                 .shuffleAfterSelection(false)

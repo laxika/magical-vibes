@@ -1,7 +1,12 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.cards.a.AvenMindcensor;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
+import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
+import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -20,7 +25,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({JaceArchitectOfThought.class, GiantGrowth.class, GrizzlyBears.class, Shock.class})
+@CardUsed({JaceArchitectOfThought.class, GiantGrowth.class, GrizzlyBears.class, Shock.class, AvenMindcensor.class,
+        Forest.class, LeoninArbiter.class, OppositionAgent.class, PsychogenicProbe.class})
 class JaceArchitectOfThoughtTest extends BaseCardTest {
 
     @Test
@@ -225,6 +231,104 @@ class JaceArchitectOfThoughtTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentCard);
         assertThat(countPermanents(player1, "Grizzly Bears")).isEqualTo(1);
         assertThat(gd.hasPendingInteraction(PendingEachPlayerLibraryExile.class)).isFalse();
+    }
+
+    @Test
+    @DisplayName("−8: the search of your own library counts as your library search; the opponent's library doesn't")
+    void minusEightRecordsOnlyTheSearchOfYourOwnLibrary() {
+        Permanent jace = addReadyJace(player1);
+        jace.setCounterCount(CounterType.LOYALTY, 8);
+        harness.setLibrary(player1, List.of(new Shock()));
+        harness.setLibrary(player2, List.of(new GrizzlyBears()));
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, -1);
+        harness.handleCardChosen(player1, -1);
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+    }
+
+    @Test
+    @DisplayName("−8: an opponent's Aven Mindcensor limits each library to its top four cards")
+    void minusEightSearchesOnlyTheTopFourUnderAvenMindcensor() {
+        harness.addToBattlefield(player2, new AvenMindcensor());
+        Card deepShock = new Shock();
+        Card opponentBears = new GrizzlyBears();
+        Permanent jace = addReadyJace(player1);
+        jace.setCounterCount(CounterType.LOYALTY, 8);
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), deepShock));
+        harness.setLibrary(player2, List.of(opponentBears));
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+
+        // Nothing among your top four cards is nonland: that search finds nothing and the opponent's library is next.
+        PendingInteraction.LibrarySearch search =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search).isNotNull();
+        assertThat(search.params().targetPlayerId()).isEqualTo(player2.getId());
+        assertThat(search.params().cards()).containsExactly(opponentBears);
+        assertThat(gd.playerDecks.get(player1.getId())).contains(deepShock);
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).contains(player1.getId());
+    }
+
+    @Test
+    @DisplayName("−8: under Leonin Arbiter no library is searched, yet each player shuffles")
+    void minusEightUnderLeoninArbiterSearchesNothingButShuffles() {
+        harness.addToBattlefield(player2, new LeoninArbiter());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        Card ownShock = new Shock();
+        Card opponentBears = new GrizzlyBears();
+        Permanent jace = addReadyJace(player1);
+        jace.setCounterCount(CounterType.LOYALTY, 8);
+        harness.setLibrary(player1, List.of(ownShock));
+        harness.setLibrary(player2, List.of(opponentBears));
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(ownShock);
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentBears);
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        // "Then that player shuffles" still happens: Psychogenic Probe deals 2 to each shuffling player.
+        harness.assertLife(player1, 18);
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("−8: an opponent's Opposition Agent makes the choice in your own library, then the next library is searched")
+    void minusEightUnderOppositionAgentGoesOnToTheNextLibrary() {
+        harness.addToBattlefield(player2, new OppositionAgent());
+        Card ownShock = new Shock();
+        Card opponentBears = new GrizzlyBears();
+        Permanent jace = addReadyJace(player1);
+        jace.setCounterCount(CounterType.LOYALTY, 8);
+        harness.setLibrary(player1, List.of(ownShock));
+        harness.setLibrary(player2, List.of(opponentBears));
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+
+        PendingInteraction.LibrarySearch ownSearch =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(ownSearch.decidingPlayerId()).isEqualTo(player2.getId());
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.exilePlayPermissionHolder(ownShock.getId())).isEqualTo(player2.getId());
+        PendingInteraction.LibrarySearch opponentSearch =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(opponentSearch).isNotNull();
+        assertThat(opponentSearch.params().targetPlayerId()).isEqualTo(player2.getId());
+        harness.handleCardChosen(player1, 0);
+
+        // The Agent's exile isn't Jace's, so only the opponent's card is offered for free casting.
+        PendingInteraction.ImprovisationCapstoneCastChoice castChoice =
+                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        assertThat(castChoice).isNotNull();
+        assertThat(castChoice.validCardIds()).containsExactly(opponentBears.getId());
     }
 
     @Test

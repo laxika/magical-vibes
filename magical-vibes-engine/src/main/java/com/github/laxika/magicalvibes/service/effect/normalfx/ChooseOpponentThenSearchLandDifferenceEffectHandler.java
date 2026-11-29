@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
@@ -14,10 +13,8 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOpponentThenSearchLandDifferenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
-import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -25,12 +22,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** Resolves Boreas Charger's resolution-time opponent choice and land search. */
+/**
+ * Resolves Boreas Charger's resolution-time opponent choice and land search. The library is searched and shuffled on
+ * every path, also when no opponent controls more lands (its ruling) or the chosen one no longer does: the search is
+ * recorded whatever it finds, and a prevented search still shuffles.
+ */
 @Component
 @RequiredArgsConstructor
 public class ChooseOpponentThenSearchLandDifferenceEffectHandler implements NormalEffectHandlerBean {
 
-    private final GameLogService gameLogService;
     private final GameQueryService gameQueryService;
     private final LibrarySearchSupport librarySearchSupport;
     private final PlayerInputService playerInputService;
@@ -46,7 +46,12 @@ public class ChooseOpponentThenSearchLandDifferenceEffectHandler implements Norm
         UUID controllerId = entry.getControllerId();
         List<UUID> eligibleOpponents = eligibleOpponents(gameData, controllerId);
         if (eligibleOpponents.isEmpty()) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
+            // Its ruling: with no opponent controlling more lands you still search (finding no Plains) and shuffle.
+            LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, true);
+            if (begun != null) {
+                librarySearchSupport.endSearch(gameData, begun, true, gameData.playerIdToName.get(controllerId)
+                        + " searches their library but no opponent controls more lands. Library is shuffled.");
+            }
             return;
         }
 
@@ -76,39 +81,39 @@ public class ChooseOpponentThenSearchLandDifferenceEffectHandler implements Norm
 
     private void beginSearch(GameData gameData, UUID controllerId, UUID opponentId,
                              CardSubtype subtype, String sourceCardName) {
-        if (librarySearchSupport.isSearchPrevented(gameData, controllerId)) {
+        LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, true);
+        if (begun == null) {
             return;
         }
 
+        String playerName = gameData.playerIdToName.get(controllerId);
         int difference = countLands(gameData, opponentId) - countLands(gameData, controllerId);
         if (difference <= 0) {
+            librarySearchSupport.endSearch(gameData, begun, true, playerName + " searches their library for no "
+                    + subtype.getDisplayName() + " cards. Library is shuffled.");
             return;
         }
 
         List<Card> deck = gameData.playerDecks.get(controllerId);
-        String playerName = gameData.playerIdToName.get(controllerId);
         if (deck == null || deck.isEmpty()) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            gameLogService.append(gameData, GameLog.text(
-                    playerName + " searches their library but it is empty. Library is shuffled."));
+            librarySearchSupport.endSearch(gameData, begun, true,
+                    playerName + " searches their library but it is empty. Library is shuffled.");
             return;
         }
 
-        List<Card> matchingCards = deck.stream()
+        List<Card> matchingCards = begun.searchableCards(gameData).stream()
                 .filter(card -> card.getSubtypes().contains(subtype))
                 .toList();
         if (matchingCards.isEmpty()) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            gameLogService.append(gameData, GameLog.text(
-                    playerName + " searches their library but finds no " + subtype.getDisplayName()
-                            + " cards. Library is shuffled."));
+            librarySearchSupport.endSearch(gameData, begun, true, playerName + " searches their library but finds no "
+                    + subtype.getDisplayName() + " cards. Library is shuffled.");
             return;
         }
 
         LibrarySearchFollowUp followUp = difference > 1
                 ? LibrarySearchFollowUp.forLandSubtypeToHand(difference - 1, subtype)
                 : LibrarySearchFollowUp.NONE;
-        librarySearchSupport.sendLibrarySearchToPlayer(gameData, controllerId,
+        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun,
                 LibrarySearchParams.builder(controllerId, new ArrayList<>(matchingCards))
                         .reveals(true)
                         .canFailToFind(true)

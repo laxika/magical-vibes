@@ -16,13 +16,8 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,16 +44,10 @@ public class TurtlesForeverEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         UUID controllerId = entry.getControllerId();
-        boolean librarySearchAllowed = !librarySearchSupport.isSearchPrevented(
-                gameData, controllerId, false);
-        List<Card> deck = gameData.playerDecks.get(controllerId);
-        List<Card> searchableLibrary = deck == null ? List.of() : deck;
-        if (librarySearchAllowed) {
-            searchableLibrary = restrictToSearchableTopCards(gameData, controllerId, searchableLibrary);
-            LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, controllerId);
-        } else {
-            searchableLibrary = List.of();
-        }
+        // A prevented library search leaves only the cards outside the game; the shuffle is part of putting the rest
+        // into the library.
+        LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, false);
+        List<Card> searchableLibrary = begun == null ? List.of() : begun.searchableCards(gameData);
 
         CardPredicate filter = new CardAllOfPredicate(List.of(
                 new CardSupertypePredicate(CardSupertype.LEGENDARY),
@@ -75,12 +64,13 @@ public class TurtlesForeverEffectHandler implements NormalEffectHandlerBean {
         pool.addAll(outsideGameCandidates);
 
         if (distinctNameCount(pool) < SEARCH_COUNT) {
-            if (librarySearchAllowed) {
-                LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
+            String message = gameData.playerIdToName.get(controllerId)
+                    + " cannot find four legendary creature cards with different names.";
+            if (begun != null) {
+                librarySearchSupport.endSearch(gameData, begun, true, message);
+            } else {
+                gameLogService.append(gameData, GameLog.text(message));
             }
-            gameLogService.append(gameData, GameLog.text(
-                    gameData.playerIdToName.get(controllerId)
-                            + " cannot find four legendary creature cards with different names."));
             return;
         }
 
@@ -95,16 +85,6 @@ public class TurtlesForeverEffectHandler implements NormalEffectHandlerBean {
                 outsideGameCandidates.stream().map(Card::getId).toList()));
         log.info("Game {} - {} searches library and outside the game for Turtles Forever",
                 gameData.id, gameData.playerIdToName.get(controllerId));
-    }
-
-    private List<Card> restrictToSearchableTopCards(GameData gameData, UUID playerId, List<Card> deck) {
-        int topLimit = librarySearchSupport.opponentSearchTopCardsLimit(gameData, playerId);
-        if (topLimit == Integer.MAX_VALUE || deck.isEmpty()) {
-            return deck;
-        }
-        Set<Card> topCards = Collections.newSetFromMap(new IdentityHashMap<>());
-        topCards.addAll(deck.subList(0, Math.min(topLimit, deck.size())));
-        return deck.stream().filter(topCards::contains).toList();
     }
 
     private int distinctNameCount(List<Card> cards) {

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.o.Oust;
 import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
 import com.github.laxika.magicalvibes.model.Card;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({RealmsUncharted.class, Forest.class, Island.class, Mountain.class, Plains.class,
-        Oust.class, LeylineOfTheVoid.class})
+        Oust.class, LeylineOfTheVoid.class, ObNixilisUnshackled.class})
 class RealmsUnchartedTest extends BaseCardTest {
 
     private void castRealmsUncharted(List<Card> library) {
@@ -192,6 +193,20 @@ class RealmsUnchartedTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(island, forest);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(island, forest);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(mountain);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("A search finding no land is still a search: an opponent's Ob Nixilis triggers once")
+    void searchFindingNoLandIsRecorded() {
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+
+        castRealmsUncharted(List.of(new Oust()));
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 20);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 }

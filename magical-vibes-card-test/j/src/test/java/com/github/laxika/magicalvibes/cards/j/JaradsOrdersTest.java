@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.cards.a.AvenMindcensor;
 import com.github.laxika.magicalvibes.cards.d.DrudgeBeetle;
+import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -16,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({JaradsOrders.class, DrudgeBeetle.class, Plains.class, Swamp.class})
+@CardUsed({JaradsOrders.class, DrudgeBeetle.class, Plains.class, Swamp.class, ObNixilisUnshackled.class,
+        AvenMindcensor.class})
 class JaradsOrdersTest extends BaseCardTest {
 
     @Test
@@ -149,6 +152,41 @@ class JaradsOrdersTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Jarad's Orders");
+    }
+
+    @Test
+    @DisplayName("A search finding no creature is still a search: an opponent's Ob Nixilis triggers once")
+    void searchFindingNoCreatureIsRecorded() {
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+        setupAndCast();
+        harness.setLibrary(player1, List.of(new Plains(), new Swamp()));
+
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Under an opponent's Aven Mindcensor the graveyard pick stays within the top four cards searched")
+    void avenMindcensorKeepsTheSecondPickWithinTheTopFour() {
+        harness.addToBattlefield(player2, new AvenMindcensor());
+        setupAndCast();
+        DrudgeBeetle top = new DrudgeBeetle();
+        DrudgeBeetle fifth = new DrudgeBeetle();
+        harness.setLibrary(player1, List.of(top, new Plains(), new Swamp(), new Plains(), fifth));
+
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .containsExactly(top);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).contains(top);
+        assertThat(gd.playerDecks.get(player1.getId())).contains(fifth);
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(fifth);
     }
 
     private void setupAndCast() {

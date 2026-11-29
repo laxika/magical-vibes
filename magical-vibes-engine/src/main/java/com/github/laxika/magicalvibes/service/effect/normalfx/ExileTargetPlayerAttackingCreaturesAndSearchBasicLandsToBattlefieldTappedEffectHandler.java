@@ -76,7 +76,7 @@ public class ExileTargetPlayerAttackingCreaturesAndSearchBasicLandsToBattlefield
         // "That player may search their library for that many basic land cards ... then shuffle": whether to search is
         // asked first (MaySearchLibraryChoice). A player who can't search doesn't choose to, so doesn't shuffle (the
         // Leonin Arbiter and Mindlock Orb rulings); one who searches may find fewer, or none, and still shuffles.
-        if (librarySearchSupport.isSearchPrevented(gameData, targetPlayerId, false)) return;
+        if (!librarySearchSupport.maySearch(gameData, targetPlayerId, targetPlayerId)) return;
 
         List<Card> deck = gameData.playerDecks.get(targetPlayerId);
         if (deck == null) return;

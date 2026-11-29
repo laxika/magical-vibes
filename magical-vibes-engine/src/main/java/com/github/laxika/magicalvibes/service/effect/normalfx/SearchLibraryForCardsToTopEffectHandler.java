@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
@@ -10,18 +9,15 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryForCardsToTopEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
-import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import com.github.laxika.magicalvibes.service.library.LibrarySearchTriggerHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -36,7 +32,6 @@ import org.springframework.stereotype.Component;
 public class SearchLibraryForCardsToTopEffectHandler implements NormalEffectHandlerBean {
 
     private final PredicateEvaluationService predicateEvaluationService;
-    private final GameLogService gameLogService;
     private final LibrarySearchSupport librarySearchSupport;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final AmountEvaluationService amountEvaluationService;
@@ -49,11 +44,11 @@ public class SearchLibraryForCardsToTopEffectHandler implements NormalEffectHand
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         UUID controllerId = entry.getControllerId();
-        if (librarySearchSupport.isSearchPrevented(gameData, controllerId)) {
+        // Searching is recorded whatever it finds, an empty library included (CR 701.23a).
+        LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, true);
+        if (begun == null) {
             return;
         }
-        // Searching is recorded whatever it finds, an empty library included (CR 701.23a).
-        LibrarySearchTriggerHelper.recordSearchAndQueueTriggers(gameData, controllerId);
 
         SearchLibraryForCardsToTopEffect searchEffect = (SearchLibraryForCardsToTopEffect) effect;
         CardPredicate filter = searchEffect.filter();
@@ -69,27 +64,24 @@ public class SearchLibraryForCardsToTopEffectHandler implements NormalEffectHand
 
         List<Card> deck = gameData.playerDecks.get(controllerId);
         if (deck == null || deck.isEmpty()) {
-            if (deck != null) LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            gameLogService.append(gameData, GameLog.text(playerName + " searches their library but it is empty. Library is shuffled."));
+            librarySearchSupport.endSearch(gameData, begun, true,
+                    playerName + " searches their library but it is empty. Library is shuffled.");
             return;
         }
 
         if (requiredCount == 0) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            gameLogService.append(gameData, GameLog.text(playerName + " searches their library. Library is shuffled."));
+            librarySearchSupport.endSearch(gameData, begun, true,
+                    playerName + " searches their library. Library is shuffled.");
             return;
         }
 
-        // An opponent's Aven Mindcensor limits the search to the top cards of the library.
-        List<Card> matching = deck.stream()
-                .limit(librarySearchSupport.opponentSearchTopCardsLimit(gameData, controllerId))
+        List<Card> matching = begun.searchableCards(gameData).stream()
                 .filter(card -> predicateEvaluationService.matchesCardPredicate(card, filter, null, gameData, controllerId))
                 .toList();
 
         if (matching.isEmpty()) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-            gameLogService.append(gameData, GameLog.text(playerName + " searches their library but finds no "
-                    + label + " cards. Library is shuffled."));
+            librarySearchSupport.endSearch(gameData, begun, true, playerName + " searches their library but finds no "
+                    + label + " cards. Library is shuffled.");
             log.info("Game {} - {} searches library, no {} cards found", gameData.id, playerName, label);
             return;
         }

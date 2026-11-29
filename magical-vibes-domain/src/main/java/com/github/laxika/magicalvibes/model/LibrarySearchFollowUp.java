@@ -162,10 +162,23 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
     /**
      * Second pick of a hand-then-graveyard library search: optional {@code filter} (null =
      * unrestricted), whether the pick may fail to find, and whether the chosen card is revealed.
+     * {@code searchableCardIds} are the library cards the one search could find as it began (Aven
+     * Mindcensor's top cards), or {@code null} for the whole library.
      */
-    public record CardToGraveyardPick(CardPredicate filter, boolean canFailToFind, boolean reveals) {
+    public record CardToGraveyardPick(CardPredicate filter, boolean canFailToFind, boolean reveals,
+                                      java.util.Set<UUID> searchableCardIds) {
+
+        public CardToGraveyardPick(CardPredicate filter, boolean canFailToFind, boolean reveals) {
+            this(filter, canFailToFind, reveals, null);
+        }
+
         public static CardToGraveyardPick unrestricted() {
             return new CardToGraveyardPick(null, false, false);
+        }
+
+        /** Keeps this pick within the cards the search could find as it began. */
+        public CardToGraveyardPick withinSingleSearch(java.util.Set<UUID> cardIds) {
+            return new CardToGraveyardPick(filter, canFailToFind, reveals, java.util.Set.copyOf(cardIds));
         }
     }
 
@@ -316,18 +329,6 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
                                  List<Card> selectedCards) {
             this(names, creatureOnly, destination, libraryOwnerId, battlefieldControllerId,
                     optional, simultaneous, selectedCards, null);
-        }
-
-        public SameNamePickQueue(List<String> names, boolean creatureOnly,
-                                 LibrarySearchDestination destination, UUID libraryOwnerId,
-                                 UUID battlefieldControllerId, boolean optional) {
-            this(names, creatureOnly, destination, libraryOwnerId, battlefieldControllerId,
-                    optional, false, List.of());
-        }
-
-        public SameNamePickQueue(List<String> names, boolean creatureOnly,
-                                 LibrarySearchDestination destination) {
-            this(names, creatureOnly, destination, null, null, true);
         }
 
         public SameNamePickQueue {
@@ -692,32 +693,6 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
 
     public static LibrarySearchFollowUp imprint(UUID sourcePermanentId) {
         return new LibrarySearchFollowUp(null, null, null, sourcePermanentId, null, null, List.of(), null, null);
-    }
-
-    /** The queue of permanent names still to search for, one entry per permanent (Clarion Ultimatum, Doubling Chant). */
-    public static LibrarySearchFollowUp sameNamePicks(List<String> names, boolean creatureOnly,
-                                                      LibrarySearchDestination destination) {
-        return new LibrarySearchFollowUp(null, null, null, null, null,
-                new SameNamePickQueue(names, creatureOnly, destination), List.of(), null, null);
-    }
-
-    /** The same-name queue with a separately searched library and battlefield controller. */
-    public static LibrarySearchFollowUp sameNamePicks(List<String> names, boolean creatureOnly,
-                                                      LibrarySearchDestination destination,
-                                                      UUID libraryOwnerId, UUID battlefieldControllerId) {
-        return new LibrarySearchFollowUp(null, null, null, null, null,
-                new SameNamePickQueue(names, creatureOnly, destination, libraryOwnerId, battlefieldControllerId, true),
-                List.of(), null, null);
-    }
-
-    /** The same-name queue with explicit mandatory-versus-optional searches. */
-    public static LibrarySearchFollowUp sameNamePicks(List<String> names, boolean creatureOnly,
-                                                      LibrarySearchDestination destination,
-                                                      UUID libraryOwnerId, UUID battlefieldControllerId,
-                                                      boolean optional) {
-        return new LibrarySearchFollowUp(null, null, null, null, null,
-                new SameNamePickQueue(names, creatureOnly, destination, libraryOwnerId, battlefieldControllerId, optional),
-                List.of(), null, null);
     }
 
     /** The queue of colours still to search for, one card per colour to hand (Conflux). */

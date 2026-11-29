@@ -45,7 +45,9 @@ public class SearchLibraryAndOrGraveyardForCardsEffectHandler implements NormalE
         SearchLibraryAndOrGraveyardForCardsEffect search =
                 (SearchLibraryAndOrGraveyardForCardsEffect) effect;
         UUID playerId = entry.getControllerId();
-        boolean librarySearchAllowed = !librarySearchSupport.isSearchPrevented(gameData, playerId, false);
+        // "And/or": a library that can't be searched isn't offered, nor shuffled (CR 608.2d); one that can is begun when
+        // the player chooses it.
+        boolean librarySearchAllowed = librarySearchSupport.maySearch(gameData, playerId, playerId);
 
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
         List<Card> graveyardMatches = graveyard.stream()

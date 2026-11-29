@@ -137,6 +137,9 @@ public class DrawService {
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
     private ChosenOpponentSupport chosenOpponentSupport;
+    @org.springframework.beans.factory.annotation.Autowired
+    @Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport librarySearchSupport;
     private final GameQueryService gameQueryService;
     private final ExileService exileService;
     private final GameLogService gameLogService;
@@ -749,7 +752,9 @@ public class DrawService {
 
         Permanent archmageAscensionSource = findCounterThresholdDrawReplacementSource(
                 gameData, playerId, CounterType.QUEST);
-        if (archmageAscensionSource != null) {
+        // "You may instead search your library ..., then shuffle": a player who can't search can't choose to, so the
+        // replacement isn't offered, nothing is shuffled and the card is drawn (the Leonin Arbiter rulings).
+        if (archmageAscensionSource != null && librarySearchSupport.maySearch(gameData, playerId, playerId)) {
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                     archmageAscensionSource.getCard(),
                     playerId,

@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.b.BrotherhoodRegalia;
+import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
+import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,7 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({KassandraEagleBearer.class, GrizzlyBears.class, TheSpearOfLeonidas.class,
-        UmezawasJitte.class, BrotherhoodRegalia.class, PsychogenicProbe.class})
+        UmezawasJitte.class, BrotherhoodRegalia.class, PsychogenicProbe.class, LeoninArbiter.class,
+        ObNixilisUnshackled.class})
 class KassandraEagleBearerTest extends BaseCardTest {
 
     @Test
@@ -227,5 +230,86 @@ class KassandraEagleBearerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 2);
+    }
+
+    @Test
+    @DisplayName("A prevented library search still shuffles once, is not recorded, and the graveyard's Spear is found")
+    void preventedSearchShufflesAndStillFindsTheGraveyardSpear() {
+        harness.addToBattlefield(player2, new LeoninArbiter());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setLife(player1, 20);
+        harness.setGraveyard(player1, List.of(new TheSpearOfLeonidas()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.setHand(player1, List.of(new KassandraEagleBearer()));
+
+        castKassandra();
+        resolveKassandraEnterTrigger();
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "The Spear of Leonidas");
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("A prevented library search offers only the hand's Spear and shuffles the library once")
+    void preventedSearchOffersOnlyTheHandSpear() {
+        TheSpearOfLeonidas handCopy = new TheSpearOfLeonidas();
+        TheSpearOfLeonidas libraryCopy = new TheSpearOfLeonidas();
+        harness.addToBattlefield(player2, new LeoninArbiter());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setLife(player1, 20);
+        harness.setLibrary(player1, List.of(libraryCopy));
+        harness.setHand(player1, List.of(new KassandraEagleBearer(), handCopy));
+
+        castKassandra();
+        resolveKassandraEnterTrigger();
+
+        var search = gd.interaction.activeInteraction(
+                com.github.laxika.magicalvibes.model.PendingInteraction.LibrarySearch.class);
+        assertThat(search.params().cards()).containsExactly(handCopy);
+        harness.handleCardChosen(player1, 0);
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "The Spear of Leonidas");
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCopy);
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("Finding the Spear in the graveyard still searches the library: an opponent's Ob Nixilis triggers once")
+    void searchIsRecordedOnceWhenTheSpearIsInTheGraveyard() {
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+        harness.setGraveyard(player1, List.of(new TheSpearOfLeonidas()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.setHand(player1, List.of(new KassandraEagleBearer()));
+
+        castKassandra();
+        resolveKassandraEnterTrigger();
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "The Spear of Leonidas");
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Taking the library's Spear is one search: an opponent's Ob Nixilis triggers once")
+    void searchIsRecordedOnceWhenTheSpearIsTakenFromTheLibrary() {
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+        harness.setLibrary(player1, List.of(new TheSpearOfLeonidas()));
+        harness.setHand(player1, List.of(new KassandraEagleBearer()));
+
+        castKassandra();
+        resolveKassandraEnterTrigger();
+        harness.handleCardChosen(player1, 0);
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "The Spear of Leonidas");
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 20);
     }
 }

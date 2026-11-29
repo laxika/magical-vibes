@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
+import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
+import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
+import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -15,7 +18,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArachnusSpinner.class, ArachnusWeb.class, GiantSpider.class, RuneclawBear.class, LlanowarElves.class})
+@CardUsed({ArachnusSpinner.class, ArachnusWeb.class, GiantSpider.class, RuneclawBear.class, LlanowarElves.class,
+        LeoninArbiter.class, PsychogenicProbe.class, ObNixilisUnshackled.class})
 class ArachnusSpinnerTest extends BaseCardTest {
 
     private Permanent addSpinner() {
@@ -291,5 +295,44 @@ class ArachnusSpinnerTest extends BaseCardTest {
         harness.handleListChoice(player1, "Search your graveyard");
 
         assertWebAttachedTo(hostId);
+    }
+
+    @Test
+    @DisplayName("While the library can't be searched no zone is offered: the graveyard's Web is found, nothing shuffles")
+    void preventedLibraryIsNotOffered() {
+        addSpinner();
+        UUID bearsId = addOpposingBears();
+        harness.addToBattlefield(player2, new LeoninArbiter());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setGraveyard(player1, List.of(new ArachnusWeb()));
+        harness.setLibrary(player1, List.of(new ArachnusWeb()));
+
+        harness.activateAbility(player1, 0, null, bearsId);
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertWebAttachedTo(bearsId);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("A chosen library is searched once even when it holds no Web: an opponent's Ob Nixilis triggers once")
+    void chosenLibraryWithoutWebIsRecordedOnce() {
+        addSpinner();
+        UUID bearsId = addOpposingBears();
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
+        harness.setLife(player1, 30);
+        harness.setLibrary(player1, List.of(new RuneclawBear()));
+
+        harness.activateAbility(player1, 0, null, bearsId);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "Search your library");
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 20);
     }
 }

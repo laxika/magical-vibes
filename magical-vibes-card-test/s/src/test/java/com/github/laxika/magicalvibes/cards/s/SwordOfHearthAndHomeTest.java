@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.a.AvenMindcensor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FlametongueYearling;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -18,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({SwordOfHearthAndHome.class, GrizzlyBears.class, Forest.class, FlametongueYearling.class})
+@CardUsed({SwordOfHearthAndHome.class, GrizzlyBears.class, Forest.class, FlametongueYearling.class,
+        AvenMindcensor.class})
 class SwordOfHearthAndHomeTest extends BaseCardTest {
 
     @Test
@@ -190,6 +192,29 @@ class SwordOfHearthAndHomeTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Grizzly Bears")).hasSize(1).doesNotContain(creature);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(sword.getAttachedTo()).isNull();
+    }
+
+    @Test
+    @DisplayName("The creature returns when an opponent's Aven Mindcensor leaves no basic land among the top four cards")
+    void creatureReturnsWhenAvenMindcensorHidesTheBasicLand() {
+        harness.addToBattlefield(player2, new AvenMindcensor());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent sword = addSwordReady();
+        sword.setAttachedTo(creature.getId());
+        Forest forest = new Forest();
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(),
+                new GrizzlyBears(), forest));
+
+        declareAttackers(List.of(0));
+        resolveCombat();
+        harness.handlePermanentChosen(player1, creature.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(findPermanents(player1, "Grizzly Bears")).hasSize(1).doesNotContain(creature);
+        assertThat(gd.playerDecks.get(player1.getId())).contains(forest);
+        harness.assertNotOnBattlefield(player1, "Forest");
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).contains(player1.getId());
     }
 
     private Permanent addSwordReady() {

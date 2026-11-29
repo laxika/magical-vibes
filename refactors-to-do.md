@@ -9,58 +9,6 @@ Remove an entry once its refactor has landed.
 
 ---
 
-## 1. Unify library-search bookkeeping behind one choke point
-
-**Status:** open · **Found:** 2026-10-10, while fixing the Druid of the Emerald Grove hang
-
-**Problem.** `LibrarySearchTriggerHelper.recordSearchAndQueueTriggers` (records the search in
-`playersWhoSearchedLibraryThisTurn` and queues "whenever ... searches a library" triggers) is
-called from ~37 sites across ~24 engine files. The class Javadoc claims a "unified library-search
-choke point", but there isn't one: the shared `LibrarySearchSupport` flow handles the normal case,
-while many handlers have early exits (empty library, no matching cards, search prevented, "up to
-X" with X = 0) and bespoke per-card handlers (Intuition, Transmute, Emergent Ultimatum, Turtles
-Forever, ...) that must each remember to record the search, fire triggers, and shuffle.
-
-**Why it matters.**
-- Missed bookkeeping on any exit path silently breaks search-trigger cards and "searched this
-  turn" conditions. Concrete example: `SearchLibraryForUpToTwoBasicLandsThenRollD20EffectHandler`'s
-  no-match branch logged "Library is shuffled" but never recorded the search, fired triggers, or
-  shuffled (and its stale-index insert caused an infinite loop).
-- Double-firing is possible if a handler calls the helper and then also enters the shared flow.
-- The shuffle that accompanies a search is coupled just as loosely.
-
-**Proposed direction.** One entry point (e.g. in `LibrarySearchSupport`) that owns the whole
-search lifecycle and always performs record + triggers + shuffle regardless of outcome (cards
-found, none found, empty library, X = 0). Handlers supply only the candidate filter and what to
-do with the chosen cards; no handler returns before reaching it. Prevention ("can't search")
-is handled in the same place. `recordSearchAndQueueTriggers` becomes private to that service.
-
-**Prompt to start it:**
-
-```
-Refactor library-search bookkeeping into a single choke point (see refactors-to-do.md, entry 1).
-Today LibrarySearchTriggerHelper.recordSearchAndQueueTriggers is called from ~37 sites; many
-search handlers have early exits (empty library, no matches, search prevented, X = 0) or are
-bespoke per-card handlers that each have to remember to record the search, queue search
-triggers, and shuffle.
-
-1. Inventory every caller of recordSearchAndQueueTriggers and every LibraryShuffleHelper.shuffleLibrary
-   call tied to a search; classify each path (normal choice, no match, empty library, prevented,
-   bespoke card handler). Also find search handlers that never call it (missed-trigger bugs) and
-   paths that could call it twice (double-trigger bugs). Write the inventory to a scratchpad file.
-2. Design one entry point in LibrarySearchSupport that owns the lifecycle (prevention check,
-   record + triggers, shuffle) for every outcome, and route all handlers through it. Make the
-   helper method private/internal afterwards. Read agent-docs/ARCHITECTURE.md first.
-3. Rules accuracy first: verify via the rules MCP how searching a library, failing to find, and
-   shuffling work before citing any CR number; check official rulings for cards like Aven
-   Mindcensor, Stranglehold, Ob Nixilis Unshackled, Archive Trap, and "up to X" with X = 0.
-4. Add or extend tests for every outcome path (found / none found / empty library / prevented /
-   X = 0) including opponent-search triggers, and list every engine file changed.
-Do not run the full test suite; ask me to run it. Don't commit until I say so.
-```
-
----
-
 ## 3. Small cleanups left by the D-card test fixes
 
 **Status:** open · **Found:** 2026-10-10
@@ -1583,6 +1531,40 @@ AdditionalSpellCostService read GameQueryService.removableCounterCount/removable
 of Sleep Paralysis locks can't pay them (CR 118.3). Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Start from a failing
 FearOfSleepParalysisTest case (e.g. a spell cast by removing a counter from a creature you control, as Falco Spara, Pactweaver
 allows). Run only the touched and related test classes by FQCN. Don't commit.
+```
+
+---
+
+## 30. Library searches the choke point can't express yet
+
+**Status:** open · **Found:** 2026-11-29, while routing every library search through `LibrarySearchSupport.beginSearch`
+
+**Problem.** Three search shapes still fall short of the rules:
+- Boonweaver Giant ("search your graveyard, hand, and/or library for an Aura card ... If you search your library this
+  way, shuffle"): `AttachAurasToSourceEffectHandler` has no library zone choice, so a library looked at but left without
+  an Aura is neither recorded nor shuffled. `AndOrSearchZonesChoice` is the existing zone question to reuse.
+- Doomsday under an opponent's Aven Mindcensor: `DoomsdayEffectHandler` pools the whole library. Only the top four
+  (`BegunSearch.searchableCards`) can be chosen, while the rest of the library is still exiled (CR 701.23f).
+  `PendingInteraction.DoomsdayChoice` needs to tell choosable cards from the ones only exiled.
+- Aven Mindcensor across separate effects of one search (Shard Convergence, Verdant Crescendo, Aang's Journey,
+  Invert/Invent): `continueSearch` fixes the top four again from the current library. Its ruling says they stay the same
+  for the whole search. No token survives from one effect to the next.
+
+**Why it matters.** Wrong Ob Nixilis / Archive Trap results and shuffles for Boonweaver Giant. Doomsday and the
+multi-part searches can find a card Aven Mindcensor hides.
+
+**Proposed direction.** Boonweaver: ask `AndOrSearchZonesChoice` for the library, then `chooseToSearch` + `endSearch`.
+Doomsday: offer `searchableCards` + graveyard and exile the rest. Multi-part: keep the begun search's card ids on the
+resolving `StackEntry` (simulation copy + `GameDataDeepCopyTest` case), so `continueSearch` reuses them.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 30: the three library-search shapes LibrarySearchSupport's BegunSearch can't express yet
+(Boonweaver Giant's library zone choice, Doomsday under Aven Mindcensor, Mindcensor's top four across the parts of one
+search). Read AGENTS.md, agent-docs/ARCHITECTURE.md and LibrarySearchSupport's Javadoc first. Check the cards' Oracle
+and rulings with the Scryfall MCP. Start from a failing card test each (BoonweaverGiantTest, DoomsdayTest,
+ShardConvergenceTest). Run only the touched and related test classes by FQCN. Don't commit.
 ```
 
 ---

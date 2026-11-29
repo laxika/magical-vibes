@@ -83,8 +83,9 @@ public record EachPlayerSearchesLibraryEffect(PlayerSubject players, CardPredica
     }
 
     /**
-     * The same searches, {@code count} of them for each searcher, each for one card: "for each [object] this way, its
-     * controller [may search] their library for a [filter] card".
+     * The same searches, {@code count} picks for each searcher, each for one card: "for each [object] this way, its
+     * controller [may search] their library for a [filter] card". A player's picks before the one shuffle are a single
+     * search of their library, recorded once (CR 701.23h).
      */
     public EachPlayerSearchesLibraryEffect oneSearchForEach() {
         return new EachPlayerSearchesLibraryEffect(players, filter, count, destination, optional, true, unshuffled);

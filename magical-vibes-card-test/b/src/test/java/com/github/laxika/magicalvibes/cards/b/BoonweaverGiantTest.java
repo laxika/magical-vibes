@@ -3,9 +3,11 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.a.AvenMindcensor;
 import com.github.laxika.magicalvibes.cards.c.CosisTrickster;
 import com.github.laxika.magicalvibes.cards.e.EternalThirst;
+import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
 import com.github.laxika.magicalvibes.cards.m.MarkedByHonor;
 import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.p.PillarOfLight;
+import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.v.VerdantHaven;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -22,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({BoonweaverGiant.class, MarkedByHonor.class, EternalThirst.class, RuneclawBear.class,
         AvenMindcensor.class, CosisTrickster.class, ObNixilisUnshackled.class,
-        PillarOfLight.class, VerdantHaven.class})
+        PillarOfLight.class, VerdantHaven.class, LeoninArbiter.class, PsychogenicProbe.class})
 class BoonweaverGiantTest extends BaseCardTest {
 
     @Test
@@ -250,5 +252,48 @@ class BoonweaverGiantTest extends BaseCardTest {
 
         assertThat(gd.stack).noneMatch(entry ->
                 entry.getCard().getName().equals("Cosi's Trickster"));
+    }
+
+    @Test
+    @DisplayName("While the library can't be searched its Auras aren't offered and nothing is shuffled or recorded")
+    void preventedLibraryIsNotOfferedNorShuffled() {
+        harness.addToBattlefield(player2, new LeoninArbiter());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        MarkedByHonor handAura = new MarkedByHonor();
+        EternalThirst libraryAura = new EternalThirst();
+        harness.setHand(player1, List.of(new BoonweaverGiant(), handAura));
+        harness.setGraveyard(player1, List.of());
+        harness.setLibrary(player1, List.of(libraryAura));
+        harness.addMana(player1, ManaColor.WHITE, 7);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.AttachAurasChoice.class)
+                .validCardIds()).containsExactly(handAura.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(handAura.getId()));
+        resolveAllTriggers();
+
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryAura);
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Taking a library Aura is one search: it is recorded once")
+    void takingALibraryAuraIsRecordedOnce() {
+        EternalThirst aura = new EternalThirst();
+        harness.setHand(player1, List.of(new BoonweaverGiant()));
+        harness.setGraveyard(player1, List.of());
+        harness.setLibrary(player1, List.of(aura));
+        harness.addMana(player1, ManaColor.WHITE, 7);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
     }
 }

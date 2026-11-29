@@ -11,11 +11,12 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 public class VerdantCrescendo extends Card {
 
     public VerdantCrescendo() {
-        // Two searches of the library before one "then shuffle" are one search (CR 701.23h): the land part neither
-        // shuffles nor counts as a search of its own; the Nissa part's library search is recorded and shuffles.
+        // Two searches of the library before one "then shuffle" are one search (CR 701.23h): the land part begins it
+        // without shuffling; the Nissa part continues it, recording no second search, and shuffles.
         addSpellEffect(new SearchLibraryEffect(
                 CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD_TAPPED)
-                .withoutShuffle().asContinuationOfPreviousSearch());
-        addSpellEffect(SearchLibraryAndGraveyardForCardsToHandEffect.named("Nissa, Nature's Artisan"));
+                .withoutShuffle());
+        addSpellEffect(SearchLibraryAndGraveyardForCardsToHandEffect.named("Nissa, Nature's Artisan")
+                .asContinuationOfPreviousSearch());
     }
 }
