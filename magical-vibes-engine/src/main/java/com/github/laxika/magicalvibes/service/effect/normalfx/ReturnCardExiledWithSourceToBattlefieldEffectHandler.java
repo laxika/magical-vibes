@@ -226,14 +226,8 @@ public class ReturnCardExiledWithSourceToBattlefieldEffectHandler implements Nor
             gameData.addEffectOnPermanent(sourceName, null, controllerId,
                     new GrantSubtypeEffect(grantedSubtype, Subjects.target()), permanent.getId(), Duration.PERMANENT);
         }
-        if (additionalPlusOnePlusOneCounters > 0
-                && !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, permanent, controllerId)) {
-            int count = gameQueryService.doublePlusOnePlusOneCounters(
-                    gameData, permanent, controllerId, additionalPlusOnePlusOneCounters);
-            if (count > 0) {
-                permanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                        permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + count);
-            }
+        if (additionalPlusOnePlusOneCounters > 0) {
+            permanent.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, additionalPlusOnePlusOneCounters);
         }
         if (enterTapped) {
             permanent.tap();

@@ -489,12 +489,6 @@ public class GraveyardChoiceHandlerService {
                     Permanent perm = new Permanent(card);
                     perm.setEnteredFromGraveyardOwnerId(cardGraveyardOwnerId);
                     perm.setExileIfLeavesBattlefield(exileIfLeavesBattlefield);
-                    if (card.hasType(CardType.PLANESWALKER)) {
-                        int startingLoyalty = card.getLoyalty() != null ? card.getLoyalty() : 0;
-                        startingLoyalty = gameQueryService.replaceCounters(gameData, perm, playerId,
-                                CounterType.LOYALTY, startingLoyalty, playerId);
-                        perm.setCounterCount(CounterType.LOYALTY, startingLoyalty);
-                    }
                     if (grantColor != null) {
                         gameData.addEffectOnPermanent(card.getName(), perm.getId(), playerId,
                                 new GrantColorEffect(grantColor, Subjects.target()), perm.getId(), Duration.PERMANENT);
@@ -511,15 +505,12 @@ public class GraveyardChoiceHandlerService {
                             ? destinationControllerId : playerId;
                     if (graveyardChoice.enterWithCounter() != null
                             && graveyardChoice.enterWithCounterCount() > 0) {
-                        int counters = gameQueryService.replaceCounters(gameData, perm, battlefieldControllerId,
-                                graveyardChoice.enterWithCounter(), graveyardChoice.enterWithCounterCount(), playerId);
-                        perm.setCounterCount(graveyardChoice.enterWithCounter(), counters);
+                        perm.enterWithCounters(graveyardChoice.enterWithCounter(),
+                                graveyardChoice.enterWithCounterCount());
                     }
                     if (graveyardChoice.enterWithCounters() != null) {
                         for (CounterType counterType : graveyardChoice.enterWithCounters()) {
-                            int counters = gameQueryService.replaceCounters(
-                                    gameData, perm, battlefieldControllerId, counterType, 1, playerId);
-                            perm.setCounterCount(counterType, perm.getCounterCount(counterType) + counters);
+                            perm.enterWithCounters(counterType, 1);
                         }
                     }
                     battlefieldEntryService.putPermanentOntoBattlefield(gameData, battlefieldControllerId, perm);

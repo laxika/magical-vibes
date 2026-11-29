@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.g.GrumgullyTheGenerous;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.CorpsejackMenace;
 import com.github.laxika.magicalvibes.cards.p.Pentavus;
@@ -21,7 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({HardenedScales.class, GrizzlyBears.class, TimberlandGuide.class, Pentavus.class,
-        CorpsejackMenace.class, StranglerootGeist.class, Shock.class, TenaciousPup.class})
+        CorpsejackMenace.class, StranglerootGeist.class, Shock.class, TenaciousPup.class, GrumgullyTheGenerous.class})
 class HardenedScalesTest extends BaseCardTest {
 
     @Test
@@ -249,6 +250,22 @@ class HardenedScalesTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, geist.getId());
         harness.passBothPriorities();
         chooseReplacement("Corpsejack Menace");
+
+        assertThat(findPermanent(player1, "Strangleroot Geist").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("adds one counter to a creature returning by undying with another source's counter")
+    void addsOneToUndyingReturnWithAnotherSourcesCounter() {
+        harness.addToBattlefield(player1, new GrumgullyTheGenerous());
+        harness.addToBattlefield(player1, new HardenedScales());
+        Permanent geist = harness.addToBattlefieldAndReturn(player1, new StranglerootGeist());
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        harness.castAndResolveInstant(player2, 0, geist.getId());
+        harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Strangleroot Geist").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
                 .isEqualTo(3);

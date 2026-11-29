@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -640,9 +639,6 @@ public class TokenCopySupport {
         for (int copy = 0; copy < count; copy++) {
             Card tokenCard = copyTemplate(batch.entry(), sourceCard, effect, batch.copyException());
             Permanent preparedToken = withGrantedDeathEffects(gameData, batch.entry(), withGrantedHaste(gameData, batch.entry(), tokenCard, sourceCard, effect), effect);
-            if (tokenCard.hasType(CardType.PLANESWALKER) && tokenCard.getLoyalty() != null) {
-                preparedToken.setCounterCount(CounterType.LOYALTY, tokenCard.getLoyalty());
-            }
             if (batch.copyRider() != null) {
                 batch.copyRider().accept(sourceCard, preparedToken);
             }
@@ -859,15 +855,10 @@ public class TokenCopySupport {
         for (Permanent tokenPermanent : tokens) {
             // "Enters with an additional counter" (CR 122.6): the counters are there as it enters, so
             // entry triggers that read power or counters see them.
-            if (effect.initialCounters() != null && !effect.initialCounters().isEmpty()
-                    && !gameQueryService.cantHaveCounters(gameData, tokenPermanent)) {
+            if (effect.initialCounters() != null) {
                 for (var counterEntry : effect.initialCounters().entrySet()) {
                     if (counterEntry.getValue() > 0) {
-                        int counters = gameQueryService.replaceCounters(gameData, tokenPermanent,
-                                tokenControllerId, counterEntry.getKey(), counterEntry.getValue(),
-                                tokenControllerId);
-                        tokenPermanent.setCounterCount(counterEntry.getKey(),
-                                tokenPermanent.getCounterCount(counterEntry.getKey()) + counters);
+                        tokenPermanent.enterWithCounters(counterEntry.getKey(), counterEntry.getValue());
                     }
                 }
             }

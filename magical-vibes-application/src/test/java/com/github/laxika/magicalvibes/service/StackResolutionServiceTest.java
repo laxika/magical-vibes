@@ -40,7 +40,6 @@ import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
 import com.github.laxika.magicalvibes.service.battlefield.SagaChapterService;
 import com.github.laxika.magicalvibes.service.effect.AuraCopyService;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
@@ -90,7 +89,6 @@ class StackResolutionServiceTest {
     @Mock private ExileService exileService;
     @Mock private GameMutationCoordinator mutationCoordinator;
     @Mock private AuraCopyService auraCopyService;
-    @Mock private PermanentCounterSupport permanentCounterSupport;
     private SagaChapterService sagaChapterService;
     private StackResolutionService svc;
 
@@ -135,7 +133,7 @@ class StackResolutionServiceTest {
                 battlefieldEntryService, sagaChapterService, cloneService, graveyardService,
                 legendRuleService, stateBasedActionService, gameQueryService, targetLegalityService,
                 gameLogService, effectResolutionService, playerInputService, triggeredAbilityQueueService,
-                creatureControlService, stateTriggerService, exileService, null, permanentCounterSupport,
+                creatureControlService, stateTriggerService, exileService, null,
                 mutationCoordinator, null, auraCopyService, null, null);
         gd = new GameData(UUID.randomUUID(), "test-game", PLAYER1_ID, "Player1");
         gd.playerIds.addAll(List.of(PLAYER1_ID, PLAYER2_ID));
@@ -812,7 +810,7 @@ class StackResolutionServiceTest {
     class PlaneswalkerSpellResolution {
 
         @Test
-        @DisplayName("Planeswalker enters with correct loyalty counters")
+        @DisplayName("Planeswalker is instructed to enter with its starting loyalty counters")
         void planeswalkerEntersWithLoyalty() {
             Card card = createPlaneswalker("Test Planeswalker", 4);
             StackEntry entry = new StackEntry(StackEntryType.PLANESWALKER_SPELL, card,
@@ -823,7 +821,8 @@ class StackResolutionServiceTest {
 
             verify(battlefieldEntryService).putPermanentOntoBattlefield(
                     eq(gd), eq(PLAYER1_ID), permanentCaptor.capture());
-            assertThat(permanentCaptor.getValue().getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+            assertThat(permanentCaptor.getValue().takeInstructedEntryCounters())
+                    .containsExactly(java.util.Map.entry(CounterType.LOYALTY, 4));
         }
 
         @Test

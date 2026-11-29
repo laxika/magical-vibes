@@ -379,23 +379,11 @@ public class BattlefieldPlacementService {
                         + " enters tapped or untapped."));
                 return;
             }
-            if (!permanent.isFaceDown() && permanent.getCard().hasType(CardType.PLANESWALKER)
-                    && permanent.getCard().getLoyalty() != null
-                    && permanent.getCounterCount(CounterType.LOYALTY) == 0) {
-                int loyalty = gameQueryService.replaceCounters(gameData, permanent, controllerId,
-                        CounterType.LOYALTY, permanent.getCard().getLoyalty(), controllerId);
-                permanent.setCounterCount(CounterType.LOYALTY, loyalty);
-            }
             if (!permanent.isFaceDown() && permanent.getCard().hasType(CardType.BATTLE)
                     && permanent.getCard().getDefense() != null
-                    && permanent.getCounterCount(CounterType.DEFENSE) == 0) {
-                int defense = gameQueryService.replaceCounters(gameData, permanent, controllerId,
-                        CounterType.DEFENSE, permanent.getCard().getDefense(), controllerId);
-                permanent.setCounterCount(CounterType.DEFENSE, defense);
-                if (permanent.getProtectorPlayerId() == null
-                        && permanent.getCard().getSubtypes().contains(CardSubtype.SIEGE)) {
-                    permanent.setProtectorPlayerId(gameQueryService.getOpponentId(gameData, controllerId));
-                }
+                    && permanent.getProtectorPlayerId() == null
+                    && permanent.getCard().getSubtypes().contains(CardSubtype.SIEGE)) {
+                permanent.setProtectorPlayerId(gameQueryService.getOpponentId(gameData, controllerId));
             }
             EntryCounters entryCounters = new EntryCounters();
             applyEnterWithCounters(gameData, controllerId, permanent, xValue, kicked,
@@ -428,6 +416,7 @@ public class BattlefieldPlacementService {
             applyNextEnchantmentCreatureEntryCounters(gameData, controllerId, permanent, simultaneouslyEntered,
                     entryCounters);
             applyControlledCreaturesEnterWithSourcePowerCounters(gameData, controllerId, permanent, entryCounters);
+            applyInstructedAndIntrinsicEntryCounters(permanent, entryCounters);
             putEntryCounters(gameData, controllerId, permanent, entryCounters);
             if (!gameData.losesAllAbilitiesByEffect(permanent.getId())) {
                 becomeDayAsEntersEffectHandler.applyIfPresent(gameData, permanent);
@@ -877,10 +866,10 @@ public class BattlefieldPlacementService {
             reflected.setToken(wasToken);
             permanent.setCard(reflected);
         }
-        if (!reflections.isEmpty() && !permanent.getCard().hasType(CardType.PLANESWALKER)
-                && permanent.getCounterCount(CounterType.LOYALTY) > 0) {
-            // A planeswalker spell's loyalty counters belong to a planeswalker; the copy is not one, so
-            // it enters without them and, as a creature, is summoning sick.
+        if (!reflections.isEmpty() && !permanent.getCard().hasType(CardType.PLANESWALKER)) {
+            // A planeswalker spell's loyalty counters belong to a planeswalker; the copy is not one, so it enters
+            // without them (its instructed starting loyalty is dropped as its entry counters are put) and, as a
+            // creature, is summoning sick.
             permanent.setCounterCount(CounterType.LOYALTY, 0);
             permanent.setSummoningSick(true);
         }
@@ -2031,7 +2020,6 @@ public class BattlefieldPlacementService {
         }
 
         applyGrantedBloodthirst(gameData, controllerId, permanent, entryCounters);
-        applySpellAdditionalEnterCounters(gameData, permanent, sourceStackEntry, entryCounters);
         applySpellGrantedSunburst(gameData, permanent, entryCounters);
         applySpellGrantedHaste(gameData, controllerId, permanent);
     }
@@ -2259,6 +2247,37 @@ public class BattlefieldPlacementService {
     }
 
     /**
+     * Adds the counters the entering {@code permanent} was instructed to enter with ({@link
+     * Permanent#enterWithCounters}: a return's or a cast permission's counters, an entry replacement's own), and the
+     * loyalty or defense counters a planeswalker or battle enters with for its printed number (CR 306.5b, 310.4b)
+     * unless it already has them (an enter-as-copy's) or an instructed starting loyalty replaces them.
+     */
+    private void applyInstructedAndIntrinsicEntryCounters(Permanent permanent, EntryCounters entryCounters) {
+        Map<CounterType, Integer> instructed = permanent.takeInstructedEntryCounters();
+        Card card = permanent.getCard();
+        boolean planeswalker = !permanent.isFaceDown() && card.hasType(CardType.PLANESWALKER);
+        // An instructed starting loyalty is the planeswalker's: one entering as a copy of a nonplaneswalker, or face
+        // down, enters without it.
+        instructed.forEach((counterType, count) -> {
+            if (counterType != CounterType.LOYALTY || planeswalker) {
+                entryCounters.add(counterType, count);
+            }
+        });
+        if (permanent.isFaceDown()) {
+            return;
+        }
+        if (planeswalker && card.getLoyalty() != null
+                && !instructed.containsKey(CounterType.LOYALTY)
+                && permanent.getCounterCount(CounterType.LOYALTY) == 0) {
+            entryCounters.add(CounterType.LOYALTY, card.getLoyalty());
+        }
+        if (card.hasType(CardType.BATTLE) && card.getDefense() != null
+                && permanent.getCounterCount(CounterType.DEFENSE) == 0) {
+            entryCounters.add(CounterType.DEFENSE, card.getDefense());
+        }
+    }
+
+    /**
      * Puts the gathered {@code entryCounters} on the entering {@code permanent}, none if it can't have
      * counters (Solemnity), each kind with its counter replacements applied once.
      */
@@ -2284,6 +2303,8 @@ public class BattlefieldPlacementService {
         count = gameQueryService.replaceCounters(gameData, permanent, controllerId, counterType, count);
         if (count > 0) {
             permanent.setCounterCount(counterType, permanent.getCounterCount(counterType) + count);
+            // CR 613.7c: each counter receives a timestamp as it's put on an object (a keyword counter's layer order).
+            permanent.setCounterTimestamp(counterType, gameData.nextTimestamp());
             log.info("Game {} - {} enters with {} {} counter(s)",
                     gameData.id, permanent.getCard().getName(), count, counterType);
             if (counterType == CounterType.PLUS_ONE_PLUS_ONE) {
@@ -2326,34 +2347,12 @@ public class BattlefieldPlacementService {
     }
 
     /**
-     * Extra +1/+1 counters granted to the creature spell by what was paid to cast it (Guildmages'
-     * Forum's mana) or the permission it was cast with. The grant is keyed by card id and consumed
-     * here, so it applies only to the permanent that spell becomes; a copy of the spell carries the
-     * original's on its own entry.
-     */
-    private void applySpellAdditionalEnterCounters(GameData gameData, Permanent permanent,
-                                                   StackEntry sourceStackEntry, EntryCounters entryCounters) {
-        Integer granted = gameData.spellAdditionalEnterCounters.remove(permanent.getCard().getId());
-        if (granted == null && sourceStackEntry != null && sourceStackEntry.isCopy()) {
-            granted = sourceStackEntry.getAdditionalEnterCounters();
-        }
-        if (granted != null) {
-            entryCounters.add(CounterType.PLUS_ONE_PLUS_ONE, granted);
-        }
-    }
-
-    /**
-     * Entry counters granted to the spell: by the permission it was cast with (keyed by card id and
-     * consumed here), and by abilities that resolved while it was on the stack ("that creature enters
-     * with an additional +1/+1 counter on it"), held by its {@code sourceStackEntry}. An amount the
-     * grant counts as the permanent enters (Torgal, A Fine Hound) is counted here.
+     * Entry counters granted to the spell by abilities that resolved while it was on the stack ("that creature enters
+     * with an additional +1/+1 counter on it"), held by its {@code sourceStackEntry}. An amount the grant counts as the
+     * permanent enters (Torgal, A Fine Hound) is counted here.
      */
     private void applySpellEntryCounters(GameData gameData, Permanent permanent, StackEntry sourceStackEntry,
                                          EntryCounters entryCounters) {
-        Map<CounterType, Integer> permissionGranted = gameData.spellEntryCounters.remove(permanent.getCard().getId());
-        if (permissionGranted != null) {
-            permissionGranted.forEach(entryCounters::add);
-        }
         if (sourceStackEntry == null) {
             return;
         }

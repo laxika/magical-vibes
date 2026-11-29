@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.h.HardenedScales;
+import com.github.laxika.magicalvibes.cards.g.GrumgullyTheGenerous;
 import com.github.laxika.magicalvibes.cards.e.ElementalBond;
 import com.github.laxika.magicalvibes.cards.s.SakuraTribeElder;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -15,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({PrintlifterOoze.class, SakuraTribeElder.class, ElementalBond.class})
+@CardUsed({PrintlifterOoze.class, SakuraTribeElder.class, ElementalBond.class, GrumgullyTheGenerous.class, HardenedScales.class})
 class PrintlifterOozeTest extends BaseCardTest {
 
     @Test
@@ -105,6 +107,23 @@ class PrintlifterOozeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("The token's counters and another source's are one event for Hardened Scales")
+    void tokenCountersAndAnotherSourcesAreOneEvent() {
+        harness.addToBattlefield(player1, new GrumgullyTheGenerous());
+        harness.addToBattlefield(player1, new HardenedScales());
+        castFaceDown();
+        Permanent oozeSource = findPermanent(player1, "Printlifter Ooze");
+
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(oozeSource));
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Ooze").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(4);
     }
 
     private void castFaceDown() {

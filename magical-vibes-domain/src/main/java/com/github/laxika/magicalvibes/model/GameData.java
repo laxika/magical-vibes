@@ -1776,15 +1776,11 @@ public class GameData {
 
 
 
-    /** Extra +1/+1 counters a spell's permanent enters the battlefield with, granted by what was paid to cast it
-     *  (Guildmages' Forum's mana) or by the permission it was cast with, keyed by card id. Consumed as the permanent
-     *  enters by {@code BattlefieldPlacementService}, cleared by {@link #clearSpellEntryGrants} as its card is cast
-     *  again, and at end of turn. Counters an ability grants a spell on the stack belong to its {@link StackEntry}. */
+    /** Extra +1/+1 counters a spell being cast grants its permanent, by what is paid to cast it (Guildmages' Forum's
+     *  mana) or by the permission it is cast with, keyed by card id while the cast is under way. Moved onto the spell's
+     *  {@link StackEntry} as it becomes cast ({@code SpellEvents}), and dropped by {@link #clearSpellEntryGrants} as its
+     *  card starts to be cast and at end of turn. */
     public final Map<UUID, Integer> spellAdditionalEnterCounters = new ConcurrentHashMap<>();
-
-    /** Entry counters granted to a permanent spell by a cast permission, keyed by card id; kept and cleared as
-     *  {@link #spellAdditionalEnterCounters} are. */
-    public final Map<UUID, Map<CounterType, Integer>> spellEntryCounters = new ConcurrentHashMap<>();
 
     /** Subtypes granted to a permanent spell by a one-shot graveyard cast permission. */
     public final Map<UUID, Set<CardSubtype>> spellGrantedSubtypesOnEntry = new ConcurrentHashMap<>();
@@ -6876,13 +6872,11 @@ public class GameData {
     }
 
     /**
-     * Drops the entry counters granted to an earlier spell of {@code cardId} ({@link #spellAdditionalEnterCounters},
-     * {@link #spellEntryCounters}): a card cast again is a new object (CR 400.7), so what was granted to a spell of it
-     * that was countered doesn't carry over. Called as its card starts to be cast, before the new cast grants any.
+     * Drops the entry counters an unfinished cast of {@code cardId} left in {@link #spellAdditionalEnterCounters}: a
+     * card cast again is a new object (CR 400.7). Called as its card starts to be cast, before the new cast grants any.
      */
     public void clearSpellEntryGrants(UUID cardId) {
         spellAdditionalEnterCounters.remove(cardId);
-        spellEntryCounters.remove(cardId);
     }
 
     /**
@@ -11425,8 +11419,6 @@ public class GameData {
         // --- Until-end-of-turn casting permissions ---
         copy.warpExileEntryVersions.putAll(this.warpExileEntryVersions);
         copy.spellAdditionalEnterCounters.putAll(this.spellAdditionalEnterCounters);
-        this.spellEntryCounters.forEach((cardId, counters) ->
-                copy.spellEntryCounters.put(cardId, new ConcurrentHashMap<>(counters)));
         this.spellGrantedSubtypesOnEntry.forEach((cardId, subtypes) -> {
             Set<CardSubtype> copied = ConcurrentHashMap.newKeySet();
             copied.addAll(subtypes);

@@ -2299,14 +2299,8 @@ public class GraveyardReturnSupport {
                     new LosesAllAbilitiesEffect(Subjects.target(), Duration.PERMANENT), permanent.getId(),
                     Duration.PERMANENT);
         }
-        if (enterWithCounter != null && enterWithCounterAmount > 0
-                && !gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) {
-            int counters = gameQueryService.replaceCounters(gameData, permanent, controllerId,
-                    enterWithCounter, enterWithCounterAmount, controllerId);
-            permanent.setCounterCount(enterWithCounter, counters);
-            if (counters > 0) {
-                permanent.setCounterTimestamp(enterWithCounter, gameData.nextTimestamp());
-            }
+        if (enterWithCounter != null && enterWithCounterAmount > 0) {
+            permanent.enterWithCounters(enterWithCounter, enterWithCounterAmount);
         }
         if (enterTapped) {
             permanent.tap();
@@ -2411,7 +2405,7 @@ public class GraveyardReturnSupport {
 
                 Permanent permanent = new Permanent(card);
                 if (enterWithCounter != null) {
-                    permanent.setCounterCount(enterWithCounter, 1);
+                    permanent.enterWithCounters(enterWithCounter, 1);
                 }
                 if (enterTapped) {
                     permanent.tap();
@@ -2485,14 +2479,12 @@ public class GraveyardReturnSupport {
 
         for (RetetherAuraPlacement placement : placements) {
             Permanent permanent = placement.preparedPermanent();
+            if (batch.enterWithCounter() != null) {
+                // It enters with the counter (none if it can't have counters, Tatterkite).
+                permanent.enterWithCounters(batch.enterWithCounter(), 1);
+            }
             battlefieldEntryService.putPermanentOntoBattlefield(
                     gameData, placement.controllerId(), permanent, enterTappedTypes, simultaneouslyEntered);
-            if (batch.enterWithCounter() != null && !gameQueryService.cantHaveCounters(gameData, permanent)) {
-                // Entry counters are set before any state-based action runs; a permanent that can't have
-                // counters (Tatterkite) enters without the additional counter.
-                permanent.setCounterCount(batch.enterWithCounter(),
-                        permanent.getCounterCount(batch.enterWithCounter()) + 1);
-            }
             // A card taken from another player's graveyard still belongs to that player (Ghouls' Night Out).
             UUID graveyardOwnerId = permanent.getEnteredFromGraveyardOwnerId();
             if (graveyardOwnerId != null && !graveyardOwnerId.equals(placement.controllerId())
@@ -3843,9 +3835,7 @@ public class GraveyardReturnSupport {
         Permanent permanent = new Permanent(card);
         permanent.setEnteredFromExile(true);
         if (counterType != null && amount > 0) {
-            int counters = gameQueryService.replaceCounters(gameData, permanent, controllerId,
-                    counterType, amount, controllerId);
-            permanent.setCounterCount(counterType, counters);
+            permanent.enterWithCounters(counterType, amount);
         }
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent, enterTappedTypes);
 

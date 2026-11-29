@@ -2236,6 +2236,19 @@ public class PermanentChoiceBattlefieldHandlerService {
             if (auraGraveyardReturn != null && auraGraveyardReturn.enterTapped()) {
                 auraPerm.tap();
             }
+            if (auraGraveyardReturn != null) {
+                // The return's counters are put on it as it enters, with its other entry counters (CR 122.6).
+                if (auraGraveyardReturn.enterWithCounters() != null) {
+                    for (com.github.laxika.magicalvibes.model.CounterType counterType
+                            : auraGraveyardReturn.enterWithCounters()) {
+                        auraPerm.enterWithCounters(counterType, 1);
+                    }
+                }
+                if (auraGraveyardReturn.enterWithCounter() != null && auraGraveyardReturn.enterWithCounterCount() > 0) {
+                    auraPerm.enterWithCounters(auraGraveyardReturn.enterWithCounter(),
+                            auraGraveyardReturn.enterWithCounterCount());
+                }
+            }
             if (auraEntryReplacement != null) {
                 battlefieldEntryService.putPermanentOntoBattlefield(gameData, auraControllerId, auraPerm,
                         battlefieldEntryService.snapshotEnterTappedTypes(gameData), List.of(), auraEntryReplacement);
@@ -2244,25 +2257,6 @@ public class PermanentChoiceBattlefieldHandlerService {
             }
             battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, auraControllerId, auraCard, null, false);
             if (auraGraveyardReturn != null) {
-                if (auraGraveyardReturn.enterWithCounters() != null) {
-                    for (com.github.laxika.magicalvibes.model.CounterType counterType : auraGraveyardReturn.enterWithCounters()) {
-                        int placed = gameQueryService.replaceCounters(
-                                gameData, auraPerm, auraControllerId, counterType, 1, auraControllerId);
-                        if (placed > 0) {
-                            auraPerm.setCounterCount(counterType, auraPerm.getCounterCount(counterType) + placed);
-                            auraPerm.setCounterTimestamp(counterType, gameData.nextTimestamp());
-                        }
-                    }
-                }
-                if (auraGraveyardReturn.enterWithCounter() != null && auraGraveyardReturn.enterWithCounterCount() > 0) {
-                    com.github.laxika.magicalvibes.model.CounterType counterType = auraGraveyardReturn.enterWithCounter();
-                    int placed = gameQueryService.replaceCounters(gameData, auraPerm, auraControllerId, counterType,
-                            auraGraveyardReturn.enterWithCounterCount(), auraControllerId);
-                    if (placed > 0) {
-                        auraPerm.setCounterCount(counterType, auraPerm.getCounterCount(counterType) + placed);
-                        auraPerm.setCounterTimestamp(counterType, gameData.nextTimestamp());
-                    }
-                }
                 if (auraGraveyardReturn.grantHaste()) {
                     gameData.addEffectOnPermanent(FaceDownVisibility.publicName(gameData, auraPerm), auraPerm.getId(), auraControllerId,
                             new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), auraPerm.getId(), Duration.PERMANENT);

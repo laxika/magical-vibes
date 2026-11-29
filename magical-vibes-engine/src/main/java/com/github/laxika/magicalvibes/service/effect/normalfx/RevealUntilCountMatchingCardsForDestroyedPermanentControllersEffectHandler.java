@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -174,12 +173,9 @@ public class RevealUntilCountMatchingCardsForDestroyedPermanentControllersEffect
         }
     }
 
+    /** Its loyalty or defense counters it enters with as it is placed (CR 306.5b, 310.4b). */
     private void initializeStartingCounters(Permanent permanent, Card card) {
-        if (card.hasType(CardType.PLANESWALKER)) {
-            permanent.setCounterCount(CounterType.LOYALTY, card.getLoyalty() != null ? card.getLoyalty() : 0);
-            permanent.setSummoningSick(false);
-        } else if (card.hasType(CardType.BATTLE)) {
-            permanent.setCounterCount(CounterType.DEFENSE, card.getDefense() != null ? card.getDefense() : 0);
+        if (card.hasType(CardType.PLANESWALKER) || card.hasType(CardType.BATTLE)) {
             permanent.setSummoningSick(false);
         }
     }

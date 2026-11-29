@@ -211,13 +211,9 @@ public class PermanentControlSupport {
 
             Permanent tokenPermanent = new Permanent(tokenCard);
             tokenPermanent.setTokenKindReplacementsApplied(true);
-            if (tokenBlueprint.initialPlusOnePlusOneCounters() > 0
-                    && !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, tokenPermanent, controllerId)) {
-                int initial = gameQueryService.doublePlusOnePlusOneCounters(
-                        gameData, tokenPermanent, controllerId, tokenBlueprint.initialPlusOnePlusOneCounters());
-                if (initial > 0) {
-                    tokenPermanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, initial);
-                }
+            if (tokenBlueprint.initialPlusOnePlusOneCounters() > 0) {
+                tokenPermanent.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE,
+                        tokenBlueprint.initialPlusOnePlusOneCounters());
             }
             if (!hasNativeDevour) {
                 battlefieldEntryService.putPermanentOntoBattlefield(

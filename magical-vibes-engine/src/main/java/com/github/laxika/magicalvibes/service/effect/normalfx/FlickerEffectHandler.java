@@ -663,13 +663,8 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
         boolean applyReturnCounters = e.plusOnePlusOneCountersOnReturn() > 0
                 && (e.bonusSubtype() == null || hadBonusSubtype);
         boolean counterAfterEntering = applyReturnCounters && e.bonusSubtype() != null;
-        if (applyReturnCounters && !counterAfterEntering
-                && !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, returned, returnControllerId)) {
-            int returnCounters = gameQueryService.doublePlusOnePlusOneCounters(
-                    gameData, returned, returnControllerId, e.plusOnePlusOneCountersOnReturn());
-            if (returnCounters > 0) {
-                returned.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, returnCounters);
-            }
+        if (applyReturnCounters && !counterAfterEntering) {
+            returned.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, e.plusOnePlusOneCountersOnReturn());
         }
         if (e.returnTapped()) {
             returned.tap();

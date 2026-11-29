@@ -109,8 +109,10 @@ public class SpellEvents {
                 spell.setSourceZone(copyCreatedIn);
             }
             if (spell.getCard() != null && spell.getCard().getId().equals(spellCard.getId()) && !spell.isCopy()) {
-                spell.setAdditionalEnterCounters(gameData.spellAdditionalEnterCounters
-                        .getOrDefault(spellCard.getId(), 0));
+                // What was paid to cast it grants its permanent counters: they are the spell's from now on, so a
+                // countered spell's don't stay with its card.
+                Integer additionalEnterCounters = gameData.spellAdditionalEnterCounters.remove(spellCard.getId());
+                spell.setAdditionalEnterCounters(additionalEnterCounters == null ? 0 : additionalEnterCounters);
                 // The mana spent to cast it, and the part of it creatures produced, as the spell becomes cast (CR
                 // 601.2i): the game's records are cleared once its cast triggers are collected, so the cast triggers
                 // read them from the spell's entry (or their snapshot of it) as they resolve.

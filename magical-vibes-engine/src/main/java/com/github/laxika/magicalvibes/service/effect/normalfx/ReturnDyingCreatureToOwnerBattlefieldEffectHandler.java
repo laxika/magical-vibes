@@ -81,12 +81,7 @@ public class ReturnDyingCreatureToOwnerBattlefieldEffectHandler implements Norma
                     permanent.getId(), Duration.PERMANENT);
         }
         if (returnEffect.enterWithCounter() != null && returnEffect.enterWithCounterCount() > 0) {
-            int counters = gameQueryService.replaceCounters(gameData, permanent, battlefieldControllerId,
-                    returnEffect.enterWithCounter(), returnEffect.enterWithCounterCount());
-            if (counters > 0) {
-                permanent.setCounterCount(returnEffect.enterWithCounter(),
-                        permanent.getCounterCount(returnEffect.enterWithCounter()) + counters);
-            }
+            permanent.enterWithCounters(returnEffect.enterWithCounter(), returnEffect.enterWithCounterCount());
         }
         if (returnEffect.enterTapped()) {
             permanent.tap();

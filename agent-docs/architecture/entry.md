@@ -72,7 +72,7 @@ Owner: `BattlefieldPlacementService`.
 Why: counters and controller are set before entry triggers are collected.
 
 ### A permanent's entry counters are one event (CR 614.1c, 122.6)
-Every source of counters a permanent enters with adds to the placement's `EntryCounters`, put on it by `putEntryCounters` once per counter kind; a new source adds there and never replaces or places counters itself. An ability's grant to a spell on the stack goes on its `StackEntry` (`grantEntryCounters`), not a card-id map.
+Every source of counters a permanent enters with adds to the placement's `EntryCounters`, put on it by `putEntryCounters` once per counter kind, starting loyalty and defense included; a new source never replaces or places counters itself. A return, token or entry replacement instructs the permanent (`Permanent.enterWithCounters`), a spell's grant goes on its `StackEntry`, never a card-id map.
 Owner: `BattlefieldPlacementService.putEntryCounters`.
 Why: Hardened Scales adds one counter however many sources there are, and a countered or copied spell doesn't carry the grant.
 

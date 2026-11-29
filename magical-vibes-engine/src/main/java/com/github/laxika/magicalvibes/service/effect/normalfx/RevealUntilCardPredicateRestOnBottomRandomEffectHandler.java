@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryLibraryRemainder;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
@@ -265,7 +264,6 @@ public class RevealUntilCardPredicateRestOnBottomRandomEffectHandler
                 gameLogService.append(gameData, GameLog.entersBattlefieldUnder(foundCard, playerName));
 
                 if (foundCard.hasType(CardType.PLANESWALKER) && foundCard.getLoyalty() != null) {
-                    permanent.setCounterCount(CounterType.LOYALTY, foundCard.getLoyalty());
                     permanent.setSummoningSick(false);
                 }
             } else {
@@ -337,7 +335,6 @@ public class RevealUntilCardPredicateRestOnBottomRandomEffectHandler
 
         if (context.foundCard().hasType(CardType.PLANESWALKER)
                 && context.foundCard().getLoyalty() != null) {
-            permanent.setCounterCount(CounterType.LOYALTY, context.foundCard().getLoyalty());
             permanent.setSummoningSick(false);
         }
         if (context.foundCard().hasType(CardType.CREATURE)) {

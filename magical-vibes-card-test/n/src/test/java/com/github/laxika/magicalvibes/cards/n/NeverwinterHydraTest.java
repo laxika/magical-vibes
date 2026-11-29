@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.cards.h.HardenedScales;
+import com.github.laxika.magicalvibes.cards.g.GrumgullyTheGenerous;
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.p.PixieGuide;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -23,7 +25,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({PixieGuide.class, NeverwinterHydra.class, Shock.class})
+@CardUsed({PixieGuide.class, NeverwinterHydra.class, Shock.class, GrumgullyTheGenerous.class, HardenedScales.class})
 class NeverwinterHydraTest extends BaseCardTest {
 
     private RollDiceAndEnterWithCountersEffectHandler handler;
@@ -186,6 +188,23 @@ class NeverwinterHydraTest extends BaseCardTest {
         public int roll(int sides) {
             return results[index++];
         }
+    }
+
+    @Test
+    @DisplayName("The rolled counters and another source's are one event for Hardened Scales")
+    void rolledCountersAndAnotherSourcesAreOneEvent() {
+        harness.addToBattlefield(player1, new GrumgullyTheGenerous());
+        harness.addToBattlefield(player1, new HardenedScales());
+        ReflectionTestUtils.setField(handler, "diceRollService", new FixedDiceRollService(4));
+        harness.setHand(player1, List.of(new NeverwinterHydra()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.castCreature(player1, 0, 1);
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Neverwinter Hydra").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(6);
     }
 
     @Test

@@ -3764,36 +3764,23 @@ public class PermanentRemovalService {
         if (pending.plusOnePlusOneCounters() > 0
                 && (!pending.plusOnePlusOneCountersOnlyOnCreatures()
                 || permanent.getCard().hasType(CardType.CREATURE)
-                || gameQueryService.isCreature(gameData, permanent, ownerId))
-                && !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, permanent, ownerId)) {
-            int counters = gameQueryService.doublePlusOnePlusOneCounters(
-                    gameData, permanent, ownerId, pending.plusOnePlusOneCounters());
-            if (counters > 0) {
-                permanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, counters);
-            }
+                || gameQueryService.isCreature(gameData, permanent, ownerId))) {
+            permanent.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, pending.plusOnePlusOneCounters());
         }
-        if (permanent.getCard().hasType(CardType.PLANESWALKER)
+        if (pending.loyaltyCountersOnPlaneswalkers() > 0 && permanent.getCard().hasType(CardType.PLANESWALKER)
                 && permanent.getCard().getLoyalty() != null) {
-            int loyalty = gameQueryService.replaceCounters(gameData, permanent, ownerId,
-                    CounterType.LOYALTY, permanent.getCard().getLoyalty()
-                            + pending.loyaltyCountersOnPlaneswalkers());
-            permanent.setCounterCount(CounterType.LOYALTY, loyalty);
+            permanent.enterWithCounters(CounterType.LOYALTY,
+                    permanent.getCard().getLoyalty() + pending.loyaltyCountersOnPlaneswalkers());
         }
         if (pending.counterTypeOnReturn() != null && pending.counterAmountOnReturn() > 0) {
-            int counters = gameQueryService.replaceCounters(gameData, permanent, ownerId,
-                    pending.counterTypeOnReturn(), pending.counterAmountOnReturn());
-            if (counters > 0) {
-                permanent.setCounterCount(pending.counterTypeOnReturn(), counters);
-            }
+            permanent.enterWithCounters(pending.counterTypeOnReturn(), pending.counterAmountOnReturn());
         }
         if (primary) {
-            for (Map.Entry<CounterType, Integer> counter : pending.countersOnReturn().entrySet()) {
-                int counters = gameQueryService.replaceCounters(gameData, permanent, ownerId,
-                        counter.getKey(), counter.getValue());
-                if (counters > 0) {
-                    permanent.setCounterCount(counter.getKey(), counters);
+            pending.countersOnReturn().forEach((counterType, count) -> {
+                if (count > 0) {
+                    permanent.enterWithCounters(counterType, count);
                 }
-            }
+            });
         }
     }
 

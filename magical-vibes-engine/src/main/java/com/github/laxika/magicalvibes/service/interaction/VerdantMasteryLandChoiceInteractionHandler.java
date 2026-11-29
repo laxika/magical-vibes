@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.interaction;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -142,7 +141,6 @@ public class VerdantMasteryLandChoiceInteractionHandler
             gameLogService.append(gameData, GameLog.entersBattlefieldUnder(
                     card, gameData.playerIdToName.get(controllerId)));
             if (card.hasType(CardType.PLANESWALKER) && card.getLoyalty() != null) {
-                permanent.setCounterCount(CounterType.LOYALTY, card.getLoyalty());
                 permanent.setSummoningSick(false);
             }
         }

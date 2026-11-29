@@ -69,16 +69,15 @@ public class PersistReturnEffectHandler implements NormalEffectHandlerBean {
 
         Set<CardType> enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
         Permanent permanent = new Permanent(card);
-        // The creature isn't on the battlefield yet, so its owner is the entering controller for the counter
-        // replacements (Vizier of Remedies, Hardened Scales); a -1/-1 counter replaced to none re-persists.
+        // It enters with its counter and its other entry counters as one event, under its owner, whose counter
+        // replacements apply to it once (Vizier of Remedies, Hardened Scales); a -1/-1 counter replaced to none
+        // re-persists.
         CounterType counterType = dieReturn.counterType();
-        int counters = counterType == CounterType.PLUS_ONE_PLUS_ONE
-                ? gameQueryService.doublePlusOnePlusOneCounters(gameData, permanent, ownerId, 1)
-                : gameQueryService.replaceCounters(gameData, permanent, ownerId, counterType, 1);
-        permanent.setCounterCount(counterType, counters);
+        permanent.enterWithCounters(counterType, 1);
         permanent.setEnteredFromGraveyardOwnerId(ownerId);
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, ownerId, permanent, enterTappedTypes);
 
+        int counters = permanent.getCounterCount(counterType);
         String playerName = gameData.playerIdToName.get(ownerId);
         String counterText = counterType == CounterType.PLUS_ONE_PLUS_ONE ? "+1/+1" : "-1/-1";
         String suffix = counters == 0 ? " to the battlefield (" + keyword + ")."

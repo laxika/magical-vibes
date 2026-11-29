@@ -11285,14 +11285,11 @@ public class SpellCastingService {
                 }
             }
             StackEntryType entryType = cardTypeToStackEntryType(card.getType());
+            CounterType permissionEntryCounterType = null;
             if (isGrantedGraveyardPlay) {
                 GameData.GraveyardCastFilterPermission permission = grantedFilterPermission.orElse(null);
                 if (permission != null && permission.singleUse()) {
-                    if (permission.entryCounterType() != null) {
-                        gameData.spellEntryCounters
-                                .computeIfAbsent(card.getId(), ignored -> new ConcurrentHashMap<>())
-                                .merge(permission.entryCounterType(), 1, Integer::sum);
-                    }
+                    permissionEntryCounterType = permission.entryCounterType();
                     if (permission.grantedSubtype() != null) {
                         gameData.spellGrantedSubtypesOnEntry
                                 .computeIfAbsent(card.getId(), ignored -> ConcurrentHashMap.newKeySet())
@@ -11318,6 +11315,9 @@ public class SpellCastingService {
                     List.of(), effectiveXValue, targetId, null
             );
             stackEntry.setSourceZone(Zone.GRAVEYARD);
+            if (permissionEntryCounterType != null) {
+                stackEntry.addEnteringCounters(permissionEntryCounterType, 1);
+            }
             stackEntry.setCastWithWarp(castWithWarp);
             stackEntry.setCastTransformed(graveyardModalBackFace);
             if (isGraveyardCast && graveyardCastOpt.orElseThrow().alternateManaCost() != null) {
@@ -12856,11 +12856,6 @@ public class SpellCastingService {
                     collectionCounterPermission, copy, directExilePlayPermission, fromOutsideGame, card);
         }
 
-        if (sourceEntryCounterType.isPresent() && card.hasType(CardType.CREATURE)) {
-            gameData.spellEntryCounters
-                    .computeIfAbsent(card.getId(), ignored -> new ConcurrentHashMap<>())
-                    .merge(sourceEntryCounterType.get(), 1, Integer::sum);
-        }
 
         StackEntry stackEntry;
         if (!targetIds.isEmpty()) {
@@ -12896,6 +12891,9 @@ public class SpellCastingService {
                 .flatMap(List::stream)
                 .anyMatch(permanent -> exileCardId.equals(permanent.getPreparedSpellCardId()));
         stackEntry.setSourceZone(sourceZone);
+        if (sourceEntryCounterType.isPresent() && card.hasType(CardType.CREATURE)) {
+            stackEntry.addEnteringCounters(sourceEntryCounterType.get(), 1);
+        }
         stackEntry.setCopy(copy || preparedSpellCopy);
         stackEntry.setCastWhenSorceryCouldNotBeCast(
                 castingPermissionService.isUsingCleanupSacrificeFlashPermission(

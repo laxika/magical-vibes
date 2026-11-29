@@ -71,8 +71,7 @@ public class ReturnDyingCreatureToBattlefieldEffectHandler implements NormalEffe
         Permanent creature = new Permanent(dyingCard);
         CounterType enterWithCounter = e.enterWithCounter();
         if (enterWithCounter != null && e.enterWithCounterCount() > 0) {
-            creature.setCounterCount(enterWithCounter,
-                    creature.getCounterCount(enterWithCounter) + e.enterWithCounterCount());
+            creature.enterWithCounters(enterWithCounter, e.enterWithCounterCount());
         }
         creature.setEnteredFromGraveyardOwnerId(graveyardOwnerId);
         if (dyingCard.isAura()) {

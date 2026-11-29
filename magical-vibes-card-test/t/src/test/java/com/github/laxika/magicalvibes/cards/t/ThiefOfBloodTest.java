@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.h.HardenedScales;
+import com.github.laxika.magicalvibes.cards.g.GrumgullyTheGenerous;
 import com.github.laxika.magicalvibes.cards.d.DarksteelIngot;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.r.RavagingRiftwurm;
@@ -12,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ThiefOfBlood.class, GrizzlyBears.class, DarksteelIngot.class, RavagingRiftwurm.class})
+@CardUsed({ThiefOfBlood.class, GrizzlyBears.class, DarksteelIngot.class, RavagingRiftwurm.class, GrumgullyTheGenerous.class, HardenedScales.class})
 class ThiefOfBloodTest extends BaseCardTest {
 
     @Test
@@ -101,6 +103,20 @@ class ThiefOfBloodTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(riftwurm);
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(riftwurm.getCard());
+    }
+
+    @Test
+    @DisplayName("Its counters and another source's are one event for Hardened Scales")
+    void itsCountersAndAnotherSourcesAreOneEvent() {
+        harness.addToBattlefield(player1, new GrumgullyTheGenerous());
+        harness.addToBattlefield(player1, new HardenedScales());
+        Permanent opposingPermanent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        opposingPermanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+
+        castThiefOfBlood();
+
+        assertThat(findPermanent(player1, "Thief of Blood")
+                .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
     }
 
     private void castThiefOfBlood() {

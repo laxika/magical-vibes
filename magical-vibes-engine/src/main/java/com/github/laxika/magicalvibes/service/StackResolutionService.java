@@ -63,7 +63,6 @@ import com.github.laxika.magicalvibes.service.effect.CardAdvantagePostResolution
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SpellweaverVoluteSupport;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.event.VisualCueService;
@@ -135,7 +134,6 @@ public class StackResolutionService {
 
     private final GraveyardReturnSupport graveyardReturnSupport;
 
-    private final PermanentCounterSupport permanentCounterSupport;
 
     private final GameMutationCoordinator mutationCoordinator;
 
@@ -164,7 +162,6 @@ public class StackResolutionService {
                                   StateTriggerService stateTriggerService,
                                   ExileService exileService,
                                   GraveyardReturnSupport graveyardReturnSupport,
-                                  PermanentCounterSupport permanentCounterSupport,
                                   GameMutationCoordinator mutationCoordinator,
                                   CardRevealService cardRevealService,
                                   AuraCopyService auraCopyService,
@@ -186,7 +183,6 @@ public class StackResolutionService {
         this.stateTriggerService = stateTriggerService;
         this.exileService = exileService;
         this.graveyardReturnSupport = graveyardReturnSupport;
-        this.permanentCounterSupport = permanentCounterSupport;
         this.mutationCoordinator = mutationCoordinator;
         this.cardRevealService = cardRevealService;
         this.auraCopyService = auraCopyService;
@@ -411,8 +407,12 @@ public class StackResolutionService {
             perm.setCastFromGraveyardOwnerId(entry.getOwnerId());
         }
         perm.setExileIfLeavesBattlefield(entry.isExilePermanentIfLeavesBattlefield());
-        entry.getEnteringCounters().forEach((counterType, count) ->
-                perm.setCounterCount(counterType, perm.getCounterCount(counterType) + count));
+        // What its permission and the payment for it granted the spell: the permanent enters with them alongside its
+        // other entry counters, as one event.
+        entry.getEnteringCounters().forEach(perm::enterWithCounters);
+        if (entry.getAdditionalEnterCounters() > 0) {
+            perm.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, entry.getAdditionalEnterCounters());
+        }
         perm.setAlternativeCost(entry.getAlternativeCost());
         perm.setAlternateCostSacrificedToughness(entry.getSacrificedToughness());
         perm.setCastWithWarp(entry.isCastWithWarp());
@@ -1375,21 +1375,20 @@ public class StackResolutionService {
                 ? entry.getStartingLoyalty()
                 : card.getLoyalty() != null ? card.getLoyalty() : 0;
         ManaCost manaCost = gameData.manaCostOf(card);
-        if (entry.getStartingLoyalty() == null && manaCost != null && manaCost.hasX()) {
+        if (entry.getStartingLoyalty() == null && manaCost != null && manaCost.hasX()
+                && (card.getLoyalty() == null || card.getLoyalty() == 0)) {
             startingLoyalty = entry.getXValue();
         }
         startingLoyalty += entry.getGrantedAdditionalLoyaltyCounters();
         if (card.getKeywords().contains(Keyword.COMPLEATED)) {
             startingLoyalty -= 2 * entry.getPhyrexianManaPaidWithLife();
         }
-        startingLoyalty = gameQueryService.replaceCounters(gameData, perm, controllerId,
-                CounterType.LOYALTY, startingLoyalty, controllerId);
-        perm.setCounterCount(CounterType.LOYALTY, startingLoyalty);
+        // Its starting loyalty replaces the printed one, and enters with its other entry counters as one event.
+        perm.enterWithCounters(CounterType.LOYALTY, startingLoyalty);
         perm.setSummoningSick(false);
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, perm);
         if (gameQueryService.findPermanentById(gameData, perm.getId()) != null) {
             keepWithNonOwnerController(gameData, controllerId, perm, entry);
-            permanentCounterSupport.notifyCountersPlaced(gameData, entry, perm, startingLoyalty, CounterType.LOYALTY);
         }
 
         String playerName = gameData.playerIdToName.get(controllerId);
@@ -1414,10 +1413,6 @@ public class StackResolutionService {
 
         // The permanent records what its spell was cast with ("if it was cast", the zone, the mana spent).
         Permanent perm = createEnteringPermanent(gameData, entry, card, card);
-        int startingDefense = card.getDefense() != null ? card.getDefense() : 0;
-        startingDefense = gameQueryService.replaceCounters(gameData, perm, controllerId,
-                CounterType.DEFENSE, startingDefense, controllerId);
-        perm.setCounterCount(CounterType.DEFENSE, startingDefense);
         perm.setSummoningSick(false);
         // Siege: as this battle enters, choose an opponent to protect it (2p: the only opponent).
         UUID opponentId = gameQueryService.getOpponentId(gameData, controllerId);

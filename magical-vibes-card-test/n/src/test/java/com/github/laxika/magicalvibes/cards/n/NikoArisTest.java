@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -93,6 +94,20 @@ class NikoArisTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Hill Giant");
+    }
+
+    @Test
+    @DisplayName("Enters with its printed three loyalty counters whatever X was paid")
+    void entersWithPrintedLoyaltyWhateverX() {
+        harness.setHand(player1, List.of(new NikoAris()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castPlaneswalker(player1, 0, 2);
+        resolveAllTriggers();
+
+        assertThat(findPermanent(player1, "Niko Aris").getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
     }
 
     @Test

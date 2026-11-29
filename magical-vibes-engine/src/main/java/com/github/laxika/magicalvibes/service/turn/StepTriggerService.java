@@ -820,37 +820,24 @@ public class StepTriggerService {
             boolean isCreature = card.hasType(CardType.CREATURE)
                     || (pending.plusOnePlusOneCountersOnlyOnCreatures() && gameQueryService.isCreature(
                     gameData, perm, pending.returnControllerByCardId().getOrDefault(card.getId(), controllerId)));
+            // The return's counters join the permanent's other entry counters as one event (CR 122.6).
             if (pending.plusOnePlusOneCounters() > 0
-                    && (!pending.plusOnePlusOneCountersOnlyOnCreatures() || isCreature)
-                    && !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, perm, controllerId)) {
-                int counters = gameQueryService.doublePlusOnePlusOneCounters(
-                        gameData, perm, controllerId, pending.plusOnePlusOneCounters());
-                if (counters > 0) {
-                    perm.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, counters);
-                }
+                    && (!pending.plusOnePlusOneCountersOnlyOnCreatures() || isCreature)) {
+                perm.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, pending.plusOnePlusOneCounters());
             }
-            if (card.hasType(CardType.PLANESWALKER) && card.getLoyalty() != null) {
-                int loyalty = gameQueryService.replaceCounters(gameData, perm, controllerId, CounterType.LOYALTY,
+            if (pending.loyaltyCountersOnPlaneswalkers() > 0 && card.hasType(CardType.PLANESWALKER)
+                    && card.getLoyalty() != null) {
+                perm.enterWithCounters(CounterType.LOYALTY,
                         card.getLoyalty() + pending.loyaltyCountersOnPlaneswalkers());
-                perm.setCounterCount(CounterType.LOYALTY, loyalty);
             }
             if (pending.counterTypeOnReturn() != null && pending.counterAmountOnReturn() > 0) {
-                int counters = gameQueryService.replaceCounters(gameData, perm, controllerId,
-                        pending.counterTypeOnReturn(), pending.counterAmountOnReturn(), controllerId);
-                if (counters > 0) {
-                    perm.setCounterCount(pending.counterTypeOnReturn(), counters);
-                }
+                perm.enterWithCounters(pending.counterTypeOnReturn(), pending.counterAmountOnReturn());
             }
-            for (Map.Entry<CounterType, Integer> counter : pending.countersOnReturn().entrySet()) {
-                if (counter.getValue() <= 0) {
-                    continue;
+            pending.countersOnReturn().forEach((counterType, count) -> {
+                if (count > 0) {
+                    perm.enterWithCounters(counterType, count);
                 }
-                int counters = gameQueryService.replaceCounters(
-                        gameData, perm, controllerId, counter.getKey(), counter.getValue(), controllerId);
-                if (counters > 0) {
-                    perm.setCounterCount(counter.getKey(), counters);
-                }
-            }
+            });
             perm.setEnteredFromExile(true);
             if (pending.grantHaste()) {
                 gameData.addEffectOnPermanent(pending.card().getName(), null, controllerId, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), perm.getId(), Duration.UNTIL_END_OF_TURN);

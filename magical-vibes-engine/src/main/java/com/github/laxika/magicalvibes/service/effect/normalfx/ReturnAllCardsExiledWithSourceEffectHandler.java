@@ -281,14 +281,8 @@ public class ReturnAllCardsExiledWithSourceEffectHandler implements NormalEffect
             gameData.addEffectOnPermanent(entry, new GrantSubtypeEffect(effect.grantedSubtype(), Subjects.target()),
                     permanent.getId(), Duration.PERMANENT);
         }
-        if (effect.enteringCounterType() != null
-                && !gameQueryService.cantHaveCounters(gameData, permanent)) {
-            int placed = gameQueryService.replaceCounters(gameData, permanent, controllerId,
-                    effect.enteringCounterType(), 1);
-            if (placed > 0) {
-                permanent.setCounterCount(effect.enteringCounterType(),
-                        permanent.getCounterCount(effect.enteringCounterType()) + placed);
-            }
+        if (effect.enteringCounterType() != null) {
+            permanent.enterWithCounters(effect.enteringCounterType(), 1);
         }
     }
 

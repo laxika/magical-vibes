@@ -84,6 +84,10 @@ public class Permanent {
     @Setter private boolean copyEntryResolved;
     /** Counter placements on this entering permanent whose replacement order its controller must choose (CR 616.1). */
     private final List<ChoiceContext.EntryCounterPlacement> pendingEntryCounterPlacements = new ArrayList<>();
+    /** Counters this permanent is instructed to enter with by what puts it onto the battlefield, not yet put on it
+     *  ({@link #enterWithCounters}). */
+    @Getter(AccessLevel.NONE)
+    private final Map<CounterType, Integer> instructedEntryCounters = new EnumMap<>(CounterType.class);
     private boolean attacking;
     /** The UUID of the player or planeswalker this creature is attacking. Null when not attacking. */
     private UUID attackTarget;
@@ -616,6 +620,7 @@ public class Permanent {
         this.asEntersDiscardResolved = source.asEntersDiscardResolved;
         this.copyEntryResolved = source.copyEntryResolved;
         this.pendingEntryCounterPlacements.addAll(source.pendingEntryCounterPlacements);
+        this.instructedEntryCounters.putAll(source.instructedEntryCounters);
         this.attacking = source.attacking;
         this.attackTarget = source.attackTarget;
         this.attackedThisTurn = source.attackedThisTurn;
@@ -1151,6 +1156,31 @@ public class Permanent {
         if (!blockedThisCombat) {
             blockedAttackerIdsThisCombat.clear();
         }
+    }
+
+    /**
+     * Instructs this permanent, before it enters, to enter with {@code count} more {@code counterType} counters (a
+     * persist return's -1/-1 counter, a cast permission's counter, a planeswalker's starting loyalty). They are not put
+     * on it here: {@code BattlefieldPlacementService} adds them to the other counters it enters with and puts them all
+     * on it as one event (CR 122.6), with each kind's counter replacements applied once. A {@code count} of zero still
+     * records the kind, so an instructed starting loyalty of zero replaces the printed one.
+     */
+    public void enterWithCounters(CounterType counterType, int count) {
+        if (counterType == CounterType.ANY || counterType == CounterType.SILVER) {
+            throw new IllegalArgumentException(
+                    "Counter type " + counterType + " is not a concrete permanent counter");
+        }
+        instructedEntryCounters.merge(counterType, Math.max(0, count), SaturatingMath::add);
+    }
+
+    /** The counters {@link #enterWithCounters} instructed this permanent to enter with, which this forgets. */
+    public Map<CounterType, Integer> takeInstructedEntryCounters() {
+        if (instructedEntryCounters.isEmpty()) {
+            return Map.of();
+        }
+        Map<CounterType, Integer> instructed = new EnumMap<>(instructedEntryCounters);
+        instructedEntryCounters.clear();
+        return instructed;
     }
 
     /**

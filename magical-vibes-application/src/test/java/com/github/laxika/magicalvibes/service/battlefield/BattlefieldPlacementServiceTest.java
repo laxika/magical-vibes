@@ -398,6 +398,50 @@ class BattlefieldPlacementServiceTest {
     }
 
     @Test
+    @DisplayName("Counters an entering permanent was instructed to enter with join its other entry counters as one replaced event")
+    void instructedCountersJoinTheEntryEvent() {
+        Permanent entering = enteringWithEffect(
+                new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(2)));
+        entering.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        when(gameQueryService.replaceCounters(gd, entering, player1Id, CounterType.PLUS_ONE_PLUS_ONE, 3))
+                .thenReturn(4);
+
+        putPermanentOntoBattlefield(service, gd, player1Id, entering);
+
+        assertThat(entering.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
+        assertThat(entering.takeInstructedEntryCounters()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A planeswalker enters with loyalty counters equal to its printed loyalty")
+    void planeswalkerEntersWithPrintedLoyalty() {
+        Permanent entering = enteringPlaneswalker(4);
+
+        putPermanentOntoBattlefield(service, gd, player1Id, entering);
+
+        assertThat(entering.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("An instructed starting loyalty replaces the planeswalker's printed loyalty")
+    void instructedStartingLoyaltyReplacesPrintedLoyalty() {
+        Permanent entering = enteringPlaneswalker(4);
+        entering.enterWithCounters(CounterType.LOYALTY, 6);
+
+        putPermanentOntoBattlefield(service, gd, player1Id, entering);
+
+        assertThat(entering.getCounterCount(CounterType.LOYALTY)).isEqualTo(6);
+    }
+
+    private Permanent enteringPlaneswalker(int loyalty) {
+        Card card = new Card();
+        card.setName("Entering Planeswalker");
+        card.setType(CardType.PLANESWALKER);
+        card.setLoyalty(loyalty);
+        return new Permanent(card);
+    }
+
+    @Test
     @DisplayName("Dynamic battlefield entry counters use the number of lands entered this turn")
     void dynamicBattlefieldEntryCountersUseLandsEnteredThisTurn() {
         Card sourceCard = new Card();

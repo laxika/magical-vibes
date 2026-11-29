@@ -1232,48 +1232,6 @@ and related test classes by FQCN. Don't commit.
 
 ---
 
-## 32. Entry counters still placed outside the placement's one event
-
-**Status:** open · **Found:** 2026-11-29, closing entry 15 (a permanent's entry counters are one event)
-
-**Problem.** `BattlefieldPlacementService.place` now gathers every source it applies into `EntryCounters` and puts
-them on the permanent as one event (`putEntryCounters`). Some counters a permanent enters with still go around it:
-- `StackEntry.enteringCounters` (a graveyard cast permission's `enterWithCounter`, set in `SpellCastingService`) is
-  copied onto the permanent by `StackResolutionService.createEnteringPermanent` before `place`, so it is in
-  `countersBeforeEntry`: no counter replacement applies and no "counters put" event reports it.
-- Returns that replace their counter themselves and set it before `place` (`PersistReturnEffectHandler`). The other
-  `GameQueryService.doublePlusOnePlusOneCounters` callers that act on an entering permanent probably do the same and
-  need checking: `FlickerEffectHandler`, `ReturnCardExiledWithSourceToBattlefieldEffectHandler`,
-  `PermanentRemovalService`, `MultiPermanentChoiceHandlerService`, `PermanentControlSupport` (token counters).
-- `EntryReplacementHandlerRegistry` handlers that place their own (`RemoveAllCountersFromAllPermanentsThenEnterWith
-  CountersEffectHandler`, `RollDiceAndEnterWithCountersEffectHandler`), and the starting loyalty and defense counters.
-- `GameData.spellEntryCounters` / `spellAdditionalEnterCounters` (cast-time grants) are keyed by card id: a countered
-  spell's grant stays until its card is cast again through `SpellCastingService` or the turn ends.
-
-**Why it matters.** A persisting creature returning under Grumgully, the Generous gets Hardened Scales' extra counter
-twice; a graveyard-cast creature's permission counter is never doubled or increased and fires no "whenever you put a
-counter" trigger.
-
-**Proposed direction.** Pass those counters in the `BattlefieldEntryRequest` (its `enterWithCounters`, or a counter map)
-so `place` adds them to `EntryCounters` unreplaced; move the cast-permission grants onto the spell's `StackEntry` as
-`grantEntryCounters` does for ability grants, and drop the two card-id maps.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 32: route the remaining entry counters (StackEntry.enteringCounters, persist/undying and
-other returns that set counters before place, the entryfx handlers that place their own, starting loyalty/defense)
-through BattlefieldPlacementService's EntryCounters, and move the cast-permission grants in GameData.spellEntryCounters /
-spellAdditionalEnterCounters onto the spell's StackEntry. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
-agent-docs/architecture/entry.md. Add Hardened Scales tests with two sources for each moved path. Run only touched test
-classes by FQCN. Don't commit.
-```
-
----
-
-<!--
-Template — copy everything between the lines, give it the next number, and append above.
-
 ## 35. Perpetual P/T, keyword and blitz grants to a hand card are written into a runtime copy
 
 **Status:** open · **Found:** 2026-11-29, refactors entry 21's reader guard (`PerpetualCharacteristicReadArchTest`)
@@ -1303,6 +1261,49 @@ get_rule. Start with failing card tests (Prairie Survivalist or By Elspeth's Com
 printed P/T and keywords, and a perpetually blitzed card cast for its blitz cost gains haste and is sacrificed at the next end
 step. Run only the touched test classes by FQCN. Don't commit.
 ```
+
+---
+
+## 36. Devour, as-enters sacrifices and enter-as-copy counters are put outside the entry event
+
+**Status:** open · **Found:** 2026-11-29, closing entry 32 (entry counters routed through the placement's one event)
+
+**Problem.** `BattlefieldPlacementService.place` puts every counter a permanent is instructed to enter with
+(`Permanent.enterWithCounters`) together with its other entry counters as one event. Some "enters with" counters are
+still put on the permanent apart from that event, each with its own counter replacements:
+- Devour, "sacrifice any number as it enters" and "remove counters as it enters" for counters
+  (`MultiPermanentChoiceHandlerService`: the devour completion, `putAsEntersCounters`,
+  `handleRemoveAllCountersAsEntersForCounters`) and `AsEntersInteractionService.applyAsEntersPlusOnePlusOneCounters`
+  run once the permanent is already on the battlefield, outside the native batch path.
+- `CloneService`'s enter-as-copy extras (`applyAdditionalPlusOnePlusOneCounters` for Altered Ego,
+  `applyTypeAppropriateCounters` for Spark Double, `applyAdditionalShieldCounter`) set their counters on the entering
+  copy directly.
+- `GraveyardReturnSupport.applyBattlefieldReturnRiders` puts a `ReturnCardFromGraveyardEffect`'s "returns with a
+  counter" counters (mannequin, `enterWithCounter(s)`, the +1/+1 and exiled-cost counters) once the permanent is on the
+  battlefield, as ordinary placements.
+
+**Why it matters.** A devouring creature entering under Grumgully, the Generous with Hardened Scales gets Scales' extra
+counter twice; Spark Double copying a creature under Grumgully does too. Counters put after the permanent is on the
+battlefield also skip the "counters put" events the placement reports for its entry counters.
+
+**Proposed direction.** Have the clone extras instruct the entering copy (`enterWithCounters`) where they run before
+the counter step, so `place` adds them. For devour and the as-enters choices, answer the choice before the counter
+step (as the native batch path does) and add the result to `EntryCounters`.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 36: route the devour / as-enters sacrifice and remove-counters counters and CloneService's
+enter-as-copy extra counters through BattlefieldPlacementService's EntryCounters (Permanent.enterWithCounters). Read
+AGENTS.md and agent-docs/ARCHITECTURE.md first, then agent-docs/architecture/entry.md. Start with failing Hardened Scales
++ Grumgully, the Generous card tests for a devour creature and for Spark Double copying a creature. Run only the touched
+test classes by FQCN. Don't commit.
+```
+
+---
+
+<!--
+Template — copy everything between the lines, give it the next number, and append above.
 
 ## N. <Short title>
 

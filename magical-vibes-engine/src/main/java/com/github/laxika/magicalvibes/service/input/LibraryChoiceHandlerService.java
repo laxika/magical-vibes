@@ -702,9 +702,6 @@ public class LibraryChoiceHandlerService
                         battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, battlefieldControllerId, chosenCard, null, false);
                     }
                     if (chosenCard.hasType(CardType.PLANESWALKER) && chosenCard.getLoyalty() != null) {
-                        int loyalty = gameQueryService.replaceCounters(gameData, perm,
-                                CounterType.LOYALTY, chosenCard.getLoyalty());
-                        perm.setCounterCount(CounterType.LOYALTY, loyalty);
                         perm.setSummoningSick(false);
                     }
                     if (!gameData.interaction.isAwaitingInput()) {
@@ -3022,7 +3019,6 @@ public class LibraryChoiceHandlerService
                 battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, ownerId, card, null, false);
             }
             if (!cloaked && card.hasType(CardType.PLANESWALKER) && card.getLoyalty() != null) {
-                perm.setCounterCount(CounterType.LOYALTY, card.getLoyalty());
                 perm.setSummoningSick(false);
             }
         }
@@ -3725,7 +3721,6 @@ public class LibraryChoiceHandlerService
                 }
                 if (!libraryRevealChoice.selectedToBattlefieldCloaked()
                         && card.hasType(CardType.PLANESWALKER) && card.getLoyalty() != null) {
-                    perm.setCounterCount(CounterType.LOYALTY, card.getLoyalty());
                     perm.setSummoningSick(false);
                 }
                 if (!gameData.interaction.isAwaitingInput()) {
@@ -4105,7 +4100,6 @@ public class LibraryChoiceHandlerService
             batch.add(permanent);
             gameLogService.append(gameData, GameLog.entersBattlefieldUnder(card, controllerName));
             if (card.hasType(CardType.PLANESWALKER) && card.getLoyalty() != null) {
-                permanent.setCounterCount(CounterType.LOYALTY, card.getLoyalty());
                 permanent.setSummoningSick(false);
             }
         }

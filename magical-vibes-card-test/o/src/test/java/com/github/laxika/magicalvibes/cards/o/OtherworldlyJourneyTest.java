@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.cards.h.HardenedScales;
+import com.github.laxika.magicalvibes.cards.g.GrumgullyTheGenerous;
 import com.github.laxika.magicalvibes.cards.i.IsamaruHoundOfKonda;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -17,7 +19,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({OtherworldlyJourney.class, IsamaruHoundOfKonda.class, Island.class})
+@CardUsed({OtherworldlyJourney.class, IsamaruHoundOfKonda.class, Island.class, GrumgullyTheGenerous.class, HardenedScales.class})
 class OtherworldlyJourneyTest extends BaseCardTest {
 
     @Test
@@ -77,6 +79,22 @@ class OtherworldlyJourneyTest extends BaseCardTest {
         UUID islandId = harness.getPermanentId(player1, "Island");
         assertThatThrownBy(() -> harness.castInstant(player1, 0, islandId))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("The returned creature's counter and another source's are one event for Hardened Scales")
+    void returnCounterAndAnotherSourcesAreOneEvent() {
+        harness.addToBattlefield(player1, new GrumgullyTheGenerous());
+        harness.addToBattlefield(player1, new HardenedScales());
+        harness.addToBattlefield(player1, new IsamaruHoundOfKonda());
+        harness.setHand(player1, List.of(new OtherworldlyJourney()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Isamaru, Hound of Konda"));
+        advanceToEndStep();
+
+        assertThat(findPermanent(player1, "Isamaru, Hound of Konda").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(3);
     }
 
     private void advanceToEndStep() {

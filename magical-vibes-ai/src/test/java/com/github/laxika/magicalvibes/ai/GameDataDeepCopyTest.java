@@ -986,6 +986,19 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("A permanent's copy keeps the counters it was instructed to enter with, independently of the original")
+    void permanentCopyKeepsInstructedEntryCountersIndependently() {
+        Permanent entering = new Permanent(new GrizzlyBears());
+        entering.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, 2);
+
+        Permanent copied = new Permanent(entering);
+        copied.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, 1);
+
+        assertThat(entering.takeInstructedEntryCounters()).containsExactly(Map.entry(CounterType.PLUS_ONE_PLUS_ONE, 2));
+        assertThat(copied.takeInstructedEntryCounters()).containsExactly(Map.entry(CounterType.PLUS_ONE_PLUS_ONE, 3));
+    }
+
+    @Test
     @DisplayName("Deep copy keeps the last-known keywords of a triggering permanent")
     void deepCopyKeepsLastKnownKeywordsOfTriggeringPermanent() {
         Permanent dying = new Permanent(new GrizzlyBears());

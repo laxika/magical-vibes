@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersFromAllPermanentsThenEnterWithCountersEffect;
 import com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.EntryReplacementHandlerBean;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,9 +23,6 @@ import java.util.UUID;
 @Component
 public class RemoveAllCountersFromAllPermanentsThenEnterWithCountersEffectHandler
         implements EntryReplacementHandlerBean {
-
-    @Autowired
-    private GameQueryService gameQueryService;
 
     @Autowired
     @Lazy
@@ -58,17 +54,8 @@ public class RemoveAllCountersFromAllPermanentsThenEnterWithCountersEffectHandle
             }
         }
 
-        if (removed <= 0) {
-            return;
-        }
-        int enteringCounters = entryEffect.counterType() == CounterType.PLUS_ONE_PLUS_ONE
-                ? gameQueryService.doublePlusOnePlusOneCounters(
-                gameData, enteringPermanent, controllerId, removed)
-                : gameQueryService.replaceCounters(
-                gameData, enteringPermanent, controllerId, entryEffect.counterType(), removed);
-        if (enteringCounters > 0) {
-            enteringPermanent.setCounterCount(entryEffect.counterType(),
-                    enteringPermanent.getCounterCount(entryEffect.counterType()) + enteringCounters);
+        if (removed > 0) {
+            enteringPermanent.enterWithCounters(entryEffect.counterType(), removed);
         }
     }
 }

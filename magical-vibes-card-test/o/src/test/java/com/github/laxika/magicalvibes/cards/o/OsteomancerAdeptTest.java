@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.cards.d.DoublingSeason;
 import com.github.laxika.magicalvibes.cards.b.BakersbaneDuo;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -17,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({OsteomancerAdept.class, BakersbaneDuo.class})
+@CardUsed({OsteomancerAdept.class, BakersbaneDuo.class, DoublingSeason.class})
 class OsteomancerAdeptTest extends BaseCardTest {
 
     @Test
@@ -224,6 +225,26 @@ class OsteomancerAdeptTest extends BaseCardTest {
 
     private Permanent addReadyAdept() {
         return addCreatureReady(player1, new OsteomancerAdept());
+    }
+
+    @Test
+    @DisplayName("The finality counter the cast creature enters with is doubled by Doubling Season")
+    void finalityCounterIsDoubledByDoublingSeason() {
+        harness.addToBattlefield(player1, new DoublingSeason());
+        Permanent adept = addReadyAdept();
+        Card creature = new OsteomancerAdept();
+        harness.setGraveyard(player1, List.of(new OsteomancerAdept(), new OsteomancerAdept(), new OsteomancerAdept(), creature));
+        grantPermission(adept);
+        addCreatureMana();
+
+        harness.castFromGraveyard(player1, 3, List.of(0, 1, 2));
+        harness.passBothPriorities();
+
+        Permanent entered = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().getId().equals(creature.getId()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(entered.getCounterCount(CounterType.FINALITY)).isEqualTo(2);
     }
 
     private void grantPermission(Permanent adept) {

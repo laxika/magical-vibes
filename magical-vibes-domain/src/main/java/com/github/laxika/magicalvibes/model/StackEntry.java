@@ -238,7 +238,8 @@ public class StackEntry {
     /** Controllers remembered before earlier effects in this resolution remove their permanents. */
     private final Map<UUID, UUID> removedPermanentControllers = new HashMap<>();
     private final Map<CounterType, Integer> counters = new EnumMap<>(CounterType.class);
-    /** Counters a permanent spell is instructed to enter with. */
+    /** Counters a permanent spell is instructed to enter with by the permission it was cast with: a copy of the spell
+     *  doesn't share them. */
     private final Map<CounterType, Integer> enteringCounters = new EnumMap<>(CounterType.class);
     /** Card id of the spell whose stack object is the source of this ability. */
     @Setter private UUID sourceStackCardId;
@@ -2043,6 +2044,13 @@ public class StackEntry {
     public record EntryCounterAmount(CounterType counterType,
                                      com.github.laxika.magicalvibes.model.amount.DynamicAmount amount,
                                      UUID controllerId) {
+    }
+
+    /** Instructs the permanent this spell becomes to enter with {@code count} more {@code counterType} counters. */
+    public void addEnteringCounters(CounterType counterType, int count) {
+        if (count > 0) {
+            enteringCounters.merge(counterType, count, SaturatingMath::add);
+        }
     }
 
     public void setEnteringCounterCount(CounterType counterType, int count) {

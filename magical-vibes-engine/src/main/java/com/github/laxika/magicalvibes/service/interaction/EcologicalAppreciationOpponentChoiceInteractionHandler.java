@@ -137,8 +137,6 @@ public class EcologicalAppreciationOpponentChoiceInteractionHandler
                         gameData, controllerId, card, null, false);
             }
             if (card.hasType(CardType.PLANESWALKER) && card.getLoyalty() != null) {
-                permanent.setCounterCount(com.github.laxika.magicalvibes.model.CounterType.LOYALTY,
-                        card.getLoyalty());
                 permanent.setSummoningSick(false);
             }
         }
