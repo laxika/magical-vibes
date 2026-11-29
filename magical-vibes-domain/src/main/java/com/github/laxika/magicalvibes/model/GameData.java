@@ -1709,8 +1709,9 @@ public class GameData {
 
 
     /**
-     * Players who tapped a land for mana this turn (Desolation). Recorded whenever a land is tapped
-     * for mana, regardless of whether Desolation is on the battlefield. Cleared at turn start.
+     * Players who tapped a land for mana this turn (Desolation). Recorded by the trigger pipeline whenever a land is
+     * tapped for mana, before the tap is matched and regardless of whether Desolation is on the battlefield. Cleared at
+     * turn start.
      */
     public final Set<UUID> playersWhoTappedLandForManaThisTurn = ConcurrentHashMap.newKeySet();
 
@@ -3239,7 +3240,10 @@ public class GameData {
     /** Creatures that have had counters put on them this turn (Stalwart Successor's "first time"). */
     public final Set<UUID> creaturesThatReceivedCountersThisTurn = ConcurrentHashMap.newKeySet();
 
-    /** Counts how many times each creature permanent became tapped during the current turn. */
+    /**
+     * Counts how many times each creature permanent became tapped during the current turn, recorded by the trigger
+     * pipeline before the tap is matched ("for the first time during each of your turns" reads it).
+     */
     public final Map<UUID, Integer> creatureTapCountsThisTurn = new ConcurrentHashMap<>();
 
     /** Tracks permanents that have added mana with a source ability this turn. */

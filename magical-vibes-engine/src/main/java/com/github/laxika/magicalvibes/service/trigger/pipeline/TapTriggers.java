@@ -122,9 +122,10 @@ public class TapTriggers {
 
     /**
      * Triggers the abilities {@code event} triggers. A permanent becoming tapped has its abilities found under one
-     * {@linkplain GameQueryService#withQueryScope query scope}: judging them changes nothing the layers read (it counts
-     * the creature's taps, puts abilities through the stack door and marks the "one or more" ones of the tap batch), so
-     * the board is fingerprinted once per tap. The tapped-for-mana events stay unscoped: a triggered mana ability
+     * {@linkplain GameQueryService#withQueryScope query scope}: judging them changes nothing the layers read (it puts
+     * abilities through the stack door and marks the "one or more" ones of the tap batch), so the board is
+     * fingerprinted once per tap. The turn history a tap writes is recorded before the event is matched
+     * ({@link RulesEventPipeline}); matching only reads it. The tapped-for-mana events stay unscoped: a triggered mana ability
      * resolves as it triggers (CR 605.4a), and what its effects change a later scan must see.
      */
     public void trigger(GameData gameData, TapEvent event) {
@@ -174,14 +175,12 @@ public class TapTriggers {
 
     /**
      * "Whenever a player taps a land for mana" and the abilities read by that trigger (Manabarbs, Mana Flare, Wild
-     * Growth, Price of Glory): the player who tapped the land is recorded as having done so this turn even when nothing
-     * triggers (Desolation, 2004-10-04 ruling); the battlefields' abilities, the face-up planes', a player's floating
-     * "whenever you tap a land for mana" (Selesnya Loft Gardens' chaos) and the turn-scoped extra mana of Chaos Moon
-     * follow, in that order.
+     * Growth, Price of Glory): the battlefields' abilities, the face-up planes', a player's floating "whenever you tap a
+     * land for mana" (Selesnya Loft Gardens' chaos) and the turn-scoped extra mana of Chaos Moon, in that order. The
+     * player who tapped the land was recorded as having done so this turn before the tap is matched (Desolation).
      */
     private void landTapped(GameData gameData, UUID tappingPlayerId, UUID tappedLandId,
                             Set<ManaColor> producedColors) {
-        gameData.playersWhoTappedLandForManaThisTurn.add(tappingPlayerId);
         boolean[] anyTriggered = {false};
         gameData.forEachBattlefield((playerId, battlefield) -> {
             for (Permanent perm : List.copyOf(battlefield)) {
@@ -612,12 +611,12 @@ public class TapTriggers {
     }
 
     /**
-     * {@code event.permanent()} became tapped: the creature's taps this turn are counted (for "for the first time
-     * during each of your turns"); then every watcher's "whenever a creature becomes tapped", the Auras' "whenever
+     * {@code event.permanent()} became tapped: every watcher's "whenever a creature becomes tapped", the Auras' "whenever
      * enchanted permanent becomes tapped", the tapped permanent's controller's watchers' "whenever a permanent you
      * control becomes tapped", the other players' watchers' "whenever a permanent an opponent controls becomes
      * tapped", and the tapping player's "whenever you tap a permanent an opponent controls". A watcher is a permanent,
-     * an emblem or a delayed ability ({@link EventAbilitySupport#watchers}).
+     * an emblem or a delayed ability ({@link EventAbilitySupport#watchers}). "For the first time during each of your
+     * turns" reads the creature's taps this turn, this one counted, as recorded before the tap is matched.
      */
     private void becameTapped(GameData gameData, TapEvent.BecameTapped event) {
         Permanent tappedPermanent = event.permanent();
@@ -639,7 +638,7 @@ public class TapTriggers {
         if (tappedPermanentControllerId == null) return;
 
         int creatureTapCount = gameQueryService.isCreature(gameData, tappedPermanent)
-                ? gameData.creatureTapCountsThisTurn.merge(tappedPermanent.getId(), 1, Integer::sum)
+                ? gameData.creatureTapCountsThisTurn.getOrDefault(tappedPermanent.getId(), 0)
                 : 0;
         UUID controllerId = tappedPermanentControllerId;
 

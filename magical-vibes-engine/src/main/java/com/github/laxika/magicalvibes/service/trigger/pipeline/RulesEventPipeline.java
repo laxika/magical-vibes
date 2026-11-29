@@ -556,6 +556,7 @@ public class RulesEventPipeline {
                 || event instanceof DamageDealtEvent)) {
             keepPreventedAutomaticTurnFaceUpsFaceDown(gameData);
         }
+        recordTapHistory(gameData, batch);
         List<ZoneChangeEvent> events = new ArrayList<>();
         List<PermanentChangeEvent> permanentChanges = new ArrayList<>();
         for (RulesEvent event : batch.events()) {
@@ -718,6 +719,27 @@ public class RulesEventPipeline {
     private static PermanentPredicate narrowedFrom(PermanentPredicate filter) {
         return filter instanceof PermanentAllOfPredicate allOf && !allOf.predicates().isEmpty()
                 ? allOf.predicates().getFirst() : filter;
+    }
+
+    /**
+     * Records the turn history the taps of {@code batch} write, before any event of the batch is matched, so the tap
+     * matchers only read it (CR 603.2) and see it whatever path emitted the tap: a creature on the battlefield that
+     * became tapped counts one more tap this turn, which the "for the first time during each of your turns" abilities
+     * read with the tap being matched counted; a player who tapped a land for mana is recorded as having done so even
+     * when nothing triggers (Desolation, 2004-10-04 ruling).
+     */
+    private void recordTapHistory(GameData gameData, RulesEventBatch batch) {
+        for (RulesEvent event : batch.events()) {
+            if (event instanceof TapEvent.BecameTapped tapped) {
+                Permanent permanent = tapped.permanent();
+                if (gameQueryService.findPermanentController(gameData, permanent.getId()) != null
+                        && gameQueryService.isCreature(gameData, permanent)) {
+                    gameData.creatureTapCountsThisTurn.merge(permanent.getId(), 1, Integer::sum);
+                }
+            } else if (event instanceof TapEvent.LandTappedForMana land) {
+                gameData.playersWhoTappedLandForManaThisTurn.add(land.tappingPlayerId());
+            }
+        }
     }
 
     /**

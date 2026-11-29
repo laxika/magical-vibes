@@ -9,31 +9,6 @@ Remove an entry once its refactor has landed.
 
 ---
 
-## 6. The tap matcher writes turn history while matching
-
-**Status:** open · **Found:** 2026-11-19, closing the durations refactor
-
-**Problem.** `TapTriggers` records `GameData.creatureTapCountsThisTurn` (in its tapped-permanent matcher) and
-`playersWhoTappedLandForManaThisTurn` (`landTapped`) while it matches abilities, not where the tap happens.
-
-**Why it matters.** Matching should only read (CR 603.2): history written by a matcher is skipped on a path that
-doesn't reach it and depends on matcher order; "first time this turn" reads can see a count that includes the event
-being matched.
-
-**Proposed direction.** Record both at the `TapEvent` emission point (`TapUntapSupport` / the mana-tap path) before
-the batch is matched; the matcher only reads them.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 6: move the creatureTapCountsThisTurn and playersWhoTappedLandForManaThisTurn writes out
-of TapTriggers into the places that emit TapEvent, keeping the moment each is visible to "first time this turn" and
-Desolation-style readers. Run the tap-trigger card tests (Desolation, Manabarbs, Don't Move, the "becomes tapped for the
-first time" cards) before and after. Don't commit until I say so.
-```
-
----
-
 ## 7. `PermanentRemovalServiceTest`'s mocks no longer reflect the engine
 
 **Status:** open · **Found:** 2026-11-19, closing the durations refactor
