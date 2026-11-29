@@ -13,6 +13,8 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.CreatureDeathsThisTurn;
@@ -379,11 +381,25 @@ class BattlefieldPlacementServiceTest {
     }
 
     @Test
+    @DisplayName("Counters from several sources are put on an entering permanent as one replaced event")
+    void countersFromSeveralSourcesAreOneReplacedEvent() {
+        Permanent entering = enteringWithEffect(
+                new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(2)));
+        StackEntry spell = new StackEntry(StackEntryType.ARTIFACT_SPELL, entering.getCard(), player1Id,
+                "Entering Permanent", List.of());
+        spell.grantEntryCounters(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        when(gameQueryService.replaceCounters(gd, entering, player1Id, CounterType.PLUS_ONE_PLUS_ONE, 3))
+                .thenReturn(4);
+
+        service.place(gd, new BattlefieldEntryRequest(player1Id, entering, service.snapshotEnterTappedTypes(gd),
+                List.of(), 0, false, List.of(), 0, null, null, null, spell));
+
+        assertThat(entering.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
+    }
+
+    @Test
     @DisplayName("Dynamic battlefield entry counters use the number of lands entered this turn")
     void dynamicBattlefieldEntryCountersUseLandsEnteredThisTurn() {
-        when(gameQueryService.doublePlusOnePlusOneCounters(any(), any(), any(), anyInt()))
-                .thenAnswer(invocation -> invocation.getArgument(3));
-
         Card sourceCard = new Card();
         sourceCard.setName("Dynamic Counter Source");
         sourceCard.setType(CardType.ENCHANTMENT);

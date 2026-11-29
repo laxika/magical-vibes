@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.r.Remand;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -8,13 +9,14 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TenaciousPup.class, GrizzlyBears.class})
+@CardUsed({TenaciousPup.class, GrizzlyBears.class, Remand.class})
 class TenaciousPupTest extends BaseCardTest {
 
     @Test
@@ -48,6 +50,37 @@ class TenaciousPupTest extends BaseCardTest {
         assertThat(unempowered.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(unempowered.getCounterCount(CounterType.TRAMPLE)).isZero();
         assertThat(unempowered.getCounterCount(CounterType.VIGILANCE)).isZero();
+    }
+
+    @Test
+    @DisplayName("A creature spell countered after the boon empowered it enters without the counters when cast again")
+    void counteredSpellLosesTheBoonCountersWhenCastAgain() {
+        harness.setHand(player1, List.of(new TenaciousPup()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castCreature(player1, 0);
+        resolveAllTriggers();
+
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(bears));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        harness.setHand(player2, List.of(new Remand()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, bears.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(player1.getId())).contains(bears);
+
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castCreature(player1, 0);
+        resolveAllTriggers();
+
+        Permanent recast = findPermanent(player1, "Grizzly Bears");
+        assertThat(recast.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(recast.getCounterCount(CounterType.TRAMPLE)).isZero();
+        assertThat(recast.getCounterCount(CounterType.VIGILANCE)).isZero();
     }
 
     @Test

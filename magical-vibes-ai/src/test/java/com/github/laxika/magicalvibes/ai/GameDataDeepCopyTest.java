@@ -53,6 +53,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.rules.DepartedAttachments;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -940,6 +941,25 @@ class GameDataDeepCopyTest {
         assertThat(entry.getResolutionResults().outcome(StepKind.DRAW).objectIds()).containsExactly(drawnCardId);
         assertThat(entry.getResolutionResults().outcome(StepKind.DEAL_DAMAGE)).isEqualTo(StepOutcome.NONE);
         assertThat(copied.getResolutionResults().outcome(StepKind.DEAL_DAMAGE).amount()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps the entry counters granted to a spell, and a grant on the copy stays in the copy")
+    void deepCopyKeepsSpellEntryCounterGrantsIndependently() {
+        StackEntry spell = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Creature spell", List.of());
+        spell.grantEntryCounters(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        spell.getGrantedEntryCounterAmounts().add(new StackEntry.EntryCounterAmount(
+                CounterType.PLUS_ONE_PLUS_ONE, new Fixed(1), player1.getId()));
+        gd.stack.add(spell);
+
+        GameData copy = gd.simulationCopy();
+        StackEntry copied = copy.stack.getFirst();
+        copied.grantEntryCounters(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        copied.getGrantedEntryCounterAmounts().clear();
+
+        assertThat(spell.getGrantedEntryCounters()).containsEntry(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        assertThat(spell.getGrantedEntryCounterAmounts()).hasSize(1);
+        assertThat(copied.getGrantedEntryCounters()).containsEntry(CounterType.PLUS_ONE_PLUS_ONE, 3);
     }
 
     @Test

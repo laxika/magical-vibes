@@ -284,6 +284,7 @@ import com.github.laxika.magicalvibes.model.amount.TreasureManaSpentToActivate;
 import com.github.laxika.magicalvibes.model.amount.TreasureManaSpentToCast;
 import com.github.laxika.magicalvibes.model.amount.TreasuresCreatedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.TriggeringSpellColorCount;
+import com.github.laxika.magicalvibes.model.amount.TriggeringSpellColorsSpentToCast;
 import com.github.laxika.magicalvibes.model.amount.TriggeringSpellChosenColorCount;
 import com.github.laxika.magicalvibes.model.amount.TriggeringSpellColorManaSymbols;
 import com.github.laxika.magicalvibes.model.amount.TriggeringSpellTargetCount;
@@ -1167,6 +1168,9 @@ public class AmountEvaluationService {
                     targetSpellPower(gameData, ctx);
             case TriggeringSpellColorCount ignored ->
                     triggeringSpellColorCount(gameData, ctx);
+            case TriggeringSpellColorsSpentToCast ignored ->
+                    ctx.stackEntry() == null || ctx.stackEntry().getTriggeringCardId() == null
+                            ? 0 : gameData.getSpellCastColorsSpent(ctx.stackEntry().getTriggeringCardId()).size();
             case TriggeringSpellChosenColorCount ignored ->
                     triggeringSpellChosenColorCount(gameData, ctx);
             case TriggeringSpellColorManaSymbols symbolAmount ->

@@ -32,6 +32,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
 import com.github.laxika.magicalvibes.model.TargetSpellDamagePreventionShield;
@@ -396,35 +397,38 @@ public class BattlefieldPlacementService {
                     permanent.setProtectorPlayerId(gameQueryService.getOpponentId(gameData, controllerId));
                 }
             }
+            EntryCounters entryCounters = new EntryCounters();
             applyEnterWithCounters(gameData, controllerId, permanent, xValue, kicked,
                     repeatedAdditionalCosts, request.convokeCreatureCount(), request.enterWithCounters(),
-                    request.sourceStackEntry());
+                    request.sourceStackEntry(), entryCounters);
             if (Boolean.TRUE.equals(request.unleashChoice())) {
-                int counters = gameQueryService.replaceCounters(gameData, permanent, controllerId,
-                        CounterType.PLUS_ONE_PLUS_ONE, 1, controllerId);
-                permanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                        permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + counters);
+                entryCounters.add(CounterType.PLUS_ONE_PLUS_ONE, 1);
             }
-            if (request.riotCounters() != null && request.riotCounters() > 0) {
-                applyEntryCounters(gameData, controllerId, permanent,
-                        CounterType.PLUS_ONE_PLUS_ONE, request.riotCounters());
+            if (request.riotCounters() != null) {
+                entryCounters.add(CounterType.PLUS_ONE_PLUS_ONE, request.riotCounters());
             }
             if (request.riotHaste()) {
                 grantOnEntry(gameData, controllerId, permanent, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()));
             }
-            applySpellEntryCounters(gameData, controllerId, permanent);
+            applySpellEntryCounters(gameData, permanent, request.sourceStackEntry(), entryCounters);
             applySpellGrantedSubtypes(gameData, controllerId, permanent);
             applySpellCastCharacteristics(gameData, permanent, request.sourceStackEntry());
             applyEntryReplacementEffects(gameData, controllerId, permanent, xValue, kicked, repeatedAdditionalCosts);
             applyEnterWithKeywords(gameData, controllerId, permanent, xValue, kicked, repeatedAdditionalCosts);
             applyControlledPermanentEntryCharacteristics(gameData, controllerId, permanent);
-            applyDiscardEntryCounters(gameData, controllerId, permanent, discardReplacement);
-            applyGraveyardEnterWithAdditionalCounters(gameData, controllerId, permanent, simultaneouslyEntered);
-            applyControlledPermanentEntryReplacements(gameData, controllerId, permanent);
-            applyControlledCreaturesEnterWithAdditionalCounters(gameData, controllerId, permanent, simultaneouslyEntered, false);
-            applyAdditionalEnterCountersThisTurn(gameData, controllerId, permanent);
-            applyNextEnchantmentCreatureEntryCounters(gameData, controllerId, permanent, simultaneouslyEntered);
-            applyControlledCreaturesEnterWithSourcePowerCounters(gameData, controllerId, permanent);
+            if (discardReplacement != null) {
+                entryCounters.add(discardReplacement.counterType(), discardReplacement.counterCount());
+            }
+            applyGraveyardEnterWithAdditionalCounters(gameData, controllerId, permanent, simultaneouslyEntered,
+                    entryCounters);
+            applyControlledPermanentEntryReplacements(gameData, controllerId, permanent, entryCounters);
+            applyControlledCreaturesEnterWithAdditionalCounters(gameData, controllerId, permanent, simultaneouslyEntered,
+                    false, entryCounters);
+            applyAdditionalEnterCountersThisTurn(gameData, controllerId, permanent, entryCounters);
+            applyNextEnchantmentCreatureEntryCounters(gameData, controllerId, permanent, simultaneouslyEntered,
+                    entryCounters);
+            applyControlledCreaturesEnterWithSourcePowerCounters(gameData, controllerId, permanent, entryCounters);
+            putEntryCounters(gameData, controllerId, permanent, entryCounters);
             if (!gameData.losesAllAbilitiesByEffect(permanent.getId())) {
                 becomeDayAsEntersEffectHandler.applyIfPresent(gameData, permanent);
             }
@@ -1970,8 +1974,9 @@ public class BattlefieldPlacementService {
      * Replacement effect (MTG Rule 614.1c): "This permanent enters the battlefield with
      * [count] [type] counters on it." Evaluates each {@link EnterWithCountersEffect} on the
      * entering permanent — either bare or wrapped in a {@link ConditionalEffect} ("if kicked",
-     * "Raid —") — and puts the counters on the permanent before it is added to the battlefield,
-     * so ETB triggers and static/CDA evaluation already see them (CR 614.12).
+     * "Raid —") — and gathers the counters into {@code entryCounters}, which are put on the permanent
+     * before it is added to the battlefield, so ETB triggers and static/CDA evaluation already see them
+     * (CR 614.12).
      *
      * <p>The permanent is not on the battlefield yet, so battlefield-counting amounts naturally
      * exclude it ("for each <em>other</em> [subtype] you control", e.g. Unbreathing Horde).</p>
@@ -1980,11 +1985,8 @@ public class BattlefieldPlacementService {
                                         int xValue, boolean kicked, List<String> repeatedAdditionalCosts,
                                         int convokeCreatureCount,
                                         EnterWithCountersEffect additionalEnterWithCounters,
-                                        StackEntry sourceStackEntry) {
+                                        StackEntry sourceStackEntry, EntryCounters entryCounters) {
         Card card = permanent.getCard();
-        // Solemnity and Tatterkite/Melira's Keepers-style locks also replace "enters with N counters".
-        if (gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) return;
-
         if (!permanent.isFaceDown()
                 && !gameQueryService.hasLostPrintedAbilitiesAsEntering(gameData, controllerId, permanent)) {
             // A perpetual "this creature enters with ..." grant is the physical card's, never a copy's (CR 707.2).
@@ -2018,19 +2020,19 @@ public class BattlefieldPlacementService {
                 if (!matchesEnterWithCountersPredicate(gameData, controllerId, card, enterWith)
                         || (permanent.getChosenSubtype() == null && isChosenSubtypeDependent(enterWith))) continue;
                 applyEnterWithCountersEffect(gameData, controllerId, permanent, enterWith, xValue,
-                        repeatedAdditionalCosts, convokeCreatureCount, card, sourceStackEntry);
+                        repeatedAdditionalCosts, convokeCreatureCount, card, sourceStackEntry, entryCounters);
             }
         }
 
         if (additionalEnterWithCounters != null
                 && matchesEnterWithCountersPredicate(gameData, controllerId, card, additionalEnterWithCounters)) {
             applyEnterWithCountersEffect(gameData, controllerId, permanent, additionalEnterWithCounters,
-                    xValue, repeatedAdditionalCosts, convokeCreatureCount, card, sourceStackEntry);
+                    xValue, repeatedAdditionalCosts, convokeCreatureCount, card, sourceStackEntry, entryCounters);
         }
 
-        applyGrantedBloodthirst(gameData, controllerId, permanent);
-        applySpellAdditionalEnterCounters(gameData, controllerId, permanent, sourceStackEntry);
-        applySpellGrantedSunburst(gameData, controllerId, permanent);
+        applyGrantedBloodthirst(gameData, controllerId, permanent, entryCounters);
+        applySpellAdditionalEnterCounters(gameData, permanent, sourceStackEntry, entryCounters);
+        applySpellGrantedSunburst(gameData, permanent, entryCounters);
         applySpellGrantedHaste(gameData, controllerId, permanent);
     }
 
@@ -2039,19 +2041,15 @@ public class BattlefieldPlacementService {
      * with a +1/+1 counter (creature) or charge counter (otherwise) for each color of mana spent to cast it.
      * Cards that print Sunburst place their counters through their own enter-with-counters effect.
      */
-    private void applySpellGrantedSunburst(GameData gameData, UUID controllerId, Permanent permanent) {
+    private void applySpellGrantedSunburst(GameData gameData, Permanent permanent, EntryCounters entryCounters) {
         if (gameData.floatingEffectsOnPermanent(permanent.getId(), GrantKeywordEffect.class).stream()
                 .noneMatch(floating -> ((GrantKeywordEffect) floating.effect()).keywords().contains(Keyword.SUNBURST))
                 || permanent.getCard().getKeywords().contains(Keyword.SUNBURST)) {
             return;
         }
         int colorsSpent = gameData.getSpellCastColorsSpent(permanent.getCard().getId()).size();
-        if (colorsSpent > 0) {
-            applyEntryCounters(gameData, controllerId, permanent,
-                    permanent.getCard().hasType(CardType.CREATURE)
-                            ? CounterType.PLUS_ONE_PLUS_ONE : CounterType.CHARGE,
-                    colorsSpent);
-        }
+        entryCounters.add(permanent.getCard().hasType(CardType.CREATURE)
+                ? CounterType.PLUS_ONE_PLUS_ONE : CounterType.CHARGE, colorsSpent);
     }
 
     /**
@@ -2155,15 +2153,18 @@ public class BattlefieldPlacementService {
         Map<CounterType, Integer> countersBefore = new EnumMap<>(permanent.getCounters());
         int countersBeforeTotal = countersBefore.values().stream().mapToInt(Integer::intValue).sum();
         int loreCountersBefore = permanent.getCounterCount(CounterType.LORE);
+        EntryCounters entryCounters = new EntryCounters();
         for (CardEffect effect : permanent.getCard().getStaticEffects()) {
             if (effect instanceof EnterWithCountersEffect enterWith
                     && matchesEnterWithCountersPredicate(gameData, controllerId, permanent.getCard(), enterWith)
                     && isChosenSubtypeDependent(enterWith)) {
                 applyEnterWithCountersEffect(gameData, controllerId, permanent, enterWith, 0,
-                        List.of(), 0, permanent.getCard(), null);
+                        List.of(), 0, permanent.getCard(), null, entryCounters);
             }
         }
-        applyControlledCreaturesEnterWithAdditionalCounters(gameData, controllerId, permanent, List.of(), true);
+        applyControlledCreaturesEnterWithAdditionalCounters(gameData, controllerId, permanent, List.of(), true,
+                entryCounters);
+        putEntryCounters(gameData, controllerId, permanent, entryCounters);
         int countersPlaced = permanent.getCounters().values().stream().mapToInt(Integer::intValue).sum()
                 - countersBeforeTotal;
         if (countersPlaced > 0) {
@@ -2187,7 +2188,8 @@ public class BattlefieldPlacementService {
     private void applyEnterWithCountersEffect(GameData gameData, UUID controllerId, Permanent permanent,
                                               EnterWithCountersEffect enterWith, int xValue,
                                               List<String> repeatedAdditionalCosts, int convokeCreatureCount,
-                                              Card sourceCard, StackEntry sourceStackEntry) {
+                                              Card sourceCard, StackEntry sourceStackEntry,
+                                              EntryCounters entryCounters) {
         // Sunburst / Converge counters read the distinct colors spent on the casting, not the paid X,
         // which is separate even when the card also has an {X} cost.
         int counterX = enterWith.countColorsSpent()
@@ -2199,7 +2201,7 @@ public class BattlefieldPlacementService {
                         sourceStackEntry, null, null, 0, 0, List.of(), false, convokeCreatureCount,
                         List.of()));
         count += enteredFromGraveyardSelfCount(gameData, controllerId, permanent, sourceCard, enterWith.count());
-        applyEntryCounters(gameData, controllerId, permanent, enterWith.type(), count);
+        entryCounters.add(enterWith.type(), count);
     }
 
     /**
@@ -2238,20 +2240,40 @@ public class BattlefieldPlacementService {
                 card, enterWith.cardPredicate(), null, gameData, controllerId);
     }
 
-    private void applyDiscardEntryCounters(GameData gameData, UUID controllerId, Permanent permanent,
-                                           EnterBattlefieldOnDiscardEffect discardReplacement) {
-        if (discardReplacement == null) {
-            return;
+    /**
+     * The counters a permanent enters with, gathered from every source of them as it enters: its own
+     * enters-with abilities, what was granted to its spell, and the replacement effects of other
+     * permanents, cards and players (CR 614.1c). It enters with all of them at once, so they are one
+     * event of counters being put on it (CR 122.6): {@link #putEntryCounters} applies each kind's
+     * counter replacements once (Hardened Scales adds one counter, not one per source) and reports one
+     * placement of each kind.
+     */
+    private static final class EntryCounters {
+        private final Map<CounterType, Integer> counts = new EnumMap<>(CounterType.class);
+
+        void add(CounterType counterType, int count) {
+            if (counterType != null && count > 0) {
+                counts.merge(counterType, count, SaturatingMath::add);
+            }
         }
-        applyEntryCounters(gameData, controllerId, permanent,
-                discardReplacement.counterType(), discardReplacement.counterCount());
     }
 
-    private void applyEntryCounters(GameData gameData, UUID controllerId, Permanent permanent,
-                                    CounterType counterType, int count) {
-        if (counterType == null || count <= 0) {
+    /**
+     * Puts the gathered {@code entryCounters} on the entering {@code permanent}, none if it can't have
+     * counters (Solemnity), each kind with its counter replacements applied once.
+     */
+    private void putEntryCounters(GameData gameData, UUID controllerId, Permanent permanent,
+                                  EntryCounters entryCounters) {
+        if (entryCounters.counts.isEmpty()
+                || gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) {
             return;
         }
+        entryCounters.counts.forEach((counterType, count) ->
+                putEntryCounters(gameData, controllerId, permanent, counterType, count));
+    }
+
+    private void putEntryCounters(GameData gameData, UUID controllerId, Permanent permanent,
+                                  CounterType counterType, int count) {
         if (counterType == CounterType.MINUS_ONE_MINUS_ONE
                 && gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent)) {
             count = 0;
@@ -2304,44 +2326,42 @@ public class BattlefieldPlacementService {
     }
 
     /**
-     * Extra +1/+1 counters granted to the creature spell before it was cast (Savage Summoning's
-     * "That creature enters with an additional +1/+1 counter on it"). The grant is keyed by card id
-     * and consumed here, so it applies only to the permanent that spell becomes.
+     * Extra +1/+1 counters granted to the creature spell by what was paid to cast it (Guildmages'
+     * Forum's mana) or the permission it was cast with. The grant is keyed by card id and consumed
+     * here, so it applies only to the permanent that spell becomes; a copy of the spell carries the
+     * original's on its own entry.
      */
-    private void applySpellAdditionalEnterCounters(
-            GameData gameData, UUID controllerId, Permanent permanent, StackEntry sourceStackEntry) {
+    private void applySpellAdditionalEnterCounters(GameData gameData, Permanent permanent,
+                                                   StackEntry sourceStackEntry, EntryCounters entryCounters) {
         Integer granted = gameData.spellAdditionalEnterCounters.remove(permanent.getCard().getId());
         if (granted == null && sourceStackEntry != null && sourceStackEntry.isCopy()) {
             granted = sourceStackEntry.getAdditionalEnterCounters();
         }
-        List<GameData.EnterCounterAmount> countedOnEntry =
-                gameData.spellAdditionalEnterCounterAmounts.remove(permanent.getCard().getId());
-        if (countedOnEntry != null) {
-            int entryCount = 0;
-            for (GameData.EnterCounterAmount amount : countedOnEntry) {
-                entryCount += Math.max(0, amountEvaluationService.evaluate(gameData, amount.amount(),
-                        AmountContext.forEnteringPermanent(amount.controllerId(), permanent, 0)));
-            }
-            granted = (granted == null ? 0 : granted) + entryCount;
+        if (granted != null) {
+            entryCounters.add(CounterType.PLUS_ONE_PLUS_ONE, granted);
         }
-        if (granted == null || granted <= 0) return;
-
-        granted = gameQueryService.doublePlusOnePlusOneCounters(gameData, permanent, controllerId, granted);
-        if (granted <= 0) return;
-        permanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + granted);
-        log.info("Game {} - {} enters with {} additional +1/+1 counter(s) granted to its spell",
-                gameData.id, permanent.getCard().getName(), granted);
     }
 
-    private void applySpellEntryCounters(GameData gameData, UUID controllerId, Permanent permanent) {
-        Map<CounterType, Integer> granted = gameData.spellEntryCounters.remove(permanent.getCard().getId());
-        if (granted == null || granted.isEmpty()
-                || gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) {
+    /**
+     * Entry counters granted to the spell: by the permission it was cast with (keyed by card id and
+     * consumed here), and by abilities that resolved while it was on the stack ("that creature enters
+     * with an additional +1/+1 counter on it"), held by its {@code sourceStackEntry}. An amount the
+     * grant counts as the permanent enters (Torgal, A Fine Hound) is counted here.
+     */
+    private void applySpellEntryCounters(GameData gameData, Permanent permanent, StackEntry sourceStackEntry,
+                                         EntryCounters entryCounters) {
+        Map<CounterType, Integer> permissionGranted = gameData.spellEntryCounters.remove(permanent.getCard().getId());
+        if (permissionGranted != null) {
+            permissionGranted.forEach(entryCounters::add);
+        }
+        if (sourceStackEntry == null) {
             return;
         }
-        granted.forEach((counterType, count) ->
-                applyEntryCounters(gameData, controllerId, permanent, counterType, count));
+        sourceStackEntry.getGrantedEntryCounters().forEach(entryCounters::add);
+        for (StackEntry.EntryCounterAmount amount : sourceStackEntry.getGrantedEntryCounterAmounts()) {
+            entryCounters.add(amount.counterType(), amountEvaluationService.evaluate(gameData, amount.amount(),
+                    AmountContext.forEnteringPermanent(amount.controllerId(), permanent, 0)));
+        }
     }
 
     private void applySpellGrantedSubtypes(GameData gameData, UUID controllerId, Permanent permanent) {
@@ -2373,7 +2393,8 @@ public class BattlefieldPlacementService {
      * +1/+1 counters on it" (CR 702.54a) — so the grant resolves here as an as-enters replacement,
      * separately from any bloodthirst printed on the card (CR 702.54c).
      */
-    private void applyGrantedBloodthirst(GameData gameData, UUID controllerId, Permanent permanent) {
+    private void applyGrantedBloodthirst(GameData gameData, UUID controllerId, Permanent permanent,
+                                         EntryCounters entryCounters) {
         int granted = permanent.getGrantedBloodthirst();
         if (granted <= 0) return;
 
@@ -2383,12 +2404,7 @@ public class BattlefieldPlacementService {
             return;
         }
 
-        granted = gameQueryService.doublePlusOnePlusOneCounters(gameData, permanent, controllerId, granted);
-        if (granted <= 0) return;
-        permanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + granted);
-        log.info("Game {} - {} enters with {} +1/+1 counter(s) from granted bloodthirst",
-                gameData.id, permanent.getCard().getName(), granted);
+        entryCounters.add(CounterType.PLUS_ONE_PLUS_ONE, granted);
     }
 
     /**
@@ -2508,7 +2524,8 @@ public class BattlefieldPlacementService {
      * @param simultaneouslyEntered permanents to exclude from lookahead (see CR 614.12)
      */
     private void applyGraveyardEnterWithAdditionalCounters(GameData gameData, UUID controllerId,
-                                                            Permanent permanent, List<Permanent> simultaneouslyEntered) {
+                                                            Permanent permanent, List<Permanent> simultaneouslyEntered,
+                                                            EntryCounters entryCounters) {
         if (gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) return;
         // The ability functions from the graveyard, so it is lost with the graveyard's abilities (Yixlid Jailer).
         if (gameQueryService.graveyardCardsHaveLostAllAbilities(gameData)) return;
@@ -2529,13 +2546,7 @@ public class BattlefieldPlacementService {
                 .mapToInt(GraveyardEnterWithAdditionalCountersEffect::count)
                 .sum();
 
-        if (additionalCounters > 0) {
-            additionalCounters = gameQueryService.doublePlusOnePlusOneCounters(
-                    gameData, permanent, controllerId, additionalCounters);
-            permanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + additionalCounters);
-            log.info("Game {} - {} enters with {} additional +1/+1 counter(s) from graveyard effect(s)",
-                    gameData.id, permanent.getCard().getName(), additionalCounters);
-        }
+        entryCounters.add(CounterType.PLUS_ONE_PLUS_ONE, additionalCounters);
     }
 
     /**
@@ -2551,7 +2562,8 @@ public class BattlefieldPlacementService {
      */
     private void applyControlledCreaturesEnterWithAdditionalCounters(GameData gameData, UUID controllerId,
                                                                      Permanent permanent, List<Permanent> simultaneouslyEntered,
-                                                                     boolean afterSubtypeChoice) {
+                                                                     boolean afterSubtypeChoice,
+                                                                     EntryCounters entryCounters) {
         if (gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) return;
 
         List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
@@ -2610,17 +2622,11 @@ public class BattlefieldPlacementService {
                         new AmountContext(controllerId, sourced.source(), null, 0, 0)))
                 .sum();
 
-        if (additionalCounters > 0) {
-            additionalCounters = gameQueryService.doublePlusOnePlusOneCounters(
-                    gameData, permanent, controllerId, additionalCounters);
-            permanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + additionalCounters);
-            log.info("Game {} - {} enters with {} additional +1/+1 counter(s) from battlefield static effect(s)",
-                    gameData.id, permanent.getCard().getName(), additionalCounters);
-        }
+        entryCounters.add(CounterType.PLUS_ONE_PLUS_ONE, additionalCounters);
     }
 
     private void applyControlledPermanentEntryReplacements(GameData gameData, UUID controllerId,
-                                                           Permanent permanent) {
+                                                           Permanent permanent, EntryCounters entryCounters) {
         if (gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) return;
 
         Map<CounterType, Integer> additionalCounters = new EnumMap<>(CounterType.class);
@@ -2660,23 +2666,7 @@ public class BattlefieldPlacementService {
             }
         }
 
-        for (Map.Entry<CounterType, Integer> additionalCounter : additionalCounters.entrySet()) {
-            CounterType counterType = additionalCounter.getKey();
-            int count = additionalCounter.getValue();
-            if (counterType == CounterType.PLUS_ONE_PLUS_ONE) {
-                count = gameQueryService.doublePlusOnePlusOneCounters(
-                        gameData, permanent, controllerId, count);
-            } else {
-                count = gameQueryService.replaceCounters(
-                        gameData, permanent, controllerId, counterType, count);
-            }
-            if (count > 0) {
-                permanent.setCounterCount(counterType,
-                        permanent.getCounterCount(counterType) + count);
-                log.info("Game {} - {} enters with {} additional {} counter(s) from a battlefield static effect",
-                        gameData.id, permanent.getCard().getName(), count, counterType);
-            }
-        }
+        additionalCounters.forEach(entryCounters::add);
     }
 
     private void applyControlledPermanentEntryCharacteristics(GameData gameData, UUID controllerId,
@@ -2728,7 +2718,8 @@ public class BattlefieldPlacementService {
      * recorded number of additional +1/+1 counters. Unlike the battlefield-static variant this
      * keeps working after the source leaves, and applies to every creature — not just "other" ones.
      */
-    private void applyAdditionalEnterCountersThisTurn(GameData gameData, UUID controllerId, Permanent permanent) {
+    private void applyAdditionalEnterCountersThisTurn(GameData gameData, UUID controllerId, Permanent permanent,
+                                                      EntryCounters entryCounters) {
         if (!permanent.getCard().hasType(CardType.CREATURE)) return;
 
         if (gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) return;
@@ -2737,19 +2728,13 @@ public class BattlefieldPlacementService {
                         ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect.class).stream()
                 .mapToInt(fe -> ((ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect) fe.effect()).count())
                 .sum();
-        if (additionalCounters <= 0) return;
-
-        additionalCounters = gameQueryService.doublePlusOnePlusOneCounters(
-                gameData, permanent, controllerId, additionalCounters);
-        permanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + additionalCounters);
-        log.info("Game {} - {} enters with {} additional +1/+1 counter(s) from a turn-long effect",
-                gameData.id, permanent.getCard().getName(), additionalCounters);
+        entryCounters.add(CounterType.PLUS_ONE_PLUS_ONE, additionalCounters);
     }
 
     private void applyNextEnchantmentCreatureEntryCounters(GameData gameData, UUID controllerId,
                                                             Permanent permanent,
-                                                            List<Permanent> simultaneouslyEntered) {
+                                                            List<Permanent> simultaneouslyEntered,
+                                                            EntryCounters entryCounters) {
         if (simultaneouslyEntered.isEmpty()) {
             gameData.activeAdditionalCountersForEnchantmentCreatureEntryBatch.clear();
         }
@@ -2773,14 +2758,7 @@ public class BattlefieldPlacementService {
             gameData.activeAdditionalCountersForEnchantmentCreatureEntryBatch.put(controllerId,
                     additionalCounters);
         }
-        if (gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) return;
-
-        additionalCounters = gameQueryService.doublePlusOnePlusOneCounters(
-                gameData, permanent, controllerId, additionalCounters);
-        permanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + additionalCounters);
-        log.info("Game {} - {} enters with {} additional +1/+1 counter(s) from a one-shot enchantment creature entry effect",
-                gameData.id, permanent.getCard().getName(), additionalCounters);
+        entryCounters.add(CounterType.PLUS_ONE_PLUS_ONE, additionalCounters);
     }
 
     /**
@@ -2793,10 +2771,10 @@ public class BattlefieldPlacementService {
      * halves of the replacement are independent.
      */
     private void applyControlledCreaturesEnterWithSourcePowerCounters(GameData gameData, UUID controllerId,
-                                                                      Permanent permanent) {
+                                                                      Permanent permanent,
+                                                                      EntryCounters entryCounters) {
         if (!gameQueryService.isCreature(gameData, permanent)) return;
 
-        boolean noCounters = gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId);
         int additionalCounters = 0;
         for (GameQueryService.ActiveStaticEffect<ControlledCreaturesEnterWithSourcePowerCountersEffect> active
                 : gameQueryService.activeStaticEffects(gameData, controllerId,
@@ -2806,13 +2784,6 @@ public class BattlefieldPlacementService {
             additionalCounters += Math.max(0, gameQueryService.getEffectivePower(gameData, active.source()));
         }
 
-        if (additionalCounters > 0 && !noCounters) {
-            additionalCounters = gameQueryService.doublePlusOnePlusOneCounters(
-                    gameData, permanent, controllerId, additionalCounters);
-            permanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                    permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + additionalCounters);
-            log.info("Game {} - {} enters with {} additional +1/+1 counter(s) from a source-power static effect",
-                    gameData.id, permanent.getCard().getName(), additionalCounters);
-        }
+        entryCounters.add(CounterType.PLUS_ONE_PLUS_ONE, additionalCounters);
     }
 }

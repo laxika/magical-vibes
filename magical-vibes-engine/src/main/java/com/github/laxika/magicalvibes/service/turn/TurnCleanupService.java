@@ -231,7 +231,6 @@ public class TurnCleanupService {
         gameData.drawStepFirstDrawTaken.clear();
         gameData.firstNonDrawStepDrawReplacementsUsedThisTurn.clear();
         gameData.spellAdditionalEnterCounters.clear();
-        gameData.spellAdditionalEnterCounterAmounts.clear();
         gameData.spellEntryCounters.clear();
         gameData.spellGrantedSubtypesOnEntry.clear();
         gameData.spellsGrantedHasteOnEntry.clear();

@@ -1775,20 +1775,14 @@ public class GameData {
 
 
 
-    /** Extra +1/+1 counters a spell's permanent enters the battlefield with, keyed by card id
-     *  (Savage Summoning). Consumed as an as-enters replacement by {@code BattlefieldEntryService}
-     *  and cleared at end of turn. */
+    /** Extra +1/+1 counters a spell's permanent enters the battlefield with, granted by what was paid to cast it
+     *  (Guildmages' Forum's mana) or by the permission it was cast with, keyed by card id. Consumed as the permanent
+     *  enters by {@code BattlefieldPlacementService}, cleared by {@link #clearSpellEntryGrants} as its card is cast
+     *  again, and at end of turn. Counters an ability grants a spell on the stack belong to its {@link StackEntry}. */
     public final Map<UUID, Integer> spellAdditionalEnterCounters = new ConcurrentHashMap<>();
 
-    /** Additional +1/+1 counters a spell's permanent enters with whose number is counted as it enters
-     *  (Torgal, A Fine Hound), keyed by card id; each entry carries the controller to count for. */
-    public final Map<UUID, List<EnterCounterAmount>> spellAdditionalEnterCounterAmounts = new ConcurrentHashMap<>();
-
-    /** An as-enters +1/+1 counter count, evaluated for {@code controllerId} when the permanent enters. */
-    public record EnterCounterAmount(com.github.laxika.magicalvibes.model.amount.DynamicAmount amount, UUID controllerId) {
-    }
-
-    /** Entry counters granted to a permanent spell by a cast permission. */
+    /** Entry counters granted to a permanent spell by a cast permission, keyed by card id; kept and cleared as
+     *  {@link #spellAdditionalEnterCounters} are. */
     public final Map<UUID, Map<CounterType, Integer>> spellEntryCounters = new ConcurrentHashMap<>();
 
     /** Subtypes granted to a permanent spell by a one-shot graveyard cast permission. */
@@ -6881,13 +6875,22 @@ public class GameData {
     }
 
     /**
+     * Drops the entry counters granted to an earlier spell of {@code cardId} ({@link #spellAdditionalEnterCounters},
+     * {@link #spellEntryCounters}): a card cast again is a new object (CR 400.7), so what was granted to a spell of it
+     * that was countered doesn't carry over. Called as its card starts to be cast, before the new cast grants any.
+     */
+    public void clearSpellEntryGrants(UUID cardId) {
+        spellAdditionalEnterCounters.remove(cardId);
+        spellEntryCounters.remove(cardId);
+    }
+
+    /**
      * Records a spell cast by the given player this turn.
      */
     public void recordSpellCast(UUID playerId, Card card) {
         // Per-spell entry grants belong to this cast object. Clear a stale grant when a countered
         // card is cast again before end-of-turn cleanup, then let current grants be recorded below.
         spellAdditionalEnterCounters.remove(card.getId());
-        spellAdditionalEnterCounterAmounts.remove(card.getId());
         spellsCastThisTurn.computeIfAbsent(playerId, k -> Collections.synchronizedList(new ArrayList<>())).add(card);
         if (spellTargetsCreaturePermanent(card, playerId)) {
             spellsCastTargetingCreatureThisTurn.computeIfAbsent(playerId, ignored -> ConcurrentHashMap.newKeySet())
@@ -11458,7 +11461,6 @@ public class GameData {
         // --- Until-end-of-turn casting permissions ---
         copy.warpExileEntryVersions.putAll(this.warpExileEntryVersions);
         copy.spellAdditionalEnterCounters.putAll(this.spellAdditionalEnterCounters);
-        copy.spellAdditionalEnterCounterAmounts.putAll(this.spellAdditionalEnterCounterAmounts);
         this.spellEntryCounters.forEach((cardId, counters) ->
                 copy.spellEntryCounters.put(cardId, new ConcurrentHashMap<>(counters)));
         this.spellGrantedSubtypesOnEntry.forEach((cardId, subtypes) -> {

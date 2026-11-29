@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.c.CorpsejackMenace;
 import com.github.laxika.magicalvibes.cards.p.Pentavus;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.StranglerootGeist;
+import com.github.laxika.magicalvibes.cards.t.TenaciousPup;
 import com.github.laxika.magicalvibes.cards.t.TimberlandGuide;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -20,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({HardenedScales.class, GrizzlyBears.class, TimberlandGuide.class, Pentavus.class,
-        CorpsejackMenace.class, StranglerootGeist.class, Shock.class})
+        CorpsejackMenace.class, StranglerootGeist.class, Shock.class, TenaciousPup.class})
 class HardenedScalesTest extends BaseCardTest {
 
     @Test
@@ -85,6 +86,30 @@ class HardenedScalesTest extends BaseCardTest {
 
         Permanent pentavus = findPermanent(player1, "Pentavus");
         assertThat(pentavus.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("adds one counter to a creature entering with +1/+1 counters from two sources")
+    void addsOneToEnterWithCountersFromTwoSources() {
+        harness.addToBattlefield(player1, new HardenedScales());
+        castPentavusAfterTenaciousPupBoon();
+        harness.passBothPriorities();
+
+        Permanent pentavus = findPermanent(player1, "Pentavus");
+        assertThat(pentavus.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(7);
+    }
+
+    @Test
+    @DisplayName("applying Hardened Scales before the doubler to counters from two sources gives fourteen counters")
+    void scalesThenDoublerOnCountersFromTwoSources() {
+        harness.addToBattlefield(player1, new CorpsejackMenace());
+        harness.addToBattlefield(player1, new HardenedScales());
+        castPentavusAfterTenaciousPupBoon();
+        harness.passBothPriorities();
+        chooseReplacement("Hardened Scales");
+
+        assertThat(findPermanent(player1, "Pentavus").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(14);
     }
 
     @Test
@@ -233,6 +258,22 @@ class HardenedScalesTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CorpsejackMenace());
         harness.addToBattlefield(player1, new HardenedScales());
         harness.setHand(player1, List.of(new Pentavus()));
+        harness.addMana(player1, ManaColor.COLORLESS, 7);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+    }
+
+    /**
+     * Gets Tenacious Pup's boon, then casts Pentavus (five +1/+1 counters of its own) and resolves the boon's
+     * trigger, which grants the spell one more; Pentavus is left on the stack.
+     */
+    private void castPentavusAfterTenaciousPupBoon() {
+        harness.setHand(player1, List.of(new TenaciousPup(), new Pentavus()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
         harness.addMana(player1, ManaColor.COLORLESS, 7);
         harness.castCreature(player1, 0);
         harness.passBothPriorities();

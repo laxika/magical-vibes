@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.k.KnightOfWundagore;
 import com.github.laxika.magicalvibes.cards.u.UnderbridgeWarlock;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -15,8 +16,29 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BenalishKnightCounselor.class, GrizzlyBears.class})
+@CardUsed({BenalishKnightCounselor.class, GrizzlyBears.class, KnightOfWundagore.class})
 class BenalishKnightCounselorTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("The creature entering with the boon's counter has a +1/+1 counter put on it by you")
+    void boonCounterIsPutOnTheCreatureByYou() {
+        addCreatureReady(player1, new BenalishKnightCounselor());
+        Permanent supporter = addCreatureReady(player1, new GrizzlyBears());
+        Permanent knight = addCreatureReady(player1, new KnightOfWundagore());
+
+        declareAttackers(List.of(0));
+        harness.handleMultiplePermanentsChosen(player1, List.of(supporter.getId()));
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
+        resolveAllTriggers();
+
+        assertThat(knight.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
 
     @Test
     @DisplayName("Enlisting grants a one-time boon to the next creature spell")

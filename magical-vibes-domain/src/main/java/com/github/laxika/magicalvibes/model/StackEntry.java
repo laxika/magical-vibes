@@ -1051,6 +1051,14 @@ public class StackEntry {
     @Setter private boolean suspendHasteOnEntry;
     /** Colors granted to the permanent as this spell enters the battlefield. */
     private final Set<CardColor> grantedColorsOnEntry = EnumSet.noneOf(CardColor.class);
+    /**
+     * Counters the permanent this spell becomes enters with, granted by abilities that resolved while it was on the
+     * stack ("that creature enters with an additional +1/+1 counter on it"). They belong to this stack object, so a
+     * copy of the spell doesn't get them ({@link #derivedFrom}) and a countered spell takes them with it.
+     */
+    private final Map<CounterType, Integer> grantedEntryCounters = new EnumMap<>(CounterType.class);
+    /** As {@link #grantedEntryCounters}, whose number is counted as the permanent enters (Torgal, A Fine Hound). */
+    private final List<EntryCounterAmount> grantedEntryCounterAmounts = new ArrayList<>();
     /** Creature subtypes granted to the permanent as this spell enters the battlefield. */
     private final Set<CardSubtype> grantedSubtypesOnEntry = EnumSet.noneOf(CardSubtype.class);
     /** Base power/toughness overrides carried by this permanent spell onto the battlefield. */
@@ -1599,6 +1607,8 @@ public class StackEntry {
         this.untilNextTurnKeywordsOnEntry.addAll(source.untilNextTurnKeywordsOnEntry);
         this.suspendHasteOnEntry = source.suspendHasteOnEntry;
         this.grantedColorsOnEntry.addAll(source.grantedColorsOnEntry);
+        this.grantedEntryCounters.putAll(source.grantedEntryCounters);
+        this.grantedEntryCounterAmounts.addAll(source.grantedEntryCounterAmounts);
         this.grantedSubtypesOnEntry.addAll(source.grantedSubtypesOnEntry);
         this.basePowerOverrideOnEntry = source.basePowerOverrideOnEntry;
         this.baseToughnessOverrideOnEntry = source.baseToughnessOverrideOnEntry;
@@ -2015,6 +2025,22 @@ public class StackEntry {
         } else {
             counters.put(counterType, count);
         }
+    }
+
+    /** Grants the permanent this spell becomes {@code count} more {@code counterType} counters as it enters. */
+    public void grantEntryCounters(CounterType counterType, int count) {
+        if (count > 0) {
+            grantedEntryCounters.merge(counterType, count, SaturatingMath::add);
+        }
+    }
+
+    /**
+     * A grant of {@code counterType} counters to the permanent a spell becomes, whose number is {@code amount} counted
+     * for {@code controllerId} as that permanent enters.
+     */
+    public record EntryCounterAmount(CounterType counterType,
+                                     com.github.laxika.magicalvibes.model.amount.DynamicAmount amount,
+                                     UUID controllerId) {
     }
 
     public void setEnteringCounterCount(CounterType counterType, int count) {

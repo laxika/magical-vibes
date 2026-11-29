@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.k.KnightOfWundagore;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -14,8 +16,23 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BorealOutrider.class, GrizzlyBears.class})
+@CardUsed({BorealOutrider.class, GrizzlyBears.class, KnightOfWundagore.class})
 class BorealOutriderTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("The creature entering with Outrider's counter has a +1/+1 counter put on it by you")
+    void outriderCounterIsPutOnTheCreatureByYou() {
+        addBorealOutrider();
+        Permanent knight = addCreatureReady(player1, new KnightOfWundagore());
+        addSnowMana(ManaColor.GREEN, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.GREEN);
+
+        castGrizzlyBears();
+
+        assertThat(findPermanent(player1, "Grizzly Bears")
+                .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(knight.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
 
     @Test
     @DisplayName("A creature spell cast with matching-color snow mana enters with an additional counter")

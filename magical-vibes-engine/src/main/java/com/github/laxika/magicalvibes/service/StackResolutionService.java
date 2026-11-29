@@ -648,7 +648,7 @@ public class StackResolutionService {
         gameData.spellColorOverrides.remove(physicalCard.getId());
         gameData.endSpellColorUntilEndOfTurn(physicalCard.getId());
         gameData.spellTextReplacements.remove(physicalCard.getId());
-        gameData.spellEntryCounters.remove(card.getId());
+        gameData.clearSpellEntryGrants(card.getId());
         gameData.spellGrantedSubtypesOnEntry.remove(card.getId());
         if (entry.isPutOnBottomOfOwnersLibraryInsteadOfGraveyard()) {
             gameData.playerDecks.get(ownerId).add(physicalCard);

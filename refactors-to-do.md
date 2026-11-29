@@ -9,45 +9,6 @@ Remove an entry once its refactor has landed.
 
 ---
 
-## 15. Two "enters with an additional counter" grants take different paths
-
-**Status:** open · **Found:** 2026-11-19, Triggering-class audit
-
-**Problem.** `GrantAdditionalPlusOnePlusOneCountersToTriggeringCreatureSpellEffect` (Yuna, Patchplate Resolute,
-Benalish Knight-Counselor, Boreal Outrider, Gluttonous Hellkite, Torgal) stores into
-`GameData.spellAdditionalEnterCounters` / `spellAdditionalEnterCounterAmounts`, applied by
-`BattlefieldPlacementService.applySpellAdditionalEnterCounters` inside `applyEnterWithCounters` with one
-`doublePlusOnePlusOneCounters` pass, cleared on recast by `GameData.recordSpellCast`, and never calling
-`firePlusOnePlusOneCountersPutOnAnotherCreatureTriggers`. `GrantAdditionalCounterToTriggeringCreatureSpellEffect`
-(Tenacious Pup, March Toward Perfection, Loch Larent, Jade Orb of Dragonkind, Chocobo Camp, Champions of Tyr, Arcane
-Archery, `SpecializeKlementEffectHandler`) stores into `GameData.spellEntryCounters` (shared with graveyard/exile cast
-permissions in `SpellCastingService`), applied by `applySpellEntryCounters` → `applyEntryCounters`, which does fire that
-trigger; it is cleared only by `StackResolutionService.disposeFizzledPermanentSpell` and end-of-turn cleanup.
-
-**Why it matters.** The six +1/+1 cards don't fire "whenever one or more +1/+1 counters are put on another creature"
-triggers (CR 122.6 counts counters a permanent enters with). A countered card recast the same turn may keep a stale
-`spellEntryCounters` grant. Counters from several sources are applied in separate replacement passes, though all the
-counters a permanent enters with are one event (CR 614.1c), so e.g. Hardened Scales should apply once (check its
-rulings).
-
-**Proposed direction.** One path: `spellEntryCounters` / `applyEntryCounters` taught the `countedOnEntry` amounts, cleared
-when the spell is countered or recast, and all entry counters of a permanent replaced as one event. Merge the two effects
-if nothing else differs.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 15: route GrantAdditionalPlusOnePlusOneCountersToTriggeringCreatureSpellEffect and
-GrantAdditionalCounterToTriggeringCreatureSpellEffect through one entry-counter path in BattlefieldPlacementService
-(spellEntryCounters/applyEntryCounters with countedOnEntry amounts), clear grants when the spell is countered or recast,
-and apply all counters a permanent enters with as one replacement event. Read AGENTS.md and agent-docs/ARCHITECTURE.md
-first; verify CR numbers with get_rule and Hardened Scales' rulings with get_rulings. Add tests: the +1/+1-counters-put-
-on-another-creature trigger for the six +1/+1 cards, a countered-then-recast card keeping no stale grant, and Hardened
-Scales with two entry-counter sources. Run only touched test classes by FQCN. Don't commit until I say so.
-```
-
----
-
 ## 16. Effect cleanup leftovers: blocked records and step-10 parts
 
 **Status:** open · **Found:** 2026-11-26, closing the effect cleanup (step 11)
@@ -1335,6 +1296,45 @@ Do refactors-to-do.md entry 31: make SpellTriggers' graveyard, hand and command-
 SpellFilter field the generic cast matcher does, or reject the fields they can't judge. Read AGENTS.md and
 agent-docs/ARCHITECTURE.md first. Add SpellTriggersTest cases next to the FirstSpellOfTheGame ones. Run only the touched
 and related test classes by FQCN. Don't commit.
+```
+
+---
+
+## 32. Entry counters still placed outside the placement's one event
+
+**Status:** open · **Found:** 2026-11-29, closing entry 15 (a permanent's entry counters are one event)
+
+**Problem.** `BattlefieldPlacementService.place` now gathers every source it applies into `EntryCounters` and puts
+them on the permanent as one event (`putEntryCounters`). Some counters a permanent enters with still go around it:
+- `StackEntry.enteringCounters` (a graveyard cast permission's `enterWithCounter`, set in `SpellCastingService`) is
+  copied onto the permanent by `StackResolutionService.createEnteringPermanent` before `place`, so it is in
+  `countersBeforeEntry`: no counter replacement applies and no "counters put" event reports it.
+- Returns that replace their counter themselves and set it before `place` (`PersistReturnEffectHandler`). The other
+  `GameQueryService.doublePlusOnePlusOneCounters` callers that act on an entering permanent probably do the same and
+  need checking: `FlickerEffectHandler`, `ReturnCardExiledWithSourceToBattlefieldEffectHandler`,
+  `PermanentRemovalService`, `MultiPermanentChoiceHandlerService`, `PermanentControlSupport` (token counters).
+- `EntryReplacementHandlerRegistry` handlers that place their own (`RemoveAllCountersFromAllPermanentsThenEnterWith
+  CountersEffectHandler`, `RollDiceAndEnterWithCountersEffectHandler`), and the starting loyalty and defense counters.
+- `GameData.spellEntryCounters` / `spellAdditionalEnterCounters` (cast-time grants) are keyed by card id: a countered
+  spell's grant stays until its card is cast again through `SpellCastingService` or the turn ends.
+
+**Why it matters.** A persisting creature returning under Grumgully, the Generous gets Hardened Scales' extra counter
+twice; a graveyard-cast creature's permission counter is never doubled or increased and fires no "whenever you put a
+counter" trigger.
+
+**Proposed direction.** Pass those counters in the `BattlefieldEntryRequest` (its `enterWithCounters`, or a counter map)
+so `place` adds them to `EntryCounters` unreplaced; move the cast-permission grants onto the spell's `StackEntry` as
+`grantEntryCounters` does for ability grants, and drop the two card-id maps.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 32: route the remaining entry counters (StackEntry.enteringCounters, persist/undying and
+other returns that set counters before place, the entryfx handlers that place their own, starting loyalty/defense)
+through BattlefieldPlacementService's EntryCounters, and move the cast-permission grants in GameData.spellEntryCounters /
+spellAdditionalEnterCounters onto the spell's StackEntry. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
+agent-docs/architecture/entry.md. Add Hardened Scales tests with two sources for each moved path. Run only touched test
+classes by FQCN. Don't commit.
 ```
 
 ---

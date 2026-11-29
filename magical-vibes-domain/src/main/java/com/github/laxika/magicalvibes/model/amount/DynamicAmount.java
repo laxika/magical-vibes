@@ -257,6 +257,7 @@ public sealed interface DynamicAmount permits
         TargetToughness,
         TargetPower,
         TriggeringSpellColorCount,
+        TriggeringSpellColorsSpentToCast,
         TriggeringSpellChosenColorCount,
         TriggeringSpellColorManaSymbols,
         TargetPowerPlusToughness,

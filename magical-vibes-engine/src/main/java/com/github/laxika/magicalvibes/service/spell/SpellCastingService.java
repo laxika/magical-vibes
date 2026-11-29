@@ -6048,7 +6048,7 @@ public class SpellCastingService {
                             ? alternateHandCast : null,
                     targetingLifeTax > 0 ? 1 : 0));
             // Clear the previous cast's grants before this cast's payment can grant new counters.
-            gameData.spellAdditionalEnterCounters.remove(card.getId());
+            gameData.clearSpellEntryGrants(card.getId());
             int waterbendAdditionalGenericCost = waterbendCostPaid
                     ? additionalCosts.waterbendCost().effectiveAmount(effectiveXValue) : 0;
             convokeContributions = appendManaContributions(convokeContributions,
@@ -11117,7 +11117,7 @@ public class SpellCastingService {
                 && filteredGraveyardPermission.get().permission().sneak()
                 ? findSneakAttackTargetId(gameData, sacrificePermanentId)
                 : null;
-        gameData.spellAdditionalEnterCounters.remove(card.getId());
+        gameData.clearSpellEntryGrants(card.getId());
         boolean needsConvergeValue = castHalf.getKeywords().contains(Keyword.SUNBURST)
                 || EffectResolution.hasColorsSpentCounterEffect(castHalf)
                 || (EffectResolution.hasConvergeEffect(castHalf)
@@ -12549,7 +12549,7 @@ public class SpellCastingService {
         // Keep the card and its cast permissions in exile until the cast has passed every
         // validation and payment. A failed cast (for example, one that cannot pay its mana cost)
         // does not move the card out of exile.
-        gameData.spellAdditionalEnterCounters.remove(card.getId());
+        gameData.clearSpellEntryGrants(card.getId());
         if (playWithoutPaying && card.getParsedManaCost() != null
                 && card.getParsedManaCost().hasX() && effectiveXValue != 0) {
             throw new IllegalStateException("X must be zero when casting without paying the mana cost");
@@ -13860,7 +13860,7 @@ public class SpellCastingService {
         askCastCostSacrificesFirst(gameData, player, false, castStart, topLibrarySacrificedIds,
                 topLibraryLifePayments);
 
-        gameData.spellAdditionalEnterCounters.remove(card.getId());
+        gameData.clearSpellEntryGrants(card.getId());
         Set<Keyword> permissionGrantedKeywords = Set.of();
 
         int phyrexianManaPaidWithLife = 0;
@@ -14026,7 +14026,7 @@ public class SpellCastingService {
             additionalSpellCostService.validateChooseXValueCost(card, additionalCosts.chooseXValueCost(), effectiveXValue);
         }
 
-        gameData.spellAdditionalEnterCounters.remove(card.getId());
+        gameData.clearSpellEntryGrants(card.getId());
         if (alternateCost == null) {
             paySpellManaCostFromNonHandZone(gameData, playerId, card, effectiveXValue, Zone.LIBRARY);
         } else {
@@ -16664,7 +16664,10 @@ public class SpellCastingService {
         }
     }
 
-    /** Keeps this cast's payment and permission grants when recording the cast consumes other entry grants. */
+    /**
+     * Keeps this cast's payment and permission grants when recording the cast consumes other entry grants. A stale
+     * grant of an earlier cast was already dropped as this cast started ({@link GameData#clearSpellEntryGrants}).
+     */
     private void recordSpellCastPreservingEntryCounters(GameData gameData, UUID playerId, Card card,
                                                         boolean castWithWarp) {
         Integer entryCounters = gameData.spellAdditionalEnterCounters.remove(card.getId());

@@ -71,6 +71,11 @@ Reanimation with counters passes `EnterWithCountersEffect` in the `BattlefieldEn
 Owner: `BattlefieldPlacementService`.
 Why: counters and controller are set before entry triggers are collected.
 
+### A permanent's entry counters are one event (CR 614.1c, 122.6)
+Every source of counters a permanent enters with adds to the placement's `EntryCounters`, put on it by `putEntryCounters` once per counter kind; a new source adds there and never replaces or places counters itself. An ability's grant to a spell on the stack goes on its `StackEntry` (`grantEntryCounters`), not a card-id map.
+Owner: `BattlefieldPlacementService.putEntryCounters`.
+Why: Hardened Scales adds one counter however many sources there are, and a countered or copied spell doesn't carry the grant.
+
 ### Legend rule is a state-based action (CR 704.5j)
 `performStateBasedActions` checks every player and defers while another interaction is open; do not add `checkLegendRule` calls to entry paths.
 Owner: `StateBasedActionService`, `LegendRuleService`.

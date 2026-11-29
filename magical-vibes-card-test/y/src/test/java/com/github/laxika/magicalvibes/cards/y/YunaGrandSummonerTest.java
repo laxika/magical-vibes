@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.y;
 
 import com.github.laxika.magicalvibes.cards.f.FlameJavelin;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.k.KnightOfWundagore;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -16,8 +17,24 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({YunaGrandSummoner.class, GrizzlyBears.class, FlameJavelin.class})
+@CardUsed({YunaGrandSummoner.class, GrizzlyBears.class, FlameJavelin.class, KnightOfWundagore.class})
 class YunaGrandSummonerTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("The creature entering with Grand Summon's counters has +1/+1 counters put on it by you")
+    void grandSummonCountersArePutOnTheCreatureByYou() {
+        addCreatureReady(player1, new YunaGrandSummoner());
+        Permanent knight = addCreatureReady(player1, new KnightOfWundagore());
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleListChoice(player1, ManaColor.GREEN.name());
+        harness.castCreature(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(knight.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
 
     @Test
     @DisplayName("Grand Summon adds two counters to the next creature cast this turn")

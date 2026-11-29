@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HowlpackWolf;
 import com.github.laxika.magicalvibes.cards.i.IronGiant;
 import com.github.laxika.magicalvibes.cards.i.ItemShopkeep;
+import com.github.laxika.magicalvibes.cards.k.KnightOfWundagore;
 import com.github.laxika.magicalvibes.cards.r.RinoaHeartilly;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -20,9 +21,25 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TorgalAFineHound.class, EliteVanguard.class, GrizzlyBears.class, HowlpackWolf.class,
+@CardUsed({TorgalAFineHound.class, EliteVanguard.class, GrizzlyBears.class, HowlpackWolf.class, KnightOfWundagore.class,
         Eject.class, IronGiant.class, ItemShopkeep.class, RinoaHeartilly.class})
 class TorgalAFineHoundTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("The Human entering with Torgal's counters has +1/+1 counters put on it by you")
+    void torgalCountersArePutOnTheHumanByYou() {
+        addReadyTorgal();
+        Permanent knight = addCreatureReady(player1, new KnightOfWundagore());
+
+        EliteVanguard human = new EliteVanguard();
+        harness.setHand(player1, List.of(human));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castCreature(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(findPermanent(human).getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(knight.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
 
     @Test
     @DisplayName("The first Human creature spell enters with a counter for each Dog and Wolf")
