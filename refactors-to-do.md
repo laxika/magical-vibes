@@ -9,29 +9,6 @@ Remove an entry once its refactor has landed.
 
 ---
 
-## 13. `EndOfTurnStateField`'s Javadoc names removed stores
-
-**Status:** open · **Found:** 2026-11-19, closing the durations refactor
-
-**Problem.** The enum's Javadoc still describes Stolen Uniform's control-loss entries as a game-wide `LIST` (they are
-delayed abilities now, ended by `GameData.endControlLossDelayedAbilitiesOfThisTurn`), and its "a new until-end-of-turn
-field of `Permanent` needs a constant here" invites a field where a floating effect belongs.
-
-**Why it matters.** It is the documented "how to add one" for the cleanup step (`agent-docs/architecture/resolution.md`
-points at it); a new effect must be a floating effect instead.
-
-**Proposed direction.** Rewrite the Javadoc to the constants that remain (turn history and per-turn bookkeeping) and say
-that an effect a resolution makes is a floating effect with a `Duration`, never a new field here.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 13: rewrite EndOfTurnStateField's Javadoc to the constants it has now; check every name it
-mentions exists. Javadoc only. Don't commit until I say so.
-```
-
----
-
 ## 15. Two "enters with an additional counter" grants take different paths
 
 **Status:** open · **Found:** 2026-11-19, Triggering-class audit

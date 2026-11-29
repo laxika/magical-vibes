@@ -1,35 +1,39 @@
 package com.github.laxika.magicalvibes.model;
 
 /**
- * One "until end of turn" / "this turn" store that the cleanup step clears (CR 514.2), tracked so
- * that under Runed Terror's sequential phases the part of it created while one player was active
- * can outlive another player's cleanup step (see {@link EndOfTurnStateShare}). Most fields live on a
- * {@link Permanent} ({@link Permanent#captureEndOfTurnState()}); the {@code GAME_} fields are game-wide
- * {@link GameData} stores ({@link GameData#captureGameEndOfTurnState()}).
+ * One "this turn" store that the cleanup step clears (CR 514.2), tracked so that under Runed Terror's sequential
+ * phases the part of it created while one player was active can outlive another player's cleanup step (see
+ * {@link EndOfTurnStateShare}): each record made while a player was active lasts until that player's cleanup step
+ * (Runed Terror ruling). The constants without a prefix are stores of a {@link Permanent}
+ * ({@link Permanent#captureEndOfTurnState()}); the {@code GAME_} ones are game-wide {@link GameData} stores
+ * ({@link GameData#captureGameEndOfTurnState()}).
  *
- * <p>An effect a resolution makes is not kept here: it is a floating effect with a {@code Duration}, and the
- * duration clock ends it (Runed Terror's per-player cleanup included). What is left of the game-wide stores:
- * the "this turn" delayed-trigger watchers and "until end of turn" global triggered abilities
- * ({@link Kind#LIST}s of their records, so one used in between is not restored); Stolen Uniform's "when you lose
- * control of that Equipment this turn" triggers, a {@link Kind#LIST} of {@code (equipment, trigger)} entries that
- * the cleanup step drops only after control is recomputed, so they can still fire as the control effect ends; and
- * the turn-history records. Those follow the Runed Terror ruling that a player's "each of your turns" permission
- * resets after that player's ending phase: the speed, play-from-exile, cast-from-outside-hand, foretell and
- * first-non-draw-step-draw records, the game's exiled-card count, and the left-the-graveyard and creature-exile
- * records ({@link Kind#COUNTS} by player for the counts), with a permanent's regeneration count, the Merfolk tapped
- * for Vodalian War Machine and the creatures that crewed a Vehicle. Each record made while a player was active lasts
- * until that player's cleanup step. A {@code GAME_} field backed by a map of lists is a {@link Kind#LIST} of its
- * {@code Map.entry(key, element)} pairs, and one backed by a map of {@code int} counts is a {@link Kind#COUNTS}.
+ * <p>Only turn history and per-turn bookkeeping are kept here:
+ * <ul>
+ *   <li>a permanent's per-turn status (blocked with no creature blocking it, saddled) and turn history (times
+ *       regenerated, the permanents tapped for its abilities, such as the Merfolk tapped for Vodalian War Machine,
+ *       and the creatures that crewed it);</li>
+ *   <li>the delayed and global triggered abilities that end this turn ({@link Kind#LIST}, so one used in between
+ *       is not restored), Stolen Uniform's "when you lose control of that Equipment this turn" ones included, which
+ *       {@code GameData.endControlLossDelayedAbilitiesOfThisTurn} ends only after control is recomputed;</li>
+ *   <li>the game's turn-history records: the speed, play-from-exile, cast-from-outside-hand, foretell and
+ *       first-non-draw-step-draw records, the exiled-card count, and the left-the-graveyard and creature-exile
+ *       records ({@link Kind#COUNTS} by player for the counts).</li>
+ * </ul>
  *
- * <p>Bookkeeping of one draw or one spell that cannot be pending across a cleanup step
+ * <p>An effect a resolution makes ("until end of turn", "this turn") never gets a constant or a field here: it is a
+ * floating effect with a {@code Duration}, and the duration clock ends it, Runed Terror's per-player cleanup
+ * included. Bookkeeping of one draw or one spell that cannot be pending across a cleanup step
  * ({@code GameData.chainsDrawReplacementsApplied}, {@code drawStepFirstDrawTaken},
- * {@code spellsPaidUsingPendingAnyManaTypeThisTurn}) has no field here.
+ * {@code spellsPaidUsingPendingAnyManaTypeThisTurn}) has no constant either.
  *
- * <p>A new until-end-of-turn field of {@link Permanent} needs a constant here and its cases in
- * {@code Permanent.endOfTurnStateValue} and {@code addEndOfTurnStateValue}, beside its line in
- * {@link Permanent#resetModifiers()}. A new game-wide turn-history store cleared by
- * {@code TurnCleanupService.resetEndOfTurnModifiers} needs a {@code GAME_} constant and its cases in
- * {@code GameData.gameEndOfTurnStateValue} and {@code addGameEndOfTurnStateValue}.
+ * <p>A new turn-history or per-turn bookkeeping store of a {@link Permanent} needs a constant here, its cases in
+ * {@code Permanent.endOfTurnStateValue} and {@code addEndOfTurnStateValue}, and its reset in
+ * {@code TurnCleanupService.resetEndOfTurnModifiers} (through {@link Permanent#resetModifiers()} for a status). A
+ * game-wide one needs a {@code GAME_} constant, its cases in {@code GameData.gameEndOfTurnStateValue} and
+ * {@code addGameEndOfTurnStateValue}, and its reset in {@code TurnCleanupService.resetEndOfTurnModifiers}. A
+ * {@code GAME_} store backed by a map of lists is a {@link Kind#LIST} of its {@code Map.entry(key, element)} pairs,
+ * and one backed by a map of {@code int} counts is a {@link Kind#COUNTS}.
  */
 public enum EndOfTurnStateField {
 
@@ -60,8 +64,11 @@ public enum EndOfTurnStateField {
         SET,
         /** A list compared by {@code equals}: each added element is credited to the active player. */
         LIST,
-        /** A map of {@code int} counts by key (per-key doublings, extra activations, one-shot colour
-         *  shields): each player keeps their per-key delta, never more than what is left for that key. */
+        /**
+         * A map of {@code int} counts by key (the cards that left each player's graveyard, the creatures exiled
+         * from the battlefield by their controller): each player keeps their per-key delta, never more than what is
+         * left for that key.
+         */
         COUNTS
     }
 
