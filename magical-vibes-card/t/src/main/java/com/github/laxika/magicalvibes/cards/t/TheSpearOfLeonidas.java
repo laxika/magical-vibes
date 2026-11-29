@@ -9,7 +9,8 @@ import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardAndDrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -35,7 +36,7 @@ public class TheSpearOfLeonidas extends Card {
                         phobos),
                 new ChooseOneEffect.ChooseOneOption(
                         "Revelation — Discard two cards, then draw two cards",
-                        DiscardAndDrawCardEffect.thenDraw(2, 2))
+                        List.of(new DiscardEffect(2, Subjects.you()), new DrawCardEffect(2)))
         )));
 
         addActivatedAbility(new EquipActivatedAbility("{2}"));

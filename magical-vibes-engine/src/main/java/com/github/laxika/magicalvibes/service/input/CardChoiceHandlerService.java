@@ -12,15 +12,11 @@ import com.github.laxika.magicalvibes.model.EachPlayerRummageState;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.PendingConnive;
-import com.github.laxika.magicalvibes.model.PendingGainLifeOnDiscardType;
-import com.github.laxika.magicalvibes.model.PendingGraveyardReturnChoice;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
-import com.github.laxika.magicalvibes.model.PendingReturnToHandOnDiscardType;
 import com.github.laxika.magicalvibes.model.PendingValkiHandExileChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -945,10 +941,6 @@ public class CardChoiceHandlerService {
             battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, playerId, card, null, false);
         }
 
-        // Check if a spell should return to hand based on the discarded card type (e.g. Psychic Miasma)
-        checkPendingReturnToHandOnDiscard(gameData, card);
-        checkPendingGainLifeOnDiscardType(gameData, card);
-
         checkPendingConniveOnDiscard(gameData, card);
     }
 
@@ -1275,7 +1267,6 @@ public class CardChoiceHandlerService {
                 battlefieldEntryService.handleCreatureEnteredBattlefield(
                         gameData, selection.playerId(), card, null, false);
             }
-            checkPendingReturnToHandOnDiscard(gameData, card);
             checkPendingConniveOnDiscard(gameData, card);
             discardedCounts.merge(selection.playerId(), 1, Integer::sum);
         }
@@ -1287,8 +1278,6 @@ public class CardChoiceHandlerService {
                                     DiscardFollowUp followUp, Card discardedCard) {
         gameData.interaction.clearAwaitingInput();
         gameData.finishDiscardEvent();
-        finalizePendingReturnToHandOnDiscard(gameData);
-        applyPendingGainLifeOnDiscardType(gameData);
 
         if (followUp.thenEffect() instanceof com.github.laxika.magicalvibes.model.effect.AsEntersDiscardEntry entry) {
             asEntersDiscardSupport.complete(gameData, entry, followUp.discardedCardIds());
@@ -1330,22 +1319,10 @@ public class CardChoiceHandlerService {
         // Every card of a discard paid as a cost is discarded now; what follows is the effect's.
         gameData.discardPaidAsCost = false;
 
-        // Apply counters before drawing for combined filtered-discard follow-ups. This preserves
-        // the written order of effects such as "put counters on this creature and draw".
-        if (followUp.plusOnePlusOneCounterPermanentId() != null) {
-            Permanent source = gameQueryService.findPermanentById(gameData,
-                    followUp.plusOnePlusOneCounterPermanentId());
-            if (source != null) {
-                permanentCounterSupport.applyPlusOnePlusOneCounters(gameData, null, source,
-                        followUp.plusOnePlusOneCounterAmount());
-            }
-        }
-
         // Draw cards after "discard up to N, then draw that many" completes
         if (followUp.rummageDrawCount() > 0) {
             int drawCount = followUp.rummageDrawCount();
-            UUID drawPlayerId = followUp.rummageDrawPlayerId() == null
-                    ? playerId : followUp.rummageDrawPlayerId();
+            UUID drawPlayerId = playerId;
             for (int i = 0; i < drawCount; i++) {
                 drawService.resolveDrawCard(gameData, drawPlayerId);
             }
@@ -1355,55 +1332,6 @@ public class CardChoiceHandlerService {
 
         // Self-discard triggers (e.g. Guerrilla Tactics) are processed after the counters and rummage
         // draw above; a triggered ability is put on the stack only at the next priority point (CR 603.3).
-
-        // Untap permanent after "discard a card, then untap [source]" completes
-        if (followUp.untapPermanentId() != null) {
-            UUID permanentId = followUp.untapPermanentId();
-            for (UUID pid : gameData.orderedPlayerIds) {
-                List<Permanent> bf = gameData.playerBattlefields.get(pid);
-                if (bf == null) continue;
-                for (Permanent p : bf) {
-                    if (p.getId().equals(permanentId)) {
-                        if (tapUntapSupport.untapPermanent(gameData, p)) {
-                            gameLogService.append(gameData, GameLog.cardThen(p.getCard(), " untaps."));
-                        }
-                        break;
-                    }
-                }
-            }
-        }
-
-        // Return cards from graveyard to hand after "discard X cards, then return a card for
-        // each discarded" completes (Recall). One sequential pick per discarded card; the
-        // graveyard holds at least that many (the cards just discarded), so the choice always
-        // begins. Once the queue empties, GraveyardChoiceHandlerService resumes the remaining
-        // effects (e.g. the trailing ExileSpellEffect).
-        if (followUp.graveyardReturnCount() > 0) {
-            for (int i = 0; i < followUp.graveyardReturnCount(); i++) {
-                gameData.pendingGraveyardReturnQueue.add(new PendingGraveyardReturnChoice(
-                        playerId, 1, null, GraveyardChoiceDestination.HAND, false, true, false));
-            }
-            graveyardReturnSupport.beginNextGraveyardReturnFromQueue(gameData);
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
-            }
-        }
-
-        List<Card> discardedLands = discardedCardsStillInGraveyard(gameData, followUp);
-        if (!discardedLands.isEmpty()) {
-            List<Integer> validIndices = new ArrayList<>();
-            for (int i = 0; i < discardedLands.size(); i++) {
-                validIndices.add(i);
-            }
-            interactionHandlerRegistry.begin(gameData, PendingInteraction.GraveyardChoice.builder(
-                            followUp.discardedCardSelectionControllerId(), validIndices,
-                            GraveyardChoiceDestination.BATTLEFIELD,
-                            "Choose up to one land card discarded this way to put onto the battlefield tapped.")
-                    .cardPool(discardedLands)
-                    .enterTapped(true)
-                    .build());
-            return;
-        }
 
         // Push "if you do" rider after a filtered discard (DiscardCardThenEffect / Pack Guardian)
         CardEffect selectedThenEffect = followUp.thenEffect();
@@ -1529,20 +1457,6 @@ public class CardChoiceHandlerService {
     private boolean choosesAsItGoesOnTheStack(CardEffect effect) {
         return effect.targetGroup() >= 0 || effect.targetSpec().declaredTarget() != null
                 || graveyardTargetingSupport.findTarget(List.of(effect)) != null;
-    }
-
-    private List<Card> discardedCardsStillInGraveyard(GameData gameData, DiscardFollowUp followUp) {
-        if (followUp.discardedCardSelectionControllerId() == null || followUp.thenEffect() != null) {
-            return List.of();
-        }
-        List<Card> discardedLands = new ArrayList<>();
-        for (UUID cardId : followUp.discardedCardIds()) {
-            Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
-            if (card != null && card.hasType(CardType.LAND)) {
-                discardedLands.add(card);
-            }
-        }
-        return discardedLands;
     }
 
     private void copyDiscardFollowUpContext(GameData gameData, StackEntry entry, Card discardedCard,
@@ -2810,47 +2724,6 @@ public class CardChoiceHandlerService {
         log.info("Game {} - {} attached to {}", gameData.id, equipment.getCard().getName(), target.getCard().getName());
     }
 
-    private void checkPendingReturnToHandOnDiscard(GameData gameData, Card discardedCard) {
-        PendingReturnToHandOnDiscardType pending = gameData.pendingReturnToHandOnDiscardType;
-        if (pending == null || !discardedCard.hasType(pending.requiredType())) {
-            return;
-        }
-        gameData.pendingReturnToHandOnDiscardType = null;
-        // CR 608.2n: the spell leaves the stack only as the final part of its resolution, so record
-        // the destination on the parked entry and let the single disposition site in
-        // StackResolutionService move it. Moving it here as well would put it into the hand and then
-        // let the deferred disposition drop a second copy into the graveyard.
-        StackEntry parked = gameData.pendingEffectResolutionEntry;
-        if (parked != null && parked.getCard() == pending.card()) {
-            parked.setReturnToHandAfterResolving(true);
-            return;
-        }
-        gameData.addCardToHand(pending.controllerId(), pending.card());
-        gameLogService.append(gameData,
-                GameLog.cardThen(pending.card(), " is returned to its owner's hand."));
-        log.info("Game {} - {} returned to hand (matching card discarded)", gameData.id, pending.card().getName());
-    }
-
-    private void checkPendingGainLifeOnDiscardType(GameData gameData, Card discardedCard) {
-        PendingGainLifeOnDiscardType pending = gameData.pendingGainLifeOnDiscardType;
-        if (pending != null && discardedCard.hasType(pending.requiredType())) {
-            gameData.pendingGainLifeOnDiscardType = pending.withMatchingCard();
-        }
-    }
-
-    private void applyPendingGainLifeOnDiscardType(GameData gameData) {
-        PendingGainLifeOnDiscardType pending = gameData.pendingGainLifeOnDiscardType;
-        if (pending == null) {
-            return;
-        }
-        gameData.pendingGainLifeOnDiscardType = null;
-        int lifeGain = pending.matchingCardCount() * pending.lifePerCard();
-        if (lifeGain > 0) {
-            lifeSupport.applyGainLife(gameData, pending.controllerId(), lifeGain, null,
-                    pending.sourceCard(), pending.sourceEntryType());
-        }
-    }
-
     private void checkPendingConniveOnDiscard(GameData gameData, Card discardedCard) {
         PendingConnive pending = gameData.pendingConnive;
         if (pending == null) {
@@ -2883,19 +2756,4 @@ public class CardChoiceHandlerService {
                 .anyMatch(e -> e instanceof EnterBattlefieldOnDiscardEffect);
     }
 
-    private void finalizePendingReturnToHandOnDiscard(GameData gameData) {
-        PendingReturnToHandOnDiscardType pending = gameData.pendingReturnToHandOnDiscardType;
-        if (pending == null) {
-            return;
-        }
-        gameData.pendingReturnToHandOnDiscardType = null;
-        // No matching card type was discarded — the spell takes its default graveyard disposition as
-        // the final part of its resolution (CR 608.2n). Only dispose of it here when no parked entry
-        // is still going to; otherwise the graveyard would end up with two copies of the card.
-        StackEntry parked = gameData.pendingEffectResolutionEntry;
-        if (parked != null && parked.getCard() == pending.card()) {
-            return;
-        }
-        graveyardService.addCardToGraveyard(gameData, pending.controllerId(), pending.card());
-    }
 }

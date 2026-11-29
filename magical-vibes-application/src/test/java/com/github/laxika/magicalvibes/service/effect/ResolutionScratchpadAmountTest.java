@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.amount.CardTypesAmongCardsDiscardedThisWay;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.DepartureResult;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
@@ -25,7 +28,10 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * The amounts that read a resolving entry's scratchpad: "its power" / "its toughness" / "its mana value" after an
@@ -34,14 +40,17 @@ import static org.mockito.Mockito.mock;
 class ResolutionScratchpadAmountTest {
 
     private AmountEvaluationService amountEvaluationService;
+    private PredicateEvaluationService predicateEvaluationService;
+    private GameQueryService gameQueryService;
     private GameData gd;
     private StackEntry entry;
     private UUID controllerId;
 
     @BeforeEach
     void setUp() {
-        amountEvaluationService = new AmountEvaluationService(
-                mock(PredicateEvaluationService.class), mock(GameQueryService.class));
+        predicateEvaluationService = mock(PredicateEvaluationService.class);
+        gameQueryService = mock(GameQueryService.class);
+        amountEvaluationService = new AmountEvaluationService(predicateEvaluationService, gameQueryService);
         controllerId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", controllerId, "Player1");
         Card card = new Card();
@@ -254,6 +263,55 @@ class ResolutionScratchpadAmountTest {
     void greatestOfAStepNotCountedPerPlayerIsRefused() {
         assertThatThrownBy(() -> new AmountThisWay(StepKind.DRAW, AmountThisWay.Stat.MOST_BY_A_PLAYER))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("A discard step counts the discarded cards matching a filter and totals their power")
+    void discardStepIsReadAsCards() {
+        Card land = new Card();
+        Card creature = new Card();
+        entry.recordStep(StepKind.DISCARD, StepOutcome.NONE);
+        entry.addToStep(StepKind.DISCARD, discarded(land));
+        entry.addToStep(StepKind.DISCARD, discarded(creature));
+        CardTypePredicate isLand = new CardTypePredicate(CardType.LAND);
+        when(gameQueryService.findCardById(gd, land.getId())).thenReturn(land);
+        when(gameQueryService.findCardById(gd, creature.getId())).thenReturn(creature);
+        when(predicateEvaluationService.matchesCardPredicate(eq(land), eq(isLand), any(), eq(gd), any()))
+                .thenReturn(true);
+        when(gameQueryService.getEffectiveCardPower(gd, creature)).thenReturn(5);
+
+        assertThat(evaluate(AmountThisWay.discardedCards(isLand))).isEqualTo(1);
+        assertThat(evaluate(AmountThisWay.discardedPower())).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("The card types among the cards discarded this way count each card wherever it went")
+    void cardTypesAmongDiscardedCardsReadTheDiscardStep() {
+        Card artifactCreature = new Card();
+        artifactCreature.setType(CardType.CREATURE);
+        artifactCreature.setAdditionalTypes(Set.of(CardType.ARTIFACT));
+        Card instant = new Card();
+        instant.setType(CardType.INSTANT);
+        entry.recordStep(StepKind.DISCARD, StepOutcome.NONE);
+        entry.addToStep(StepKind.DISCARD, discarded(artifactCreature));
+        entry.addToStep(StepKind.DISCARD, discarded(instant));
+        when(gameQueryService.findCardById(gd, artifactCreature.getId())).thenReturn(artifactCreature);
+        when(gameQueryService.findCardById(gd, instant.getId())).thenReturn(instant);
+
+        assertThat(evaluate(new CardTypesAmongCardsDiscardedThisWay())).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A discard step's filtered count is of all the cards, not one player's")
+    void discardedCardsOfOnePlayerAreRefused() {
+        assertThatThrownBy(() -> new AmountThisWay(StepKind.DISCARD, AmountThisWay.Stat.AMOUNT, null, true, false,
+                false, new CardTypePredicate(CardType.LAND)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private StepOutcome discarded(Card card) {
+        return new StepOutcome(1, List.of(card.getId()), List.of(controllerId), List.of(), List.of(), List.of(), 0,
+                java.util.Map.of(controllerId, 1));
     }
 
     private StepOutcome discardedBy(UUID playerId) {

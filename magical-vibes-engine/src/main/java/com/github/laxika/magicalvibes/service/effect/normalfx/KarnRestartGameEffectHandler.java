@@ -253,7 +253,6 @@ public class KarnRestartGameEffectHandler implements NormalEffectHandlerBean {
         gameData.pendingDividedDamageTargetId = null;
         gameData.pendingAbilityActivation = null;
         gameData.clearPendingInteractions(PendingKnowledgePoolCast.class);
-        gameData.pendingReturnToHandOnDiscardType = null;
         gameData.combatDamageExemptPredicate = null;
         gameData.pendingAttackingCopyOpponents.clear();
         gameData.pendingAttackingCopyChoices.clear();

@@ -52,8 +52,9 @@ class BanditsTalentTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.remainingCount()).isEqualTo(2);
+        // The chosen cards stay in hand until every opponent has chosen (CR 101.4).
         harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 1);
 
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(2);
@@ -124,6 +125,7 @@ class BanditsTalentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent may decline the nonland discard and discard two cards")
     void opponentCanDeclineNonlandAlternativeAndDiscardTwo() {
         harness.setHand(player1, List.of(new BanditsTalent()));
         harness.setHand(player2, List.of(new BanditsTalent(), new Forest(), new Forest()));
@@ -131,7 +133,7 @@ class BanditsTalentTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player2, false);
         harness.handleCardChosen(player2, 1);
-        harness.handleCardChosen(player2, 1);
+        harness.handleCardChosen(player2, 2);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(2);

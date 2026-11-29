@@ -8,7 +8,8 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardAndDrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GoadTargetCreatureUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -50,7 +51,7 @@ public class FaridEnterprisingSalvager extends Card {
                                         TargetFilters.creature()),
                                 new ChooseOneEffect.ChooseOneOption(
                                         "Discard a card, then draw a card",
-                                        new DiscardAndDrawCardEffect())
+                                        List.of(new DiscardEffect(1, Subjects.you()), new DrawCardEffect(1)))
                         ))
                 ),
                 "{1}{R}, Sacrifice an artifact: Choose one — Put a +1/+1 counter on Farid. It gains menace until end of turn; goad target creature; or discard a card, then draw a card."

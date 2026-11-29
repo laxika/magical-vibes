@@ -144,3 +144,16 @@ when every opponent has left the game, which needs the player-elimination model 
 **Needs.** Begin the search (`LibrarySearchSupport.beginSearch`) before choosing the opponent, and end it with `endSearch`
 (shuffled) when no opponent can be chosen. Test: once players can leave (entry 1), a search resolving after every
 opponent has left is recorded and the library shuffled.
+
+## 10. "Each opponent discards two cards unless they discard a nonland card" pays as each opponent answers
+
+**Found:** 2026-11-29, refactors-to-do.md entry 16 fold run F3 (Bandit's Talent onto `UnlessPaysEffect.eachUnless`)
+
+**Problem.** `eachUnless(eachOpponent(), DiscardCardTypeCost(nonland), players -> DiscardEffect(2, players))` asks the
+opponents in APNAP order, and an opponent who chooses to pay discards the nonland card right then, before the next opponent
+answers; the two-card branch then has the others choose and discard together. CR 101.4 has every opponent choose first and all
+the discards happen at once. With one opponent nothing differs.
+
+**Needs.** Let `eachUnless` take `.payingTogether()` with a `DiscardCardTypeCost` ransom (each payer picks as they answer, every
+chosen card is discarded together with the unpaid branch's discards), and use it on Bandit's Talent. Test: in a three-player
+game, the second opponent sees the first opponent's chosen card still in hand when answering.

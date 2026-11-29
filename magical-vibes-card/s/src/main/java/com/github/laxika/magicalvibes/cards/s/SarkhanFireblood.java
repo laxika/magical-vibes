@@ -8,9 +8,10 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardAndDrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
 
 import java.util.List;
 import java.util.Set;
@@ -22,7 +23,7 @@ public class SarkhanFireblood extends Card {
     public SarkhanFireblood() {
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new MayEffect(new DiscardAndDrawCardEffect(), "Discard a card to draw a card?")),
+                List.of(UnlessPaysEffect.youMayPay(new DiscardCardTypeCost(null, null), new DrawCardEffect(1))),
                 "+1: You may discard a card. If you do, draw a card."
         ));
 

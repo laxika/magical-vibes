@@ -1747,8 +1747,7 @@ public class StackResolutionService {
         if (entry.isExileAndReturnToHandAtNextEndStep()
                 && exileSpellEffect == null
                 && !entry.isReturnToHandAfterResolving()
-                && entry.getPutIntoLibraryPositionAfterResolving() == null
-                && gameData.pendingReturnToHandOnDiscardType == null) {
+                && entry.getPutIntoLibraryPositionAfterResolving() == null) {
             gameData.spellsWithDreamCounterOnResolution.remove(physicalCard.getId());
             gameData.addToExile(ownerId, physicalCard);
             gameData.temporaryGlobalTriggeredAbilities.add(DelayedExiledCardReturns.toHandAtNextEndStep(
@@ -1788,10 +1787,6 @@ public class StackResolutionService {
             deck.add(position, physicalCard);
             gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
                     " is put " + (position + 1) + " from the top of its owner's library."));
-        } else if (gameData.pendingReturnToHandOnDiscardType != null) {
-            // Spell disposition deferred — will be resolved after the async discard
-            // completes (e.g. Psychic Miasma: goes to hand if a land is discarded,
-            // otherwise to graveyard).
         } else if (exileSpellEffect != null && competingExileSources(gameData, entry).size() > 1) {
             gameData.spellsWithDreamCounterOnResolution.remove(physicalCard.getId());
             playerInputService.beginSpellExileSourceChoice(gameData,

@@ -61,7 +61,9 @@ import java.util.Set;
  * what the amount's controller paid ("the amount of mana they paid this way", Liege of the Hollows), over a discard
  * step how many cards they discarded ("each player discards their hand, then draws that many cards", evaluated for
  * each player), and {@link Stat#MOST_BY_A_PLAYER} over either the most any one player has ("the greatest number of
- * cards a player discarded this way", Windfall).
+ * cards a player discarded this way", Windfall). A discard step's {@code cardFilter} count is "for each land card
+ * discarded this way" ({@link #discardedCards}) and its {@link Stat#POWER} "that card's power" ({@link #discardedPower()}),
+ * each discarded card as it is now wherever it went.
  *
  * <p>{@code includesUnremoved} ({@link #includingUnremoved()}) widens a count over a destroy step that records its
  * departures to every permanent its instruction applied to, those that weren't destroyed (indestructible, regenerated,
@@ -75,7 +77,8 @@ import java.util.Set;
  * @param includesUnremoved  every permanent the destroy step applied to counts, not only those it destroyed
  * @param negativeKept       a negative power or toughness total is the amount, for an effect that sets a power or
  *                           toughness to it
- * @param cardFilter         "for each land card exiled this way" ({@link #exiledCards}): only the exiled cards that
+ * @param cardFilter         "for each land card exiled [discarded] this way" ({@link #exiledCards},
+ *                           {@link #discardedCards}): only the exiled or discarded cards that
  *                           match it count, each judged as the card is now (as {@code HappenedThisWay.toACard} judges
  *                           them); {@code null} for all of them
  * @param manaColors         "for each {B} or {R} spent this way" ({@link #manaPaid(ManaColor...)}): only the mana of
@@ -120,7 +123,8 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
         if ((stat == Stat.POWER || stat == Stat.TOUGHNESS || stat == Stat.MANA_VALUE)
                 && !removal && kind != StepKind.EXILE && kind != StepKind.RETURN && kind != StepKind.REVEAL
                 && !(stat == Stat.MANA_VALUE && (kind == StepKind.MILL || kind == StepKind.CHOOSE
-                || kind == StepKind.SEARCH))) {
+                || kind == StepKind.SEARCH))
+                && !(stat == Stat.POWER && kind == StepKind.DISCARD)) {
             throw new IllegalArgumentException(
                     "Only a sacrifice, destroy, exile or return step records last-known " + stat + ": " + kind);
         }
@@ -145,10 +149,11 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
             throw new IllegalArgumentException(
                     "Only a destroy step's count or stat covers what it didn't destroy: " + kind + " " + stat);
         }
-        if (cardFilter != null && kind != StepKind.REVEAL && (kind != StepKind.EXILE || stat != Stat.AMOUNT)
+        if (cardFilter != null && kind != StepKind.REVEAL
+                && (kind != StepKind.EXILE && kind != StepKind.DISCARD || stat != Stat.AMOUNT || yours)
                 && (kind != StepKind.MILL || stat != Stat.MANA_VALUE)) {
-            throw new IllegalArgumentException("Only an exile step's count, a mill step's mana value or a reveal step"
-                    + " is filtered as cards: " + kind + " " + stat);
+            throw new IllegalArgumentException("Only an exile or discard step's count, a mill step's mana value or a"
+                    + " reveal step is filtered as cards: " + kind + " " + stat);
         }
         if (stat == Stat.STILL_EXILED && kind != StepKind.EXILE) {
             throw new IllegalArgumentException("Only an exile step's cards can still be exiled: " + kind);
@@ -277,6 +282,23 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
      */
     public static AmountThisWay discardedByYou() {
         return new AmountThisWay(StepKind.DISCARD).controlledByYou();
+    }
+
+    /**
+     * "You gain 3 life for each land card discarded this way" (Gerrard's Verdict): how many cards matching
+     * {@code filter} the most recent discard step discarded, each judged as the card is now, wherever it went.
+     */
+    public static AmountThisWay discardedCards(CardPredicate filter) {
+        return new AmountThisWay(StepKind.DISCARD, Stat.AMOUNT, null, false, false, false,
+                Objects.requireNonNull(filter, "filter"));
+    }
+
+    /**
+     * "Damage equal to that card's power" after "if you discard a creature card this way" (Cragganwick Cremator): the
+     * total power of the cards the most recent discard step discarded, each as it is now wherever it went.
+     */
+    public static AmountThisWay discardedPower() {
+        return new AmountThisWay(StepKind.DISCARD, Stat.POWER);
     }
 
     /** "For each card exiled from their hand this way": the exile step's cards that came from a hand. */

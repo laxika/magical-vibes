@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
@@ -13,7 +19,6 @@ import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ClassLevelUpEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.EachOpponentDiscardsTwoUnlessNonlandEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -27,7 +32,9 @@ import java.util.List;
 public class BanditsTalent extends Card {
 
     public BanditsTalent() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new EachOpponentDiscardsTwoUnlessNonlandEffect());
+        addTrigger(Triggers.enters(ObjectRelation.THIS), UnlessPaysEffect.eachUnless(Subjects.eachOpponent(),
+                new DiscardCardTypeCost(new CardNotPredicate(new CardTypePredicate(CardType.LAND)), "nonland"),
+                players -> new DiscardEffect(2, players)));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

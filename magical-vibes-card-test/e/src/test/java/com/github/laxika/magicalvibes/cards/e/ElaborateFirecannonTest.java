@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.d.DeeprootWarrior;
 import com.github.laxika.magicalvibes.cards.v.VraskaRelicSeeker;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -28,7 +29,7 @@ class ElaborateFirecannonTest extends BaseCardTest {
         Permanent perm = addFirecannonReady(player1);
         perm.tap();
 
-        advanceToNextTurn(player2);
+        advanceToNextTurn(player2, List.of(new DeeprootWarrior()));
         // Decline the upkeep trigger
         harness.handleMayAbilityChosen(player1, false);
 
@@ -80,10 +81,7 @@ class ElaborateFirecannonTest extends BaseCardTest {
         Permanent perm = addFirecannonReady(player1);
         perm.tap();
 
-        advanceToNextTurn(player2);
-
-        // Set hand AFTER advancing (advanceToNextTurn clears hands)
-        harness.setHand(player1, List.of(new DeeprootWarrior()));
+        advanceToNextTurn(player2, List.of(new DeeprootWarrior()));
 
         // Resolve the optional discard.
         harness.handleMayAbilityChosen(player1, true);
@@ -107,10 +105,7 @@ class ElaborateFirecannonTest extends BaseCardTest {
         Permanent perm = addFirecannonReady(player1);
         perm.tap();
 
-        advanceToNextTurn(player2);
-
-        // Set hand AFTER advancing (advanceToNextTurn clears hands)
-        harness.setHand(player1, List.of(new DeeprootWarrior()));
+        advanceToNextTurn(player2, List.of(new DeeprootWarrior()));
 
         harness.handleMayAbilityChosen(player1, false);
 
@@ -121,18 +116,15 @@ class ElaborateFirecannonTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Accepting upkeep may with empty hand does not untap")
-    void acceptMayWithEmptyHandDoesNotUntap() {
+    @DisplayName("With an empty hand nothing is asked and the firecannon stays tapped")
+    void emptyHandIsNotAskedAndDoesNotUntap() {
         Permanent perm = addFirecannonReady(player1);
         perm.tap();
 
-        harness.setHand(player1, List.of());
+        advanceToNextTurn(player2, List.of());
 
-        advanceToNextTurn(player2);
-
-        harness.handleMayAbilityChosen(player1, true);
-
-        // Without a discard, the firecannon stays tapped.
+        // The discard can't be paid (CR 118.3), so there is no choice to make.
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(perm.isTapped()).isTrue();
     }
 
@@ -179,8 +171,7 @@ class ElaborateFirecannonTest extends BaseCardTest {
     @DisplayName("Can discard during upkeep even when already untapped")
     void canDiscardWhileAlreadyUntapped() {
         Permanent perm = addFirecannonReady(player1);
-        advanceToNextTurn(player2);
-        harness.setHand(player1, List.of(new DeeprootWarrior()));
+        advanceToNextTurn(player2, List.of(new DeeprootWarrior()));
 
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
@@ -228,9 +219,9 @@ class ElaborateFirecannonTest extends BaseCardTest {
         return perm;
     }
 
-    private void advanceToNextTurn(Player currentActivePlayer) {
+    private void advanceToNextTurn(Player currentActivePlayer, List<Card> player1Hand) {
         harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
+        harness.setHand(player1, player1Hand);
         harness.setHand(player2, List.of());
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player1, TurnStep.UPKEEP);

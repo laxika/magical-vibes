@@ -15,10 +15,10 @@ import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardAndDrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -62,7 +62,7 @@ public class TibaltWickedTormentor extends Card {
                 +1,
                 List.of(UnlessPaysEffect.unlessPays(Subjects.controllerOf(Subjects.target()),
                                 DamageFromSourceCost.of(4), DealDamageEffect.toTargetCreatureOrPlaneswalker(4))
-                        .ifPaid(new MayEffect(new DiscardAndDrawCardEffect(), "Discard a card to draw a card?"))),
+                        .ifPaid(UnlessPaysEffect.youMayPay(new DiscardCardTypeCost(null, null), new DrawCardEffect(1)))),
                 "+1: Tibalt, Wicked Tormentor deals 4 damage to target creature or planeswalker unless "
                         + "its controller has Tibalt deal 4 damage to them. If they do, you may discard a "
                         + "card. If you do, draw a card."

@@ -1,10 +1,13 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
+import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.DiscardTwoUnlessCardPredicateEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -32,6 +35,7 @@ public class SteamcoreScholar extends Card {
     public SteamcoreScholar() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
                 new DrawCardEffect(2),
-                new DiscardTwoUnlessCardPredicateEffect(ACCEPTABLE_DISCARD)));
+                UnlessPaysEffect.unlessYouPay(new DiscardCardTypeCost(ACCEPTABLE_DISCARD, "instant, sorcery, or flying creature"),
+                new DiscardEffect(2, Subjects.you()))));
     }
 }

@@ -1,8 +1,12 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.EachOpponentDiscardsThenControllerDrawsEffect;
 
 @CardRegistration(set = "ONS", collectorNumber = "175")
 @CardRegistration(set = "HOP", collectorNumber = "42")
@@ -18,6 +22,7 @@ import com.github.laxika.magicalvibes.model.effect.EachOpponentDiscardsThenContr
 public class SyphonMind extends Card {
 
     public SyphonMind() {
-        addSpellEffect(new EachOpponentDiscardsThenControllerDrawsEffect());
+        addSpellEffect(new DiscardEffect(1, Subjects.eachOpponent()));
+        addSpellEffect(new DrawCardEffect(new AmountThisWay(StepKind.DISCARD)));
     }
 }

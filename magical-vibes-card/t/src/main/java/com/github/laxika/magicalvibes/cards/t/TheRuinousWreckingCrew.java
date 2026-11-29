@@ -8,7 +8,8 @@ import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardAndDrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -45,7 +46,7 @@ public class TheRuinousWreckingCrew extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ChooseOneAtTriggerTimeEffect(
                 new ChooseOneEffect(List.of(
                         new ChooseOneEffect.ChooseOneOption(
-                                "Discard a card, then draw a card.", DiscardAndDrawCardEffect.thenDraw(1, 1)),
+                                "Discard a card, then draw a card.", List.of(new DiscardEffect(1, Subjects.you()), new DrawCardEffect(1))),
                         new ChooseOneEffect.ChooseOneOption(
                                 "Target opponent loses 2 life.", loseLife, opponentTargetFilter),
                         new ChooseOneEffect.ChooseOneOption(

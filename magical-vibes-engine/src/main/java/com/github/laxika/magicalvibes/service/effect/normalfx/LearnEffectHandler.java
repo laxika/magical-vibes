@@ -5,7 +5,12 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardAndDrawCardEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.LearnEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardByIdFromGraveyardToBattlefieldEffect;
@@ -28,6 +33,10 @@ public class LearnEffectHandler implements NormalEffectHandlerBean {
 
     private static final CardEffect LESSON_SEARCH = new SearchOutsideGameForCardToHandEffect(
             new CardSubtypePredicate(CardSubtype.LESSON));
+
+    /** "Discard a card to draw a card": the draw only if the card was discarded. */
+    private static final CardEffect RUMMAGE = SequenceEffect.of(new DiscardEffect(1, Subjects.you()),
+            new ConditionalEffect(new HappenedThisWay(StepKind.DISCARD), new DrawCardEffect(1)));
 
     private final MayEffectHandler mayEffectHandler;
     private final SearchOutsideGameForCardToHandEffectHandler searchHandler;
@@ -65,7 +74,7 @@ public class LearnEffectHandler implements NormalEffectHandlerBean {
             searchHandler.resolve(gameData, entry, LESSON_SEARCH);
         } else {
             MayEffect discardChoice = new MayEffect(
-                    new DiscardAndDrawCardEffect(),
+                    RUMMAGE,
                     "Discard a card to draw a card?",
                     LESSON_SEARCH);
             entry.replaceEffectToResolve(effectIndex, discardChoice);

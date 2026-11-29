@@ -28,7 +28,7 @@ import com.github.laxika.magicalvibes.model.amount.AttachedPermanentColorCount;
 import com.github.laxika.magicalvibes.model.amount.AttachmentsOnSource;
 import com.github.laxika.magicalvibes.model.amount.BasicLandTypesAmongControlledLands;
 import com.github.laxika.magicalvibes.model.amount.BeheldPower;
-import com.github.laxika.magicalvibes.model.amount.CardTypesAmongCardsDiscardedThisResolution;
+import com.github.laxika.magicalvibes.model.amount.CardTypesAmongCardsDiscardedThisWay;
 import com.github.laxika.magicalvibes.model.amount.CardTypesAmongCardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CardTypesAmongTriggeringCards;
 import com.github.laxika.magicalvibes.model.amount.TriggeringCardManaValue;
@@ -615,8 +615,8 @@ public class AmountEvaluationService {
                     countCardTypesAmongSpellsCastThisTurn(gameData, ctx);
             case CreatureTypesAmongControlledCreatures ignored ->
                     countCreatureTypesAmongControlledCreatures(gameData, ctx);
-            case CardTypesAmongCardsDiscardedThisResolution ignored ->
-                    gameData.eachPlayerDiscardsOneThenDrawsForEachCardType.discardedCardTypes.size();
+            case CardTypesAmongCardsDiscardedThisWay ignored ->
+                    ctx.stackEntry() == null ? 0 : cardTypesAmongCardsDiscardedThisWay(gameData, ctx.stackEntry());
             case CardsDrawnThisResolution ignored ->
                     ctx.stackEntry() == null ? 0 : ctx.stackEntry().getDrawnCardIdsThisResolution().size();
             case AmountThisWay thisWay ->
@@ -1203,7 +1203,8 @@ public class AmountEvaluationService {
      * now; it reads nothing unless the departures are that step's (the permanents among them that were destroyed are
      * its outcome's). A count of exiled cards matching a card filter judges each card as it is now; a mill step's mana value
      * totals the cards it recorded, found in the public zone they went to (CR 701.17c). A step counted per player (a
-     * payment, a shuffle, a discard) reads the amount's controller's part, or the greatest part any player has.
+     * payment, a shuffle, a discard) reads the amount's controller's part, or the greatest part any player has; a
+     * discard step's power totals the discarded cards as each is now, wherever it went.
      */
     private int amountThisWay(GameData gameData, AmountContext ctx, AmountThisWay thisWay) {
         StackEntry entry = ctx.stackEntry();
@@ -1236,6 +1237,10 @@ public class AmountEvaluationService {
         }
         if (!thisWay.manaColors().isEmpty()) {
             return results.outcome(StepKind.PAY_MANA).manaOf(thisWay.manaColors());
+        }
+        if (thisWay.kind() == StepKind.DISCARD && thisWay.stat() == AmountThisWay.Stat.POWER) {
+            StepOutcome discarded = results.outcome(StepKind.DISCARD);
+            return Math.max(0, exiledStat(gameData, entry, discarded, thisWay.stat(), discarded.objectIds()));
         }
         if (thisWay.stat() == AmountThisWay.Stat.AMOUNT && thisWay.filter() == null && !thisWay.yours()
                 && !thisWay.includesUnremoved()) {
@@ -1377,6 +1382,25 @@ public class AmountEvaluationService {
         return thisWay.negativeKept() ? total : Math.max(0, total);
     }
 
+    /**
+     * {@link CardTypesAmongCardsDiscardedThisWay}: the distinct card types among the cards the most recent discard
+     * step discarded, each card as it is now wherever it went (one a replacement put elsewhere was still discarded).
+     */
+    private int cardTypesAmongCardsDiscardedThisWay(GameData gameData, StackEntry entry) {
+        EnumSet<CardType> types = EnumSet.noneOf(CardType.class);
+        for (UUID id : entry.getResolutionResults().outcome(StepKind.DISCARD).objectIds()) {
+            Card card = gameQueryService.findCardById(gameData, id);
+            if (card == null) {
+                continue;
+            }
+            if (card.getType() != null) {
+                types.add(card.getType());
+            }
+            types.addAll(card.getAdditionalTypes());
+        }
+        return types.size();
+    }
+
     private int exiledStat(GameData gameData, StackEntry entry, StepOutcome exiled, AmountThisWay.Stat stat,
                            List<UUID> counted) {
         if (stat == AmountThisWay.Stat.AMOUNT) {
@@ -1483,6 +1507,11 @@ public class AmountEvaluationService {
                 ? null : ctx.stackEntry().getTriggeringPermanentId();
         Card triggeringCard = ctx.stackEntry() == null
                 ? null : gameQueryService.findCardById(gameData, ctx.stackEntry().getTriggeringCardId());
+        if (triggeringCard == null && ctx.stackEntry() != null) {
+            // As ConditionContext.forStackEntry: the card discarded or exiled to pay the ability's cost.
+            triggeringCard = ctx.stackEntry().getDiscardedCardSnapshot() != null
+                    ? ctx.stackEntry().getDiscardedCardSnapshot() : ctx.stackEntry().getExiledCostCardSnapshot();
+        }
         return new ConditionContext(ctx.controllerId(),
                 ctx.sourcePermanent() == null ? null : ctx.sourcePermanent().getId(),
                 ctx.sourcePermanent(), ctx.sourceCard(), kickedInContext(ctx), false, false, ctx.madness(), false,

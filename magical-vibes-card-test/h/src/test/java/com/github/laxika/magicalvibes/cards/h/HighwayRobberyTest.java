@@ -30,7 +30,6 @@ class HighwayRobberyTest extends BaseCardTest {
         addMana();
 
         castAndAccept();
-        harness.handleListChoice(player1, "Discard a card");
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
         harness.handleCardChosen(player1, 0);
 
@@ -49,14 +48,32 @@ class HighwayRobberyTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawnOne, drawnTwo));
         addMana();
 
+        // With no card to discard, only the sacrifice is offered.
         castAndAccept();
-        harness.handleListChoice(player1, "Sacrifice a land");
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player1, List.of(secondLand.getId()));
+        harness.handlePermanentChosen(player1, secondLand.getId());
 
         assertThat(secondLand).isNotIn(gd.playerBattlefields.get(player1.getId()));
         assertThat(firstLand).isIn(gd.playerBattlefields.get(player1.getId()));
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnOne, drawnTwo);
+    }
+
+    @Test
+    @DisplayName("Declining the discard offers the sacrifice instead")
+    void decliningDiscardOffersSacrifice() {
+        Forest inHand = new Forest();
+        Forest drawnOne = new Forest();
+        Forest drawnTwo = new Forest();
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.setHand(player1, new ArrayList<>(List.of(new HighwayRobbery(), inHand)));
+        harness.setLibrary(player1, List.of(drawnOne, drawnTwo));
+        addMana();
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(land).isNotIn(gd.playerBattlefields.get(player1.getId()));
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(inHand, drawnOne, drawnTwo);
     }
 
     @Test
@@ -77,30 +94,15 @@ class HighwayRobberyTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("An empty hand cannot produce the discard draw")
-    void emptyHandDoesNotDraw() {
-        Forest onTop = new Forest();
-        harness.setLibrary(player1, List.of(onTop));
-        harness.castFromHand(player1, new HighwayRobbery(), "{1}{R}");
-        harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleListChoice(player1, "Discard a card");
-
-        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(onTop);
-    }
-
-    @Test
-    @DisplayName("An opponent's land cannot pay for the draw")
-    void noControlledLandDoesNotDraw() {
+    @DisplayName("With no card in hand and only an opponent's land, nothing is offered and nothing is drawn")
+    void nothingToPayDoesNotDraw() {
         Forest onTop = new Forest();
         Permanent opponentsLand = harness.addToBattlefieldAndReturn(player2, new Forest());
         harness.setLibrary(player1, List.of(onTop));
         harness.castFromHand(player1, new HighwayRobbery(), "{1}{R}");
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleListChoice(player1, "Sacrifice a land");
 
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(onTop);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opponentsLand);
@@ -117,7 +119,6 @@ class HighwayRobberyTest extends BaseCardTest {
         harness.castFromHand(player1, new HighwayRobbery(), "{1}{R}");
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleListChoice(player1, "Sacrifice a land");
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(sacrificed);
@@ -152,7 +153,6 @@ class HighwayRobberyTest extends BaseCardTest {
         harness.castFromExile(player1, robbery.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleListChoice(player1, "Discard a card");
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(robbery);

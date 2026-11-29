@@ -6,7 +6,9 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DiscardAnyNumberEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -148,5 +150,58 @@ class DiscardAnyNumberEffectHandlerTest extends AbstractPlayerInteractionHandler
         assertThat(entry.getEventValue()).isEqualTo(2);
         verify(playerInputService).beginDiscardChoice(eq(gd), eq(player1Id), eq(List.of(0, 2)),
                 any(String.class), eq(2));
+    }
+
+    @Test
+    @DisplayName("A target player chooses how many of their own cards to discard")
+    void targetPlayerChoosesTheirOwnNumber() {
+        Card card = createCard("Steal the Show");
+        DiscardAnyNumberEffect effect = DiscardAnyNumberEffect.by(Subjects.targetPlayer());
+        StackEntry entry = createEntryWithTarget(card, player1Id, List.of(effect), player2Id);
+        gd.playerHands.get(player2Id).addAll(List.of(createCard("A"), createCard("B"), createCard("C")));
+
+        resolveEffect(gd, entry, effect);
+
+        verify(interactionHandlerRegistry).begin(eq(gd),
+                org.mockito.ArgumentMatchers.argThat(interaction ->
+                        interaction instanceof PendingInteraction.XValueChoice choice
+                                && choice.playerId().equals(player2Id) && choice.maxValue() == 3));
+
+        gd.chosenXValue = 2;
+        resolveEffect(gd, entry, effect);
+
+        assertThat(gd.discardCausedByOpponent).isTrue();
+        verify(playerInputService).beginDiscardChoice(eq(gd), eq(player2Id), eq(2), eq(DiscardFollowUp.NONE));
+    }
+
+    @Test
+    @DisplayName("An up-to-X maximum is read as the effect resolves")
+    void upToXReadsTheXValue() {
+        Card card = createCard("Mishra's Command");
+        DiscardAnyNumberEffect effect = DiscardAnyNumberEffect.upTo(new XValue(), Subjects.targetPlayer());
+        StackEntry entry = createEntryWithXValueAndTarget(card, player1Id, List.of(effect), 2, player2Id);
+        gd.playerHands.get(player2Id).addAll(List.of(createCard("A"), createCard("B"), createCard("C")));
+
+        resolveEffect(gd, entry, effect);
+
+        verify(interactionHandlerRegistry).begin(eq(gd),
+                org.mockito.ArgumentMatchers.argThat(interaction ->
+                        interaction instanceof PendingInteraction.XValueChoice choice
+                                && choice.playerId().equals(player2Id) && choice.maxValue() == 2));
+    }
+
+    @Test
+    @DisplayName("A player another player's effect can't make discard isn't asked")
+    void preventedDiscardIsNotAsked() {
+        Card card = createCard("Steal the Show");
+        DiscardAnyNumberEffect effect = DiscardAnyNumberEffect.by(Subjects.targetPlayer());
+        StackEntry entry = createEntryWithTarget(card, player1Id, List.of(effect), player2Id);
+        gd.playerHands.get(player2Id).addAll(List.of(createCard("A")));
+        when(gameQueryService.isDiscardPrevented(gd, player2Id)).thenReturn(true);
+
+        resolveEffect(gd, entry, effect);
+
+        verify(interactionHandlerRegistry, never()).begin(any(), any());
+        assertThat(entry.getEventValue()).isZero();
     }
 }

@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.DiscardAnyNumberEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -7,7 +12,6 @@ import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerDiscardsAnyNumberThenDrawsThatManyEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -39,7 +43,9 @@ public class StealTheShow extends Card {
         addSpellEffect(ChooseOneEffect.oneOrMore(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Target player discards any number of cards, then draws that many cards",
-                        new TargetPlayerDiscardsAnyNumberThenDrawsThatManyEffect(),
+                        List.of(DiscardAnyNumberEffect.by(Subjects.targetPlayer()),
+                                new DrawCardEffect(new AmountThisWay(StepKind.DISCARD),
+                                        Subjects.targetPlayerDeclaredElsewhere())),
                         playerFilter),
                 new ChooseOneEffect.ChooseOneOption(
                         "Steal the Show deals damage equal to the number of instant and sorcery cards in your graveyard to target creature or planeswalker",

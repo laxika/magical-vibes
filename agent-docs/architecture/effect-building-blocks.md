@@ -338,9 +338,16 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   is a PUT_COUNTERS step; `HappenedThisWay.toAPlayer(kind, PlayerRelation)`; `AmountThisWay.milledManaValue()` (CR 701.17c),
   `chosenManaValue()`, `revealedCards(filter)`, `revealedManaValue()`.
 - DISCARD is counted per player (`StepOutcome.amountByPlayer`): `DiscardHandEffect` and `DiscardAnyNumberEffect` (`upTo(n)`,
-  `matching(filter, label)`; its number is chosen by a rerun before any change) are earlier steps; "then draws that many" for each
+  `matching(filter, label)`, `by(player)` / `upTo(amount, player)` for one other discarding player; its number is chosen by a rerun
+  before any change) are earlier steps; "then draws that many" for each
   player is `AmountThisWay.discardedByYou()` under `DrawCardEffect.eachEvaluatedFor` / `CreateTokenEffect.forController(eachPlayer())`,
-  "the greatest number of cards a player discarded this way" `AmountThisWay.greatestDiscardedByAPlayer()` (`Stat.MOST_BY_A_PLAYER`).
+  "the greatest number of cards a player discarded this way" `AmountThisWay.greatestDiscardedByAPlayer()` (`Stat.MOST_BY_A_PLAYER`),
+  "for each land card discarded this way" `AmountThisWay.discardedCards(filter)`, "that card's power" `AmountThisWay.discardedPower()`,
+  "for each card type among cards discarded this way" `CardTypesAmongCardsDiscardedThisWay` (each card wherever it went). Only an
+  unfiltered `HappenedThisWay(DISCARD)` after a discard ("if you do") makes it a cost (CR 118.12); one filtered by card or player
+  (`toAPlayer(DISCARD, SELF)`) leaves it an effect. "You may discard N. If you do" is `UnlessPaysEffect.youMayPay` with a discard
+  cost (CR 118.3: no partial payment), never `MayEffect` + `DiscardEffect`. An amount's condition (`FixedIfCondition`) sees the card
+  discarded or exiled as the cost as its triggering card, as `ConditionContext.forStackEntry` does.
 - `NoteAmountEffect` (NOTE, `AmountThisWay.noted()`); `QueueReflexiveAbilityEffect` for "when you do" (CR 603.12),
   `.withEventValue(effect, amount)` fixes the reflexive ability's X, `.aboutDeclaredTarget(effect, TargetSpec)` makes the carrying
   ability declare the target and the reflexive one target nothing ("that permanent" is `Subjects.triggering()`: Behemoth of

@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
-import com.github.laxika.magicalvibes.model.PendingReturnToHandOnDiscardType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -1021,25 +1020,6 @@ class StackResolutionServiceTest {
             assertThat(gd.playerHands.get(PLAYER1_ID))
                     .anyMatch(c -> c.getName().equals("Buyback Sorcery"));
             verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
-        }
-
-        @Test
-        @DisplayName("Pending return-to-hand on discard defers spell disposition")
-        void pendingReturnToHandOnDiscardDefersDisposition() {
-            Card card = createSorcery("Deferred Sorcery");
-            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card,
-                    PLAYER1_ID, card.getName(), List.of());
-            gd.stack.addLast(entry);
-            gd.pendingReturnToHandOnDiscardType = new PendingReturnToHandOnDiscardType(card, PLAYER1_ID, CardType.LAND);
-
-            svc.resolveTopOfStack(gd);
-
-            // Spell disposition is deferred — card stays in limbo
-            verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
-            assertThat(gd.getPlayerExiledCards(PLAYER1_ID))
-                    .noneMatch(c -> c.getName().equals("Deferred Sorcery"));
-            assertThat(gd.playerHands.get(PLAYER1_ID))
-                    .noneMatch(c -> c.getName().equals("Deferred Sorcery"));
         }
 
         @Test

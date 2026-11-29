@@ -5,7 +5,11 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardAndDrawCardEffect;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -19,7 +23,8 @@ public class ShadowOfTheGoblin extends Card {
 
     public ShadowOfTheGoblin() {
         // At the beginning of your first main phase, discard a card. If you do, draw a card.
-        addTrigger(Triggers.precombatMainPhase(ActivePlayer.YOU), new DiscardAndDrawCardEffect());
+        addTrigger(Triggers.precombatMainPhase(ActivePlayer.YOU), SequenceEffect.of(new DiscardEffect(1, Subjects.you()),
+                new ConditionalEffect(HappenedThisWay.discarded(), new DrawCardEffect(1))));
 
         // Whenever you play a land or cast a spell from anywhere other than your hand, this
         // enchantment deals 1 damage to each opponent.

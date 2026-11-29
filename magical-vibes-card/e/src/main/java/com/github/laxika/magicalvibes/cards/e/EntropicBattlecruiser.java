@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -12,7 +14,6 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.EachOpponentDiscardsOrLosesLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -57,6 +58,7 @@ public class EntropicBattlecruiser extends Card {
 
         addTrigger(Triggers.attacks(), TriggerOptions.DEFAULT.withEventCondition(
                 new SourceCounterThreshold(8, CounterType.CHARGE)),
-                new EachOpponentDiscardsOrLosesLifeEffect(3));
+                new DiscardEffect(1, Subjects.eachOpponent()),
+                new LoseLifeEffect(3, Subjects.except(Subjects.eachOpponent(), Subjects.playersThisWay(StepKind.DISCARD))));
     }
 }

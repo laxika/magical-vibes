@@ -224,33 +224,9 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                 null, null, null, null, null, null, 0, null, 0, false);
     }
 
-    public static DiscardFollowUp rummageToPlayer(int drawCount, UUID playerId) {
-        return new DiscardFollowUp(drawCount, null, List.of(), null, 0, 0, List.of(),
-                null, null, null, null, null, null, 0, null, 0, false, playerId);
-    }
-
-    public static DiscardFollowUp untap(UUID permanentId) {
-        return new DiscardFollowUp(0, permanentId, List.of(), null, 0, 0, List.of(),
-                null, null, null, null, null, null, 0, null, 0, false);
-    }
-
-    /** Put a fixed number of +1/+1 counters on a permanent once the discard completes. */
-    public static DiscardFollowUp plusOnePlusOneCounters(UUID permanentId, int amount) {
-        return new DiscardFollowUp(0, null, List.of(), null, 0, 0, List.of(),
-                null, null, null, null, null, permanentId, amount, null, 0, false);
-    }
-
     public static DiscardFollowUp eachPlayer(List<UUID> remainingChoosers, UUID controllerId, int amount) {
         return new DiscardFollowUp(0, null, remainingChoosers, controllerId, amount, 0, List.of(),
                 null, null, null, null, null, null, 0, null, 0, false);
-    }
-
-    /** Each-player discard with a reflexive effect after the whole queue finishes. */
-    public static DiscardFollowUp eachPlayerWithThenEffect(List<UUID> remainingChoosers,
-            UUID controllerId, int amount, Card sourceCard, CardEffect thenEffect) {
-        return new DiscardFollowUp(0, null, remainingChoosers, controllerId, amount, 0, List.of(),
-                sourceCard, thenEffect, null, null, null, null, 0,
-                null, 0, false);
     }
 
     public static DiscardFollowUp targetOpponentsDiscardThenDraw(List<UUID> remainingChoosers) {
@@ -267,12 +243,6 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
     public static DiscardFollowUp eachPlayerVariableAmounts(List<UUID> remainingChoosers, UUID controllerId,
             List<Integer> amounts) {
         return new DiscardFollowUp(0, null, remainingChoosers, controllerId, 0, 0, amounts,
-                null, null, null, null, null, null, 0, null, 0, false);
-    }
-
-    /** Return that many cards from the controller's graveyard to hand once the discard completes. */
-    public static DiscardFollowUp graveyardReturn(int returnCount) {
-        return new DiscardFollowUp(0, null, List.of(), null, 0, returnCount, List.of(),
                 null, null, null, null, null, null, 0, null, 0, false);
     }
 
@@ -307,15 +277,6 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                 sourceCard, thenEffect, condition, null, null, null, 0,
                 thenEffectTargetId, 0, false, null,
                 alternateCardType, alternateThenEffect);
-    }
-
-    public static DiscardFollowUp thenEffectWithEventValue(Card sourceCard, CardEffect thenEffect,
-                                                            int eventValue, UUID sourcePermanentId,
-                                                            Permanent sourcePermanentSnapshot) {
-        return new DiscardFollowUp(0, null, List.of(), null, 0, 0, List.of(),
-                sourceCard, thenEffect, null, null, null, null, 0,
-                null, 0, false, null, null, null, false,
-                sourcePermanentId, sourcePermanentSnapshot, eventValue);
     }
 
     /** Pushes a reflexive effect and retains every card discarded in the event for that effect. */
@@ -432,12 +393,6 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                 thenEffectEventValue, discardedCardSelectionControllerId, discardedCardIds,
                 resolveThenDuringSameResolution, pendingSpellCast == null ? null : new StackEntry(pendingSpellCast),
                 thenEffectTriggeringPlayerId);
-    }
-
-    public static DiscardFollowUp chooseDiscardedLandForBattlefield(UUID controllerId) {
-        return new DiscardFollowUp(0, null, List.of(), null, 0, 0, List.of(),
-                null, null, null, null, null, null, 0, null, 0, false, null, null, null,
-                false, null, null, 0, controllerId, List.of());
     }
 
     public DiscardFollowUp withDiscardedCard(UUID cardId) {

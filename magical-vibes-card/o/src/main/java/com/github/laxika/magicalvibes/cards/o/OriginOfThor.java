@@ -3,8 +3,9 @@ package com.github.laxika.magicalvibes.cards.o;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.DiscardAndDrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedControllerSpellCastTriggerEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -20,9 +21,7 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 public class OriginOfThor extends Card {
 
     public OriginOfThor() {
-        addTrigger(Triggers.chapter(1), new MayEffect(
-                new DiscardAndDrawCardEffect(1, 2),
-                "Discard a card to draw two cards?"));
+        addTrigger(Triggers.chapter(1), UnlessPaysEffect.youMayPay(new DiscardCardTypeCost(null, null), new DrawCardEffect(2)));
 
         var creatureYouControl = TargetFilters.creatureYouControl();
         addTrigger(Triggers.chapter(2),

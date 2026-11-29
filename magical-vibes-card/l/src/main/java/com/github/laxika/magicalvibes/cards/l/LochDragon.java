@@ -2,8 +2,9 @@ package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.DiscardAndDrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -11,11 +12,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class LochDragon extends Card {
 
     public LochDragon() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                new DiscardAndDrawCardEffect(), "Discard a card to draw a card?"
-        ));
-        addTrigger(Triggers.attacks(), new MayEffect(
-                new DiscardAndDrawCardEffect(), "Discard a card to draw a card?"
-        ));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), UnlessPaysEffect.youMayPay(new DiscardCardTypeCost(null, null), new DrawCardEffect(1)));
+        addTrigger(Triggers.attacks(), UnlessPaysEffect.youMayPay(new DiscardCardTypeCost(null, null), new DrawCardEffect(1)));
     }
 }

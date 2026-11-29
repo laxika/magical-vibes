@@ -20,7 +20,8 @@ class ThrillingDiscoveryTest extends BaseCardTest {
     @DisplayName("Resolving gains 2 life without discarding or drawing when declined")
     void declineOnlyGainsLife() {
         int lifeBefore = gd.getLife(player1.getId());
-        harness.setHand(player1, new ArrayList<>(List.of(new ThrillingDiscovery(), new EagerFirstYear())));
+        harness.setHand(player1, new ArrayList<>(List.of(new ThrillingDiscovery(), new EagerFirstYear(),
+                new EagerFirstYear())));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
@@ -28,7 +29,7 @@ class ThrillingDiscoveryTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore + 2);
-        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
     }
 
     @Test

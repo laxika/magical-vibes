@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.d.Dodecapod;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IronGiant;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -8,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -38,6 +40,28 @@ class KefkaCourtMageTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstDraw, secondDraw);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(controllerDiscard);
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(opponentDiscard);
+    }
+
+    @Test
+    @DisplayName("Counts the type of a discarded card that a replacement put onto the battlefield")
+    @CardUsed({Dodecapod.class})
+    void countsACardDiscardedThisWayThatLeftTheGraveyardPath() {
+        Shock controllerDiscard = new Shock();
+        Dodecapod opponentDiscard = new Dodecapod();
+        harness.setHand(player1, List.of(new KefkaCourtMage(), controllerDiscard));
+        harness.setHand(player2, List.of(opponentDiscard));
+        harness.setLibrary(player1, List.of(new Shock(), new GrizzlyBears(), new Shock(), new GrizzlyBears()));
+        addKefkaMana();
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player2, 0);
+
+        // Dodecapod enters the battlefield instead, but it was still discarded this way: instant, artifact, creature.
+        harness.assertOnBattlefield(player2, "Dodecapod");
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
     }
 
     @Test

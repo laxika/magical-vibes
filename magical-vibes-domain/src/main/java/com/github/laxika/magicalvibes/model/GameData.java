@@ -1220,12 +1220,6 @@ public class GameData {
     /** Progress state for Sadistic Augermage's each-player hand-card-to-library-top trigger. */
     public final EachPlayerPutsCardFromHandOnTopOfLibraryState eachPlayerPutsCardFromHandOnTopOfLibrary =
             new EachPlayerPutsCardFromHandOnTopOfLibraryState();
-    /** Progress state for each-player discard effects with an opponent life-loss fallback. */
-    public final EachPlayerDiscardsOrLosesLifeState eachPlayerDiscardsOrLosesLife =
-            new EachPlayerDiscardsOrLosesLifeState();
-    /** Progress state for each-player discard effects that check for discarded creature cards. */
-    public final EachPlayerDiscardsCreatureOrLosesLifeState eachPlayerDiscardsCreatureOrLosesLife =
-            new EachPlayerDiscardsCreatureOrLosesLifeState();
     /** Progress state for each-player discard effects restricted to nonland cards. */
     public final EachPlayerDiscardsNonlandCardState eachPlayerDiscardsNonlandCard =
             new EachPlayerDiscardsNonlandCardState();
@@ -1265,13 +1259,6 @@ public class GameData {
     public final CaitCageBrawlerState caitCageBrawler = new CaitCageBrawlerState();
     /** Progress state for Eumidian Wastewaker's attack-trigger discard-or-sacrifice choices. */
     public final EumidianWastewakerState eumidianWastewaker = new EumidianWastewakerState();
-    /** Progress state for collecting one discarded card from every player before drawing. */
-    public final EachPlayerDiscardsOneThenDrawsForEachCardTypeState
-            eachPlayerDiscardsOneThenDrawsForEachCardType =
-            new EachPlayerDiscardsOneThenDrawsForEachCardTypeState();
-    /** Progress state for an opponent-by-opponent discard-two-unless-nonland sequence. */
-    public final EachOpponentDiscardsTwoUnlessNonlandState eachOpponentDiscardsTwoUnlessNonland =
-            new EachOpponentDiscardsTwoUnlessNonlandState();
     /** Progress state for Plague of Vermin's "each player may pay any amount of life" flow. */
     public final EachPlayerPayLifeState eachPlayerPayLife = new EachPlayerPayLifeState();
     /** Progress state for single-pass per-player mana-payment effects. */
@@ -1380,8 +1367,6 @@ public class GameData {
      * finishes, and when the resolution ends.
      */
     public boolean discardPaidAsCost;
-    public PendingReturnToHandOnDiscardType pendingReturnToHandOnDiscardType;
-    public PendingGainLifeOnDiscardType pendingGainLifeOnDiscardType;
     public PendingConnive pendingConnive;
     public final Deque<UUID> extraTurns = new ArrayDeque<>();
     /**
@@ -10168,13 +10153,6 @@ public class GameData {
                 this.eachPlayerPutsCardFromHandOnTopOfLibrary.remaining);
         copy.eachPlayerPutsCardFromHandOnTopOfLibrary.chosen.putAll(
                 this.eachPlayerPutsCardFromHandOnTopOfLibrary.chosen);
-        copy.eachPlayerDiscardsOrLosesLife.active = this.eachPlayerDiscardsOrLosesLife.active;
-        copy.eachPlayerDiscardsOrLosesLife.currentPlayerId = this.eachPlayerDiscardsOrLosesLife.currentPlayerId;
-        copy.eachPlayerDiscardsOrLosesLife.discardPending = this.eachPlayerDiscardsOrLosesLife.discardPending;
-        copy.eachPlayerDiscardsOrLosesLife.remaining.addAll(this.eachPlayerDiscardsOrLosesLife.remaining);
-        copy.eachPlayerDiscardsCreatureOrLosesLife.active = this.eachPlayerDiscardsCreatureOrLosesLife.active;
-        copy.eachPlayerDiscardsCreatureOrLosesLife.currentPlayerId = this.eachPlayerDiscardsCreatureOrLosesLife.currentPlayerId;
-        copy.eachPlayerDiscardsCreatureOrLosesLife.remaining.addAll(this.eachPlayerDiscardsCreatureOrLosesLife.remaining);
         copy.eachPlayerDiscardsNonlandCard.active = this.eachPlayerDiscardsNonlandCard.active;
         copy.eachPlayerDiscardsNonlandCard.controllerId = this.eachPlayerDiscardsNonlandCard.controllerId;
         copy.eachPlayerDiscardsNonlandCard.currentPlayerId = this.eachPlayerDiscardsNonlandCard.currentPlayerId;
@@ -10222,17 +10200,6 @@ public class GameData {
         copy.eumidianWastewaker.sacrificedCardIds.addAll(this.eumidianWastewaker.sacrificedCardIds);
         copy.eumidianWastewaker.landCardsPutIntoGraveyard =
                 this.eumidianWastewaker.landCardsPutIntoGraveyard;
-        copy.eachPlayerDiscardsOneThenDrawsForEachCardType.discardedCardTypes.addAll(
-                this.eachPlayerDiscardsOneThenDrawsForEachCardType.discardedCardTypes);
-        copy.eachOpponentDiscardsTwoUnlessNonland.active = this.eachOpponentDiscardsTwoUnlessNonland.active;
-        copy.eachOpponentDiscardsTwoUnlessNonland.remainingOpponentIds
-                .addAll(this.eachOpponentDiscardsTwoUnlessNonland.remainingOpponentIds);
-        copy.eachOpponentDiscardsTwoUnlessNonland.currentOpponentId =
-                this.eachOpponentDiscardsTwoUnlessNonland.currentOpponentId;
-        copy.eachOpponentDiscardsTwoUnlessNonland.awaitingMayChoice =
-                this.eachOpponentDiscardsTwoUnlessNonland.awaitingMayChoice;
-        copy.eachOpponentDiscardsTwoUnlessNonland.awaitingDiscard =
-                this.eachOpponentDiscardsTwoUnlessNonland.awaitingDiscard;
         copy.eachPlayerPayLife.active = this.eachPlayerPayLife.active;
         copy.eachPlayerPayLife.order.addAll(this.eachPlayerPayLife.order);
         copy.eachPlayerPayLife.index = this.eachPlayerPayLife.index;
@@ -11464,8 +11431,6 @@ public class GameData {
         this.pendingReplacementEvents.forEach(event -> copy.pendingReplacementEvents.add(event.copyForSimulation()));
 
         // --- Pending discard / search follow-ups (immutable, so the reference is safe to share) ---
-        copy.pendingReturnToHandOnDiscardType = this.pendingReturnToHandOnDiscardType;
-        copy.pendingGainLifeOnDiscardType = this.pendingGainLifeOnDiscardType;
         copy.pendingConnive = this.pendingConnive;
         copy.pendingSearchContext = this.pendingSearchContext;
 

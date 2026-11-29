@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -77,6 +78,24 @@ class FaridEnterprisingSalvagerTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
         assertThat(gd.playerHands.get(player1.getId())).contains(drawn);
+    }
+
+    @Test
+    @DisplayName("The rummage mode draws a card even with an empty hand")
+    void rummageModeDrawsFromAnEmptyHand() {
+        addReadyFarid();
+        harness.addToBattlefield(player1, new FountainOfYouth());
+        GrizzlyBears drawn = new GrizzlyBears();
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(drawn));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.activateAbility(player1, 0, 2, null);
+        resolveAllTriggers();
+
+        // "Discard a card, then draw a card": the draw doesn't depend on the discard.
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
     }
 
     @Test

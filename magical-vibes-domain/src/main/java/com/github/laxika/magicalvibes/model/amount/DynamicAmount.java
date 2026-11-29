@@ -284,7 +284,7 @@ public sealed interface DynamicAmount permits
         TriggeringSpellTargetCount,
         TriggeringPermanentToughness,
         TriggeringPermanentPower,
-        CardTypesAmongCardsDiscardedThisResolution,
+        CardTypesAmongCardsDiscardedThisWay,
         LastDiscardedCardTypeCount {
 
     /**

@@ -8,7 +8,8 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardAndDrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetCreatureMustAttackPlayerUntilNextTurnEffect;
@@ -43,7 +44,7 @@ public class NahiriTheUnforgiving extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(DiscardAndDrawCardEffect.thenDraw(1, 1)),
+                List.of(new DiscardEffect(1, Subjects.you()), new DrawCardEffect(1)),
                 "+1: Discard a card, then draw a card."));
 
         addActivatedAbility(new ActivatedAbility(

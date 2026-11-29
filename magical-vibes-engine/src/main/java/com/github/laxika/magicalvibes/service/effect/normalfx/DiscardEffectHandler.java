@@ -79,7 +79,8 @@ public class DiscardEffectHandler implements NormalEffectHandlerBean {
 
     /**
      * Whether a later step of {@code entry}'s resolution is conditioned on whether this discard happened ("If you
-     * do", "If that player can't"), with no filter on the cards discarded.
+     * do", "If that player can't"), with no filter on the cards discarded or the players who discarded: "each player
+     * discards a card. If you discarded a card this way" doesn't make the other players' discards a cost.
      */
     private static boolean readByLaterIfTheyDo(StackEntry entry) {
         List<CardEffect> effects = entry.getEffectsToResolve();
@@ -99,7 +100,8 @@ public class DiscardEffectHandler implements NormalEffectHandlerBean {
             return readsWhetherDiscarded(not.inner());
         }
         return condition instanceof HappenedThisWay happened && happened.kind() == StepKind.DISCARD
-                && happened.minimum() == 1 && happened.filter() == null && happened.cardFilter() == null;
+                && happened.minimum() == 1 && happened.filter() == null && happened.cardFilter() == null
+                && happened.player() == null;
     }
 
     private void discard(GameData gameData, StackEntry entry, DiscardEffect e) {

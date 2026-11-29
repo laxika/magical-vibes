@@ -802,7 +802,6 @@ public class TargetPolarityClassifier {
             entry("DealDividedDamageEffect", TargetPolarity.HARMFUL_DAMAGE),
             entry("FlipUntilLoseOrStopEffect", TargetPolarity.HARMFUL_DAMAGE),
             entry("WhammyBurnEffect", TargetPolarity.HARMFUL_DAMAGE),
-            entry("DiscardRandomCardDealDiscardedPowerToTargetPlayerOrPlaneswalkerEffect", TargetPolarity.HARMFUL_DAMAGE),
             // Divine Deflection prevents damage to its controller, but the target is who the
             // prevented damage is then dealt to.
             entry("PreventNextDamageAndRedirectEffect", TargetPolarity.HARMFUL_DAMAGE),
