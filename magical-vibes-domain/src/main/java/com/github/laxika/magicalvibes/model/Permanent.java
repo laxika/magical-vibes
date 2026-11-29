@@ -963,6 +963,15 @@ public class Permanent {
         this.tapped = false;
     }
 
+    /**
+     * Takes back the tap of a reversed mana ability activation (CR 734.1): the permanent is untapped as it was before,
+     * which is no untapping as a game event, so no stun counter is removed instead (CR 122.1d) and the untap sequence
+     * stays where the tap left it.
+     */
+    public void reverseTap() {
+        this.tapped = false;
+    }
+
     public boolean isReturnToHandAtNextUntap() {
         return returnToHandAtNextUntapPlayerId != null;
     }

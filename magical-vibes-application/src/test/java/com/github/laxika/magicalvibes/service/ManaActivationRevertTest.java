@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.w.WanderwineHub;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -58,6 +59,24 @@ class ManaActivationRevertTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
         assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(Permanent::isTapped);
         assertThat(gd.revertableManaActivations).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Reverting untaps a land with a stun counter and leaves the counter on it")
+    void revertKeepsStunCounter() {
+        harness.addToBattlefield(player1, new Forest());
+        Permanent forest = gd.playerBattlefields.get(player1.getId()).getFirst();
+        forest.setCounterCount(CounterType.STUN, 1);
+        forest.drainUnreportedRemovedCounters();
+        harness.ensurePriority(player1);
+
+        harness.tapPermanent(player1, 0);
+        gs.revertManaActivations(gd, player1);
+
+        assertThat(forest.isTapped()).isFalse();
+        assertThat(forest.getCounterCount(CounterType.STUN)).isEqualTo(1);
+        assertThat(forest.drainUnreportedRemovedCounters()).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
     }
 
     @Test

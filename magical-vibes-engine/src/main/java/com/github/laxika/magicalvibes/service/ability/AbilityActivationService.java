@@ -819,8 +819,9 @@ public class AbilityActivationService {
             }
 
             // Taking the activation back undoes its tap cost: the permanent doesn't become untapped as a game
-            // event, so nothing triggers and no duration ends (all of them saw it tapped only by this activation).
-            source.untap();
+            // event, so nothing triggers, no duration ends (all of them saw it tapped only by this activation) and
+            // a stun counter on it stays.
+            source.reverseTap();
             for (Map.Entry<ManaColor, Integer> e : activation.manaAdded().entrySet()) {
                 for (int n = 0; n < e.getValue(); n++) {
                     pool.remove(e.getKey());
