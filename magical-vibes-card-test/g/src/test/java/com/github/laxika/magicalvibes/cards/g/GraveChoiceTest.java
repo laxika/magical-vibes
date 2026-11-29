@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,9 +21,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({GraveChoice.class, GrizzlyBears.class, HillGiant.class, Unsummon.class,
         TheloniteHermit.class, Sprout.class, ThayanEvokers.class})
+@DisplayName("Grave Choice")
 class GraveChoiceTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Sacrificing a creature with mana value 2 or less conjures a duplicate castable with mana of any color")
     void sacrificesOpponentCreatureAndConjuresSmallDuplicateWithAnyColorCasting() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castGraveChoice();
@@ -42,6 +45,7 @@ class GraveChoiceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No duplicate is conjured when the sacrificed creature has mana value 3 or more")
     void doesNotConjureDuplicateWhenSacrificedCreatureIsTooExpensive() {
         Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         castGraveChoice();
@@ -51,16 +55,17 @@ class GraveChoiceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The target opponent chooses which creature to sacrifice")
     void targetedOpponentChoosesTheCreature() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         castGraveChoice();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(bears.getId(), giant.getId());
 
-        harness.handlePermanentChosen(player2, giant.getId());
+        harness.handleMultiplePermanentsChosen(player2, List.of(giant.getId()));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -74,6 +79,7 @@ class GraveChoiceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Resolves without conjuring when the opponent has no creatures")
     void resolvesWithoutConjuringWhenOpponentHasNoCreatures() {
         castGraveChoice();
 
@@ -83,6 +89,7 @@ class GraveChoiceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creature tokens are left alone and only a nontoken creature is sacrificed")
     void leavesTokensAloneAndSacrificesOnlyTheNontokenCreature() {
         Permanent token = createOpponentToken();
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -95,6 +102,7 @@ class GraveChoiceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nothing is sacrificed or conjured when the opponent controls only creature tokens")
     void doesNotSacrificeOrConjureWhenOpponentControlsOnlyTokens() {
         Permanent token = createOpponentToken();
 
@@ -106,6 +114,7 @@ class GraveChoiceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target its caster")
     void cannotTargetTheCaster() {
         harness.setHand(player1, List.of(new GraveChoice()));
         harness.addMana(player1, ManaColor.BLACK, 3);
@@ -117,6 +126,7 @@ class GraveChoiceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A sacrificed face-down creature has mana value 0, so a duplicate is conjured")
     void conjuresDuplicateWhenSacrificedFaceDownCreatureHasExpensiveFrontFace() {
         harness.forceActivePlayer(player2);
         harness.setHand(player2, List.of(new TheloniteHermit()));
@@ -132,6 +142,7 @@ class GraveChoiceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The duplicate keeps its any-color casting after returning to hand")
     void duplicateKeepsAnyColorCastingAfterReturningToHand() {
         harness.addToBattlefield(player2, new GrizzlyBears());
         castGraveChoice();
@@ -163,6 +174,7 @@ class GraveChoiceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Conjuring the duplicate triggers conjure abilities")
     void conjuringTheDuplicateTriggersConjureAbilities() {
         Permanent evokers = harness.addToBattlefieldAndReturn(player1, new ThayanEvokers());
         harness.addToBattlefield(player2, new GrizzlyBears());
@@ -174,6 +186,7 @@ class GraveChoiceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A large sacrificed creature conjures nothing and triggers no conjure abilities")
     void largeSacrificedCreatureConjuresNothingAndTriggersNoConjureAbilities() {
         Permanent evokers = harness.addToBattlefieldAndReturn(player1, new ThayanEvokers());
         harness.addToBattlefield(player2, new HillGiant());

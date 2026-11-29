@@ -4,8 +4,12 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.EachOpponentSacrificesCreatureCreateTokensEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
 import java.util.Set;
@@ -19,8 +23,8 @@ import java.util.Set;
 public class SyphonFlesh extends Card {
 
     public SyphonFlesh() {
-        addSpellEffect(new EachOpponentSacrificesCreatureCreateTokensEffect(
-                new CreateTokenEffect("Zombie", 2, 2, CardColor.BLACK,
-                        List.of(CardSubtype.ZOMBIE), Set.of(), Set.of())));
+        addSpellEffect(new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.eachOpponent()));
+        addSpellEffect(new CreateTokenEffect(new AmountThisWay(StepKind.SACRIFICE), "Zombie", 2, 2, CardColor.BLACK,
+                List.of(CardSubtype.ZOMBIE), Set.of(), Set.of()));
     }
 }

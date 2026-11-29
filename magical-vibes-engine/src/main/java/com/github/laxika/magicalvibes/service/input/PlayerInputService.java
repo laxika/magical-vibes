@@ -2828,7 +2828,6 @@ public class PlayerInputService {
         if (remainingCount > 0 && !validIndices.isEmpty()
                 && !followUp.targetOpponentsDiscardThenDraw()
                 && !followUp.eachPlayerQueue()
-                && !followUp.plaguecrafter()
                 && !playerId.equals(gameData.deferredDiscardChooserId)
                 && !(gameData.eachPlayerRummage.active && gameData.eachPlayerRummage.deferDiscards)) {
             gameData.beginDiscardEvent(playerId);

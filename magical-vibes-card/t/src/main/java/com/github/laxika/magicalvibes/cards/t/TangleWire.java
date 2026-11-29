@@ -5,8 +5,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.condition.NotCondition;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.RemoveCounterOrSacrificeSelfEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsForAmountEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -32,7 +36,8 @@ public class TangleWire extends Card {
         addStaticEffect(new EnterWithCountersEffect(CounterType.FADE, new Fixed(4)));
 
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                new RemoveCounterOrSacrificeSelfEffect(CounterType.FADE));
+                RemoveCountersEffect.fromSelf(CounterType.FADE, 1),
+                new ConditionalEffect(new NotCondition(HappenedThisWay.removedCounters()), new SacrificeSelfEffect()));
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 new TapPermanentsForAmountEffect(new CountersOnSource(CounterType.FADE),
                         ARTIFACT_CREATURE_OR_LAND));

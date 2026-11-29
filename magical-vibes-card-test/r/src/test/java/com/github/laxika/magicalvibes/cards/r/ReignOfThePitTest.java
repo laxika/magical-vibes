@@ -41,6 +41,7 @@ class ReignOfThePitTest extends BaseCardTest {
         addCreatureReady(player1, new GrizzlyBears());
         Permanent chosen = addCreatureReady(player1, new HillGiant());
         Permanent opposingCreature = addCreatureReady(player2, new GrizzlyBears());
+        addCreatureReady(player2, new HillGiant());
 
         castReignOfThePit();
 
@@ -49,7 +50,7 @@ class ReignOfThePitTest extends BaseCardTest {
         assertThat(firstChoice).isNotNull();
         assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
         assertThat(firstChoice.context())
-                .isInstanceOf(MultiPermanentChoiceContext.EachPlayerSacrificesCreatureCreateTokenEqualToTotalPower.class);
+                .isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
 
         harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -60,6 +61,7 @@ class ReignOfThePitTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Hill Giant");
         harness.assertInGraveyard(player2, "Grizzly Bears");
         harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertOnBattlefield(player2, "Hill Giant");
         assertThat(findPermanent(player1, "Demon").getCard().getPower()).isEqualTo(5);
     }
 

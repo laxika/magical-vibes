@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({SyphonFlesh.class, HornetQueen.class, TrollAscetic.class})
@@ -51,11 +49,10 @@ class SyphonFleshTest extends BaseCardTest {
 
         castSyphonFlesh();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
-        harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
-        harness.passBothPriorities();
+        harness.handlePermanentChosen(player2, second.getId());
 
         assertThat(findPermanents(player2, "Hornet Queen"))
                 .contains(first).doesNotContain(second);
@@ -74,8 +71,7 @@ class SyphonFleshTest extends BaseCardTest {
         castSyphonFlesh();
 
         assertThat(zombieCount(player1)).isZero();
-        harness.handleMultiplePermanentsChosen(player2, List.of(insect.getId()));
-        harness.passBothPriorities();
+        harness.handlePermanentChosen(player2, insect.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .noneMatch(permanent -> permanent.getId().equals(insect.getId()))

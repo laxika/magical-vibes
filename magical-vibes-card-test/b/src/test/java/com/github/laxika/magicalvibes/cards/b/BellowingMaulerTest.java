@@ -16,9 +16,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({BellowingMauler.class, DaringSaboteur.class})
 class BellowingMaulerTest extends BaseCardTest {
 
-    private static final String SACRIFICE = "Sacrifice a nontoken creature";
-    private static final String LOSE_LIFE = "Lose 4 life";
-
     @Test
     @DisplayName("Each player may sacrifice a nontoken creature instead of losing life")
     void eachPlayerMaySacrificeNontokenCreature() {
@@ -30,9 +27,9 @@ class BellowingMaulerTest extends BaseCardTest {
 
         resolveEndStep(player1);
 
-        harness.handleListChoice(player1, SACRIFICE);
+        harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player1Creature.getId());
-        harness.handleListChoice(player2, SACRIFICE);
+        harness.handleMayAbilityChosen(player2, true);
 
         harness.assertLife(player1, player1Life);
         harness.assertLife(player2, player2Life);
@@ -48,7 +45,7 @@ class BellowingMaulerTest extends BaseCardTest {
         int player2Life = gd.getLife(player2.getId());
 
         resolveEndStep(player1);
-        harness.handleListChoice(player1, LOSE_LIFE);
+        harness.handleMayAbilityChosen(player1, false);
 
         harness.assertLife(player1, player1Life - 4);
         harness.assertLife(player2, player2Life - 4);
@@ -62,8 +59,9 @@ class BellowingMaulerTest extends BaseCardTest {
         int player2Life = gd.getLife(player2.getId());
 
         resolveEndStep(player1);
-        harness.handleListChoice(player1, LOSE_LIFE);
+        harness.handleMayAbilityChosen(player1, false);
 
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertLife(player2, player2Life - 4);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(token);
     }
@@ -76,7 +74,7 @@ class BellowingMaulerTest extends BaseCardTest {
         int player2Life = gd.getLife(player2.getId());
 
         resolveEndStep(player1);
-        harness.handleListChoice(player1, SACRIFICE);
+        harness.handleMayAbilityChosen(player1, true);
 
         harness.assertNotOnBattlefield(player1, "Bellowing Mauler");
         harness.assertInGraveyard(player1, "Bellowing Mauler");
@@ -108,12 +106,12 @@ class BellowingMaulerTest extends BaseCardTest {
         int player2Life = gd.getLife(player2.getId());
 
         resolveEndStep(player1);
-        harness.handleListChoice(player1, SACRIFICE);
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(mauler);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opponentCreature);
 
-        harness.handleListChoice(player2, SACRIFICE);
+        harness.handleMayAbilityChosen(player2, true);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(mauler);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(opponentCreature);
@@ -130,8 +128,8 @@ class BellowingMaulerTest extends BaseCardTest {
         int player2Life = gd.getLife(player2.getId());
 
         resolveEndStep(player1);
-        harness.handleListChoice(player1, LOSE_LIFE);
-        harness.handleListChoice(player2, LOSE_LIFE);
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMayAbilityChosen(player2, false);
 
         harness.assertLife(player1, player1Life - 4);
         harness.assertLife(player2, player2Life - 4);

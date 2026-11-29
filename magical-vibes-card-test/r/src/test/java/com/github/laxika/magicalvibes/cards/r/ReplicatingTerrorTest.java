@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.ThayanEvokers;
+import com.github.laxika.magicalvibes.cards.t.TheloniteHermit;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ReplicatingTerror.class, GrizzlyBears.class, ThayanEvokers.class})
+@CardUsed({ReplicatingTerror.class, GrizzlyBears.class, ThayanEvokers.class, TheloniteHermit.class})
 @DisplayName("Replicating Terror")
 class ReplicatingTerrorTest extends BaseCardTest {
 
@@ -31,6 +33,28 @@ class ReplicatingTerrorTest extends BaseCardTest {
             assertThat(card.getName()).isEqualTo("Grizzly Bears");
             assertThat(card.getId()).isNotEqualTo(creature.getCard().getId());
         });
+    }
+
+    @Test
+    @DisplayName("The duplicate of a sacrificed face-down creature has its face-down copiable values, not its front face")
+    void duplicatesFaceDownCreatureAsItLastExisted() {
+        harness.forceActivePlayer(player2);
+        harness.setHand(player2, List.of(new TheloniteHermit()));
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+        harness.castCreatureWithMorph(player2, 0);
+        harness.passBothPriorities();
+        harness.forceActivePlayer(player1);
+
+        castReplicatingTerror();
+
+        harness.assertInGraveyard(player2, "Thelonite Hermit");
+        assertThat(gd.playerGraveyards.get(player1.getId()))
+                .noneMatch(card -> card.getName().equals("Thelonite Hermit"))
+                .anySatisfy(card -> {
+                    assertThat(card.getName()).isNotEqualTo("Replicating Terror");
+                    assertThat(card.getPower()).isEqualTo(2);
+                    assertThat(card.getToughness()).isEqualTo(2);
+                });
     }
 
     @Test

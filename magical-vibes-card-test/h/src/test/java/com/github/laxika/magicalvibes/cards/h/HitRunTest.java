@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.a.AssaultZeppelid;
 import com.github.laxika.magicalvibes.cards.a.AzoriusSignet;
+import com.github.laxika.magicalvibes.cards.t.TheloniteHermit;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -14,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({HitRun.class, AzoriusSignet.class, AssaultZeppelid.class})
+@CardUsed({HitRun.class, AzoriusSignet.class, AssaultZeppelid.class, TheloniteHermit.class})
 class HitRunTest extends BaseCardTest {
 
     private static final int HIT = 0;
@@ -48,13 +49,36 @@ class HitRunTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, HIT, player2.getId(), null, List.of(), List.of());
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
 
-        harness.handlePermanentChosen(player2, zeppelid.getId());
+        harness.handleMultiplePermanentsChosen(player2, List.of(zeppelid.getId()));
 
         harness.assertInGraveyard(player2, "Assault Zeppelid");
         harness.assertOnBattlefield(player2, "Azorius Signet");
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
+    }
+
+    @Test
+    @DisplayName("Hit deals no damage for a sacrificed face-down creature, whose mana value is 0")
+    void hitReadsFaceDownManaValueAsZero() {
+        harness.forceActivePlayer(player2);
+        harness.setHand(player2, List.of(new TheloniteHermit()));
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+        harness.castCreatureWithMorph(player2, 0);
+        harness.passBothPriorities();
+        Permanent faceDown = gd.playerBattlefields.get(player2.getId()).getFirst();
+        harness.forceActivePlayer(player1);
+        harness.setHand(player1, List.of(new HitRun()));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        gs.playCard(gd, player1, 0, HIT, player2.getId(), null, List.of(), List.of());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(faceDown);
+        harness.assertInGraveyard(player2, "Thelonite Hermit");
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
     }
 
     @Test

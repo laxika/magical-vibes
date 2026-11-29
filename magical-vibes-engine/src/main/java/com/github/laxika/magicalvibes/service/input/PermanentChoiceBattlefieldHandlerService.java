@@ -84,7 +84,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.CipherSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokensAndAttachEquipmentSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TargetPlayerSacrificesCreatureOrControllerCreatesTokenEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileChosenPermanentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSelfAndReturnUnderOpponentControlEffectHandler;
@@ -99,13 +98,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.PutCounterOnEither
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SacrificePermanentAndReturnTargetCardsFromGraveyardEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SoulbondSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TargetPlayerSacrificesAttackingCreatureThenCreateTokensEqualToToughnessEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TargetPlayerSacrificesCreatureOrCreatesTokenEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TargetPlayerSacrificesCreatureThenCreateTokensIfSubtypeEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TargetPlayerSacrificesCreatureThenCreateTokensIfToughnessAtLeastEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TargetPlayerSacrificesCreatureThenDrawsPowerEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TargetPlayerSacrificesNontokenCreatureThenConjuresDuplicateEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TargetPlayerSacrificesPermanentThenDealsManaValueDamageEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TeachSupport;
 import com.github.laxika.magicalvibes.service.effect.turnup.TurnFaceUpCopyService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -231,22 +223,12 @@ public class PermanentChoiceBattlefieldHandlerService {
     private final SoulbondSupport soulbondSupport;
 
 
-    private final TargetPlayerSacrificesAttackingCreatureThenCreateTokensEqualToToughnessEffectHandler
-            targetPlayerSacrificesAttackingCreatureThenCreateTokensHandler;
 
-    private final TargetPlayerSacrificesCreatureThenCreateTokensIfSubtypeEffectHandler sacrificeCreatureCreateTokensIfSubtypeHandler;
 
-    private final TargetPlayerSacrificesCreatureThenCreateTokensIfToughnessAtLeastEffectHandler
-            targetPlayerSacrificesCreatureThenCreateTokensIfToughnessAtLeastHandler;
 
-    private final TargetPlayerSacrificesCreatureThenDrawsPowerEffectHandler targetPlayerSacrificesCreatureThenDrawsPowerHandler;
 
-    private final TargetPlayerSacrificesCreatureOrCreatesTokenEffectHandler targetPlayerSacrificesCreatureOrCreatesTokenHandler;
 
-    private final TargetPlayerSacrificesPermanentThenDealsManaValueDamageEffectHandler targetPlayerSacrificesPermanentThenDealsManaValueDamageHandler;
 
-    private final TargetPlayerSacrificesNontokenCreatureThenConjuresDuplicateEffectHandler
-            targetPlayerSacrificesNontokenCreatureThenConjuresDuplicateHandler;
 
     private final SacrificePermanentAndReturnTargetCardsFromGraveyardEffectHandler sacrificePermanentAndReturnHandler;
 
@@ -289,9 +271,7 @@ public class PermanentChoiceBattlefieldHandlerService {
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerChoosesCreatureToDestroyEffectHandler eachPlayerChoosesCreatureToDestroyEffectHandler;
 
-    private final TargetPlayerSacrificesCreatureOrControllerCreatesTokenEffectHandler targetPlayerSacrificesCreatureOrControllerCreatesTokenEffectHandler;
 
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.EachTargetPlayerLosesLifeAndSacrificesCreatureEffectHandler eachTargetPlayerLosesLifeAndSacrificesCreatureEffectHandler;
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.EachOpponentChoosesCreatureYouGainControlEffectHandler eachOpponentChoosesCreatureYouGainControlEffectHandler;
 
@@ -674,12 +654,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         }
 
         UUID sacrificingPlayerId = sacrificeCreature.sacrificingPlayerId();
-        if (gameData.eachPlayerSacrificeOrLoseLife.active
-                && gameData.rerunCurrentEffectAfterInteraction) {
-            gameData.eachPlayerSacrificeOrLoseLife.sacrificeIds.add(permanentId);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
         destructionSupport.sacrificeAndLog(gameData, target, sacrificingPlayerId);
 
         // The choice was begun mid-resolution (e.g. Fleshbag Marauder's "each player sacrifices"),
@@ -687,75 +661,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         // the spell's remaining effects are silently dropped and the park dangles forever.
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
-
-    public void handleTargetPlayerSacrificesCreatureThenDrawsPower(
-            GameData gameData, UUID permanentId,
-            PermanentChoiceContext.TargetPlayerSacrificesCreatureThenDrawsPower context) {
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-        if (target == null) {
-            throw new IllegalStateException("Target creature no longer exists");
-        }
-
-        targetPlayerSacrificesCreatureThenDrawsPowerHandler.sacrificeAndDraw(
-                gameData, target, context.sacrificingPlayerId(), context.drawingPlayerId(), context.sourceCard());
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleTargetPlayerSacrificesCreatureThenCreateTokensIfToughnessAtLeast(
-            GameData gameData, UUID permanentId,
-            PermanentChoiceContext.TargetPlayerSacrificesCreatureThenCreateTokensIfToughnessAtLeast context) {
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-        if (target == null) {
-            throw new IllegalStateException("Target creature no longer exists");
-        }
-
-        targetPlayerSacrificesCreatureThenCreateTokensIfToughnessAtLeastHandler.sacrificeAndCreateTokens(
-                gameData, target, context.sacrificingPlayerId(), context.tokenControllerId(),
-                new com.github.laxika.magicalvibes.model.effect.TargetPlayerSacrificesCreatureThenCreateTokensIfToughnessAtLeastEffect(
-                        context.tokenTemplate(), context.toughnessThreshold(), context.normalAmount(),
-                        context.increasedAmount()), context.sourceCard());
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleTargetPlayerSacrificesAttackingCreatureThenCreateTokensEqualToToughness(
-            GameData gameData, UUID permanentId,
-            PermanentChoiceContext.TargetPlayerSacrificesAttackingCreatureThenCreateTokensEqualToToughness context) {
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-        if (target == null) {
-            throw new IllegalStateException("Chosen creature no longer exists");
-        }
-
-        targetPlayerSacrificesAttackingCreatureThenCreateTokensHandler.sacrificeAndCreateTokens(
-                gameData, target, context.sacrificingPlayerId(), context.resolvingEntry(), context.tokenTemplate());
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleTargetPlayerSacrificesCreatureOrCreatesToken(
-            GameData gameData, UUID permanentId,
-            PermanentChoiceContext.TargetPlayerSacrificesCreatureOrCreatesToken context) {
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-        if (target == null) {
-            throw new IllegalStateException("Target creature no longer exists");
-        }
-
-        targetPlayerSacrificesCreatureOrCreatesTokenHandler.sacrificeOrCreateToken(
-                gameData, target, context);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleTargetPlayerSacrificesPermanentThenDealsManaValueDamage(
-            GameData gameData, UUID permanentId,
-            PermanentChoiceContext.TargetPlayerSacrificesPermanentThenDealsManaValueDamage context) {
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-        if (target == null) {
-            throw new IllegalStateException("Target permanent no longer exists");
-        }
-
-        targetPlayerSacrificesPermanentThenDealsManaValueDamageHandler.sacrificeAndDealDamage(
-                gameData, target, context.sacrificingPlayerId(), context.resolvingEntry(), context.filter());
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
     public void handleDestroyChosenCreature(GameData gameData, UUID permanentId,
                                             PermanentChoiceContext.DestroyChosenCreature context) {
         Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
@@ -878,23 +783,6 @@ public class PermanentChoiceBattlefieldHandlerService {
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
         }
     }
-
-    public void handleEachOpponentCreatesTokenUnlessSacrificesCreature(GameData gameData, UUID permanentId,
-            PermanentChoiceContext.EachOpponentCreatesTokenUnlessSacrificesCreature context) {
-        targetPlayerSacrificesCreatureOrControllerCreatesTokenEffectHandler.completeChoice(gameData, permanentId, context);
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
-    }
-
-    public void handleEachTargetPlayerLosesLifeAndSacrificesCreature(GameData gameData, UUID permanentId,
-            PermanentChoiceContext.EachTargetPlayerLosesLifeAndSacrificesCreature context) {
-        eachTargetPlayerLosesLifeAndSacrificesCreatureEffectHandler.completeChoice(gameData, permanentId, context);
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
-    }
-
     public void handleOpponentChoosesCreatureYouGainControl(GameData gameData, UUID permanentId,
             PermanentChoiceContext.OpponentChoosesCreatureYouGainControl context) {
         eachOpponentChoosesCreatureYouGainControlEffectHandler.completeChoice(gameData, permanentId, context);
@@ -1096,20 +984,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         }
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
-
-    public void handleTargetPlayerSacrificesNontokenCreatureThenConjuresDuplicate(
-            GameData gameData, UUID permanentId,
-            PermanentChoiceContext.TargetPlayerSacrificesNontokenCreatureThenConjuresDuplicate context) {
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-        if (target == null) {
-            throw new IllegalStateException("Target creature no longer exists");
-        }
-
-        targetPlayerSacrificesNontokenCreatureThenConjuresDuplicateHandler.sacrificeAndConjure(
-                gameData, target, context.sacrificingPlayerId(), context.resolvingEntry(), context.effect());
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
     public void handleLandEquilibriumSacrifice(
             GameData gameData, UUID permanentId, PermanentChoiceContext.LandEquilibriumSacrifice context) {
         Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
@@ -2009,21 +1883,6 @@ public class PermanentChoiceBattlefieldHandlerService {
 
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
-
-    public void handleSacrificeCreatureCreateTokensIfSubtype(GameData gameData, UUID permanentId,
-                                                             PermanentChoiceContext.SacrificeCreatureCreateTokensIfSubtype ctx) {
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-        if (target == null) {
-            throw new IllegalStateException("Chosen creature no longer exists");
-        }
-
-        sacrificeCreatureCreateTokensIfSubtypeHandler.sacrificeAndMaybeCreateTokens(
-                gameData, ctx.sacrificingPlayerId(), target, ctx.requiredSubtype(),
-                ctx.tokenTemplate(), ctx.sourceCard().getSetCode());
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
     public void handleTariffTieBreak(GameData gameData, UUID permanentId,
                                      PermanentChoiceContext.TariffTieBreak context) {
         tariffSupport.handleTieBreakChosen(gameData, permanentId, context);

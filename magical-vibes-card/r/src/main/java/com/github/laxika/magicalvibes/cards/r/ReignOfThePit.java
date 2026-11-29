@@ -5,8 +5,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerSacrificesCreatureCreateTokenEqualToTotalPowerEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
 import java.util.Set;
@@ -17,8 +21,11 @@ import java.util.Set;
 public class ReignOfThePit extends Card {
 
     public ReignOfThePit() {
-        addSpellEffect(new EachPlayerSacrificesCreatureCreateTokenEqualToTotalPowerEffect(
-                        new CreateTokenEffect("Demon", 0, 0, CardColor.BLACK,
-                                List.of(CardSubtype.DEMON), Set.of(Keyword.FLYING), Set.of())));
+        addSpellEffect(new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.eachPlayer()));
+        // The total of the last-known powers, negative ones included (its ruling); a negative total sets the
+        // token's power and toughness as it is (CR 107.1b).
+        DynamicAmount totalPower = AmountThisWay.sacrificedPower().keepingNegative();
+        addSpellEffect(new CreateTokenEffect("Demon", totalPower, totalPower, CardColor.BLACK,
+                List.of(CardSubtype.DEMON), Set.of(Keyword.FLYING), Set.of()));
     }
 }

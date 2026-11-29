@@ -37,8 +37,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                               Card thenEffectSourceCard, CardEffect thenEffect, CardPredicate thenEffectCondition,
                               Permanent enteringPermanent, UUID enteringControllerId,
                               UUID plusOnePlusOneCounterPermanentId, int plusOnePlusOneCounterAmount,
-                              UUID thenEffectTargetId, boolean plaguecrafter,
-                              int eachPlayerNoDiscardCount, boolean thenEffectUsesDiscardedManaValue,
+                              UUID thenEffectTargetId, int eachPlayerNoDiscardCount, boolean thenEffectUsesDiscardedManaValue,
                               UUID rummageDrawPlayerId,
                               CardType thenEffectAlternateCardType,
                               CardEffect thenEffectAlternate,
@@ -56,8 +55,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                               Card thenEffectSourceCard, CardEffect thenEffect, CardPredicate thenEffectCondition,
                               Permanent enteringPermanent, UUID enteringControllerId,
                               UUID plusOnePlusOneCounterPermanentId, int plusOnePlusOneCounterAmount,
-                              UUID thenEffectTargetId, boolean plaguecrafter,
-                              int eachPlayerNoDiscardCount, boolean thenEffectUsesDiscardedManaValue,
+                              UUID thenEffectTargetId, int eachPlayerNoDiscardCount, boolean thenEffectUsesDiscardedManaValue,
                               UUID rummageDrawPlayerId,
                               CardType thenEffectAlternateCardType,
                               CardEffect thenEffectAlternate,
@@ -66,7 +64,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                               Permanent thenEffectSourcePermanentSnapshot,
                               int thenEffectEventValue, UUID discardedCardSelectionControllerId, List<UUID> discardedCardIds,
                               boolean resolveThenDuringSameResolution, StackEntry pendingSpellCast) {
-        this(rummageDrawCount, untapPermanentId, remainingEachPlayerDiscards, eachPlayerControllerId, eachPlayerAmount, graveyardReturnCount, eachPlayerAmounts, thenEffectSourceCard, thenEffect, thenEffectCondition, enteringPermanent, enteringControllerId, plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, thenEffectTargetId, plaguecrafter, eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue, rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate, targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId, thenEffectSourcePermanentSnapshot, thenEffectEventValue, discardedCardSelectionControllerId, discardedCardIds, resolveThenDuringSameResolution, pendingSpellCast, null);
+        this(rummageDrawCount, untapPermanentId, remainingEachPlayerDiscards, eachPlayerControllerId, eachPlayerAmount, graveyardReturnCount, eachPlayerAmounts, thenEffectSourceCard, thenEffect, thenEffectCondition, enteringPermanent, enteringControllerId, plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, thenEffectTargetId, eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue, rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate, targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId, thenEffectSourcePermanentSnapshot, thenEffectEventValue, discardedCardSelectionControllerId, discardedCardIds, resolveThenDuringSameResolution, pendingSpellCast, null);
     }
 
     /** Compatibility constructor without a pending spell cast. */
@@ -77,8 +75,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                               Card thenEffectSourceCard, CardEffect thenEffect, CardPredicate thenEffectCondition,
                               Permanent enteringPermanent, UUID enteringControllerId,
                               UUID plusOnePlusOneCounterPermanentId, int plusOnePlusOneCounterAmount,
-                              UUID thenEffectTargetId, boolean plaguecrafter,
-                              int eachPlayerNoDiscardCount, boolean thenEffectUsesDiscardedManaValue,
+                              UUID thenEffectTargetId, int eachPlayerNoDiscardCount, boolean thenEffectUsesDiscardedManaValue,
                               UUID rummageDrawPlayerId,
                               CardType thenEffectAlternateCardType,
                               CardEffect thenEffectAlternate,
@@ -87,7 +84,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                               Permanent thenEffectSourcePermanentSnapshot,
                               int thenEffectEventValue, UUID discardedCardSelectionControllerId, List<UUID> discardedCardIds,
                               boolean resolveThenDuringSameResolution) {
-        this(rummageDrawCount, untapPermanentId, remainingEachPlayerDiscards, eachPlayerControllerId, eachPlayerAmount, graveyardReturnCount, eachPlayerAmounts, thenEffectSourceCard, thenEffect, thenEffectCondition, enteringPermanent, enteringControllerId, plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, thenEffectTargetId, plaguecrafter, eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue, rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate, targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId, thenEffectSourcePermanentSnapshot, thenEffectEventValue, discardedCardSelectionControllerId, discardedCardIds, resolveThenDuringSameResolution, null);
+        this(rummageDrawCount, untapPermanentId, remainingEachPlayerDiscards, eachPlayerControllerId, eachPlayerAmount, graveyardReturnCount, eachPlayerAmounts, thenEffectSourceCard, thenEffect, thenEffectCondition, enteringPermanent, enteringControllerId, plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, thenEffectTargetId, eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue, rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate, targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId, thenEffectSourcePermanentSnapshot, thenEffectEventValue, discardedCardSelectionControllerId, discardedCardIds, resolveThenDuringSameResolution, null);
     }
 
 
@@ -98,8 +95,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                               Card thenEffectSourceCard, CardEffect thenEffect, CardPredicate thenEffectCondition,
                               Permanent enteringPermanent, UUID enteringControllerId,
                               UUID plusOnePlusOneCounterPermanentId, int plusOnePlusOneCounterAmount,
-                              UUID thenEffectTargetId, boolean plaguecrafter,
-                              int eachPlayerNoDiscardCount, boolean thenEffectUsesDiscardedManaValue,
+                              UUID thenEffectTargetId, int eachPlayerNoDiscardCount, boolean thenEffectUsesDiscardedManaValue,
                               UUID rummageDrawPlayerId,
                               CardType thenEffectAlternateCardType,
                               CardEffect thenEffectAlternate,
@@ -107,7 +103,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                               UUID thenEffectSourcePermanentId,
                               Permanent thenEffectSourcePermanentSnapshot,
                               int thenEffectEventValue, UUID discardedCardSelectionControllerId, List<UUID> discardedCardIds) {
-        this(rummageDrawCount, untapPermanentId, remainingEachPlayerDiscards, eachPlayerControllerId, eachPlayerAmount, graveyardReturnCount, eachPlayerAmounts, thenEffectSourceCard, thenEffect, thenEffectCondition, enteringPermanent, enteringControllerId, plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, thenEffectTargetId, plaguecrafter, eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue, rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate, targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId, thenEffectSourcePermanentSnapshot, thenEffectEventValue, discardedCardSelectionControllerId, discardedCardIds, false);
+        this(rummageDrawCount, untapPermanentId, remainingEachPlayerDiscards, eachPlayerControllerId, eachPlayerAmount, graveyardReturnCount, eachPlayerAmounts, thenEffectSourceCard, thenEffect, thenEffectCondition, enteringPermanent, enteringControllerId, plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, thenEffectTargetId, eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue, rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate, targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId, thenEffectSourcePermanentSnapshot, thenEffectEventValue, discardedCardSelectionControllerId, discardedCardIds, false);
     }
 
     public DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
@@ -117,8 +113,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                               Card thenEffectSourceCard, CardEffect thenEffect, CardPredicate thenEffectCondition,
                               Permanent enteringPermanent, UUID enteringControllerId,
                               UUID plusOnePlusOneCounterPermanentId, int plusOnePlusOneCounterAmount,
-                              UUID thenEffectTargetId, boolean plaguecrafter,
-                              int eachPlayerNoDiscardCount, boolean thenEffectUsesDiscardedManaValue,
+                              UUID thenEffectTargetId, int eachPlayerNoDiscardCount, boolean thenEffectUsesDiscardedManaValue,
                               UUID rummageDrawPlayerId,
                               CardType thenEffectAlternateCardType,
                               CardEffect thenEffectAlternate,
@@ -126,7 +121,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                               UUID thenEffectSourcePermanentId,
                               Permanent thenEffectSourcePermanentSnapshot,
                               int thenEffectEventValue) {
-        this(rummageDrawCount, untapPermanentId, remainingEachPlayerDiscards, eachPlayerControllerId, eachPlayerAmount, graveyardReturnCount, eachPlayerAmounts, thenEffectSourceCard, thenEffect, thenEffectCondition, enteringPermanent, enteringControllerId, plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, thenEffectTargetId, plaguecrafter, eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue, rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate, targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId, thenEffectSourcePermanentSnapshot, thenEffectEventValue, null, List.of());
+        this(rummageDrawCount, untapPermanentId, remainingEachPlayerDiscards, eachPlayerControllerId, eachPlayerAmount, graveyardReturnCount, eachPlayerAmounts, thenEffectSourceCard, thenEffect, thenEffectCondition, enteringPermanent, enteringControllerId, plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, thenEffectTargetId, eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue, rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate, targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId, thenEffectSourcePermanentSnapshot, thenEffectEventValue, null, List.of());
     }
 
 
@@ -138,7 +133,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                            CardPredicate thenEffectCondition, Permanent enteringPermanent,
                            UUID enteringControllerId, UUID plusOnePlusOneCounterPermanentId,
                            int plusOnePlusOneCounterAmount, UUID thenEffectTargetId,
-                           boolean plaguecrafter, int eachPlayerNoDiscardCount,
+                           int eachPlayerNoDiscardCount,
                            boolean thenEffectUsesDiscardedManaValue, UUID rummageDrawPlayerId,
                            CardType thenEffectAlternateCardType, CardEffect thenEffectAlternate,
                            boolean targetOpponentsDiscardThenDraw) {
@@ -147,7 +142,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                 thenEffectSourceCard, thenEffect,
                 thenEffectCondition, enteringPermanent, enteringControllerId,
                 plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, thenEffectTargetId,
-                plaguecrafter, eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue,
+                eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue,
                 rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate,
                 targetOpponentsDiscardThenDraw, null, null, 0);
     }
@@ -160,7 +155,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                            CardPredicate thenEffectCondition, Permanent enteringPermanent,
                            UUID enteringControllerId, UUID plusOnePlusOneCounterPermanentId,
                            int plusOnePlusOneCounterAmount, UUID thenEffectTargetId,
-                           boolean plaguecrafter, int eachPlayerNoDiscardCount,
+                           int eachPlayerNoDiscardCount,
                            boolean thenEffectUsesDiscardedManaValue, UUID rummageDrawPlayerId,
                            CardType thenEffectAlternateCardType, CardEffect thenEffectAlternate) {
         this(rummageDrawCount, untapPermanentId, remainingEachPlayerDiscards,
@@ -168,7 +163,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                 thenEffectSourceCard, thenEffect,
                 thenEffectCondition, enteringPermanent, enteringControllerId,
                 plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, thenEffectTargetId,
-                plaguecrafter, eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue,
+                eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue,
                 rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate, false);
     }
 
@@ -180,14 +175,14 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                            CardPredicate thenEffectCondition, Permanent enteringPermanent,
                            UUID enteringControllerId, UUID plusOnePlusOneCounterPermanentId,
                            int plusOnePlusOneCounterAmount, UUID thenEffectTargetId,
-                           boolean plaguecrafter, int eachPlayerNoDiscardCount,
+                           int eachPlayerNoDiscardCount,
                            boolean thenEffectUsesDiscardedManaValue, UUID rummageDrawPlayerId) {
         this(rummageDrawCount, untapPermanentId, remainingEachPlayerDiscards,
                 eachPlayerControllerId, eachPlayerAmount, graveyardReturnCount, eachPlayerAmounts,
                 thenEffectSourceCard, thenEffect,
                 thenEffectCondition, enteringPermanent, enteringControllerId,
                 plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, thenEffectTargetId,
-                plaguecrafter, eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue,
+                eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue,
                 rummageDrawPlayerId, null, null);
     }
 
@@ -197,12 +192,11 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                            Card thenEffectSourceCard, CardEffect thenEffect, CardPredicate thenEffectCondition,
                            Permanent enteringPermanent, UUID enteringControllerId,
                            UUID plusOnePlusOneCounterPermanentId, int plusOnePlusOneCounterAmount,
-                           UUID thenEffectTargetId, boolean plaguecrafter,
-                           int eachPlayerNoDiscardCount, boolean thenEffectUsesDiscardedManaValue) {
+                           UUID thenEffectTargetId, int eachPlayerNoDiscardCount, boolean thenEffectUsesDiscardedManaValue) {
         this(rummageDrawCount, untapPermanentId, remainingEachPlayerDiscards, eachPlayerControllerId,
                 eachPlayerAmount, graveyardReturnCount, eachPlayerAmounts, thenEffectSourceCard, thenEffect, thenEffectCondition, enteringPermanent,
                 enteringControllerId, plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount,
-                thenEffectTargetId, plaguecrafter, eachPlayerNoDiscardCount,
+                thenEffectTargetId, eachPlayerNoDiscardCount,
                 thenEffectUsesDiscardedManaValue, null);
     }
 
@@ -213,12 +207,12 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                            Card thenEffectSourceCard, CardEffect thenEffect) {
         this(rummageDrawCount, untapPermanentId, remainingEachPlayerDiscards, eachPlayerControllerId,
                 eachPlayerAmount, graveyardReturnCount, eachPlayerAmounts, thenEffectSourceCard, thenEffect, null, null, null, null, 0,
-                null, false, 0, false);
+                null, 0, false);
     }
 
     public static final DiscardFollowUp NONE =
             new DiscardFollowUp(0, null, List.of(), null, 0, 0, List.of(),
-                    null, null, null, null, null, null, 0, null, false, 0, false);
+                    null, null, null, null, null, null, 0, null, 0, false);
 
     public DiscardFollowUp {
         remainingEachPlayerDiscards = List.copyOf(remainingEachPlayerDiscards);
@@ -227,35 +221,35 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
 
     public static DiscardFollowUp rummage(int drawCount) {
         return new DiscardFollowUp(drawCount, null, List.of(), null, 0, 0, List.of(),
-                null, null, null, null, null, null, 0, null, false, 0, false);
+                null, null, null, null, null, null, 0, null, 0, false);
     }
 
     public static DiscardFollowUp rummageToPlayer(int drawCount, UUID playerId) {
         return new DiscardFollowUp(drawCount, null, List.of(), null, 0, 0, List.of(),
-                null, null, null, null, null, null, 0, null, false, 0, false, playerId);
+                null, null, null, null, null, null, 0, null, 0, false, playerId);
     }
 
     public static DiscardFollowUp untap(UUID permanentId) {
         return new DiscardFollowUp(0, permanentId, List.of(), null, 0, 0, List.of(),
-                null, null, null, null, null, null, 0, null, false, 0, false);
+                null, null, null, null, null, null, 0, null, 0, false);
     }
 
     /** Put a fixed number of +1/+1 counters on a permanent once the discard completes. */
     public static DiscardFollowUp plusOnePlusOneCounters(UUID permanentId, int amount) {
         return new DiscardFollowUp(0, null, List.of(), null, 0, 0, List.of(),
-                null, null, null, null, null, permanentId, amount, null, false, 0, false);
+                null, null, null, null, null, permanentId, amount, null, 0, false);
     }
 
     /** Put counters on a permanent and draw cards after a filtered discard completes. */
     public static DiscardFollowUp plusOnePlusOneCountersAndDraw(UUID permanentId, int counterAmount,
                                                                   int drawCount) {
         return new DiscardFollowUp(drawCount, null, List.of(), null, 0, 0, List.of(),
-                null, null, null, null, null, permanentId, counterAmount, null, false, 0, false);
+                null, null, null, null, null, permanentId, counterAmount, null, 0, false);
     }
 
     public static DiscardFollowUp eachPlayer(List<UUID> remainingChoosers, UUID controllerId, int amount) {
         return new DiscardFollowUp(0, null, remainingChoosers, controllerId, amount, 0, List.of(),
-                null, null, null, null, null, null, 0, null, false, 0, false);
+                null, null, null, null, null, null, 0, null, 0, false);
     }
 
     /** Each-player discard with a reflexive effect after the whole queue finishes. */
@@ -263,18 +257,12 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
             UUID controllerId, int amount, Card sourceCard, CardEffect thenEffect) {
         return new DiscardFollowUp(0, null, remainingChoosers, controllerId, amount, 0, List.of(),
                 sourceCard, thenEffect, null, null, null, null, 0,
-                null, false, 0, false);
-    }
-
-    /** Carries the APNAP discard-choice remainder for Plaguecrafter. */
-    public static DiscardFollowUp plaguecrafter(List<UUID> remainingChoosers) {
-        return new DiscardFollowUp(0, null, remainingChoosers, null, 0, 0, List.of(),
-                null, null, null, null, null, null, 0, null, true, 0, false);
+                null, 0, false);
     }
 
     public static DiscardFollowUp targetOpponentsDiscardThenDraw(List<UUID> remainingChoosers) {
         return new DiscardFollowUp(0, null, remainingChoosers, null, 0, 0, List.of(),
-                null, null, null, null, null, null, 0, null, false, 0, false,
+                null, null, null, null, null, null, 0, null, 0, false,
                 null, null, null, true);
     }
 
@@ -286,13 +274,13 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
     public static DiscardFollowUp eachPlayerVariableAmounts(List<UUID> remainingChoosers, UUID controllerId,
             List<Integer> amounts) {
         return new DiscardFollowUp(0, null, remainingChoosers, controllerId, 0, 0, amounts,
-                null, null, null, null, null, null, 0, null, false, 0, false);
+                null, null, null, null, null, null, 0, null, 0, false);
     }
 
     /** Return that many cards from the controller's graveyard to hand once the discard completes. */
     public static DiscardFollowUp graveyardReturn(int returnCount) {
         return new DiscardFollowUp(0, null, List.of(), null, 0, returnCount, List.of(),
-                null, null, null, null, null, null, 0, null, false, 0, false);
+                null, null, null, null, null, null, 0, null, 0, false);
     }
 
     /**
@@ -324,7 +312,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                                               CardEffect alternateThenEffect) {
         return new DiscardFollowUp(0, null, List.of(), null, 0, 0, List.of(),
                 sourceCard, thenEffect, condition, null, null, null, 0,
-                thenEffectTargetId, false, 0, false, null,
+                thenEffectTargetId, 0, false, null,
                 alternateCardType, alternateThenEffect);
     }
 
@@ -333,7 +321,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                                                             Permanent sourcePermanentSnapshot) {
         return new DiscardFollowUp(0, null, List.of(), null, 0, 0, List.of(),
                 sourceCard, thenEffect, null, null, null, null, 0,
-                null, false, 0, false, null, null, null, false,
+                null, 0, false, null, null, null, false,
                 sourcePermanentId, sourcePermanentSnapshot, eventValue);
     }
 
@@ -343,14 +331,14 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
             Permanent sourcePermanentSnapshot, UUID discardControllerId) {
         return new DiscardFollowUp(0, null, List.of(), null, 0, 0, List.of(),
                 sourceCard, thenEffect, null, null, null, null, 0,
-                null, false, 0, false, null, null, null, false,
+                null, 0, false, null, null, null, false,
                 sourcePermanentId, sourcePermanentSnapshot, eventValue, discardControllerId, List.of());
     }
 
     /** Completes a permanent's entry after the controller discards the required card. */
     public static DiscardFollowUp enteringPermanent(Permanent permanent, UUID controllerId) {
         return new DiscardFollowUp(0, null, List.of(), null, 0, 0, List.of(),
-                null, null, null, permanent, controllerId, null, 0, null, false, 0, false);
+                null, null, null, permanent, controllerId, null, 0, null, 0, false);
     }
 
     /**
@@ -363,19 +351,19 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
 
     /** Completes an exile cast after its mandatory discard cost is paid. */
     public DiscardFollowUp withPendingSpellCast(StackEntry pendingCast) {
-        return new DiscardFollowUp(rummageDrawCount, untapPermanentId, remainingEachPlayerDiscards, eachPlayerControllerId, eachPlayerAmount, graveyardReturnCount, eachPlayerAmounts, thenEffectSourceCard, thenEffect, thenEffectCondition, enteringPermanent, enteringControllerId, plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, thenEffectTargetId, plaguecrafter, eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue, rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate, targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId, thenEffectSourcePermanentSnapshot, thenEffectEventValue, discardedCardSelectionControllerId, discardedCardIds, resolveThenDuringSameResolution, pendingCast,
+        return new DiscardFollowUp(rummageDrawCount, untapPermanentId, remainingEachPlayerDiscards, eachPlayerControllerId, eachPlayerAmount, graveyardReturnCount, eachPlayerAmounts, thenEffectSourceCard, thenEffect, thenEffectCondition, enteringPermanent, enteringControllerId, plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, thenEffectTargetId, eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue, rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate, targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId, thenEffectSourcePermanentSnapshot, thenEffectEventValue, discardedCardSelectionControllerId, discardedCardIds, resolveThenDuringSameResolution, pendingCast,
                 thenEffectTriggeringPlayerId);
     }
 
     /** Selects whether the discard rider continues the current spell resolution. */
     public DiscardFollowUp withSameResolutionContinuation(boolean enabled) {
-        return new DiscardFollowUp(rummageDrawCount, untapPermanentId, remainingEachPlayerDiscards, eachPlayerControllerId, eachPlayerAmount, graveyardReturnCount, eachPlayerAmounts, thenEffectSourceCard, thenEffect, thenEffectCondition, enteringPermanent, enteringControllerId, plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, thenEffectTargetId, plaguecrafter, eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue, rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate, targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId, thenEffectSourcePermanentSnapshot, thenEffectEventValue, discardedCardSelectionControllerId, discardedCardIds, enabled, pendingSpellCast,
+        return new DiscardFollowUp(rummageDrawCount, untapPermanentId, remainingEachPlayerDiscards, eachPlayerControllerId, eachPlayerAmount, graveyardReturnCount, eachPlayerAmounts, thenEffectSourceCard, thenEffect, thenEffectCondition, enteringPermanent, enteringControllerId, plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, thenEffectTargetId, eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue, rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate, targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId, thenEffectSourcePermanentSnapshot, thenEffectEventValue, discardedCardSelectionControllerId, discardedCardIds, enabled, pendingSpellCast,
                 thenEffectTriggeringPlayerId);
     }
 
     /** The reflexive ability's X is the discarded card's mana value, for its target as for its effect. */
     public DiscardFollowUp withDiscardedManaValueAsX() {
-        return new DiscardFollowUp(rummageDrawCount, untapPermanentId, remainingEachPlayerDiscards, eachPlayerControllerId, eachPlayerAmount, graveyardReturnCount, eachPlayerAmounts, thenEffectSourceCard, thenEffect, thenEffectCondition, enteringPermanent, enteringControllerId, plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, thenEffectTargetId, plaguecrafter, eachPlayerNoDiscardCount, true, rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate, targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId, thenEffectSourcePermanentSnapshot, thenEffectEventValue, discardedCardSelectionControllerId, discardedCardIds, resolveThenDuringSameResolution, pendingSpellCast,
+        return new DiscardFollowUp(rummageDrawCount, untapPermanentId, remainingEachPlayerDiscards, eachPlayerControllerId, eachPlayerAmount, graveyardReturnCount, eachPlayerAmounts, thenEffectSourceCard, thenEffect, thenEffectCondition, enteringPermanent, enteringControllerId, plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, thenEffectTargetId, eachPlayerNoDiscardCount, true, rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate, targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId, thenEffectSourcePermanentSnapshot, thenEffectEventValue, discardedCardSelectionControllerId, discardedCardIds, resolveThenDuringSameResolution, pendingSpellCast,
                 thenEffectTriggeringPlayerId);
     }
 
@@ -385,7 +373,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
      * filter context's triggering player, and the reflexive stack entry keeps it for the resolution recheck.
      */
     public DiscardFollowUp withTriggeringPlayer(UUID playerId) {
-        return new DiscardFollowUp(rummageDrawCount, untapPermanentId, remainingEachPlayerDiscards, eachPlayerControllerId, eachPlayerAmount, graveyardReturnCount, eachPlayerAmounts, thenEffectSourceCard, thenEffect, thenEffectCondition, enteringPermanent, enteringControllerId, plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, thenEffectTargetId, plaguecrafter, eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue, rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate, targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId, thenEffectSourcePermanentSnapshot, thenEffectEventValue, discardedCardSelectionControllerId, discardedCardIds, resolveThenDuringSameResolution, pendingSpellCast,
+        return new DiscardFollowUp(rummageDrawCount, untapPermanentId, remainingEachPlayerDiscards, eachPlayerControllerId, eachPlayerAmount, graveyardReturnCount, eachPlayerAmounts, thenEffectSourceCard, thenEffect, thenEffectCondition, enteringPermanent, enteringControllerId, plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, thenEffectTargetId, eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue, rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate, targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId, thenEffectSourcePermanentSnapshot, thenEffectEventValue, discardedCardSelectionControllerId, discardedCardIds, resolveThenDuringSameResolution, pendingSpellCast,
                 playerId);
     }
 
@@ -397,7 +385,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                 thenEffectSourceCard, thenEffect,
                 thenEffectCondition, enteringPermanent, enteringControllerId,
                 plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount,
-                thenEffectTargetId, plaguecrafter, eachPlayerNoDiscardCount,
+                thenEffectTargetId, eachPlayerNoDiscardCount,
                 thenEffectUsesDiscardedManaValue, rummageDrawPlayerId,
                 thenEffectAlternateCardType, thenEffectAlternate,
                 targetOpponentsDiscardThenDraw, sourcePermanentId,
@@ -412,7 +400,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                 thenEffectSourceCard, thenEffect,
                 thenEffectCondition, enteringPermanent, enteringControllerId,
                 plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount,
-                thenEffectTargetId, plaguecrafter, eachPlayerNoDiscardCount,
+                thenEffectTargetId, eachPlayerNoDiscardCount,
                 thenEffectUsesDiscardedManaValue, rummageDrawPlayerId,
                 thenEffectAlternateCardType, thenEffectAlternate,
                 targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId,
@@ -431,7 +419,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                 thenEffectSourceCard, thenEffect,
                 thenEffectCondition,
                 enteringPermanent, enteringControllerId, plusOnePlusOneCounterPermanentId,
-                plusOnePlusOneCounterAmount, thenEffectTargetId, plaguecrafter,
+                plusOnePlusOneCounterAmount, thenEffectTargetId,
                 eachPlayerNoDiscardCount,
                 thenEffectUsesDiscardedManaValue, rummageDrawPlayerId,
                 thenEffectAlternateCardType, thenEffectAlternate,
@@ -447,7 +435,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                 thenEffectSourceCard, thenEffect,
                 thenEffectCondition, enteringPermanent, enteringControllerId,
                 plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount,
-                thenEffectTargetId, plaguecrafter,
+                thenEffectTargetId,
                 eachPlayerNoDiscardCount + 1, thenEffectUsesDiscardedManaValue,
                 rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate,
                 targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId,
@@ -461,7 +449,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                 thenEffectSourceCard, thenEffect,
                 thenEffectCondition, enteringPermanent == null ? null : new Permanent(enteringPermanent),
                 enteringControllerId, plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount,
-                thenEffectTargetId, plaguecrafter, eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue,
+                thenEffectTargetId, eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue,
                 rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate,
                 targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId, thenEffectSourcePermanentSnapshot,
                 thenEffectEventValue, discardedCardSelectionControllerId, discardedCardIds,
@@ -471,7 +459,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
 
     public static DiscardFollowUp chooseDiscardedLandForBattlefield(UUID controllerId) {
         return new DiscardFollowUp(0, null, List.of(), null, 0, 0, List.of(),
-                null, null, null, null, null, null, 0, null, false, 0, false, null, null, null,
+                null, null, null, null, null, null, 0, null, 0, false, null, null, null,
                 false, null, null, 0, controllerId, List.of());
     }
 
@@ -484,7 +472,7 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                 thenEffectSourceCard, thenEffect,
                 thenEffectCondition, enteringPermanent, enteringControllerId,
                 plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, thenEffectTargetId,
-                plaguecrafter, eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue,
+                eachPlayerNoDiscardCount, thenEffectUsesDiscardedManaValue,
                 rummageDrawPlayerId, thenEffectAlternateCardType, thenEffectAlternate,
                 targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId,
                 thenEffectSourcePermanentSnapshot, thenEffectEventValue,

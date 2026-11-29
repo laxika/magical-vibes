@@ -407,15 +407,7 @@ public class PermanentChoiceHandlerService {
                         && !destroy.exile()
                 || context instanceof PermanentChoiceContext.EachOpponentChoosesGreatestPowerCreatureToDestroy
                 || context instanceof PermanentChoiceContext.EachPlayerChoosesCreatureToDestroy
-                || context instanceof PermanentChoiceContext.TargetPlayerSacrificesCreatureThenDrawsPower
-                || context instanceof PermanentChoiceContext.TargetPlayerSacrificesCreatureThenCreateTokensIfToughnessAtLeast
-                || context instanceof PermanentChoiceContext.TargetPlayerSacrificesAttackingCreatureThenCreateTokensEqualToToughness
-                || context instanceof PermanentChoiceContext.TargetPlayerSacrificesCreatureOrCreatesToken
-                || context instanceof PermanentChoiceContext.TargetPlayerSacrificesPermanentThenDealsManaValueDamage
-                || context instanceof PermanentChoiceContext.TargetPlayerSacrificesNontokenCreatureThenConjuresDuplicate
-                || context instanceof PermanentChoiceContext.SacrificeCreatureCreateTokensIfSubtype
                 || context instanceof PermanentChoiceContext.OpponentChoosesPermanentToSacrifice
-                || context instanceof PermanentChoiceContext.EachTargetPlayerLosesLifeAndSacrificesCreature
                 || context instanceof PermanentChoiceContext.SacrificePermanentAndReturnTargetCards
                 || context instanceof PermanentChoiceContext.SacrificeCreatureCreateSizedTokenEqualToPower
                 || context instanceof PermanentChoiceContext.SacrificeArtifactForDividedDamage
@@ -424,7 +416,6 @@ public class PermanentChoiceHandlerService {
                 || context instanceof PermanentChoiceContext.MaySacrificeForCounterOnSource
                 || context instanceof PermanentChoiceContext.TormentSacrifice
                 || context instanceof PermanentChoiceContext.LandEquilibriumSacrifice
-                || context instanceof PermanentChoiceContext.EachOpponentCreatesTokenUnlessSacrificesCreature
                 || context instanceof PermanentChoiceContext.FreeCastSacrificeCost freeCast
                         && paysOnlySacrificeCosts(freeCast.entry())
                 || context instanceof PermanentChoiceContext.CelestialJudgmentChoice
@@ -470,31 +461,8 @@ public class PermanentChoiceHandlerService {
                             gameData, permanentId, destroy);
             case PermanentChoiceContext.EachPlayerChoosesCreatureToDestroy destroy ->
                     battlefieldHandler.handleEachPlayerChoosesCreatureToDestroy(gameData, permanentId, destroy);
-            case PermanentChoiceContext.TargetPlayerSacrificesCreatureThenDrawsPower targetPlayerSacrifice ->
-                    battlefieldHandler.handleTargetPlayerSacrificesCreatureThenDrawsPower(
-                            gameData, permanentId, targetPlayerSacrifice);
-            case PermanentChoiceContext.TargetPlayerSacrificesCreatureThenCreateTokensIfToughnessAtLeast targetPlayerSacrifice ->
-                    battlefieldHandler.handleTargetPlayerSacrificesCreatureThenCreateTokensIfToughnessAtLeast(
-                            gameData, permanentId, targetPlayerSacrifice);
-            case PermanentChoiceContext.TargetPlayerSacrificesAttackingCreatureThenCreateTokensEqualToToughness targetPlayerSacrifice ->
-                    battlefieldHandler.handleTargetPlayerSacrificesAttackingCreatureThenCreateTokensEqualToToughness(
-                            gameData, permanentId, targetPlayerSacrifice);
-            case PermanentChoiceContext.TargetPlayerSacrificesCreatureOrCreatesToken targetPlayerSacrificeOrToken ->
-                    battlefieldHandler.handleTargetPlayerSacrificesCreatureOrCreatesToken(
-                            gameData, permanentId, targetPlayerSacrificeOrToken);
-            case PermanentChoiceContext.TargetPlayerSacrificesPermanentThenDealsManaValueDamage targetPlayerSacrifice ->
-                    battlefieldHandler.handleTargetPlayerSacrificesPermanentThenDealsManaValueDamage(
-                            gameData, permanentId, targetPlayerSacrifice);
-            case PermanentChoiceContext.TargetPlayerSacrificesNontokenCreatureThenConjuresDuplicate targetPlayerSacrifice ->
-                    battlefieldHandler.handleTargetPlayerSacrificesNontokenCreatureThenConjuresDuplicate(
-                            gameData, permanentId, targetPlayerSacrifice);
-            case PermanentChoiceContext.SacrificeCreatureCreateTokensIfSubtype sacrificeTokens ->
-                    battlefieldHandler.handleSacrificeCreatureCreateTokensIfSubtype(gameData, permanentId, sacrificeTokens);
             case PermanentChoiceContext.OpponentChoosesPermanentToSacrifice sacrificeChoice ->
                     battlefieldHandler.handleOpponentChoosesPermanentToSacrifice(gameData, permanentId, sacrificeChoice);
-            case PermanentChoiceContext.EachTargetPlayerLosesLifeAndSacrificesCreature loseLifeAndSacrifice ->
-                    battlefieldHandler.handleEachTargetPlayerLosesLifeAndSacrificesCreature(
-                            gameData, permanentId, loseLifeAndSacrifice);
             case PermanentChoiceContext.SacrificePermanentAndReturnTargetCards spar ->
                     battlefieldHandler.handleSacrificePermanentAndReturnTargetCards(gameData, permanentId, spar);
             case PermanentChoiceContext.SacrificeCreatureCreateSizedTokenEqualToPower scsp ->
@@ -509,9 +477,6 @@ public class PermanentChoiceHandlerService {
                     battlefieldHandler.handleMaySacrificeForCounterOnSource(gameData, permanentId, msfc);
             case PermanentChoiceContext.TormentSacrifice tormentSacrifice ->
                     battlefieldHandler.handleTormentSacrifice(gameData, permanentId, tormentSacrifice);
-            case PermanentChoiceContext.EachOpponentCreatesTokenUnlessSacrificesCreature sacrificeOrToken ->
-                    battlefieldHandler.handleEachOpponentCreatesTokenUnlessSacrificesCreature(gameData, permanentId,
-                            sacrificeOrToken);
             case PermanentChoiceContext.FreeCastSacrificeCost freeCastSacrifice ->
                     exileFreeCastQueueSupport.completeSacrificeCost(gameData, permanentId, freeCastSacrifice);
             case PermanentChoiceContext.CelestialJudgmentChoice celestialJudgmentChoice -> {

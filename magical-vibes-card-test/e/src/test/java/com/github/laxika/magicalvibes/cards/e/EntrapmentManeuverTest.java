@@ -41,7 +41,7 @@ class EntrapmentManeuverTest extends BaseCardTest {
         Permanent bears = addAttackingCreature(player2, new GrizzlyBears());
 
         castAtPlayer2();
-        harness.handlePermanentChosen(player2, bears.getId());
+        harness.handleMultiplePermanentsChosen(player2, List.of(bears.getId()));
 
         harness.assertOnBattlefield(player2, "Azure Drake");
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");

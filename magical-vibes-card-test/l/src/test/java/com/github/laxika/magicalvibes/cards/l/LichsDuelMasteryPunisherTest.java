@@ -357,7 +357,7 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
 
-        harness.handleListChoice(player1, "Sacrifice a nontoken creature");
+        harness.handleMayAbilityChosen(player1, true);
 
         assertMasteryAskedLibraryOrExile();
         harness.assertLife(player2, 20);

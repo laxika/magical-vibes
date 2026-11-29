@@ -94,7 +94,6 @@ class CardImmutabilityArchTest {
             "CreateModalDoubleFacedCardFromTopTwoEffectHandler", // combines two fresh runtime copies
             "DestroyTargetArtifactsThenConjurePerpetualCopiesIntoHandEffectHandler", // decorates a conjured copy
             "SeekLibraryAndConjureDuplicatesInGraveyardEffectHandler", // stamps newly conjured copies
-            "TargetPlayerSacrificesNontokenCreatureThenConjuresDuplicateEffectHandler", // stamps a conjured copy
             "UnspecializeLukaminaEffectHandler", // restores a fresh runtime copy of the base face
             "WerewhatSupport", // assembles fresh front and back face runtime copies
             "MayCastHandlerService", // evaluates suspend cost on a fresh runtime copy
@@ -123,7 +122,6 @@ class CardImmutabilityArchTest {
             "MayCastCommanderFromCommandZoneWithoutPayingManaCostHandler", // waived mana cost on a fresh payment copy
             "BronzeTabletAnteExchangeEffectHandler", // changes owner on a fresh runtime copy of the exiled card
             "CreateEmblemEffectHandler", // assembles and freezes the fresh emblem source card
-            "EachOpponentSacrificesNontokenCreatureConjuresDuplicatesEffectHandler", // stamps owner on fresh conjured copies
             "EachPlayerDiscardsHandThenConjuresFromAdjacentPlayerLibraryEffectHandler", // stamps owner on fresh conjured copies
             "PayXManaConjureRandomCreatureWithManaValueAndCloakEffectHandler", // stamps the freshly created printing as conjured
             "ReturnTargetCreatureToHandAndCreateTokenCopyEffectHandler", // assembles fresh face-down copiable values

@@ -19,8 +19,8 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 583 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
-each waiting for a missing part; 92 more are `fold-ready` (re-triage R1 found their block gone); and 28 step-10 leftovers
+**Problem.** 582 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+each waiting for a missing part; 75 more are `fold-ready` (re-triage R1 found their block gone); and 28 step-10 leftovers
 stay on their own records. One line each: the class or card, what it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
 
 **Why it matters.** Each is a record a new card can't reuse and a handler that copies rules knowledge the shared pieces already
@@ -77,13 +77,12 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Demonic Hordes' `OpponentChoosesPermanentToSacrificeEffect` and Infernal Denizen's `OpponentMayGainControlOfCreatureYouControlEffect` were `blocked-other` on the old forced-cost fallback list; both are now ordinary steps of their resolution (U4a), so their folds (`ChoosePlayerEffect` + `ChoosePermanentsEffect.chosenBy(playersThisWay(CHOOSE))` + the verb) are open for a fold run. Sure of the code.
 - Eye for an Eye, Harm's Way, Jade Monolith, Shaman en-Kor, General's Regalia, Nova Pentacle: their chosen-source handlers now ask `DamageSourceChoiceSupport.choosable` (rules-fixes DM-3); fold them onto `ChooseDamageSourceEffect` plus a step that reads the choice.
 
-#### Fold-ready after the step-model re-triage (R1, 2026-11-29) (92)
+#### Fold-ready after the step-model re-triage (R1, 2026-11-29) (75)
 
 Their `blocked-step-model` verdicts were written at cleanup steps 4e to 5f (2026-11-19), a day before step 7 made discard,
 sacrifice, mill, counters and tap valid earlier steps; step 8 never wrote a later row for them. Re-triage R1 read each
-record, handler and card again (ledger step `entry 16 R1`): 92 compose today, 9 moved to their real cause below, and
-`TargetPlayerSacrificesCreatureOrControllerCreatesTokenEffect` is `dead` (Wasitora only imports it; delete it with its
-handler and `PermanentChoiceContext.EachOpponentCreatesTokenUnlessSacrificesCreature`). Each line is its ledger note: the
+record, handler and card again (ledger step `entry 16 R1`): 92 composed then and 9 moved to their real cause below;
+fold run F1 folded the sacrifice family (ledger step `entry 16 F1`). Each line is its ledger note: the
 composition, then any gap; `entry-16-retriage.md` has the Java per card, the Oracle text and the rulings. Fold them family by family (discard, sacrifice, mill, the `…ThenEffect` wrappers), building the
 gaps a family needs first.
 
@@ -112,8 +111,7 @@ Gaps the folds need (each checked in code by R1):
   not the cast half's (Summons of Saruman, CR 709.3a); Stitcher Geralf: `cardsThisWay(MILL)` also names replacement-exiled
   cards for its graveyard exile, and `AmountThisWay.exiledPower()` reads the power as it was in the graveyard, where CR 608.2h
   takes it in exile (only a characteristic-defining power differs).
-- Pin with a test: Cocoon's "enchanted creature" after the Aura is sacrificed (`attachedCreature()` through the source
-  snapshot); Miasma Demon's and Loamcrafter Faun's targets move into the "when you do" reflexive ability (CR 603.12).
+- Pin with a test: Miasma Demon's and Loamcrafter Faun's targets move into the "when you do" reflexive ability (CR 603.12).
 
 Bugs today's fused handlers have that the compositions fix (say so in the fold's findings, add a test for each): Farid's
 "discard a card, then draw a card" doesn't draw from an empty hand; Recall returns cards one at a time, not together;
@@ -123,10 +121,8 @@ act player by player, not choose-then-act (CR 101.4); Robber Fly and the Shocker
 discard" check and discard replacements; Awaken the Erstwhile interleaves each player's discard and tokens; Liliana, Waker of
 the Dead spares an opponent whose discard is prevented; Forget and Mishra's Command fix the draw count before discarding;
 Kefka counts only cards still in the graveyard; Chaos Balor's seek fires no seek event; Frogantua, Random Encounter and
-The Grand Evolution miss replacement-exiled milled cards; Syphon Flesh, Visions of Ruin and Replicating Terror count chosen,
-not sacrificed, permanents; Hit and Grave Choice read a face-down permanent's printed mana value; Reign of the Pit drops
-negative powers (`keepingNegative()`); Dyadrine sets counter counts directly; Xira registers its death watch only if the
-counter was placed; Momentum Breaker handles one opponent (`required-by-multiplayer.md` material if it isn't folded).
+The Grand Evolution miss replacement-exiled milled cards; Dyadrine sets counter counts directly; Xira registers its death
+watch only if the counter was placed.
 "You may discard N. If you do" folds onto `UnlessPaysEffect.youMayPay` with a discard cost, not `MayEffect` + `DiscardEffect`:
 a cost can't be paid in part (CR 118.3).
 - `DefendingPlayerDiscardsHandThenDrawsThatManyEffect`: Robber Fly: DiscardHandEffect(defendingPlayer()) + DrawCardEffect(new AmountThisWay(DISCARD), defendingPlayer()); gap: DiscardHandEffectHandler.resolve (l.54) never entry.recordStep(DISCARD, NONE), so GameData.addToDiscardStep adds nothing and 'that many' reads 0; also fixes missing begin/finishDiscardEvent and Tamiyo check
@@ -154,10 +150,6 @@ a cost can't be paid in part (CR 118.3).
 - `EachOpponentDiscardsOrLosesLifeEffect`: Entropic Battlecruiser = SequenceEffect.of(DiscardEffect(1, eachOpponent()), LoseLifeEffect(3, except(eachOpponent(), playersThisWay(DISCARD)))) (Kroxa precedent); no gap; fixes today's one-opponent-at-a-time discard (CR 101.4)
 - `EachOpponentDiscardsThenControllerDrawsEffect`: Syphon Mind = DiscardEffect(1, eachOpponent()) + DrawCardEffect(new AmountThisWay(DISCARD)); no gap; all opponents choose then discard at once (CR 101.4) instead of today's sequential discards
 - `EachOpponentDiscardsTwoUnlessNonlandEffect`: Bandit's Talent ETB = UnlessPaysEffect.eachUnless(eachOpponent(), new DiscardCardTypeCost(nonland, "a nonland card"), p -> new DiscardEffect(2, p)); no gap; deletes mayfx EachOpponentDiscardsTwoUnlessNonlandHandler; payingTogether for 3+ players is multiplayer-only
-- `EachOpponentSacrificesCreatureCreateTokensEffect`: Syphon Flesh = SacrificePermanentsEffect(1, PermanentIsCreaturePredicate, eachOpponent()) + CreateTokenEffect(2/2 black Zombie).withAmount(new AmountThisWay(SACRIFICE)); no gap. Fused counts chosen ids, not real sacrifices (wrong when one can't leave); composition counts the SACRIFICE step (right)
-- `EachOpponentSacrificesCreatureOrVehicleOrDiscardsEffect`: Momentum Breaker = SacrificePermanentsEffect(1, AnyOf(creature, HasSubtype(VEHICLE)), eachOpponent()) + DiscardEffect(1, except(eachOpponent(), playersThisWay(SACRIFICE))); no gap. Fused uses getOpponentId (one opponent only)
-- `EachOpponentSacrificesNontokenCreatureConjuresDuplicatesEffect`: Replicating Terror = SacrificePermanentsEffect(1, AllOf(creature, Not(IsToken)), eachOpponent()) + ConjureCardsEffect.duplicateOf(departedThisWay(SACRIFICE), ConjureDestination.intoGraveyard()); no gap. Fused conjures a duplicate of every chosen creature, even one that wasn't sacrificed
-- `EachOpponentSacrificesPermanentCreateTokensEffect`: Visions of Ruin = SacrificePermanentsEffect(1, PermanentIsArtifactPredicate, eachOpponent()) + CreateTokenEffect.ofTreasureToken(new AmountThisWay(SACRIFICE)); no gap. Fused counts chosen ids, not real sacrifices
 - `EachPlayerDiscardsCreatureOrLosesLifeEffect`: Strongarm Tactics = DiscardEffect(1, eachPlayer()) + LoseLifeEffect(4, except(eachPlayer(), playersThisWay(DISCARD, CardTypePredicate(CREATURE)))); no gap; same behavior as today
 - `EachPlayerDiscardsHandThenCreatesTokensEffect`: Awaken the Erstwhile = DiscardHandEffect(eachPlayer()) + CreateTokenEffect.blackZombie(1).withAmount(new AmountThisWay(DISCARD).controlledByYou()).forController(eachPlayer()); gaps: DiscardHandEffectHandler opens no DISCARD step; DISCARD has no per-player amount (see md); fixes today's discard/create interleaving
 - `EachPlayerDiscardsHandThenDrawsGreatestDiscardedEffect`: Windfall, Whispering Madness, Jace's Archivist = DiscardHandEffect(eachPlayer()) + DrawCardEffect(<greatest per-player DISCARD amount>, eachPlayer()); gaps: DiscardHandEffectHandler opens no DISCARD step; DISCARD records no amountByPlayer; new AmountThisWay factory for the greatest amountByPlayer value
@@ -165,11 +157,6 @@ a cost can't be paid in part (CR 118.3).
 - `EachPlayerDiscardsOneThenControllerDrawsIfDiscardedEffect`: Fanatic of the Harrowing = DiscardEffect(1, eachPlayer()) + ConditionalEffect(HappenedThisWay.toAPlayer(DISCARD, SELF), DrawCardEffect(1)); gap: DiscardEffectHandler.readsWhetherDiscarded (l.97-103) ignores happened.player(), so every player's discard gets marked paid-as-cost (Library of Leng skipped)
 - `EachPlayerDiscardsOneThenDrawsForEachCardTypeEffect`: Kefka, Court Mage = DiscardEffect(1, eachPlayer()) + DrawCardEffect(card types among cardsThisWay(DISCARD)); gap: CardTypesAmongCardsDiscardedThisResolution (AmountEvaluationService l.618) reads the fused handler's state, re-point it at the DISCARD outcome's cards; today only graveyard-landed cards count
 - `EachPlayerDiscardsOrLosesLifeEffect`: Liliana, Waker of the Dead +1 = DiscardEffect(1, eachPlayer()) + LoseLifeEffect(3, except(eachOpponent(), playersThisWay(DISCARD))); no gap; matches the ruling; also fixes an opponent whose discard is prevented losing no life today
-- `EachPlayerSacrificesCreatureCreateTokenEqualToTotalPowerEffect`: Reign of the Pit = SacrificePermanentsEffect(1, creature, eachPlayer()) + CreateTokenEffect(X/X black flying Demon, power = toughness = AmountThisWay.sacrificedPower().keepingNegative()); evaluator sums raw last-known powers (ruling: negatives count) and CR 107.1b keeps a negative set value; no gap
-- `EachPlayerSacrificesCreatureOrPlaneswalkerThenMayReturnAnotherPermanentEffect`: Deadly Brew = SacrificePermanentsEffect(1, AnyOf(creature, planeswalker), eachPlayer()) + ConditionalEffect(HappenedThisWay.toAPlayer(SACRIFICE, SELF), SequenceEffect.of(ChooseCardEffect.upTo(except(cardsInGraveyards(you(), CardIsPermanentPredicate), cardsThisWay(SACRIFICE)), 1, ...), PutCardsIntoHandEffect(cardsThisWay(CHOOSE)))); no gap
-- `EachPlayerSacrificesPermanentOrDiscardsEffect`: Plaguecrafter = SacrificePermanentsEffect(1, AnyOf(creature, planeswalker), eachPlayer()) + DiscardEffect(1, except(eachPlayer(), playersThisWay(SACRIFICE))) (several players: choose in APNAP order, discard together, per the ruling); no gap; removes GameData.plaguecrafter state and DiscardFollowUp.plaguecrafter
-- `EachPlayerSacrificesPermanentOrLosesLifeEffect`: Skull Storm = Sac(1, creature, eachOpponent()) + LoseLifeEffect.eachTheirOwn(HalfControllerLifeRoundedUp, except(eachOpponent(), playersThisWay(SACRIFICE))); Bellowing Mauler = UnlessPaysEffect.eachUnless(eachPlayer(), SacrificePermanentCost(nontoken creature), p -> LoseLifeEffect(4, p)).payingTogether(); no gap
-- `EachTargetPlayerLosesLifeAndSacrificesCreatureEffect`: Priest of Forgotten Gods = LoseLifeEffect(2, targetPlayer()) + Sac(1, creature, targetPlayerDeclaredElsewhere()); Will of the Abzan mode = Sac(1, AllOf(creature, HasGreatestPowerAmongControllerCreatures), targetPlayer()) + LoseLifeEffect(3, targetPlayerDeclaredElsewhere()); no gap
 - `MillActivePlayerAndCreateTokensByManaValueEffect`: Infernal Genesis: MillEffect(1, activePlayer()) + Minion CreateTokenEffect.withAmount(AmountThisWay.milledManaValue()).forController(activePlayer()); MILL recorded by MillEffectHandler l.91, exiled (Leyline) card still counted per CR 701.17c as today
 - `MillAndRegisterDelayedAttackerBoostEffect`: Song of Blood: MillEffect(4, you()), NoteAmountEffect(creature cards milled), RegisterGlobalTriggeredAbilityEffect(TriggeredAbility(creatureAttacks(), BoostEffect.target(AmountThisWay.noted(), Fixed(0)))); gap: AmountThisWay ctor l.133-135 rejects MILL+AMOUNT+cardFilter (evaluator already counts it) - add milledCards(filter), graveyard-only for 'put into your graveyard'
 - `MillAndTransformIfTypesEffect`: Aberrant Researcher: MillEffect(1, you()) + ConditionalEffect(HappenedThisWay.toACard(MILL, instant-or-sorcery), new TransformSelfEffect()); toACard judges the milled card in graveyard or exile, matching the replacement ruling; no gap
@@ -200,7 +187,6 @@ a cost can't be paid in part (CR 118.3).
 - `PutTargetPermanentIntoLibraryNFromTopThenEffect`: Oust (only user, wrapper can go) = PutTargetPermanentIntoLibraryNFromTopEffect(1) + GainLifeEffect(3, controllerOf(target())); no gap: ControllerOf reads the departed controller (departedPermanentControllerIds), as Word of Blasting does; no StepKind needed
 - `RemoveCounterFromControlledCreatureThenDrawEffect`: Mister Hyde mode 2 = ChoosePermanentsEffect.exactly(1, controlledBy(you(), creature+PermanentHasCountersPredicate(ANY)), ..) + RemoveCountersEffect(thisWay(CHOOSE), ANY, 1) + ConditionalEffect(HappenedThisWay.removedCounters(), new DrawCardEffect()); no gap
 - `RemoveCounterFromTwoCreaturesThenEffect`: Dyadrine (only user) = MayEffect(ConditionalEffect(ControlsPermanentCount(2, creature+hasCounters(P1P1)), Sequence(ChoosePermanentsEffect.exactly(2, ..), RemoveCountersEffect(thisWay(CHOOSE), P1P1, 1), ConditionalEffect(HappenedThisWay.atLeast(REMOVE_COUNTERS, 2), draw + Robot)))); no gap
-- `RemoveCounterOrSacrificeSelfEffect`: fading (17 cards) = RemoveCountersEffect.fromSelf(FADE, 1) + ConditionalEffect(NotCondition(removedCounters()), SacrificeSelfEffect) (CR 702.32a); Cocoon: PUPA, else Sequence(SacrificeSelfEffect, PutCounters +1/+1 on attachedCreature(), GrantKeyword FLYING attachedCreature()); test that attachedCreature() finds the host after the Aura leaves
 - `SurveilThenEffect`: wrapper only splices SurveilEffect(n) + then (or QueueReflexiveAbilityEffect(then)); 8 of 9 users fold as is; Starving Revenant can't: its EventValue is set only by ScryInteractionHandler.setDirectSurveilEventValue (line 238) when it sees the wrapper; gap: surveil records cards kept on top (PUT_INTO_LIBRARY), read by AmountThisWay
 - `TapSourceThenEffect`: Fire Nation Drill, Spider-Man To the Rescue = MayEffect(Sequence(new TapPermanentsEffect(source()), ConditionalEffect(new HappenedThisWay(TAP), new QueueReflexiveAbilityEffect(payload))), prompt); TapPermanentsEffect records TAP (0 if already tapped); wrapper can go for both; no gap
 - `TapTargetThenEffect`: Spirit Flare (only user) = target(group 0).addSpellEffect(new TapPermanentsEffect(target())) + target(group 1).addSpellEffect(new ConditionalEffect(new HappenedThisWay(TAP), DealDamageEffect.bite())); no gap; wrapper can go
@@ -214,17 +200,10 @@ a cost can't be paid in part (CR 118.3).
 - `TargetPlayerDiscardsThenGainLifeForEachCardTypeEffect`: Gerrard's Verdict = DiscardEffect(2, targetPlayer()) + GainLifeEffect(new Scaled(<land cards discarded this way>, 3)); gap: AmountThisWay rejects a cardFilter on DISCARD (AmountThisWay.java l.134), the evaluator's cardFilter branch already counts objectIds; add a discardedCards(CardPredicate) factory
 - `TargetPlayerDiscardsThenPutsLandOntoBattlefieldEffect`: Mind Roots = DiscardEffect(2, targetPlayer()) + ChooseCardEffect.upTo(cardsThisWay(DISCARD, CardTypePredicate(LAND)), 1, label) + new PutCardsOntoBattlefieldEffect(cardsThisWay(CHOOSE), true, you(), null); no gap
 - `TargetPlayerDiscardsUpToThenDrawsThatManyEffect`: Mishra's Command mode = ChooseCardEffect.upTo(cardsInHands(targetPlayer(), null), new XValue(), label).by(targetPlayerDeclaredElsewhere()) + DiscardCardsEffect(cardsThisWay(CHOOSE)) + DrawCardEffect(AmountThisWay(DISCARD), targetPlayerDeclaredElsewhere()); no gap
-- `TargetPlayerSacrificesAttackingCreatureThenCreateTokensEqualToToughnessEffect`: Entrapment Maneuver = SacrificePermanentsEffect(1, AllOf(creature, PermanentIsAttackingPredicate), targetPlayer()) + CreateTokenEffect.whiteSoldier(AmountThisWay.sacrificedToughness()); no gap
-- `TargetPlayerSacrificesCreatureOrCreatesTokenEffect`: Wasitora = SacrificePermanentsEffect(1, creature, triggeringPlayer()) + ConditionalEffect(NotCondition(HappenedThisWay.sacrificed()), CreateTokenEffect(3/3 B/R/G flying Cat Dragon)) (the documented "if you can't" pattern); no gap
-- `TargetPlayerSacrificesCreatureThenCreateTokensIfSubtypeEffect`: Warren Weirding = SacrificePermanentsEffect(1, creature, targetPlayer()) + ConditionalEffect(HappenedThisWay.toA(SACRIFICE, HasSubtype(GOBLIN)), goblinRogues.forController(targetPlayerDeclaredElsewhere())); toA judges the last-known snapshot (changeling included); no gap
-- `TargetPlayerSacrificesCreatureThenCreateTokensIfToughnessAtLeastEffect`: The Wilds = SacrificePermanentsEffect(1, creature, targetPlayer()) + ConditionalEffect(HappenedThisWay.sacrificed(), food.withAmount(Min(2, Max(1, Sum(sacrificedToughness(), -2))))) reading LKI toughness from the step; no gap (optional: an amount-at-least condition would read better than the arithmetic)
-- `TargetPlayerSacrificesCreatureThenDrawsPowerEffect`: Twisted Justice = SacrificePermanentsEffect(1, creature, targetPlayer()) + DrawCardEffect(AmountThisWay.sacrificedPower(), you()) (Tribute to Hunger pattern); no gap
-- `TargetPlayerSacrificesNontokenCreatureThenConjuresDuplicateEffect`: Grave Choice = Sac(1, nontoken creature, targetPlayer()) + ConditionalEffect(toA(SACRIFICE, MaxManaValue(2)), ConjureCardsEffect.duplicateOf(departedThisWay(SACRIFICE), intoHand())) + PerpetuallyGrantAnyColorManaToCastEffect(cardsThisWay(CONJURE)); Soul Servitude: same behind sacrificed() + reflexive MayEffect(Discard, if discarded); no gap
-- `TargetPlayerSacrificesPermanentThenDealsManaValueDamageEffect`: Hit // Run (Hit option effect list) = SacrificePermanentsEffect(1, AnyOf(artifact, creature), targetPlayer()) + DealDamageEffect.to(targetPlayerDeclaredElsewhere(), AmountThisWay.sacrificedManaValue()); no gap; fused reads printed card mana value, the step reads the permanent's (face-down 0, CR 708.2a)
 
-#### Blocked records by cause (587)
+#### Blocked records by cause (586)
 
-#### The first half prompts mid-step (blocked-step-model) (25)
+#### The first half prompts mid-step (blocked-step-model) (24)
 
 The fused record's first half pauses mid-step for a prompt, so it can't be an earlier step; unblocked by moving the handler onto the step model (`leave-battlefield-redesign.md` step 14).
 
@@ -233,7 +212,6 @@ The fused record's first half pauses mid-step for a prompt, so it can't be an ea
 - `CastTopCardFromLibraryForManaEffect`: no card (engine-built): the paid-cast continuation of run 13's blocked-step-model RevealTopCardMayCastForManaOrPutLandOntoBattlefieldEffect, after its resolution-time mana payment; goes with that record.
 - `CollectEvidenceEffect`: collect evidence prompts and records nothing; no step kind for it.
 - `CompleteAmassGoblinsEffect`: no card (engine-built by AmassGoblinsEffectHandler and Azog's DestroyTargetCreatureThenAmassGoblinsEffectHandler): the bespoke continuation of an amass whose token creation paused for a replacement choice.
-- `ConjureDuplicateOfCardIntoHandEffect`: Vona no longer uses it; the payload of TargetPlayerSacrificesNontokenCreatureThenConjuresDuplicateEffect's handler alone (blocked-step-model: Grave Choice, Soul Servitude); goes with that record.
 - `DealDamageToOneOfTwoTargetCreaturesThenOtherCantBlockEffect`: the targets' controller picks which creature is dealt damage at a choice prompt first; Trial of Agony.
 - `DrawCardRevealDiscardUnlessLandEffect`: DiscardCardsEffect and the hand reveal exist; left: it draws by rerunning itself and needs the unreplaced draw's card (CR 121.6c), as Pact Weapon and Jace do.
 - `EachOpponentDrawsThenControllerDrawsEffect`: the draw step records before a replaced draw's question is answered, and this counts who drew across those pauses by rerunning itself (Cut a Deal).

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Dungeon;
 import com.github.laxika.magicalvibes.model.DungeonProgress;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -10,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({VeteranDungeoneer.class})
+@CardUsed({VeteranDungeoneer.class, Forest.class})
 class VeteranDungeoneerTest extends BaseCardTest {
 
     @Test
@@ -72,6 +73,27 @@ class VeteranDungeoneerTest extends BaseCardTest {
                 .isEqualTo(new DungeonProgress(Dungeon.LOST_MINE_OF_PHANDELVER, 4));
         harness.assertLife(player1, 21);
         harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("Sandfall Cell: each player loses 2 life unless they sacrifice an artifact, creature, or land")
+    void sandfallCellAsksEachPlayerToSacrificeOrLoseLife() {
+        gd.playerDungeonProgress.put(player1.getId(),
+                new DungeonProgress(Dungeon.TOMB_OF_ANNIHILATION, 1));
+        harness.addToBattlefield(player2, new Forest());
+
+        harness.castFromHand(player1, new VeteranDungeoneer(), "{3}{W}");
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMayAbilityChosen(player2, false);
+        resolveAllTriggers();
+
+        assertThat(gd.playerDungeonProgress.get(player1.getId()))
+                .isEqualTo(new DungeonProgress(Dungeon.TOMB_OF_ANNIHILATION, 2));
+        harness.assertInGraveyard(player1, "Veteran Dungeoneer");
+        harness.assertLife(player1, 20);
+        harness.assertOnBattlefield(player2, "Forest");
+        harness.assertLife(player2, 18);
     }
 
     @Test

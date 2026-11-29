@@ -192,26 +192,11 @@ public class MultiPermanentChoiceHandlerService {
             .EachOpponentSacrificesArtifactAndNonartifactCreatureEffectHandler
             eachOpponentSacrificesArtifactAndNonartifactCreatureHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .EachPlayerSacrificesCreatureCreateTokenEqualToTotalPowerEffectHandler
-            eachPlayerSacrificesCreatureCreateTokenEqualToTotalPowerHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .EachOpponentSacrificesCreatureCreateTokensEffectHandler
-            eachOpponentSacrificesCreatureCreateTokensHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .EachOpponentSacrificesPermanentCreateTokensEffectHandler
-            eachOpponentSacrificesPermanentCreateTokensHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .EachOpponentSacrificesNontokenCreatureConjuresDuplicatesEffectHandler
-            eachOpponentSacrificesNontokenCreatureConjuresDuplicatesHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
             .ControllerAndTargetPlayerChooseCreaturesThenSacrificeEffectHandler
             controllerAndTargetPlayerChooseCreaturesThenSacrificeHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentEffectHandler
             targetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .EachPlayerSacrificesCreatureOrPlaneswalkerThenMayReturnAnotherPermanentEffectHandler
-            eachPlayerSacrificesCreatureOrPlaneswalkerThenMayReturnHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .EachPlayerChoosesLandOfEachBasicTypeThenSacrificeRestEffectHandler eachPlayerChoosesLandOfEachBasicTypeHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
@@ -411,22 +396,6 @@ public class MultiPermanentChoiceHandlerService {
                 || context instanceof MultiPermanentChoiceContext.EachPlayerChoosesDifferentOpponentPermanentThenDestroyRest)
                 && permanentIds.size() != 1) {
             throw new IllegalStateException("Exactly one permanent must be selected");
-        }
-        if (context instanceof MultiPermanentChoiceContext.EachPlayerSacrificesCreatureCreateTokenEqualToTotalPower
-                && permanentIds.size() != 1) {
-            throw new IllegalStateException("Exactly one creature must be selected");
-        }
-        if (context instanceof MultiPermanentChoiceContext.EachOpponentSacrificesCreatureCreateTokens
-                && permanentIds.size() != 1) {
-            throw new IllegalStateException("Exactly one creature must be selected");
-        }
-        if (context instanceof MultiPermanentChoiceContext.EachOpponentSacrificesPermanentCreateTokens
-                && permanentIds.size() != 1) {
-            throw new IllegalStateException("Exactly one permanent must be selected");
-        }
-        if (context instanceof MultiPermanentChoiceContext.EachOpponentSacrificesNontokenCreatureConjuresDuplicates
-                && permanentIds.size() != 1) {
-            throw new IllegalStateException("Exactly one nontoken creature must be selected");
         }
         if (context instanceof MultiPermanentChoiceContext.ControllerAndTargetPlayerChooseCreaturesThenSacrifice
                 && permanentIds.size() != 1) {
@@ -1469,10 +1438,8 @@ public class MultiPermanentChoiceHandlerService {
      * ({@link MultiPermanentChoiceContext.TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosen}
      * sacrifices one at a time, so only its first sacrifice can still ask). The "keep the chosen,
      * sacrifice the rest" contexts only work out the rest before that sacrifice.
-     * {@link MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice} and
-     * {@link MultiPermanentChoiceContext.EachPlayerSacrificesCreatureOrPlaneswalkerThenMayReturnChoice}
-     * also keep their picks in the immutable context; the latter queues its graveyard return only
-     * after the sacrifice. {@link MultiPermanentChoiceContext.EachPlayerChoosesPartyThenSacrificesRestChoice}
+     * {@link MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice} also keeps its picks in
+     * the immutable context. {@link MultiPermanentChoiceContext.EachPlayerChoosesPartyThenSacrificesRestChoice}
      * and {@link MultiPermanentChoiceContext.WinnowingChoice} keep their kept or chosen creatures in
      * the immutable context and only work out the rest before that sacrifice, as does
      * {@link MultiPermanentChoiceContext.KeepOneOfEachTypeChoice}, which logs its "keeps" pick only
@@ -1510,10 +1477,6 @@ public class MultiPermanentChoiceHandlerService {
      */
     private boolean killsBeforeChangingAnything(MultiPermanentChoiceContext context) {
         return context instanceof MultiPermanentChoiceContext.ForcedSacrifice
-                || context instanceof MultiPermanentChoiceContext.EachPlayerSacrificesCreatureCreateTokenEqualToTotalPower
-                || context instanceof MultiPermanentChoiceContext.EachOpponentSacrificesCreatureCreateTokens
-                || context instanceof MultiPermanentChoiceContext.EachOpponentSacrificesPermanentCreateTokens
-                || context instanceof MultiPermanentChoiceContext.EachOpponentSacrificesNontokenCreatureConjuresDuplicates
                 || context instanceof MultiPermanentChoiceContext.ControllerAndTargetPlayerChooseCreaturesThenSacrifice
                 || context instanceof MultiPermanentChoiceContext.TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosen
                 || context instanceof MultiPermanentChoiceContext.TargetPlayerSacrificesCreatureAndPlaneswalker
@@ -1521,7 +1484,6 @@ public class MultiPermanentChoiceHandlerService {
                 || context instanceof MultiPermanentChoiceContext.KeepForEachPlayerThenSacrificeRest
                 || context instanceof MultiPermanentChoiceContext.PlayerChoosesUpToPermanentsThenSacrificesRestChoice
                 || context instanceof MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice
-                || context instanceof MultiPermanentChoiceContext.EachPlayerSacrificesCreatureOrPlaneswalkerThenMayReturnChoice
                 || context instanceof MultiPermanentChoiceContext.EachPlayerChoosesPartyThenSacrificesRestChoice
                 || context instanceof MultiPermanentChoiceContext.WinnowingChoice
                 || context instanceof MultiPermanentChoiceContext.KeepOneOfEachTypeChoice
@@ -1575,16 +1537,6 @@ public class MultiPermanentChoiceHandlerService {
                 handleForcedSacrifice(gameData, permanentIds, ctx);
                 return;
             }
-            case MultiPermanentChoiceContext.EachPlayerSacrificesCreatureCreateTokenEqualToTotalPower ctx ->
-                    eachPlayerSacrificesCreatureCreateTokenEqualToTotalPowerHandler.completeChoice(
-                            gameData, permanentIds, ctx);
-            case MultiPermanentChoiceContext.EachOpponentSacrificesCreatureCreateTokens ctx ->
-                    eachOpponentSacrificesCreatureCreateTokensHandler.completeChoice(gameData, permanentIds, ctx);
-            case MultiPermanentChoiceContext.EachOpponentSacrificesPermanentCreateTokens ctx ->
-                    eachOpponentSacrificesPermanentCreateTokensHandler.completeChoice(gameData, permanentIds, ctx);
-            case MultiPermanentChoiceContext.EachOpponentSacrificesNontokenCreatureConjuresDuplicates ctx ->
-                    eachOpponentSacrificesNontokenCreatureConjuresDuplicatesHandler.completeChoice(
-                            gameData, permanentIds, ctx);
             case MultiPermanentChoiceContext.ControllerAndTargetPlayerChooseCreaturesThenSacrifice ctx ->
                     controllerAndTargetPlayerChooseCreaturesThenSacrificeHandler.completeChoice(
                             gameData, permanentIds, ctx);
@@ -1625,9 +1577,6 @@ public class MultiPermanentChoiceHandlerService {
                 }
                 return;
             }
-            case MultiPermanentChoiceContext.EachPlayerSacrificesCreatureOrPlaneswalkerThenMayReturnChoice ctx ->
-                    eachPlayerSacrificesCreatureOrPlaneswalkerThenMayReturnHandler.completeChoice(
-                            gameData, permanentIds, ctx);
             case MultiPermanentChoiceContext.EachPlayerChoosesPartyThenSacrificesRestChoice ctx -> {
                 eachPlayerChoosesPartyHandler.completeChoice(gameData, permanentIds, ctx);
                 if (!gameData.interaction.isAwaitingInput()) {

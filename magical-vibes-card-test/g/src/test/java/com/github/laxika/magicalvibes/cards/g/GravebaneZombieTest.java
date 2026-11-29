@@ -1326,7 +1326,7 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleMultiplePermanentsChosen(player2, List.of(zombie.getId()));
+        harness.handlePermanentChosen(player2, zombie.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly("Put it into its owner's library", "Kalitas, Traitor of Ghet");
@@ -1612,11 +1612,11 @@ class GravebaneZombieTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(permanent -> permanent.getCard().getName())
                 .containsExactly("Kalitas, Traitor of Ghet");
-        PendingInteraction.GraveyardChoice returnChoice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice returnChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(returnChoice.playerId()).isEqualTo(player1.getId());
-        assertThat(returnChoice.validIndices()).hasSize(1);
-        harness.handleGraveyardCardChosen(player1, returnChoice.validIndices().getFirst());
+        assertThat(returnChoice.cards()).containsExactly(forest);
+        chooseOfferedCards(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(forest);
         harness.assertInGraveyard(player1, "Grizzly Bears");

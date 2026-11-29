@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,9 +20,11 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({DeadlyBrew.class, BayouGroff.class, Forest.class, ProfessorOnyx.class, AlexiosDeimosOfKosmos.class})
+@DisplayName("Deadly Brew")
 class DeadlyBrewTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Each player chooses before the simultaneous sacrifice, and only its controller may return another permanent card")
     void eachPlayerChoosesBeforeSimultaneousSacrificeAndOnlyControllerCanReturnAnotherPermanent() {
         Permanent player1Sacrifice = harness.addToBattlefieldAndReturn(player1, new BayouGroff());
         harness.addToBattlefield(player1, new BayouGroff());
@@ -38,7 +41,7 @@ class DeadlyBrewTest extends BaseCardTest {
                 gameData.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(player1Choice.playerId()).isEqualTo(player1.getId());
         assertThat(player1Choice.context()).isInstanceOf(
-                MultiPermanentChoiceContext.EachPlayerSacrificesCreatureOrPlaneswalkerThenMayReturnChoice.class);
+                MultiPermanentChoiceContext.ForcedSacrifice.class);
 
         harness.handleMultiplePermanentsChosen(player1, List.of(player1Sacrifice.getId()));
         assertThat(gameData.playerBattlefields.get(player1.getId())).contains(player1Sacrifice);
@@ -48,10 +51,11 @@ class DeadlyBrewTest extends BaseCardTest {
         assertThat(player2Choice.playerId()).isEqualTo(player2.getId());
         harness.handleMultiplePermanentsChosen(player2, List.of(player2Sacrifice.getId()));
 
-        PendingInteraction.GraveyardChoice player1ReturnChoice =
-                gameData.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice player1ReturnChoice =
+                gameData.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(player1ReturnChoice.playerId()).isEqualTo(player1.getId());
-        harness.handleGraveyardCardChosen(player1, player1ReturnChoice.validIndices().getFirst());
+        assertThat(player1ReturnChoice.cards()).containsExactly(player1Return);
+        chooseOfferedCards(player1, 0);
 
         assertThat(gameData.interaction.activeInteraction()).isNull();
 
@@ -70,6 +74,7 @@ class DeadlyBrewTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The sacrificed card cannot be returned and the return can be declined")
     void sacrificedCardCannotBeReturnedAndReturnChoiceCanBeDeclined() {
         harness.addToBattlefield(player1, new BayouGroff());
         harness.addToBattlefield(player2, new BayouGroff());
@@ -79,11 +84,12 @@ class DeadlyBrewTest extends BaseCardTest {
         castDeadlyBrew();
 
         GameData gameData = harness.getGameData();
-        PendingInteraction.GraveyardChoice player1ReturnChoice =
-                gameData.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice player1ReturnChoice =
+                gameData.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(player1ReturnChoice).isNotNull();
-        assertThat(player1ReturnChoice.validIndices()).hasSize(1);
-        harness.handleGraveyardCardChosen(player1, -1);
+        assertThat(player1ReturnChoice.cards()).singleElement()
+                .satisfies(card -> assertThat(card.getName()).isEqualTo("Forest"));
+        chooseOfferedCards(player1);
 
         assertThat(gameData.interaction.activeInteraction()).isNull();
 
@@ -94,6 +100,7 @@ class DeadlyBrewTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing when no player controls a creature or planeswalker")
     void doesNothingWhenPlayersControlNoCreatureOrPlaneswalker() {
         harness.addToBattlefield(player1, new Forest());
         harness.addToBattlefield(player2, new Forest());
@@ -105,6 +112,7 @@ class DeadlyBrewTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nothing is returned when only the opponent sacrificed")
     void neitherPlayerMayReturnAnythingWhenOnlyOpponentSacrifices() {
         harness.addToBattlefield(player2, new BayouGroff());
         harness.setGraveyard(player1, List.of(new Forest()));
@@ -118,6 +126,7 @@ class DeadlyBrewTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent can sacrifice a planeswalker")
     void opponentCanSacrificeAPlaneswalker() {
         harness.addToBattlefield(player2, new ProfessorOnyx());
         castDeadlyBrew();
@@ -128,6 +137,7 @@ class DeadlyBrewTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Neither the sacrificed creature nor a sorcery card can be returned")
     void cannotReturnSacrificedCreatureOrSorceryFromGraveyard() {
         harness.addToBattlefield(player1, new BayouGroff());
         harness.setGraveyard(player1, List.of(new DeadlyBrew()));
@@ -140,6 +150,7 @@ class DeadlyBrewTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature that cannot be sacrificed stays and does not enable the return")
     void creatureThatCannotBeSacrificedRemainsAndDoesNotEnableReturn() {
         harness.addToBattlefield(player1, new AlexiosDeimosOfKosmos());
         harness.setGraveyard(player1, List.of(new Forest()));
@@ -152,6 +163,7 @@ class DeadlyBrewTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Finishes resolving after a chosen sacrifice that leaves nothing to return")
     void finishesResolvingAfterAChosenSacrificeThatLeavesNothingToReturn() {
         harness.addToBattlefield(player2, new BayouGroff());
         Permanent chosen = harness.addToBattlefieldAndReturn(player2, new BayouGroff());

@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -436,58 +435,6 @@ public sealed interface MultiPermanentChoiceContext {
             accumulatedSacrificeIds = List.copyOf(accumulatedSacrificeIds);
             artifactCreatureIds = List.copyOf(artifactCreatureIds);
             nonartifactCreatureIds = List.copyOf(nonartifactCreatureIds);
-        }
-    }
-
-    /** Each player chooses a creature; all chosen creatures are then sacrificed together. */
-    record EachPlayerSacrificesCreatureCreateTokenEqualToTotalPower(
-            java.util.List<PendingForcedSacrifice> remainingChoosers,
-            java.util.List<UUID> accumulatedSacrificeIds,
-            CreateTokenEffect tokenTemplate,
-            StackEntry resolvingEntry)
-            implements MultiPermanentChoiceContext {
-        public EachPlayerSacrificesCreatureCreateTokenEqualToTotalPower {
-            remainingChoosers = java.util.List.copyOf(remainingChoosers);
-            accumulatedSacrificeIds = java.util.List.copyOf(accumulatedSacrificeIds);
-        }
-    }
-
-    /** Each opponent chooses a creature before the chosen creatures are sacrificed together. */
-    record EachOpponentSacrificesCreatureCreateTokens(
-            java.util.List<PendingForcedSacrifice> remainingChoosers,
-            java.util.List<UUID> accumulatedSacrificeIds,
-            CreateTokenEffect tokenTemplate,
-            StackEntry resolvingEntry)
-            implements MultiPermanentChoiceContext {
-        public EachOpponentSacrificesCreatureCreateTokens {
-            remainingChoosers = java.util.List.copyOf(remainingChoosers);
-            accumulatedSacrificeIds = java.util.List.copyOf(accumulatedSacrificeIds);
-        }
-    }
-
-    /** Each opponent chooses a matching permanent before the chosen permanents are sacrificed together. */
-    record EachOpponentSacrificesPermanentCreateTokens(
-            java.util.List<PendingForcedSacrifice> remainingChoosers,
-            java.util.List<UUID> accumulatedSacrificeIds,
-            com.github.laxika.magicalvibes.model.filter.PermanentPredicate sacrificeFilter,
-            CreateTokenEffect tokenTemplate,
-            StackEntry resolvingEntry)
-            implements MultiPermanentChoiceContext {
-        public EachOpponentSacrificesPermanentCreateTokens {
-            remainingChoosers = java.util.List.copyOf(remainingChoosers);
-            accumulatedSacrificeIds = java.util.List.copyOf(accumulatedSacrificeIds);
-        }
-    }
-
-    /** Each opponent chooses a nontoken creature to sacrifice for Replicating Terror. */
-    record EachOpponentSacrificesNontokenCreatureConjuresDuplicates(
-            java.util.List<PendingForcedSacrifice> remainingChoosers,
-            java.util.List<UUID> accumulatedSacrificeIds,
-            StackEntry resolvingEntry)
-            implements MultiPermanentChoiceContext {
-        public EachOpponentSacrificesNontokenCreatureConjuresDuplicates {
-            remainingChoosers = java.util.List.copyOf(remainingChoosers);
-            accumulatedSacrificeIds = java.util.List.copyOf(accumulatedSacrificeIds);
         }
     }
 
@@ -1010,17 +957,6 @@ public sealed interface MultiPermanentChoiceContext {
             playerIds = java.util.List.copyOf(playerIds);
             accumulatedIds = java.util.List.copyOf(accumulatedIds);
             currentPlayerIds = java.util.List.copyOf(currentPlayerIds);
-          }
-      }
-
-      /** Deadly Brew: each player chooses a creature or planeswalker before all are sacrificed. */
-      record EachPlayerSacrificesCreatureOrPlaneswalkerThenMayReturnChoice(
-              UUID effectControllerId, java.util.List<UUID> playerIds, int playerIndex,
-              java.util.Map<UUID, UUID> chosenByPlayer,
-              String sourceName) implements MultiPermanentChoiceContext {
-          public EachPlayerSacrificesCreatureOrPlaneswalkerThenMayReturnChoice {
-              playerIds = java.util.List.copyOf(playerIds);
-              chosenByPlayer = java.util.Map.copyOf(chosenByPlayer);
           }
       }
 

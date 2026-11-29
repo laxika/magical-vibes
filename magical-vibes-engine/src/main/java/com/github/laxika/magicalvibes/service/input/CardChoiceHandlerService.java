@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.PendingReturnToHandOnDiscardType;
 import com.github.laxika.magicalvibes.model.PendingValkiHandExileChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.PlaguecrafterState;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -768,10 +767,6 @@ public class CardChoiceHandlerService {
             throw new IllegalStateException("Not your turn to choose");
         }
 
-        if (discardChoice.followUp().plaguecrafter()) {
-            handlePlaguecrafterDiscardCardChosen(gameData, player, cardIndex, discardChoice);
-            return;
-        }
         if (player.getId().equals(gameData.deferredDiscardChooserId)) {
             handleDeferredDiscardCardChosen(gameData, player, cardIndex, discardChoice);
             return;
@@ -1035,39 +1030,6 @@ public class CardChoiceHandlerService {
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
-    private void handlePlaguecrafterDiscardCardChosen(GameData gameData, Player player, int cardIndex,
-            PendingInteraction.DiscardChoice discardChoice) {
-        if (!discardChoice.validIndices().contains(cardIndex)) {
-            throw new IllegalStateException("Invalid discard card index: " + cardIndex);
-        }
-
-        List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
-        if (cardIndex < 0 || cardIndex >= hand.size()) {
-            throw new IllegalStateException("Invalid discard card index: " + cardIndex);
-        }
-
-        gameData.interaction.clearAwaitingInput();
-        gameData.plaguecrafter.selectedDiscards.add(new PlaguecrafterState.SelectedDiscard(
-                player.getId(), hand.get(cardIndex).getId()));
-
-        List<UUID> remainingPlayers = new ArrayList<>(discardChoice.followUp().remainingEachPlayerDiscards());
-        while (!remainingPlayers.isEmpty()
-                && gameData.playerHands.getOrDefault(remainingPlayers.getFirst(), List.of()).isEmpty()) {
-            remainingPlayers.removeFirst();
-        }
-        if (!remainingPlayers.isEmpty()) {
-            gameData.rerunCurrentEffectAfterInteraction = true;
-            UUID nextPlayerId = remainingPlayers.getFirst();
-            playerInputService.beginDiscardChoice(gameData, nextPlayerId, 1,
-                    DiscardFollowUp.plaguecrafter(remainingPlayers.subList(1, remainingPlayers.size())));
-            return;
-        }
-
-        discardCollectedPlaguecrafterCards(gameData);
-        gameData.plaguecrafter.completed = true;
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
     /**
      * Records one pick for {@link GameData#deferredDiscardChooserId} without moving the card, then
      * resumes the resolving effect, which discards every player's picks together (CR 101.4). Picks
@@ -1231,15 +1193,6 @@ public class CardChoiceHandlerService {
                             selection.playerId(), card.getId(),
                             putIntoHiddenLibrary ? 0 : card.getManaValue(), true));
         }
-    }
-
-    private void discardCollectedPlaguecrafterCards(GameData gameData) {
-        PlaguecrafterState state = gameData.plaguecrafter;
-        List<EachPlayerRummageState.SelectedDiscard> selected = state.selectedDiscards.stream()
-                .map(selection -> new EachPlayerRummageState.SelectedDiscard(
-                        selection.playerId(), selection.cardId()))
-                .toList();
-        discardCollectedCards(gameData, selected, state.sourceControllerId);
     }
 
     /**

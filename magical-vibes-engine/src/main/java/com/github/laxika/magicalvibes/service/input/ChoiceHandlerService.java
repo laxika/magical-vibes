@@ -1395,10 +1395,6 @@ public class ChoiceHandlerService {
             handleEachPlayerSacrificeOrDiscardChoice(gameData, player, colorName, ctx);
             return;
         }
-        if (colorChoice.context() instanceof ChoiceContext.EachPlayerSacrificeOrLoseLifeChoice ctx) {
-            handleEachPlayerSacrificeOrLoseLifeChoice(gameData, player, colorName, ctx);
-            return;
-        }
         if (colorChoice.context() instanceof ChoiceContext.VillainousChoice ctx) {
             handleVillainousChoice(gameData, player, colorName, ctx);
             return;
@@ -4628,26 +4624,6 @@ public class ChoiceHandlerService {
 
         gameData.interaction.clearAwaitingInput();
         gameData.eumidianWastewaker.chosenMode = chosen;
-
-        gameLogService.append(gameData, GameLog.text(
-                player.getUsername() + " chooses \"" + chosen + "\" for " + ctx.sourceCardName() + "."));
-        log.info("Game {} - {} chooses {} for {}", gameData.id, player.getUsername(), chosen,
-                ctx.sourceCardName());
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /** Records an each-player sacrifice-or-life-loss choice and resumes its parked effect. */
-    private void handleEachPlayerSacrificeOrLoseLifeChoice(GameData gameData, Player player,
-            String chosen, ChoiceContext.EachPlayerSacrificeOrLoseLifeChoice ctx) {
-        PendingInteraction.ColorChoice active =
-                gameData.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        if (active == null || !active.options().contains(chosen)) {
-            throw new IllegalArgumentException("Invalid sacrifice-or-life-loss choice: " + chosen);
-        }
-
-        gameData.interaction.clearAwaitingInput();
-        gameData.eachPlayerSacrificeOrLoseLife.chosenMode = chosen;
 
         gameLogService.append(gameData, GameLog.text(
                 player.getUsername() + " chooses \"" + chosen + "\" for " + ctx.sourceCardName() + "."));

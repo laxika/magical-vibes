@@ -335,46 +335,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                     Zone landPlayZone, int remainingReplacements)
             implements PermanentChoiceContext {}
 
-    record TargetPlayerSacrificesCreatureThenDrawsPower(
-            UUID sacrificingPlayerId, UUID drawingPlayerId, Card sourceCard) implements PermanentChoiceContext {}
-
-    /** The Wilds: a targeted player sacrifices a creature, then the planar controller creates tokens
-     * based on the sacrificed creature's toughness. */
-    record TargetPlayerSacrificesCreatureThenCreateTokensIfToughnessAtLeast(
-            UUID sacrificingPlayerId, UUID tokenControllerId, Card sourceCard,
-            com.github.laxika.magicalvibes.model.effect.CreateTokenEffect tokenTemplate,
-            int toughnessThreshold, int normalAmount, int increasedAmount)
-            implements PermanentChoiceContext {}
-
-    /** Entrapment Maneuver: the target player chooses an attacking creature to sacrifice, then
-     *  the spell's controller creates tokens equal to that creature's toughness. */
-    record TargetPlayerSacrificesAttackingCreatureThenCreateTokensEqualToToughness(
-            UUID sacrificingPlayerId, StackEntry resolvingEntry, CreateTokenEffect tokenTemplate)
-            implements PermanentChoiceContext {}
-
-    /** Wasitora: the damaged player chooses a creature to sacrifice, or the source controller
-     * creates the fallback token when no legal sacrifice is possible. */
-    record TargetPlayerSacrificesCreatureOrCreatesToken(
-            UUID sacrificingPlayerId, StackEntry resolvingEntry, CreateTokenEffect tokenTemplate)
-            implements PermanentChoiceContext {}
-
-    /** A targeted player chooses a permanent to sacrifice before taking mana-value damage. */
-    record TargetPlayerSacrificesPermanentThenDealsManaValueDamage(
-            UUID sacrificingPlayerId, StackEntry resolvingEntry, PermanentPredicate filter)
-            implements PermanentChoiceContext {}
-
-    /** A targeted player chooses a nontoken creature to sacrifice for a duplicate follow-up. */
-    record TargetPlayerSacrificesNontokenCreatureThenConjuresDuplicate(
-            UUID sacrificingPlayerId, StackEntry resolvingEntry,
-            com.github.laxika.magicalvibes.model.effect.TargetPlayerSacrificesNontokenCreatureThenConjuresDuplicateEffect effect)
-            implements PermanentChoiceContext {
-        public TargetPlayerSacrificesNontokenCreatureThenConjuresDuplicate(
-                UUID sacrificingPlayerId, StackEntry resolvingEntry) {
-            this(sacrificingPlayerId, resolvingEntry,
-                    new com.github.laxika.magicalvibes.model.effect.TargetPlayerSacrificesNontokenCreatureThenConjuresDuplicateEffect());
-        }
-    }
-
     /**
      * The losing player chooses which of several loss replacements applies, by the permanent it belongs to
      * (CR 616.1); {@code lossReason} names the {@code LossReason} being replaced.
@@ -2588,44 +2548,10 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             int count
     ) implements PermanentChoiceContext {}
 
-    /**
-     * The target player chooses a creature to sacrifice instead of letting the source's controller create a token
-     * ({@code TargetPlayerSacrificesCreatureOrControllerCreatesTokenEffect}); {@code remainingOpponentIds} is unused.
-     */
-    record EachOpponentCreatesTokenUnlessSacrificesCreature(
-            UUID sacrificingPlayerId,
-            UUID sourceControllerId,
-            Card sourceCard,
-            UUID sourcePermanentId,
-            Permanent sourcePermanentSnapshot,
-            CreateTokenEffect token,
-            List<UUID> remainingOpponentIds
-    ) implements PermanentChoiceContext {}
-
-    /** Each targeted player chooses a matching permanent to sacrifice in APNAP order. */
-    record EachTargetPlayerLosesLifeAndSacrificesCreature(
-            UUID choosingPlayerId,
-            UUID sourceControllerId,
-            Card sourceCard,
-            UUID sourcePermanentId,
-            List<UUID> targetPlayerIds,
-            List<UUID> remainingTargetPlayerIds,
-            List<UUID> chosenCreatureIds,
-            int lifeLoss,
-            PermanentPredicate sacrificeFilter,
-            boolean sacrificeBeforeLifeLoss
-    ) implements PermanentChoiceContext {}
-
     /** "Sacrifice a creature. If you do, create one token whose power and toughness are each equal to
      *  the sacrificed creature's power." (e.g. Ooze Garden). */
     record SacrificeCreatureCreateSizedTokenEqualToPower(UUID controllerId, Card sourceCard,
                                                          com.github.laxika.magicalvibes.model.effect.CreateTokenEffect tokenTemplate) implements PermanentChoiceContext {}
-
-    /** "Target player sacrifices a creature of their choice. If a [subtype] is sacrificed this way,
-     *  that player creates [tokens]." (Warren Weirding.) The sacrificing player also creates the tokens. */
-    record SacrificeCreatureCreateTokensIfSubtype(UUID sacrificingPlayerId, Card sourceCard,
-                                                  CardSubtype requiredSubtype,
-                                                  com.github.laxika.magicalvibes.model.effect.CreateTokenEffect tokenTemplate) implements PermanentChoiceContext {}
 
     /** A mana ability where the activating player chooses the recipient. */
     record ManaAbilityAddToChosenPlayer(ManaColor color, int amount, boolean creatureSource,

@@ -7,8 +7,10 @@ import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.condition.ControlledCommanderAsCast;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.EachTargetPlayerLosesLifeAndSacrificesCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -38,8 +40,8 @@ public class WillOfTheAbzan extends Card {
         addSpellEffect(ChooseOneEffect.oneOrMoreWhen(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Any number of target opponents each sacrifice a creature with the greatest power among creatures that player controls and lose 3 life",
-                        List.of(new EachTargetPlayerLosesLifeAndSacrificesCreatureEffect(
-                                3, greatestPowerCreature, true)),
+                        List.of(new SacrificePermanentsEffect(1, greatestPowerCreature, Subjects.targetPlayer()),
+                                new LoseLifeEffect(3, Subjects.targetPlayerDeclaredElsewhere())),
                         opponents, null, 0, 99, false, null),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target creature card from your graveyard to the battlefield",

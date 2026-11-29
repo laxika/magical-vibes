@@ -1288,13 +1288,8 @@ public class GameData {
     public final TormentState torment = new TormentState();
     /** Progress state for Forbidden Ritual's "sacrifice nontoken; opponent loses life unless…" loop. */
     public final ForbiddenRitualState forbiddenRitual = new ForbiddenRitualState();
-    /** Progress state for each-player sacrifice-or-life-loss effects. */
-    public final EachPlayerSacrificeOrLoseLifeState eachPlayerSacrificeOrLoseLife =
-            new EachPlayerSacrificeOrLoseLifeState();
     /** Progress state for opponent-by-opponent villainous choices. */
     public final VillainousChoiceState villainousChoice = new VillainousChoiceState();
-    /** Progress state for Plaguecrafter's simultaneous sacrifice-then-discard effect. */
-    public final PlaguecrafterState plaguecrafter = new PlaguecrafterState();
     /** Progress state for Winter's Chill's per-target "may pay {1} or {2}" flow. */
     public final WintersChillState wintersChill = new WintersChillState();
     /** Progress state for Disorienting Choice's per-target optional exile flow. */
@@ -10285,12 +10280,6 @@ public class GameData {
         copy.forbiddenRitual.lifeLoss = this.forbiddenRitual.lifeLoss;
         copy.forbiddenRitual.chosenMode = this.forbiddenRitual.chosenMode;
         copy.forbiddenRitual.repeatAccepted = this.forbiddenRitual.repeatAccepted;
-        copy.eachPlayerSacrificeOrLoseLife.active = this.eachPlayerSacrificeOrLoseLife.active;
-        copy.eachPlayerSacrificeOrLoseLife.remaining.addAll(this.eachPlayerSacrificeOrLoseLife.remaining);
-        copy.eachPlayerSacrificeOrLoseLife.currentPlayerId = this.eachPlayerSacrificeOrLoseLife.currentPlayerId;
-        copy.eachPlayerSacrificeOrLoseLife.chosenMode = this.eachPlayerSacrificeOrLoseLife.chosenMode;
-        copy.eachPlayerSacrificeOrLoseLife.sacrificeIds.addAll(this.eachPlayerSacrificeOrLoseLife.sacrificeIds);
-        copy.eachPlayerSacrificeOrLoseLife.lifeLossPlayerIds.addAll(this.eachPlayerSacrificeOrLoseLife.lifeLossPlayerIds);
         copy.villainousChoice.active = this.villainousChoice.active;
         copy.villainousChoice.remaining.addAll(this.villainousChoice.remaining);
         copy.villainousChoice.currentPlayerId = this.villainousChoice.currentPlayerId;
@@ -10305,13 +10294,6 @@ public class GameData {
         copy.villainousChoice.waitingForDiscard = this.villainousChoice.waitingForDiscard;
         copy.villainousChoice.waitingForControllerMay = this.villainousChoice.waitingForControllerMay;
         copy.villainousChoice.waitingForCardChoice = this.villainousChoice.waitingForCardChoice;
-        copy.plaguecrafter.active = this.plaguecrafter.active;
-        copy.plaguecrafter.sacrificeChoicesInProgress = this.plaguecrafter.sacrificeChoicesInProgress;
-        copy.plaguecrafter.completed = this.plaguecrafter.completed;
-        copy.plaguecrafter.sourceControllerId = this.plaguecrafter.sourceControllerId;
-        copy.plaguecrafter.playersWhoCannotSacrifice.addAll(this.plaguecrafter.playersWhoCannotSacrifice);
-        copy.plaguecrafter.remainingDiscardPlayers.addAll(this.plaguecrafter.remainingDiscardPlayers);
-        copy.plaguecrafter.selectedDiscards.addAll(this.plaguecrafter.selectedDiscards);
         copy.wintersChill.active = this.wintersChill.active;
         copy.wintersChill.remainingTargetIds.addAll(this.wintersChill.remainingTargetIds);
         copy.wintersChill.currentTargetId = this.wintersChill.currentTargetId;

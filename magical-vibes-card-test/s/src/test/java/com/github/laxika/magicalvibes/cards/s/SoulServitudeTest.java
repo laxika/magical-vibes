@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -17,9 +18,11 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({SoulServitude.class, Forest.class, GrizzlyBears.class, ThayanEvokers.class})
+@DisplayName("Soul Servitude")
 class SoulServitudeTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Discarding a card after the sacrifice conjures a duplicate castable with mana of any color")
     void targetPlayerSacrificesAnyNontokenCreatureAndDiscardConjuresItsDuplicate() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, new ArrayList<>(List.of(new SoulServitude(), new Forest())));
@@ -43,6 +46,7 @@ class SoulServitudeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining to discard conjures nothing")
     void decliningDiscardDoesNotConjure() {
         harness.addToBattlefield(player2, new GrizzlyBears());
         Forest forest = new Forest();
@@ -55,6 +59,7 @@ class SoulServitudeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target its controller")
     void canTargetTheController() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, new ArrayList<>(List.of(new SoulServitude(), new Forest())));
@@ -65,6 +70,7 @@ class SoulServitudeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The duplicate is conjured as the reflexive discard ability resolves")
     void conjuresDuringTheDiscardAbilityResolution() {
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new SoulServitude(), new Forest()));
@@ -80,6 +86,7 @@ class SoulServitudeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The sacrifice creates the reflexive ability even when its controller's hand is empty")
     void sacrificeCreatesDiscardTriggerEvenWhenControllersHandIsEmpty() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new SoulServitude()));
@@ -93,6 +100,7 @@ class SoulServitudeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no creature sacrificed there is no discard and no duplicate")
     void noCreatureMeansNoDiscardOrDuplicate() {
         Forest forest = new Forest();
         harness.addToBattlefield(player2, new Forest());
@@ -106,13 +114,14 @@ class SoulServitudeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The target player chooses which nontoken creature to sacrifice")
     void targetedPlayerChoosesWhichNontokenCreatureToSacrifice() {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new SoulServitude(), new Forest()));
         cast();
 
-        harness.handlePermanentChosen(player2, second.getId());
+        harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
         resolveAllTriggers();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(second.getCard())
@@ -122,6 +131,7 @@ class SoulServitudeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The duplicate can be cast using only black mana")
     void duplicateCanBeCastUsingOnlyBlackMana() {
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new SoulServitude(), new Forest()));
@@ -152,6 +162,7 @@ class SoulServitudeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Discarding to conjure the duplicate triggers conjure abilities")
     void discardingToConjureTheDuplicateTriggersConjureAbilities() {
         Permanent evokers = harness.addToBattlefieldAndReturn(player1, new ThayanEvokers());
         harness.addToBattlefield(player2, new GrizzlyBears());

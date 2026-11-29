@@ -2713,19 +2713,6 @@ public sealed interface ChoiceContext {
         public static final String DISCARD = "Discard a card";
     }
 
-    /** Each-player choice between sacrificing a matching permanent and losing life. */
-    record EachPlayerSacrificeOrLoseLifeChoice(UUID affectedPlayerId, String sourceCardName)
-            implements ChoiceContext {
-
-        public static String sacrifice(String description) {
-            return "Sacrifice " + description;
-        }
-
-        public static String loseLife(int amount) {
-            return "Lose " + amount + " life";
-        }
-    }
-
     /** Dr. Eggman's villainous choice between discarding and letting its controller put a card in. */
     record VillainousChoice(UUID affectedPlayerId, String sourceCardName, String putOption)
             implements ChoiceContext {
