@@ -123,7 +123,7 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
             Card card = hand.get(i);
             if (card.hasType(CardType.LAND)) continue;
             if (card.hasType(CardType.INSTANT)) continue;
-            if (card.getManaCost() == null) continue;
+            if (gameData.baseManaCostOf(card) == null) continue;
 
             if (!isSpellCastable(gameData, card, virtualPool)) {
                 continue;
@@ -186,7 +186,7 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
             }
         } else if (modalPlan == null && !EffectResolution.needsDamageDistribution(card)
                 && (EffectResolution.needsTarget(card) || card.isAura())
-                && !targetSelector.needsXScaledTargetSelection(card)
+                && !targetSelector.needsXScaledTargetSelection(gameData, card)
                 && !hasPermanentManaValueEqualsXTarget(card)
                 && !hasPermanentManaValueAtMostXTarget(card)) {
             targetId = targetSelector.chooseTarget(gameData, card, aiPlayer.getId());
@@ -218,12 +218,12 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
         }
 
         // Calculate X value (for modal spells, xValue is the mode index)
-        ManaCost castCost = new ManaCost(card.getManaCost());
+        ManaCost castCost = gameData.manaCostOf(card);
         Integer xValue = modalPlan != null ? modalPlan.modeIndex() : null;
         int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card) + targetingTax;
         if (castCost.hasX() && xValue == null) {
             if (hasPermanentManaValueEqualsXTarget(card) || hasPermanentManaValueAtMostXTarget(card)) {
-                int maxX = manaManager.calculateMaxAffordableX(card, virtualPool, costModifier);
+                int maxX = manaManager.calculateMaxAffordableX(gameData, card, virtualPool, costModifier);
                 maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
                 maxX = Math.min(maxX, getMaxXForGraveyardRequirements(gameData, card, targetId));
                 maxX = Math.min(maxX, getMaxXForDiscardCost(gameData, card));
@@ -236,12 +236,12 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
                     return false;
                 }
                 Permanent chosen = validTargets.stream()
-                        .max(Comparator.comparingInt(p -> p.getCard().getManaValue()))
+                        .max(Comparator.comparingInt(p -> gameQueryService.getPermanentManaValue(gameData, p)))
                         .orElse(validTargets.getFirst());
                 targetId = chosen.getId();
                 xValue = hasPermanentManaValueEqualsXTarget(card)
-                        ? chosen.getCard().getManaValue()
-                        : Math.max(1, chosen.getCard().getManaValue());
+                        ? gameQueryService.getPermanentManaValue(gameData, chosen)
+                        : Math.max(1, gameQueryService.getPermanentManaValue(gameData, chosen));
             } else {
                 int smartX = manaManager.calculateSmartX(gameData, aiPlayer.getId(), card, targetId, virtualPool, costModifier);
                 smartX = Math.min(smartX, getMaxXForGraveyardRequirements(gameData, card, targetId));
@@ -253,7 +253,7 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
             }
         }
 
-        if (xValue != null && targetSelector.needsXScaledTargetSelection(card)) {
+        if (xValue != null && targetSelector.needsXScaledTargetSelection(gameData, card)) {
             AiTargetSelector.XScaledTargetSelection selection = targetSelector.chooseXScaledTargets(
                     gameData, card, aiPlayer.getId(), xValue);
             if (selection == null) {
@@ -382,7 +382,7 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
         for (int i = 0; i < hand.size(); i++) {
             Card card = hand.get(i);
             if (!card.hasType(CardType.INSTANT)) continue;
-            if (card.getManaCost() == null) continue;
+            if (gameData.baseManaCostOf(card) == null) continue;
             if (EffectResolution.needsSpellTarget(card)) continue; // Can't target spells on stack
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
 
@@ -463,7 +463,7 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
             if (multiTargetIds == null) return false;
         } else if (modalPlan == null && !EffectResolution.needsDamageDistribution(card)
                 && (EffectResolution.needsTarget(card) || card.isAura())
-                && !targetSelector.needsXScaledTargetSelection(card)
+                && !targetSelector.needsXScaledTargetSelection(gameData, card)
                 && !hasPermanentManaValueEqualsXTarget(card)
                 && !hasPermanentManaValueAtMostXTarget(card)) {
             targetId = targetSelector.chooseTarget(gameData, card, aiPlayer.getId());
@@ -490,12 +490,12 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
             exileGraveyardCardIndices = selectNGraveyardIndicesToExile(gameData, findExileNGraveyardCost(card));
         }
 
-        ManaCost castCost = new ManaCost(card.getManaCost());
+        ManaCost castCost = gameData.manaCostOf(card);
         Integer xValue = modalPlan != null ? modalPlan.modeIndex() : null;
         int instantCostModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card) + targetingTax;
         if (castCost.hasX() && xValue == null) {
             if (hasPermanentManaValueEqualsXTarget(card) || hasPermanentManaValueAtMostXTarget(card)) {
-                int maxX = manaManager.calculateMaxAffordableX(card, virtualPool, instantCostModifier);
+                int maxX = manaManager.calculateMaxAffordableX(gameData, card, virtualPool, instantCostModifier);
                 maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
                 maxX = Math.min(maxX, getMaxXForGraveyardRequirements(gameData, card, targetId));
                 maxX = Math.min(maxX, getMaxXForDiscardCost(gameData, card));
@@ -504,12 +504,12 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
                         gameData, card, aiPlayer.getId(), maxX);
                 if (validTargets.isEmpty()) return false;
                 Permanent chosen = validTargets.stream()
-                        .max(Comparator.comparingInt(p -> p.getCard().getManaValue()))
+                        .max(Comparator.comparingInt(p -> gameQueryService.getPermanentManaValue(gameData, p)))
                         .orElse(validTargets.getFirst());
                 targetId = chosen.getId();
                 xValue = hasPermanentManaValueEqualsXTarget(card)
-                        ? chosen.getCard().getManaValue()
-                        : Math.max(1, chosen.getCard().getManaValue());
+                        ? gameQueryService.getPermanentManaValue(gameData, chosen)
+                        : Math.max(1, gameQueryService.getPermanentManaValue(gameData, chosen));
             } else {
                 int smartX = manaManager.calculateSmartX(gameData, aiPlayer.getId(), card, targetId, virtualPool, instantCostModifier);
                 smartX = Math.min(smartX, getMaxXForGraveyardRequirements(gameData, card, targetId));
@@ -519,7 +519,7 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
             }
         }
 
-        if (xValue != null && targetSelector.needsXScaledTargetSelection(card)) {
+        if (xValue != null && targetSelector.needsXScaledTargetSelection(gameData, card)) {
             AiTargetSelector.XScaledTargetSelection selection = targetSelector.chooseXScaledTargets(
                     gameData, card, aiPlayer.getId(), xValue);
             if (selection == null) {
@@ -723,7 +723,7 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
                 handScore += 1.5; // Lands have base value
                 continue;
             }
-            int mv = card.getManaValue();
+            int mv = gameData.manaValueOf(card);
             if (mv <= landCount + 1) {
                 // Playable in first few turns
                 handScore += 3.0;

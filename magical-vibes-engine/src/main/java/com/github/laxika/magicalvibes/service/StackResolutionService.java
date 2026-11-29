@@ -1669,7 +1669,8 @@ public class StackResolutionService {
                 sagaControllerId = currentController;
             }
         }
-        gameData.rulesEvents.occur(new SagaEvent(SagaEvent.Kind.FINAL_CHAPTER_RESOLVED, sagaControllerId, card.getManaValue()));
+        gameData.rulesEvents.occur(new SagaEvent(SagaEvent.Kind.FINAL_CHAPTER_RESOLVED, sagaControllerId,
+                gameData.manaValueOf(card)));
     }
 
     /**

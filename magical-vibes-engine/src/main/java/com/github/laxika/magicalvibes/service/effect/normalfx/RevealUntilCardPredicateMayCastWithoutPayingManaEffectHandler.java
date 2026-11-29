@@ -202,10 +202,10 @@ public class RevealUntilCardPredicateMayCastWithoutPayingManaEffectHandler
             return true;
         }
         if (powerLimit != null) {
-            return !foundCard.hasType(CardType.LAND) && foundCard.getManaValue() <= powerLimit
+            return !foundCard.hasType(CardType.LAND) && gameData.manaValueOf(foundCard) <= powerLimit
                     || foundCard.getBackFaceCard() != null
                     && foundCard.getCastingOption(AdventureCast.class).isPresent()
-                    && foundCard.getBackFaceCard().getManaValue() <= powerLimit;
+                    && gameData.manaValueOf(foundCard.getBackFaceCard()) <= powerLimit;
         }
         return predicateEvaluationService.matchesCardPredicate(
                 foundCard, effect.castPredicate(), entry.getCard().getId(), gameData,

@@ -37,7 +37,7 @@ class AlternatingHandExileChoiceAiStrategy
 
         int chosenIndex = validIndices.stream()
                 .filter(i -> i < targetHand.size())
-                .max(Comparator.comparingInt(i -> targetHand.get(i).getManaValue()))
+                .max(Comparator.comparingInt(i -> ctx.gameData().manaValueOf(targetHand.get(i))))
                 .orElse(validIndices.get(0));
 
         log.info("AI: Exiling card {} in alternating hand exile in game {}", chosenIndex, ctx.gameId());

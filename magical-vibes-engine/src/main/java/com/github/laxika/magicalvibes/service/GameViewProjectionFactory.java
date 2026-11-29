@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardGrantFreePlayUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
@@ -194,7 +195,7 @@ public class GameViewProjectionFactory {
                     gameData.monarchPlayerId, commanderView(gameData, playerId),
                     gameData.exiledCards.stream()
                             .filter(entry -> FaceDownVisibility.mayLookAtExiledCard(gameData, entry.card().getId(), playerId))
-                            .map(entry -> cardViewFactory.create(entry.card()))
+                            .map(entry -> inGameCardView(gameData, entry.card()))
                             .toList(),
                     List.of(),
                     getDelayedTriggerPayments(gameData, playerId),
@@ -294,14 +295,50 @@ public class GameViewProjectionFactory {
                     List<GrantedEffectAttribution> attributions =
                             new ArrayList<>(explained.grantedEffectAttributions());
                     attributions.addAll(gameQueryService.attachedRestrictionAttributions(data, p));
-                    views.add(view.withGrantedAbilities(grantedAbilityViewFactory.create(
-                            data, p, bonus, attributions,
-                            data.hasFloatingEffectOnPermanent(p.getId(), CantBeBlockedEffect.class))));
+                    views.add(withPerpetualManaCostAndSupertypes(data, p,
+                            view.withGrantedAbilities(grantedAbilityViewFactory.create(
+                                    data, p, bonus, attributions,
+                                    data.hasFloatingEffectOnPermanent(p.getId(), CantBeBlockedEffect.class)))));
                 }
                 battlefields.add(views);
             }
         }
         return battlefields;
+    }
+
+    /**
+     * {@code view} of the face-up permanent {@code permanent} with the mana cost and supertypes its card perpetually
+     * has; its colours already come from the layered permanent. A supertype an effect removes stays removed.
+     */
+    private PermanentView withPerpetualManaCostAndSupertypes(GameData data, Permanent permanent, PermanentView view) {
+        if (permanent.isFaceDown() || permanent.getOriginalCard() == null) {
+            return view;
+        }
+        UUID cardId = permanent.getOriginalCard().getId();
+        boolean manaCostChanged = data.perpetualManaCostIncreases.containsKey(cardId)
+                || data.perpetualCardManaCosts.containsKey(cardId);
+        Set<CardSupertype> perpetualSupertypes = data.perpetualCardSupertypes.getOrDefault(cardId, Set.of());
+        if (!manaCostChanged && perpetualSupertypes.isEmpty()) {
+            return view;
+        }
+        CardView.CardViewBuilder card = view.card().toBuilder();
+        if (manaCostChanged) {
+            ManaCost cost = data.manaCostOf(permanent.getCard(), cardId);
+            card.manaCost(cost == null ? null : cost.toManaCostString())
+                    .hasPhyrexianMana(cost != null && cost.hasPhyrexianMana())
+                    .phyrexianManaCount(cost == null ? 0 : cost.getPhyrexianManaCount());
+        }
+        if (!perpetualSupertypes.isEmpty()) {
+            Set<CardSupertype> supertypes = EnumSet.noneOf(CardSupertype.class);
+            supertypes.addAll(view.card().supertypes());
+            for (CardSupertype supertype : perpetualSupertypes) {
+                if (gameQueryService.hasEffectiveSupertype(data, permanent, supertype)) {
+                    supertypes.add(supertype);
+                }
+            }
+            card.supertypes(Set.copyOf(supertypes));
+        }
+        return view.withCard(card.build());
     }
 
     /** Face-down exiled cards of one permanent, revealed only to the viewer controlling it. */
@@ -332,7 +369,7 @@ public class GameViewProjectionFactory {
                     if (!entry.faceDown()) continue;
                     for (UUID viewer : FaceDownVisibility.exileViewers(data, p, pid, entry)) {
                         cardsByViewer.computeIfAbsent(viewer, ignored -> new ArrayList<>())
-                                .add(cardViewFactory.create(entry.card()));
+                                .add(inGameCardView(data, entry.card()));
                     }
                 }
                 if (!cardsByViewer.isEmpty()) {
@@ -389,7 +426,7 @@ public class GameViewProjectionFactory {
                         || viewerId.equals(gameQueryService.findPermanentController(data, permanent.getId()))) {
                     continue;
                 }
-                reveals.put(permanent.getId(), cardViewFactory.create(permanent.getCard()));
+                reveals.put(permanent.getId(), inGameCardView(data, permanent.getCard()));
             }
         }
         return reveals;
@@ -438,10 +475,10 @@ public class GameViewProjectionFactory {
                                 ? targetedPermission.additionalGraveyardExileCount() > 0 ? "other cards" : null
                                 : filteredPermission.map(permission -> permission.permission().additionalGraveyardExileLabel())
                                         .orElse(null);
-                        return cardViewFactory.createForGraveyard(c, cardGranted,
+                        return withPerpetualCharacteristics(data, c, cardViewFactory.createForGraveyard(c, cardGranted,
                                 gameQueryService.computeGrantedGraveyardAbilitiesForOwnedCard(data, pid, c),
                                 graveyardAbilitiesLost,
-                                graveyardCastExileCount, graveyardCastExileLabel);
+                                graveyardCastExileCount, graveyardCastExileLabel));
                     }).toList()
                     : new ArrayList<>());
         }
@@ -471,8 +508,8 @@ public class GameViewProjectionFactory {
                 return opponentHand.stream()
                         .filter(card -> revealEntireOpponentHand
                                 || gameData.isCardRevealedInHand(card.getId(), opponentId))
-                        .map(c -> cardViewFactory.create(c, granted, List.of(),
-                                gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, opponentId, c)))
+                        .map(c -> withPerpetualCharacteristics(gameData, c, cardViewFactory.create(c, granted, List.of(),
+                                gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, opponentId, c))))
                         .toList();
             }
         }
@@ -592,7 +629,7 @@ public class GameViewProjectionFactory {
             if (revealedPlayerIds.contains(pid)) {
                 List<Card> deck = data.playerDecks.get(pid);
                 if (deck != null && !deck.isEmpty()) {
-                    result.add(List.of(cardViewFactory.create(deck.getFirst())));
+                    result.add(List.of(inGameCardView(data, deck.getFirst())));
                 } else {
                     result.add(List.of());
                 }
@@ -783,7 +820,7 @@ public class GameViewProjectionFactory {
             boolean hasSuspendedExileAbility = gameData.isSuspended(card.getId())
                     && !card.getActivatedAbilities(Zone.EXILE).isEmpty();
             if (hasSuspendedExileAbility) {
-                playable.add(cardViewFactory.create(card));
+                playable.add(inGameCardView(gameData, card));
                 continue;
             }
 
@@ -815,7 +852,7 @@ public class GameViewProjectionFactory {
                 continue;
             }
 
-            if (card.getManaCost() == null
+            if (gameData.baseManaCostOf(card) == null
                     || castingPermissionService.isSpellLimitReached(gameData, playerId, card)
                     || cantCastDueToAttackExile) continue;
             if (!fromOutsideGame && !gameQueryService.canCastSpellFromZone(gameData, card, Zone.EXILE, playerId)) continue;
@@ -828,7 +865,7 @@ public class GameViewProjectionFactory {
             boolean canAffordManaValueLifeAlternative =
                     castingPermissionService.hasExilePlayForLifeEqualToManaValuePermission(
                             gameData, playerId, card.getId())
-                            && gameData.getLife(playerId) >= card.getManaValue()
+                            && gameData.getLife(playerId) >= gameData.manaValueOf(card)
                             && gameQueryService.canPlayerLoseLife(gameData, playerId)
                             && gameQueryService.canPayLifeForCosts(gameData);
 
@@ -836,7 +873,7 @@ public class GameViewProjectionFactory {
                 boolean canPayManaValueLifeAlternative = !foretellPermission
                         && castingPermissionService.hasManaValueLifeAlternativeFromExiledWithSource(
                         gameData, playerId, card.getId())
-                        && gameData.getLife(playerId) >= card.getManaValue()
+                        && gameData.getLife(playerId) >= gameData.manaValueOf(card)
                         && gameQueryService.canPlayerLoseLife(gameData, playerId)
                         && gameQueryService.canPayLifeForCosts(gameData);
                 if (canPayManaValueLifeAlternative) {
@@ -856,7 +893,7 @@ public class GameViewProjectionFactory {
                             ? new ManaCost(flashforwardCast.getCost(ManaCastingCost.class)
                             .map(ManaCastingCost::manaCost)
                             .orElseThrow())
-                            : card.getParsedManaCost();
+                            : new ManaCost(gameData.baseManaCostOf(card));
                     ManaCost cost = castingCostService.applyColoredManaCostReductions(
                             gameData, playerId, card, baseCost);
                     boolean canAfford;
@@ -898,11 +935,11 @@ public class GameViewProjectionFactory {
                         }
                     }
                     if (playWithoutPaying || canAfford || canAffordManaValueLifeAlternative) {
-                        playable.add(cardViewFactory.create(card));
+                        playable.add(inGameCardView(gameData, card));
                     } else if (castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(
                             gameData, playerId, card.getId())
-                            && canPayWaterbendFromExile(gameData, playerId, card.getManaValue())) {
-                        playable.add(cardViewFactory.create(card));
+                            && canPayWaterbendFromExile(gameData, playerId, gameData.manaValueOf(card))) {
+                        playable.add(inGameCardView(gameData, card));
                     }
                 }
             }
@@ -948,7 +985,7 @@ public class GameViewProjectionFactory {
     }
 
     private CardView exileCardView(GameData gameData, UUID playerId, Card card) {
-        CardView view = cardViewFactory.create(card);
+        CardView view = inGameCardView(gameData, card);
         int counterCost = castingPermissionService.findAdditionalCounterCostFromSource(
                 gameData, playerId, card.getId()).orElse(0);
         return counterCost == 0 ? view : view.toBuilder().exileCastCounterCost(counterCost).build();
@@ -1014,13 +1051,13 @@ public class GameViewProjectionFactory {
                     && isActivePlayer
                     && isMainPhase
                     && castingPermissionService.canPlayLandNow(gameData, playerId, topCard)) {
-                playable.add(cardViewFactory.create(topCard));
+                playable.add(inGameCardView(gameData, topCard));
             }
             return playable;
         }
 
         CardView frontView = playableLibraryTopSpellView(gameData, playerId, topCard,
-                cardViewFactory.create(physicalTopCard), castFaceDown);
+                inGameCardView(gameData, physicalTopCard), castFaceDown);
         if (frontView != null) {
             playable.add(frontView);
         }
@@ -1047,7 +1084,7 @@ public class GameViewProjectionFactory {
         boolean lifeTopPlay = castingPermissionService
                 .canCastFromTopOfLibraryByPayingLifeEqualToManaValue(gameData, playerId, topCard);
         if (!castingPermissionService.canCastFromTopOfLibrary(gameData, playerId, topCard)
-                || (!castFaceDown && !freeTopPlay && !lifeTopPlay && topCard.getManaCost() == null)) {
+                || (!castFaceDown && !freeTopPlay && !lifeTopPlay && gameData.baseManaCostOf(topCard) == null)) {
             return null;
         }
 
@@ -1089,7 +1126,7 @@ public class GameViewProjectionFactory {
 
         boolean canPayLifeAlternative = !castFaceDown && castingPermissionService
                 .canCastFromTopOfLibraryByPayingLifeEqualToManaValue(gameData, playerId, topCard)
-                && gameData.getLife(playerId) >= topCard.getManaValue()
+                && gameData.getLife(playerId) >= gameData.manaValueOf(topCard)
                 && gameQueryService.canPlayerLoseLife(gameData, playerId)
                 && gameQueryService.canPayLifeForCosts(gameData);
         boolean alternativeZeroCost = !castFaceDown && castingCostService.hasAlternativeZeroCostFromBattlefield(
@@ -1106,7 +1143,7 @@ public class GameViewProjectionFactory {
             return topCardView;
         } else {
             ManaCost cost = castingCostService.applyColoredManaCostReductions(
-                    gameData, playerId, topCard, castFaceDown ? new ManaCost("{3}") : topCard.getParsedManaCost());
+                    gameData, playerId, topCard, castFaceDown ? new ManaCost("{3}") : new ManaCost(gameData.baseManaCostOf(topCard)));
             ManaPool pool = gameData.playerManaPools.get(playerId);
             ManaPool cardPool = pool;
             if (castFaceDown) {
@@ -1159,9 +1196,47 @@ public class GameViewProjectionFactory {
         return null;
     }
 
+    /** The view of {@code card}, a card in a game, with what it perpetually has. */
+    private CardView inGameCardView(GameData gameData, Card card) {
+        return withPerpetualCharacteristics(gameData, card, cardViewFactory.create(card));
+    }
+
+    /**
+     * {@code view} of {@code card} with the colours, mana cost and supertypes the card perpetually has, which
+     * {@link GameData} keeps apart from the card; {@code view} itself for a card with none of them, so an ordinary
+     * card's view stays the shared one.
+     */
+    static CardView withPerpetualCharacteristics(GameData gameData, Card card, CardView view) {
+        UUID cardId = card.getId();
+        boolean incorporated = gameData.perpetualManaCostIncreases.containsKey(cardId);
+        boolean colorsChanged = incorporated || gameData.perpetualCardColors.containsKey(cardId);
+        boolean manaCostChanged = incorporated || gameData.perpetualCardManaCosts.containsKey(cardId);
+        boolean supertypesChanged = gameData.perpetualCardSupertypes.containsKey(cardId);
+        if (!colorsChanged && !manaCostChanged && !supertypesChanged) {
+            return view;
+        }
+        CardView.CardViewBuilder builder = view.toBuilder();
+        if (colorsChanged) {
+            List<CardColor> colors = gameData.colorsOf(card).stream().sorted().toList();
+            builder.colors(colors)
+                    .color(card.getColor() != null && colors.contains(card.getColor()) ? card.getColor()
+                            : colors.isEmpty() ? null : colors.getFirst());
+        }
+        if (manaCostChanged) {
+            ManaCost cost = gameData.manaCostOf(card);
+            builder.manaCost(cost == null ? null : incorporated ? cost.toManaCostString() : gameData.baseManaCostOf(card))
+                    .hasPhyrexianMana(cost != null && cost.hasPhyrexianMana())
+                    .phyrexianManaCount(cost == null ? 0 : cost.getPhyrexianManaCount());
+        }
+        if (supertypesChanged) {
+            builder.supertypes(gameData.supertypesOf(card));
+        }
+        return builder.build();
+    }
+
     private CardView createHandCardView(GameData gameData, UUID playerId, Card card, List<CardSubtype> grantedSubtypes) {
-        CardView view = cardViewFactory.create(card, grantedSubtypes, List.of(),
-                gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, playerId, card));
+        CardView view = withPerpetualCharacteristics(gameData, card, cardViewFactory.create(card, grantedSubtypes, List.of(),
+                gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, playerId, card)));
         if (view.hasAlternateCastingCost()) {
             return view;
         }

@@ -53,7 +53,7 @@ public class ExileSourceAndCreaturesAndPlaneswalkersWithManaValueAtMostSourceCou
                 }
                 if ((gameQueryService.isCreature(gameData, permanent)
                         || gameQueryService.isPlaneswalker(gameData, permanent))
-                        && gameQueryService.getPermanentManaValue(permanent) <= maxManaValue) {
+                        && gameQueryService.getPermanentManaValue(gameData, permanent) <= maxManaValue) {
                     permanentsToExile.add(permanent);
                 }
             }
@@ -63,7 +63,7 @@ public class ExileSourceAndCreaturesAndPlaneswalkersWithManaValueAtMostSourceCou
         for (List<Card> graveyard : gameData.playerGraveyards.values()) {
             for (Card card : graveyard) {
                 if ((card.hasType(CardType.CREATURE) || card.hasType(CardType.PLANESWALKER))
-                        && card.getManaValue() <= maxManaValue) {
+                        && gameData.manaValueOf(card) <= maxManaValue) {
                     cardsToExile.add(card);
                 }
             }

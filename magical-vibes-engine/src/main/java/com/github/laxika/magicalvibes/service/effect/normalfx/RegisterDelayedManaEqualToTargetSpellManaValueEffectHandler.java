@@ -42,7 +42,7 @@ public class RegisterDelayedManaEqualToTargetSpellManaValueEffectHandler impleme
         }
         int manaValue;
         if (targetEntry != null) {
-            manaValue = targetEntry.getSpellManaValue();
+            manaValue = gameData.spellManaValueOf(targetEntry);
         } else if (entry.getEventValue() > 0) {
             // The spell was already countered earlier in this resolution; the counter effect recorded its mana value.
             manaValue = entry.getEventValue();

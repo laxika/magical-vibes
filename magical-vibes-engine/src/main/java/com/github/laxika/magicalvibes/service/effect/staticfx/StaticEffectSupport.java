@@ -171,14 +171,12 @@ public class StaticEffectSupport implements SubjectResolutionService.StaticReads
      * Returns a permanent's current effective color count, including layer-5 color changes while
      * the layered pass is active.
      */
-    public int effectiveColorCount(Permanent permanent) {
+    public int effectiveColorCount(GameData gameData, Permanent permanent) {
         CharacteristicState layered = LayerSystemService.activeStateFor(permanent.getId());
         if (layered != null) {
             return layered.getColors().size();
         }
-        Set<CardColor> colors = new HashSet<>();
-        colors.addAll(permanent.getEffectiveColors());
-        return colors.size();
+        return gameData != null ? gameData.colorsOf(permanent).size() : Set.copyOf(permanent.getEffectiveColors()).size();
     }
 
     public void applySelfOnlyConditionalStaticEffect(StaticEffectContext context, CardEffect wrapped, StaticBonusAccumulator accumulator) {

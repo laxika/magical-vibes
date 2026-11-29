@@ -344,7 +344,7 @@ public class ZoneChangeRequests {
                 entry.setTriggeringPermanentControllerId(event.controllerId());
                 entry.setTriggeringPermanentPowerAtTrigger(death.power());
                 entry.setTriggeringPermanentToughnessAtTrigger(death.toughness());
-                entry.setDyingPermanentManaValue(lastKnown.getCard().getManaValue());
+                entry.setDyingPermanentManaValue(gameQueryService.getPermanentManaValue(gameData, lastKnown));
                 // As it last existed, which can be negative (CR 107.1b), for a comparison ("the difference").
                 entry.setEventValue(death.power());
                 if (event.to() == Zone.EXILE) {

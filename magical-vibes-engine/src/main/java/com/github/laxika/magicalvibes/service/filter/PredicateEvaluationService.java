@@ -896,11 +896,11 @@ public class PredicateEvaluationService {
                             ? gameQueryService.getEffectiveCardColors(gameData, card).contains(p.color())
                             : card.getColors().contains(p.color());
             case CardHasColorManaSymbolPredicate p -> {
-                ManaCost manaCost = card.getParsedManaCost();
+                ManaCost manaCost = cardManaCost(gameData, card);
                 yield manaCost != null && manaCost.countColorSymbols(p.color()) > 0;
             }
             case CardHasHybridManaPredicate ignored -> {
-                ManaCost manaCost = card.getParsedManaCost();
+                ManaCost manaCost = cardManaCost(gameData, card);
                 yield manaCost != null && manaCost.hasAnyHybridMana();
             }
             case CardDoesNotShareColorWithSourceControlledCreaturePredicate ignored -> {
@@ -950,7 +950,7 @@ public class PredicateEvaluationService {
                             || card.getActivatedAbilities(Zone.BATTLEFIELD).stream().flatMap(ability -> ability.getEffects().stream())
                                     .anyMatch(CraftMaterialCost.class::isInstance));
             case PhyrexianManaPredicate ignored ->
-                    card.getManaCost() != null && new ManaCost(card.getManaCost()).hasPhyrexianMana();
+                    cardManaCost(gameData, card) != null && cardManaCost(gameData, card).hasPhyrexianMana();
             case CardIsAuraPredicate ignored ->
                     card.isAura();
             case CardIsAuraEnchantCreaturePredicate ignored ->
@@ -961,7 +961,7 @@ public class PredicateEvaluationService {
             case CardHasUnearthPredicate ignored ->
                     gameData != null && gameQueryService.cardHasUnearthAbility(gameData, cardOwnerId, card);
             case CardHasXInManaCostPredicate ignored ->
-                    card.getManaCost() != null && new ManaCost(card.getManaCost()).hasX();
+                    cardManaCost(gameData, card) != null && cardManaCost(gameData, card).hasX();
             case CardHasAdventurePredicate ignored ->
                     card.getCastingOption(AdventureCast.class).isPresent();
             case CardHasMorphAbilityPredicate ignored ->
@@ -1000,34 +1000,34 @@ public class PredicateEvaluationService {
                     card.isToken();
             case CardIsHistoricPredicate ignored ->
                     gameQueryService.cardHasType(card, CardType.ARTIFACT, gameData, cardOwnerId)
-                            || card.getSupertypes().contains(CardSupertype.LEGENDARY)
+                            || cardSupertypes(gameData, card).contains(CardSupertype.LEGENDARY)
                             || card.getSubtypes().contains(CardSubtype.SAGA);
             case CardSupertypePredicate p ->
                     gameQueryService.cardHasSupertype(card, p.supertype(), gameData, cardOwnerId);
             case CardManaValueGreaterThanControllerHandSizePredicate ignored ->
                     gameData != null && cardOwnerId != null
-                            && card.getManaValue() > gameData.playerHands
+                            && cardManaValue(gameData, card) > gameData.playerHands
                             .getOrDefault(cardOwnerId, List.of()).size();
             case CardManaValueEqualsControllerHandSizePredicate ignored ->
                     gameData != null && cardOwnerId != null
-                            && card.getManaValue() == gameData.playerHands
+                            && cardManaValue(gameData, card) == gameData.playerHands
                             .getOrDefault(cardOwnerId, List.of()).size();
             case CardManaValueAtMostPermanentCardsInControllerGraveyardPredicate ignored ->
                     gameData != null && cardOwnerId != null
-                            && card.getManaValue() <= gameData.playerGraveyards
+                            && cardManaValue(gameData, card) <= gameData.playerGraveyards
                             .getOrDefault(cardOwnerId, List.of()).stream()
                             .filter(graveyardCard -> !graveyardCard.isToken()
                                     && graveyardCard.getType().isPermanentType())
                             .count();
             case CardManaValueAtMostControlledLandsPredicate ignored ->
                     gameData != null && cardOwnerId != null
-                            && card.getManaValue() <= gameData.playerBattlefields
+                            && cardManaValue(gameData, card) <= gameData.playerBattlefields
                             .getOrDefault(cardOwnerId, List.of()).stream()
                             .filter(permanent -> gameQueryService.isLand(gameData, permanent))
                             .count();
             case CardManaValueAtMostControlledTappedCreaturesPredicate ignored ->
                     gameData != null && cardOwnerId != null
-                            && card.getManaValue() <= gameData.playerBattlefields
+                            && cardManaValue(gameData, card) <= gameData.playerBattlefields
                             .getOrDefault(cardOwnerId, List.of()).stream()
                             .filter(permanent -> permanent.isTapped()
                                     && gameQueryService.isCreature(gameData, permanent))
@@ -1046,7 +1046,7 @@ public class PredicateEvaluationService {
                         }
                     }
                 }
-                yield card.getManaValue() <= matchingCount;
+                yield cardManaValue(gameData, card) <= matchingCount;
             }
             case CardManaValueAtMostSourcePowerPredicate ignored -> {
                 if (gameData == null || sourceCardId == null) {
@@ -1064,7 +1064,7 @@ public class PredicateEvaluationService {
                         : sourcePermanentSnapshot != null
                         ? gameQueryService.ownPower(gameData, sourcePermanentSnapshot)
                         : basePowerOfCardInAnyZone(gameData, sourceCardId);
-                yield sourcePower != null && card.getManaValue() <= sourcePower;
+                yield sourcePower != null && cardManaValue(gameData, card) <= sourcePower;
             }
             case CardManaValueEqualsSourceCountersPredicate p -> {
                 if (gameData == null || sourceCardId == null) {
@@ -1077,7 +1077,7 @@ public class PredicateEvaluationService {
                     sourcePermanent = sourcePermanentSnapshot;
                 }
                 yield sourcePermanent != null
-                        && card.getManaValue() == sourcePermanent.getCounterCount(p.counterType());
+                        && cardManaValue(gameData, card) == sourcePermanent.getCounterCount(p.counterType());
             }
             case CardManaValueAtMostSourceCountersPredicate p -> {
                 if (gameData == null || sourceCardId == null) {
@@ -1091,21 +1091,21 @@ public class PredicateEvaluationService {
                     sourcePermanent = sourcePermanentSnapshot;
                 }
                 yield sourcePermanent != null
-                        && card.getManaValue() <= sourcePermanent.getCounterCount(p.counterType());
+                        && cardManaValue(gameData, card) <= sourcePermanent.getCounterCount(p.counterType());
             }
             case CardManaValueEqualsSourceIntensityPredicate ignored -> {
                 if (gameData == null || sourceCardId == null) {
                     yield false;
                 }
                 Card sourceCard = gameQueryService.findCardById(gameData, sourceCardId);
-                yield sourceCard != null && card.getManaValue() == gameData.getCardIntensity(sourceCard);
+                yield sourceCard != null && cardManaValue(gameData, card) == gameData.getCardIntensity(sourceCard);
             }
             case CardManaValueGreaterThanSourceManaValuePredicate ignored -> {
                 if (gameData == null || sourceCardId == null) {
                     yield false;
                 }
                 Integer sourceManaValue = baseManaValueOfCardInAnyZone(gameData, sourceCardId);
-                yield sourceManaValue != null && card.getManaValue() > sourceManaValue;
+                yield sourceManaValue != null && cardManaValue(gameData, card) > sourceManaValue;
             }
             case CardManaValueLessThanSourcePowerPredicate ignored -> {
                 if (gameData == null || sourceCardId == null) {
@@ -1119,7 +1119,7 @@ public class PredicateEvaluationService {
                         : sourcePowerAtTrigger != null
                         ? sourcePowerAtTrigger
                         : basePowerOfCardInAnyZone(gameData, sourceCardId);
-                yield sourcePower != null && card.getManaValue() < sourcePower;
+                yield sourcePower != null && cardManaValue(gameData, card) < sourcePower;
             }
             case CardManaValueLessThanSourceCountersPredicate p -> {
                 if (gameData == null || sourceCardId == null) {
@@ -1132,7 +1132,7 @@ public class PredicateEvaluationService {
                     sourcePermanent = sourcePermanentSnapshot;
                 }
                 yield sourcePermanent != null
-                        && card.getManaValue() < sourcePermanent.getCounterCount(p.counterType());
+                        && cardManaValue(gameData, card) < sourcePermanent.getCounterCount(p.counterType());
             }
             case CardManaValueLessThanSourceLoyaltyPredicate ignored -> {
                 if (gameData == null || sourceCardId == null) {
@@ -1143,31 +1143,32 @@ public class PredicateEvaluationService {
                     sourcePermanent = sourcePermanentSnapshot;
                 }
                 yield sourcePermanent != null
-                        && card.getManaValue() < sourcePermanent.getCounterCount(CounterType.LOYALTY);
+                        && cardManaValue(gameData, card) < sourcePermanent.getCounterCount(CounterType.LOYALTY);
             }
             case CardManaValueParityPredicate p -> {
-                ManaCost manaCost = card.getParsedManaCost();
+                ManaCost manaCost = cardManaCost(gameData, card);
                 if (xValue == null && manaCost != null && manaCost.hasX()) {
                     // A spell with X can choose either parity, so playability must not reject it
                     // before the player announces X.
                     yield false;
                 }
-                int manaValue = card.getManaValue();
+                int manaValue = cardManaValue(gameData, card);
                 if (xValue != null && manaCost != null && manaCost.hasX()) {
                     manaValue += xValue * Math.max(1, manaCost.getXSymbolCount());
                 }
                 yield p.parity().matches(manaValue);
             }
             case CardMaxManaValuePredicate p ->
-                    card.getManaValue() + (p.includeXValue() && xValue != null
-                            && card.getParsedManaCost() != null
-                            ? xValue * card.getParsedManaCost().getXSymbolCount() : 0)
+                    cardManaValue(gameData, card) + (p.includeXValue() && xValue != null
+                            && cardManaCost(gameData, card) != null
+                            ? xValue * cardManaCost(gameData, card).getXSymbolCount() : 0)
                             <= p.maxManaValue();
             case CardGenericManaCostAtMostPredicate p -> {
-                if (card.getManaCost() == null || card.getManaCost().isBlank()) {
+                String costText = gameData != null ? gameData.baseManaCostOf(card) : card.getManaCost();
+                if (costText == null || costText.isBlank()) {
                     yield false;
                 }
-                ManaCost cost = new ManaCost(card.getManaCost());
+                ManaCost cost = cardManaCost(gameData, card);
                 yield cost.getColoredCosts().isEmpty()
                         && !cost.hasHybridMana()
                         && !cost.hasPhyrexianMana()
@@ -1175,15 +1176,15 @@ public class PredicateEvaluationService {
                         && cost.getGenericCost() <= p.maxGenericCost();
             }
             case CardMaxManaValueXPredicate ignored ->
-                    xValue == null || card.getManaValue() <= xValue;
+                    xValue == null || cardManaValue(gameData, card) <= xValue;
             case CardManaValueLessThanXPredicate ignored ->
-                    xValue != null && card.getManaValue() < xValue;
+                    xValue != null && cardManaValue(gameData, card) < xValue;
             case CardManaValueEqualsXPredicate ignored ->
-                    xValue == null || card.getManaValue() == xValue;
+                    xValue == null || cardManaValue(gameData, card) == xValue;
             case CardMinManaValuePredicate p ->
-                    card.getManaValue() + (p.includeXValue() && xValue != null
-                            && card.getParsedManaCost() != null
-                            ? xValue * card.getParsedManaCost().getXSymbolCount() : 0)
+                    cardManaValue(gameData, card) + (p.includeXValue() && xValue != null
+                            && cardManaCost(gameData, card) != null
+                            ? xValue * cardManaCost(gameData, card).getXSymbolCount() : 0)
                             >= p.minManaValue();
             case CardPowerAtLeastPredicate p -> {
                 Integer power = gameQueryService.getEffectiveCardPower(gameData, card);
@@ -1449,7 +1450,7 @@ public class PredicateEvaluationService {
             case CardCouldEnchantPredicate ignored -> false;
             case CardSharesNameWithLegendaryControlledPermanentPredicate ignored -> {
                 if (gameData == null || cardOwnerId == null
-                        || !card.getSupertypes().contains(CardSupertype.LEGENDARY)) {
+                        || !gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY)) {
                     yield false;
                 }
                 List<Permanent> controlledBattlefield = gameData.playerBattlefields.get(cardOwnerId);
@@ -1916,7 +1917,7 @@ public class PredicateEvaluationService {
                     gameData != null && com.github.laxika.magicalvibes.model.condition.ChosenColorStrictlyMostCommonAmongOpponentNontokens
                             .isStrictlyMostCommon(gameData, permanent, sourceControllerId,
                                     candidate -> GameQueryService.isStaticEvaluationActive()
-                                            ? gameQueryService.colorsForStaticEvaluation(candidate)
+                                            ? gameQueryService.colorsForStaticEvaluation(gameData, candidate)
                                             : gameQueryService.getEffectiveColors(gameData, candidate));
             case PermanentSharesMostCommonColorPredicate ignored -> {
                 if (gameData == null) {
@@ -2397,7 +2398,7 @@ public class PredicateEvaluationService {
                         }
                     }
                 }
-                yield permanent.getCard().getManaValue() <= matchingCount;
+                yield gameQueryService.getPermanentManaValue(gameData, permanent) <= matchingCount;
             }
             case PermanentManaValueAtMostSourceControllerHandSizePredicate ignored -> {
                 if (gameData == null || sourceControllerId == null) {
@@ -2405,7 +2406,7 @@ public class PredicateEvaluationService {
                 }
                 List<Card> sourceControllerHand = gameData.playerHands.get(sourceControllerId);
                 int handSize = sourceControllerHand == null ? 0 : sourceControllerHand.size();
-                yield permanent.getCard().getManaValue() <= handSize;
+                yield gameQueryService.getPermanentManaValue(gameData, permanent) <= handSize;
             }
             case PermanentManaValueAtMostControllerGraveyardCountPredicate ignored -> {
                 if (gameData == null) {
@@ -2419,7 +2420,7 @@ public class PredicateEvaluationService {
                 int graveyardSize = graveyard == null
                         ? 0
                         : (int) graveyard.stream().filter(card -> !card.isToken()).count();
-                yield permanent.getCard().getManaValue() <= graveyardSize;
+                yield gameQueryService.getPermanentManaValue(gameData, permanent) <= graveyardSize;
             }
             case PermanentManaValueAtMostXPredicate ignored -> {
                 // Before X is known (target enumeration / static filters) treat every permanent as
@@ -2427,7 +2428,7 @@ public class PredicateEvaluationService {
                 if (filterContext == null || filterContext.xValue() == null) {
                     yield true;
                 }
-                yield (permanent.isFaceDown() ? 0 : permanent.getCard().getManaValue()) <= filterContext.xValue();
+                yield gameQueryService.getPermanentManaValue(gameData, permanent) <= filterContext.xValue();
             }
             case PermanentManaValueEqualsXPredicate ignored -> {
                 // When xValue is null (e.g. during valid-target checks before X is chosen),
@@ -2435,13 +2436,13 @@ public class PredicateEvaluationService {
                 if (filterContext == null || filterContext.xValue() == null) {
                     yield true;
                 }
-                yield (permanent.isFaceDown() ? 0 : permanent.getCard().getManaValue()) == filterContext.xValue();
+                yield gameQueryService.getPermanentManaValue(gameData, permanent) == filterContext.xValue();
             }
             case PermanentManaValueLessThanXPredicate ignored -> {
                 if (filterContext == null || filterContext.xValue() == null) {
                     yield true;
                 }
-                yield (permanent.isFaceDown() ? 0 : permanent.getCard().getManaValue()) < filterContext.xValue();
+                yield gameQueryService.getPermanentManaValue(gameData, permanent) < filterContext.xValue();
             }
             case PermanentMaxManaValueXPredicate ignored -> {
                 // Same permissive fallback as the equals-X sibling: with no X chosen yet, every
@@ -2449,12 +2450,12 @@ public class PredicateEvaluationService {
                 if (filterContext == null || filterContext.xValue() == null) {
                     yield true;
                 }
-                yield (permanent.isFaceDown() ? 0 : permanent.getCard().getManaValue()) <= filterContext.xValue();
+                yield gameQueryService.getPermanentManaValue(gameData, permanent) <= filterContext.xValue();
             }
             case PermanentManaValueAtMostEventValuePredicate ignored ->
                     // "That amount" is the event's value; with none given the restriction can't be met.
                     filterContext != null && filterContext.eventValue() != null
-                            && (permanent.isFaceDown() ? 0 : permanent.getCard().getManaValue())
+                            && gameQueryService.getPermanentManaValue(gameData, permanent)
                             <= filterContext.eventValue();
             case PermanentMaxManaValueColorsSpentToCastPredicate ignored -> {
                 // During casting the colored-mana snapshot does not exist yet, so the target is
@@ -2465,15 +2466,15 @@ public class PredicateEvaluationService {
                         .containsKey(filterContext.sourceCardId())) {
                     yield true;
                 }
-                yield permanent.getCard().getManaValue() <= filterContext.gameData()
+                yield gameQueryService.getPermanentManaValue(gameData, permanent) <= filterContext.gameData()
                         .getSpellCastColorsSpent(filterContext.sourceCardId()).size();
             }
             case PermanentMaxManaValuePredicate maxManaValuePredicate ->
-                    gameQueryService.getPermanentManaValue(permanent) <= maxManaValuePredicate.maxManaValue();
+                    gameQueryService.getPermanentManaValue(gameData, permanent) <= maxManaValuePredicate.maxManaValue();
             case PermanentMinManaValuePredicate minManaValuePredicate ->
-                    gameQueryService.getPermanentManaValue(permanent) >= minManaValuePredicate.minManaValue();
+                    gameQueryService.getPermanentManaValue(gameData, permanent) >= minManaValuePredicate.minManaValue();
             case PermanentManaValueParityPredicate parityPredicate ->
-                    parityPredicate.parity().matches(gameQueryService.getPermanentManaValue(permanent));
+                    parityPredicate.parity().matches(gameQueryService.getPermanentManaValue(gameData, permanent));
             case PermanentManaValueEqualsSourceCountersPredicate equalsSourceCounters -> {
                 if (gameData == null || sourceCardId == null) {
                     yield false;
@@ -2487,7 +2488,7 @@ public class PredicateEvaluationService {
                 if (sourcePermanent == null) {
                     yield false;
                 }
-                yield gameQueryService.getPermanentManaValue(permanent)
+                yield gameQueryService.getPermanentManaValue(gameData, permanent)
                         == sourcePermanent.getCounterCount(equalsSourceCounters.counterType());
             }
             // Bound to the resolving entry's triggering spell by AmountEvaluationService.bindTriggeringSpellManaValue.
@@ -2498,15 +2499,15 @@ public class PredicateEvaluationService {
                 Permanent triggeringPermanent = gameData == null || triggeringPermanentId == null
                         ? null : gameQueryService.findPermanentById(gameData, triggeringPermanentId);
                 yield triggeringPermanent != null
-                        && permanent.getCard().getManaValue()
-                        == triggeringPermanent.getCard().getManaValue();
+                        && gameQueryService.getPermanentManaValue(gameData, permanent)
+                        == gameQueryService.getPermanentManaValue(gameData, triggeringPermanent);
             }
             case PermanentManaValueGreaterThanSourceCardManaValuePredicate ignored -> {
                 if (gameData == null || sourceCardId == null) {
                     yield false;
                 }
                 Integer sourceManaValue = baseManaValueOfCardInAnyZone(gameData, sourceCardId);
-                yield sourceManaValue != null && permanent.getCard().getManaValue() > sourceManaValue;
+                yield sourceManaValue != null && gameQueryService.getPermanentManaValue(gameData, permanent) > sourceManaValue;
             }
             case PermanentManaValueLessThanSourceManaValuePredicate lesser -> {
                 if (gameData == null || sourceCardId == null) {
@@ -2520,7 +2521,7 @@ public class PredicateEvaluationService {
                     sourcePermanent = filterContext.sourcePermanentSnapshot();
                 }
                 yield sourcePermanent != null
-                        && permanent.getCard().getManaValue() < sourcePermanent.getCard().getManaValue();
+                        && gameQueryService.getPermanentManaValue(gameData, permanent) < gameQueryService.getPermanentManaValue(gameData, sourcePermanent);
             }
             case PermanentManaValueAtMostControlledCountersPredicate ignored -> {
                 if (gameData == null || sourceControllerId == null) {
@@ -2533,10 +2534,10 @@ public class PredicateEvaluationService {
                         controlledCounters += controlledPermanent.getTotalCounterCount();
                     }
                 }
-                yield permanent.getCard().getManaValue() <= controlledCounters;
+                yield gameQueryService.getPermanentManaValue(gameData, permanent) <= controlledCounters;
             }
             case PermanentManaValueAtMostOwnCountersPredicate atMostOwnCounters ->
-                    permanent.getCard().getManaValue()
+                    gameQueryService.getPermanentManaValue(gameData, permanent)
                             <= permanent.getCounterCount(atMostOwnCounters.counterType());
             case PermanentManaValueAtMostSourceCountersPredicate atMostSourceCounters -> {
                 if (gameData == null || sourceCardId == null) {
@@ -2547,7 +2548,7 @@ public class PredicateEvaluationService {
                     sourcePermanent = filterContext.sourcePermanentSnapshot();
                 }
                 yield sourcePermanent != null
-                        && permanent.getCard().getManaValue()
+                        && gameQueryService.getPermanentManaValue(gameData, permanent)
                         <= sourcePermanent.getCounterCount(atMostSourceCounters.counterType());
             }
             case PermanentPowerAtLeastPredicate powerAtLeastPredicate -> {
@@ -3309,7 +3310,7 @@ public class PredicateEvaluationService {
                 StackEntry resolving = resolving(gameData);
                 ManaValueParity parity = resolving == null ? null : resolving.getChosenParity();
                 yield parity != null && parity.matches(switch (chosenParity.of()) {
-                    case MANA_VALUE -> gameQueryService.getPermanentManaValue(permanent);
+                    case MANA_VALUE -> gameQueryService.getPermanentManaValue(gameData, permanent);
                     case POWER -> gameQueryService.getEffectivePower(gameData, permanent);
                 });
             }
@@ -4154,9 +4155,9 @@ public class PredicateEvaluationService {
                 if (equipped == null) {
                     yield false;
                 }
-                Set<CardColor> equippedColors = recursionSafeColors(equipped);
+                Set<CardColor> equippedColors = recursionSafeColors(context == null ? null : context.gameData(), equipped);
                 yield !equippedColors.isEmpty()
-                        && recursionSafeColors(permanent).stream().anyMatch(equippedColors::contains);
+                        && recursionSafeColors(context == null ? null : context.gameData(), permanent).stream().anyMatch(equippedColors::contains);
             }
             case PermanentSharesCreatureTypeWithEquippedCreaturePredicate ignored -> {
                 Permanent equipped = equippedCreatureStatic(context);
@@ -4204,8 +4205,8 @@ public class PredicateEvaluationService {
                 Permanent triggeringPermanent = gameData == null || triggeringPermanentId == null
                         ? null : gameQueryService.findPermanentById(gameData, triggeringPermanentId);
                 yield triggeringPermanent != null
-                        && permanent.getCard().getManaValue()
-                        == triggeringPermanent.getCard().getManaValue();
+                        && gameQueryService.getPermanentManaValue(gameData, permanent)
+                        == gameQueryService.getPermanentManaValue(gameData, triggeringPermanent);
             }
             case PermanentToughnessAtMostPredicate ignored -> matchesStaticLeaf(permanent, predicate);
             case PermanentToughnessGreaterThanPowerPredicate ignored -> matchesStaticLeaf(permanent, predicate);
@@ -4586,12 +4587,12 @@ public class PredicateEvaluationService {
         return firstName != null && firstName.equals(secondName);
     }
 
-    private Set<CardColor> recursionSafeColors(Permanent permanent) {
+    private Set<CardColor> recursionSafeColors(GameData gameData, Permanent permanent) {
         CharacteristicState layered = LayerSystemService.activeStateFor(permanent.getId());
         if (layered != null) {
             return layered.getColors();
         }
-        return Set.copyOf(permanent.getEffectiveColors());
+        return gameData != null ? gameData.colorsOf(permanent) : Set.copyOf(permanent.getEffectiveColors());
     }
 
     /**
@@ -4664,11 +4665,11 @@ public class PredicateEvaluationService {
             if (battlefield == null) continue;
             for (Permanent candidate : battlefield) {
                 if (matchesStaticLeaf(candidate, STATIC_CREATURE_LEAF)) {
-                    greatest = Math.max(greatest, gameQueryService.getPermanentManaValue(candidate));
+                    greatest = Math.max(greatest, gameQueryService.getPermanentManaValue(gameData, candidate));
                 }
             }
         }
-        return gameQueryService.getPermanentManaValue(target) == greatest;
+        return gameQueryService.getPermanentManaValue(gameData, target) == greatest;
     }
 
     private boolean hasGreatestManaValueAmongAllArtifactsStatic(Permanent target, FilterContext context) {
@@ -4682,11 +4683,11 @@ public class PredicateEvaluationService {
             if (battlefield == null) continue;
             for (Permanent candidate : battlefield) {
                 if (matchesStaticLeaf(candidate, new PermanentIsArtifactPredicate())) {
-                    greatest = Math.max(greatest, gameQueryService.getPermanentManaValue(candidate));
+                    greatest = Math.max(greatest, gameQueryService.getPermanentManaValue(gameData, candidate));
                 }
             }
         }
-        return gameQueryService.getPermanentManaValue(target) == greatest;
+        return gameQueryService.getPermanentManaValue(gameData, target) == greatest;
     }
 
     /** Whether {@code permanent} has the greatest mana value among every permanent its controller controls. */
@@ -4699,8 +4700,8 @@ public class PredicateEvaluationService {
         if (battlefield == null) {
             return false;
         }
-        int greatest = battlefield.stream().mapToInt(gameQueryService::getPermanentManaValue).max().orElse(-1);
-        return gameQueryService.getPermanentManaValue(permanent) == greatest;
+        int greatest = battlefield.stream().mapToInt(p -> gameQueryService.getPermanentManaValue(gameData, p)).max().orElse(-1);
+        return gameQueryService.getPermanentManaValue(gameData, permanent) == greatest;
     }
 
     private boolean hasGreatestManaValueAmongControllerCreaturesOrPlaneswalkersStatic(
@@ -4723,10 +4724,10 @@ public class PredicateEvaluationService {
         for (Permanent candidate : battlefield) {
             if (matchesStaticLeaf(candidate, STATIC_CREATURE_LEAF)
                     || matchesStaticLeaf(candidate, new PermanentIsPlaneswalkerPredicate())) {
-                greatest = Math.max(greatest, gameQueryService.getPermanentManaValue(candidate));
+                greatest = Math.max(greatest, gameQueryService.getPermanentManaValue(gameData, candidate));
             }
         }
-        return gameQueryService.getPermanentManaValue(target) == greatest;
+        return gameQueryService.getPermanentManaValue(gameData, target) == greatest;
     }
 
     /** The subtype the ability's source chose as it entered, or {@code null} if it made no choice. */
@@ -4753,7 +4754,7 @@ public class PredicateEvaluationService {
         Permanent source = sourcePermanent(context);
         ManaValueParity chosen = source == null ? null : source.getChosenManaValueParity();
         return chosen != null
-                && chosen.matches(gameQueryService.getPermanentManaValue(permanent)) == parity.chosenQuality();
+                && chosen.matches(gameQueryService.getPermanentManaValue(context.gameData(), permanent)) == parity.chosenQuality();
     }
 
     /** The source permanent a context names: its snapshot, else the permanent by id, else by its card. */
@@ -5401,15 +5402,15 @@ public class PredicateEvaluationService {
 
     private Integer baseManaValueOfCardInAnyZone(GameData gameData, UUID cardId) {
         for (UUID playerId : gameData.orderedPlayerIds) {
-            Integer fromHand = baseManaValueOfCardInList(gameData.playerHands.get(playerId), cardId);
+            Integer fromHand = baseManaValueOfCardInList(gameData, gameData.playerHands.get(playerId), cardId);
             if (fromHand != null) {
                 return fromHand;
             }
-            Integer fromGraveyard = baseManaValueOfCardInList(gameData.playerGraveyards.get(playerId), cardId);
+            Integer fromGraveyard = baseManaValueOfCardInList(gameData, gameData.playerGraveyards.get(playerId), cardId);
             if (fromGraveyard != null) {
                 return fromGraveyard;
             }
-            Integer fromExile = baseManaValueOfCardInList(gameData.getPlayerExiledCards(playerId), cardId);
+            Integer fromExile = baseManaValueOfCardInList(gameData, gameData.getPlayerExiledCards(playerId), cardId);
             if (fromExile != null) {
                 return fromExile;
             }
@@ -5418,7 +5419,7 @@ public class PredicateEvaluationService {
                 for (Permanent permanent : battlefield) {
                     if (permanent.getOriginalCard() != null
                             && permanent.getOriginalCard().getId().equals(cardId)) {
-                        return permanent.getOriginalCard().getManaValue();
+                        return gameData.manaValueOf(permanent.getOriginalCard());
                     }
                 }
             }
@@ -5426,13 +5427,13 @@ public class PredicateEvaluationService {
         return null;
     }
 
-    private Integer baseManaValueOfCardInList(List<Card> cards, UUID cardId) {
+    private Integer baseManaValueOfCardInList(GameData gameData, List<Card> cards, UUID cardId) {
         if (cards == null) {
             return null;
         }
         for (Card card : cards) {
             if (card.getId().equals(cardId)) {
-                return card.getManaValue();
+                return gameData.manaValueOf(card);
             }
         }
         return null;
@@ -5448,6 +5449,35 @@ public class PredicateEvaluationService {
             }
         }
         return null;
+    }
+
+    /** {@link GameData#manaValueOf(Card)}, or the printed mana value when no game is given. */
+    private static int cardManaValue(GameData gameData, Card card) {
+        return gameData != null ? gameData.manaValueOf(card) : card.getManaValue();
+    }
+
+    /** {@link GameData#manaCostOf(Card)}, or the printed mana cost when no game is given. */
+    private static ManaCost cardManaCost(GameData gameData, Card card) {
+        return gameData != null ? gameData.manaCostOf(card) : card.getParsedManaCost();
+    }
+
+    /** {@link GameData#supertypesOf(Card)}, or the printed supertypes when no game is given. */
+    private static Set<CardSupertype> cardSupertypes(GameData gameData, Card card) {
+        return gameData != null ? gameData.supertypesOf(card) : card.getSupertypes();
+    }
+
+    /** {@link GameData#spellManaValueOf(StackEntry)}, or with no game the spell's printed mana value. */
+    private static int spellManaValue(GameData gameData, StackEntry entry) {
+        if (gameData != null) {
+            return gameData.spellManaValueOf(entry);
+        }
+        if (entry.isCastFaceDown() || entry.getCard() == null) {
+            return 0;
+        }
+        Card card = (entry.isCastWithAdventure() || entry.isCastWithOmen()) && entry.getCard().getBackFaceCard() != null
+                ? entry.getCard().getBackFaceCard() : entry.getCard();
+        ManaCost cost = card.getParsedManaCost();
+        return card.getManaValue() + entry.getXValue() * (cost == null ? 0 : cost.getXSymbolCount());
     }
 
     private Permanent findPermanentByCurrentCardId(GameData gameData, UUID cardId) {
@@ -5533,7 +5563,8 @@ public class PredicateEvaluationService {
             case StackEntrySubtypeInPredicate subtypeIn ->
                     entry.getCard().getSubtypes().stream().anyMatch(subtypeIn.subtypes()::contains);
             case StackEntrySupertypeInPredicate supertypeIn ->
-                    entry.getCard().getSupertypes().stream().anyMatch(supertypeIn.supertypes()::contains);
+                    cardSupertypes(entry.isCastFaceDown() ? null : gameData, entry.getCard()).stream()
+                            .anyMatch(supertypeIn.supertypes()::contains);
             case StackEntryAllOfPredicate allOf -> {
                 for (StackEntryPredicate nested : allOf.predicates()) {
                     if (!matchesSeenEntry(entry, nested, enchantedPlayerId, gameData, liveSource)) yield false;
@@ -5568,15 +5599,16 @@ public class PredicateEvaluationService {
             case StackEntryHasAnyTargetPredicate ignored -> false;
             case StackEntryHasTargetPredicate ignored -> false;
             case StackEntryHasXInManaCostPredicate ignored ->
-                    entry.getCard().getParsedManaCost() != null && entry.getCard().getParsedManaCost().hasX();
+                    !entry.isCastFaceDown() && cardManaCost(gameData, entry.getCard()) != null
+                            && cardManaCost(gameData, entry.getCard()).hasX();
             case StackEntryIsFirstSpellOfKindThisTurnPredicate ignored -> false;
             case StackEntryIsNthSpellCastThisTurnPredicate ignored -> false;
             case StackEntryManaValuePredicate manaValue ->
-                    entry.getSpellManaValue() == manaValue.manaValue();
+                    spellManaValue(gameData, entry) == manaValue.manaValue();
             case StackEntryMaxManaValuePredicate maxManaValue ->
-                    entry.getSpellManaValue() <= maxManaValue.maxManaValue();
+                    spellManaValue(gameData, entry) <= maxManaValue.maxManaValue();
             case StackEntryManaSpentLessThanManaValuePredicate ignored ->
-                    entry.getManaSpentToCast() < entry.getSpellManaValue();
+                    entry.getManaSpentToCast() < spellManaValue(gameData, entry);
             // Targeting-only predicates: evaluated by TargetLegalityService, never in this context.
             case StackEntryManaValueEqualsXPredicate ignored -> false;
             case StackEntryColoredManaSpentPredicate ignored -> false;

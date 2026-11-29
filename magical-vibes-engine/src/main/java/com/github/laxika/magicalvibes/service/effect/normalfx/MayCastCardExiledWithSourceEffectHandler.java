@@ -64,7 +64,7 @@ public class MayCastCardExiledWithSourceEffectHandler implements NormalEffectHan
                         ? !card.hasType(CardType.LAND)
                         : predicateEvaluationService.matchesCardPredicate(card, castEffect.filter(), null)
                         || matchesAsAdventure(card, castEffect))
-                .filter(card -> manaValue == null || card.getManaValue() == manaValue)
+                .filter(card -> manaValue == null || gameData.manaValueOf(card) == manaValue)
                 .toList();
         if (exiled.isEmpty()) {
             gameLogService.append(gameData,

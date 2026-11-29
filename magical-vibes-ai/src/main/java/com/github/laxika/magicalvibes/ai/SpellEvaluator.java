@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.ai;
 
-import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
@@ -39,6 +38,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
@@ -164,7 +164,7 @@ public class SpellEvaluator {
                     value -= estimatedExiledCards.stream()
                             .filter(card -> predicateEvaluationService.matchesCardPredicate(
                                     card, permission.filter(), card.getId()))
-                            .mapToDouble(this::graveyardPlayPermissionValue)
+                            .mapToDouble(card -> graveyardPlayPermissionValue(gameData, card))
                             .sum();
                 }
             }
@@ -250,7 +250,7 @@ public class SpellEvaluator {
                     // (e.g. Mogg Fanatic pinging before Wrath resolves)
                     cost += boardEvaluator.sacrificeCost(gameData, permanent, aiPlayerId, opponentId);
                 } else {
-                    cost += permanent.getCard().getManaValue() * 3.0;
+                    cost += gameQueryService.getPermanentManaValue(gameData, permanent) * 3.0;
                 }
             } else if (costEffect.sacrificesChosenCreature()) {
                 // Deduct the value of the best sacrifice candidate (cheapest to lose). The AI
@@ -262,9 +262,9 @@ public class SpellEvaluator {
                 cost += boardEvaluator.bestSacrificeCost(gameData, creatures, aiPlayerId, opponentId);
             } else if (effect instanceof ExileNCardsFromGraveyardCost graveyardCost) {
                 cost += matchingGraveyardCards(gameData, aiPlayerId, graveyardCost).stream()
-                        .sorted(Comparator.comparingDouble(this::graveyardExileCost))
+                        .sorted(Comparator.comparingDouble(card -> graveyardExileCost(gameData, card)))
                         .limit(graveyardCost.count())
-                        .mapToDouble(this::graveyardExileCost)
+                        .mapToDouble(card -> graveyardExileCost(gameData, card))
                         .sum();
             } else {
                 // Scalar resources: life paid and/or charge counters removed from the source.
@@ -341,7 +341,7 @@ public class SpellEvaluator {
         double[] costs = gameData.playerBattlefields.getOrDefault(payerId, List.of()).stream()
                 .filter(p -> toHand.filter() == null || predicateEvaluationService.matchesPermanentPredicate(gameData,
                         p, toHand.filter()))
-                .mapToDouble(p -> Math.max(1.0, p.getCard().getManaValue()))
+                .mapToDouble(p -> Math.max(1.0, gameQueryService.getPermanentManaValue(gameData, p)))
                 .sorted()
                 .toArray();
         if (costs.length < toHand.count()) {
@@ -530,7 +530,7 @@ public class SpellEvaluator {
     private double permanentValue(GameData gameData, Permanent permanent, UUID controllerId, UUID opponentId) {
         return gameQueryService.isCreature(gameData, permanent)
                 ? boardEvaluator.sacrificeCost(gameData, permanent, controllerId, opponentId)
-                : Math.max(3.0, permanent.getCard().getManaValue() * 3.0);
+                : Math.max(3.0, gameQueryService.getPermanentManaValue(gameData, permanent) * 3.0);
     }
 
     private double evaluateAbilityEffect(GameData gameData, CardEffect effect,
@@ -566,7 +566,7 @@ public class SpellEvaluator {
             return gameData.playerGraveyards.getOrDefault(aiPlayerId, List.of()).stream()
                     .filter(card -> predicateEvaluationService.matchesCardPredicate(
                             card, permission.filter(), card.getId()))
-                    .mapToDouble(this::graveyardPlayPermissionValue)
+                    .mapToDouble(card -> graveyardPlayPermissionValue(gameData, card))
                     .sum();
         }
         // +1/+1 counters on all own creatures
@@ -605,7 +605,7 @@ public class SpellEvaluator {
                 .map(ExileNCardsFromGraveyardCost.class::cast)
                 .findFirst()
                 .map(cost -> matchingGraveyardCards(gameData, playerId, cost).stream()
-                        .sorted(Comparator.comparingDouble(this::graveyardExileCost))
+                        .sorted(Comparator.comparingDouble(card -> graveyardExileCost(gameData, card)))
                         .limit(cost.count())
                         .toList())
                 .orElse(List.of());
@@ -621,12 +621,12 @@ public class SpellEvaluator {
                 .toList();
     }
 
-    private double graveyardExileCost(Card card) {
-        return 1.0 + card.getManaValue() * 0.5;
+    private double graveyardExileCost(GameData gameData, Card card) {
+        return 1.0 + gameData.manaValueOf(card) * 0.5;
     }
 
-    private double graveyardPlayPermissionValue(Card card) {
-        return 4.0 + card.getManaValue() * 0.5;
+    private double graveyardPlayPermissionValue(GameData gameData, Card card) {
+        return 4.0 + gameData.manaValueOf(card) * 0.5;
     }
 
     private double evaluateTargetTapValue(GameData gameData, List<Permanent> opponentBattlefield,
@@ -688,7 +688,7 @@ public class SpellEvaluator {
 
         if (phase == GamePhase.EARLY) {
             // Cheap creatures (mana value 1-3) are premium for board development
-            if (card.hasType(CardType.CREATURE) && card.getManaValue() <= 3) {
+            if (card.hasType(CardType.CREATURE) && gameData.manaValueOf(card) <= 3) {
                 return 1.3;
             }
             // Card draw is weaker — you need board presence, not more cards
@@ -704,11 +704,11 @@ public class SpellEvaluator {
 
         // LATE game
         // Small creatures are outclassed — a 2/2 doesn't matter on a stalled board
-        if (card.hasType(CardType.CREATURE) && card.getManaValue() <= 2) {
+        if (card.hasType(CardType.CREATURE) && gameData.manaValueOf(card) <= 2) {
             return 0.7;
         }
         // Big finishers are at their best when you have mana to cast them
-        if (card.hasType(CardType.CREATURE) && card.getManaValue() >= 5) {
+        if (card.hasType(CardType.CREATURE) && gameData.manaValueOf(card) >= 5) {
             return 1.2;
         }
         // Card draw is excellent — find answers and threats
@@ -1211,8 +1211,8 @@ public class SpellEvaluator {
             // Counter spells are reactive - value depends on what's on the stack
             if (!gameData.stack.isEmpty()) {
                 // A face-down spell is judged by its face-down characteristics, mana value 0 (CR 708.4).
-                return CastingPermissionService.spellAsEffectsSeeIt(gameData.stack.getFirst()).getCard()
-                        .getManaValue() * 5.0;
+                StackEntry topSpell = gameData.stack.getFirst();
+                return (topSpell.isCastFaceDown() ? 0 : gameData.manaValueOf(topSpell.getCard())) * 5.0;
             }
             return 0;
         }
@@ -1713,7 +1713,7 @@ public class SpellEvaluator {
                     if (gameQueryService.isCreature(gameData, p)) {
                         return boardEvaluator.creatureScore(gameData, p, opponentId, aiPlayerId);
                     }
-                    return p.getCard().getManaValue() * 3.0;
+                    return gameQueryService.getPermanentManaValue(gameData, p) * 3.0;
                 })
                 .sum();
 
@@ -1723,7 +1723,7 @@ public class SpellEvaluator {
                     if (gameQueryService.isCreature(gameData, p)) {
                         return boardEvaluator.creatureScore(gameData, p, aiPlayerId, opponentId);
                     }
-                    return p.getCard().getManaValue() * 3.0;
+                    return gameQueryService.getPermanentManaValue(gameData, p) * 3.0;
                 })
                 .sum();
 
@@ -1815,9 +1815,9 @@ public class SpellEvaluator {
         if (gameQueryService.hasKeyword(gameData, target, Keyword.SHROUD)) return false;
         if (opponentControlsTarget && gameQueryService.hasKeyword(gameData, target, Keyword.HEXPROOF)) return false;
         if (card == null) return true;
-        if (opponentControlsTarget && gameQueryService.hasHexproofFromColor(gameData, target, card.getColor())) return false;
+        if (opponentControlsTarget && gameData.colorsOf(card).stream().anyMatch(color -> gameQueryService.hasHexproofFromColor(gameData, target, color))) return false;
         if (gameQueryService.hasProtectionFromSource(gameData, target, card)) return false;
-        if (gameQueryService.cantBeTargetedBySpellColor(gameData, target, card.getColor())) return false;
+        if (gameData.colorsOf(card).stream().anyMatch(color -> gameQueryService.cantBeTargetedBySpellColor(gameData, target, color))) return false;
         if (gameQueryService.cantBeTargetedByNonColorSources(gameData, target, card, aiPlayerId)) return false;
         if (card.getTargetFilter() != null) {
             try {
@@ -1846,8 +1846,8 @@ public class SpellEvaluator {
      * a virtual mana pool from the current pool + all untapped mana sources.
      */
     private int estimateMaxX(GameData gameData, Card card, UUID playerId) {
-        if (card == null || card.getManaCost() == null) return 0;
-        ManaCost cost = new ManaCost(card.getManaCost());
+        if (card == null || gameData.baseManaCostOf(card) == null) return 0;
+        ManaCost cost = gameData.manaCostOf(card);
         if (!cost.hasX()) return 0;
 
         ManaPool virtualPool = new ManaPool();
@@ -1918,7 +1918,7 @@ public class SpellEvaluator {
 
         // Lands: value depends on how many mana sources the AI already has
         if (card.hasType(CardType.LAND)) {
-            return evaluateLandForDiscard(card, hand, aiBattlefield);
+            return evaluateLandForDiscard(gameData, card, hand, aiBattlefield);
         }
 
         // Start with base spell value
@@ -1928,7 +1928,7 @@ public class SpellEvaluator {
         value += removalContextBonus(gameData, card, opponentId, oppBattlefield, aiPlayerId);
 
         // Castability penalty: cards we can't cast soon are less valuable to keep
-        value *= castabilityMultiplier(card, aiBattlefield, hand);
+        value *= castabilityMultiplier(gameData, card, aiBattlefield, hand);
 
         // Redundancy penalty: second+ copy of same card in hand is worth less
         value *= redundancyMultiplier(card, hand);
@@ -1936,7 +1936,7 @@ public class SpellEvaluator {
         return value;
     }
 
-    private double evaluateLandForDiscard(Card card, List<Card> hand, List<Permanent> aiBattlefield) {
+    private double evaluateLandForDiscard(GameData gameData, Card card, List<Card> hand, List<Permanent> aiBattlefield) {
         long manaSourceCount = aiBattlefield.stream()
                 .filter(p -> p.getCard().hasType(CardType.LAND) || hasOnTapManaEffects(p.getCard()))
                 .count();
@@ -1956,7 +1956,7 @@ public class SpellEvaluator {
             // Check if hand has expensive spells that need more mana
             boolean hasExpensiveSpells = hand.stream()
                     .filter(c -> !c.hasType(CardType.LAND))
-                    .anyMatch(c -> c.getManaValue() > manaSourceCount);
+                    .anyMatch(c -> gameData.manaValueOf(c) > manaSourceCount);
             return hasExpensiveSpells ? 8.0 : 4.0;
         }
 
@@ -2018,12 +2018,16 @@ public class SpellEvaluator {
      * Returns a multiplier (0.2–1.0) based on how many turns until we can cast this card.
      * Considers current mana sources and lands in hand (guaranteed future land drops).
      * Cards many turns away are heavily discounted; lacking lands in hand to bridge
-     * the gap penalises further (topdecking lands is ~50% per draw).
+     * the gap penalises further (topdecking lands is ~50% per draw). The card's mana cost and
+     * mana value are read with its perpetual changes.
      */
-    double castabilityMultiplier(Card card, List<Permanent> aiBattlefield, List<Card> hand) {
-        if (card.getManaCost() == null || card.getManaCost().isEmpty()) return 1.0;
+    double castabilityMultiplier(GameData gameData, Card card, List<Permanent> aiBattlefield, List<Card> hand) {
+        String manaCost = gameData.baseManaCostOf(card);
+        if (manaCost == null || manaCost.isEmpty()) return 1.0;
+        return castabilityMultiplier(card, gameData.manaValueOf(card), aiBattlefield, hand);
+    }
 
-        int manaValue = card.getManaValue();
+    private double castabilityMultiplier(Card card, int manaValue, List<Permanent> aiBattlefield, List<Card> hand) {
         long totalMana = aiBattlefield.stream()
                 .filter(p -> p.getCard().hasType(CardType.LAND) || hasOnTapManaEffects(p.getCard()))
                 .count();

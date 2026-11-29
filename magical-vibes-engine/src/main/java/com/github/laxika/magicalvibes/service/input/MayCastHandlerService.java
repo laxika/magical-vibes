@@ -1232,13 +1232,13 @@ public class MayCastHandlerService {
         Integer manaValueLimit = castEffect.maxSpellManaValue();
         boolean matchesFilter = graveyardCard != null
                 && (manaValueLimit == null || SplitCardCastSupport.isSplitCard(cardToCast)
-                || cardToCast.getManaValue() <= manaValueLimit)
+                || gameData.manaValueOf(cardToCast) <= manaValueLimit)
                 && predicateEvaluationService.matchesCardPredicate(
                 graveyardCard, castEffect.filter(), abilitySourceCardId, gameData, graveyardOwnerId,
                 ability.sourcePermanentId(), ability.sourcePowerAtTrigger(), ability.xValue(),
                 ability.sourcePermanentSnapshot());
         boolean matchesAdventureFilter = graveyardCard != null && adventureFace != null
-                && (manaValueLimit == null || adventureFace.getManaValue() <= manaValueLimit)
+                && (manaValueLimit == null || gameData.manaValueOf(adventureFace) <= manaValueLimit)
                 && predicateEvaluationService.matchesCardPredicate(
                 adventureFace, castEffect.filter(), abilitySourceCardId, gameData, graveyardOwnerId,
                 ability.sourcePermanentId(), ability.sourcePowerAtTrigger(), ability.xValue());
@@ -1282,11 +1282,11 @@ public class MayCastHandlerService {
             return;
         }
         if (chosenX == null && !castEffect.withoutPayingManaCost()
-                && spellCard.getParsedManaCost() != null && spellCard.getParsedManaCost().hasX()) {
+                && gameData.manaCostOf(spellCard) != null && gameData.manaCostOf(spellCard).hasX()) {
             int tax = castingCostService.getCastCostModifier(
                     gameData, player.getId(), spellCard, 0, Zone.GRAVEYARD);
             var virtualPool = potentialManaService.buildVirtualManaPool(gameData, player.getId());
-            var parsedCost = spellCard.getParsedManaCost();
+            var parsedCost = gameData.manaCostOf(spellCard);
             int maxX = castEffect.anyManaType()
                     ? (virtualPool.getTotal() - tax - parsedCost.getGenericCost()
                     - parsedCost.getColoredCosts().values().stream().mapToInt(Integer::intValue).sum())
@@ -1295,7 +1295,7 @@ public class MayCastHandlerService {
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
                     player.getId(), 0, Math.max(0, maxX), "Choose a value for X to cast "
                     + spellCard.getName() + ".", spellCard.getName(), true,
-                    spellCard.getManaCost(), ability));
+                    gameData.baseManaCostOf(spellCard), ability));
             return;
         }
         int xValue = chosenX == null ? 0 : chosenX;
@@ -2641,16 +2641,16 @@ public class MayCastHandlerService {
                 return;
             }
 
-            if (askCastLifeCostFirst(gameData, player, cardToCast.getManaValue(),
+            if (askCastLifeCostFirst(gameData, player, gameData.manaValueOf(cardToCast),
                     new GameData.MayPaymentReplay(player, ability))) {
                 return;
             }
             if (!payArtifactLifeCastManaTaxes(gameData, player, cardToCast, Zone.HAND)) return;
             hand.remove(handIndex);
-            lifeSupport.applyLifePayment(gameData, player.getId(), cardToCast.getManaValue(),
+            lifeSupport.applyLifePayment(gameData, player.getId(), gameData.manaValueOf(cardToCast),
                     cardToCast.getName() + "'s alternate cost");
             castCardFromHandPayingAlternateCost(gameData, player, cardToCast,
-                    cardToCast.getManaValue() + " life", "mana value");
+                    gameData.manaValueOf(cardToCast) + " life", "mana value");
             return;
         }
 
@@ -2667,12 +2667,12 @@ public class MayCastHandlerService {
             return;
         }
 
-        if (askCastLifeCostFirst(gameData, player, graveyardCard.getManaValue(),
+        if (askCastLifeCostFirst(gameData, player, gameData.manaValueOf(graveyardCard),
                 new GameData.MayPaymentReplay(player, ability))) {
             return;
         }
         if (!payArtifactLifeCastManaTaxes(gameData, player, graveyardCard, Zone.GRAVEYARD)) return;
-        lifeSupport.applyLifePayment(gameData, player.getId(), graveyardCard.getManaValue(),
+        lifeSupport.applyLifePayment(gameData, player.getId(), gameData.manaValueOf(graveyardCard),
                 graveyardCard.getName() + "'s alternate cost");
         permanentRemovalService.removeCardFromGraveyardById(gameData, graveyardCard.getId());
 
@@ -2693,7 +2693,7 @@ public class MayCastHandlerService {
 
         gameLogService.append(gameData, GameLog.textCardText(
                 player.getUsername() + " casts ", graveyardCard,
-                " from the graveyard by paying " + graveyardCard.getManaValue() + " life."));
+                " from the graveyard by paying " + gameData.manaValueOf(graveyardCard) + " life."));
         spellEvents.cast(gameData, graveyardCard, player.getId(), false);
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
@@ -2704,7 +2704,7 @@ public class MayCastHandlerService {
     }
 
     private boolean canPayManaValueLife(GameData gameData, Player player, Card card) {
-        return gameData.getLife(player.getId()) >= card.getManaValue()
+        return gameData.getLife(player.getId()) >= gameData.manaValueOf(card)
                 && gameQueryService.canPlayerLoseLife(gameData, player.getId())
                 && gameQueryService.canPayLifeForCosts(gameData);
     }

@@ -72,7 +72,7 @@ public class PutAuraFromHandOntoSelfWithinXManaValueOrExileEffectHandler impleme
         if (hand != null) {
             for (int i = 0; i < hand.size(); i++) {
                 Card c = hand.get(i);
-                if (c.isAura() && c.getManaValue() <= maxManaValue
+                if (c.isAura() && gameData.manaValueOf(c) <= maxManaValue
                         && auraAttachmentService.canEnchant(gameData, c, controllerId, self)) {
                     auraIndices.add(i);
                 }

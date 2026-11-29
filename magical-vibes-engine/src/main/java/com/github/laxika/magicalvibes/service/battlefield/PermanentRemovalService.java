@@ -2369,7 +2369,7 @@ public class PermanentRemovalService {
                 target.setLastKnownToughness(removalSnapshot != null && removalSnapshot.getLastKnownToughness() != null
                         ? removalSnapshot.getLastKnownToughness() : gameQueryService.getEffectiveToughness(gameData, target));
                 target.setLastKnownColors(removalSnapshot != null
-                        ? Set.copyOf(removalSnapshot.getCard().getColors())
+                        ? gameData.colorsOf(removalSnapshot.getCard())
                         : Set.copyOf(gameQueryService.getEffectiveColors(gameData, target)));
                 target.setLastKnownPower(gameData.simultaneousDyingPowers.getOrDefault(
                         target.getId(), gameQueryService.getEffectivePower(gameData, target)));
@@ -2589,7 +2589,7 @@ public class PermanentRemovalService {
         Permanent departureSnapshot = new Permanent(target);
         departureSnapshot.setLastKnownLostPrintedAbilities(!hadPrintedAbilities);
         departureSnapshot.setLastKnownPower(powerAtDeparture);
-        departureSnapshot.setLastKnownSupertypes(Set.copyOf(lastKnownCard.getSupertypes()));
+        departureSnapshot.setLastKnownSupertypes(Set.copyOf(gameData.supertypesOf(lastKnownCard)));
         departureSnapshot.setLastKnownCard(lastKnownCard);
         emitDeparture(gameData, target, departureSnapshot, lastKnownCard, controllerId, destination,
                 grantedZoneChangeAbilities, deathTriggersSuppressed);

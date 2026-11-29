@@ -55,7 +55,7 @@ public class AjaniUltimateEffectHandler implements NormalEffectHandlerBean {
                     && !card.hasType(CardType.LAND)
                     && !card.hasType(CardType.INSTANT)
                     && !card.hasType(CardType.SORCERY)
-                    && card.getManaValue() <= 3) {
+                    && gameData.manaValueOf(card) <= 3) {
                 eligibleCards.add(card);
             }
         }

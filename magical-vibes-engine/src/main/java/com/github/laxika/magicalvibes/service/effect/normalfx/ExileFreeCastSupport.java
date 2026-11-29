@@ -145,11 +145,11 @@ public class ExileFreeCastSupport {
             return;
         }
         java.util.Map<String, Integer> faces = new java.util.LinkedHashMap<>();
-        if (!card.hasType(CardType.LAND) && card.getManaValue() <= maxManaValue) {
+        if (!card.hasType(CardType.LAND) && gameData.manaValueOf(card) <= maxManaValue) {
             faces.put("Cast " + card.getName(), 0);
         }
         if (card.getCastingOption(AdventureCast.class).isPresent() && card.getBackFaceCard() != null
-                && card.getBackFaceCard().getManaValue() <= maxManaValue) {
+                && gameData.manaValueOf(card.getBackFaceCard()) <= maxManaValue) {
             faces.put("Cast " + card.getBackFaceCard().getName(), 1);
         }
         if (faces.isEmpty()) {

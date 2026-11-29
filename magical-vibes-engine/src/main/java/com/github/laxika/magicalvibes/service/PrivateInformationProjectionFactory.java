@@ -31,7 +31,8 @@ public class PrivateInformationProjectionFactory {
     public Object createReveal(GameData gameData, GameEventFact.PrivateReveal reveal) {
         List<CardView> cards = reveal.cards().stream()
                 .map(snapshot -> findCard(gameData, snapshot.cardId()))
-                .map(cardViewFactory::create)
+                .map(card -> GameViewProjectionFactory.withPerpetualCharacteristics(
+                        gameData, card, cardViewFactory.create(card)))
                 .toList();
         String playerName = gameData.playerIdToName.get(reveal.subjectPlayerId());
         return switch (reveal.zone()) {

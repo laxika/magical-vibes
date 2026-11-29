@@ -2498,13 +2498,13 @@ class AiManaManagerTest {
 
             VirtualManaPool virtualPool = manager.buildVirtualManaPool(gd, player1Id);
             assertThat(virtualPool.getTotal()).isEqualTo(3);
-            assertThat(manager.calculateMaxAffordableX(xSpell, virtualPool, 0)).isEqualTo(1);
+            assertThat(manager.calculateMaxAffordableX(gd, xSpell, virtualPool, 0)).isEqualTo(1);
 
             channeler.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 0);
             denyActivation(channeler); // the counter its cost removes is gone
             virtualPool = manager.buildVirtualManaPool(gd, player1Id);
             assertThat(virtualPool.getTotal()).isEqualTo(2);
-            assertThat(manager.calculateMaxAffordableX(xSpell, virtualPool, 0)).isZero();
+            assertThat(manager.calculateMaxAffordableX(gd, xSpell, virtualPool, 0)).isZero();
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
             lenient().doAnswer(invocation -> {
@@ -2558,7 +2558,7 @@ class AiManaManagerTest {
             card.setManaCost("{X}{R}");
 
             // {X}{R} with 5R: pay 1R for the colored cost, 4 left for X
-            int maxX = manager.calculateMaxAffordableX(card, pool, 0);
+            int maxX = manager.calculateMaxAffordableX(gd, card, pool, 0);
             assertThat(maxX).isEqualTo(4);
         }
 
@@ -2571,7 +2571,7 @@ class AiManaManagerTest {
             Card card = new Card();
             card.setManaCost("{X}{R}");
 
-            int maxX = manager.calculateMaxAffordableX(card, pool, 1);
+            int maxX = manager.calculateMaxAffordableX(gd, card, pool, 1);
             assertThat(maxX).isEqualTo(3);
         }
 
@@ -2584,7 +2584,7 @@ class AiManaManagerTest {
             Card card = new Card();
             card.setManaCost("{X}{X}{U}{U}");
 
-            int maxX = manager.calculateMaxAffordableX(card, pool, -1);
+            int maxX = manager.calculateMaxAffordableX(gd, card, pool, -1);
 
             assertThat(maxX).isEqualTo(3);
         }
@@ -2598,7 +2598,7 @@ class AiManaManagerTest {
             Card card = new Card();
             card.setManaCost("{X}{R}");
 
-            int maxX = manager.calculateMaxAffordableX(card, pool, 5);
+            int maxX = manager.calculateMaxAffordableX(gd, card, pool, 5);
             assertThat(maxX).isGreaterThanOrEqualTo(0);
         }
 
@@ -2614,7 +2614,7 @@ class AiManaManagerTest {
             card.setXColorRestriction(ManaColor.RED);
 
             // With red restriction, only red mana can be used for X
-            int maxX = manager.calculateMaxAffordableX(card, pool, 0);
+            int maxX = manager.calculateMaxAffordableX(gd, card, pool, 0);
             assertThat(maxX).isEqualTo(3);
         }
 
@@ -2628,7 +2628,7 @@ class AiManaManagerTest {
             Card card = new Card();
             card.setManaCost("{X}{G/U}{G/U}");
 
-            int maxX = manager.calculateMaxAffordableX(card, pool, 0);
+            int maxX = manager.calculateMaxAffordableX(gd, card, pool, 0);
 
             assertThat(maxX).isEqualTo(1);
         }
@@ -2851,7 +2851,7 @@ class AiManaManagerTest {
             Card card = createLand("Forest", ManaColor.GREEN);
             ManaPool pool = new ManaPool();
 
-            manager.addCardManaToPool(card, pool);
+            manager.addCardManaToPool(gd, card, pool);
 
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
         }
@@ -2867,7 +2867,7 @@ class AiManaManagerTest {
             Card card = createAnyColorLand("City of Brass");
             VirtualManaPool pool = new VirtualManaPool();
 
-            manager.addCardManaToPool(card, pool);
+            manager.addCardManaToPool(gd, card, pool);
 
             assertThat(pool.get(ManaColor.RED)).isEqualTo(1);
             assertThat(pool.get(ManaColor.WHITE)).isEqualTo(1);
@@ -2881,7 +2881,7 @@ class AiManaManagerTest {
             VirtualManaPool pool = new VirtualManaPool();
             pool.add(ManaColor.GREEN, 1);
 
-            manager.addCardManaToPool(createAnyColorLand("City of Brass"), pool);
+            manager.addCardManaToPool(gd, createAnyColorLand("City of Brass"), pool);
 
             assertThat(new ManaCost("{1}{U}").canPay(pool, 0)).isTrue();
         }
@@ -2892,7 +2892,7 @@ class AiManaManagerTest {
             Card card = createDualLand("Rootbound Crag", ManaColor.RED, ManaColor.GREEN);
             VirtualManaPool pool = new VirtualManaPool();
 
-            manager.addCardManaToPool(card, pool);
+            manager.addCardManaToPool(gd, card, pool);
 
             assertThat(pool.get(ManaColor.RED)).isEqualTo(1);
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
@@ -2908,7 +2908,7 @@ class AiManaManagerTest {
             card.addActivatedAbility(new ActivatedAbility(true, null, List.of(new AwardAnyColorManaEffect(1, ManaSpendRestriction.CHOSEN_SUBTYPE_CREATURE)), "{T}: Add one mana of any color."));
             ManaPool pool = new ManaPool();
 
-            manager.addCardManaToPool(card, pool);
+            manager.addCardManaToPool(gd, card, pool);
 
             assertThat(pool.getTotal()).isZero();
         }
@@ -2921,7 +2921,7 @@ class AiManaManagerTest {
             card.setType(CardType.CREATURE);
             ManaPool pool = new ManaPool();
 
-            manager.addCardManaToPool(card, pool);
+            manager.addCardManaToPool(gd, card, pool);
 
             assertThat(pool.getTotal()).isZero();
         }
@@ -2936,7 +2936,7 @@ class AiManaManagerTest {
             // mutually exclusive any-color source back to the one mana a tap yields.
             VirtualManaPool pool = new VirtualManaPool();
 
-            manager.addCardManaToPool(card, pool);
+            manager.addCardManaToPool(gd, card, pool);
 
             assertThat(pool.get(ManaColor.RED)).isEqualTo(1);
             assertThat(pool.getTotal()).isEqualTo(1);
@@ -2950,7 +2950,7 @@ class AiManaManagerTest {
             Card card = createMetalcraftManaArtifact("Mox Opal");
             VirtualManaPool pool = new VirtualManaPool();
 
-            manager.addCardManaToPool(card, pool);
+            manager.addCardManaToPool(gd, card, pool);
 
             assertThat(pool.get(ManaColor.WHITE)).isEqualTo(1);
             assertThat(pool.getTotal()).isEqualTo(1);

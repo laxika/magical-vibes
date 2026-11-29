@@ -67,7 +67,7 @@ public class RecordReturnedGraveyardCardValueEffectHandler implements NormalEffe
 
         // "If you return a nonland card to your hand this way": a returned land records 0.
         if (!returnedCard.hasType(CardType.LAND)) {
-            entry.setEventValue(returnedCard.getManaValue());
+            entry.setEventValue(gameData.manaValueOf(returnedCard));
         }
     }
 }

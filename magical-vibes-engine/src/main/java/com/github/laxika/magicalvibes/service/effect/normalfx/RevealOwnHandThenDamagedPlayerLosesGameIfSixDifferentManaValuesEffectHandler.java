@@ -49,7 +49,7 @@ public class RevealOwnHandThenDamagedPlayerLosesGameIfSixDifferentManaValuesEffe
 
         cardRevealService.revealHandToAllPlayers(gameData, controllerId);
         List<Card> hand = gameData.playerHands.getOrDefault(controllerId, List.of());
-        Set<Integer> manaValues = hand.stream().map(Card::getManaValue).collect(Collectors.toSet());
+        Set<Integer> manaValues = hand.stream().map(gameData::manaValueOf).collect(Collectors.toSet());
         if (manaValues.size() < 6) {
             return;
         }

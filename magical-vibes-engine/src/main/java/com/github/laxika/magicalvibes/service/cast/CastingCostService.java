@@ -600,7 +600,8 @@ public class CastingCostService {
             }
         }
         if (!afterOtherModifiers.isEmpty()) {
-            ManaCost printedCost = card.getParsedManaCost();
+            String baseManaCost = gameData.baseManaCostOf(card);
+            ManaCost printedCost = baseManaCost == null ? null : new ManaCost(baseManaCost);
             ManaCost coloredCost = printedCost == null ? null : applyColoredManaCostReductions(
                     gameData, playerId, card, printedCost, snapshot, flashbackCost);
             int coloredModifier = coloredCost == null ? 0
@@ -812,7 +813,8 @@ public class CastingCostService {
         // CR 601.2f: reductions come off the total cost, which includes the optional buyback cost. The
         // spell's own generic mana absorbs a reduction first; only the excess reaches the buyback.
         int spellModifier = getCastCostModifier(gameData, playerId, card, snapshot, false);
-        int printedGeneric = card.getParsedManaCost() == null ? 0 : card.getParsedManaCost().getGenericCost();
+        ManaCost ownManaCost = gameData.manaCostOf(card);
+        int printedGeneric = ownManaCost == null ? 0 : ownManaCost.getGenericCost();
         return delta + Math.min(0, spellModifier + printedGeneric);
     }
 
@@ -1672,7 +1674,7 @@ public class CastingCostService {
 
     /** Spell-cast convenience for {@link #getImposedSacrificeRequirement}. */
     public ImposedSacrificeRequirement getImposedSacrificeRequirementForSpell(GameData gameData, Card spell) {
-        return getImposedSacrificeRequirement(gameData, spell.getParsedManaCost(), true, false);
+        return getImposedSacrificeRequirement(gameData, gameData.manaCostOf(spell), true, false);
     }
 
     /** Ability-activation convenience for {@link #getImposedSacrificeRequirement}. */
@@ -1893,7 +1895,7 @@ public class CastingCostService {
      * source only counts when it applies to all players (Aluren).
      */
     private FreeCastSource findFreeCastSource(GameData gameData, UUID playerId, Card card, Zone sourceZone) {
-        FreeCastSource cardSelfSource = findCardSelfFreeCastSource(card, sourceZone);
+        FreeCastSource cardSelfSource = findCardSelfFreeCastSource(gameData, card, sourceZone);
         if (cardSelfSource != null) {
             return cardSelfSource;
         }
@@ -1941,7 +1943,7 @@ public class CastingCostService {
         return oncePerTurnFallback;
     }
 
-    private FreeCastSource findCardSelfFreeCastSource(Card card, Zone sourceZone) {
+    private FreeCastSource findCardSelfFreeCastSource(GameData gameData, Card card, Zone sourceZone) {
         for (CardEffect effect : card.getStaticEffects()) {
             if (!(effect instanceof AlternativeCostForSpellsEffect altCost)
                     || !altCost.appliesToSpellItself()
@@ -1951,7 +1953,7 @@ public class CastingCostService {
                     || altCost.nonManaCost() != null
                     || altCost.controllerTurnOnly()
                     || (altCost.allowedZones() != null && !altCost.allowedZones().contains(sourceZone))
-                    || new ManaCost(altCost.manaCostFor(card.getManaValue())).getManaValue() != 0
+                    || new ManaCost(altCost.manaCostFor(gameData.manaValueOf(card))).getManaValue() != 0
                     || !predicateEvaluationService.matchesCardPredicate(card, altCost.filter(), null)) {
                 continue;
             }
@@ -1965,7 +1967,7 @@ public class CastingCostService {
         if ((!altCost.controllerTurnOnly() || playerId.equals(gameData.activePlayerId))
                 && (!altCost.firstSpellOfCasterTurnOnly() || gameData.getSpellsCastThisTurn(playerId).isEmpty())
                 && altCost.nonManaCost() == null
-                && new ManaCost(altCost.manaCostFor(card.getManaValue())).getManaValue() == 0
+                && new ManaCost(altCost.manaCostFor(gameData.manaValueOf(card))).getManaValue() == 0
                 && (sourceZone == Zone.HAND || !altCost.fromHandOnly())
                 && (altCost.allowedZones() == null || altCost.allowedZones().contains(sourceZone))
                 && matchesAlternativeCostPredicate(gameData, playerId, card, altCost.filter())) {
@@ -2022,7 +2024,7 @@ public class CastingCostService {
                         && !altCost.oncePerTurn()
                         && (!altCost.controllerTurnOnly() || playerId.equals(gameData.activePlayerId))
                         && altCost.nonManaCost() == null
-                        && new ManaCost(altCost.manaCostFor(card.getManaValue())).getManaValue() == 0
+                        && new ManaCost(altCost.manaCostFor(gameData.manaValueOf(card))).getManaValue() == 0
                         && (sourceZone == Zone.HAND || !altCost.fromHandOnly())
                         && (altCost.allowedZones() == null || altCost.allowedZones().contains(sourceZone))
                         && matchesAlternativeCostPredicate(gameData, playerId, card, altCost.filter())) {
@@ -2038,10 +2040,10 @@ public class CastingCostService {
         if (altCost.manaValueCapAmount() != null) {
             int cap = amountEvaluationService.evaluate(gameData, altCost.manaValueCapAmount(),
                     new AmountContext(playerId, perm, null, 0, 0));
-            return card.getManaValue() <= cap;
+            return gameData.manaValueOf(card) <= cap;
         }
         if (altCost.manaValueCapCounter() == null) return true;
-        return card.getManaValue() <= perm.getCounterCount(altCost.manaValueCapCounter());
+        return gameData.manaValueOf(card) <= perm.getCounterCount(altCost.manaValueCapCounter());
     }
 
     /**
@@ -2078,7 +2080,7 @@ public class CastingCostService {
                                                                             int additionalCost, Zone sourceZone) {
         if (sourceZone == null) sourceZone = Zone.HAND;
         if (gameData.hasNextSpellPayLifeEqualToManaValue(playerId)
-                && gameData.getLife(playerId) >= card.getManaValue()
+                && gameData.getLife(playerId) >= gameData.manaValueOf(card)
                 && gameQueryService.canPlayerLoseLife(gameData, playerId)
                 && gameQueryService.canPayLifeOrSacrificeCreaturesForCosts(gameData)
                 && canPayAdditionalManaCost(pool, additionalCost)) {
@@ -2098,7 +2100,7 @@ public class CastingCostService {
                 if (altCost.nonManaCost() instanceof AlternativeSpellCost alternativeSpellCost
                         && alternativeSpellCost.kind()
                         == AlternativeSpellCost.Kind.PAY_LIFE_EQUAL_TO_SPELL_MANA_VALUE
-                        && gameData.getLife(playerId) >= card.getManaValue()
+                        && gameData.getLife(playerId) >= gameData.manaValueOf(card)
                         && gameQueryService.canPlayerLoseLife(gameData, playerId)
                         && gameQueryService.canPayLifeOrSacrificeCreaturesForCosts(gameData)
                         && canPayAdditionalManaCost(pool, additionalCost)) {
@@ -2114,7 +2116,7 @@ public class CastingCostService {
                             altCost.nonManaCost(), perm.getId(), altCost.oncePerTurn());
                 }
                 if (altCost.nonManaCost() == null) {
-                    String alternativeCostString = altCost.manaCostFor(card.getManaValue());
+                    String alternativeCostString = altCost.manaCostFor(gameData.manaValueOf(card));
                     ManaCost alternativeManaCost = applyColoredManaCostReductions(
                             gameData, playerId, card, new ManaCost(alternativeCostString));
                     if (alternativeManaCost.getManaValue() > 0
@@ -2414,7 +2416,7 @@ public class CastingCostService {
                 int reducedCostModifier = getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz());
                 return battlefield.stream()
                         .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, sacCost.get().filter()))
-                        .map(this::manaCostOf)
+                        .map(p -> manaCostOf(gameData, p))
                         .anyMatch(reduction -> manaCost.get().treasureManaOnly()
                                 ? pool.canPayWithTreasureManaAfterReduction(cost, reduction)
                                 : cost.canPayAfterReduction(pool, reduction, reducedCostModifier));
@@ -2424,7 +2426,7 @@ public class CastingCostService {
             if (altCast.reduceManaBySacrificedManaValue() && sacCost.isPresent() && battlefield != null) {
                 emergeReduction = battlefield.stream()
                         .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, sacCost.get().filter()))
-                        .mapToInt(p -> p.getCard().getManaValue())
+                        .mapToInt(p -> gameQueryService.getPermanentManaValue(gameData, p))
                         .max()
                         .orElse(0);
             }
@@ -2489,9 +2491,11 @@ public class CastingCostService {
         return false;
     }
 
-    private ManaCost manaCostOf(Permanent permanent) {
-        String manaCost = permanent.getCard().getManaCost();
-        return new ManaCost(manaCost == null ? "{0}" : manaCost);
+    private ManaCost manaCostOf(GameData gameData, Permanent permanent) {
+        Card card = permanent.getCard();
+        Card original = permanent.getOriginalCard();
+        ManaCost manaCost = gameData.manaCostOf(card, original != null ? original.getId() : card.getId());
+        return manaCost == null ? new ManaCost("{0}") : manaCost;
     }
 
     /**
@@ -3022,7 +3026,7 @@ public class CastingCostService {
         }
         String grantedCostStr = gameData.grantedFlashbackCost(card.getId());
         if (grantedCostStr == null) {
-            grantedCostStr = card.getManaCost();
+            grantedCostStr = gameData.baseManaCostOf(card);
         }
         if (grantedCostStr == null) {
             return false;
@@ -3267,7 +3271,7 @@ public class CastingCostService {
                 com.github.laxika.magicalvibes.model.Keyword.DELVE)) {
             return 0;
         }
-        ManaCost manaCost = card.getParsedManaCost();
+        ManaCost manaCost = gameData.manaCostOf(card);
         if (manaCost == null) {
             return 0;
         }

@@ -54,7 +54,7 @@ public class MillControllerAndDealDamageByHighestManaValueEffectHandler implemen
                 gameData, controllerId, e.count());
 
         int highestManaValue = milledCards.stream()
-                .mapToInt(Card::getManaValue)
+                .mapToInt(gameData::manaValueOf)
                 .max()
                 .orElse(0);
 

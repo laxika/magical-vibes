@@ -36,7 +36,7 @@ public class GrantEquipByManaValueEffectHandler implements StaticEffectHandlerBe
 
         // Grant equip ability to matching permanents
         if (support.matchesStaticFilter(context, target, grant.filter())) {
-            int manaValue = target.getCard().getManaValue();
+            int manaValue = context.gameData().manaValueOf(target.getCard(), target.getOriginalCard().getId());
             accumulator.addGrantedEffect(new AttachedBoostEffect(
                     new Fixed(manaValue), new Fixed(0), Subjects.attachedCreature()));
             String cost = "{" + manaValue + "}";

@@ -3140,30 +3140,6 @@ public class StackEntry {
         return targetId != null || !targetIds.isEmpty() || !targetCardIds.isEmpty();
     }
 
-    /**
-     * This spell's mana value while it's on the stack: X counts once for each {X} in its mana cost and
-     * not at all when the cost has no {X}, e.g. an X chosen by another effect (CR 202.3e).
-     * A spell cast face down has no mana cost, so it is 0 (CR 708.2a, 708.4).
-     */
-    public int getSpellManaValue() {
-        if (castFaceDown) {
-            return 0;
-        }
-        if ((castWithAdventure || castWithOmen) && card != null && card.getBackFaceCard() != null) {
-            return spellManaValue(card.getBackFaceCard(), xValue);
-        }
-        return spellManaValue(getCard(), xValue);
-    }
-
-    /** {@link #getSpellManaValue()} for a card whose stack entry is held separately. */
-    public static int spellManaValue(Card card, int xValue) {
-        if (card == null) {
-            return 0;
-        }
-        int xSymbols = card.getParsedManaCost() == null ? 0 : card.getParsedManaCost().getXSymbolCount();
-        return card.getManaValue() + xValue * xSymbols;
-    }
-
     /** Whether this spell was cast for an alternative cost (CR 118.9), whichever it was. */
     public boolean isAlternateCost() {
         return alternativeCost != null;

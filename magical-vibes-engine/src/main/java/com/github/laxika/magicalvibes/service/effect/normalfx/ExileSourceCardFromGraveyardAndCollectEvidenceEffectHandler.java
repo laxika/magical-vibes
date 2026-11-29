@@ -78,7 +78,7 @@ public class ExileSourceCardFromGraveyardAndCollectEvidenceEffectHandler
         }
         return graveyard != null && graveyard.stream()
                 .filter(card -> !card.getId().equals(sourceCardId))
-                .mapToInt(Card::getManaValue)
+                .mapToInt(gameData::manaValueOf)
                 .sum() >= minimumManaValue;
     }
 

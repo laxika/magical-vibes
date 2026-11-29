@@ -529,7 +529,7 @@ public class AmountEvaluationService {
                     s.factor() * evaluate(gameData, s.amount(), ctx);
             case SacrificedPermanentManaValue ignored ->
                     ctx.stackEntry() == null || ctx.stackEntry().getSacrificedPermanentSnapshot() == null
-                            ? 0 : Math.max(0, gameQueryService.getPermanentManaValue(ctx.stackEntry().getSacrificedPermanentSnapshot()));
+                            ? 0 : Math.max(0, gameQueryService.getPermanentManaValue(gameData, ctx.stackEntry().getSacrificedPermanentSnapshot()));
             case SacrificedPermanentPower ignored ->
                     Math.max(0, ctx.sacrificedPower());
             case SacrificedPermanentColorCount ignored ->
@@ -652,7 +652,7 @@ public class AmountEvaluationService {
                             .map(entry -> entry.card())
                             .filter(card -> gameData.exiledCardHasCounter(card.getId(), CounterType.STUDY))
                             .filter(card -> !card.hasType(CardType.LAND))
-                            .map(Card::getManaValue)
+                            .map(gameData::manaValueOf)
                             .distinct()
                             .count();
             case DistinctKeywordAbilitiesAmongControlledCreatures a ->
@@ -1063,7 +1063,7 @@ public class AmountEvaluationService {
                                     .getColoredManaTotals().getOrDefault(a.color(), 0);
             case LastDiscardedCardManaValue ignored ->
                     ctx.stackEntry() != null && ctx.stackEntry().getDiscardedCardSnapshot() != null
-                            ? ctx.stackEntry().getDiscardedCardSnapshot().getManaValue()
+                            ? gameData.manaValueOf(ctx.stackEntry().getDiscardedCardSnapshot())
                             : gameData.lastDiscardedCardManaValue;
             case LastDiscardedCardTypeCount ignored ->
                     ctx.stackEntry() != null && ctx.stackEntry().getDiscardedCardSnapshot() != null
@@ -1091,7 +1091,7 @@ public class AmountEvaluationService {
                 yield power == null ? 0 : Math.max(0, power);
             }
             case SourceCardManaValue ignored ->
-                    ctx.sourceCard() == null ? 0 : ctx.sourceCard().getManaValue();
+                    ctx.sourceCard() == null ? 0 : gameData.manaValueOf(ctx.sourceCard());
             case SourceIntensity ignored -> {
                 Permanent source = ctx.sourcePermanent();
                 if (source == null && ctx.stackEntry() != null) {
@@ -1109,10 +1109,11 @@ public class AmountEvaluationService {
                 if (source == null && ctx.stackEntry() != null) {
                     source = ctx.stackEntry().getSourcePermanentSnapshot();
                 }
-                yield source == null ? 0 : gameQueryService.getPermanentManaValue(source);
+                yield source == null ? 0 : gameQueryService.getPermanentManaValue(gameData, source);
             }
             case SourceManaValueMinusOne ignored ->
-                    ctx.sourcePermanent() == null ? -1 : ctx.sourcePermanent().getCard().getManaValue() - 1;
+                    ctx.sourcePermanent() == null ? -1
+                            : gameQueryService.getPermanentManaValue(gameData, ctx.sourcePermanent()) - 1;
             case SourcePower power -> {
                 Permanent source = ctx.sourcePermanent();
                 if (source == null && ctx.stackEntry() != null) {
@@ -1225,7 +1226,7 @@ public class AmountEvaluationService {
                     .filter(card -> card != null && (thisWay.cardFilter() == null
                             || predicateEvaluationService.matchesCardPredicate(
                             card, thisWay.cardFilter(), sourceCardId, gameData, gameData.ownerOf(card))))
-                    .reduce(0, (total, card) -> SaturatingMath.add(total, manaValue ? card.getManaValue() : 1),
+                    .reduce(0, (total, card) -> SaturatingMath.add(total, manaValue ? gameData.manaValueOf(card) : 1),
                             SaturatingMath::add);
         }
         if (thisWay.stat() == AmountThisWay.Stat.STILL_EXILED) {
@@ -1376,7 +1377,7 @@ public class AmountEvaluationService {
             Integer value = switch (thisWay.stat()) {
                 case POWER -> gameQueryService.getEffectiveCardPower(gameData, card);
                 case TOUGHNESS -> gameQueryService.getEffectiveCardToughness(gameData, card);
-                case MANA_VALUE -> card.getManaValue();
+                case MANA_VALUE -> gameData.manaValueOf(card);
                 case AMOUNT -> 1;
                 case DIED, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER -> 0;
             };
@@ -1426,7 +1427,7 @@ public class AmountEvaluationService {
                 value = switch (stat) {
                     case POWER -> entry.getLastKnownPermanentPowers().get(id);
                     case TOUGHNESS -> entry.getLastKnownPermanentToughnesses().get(id);
-                    case MANA_VALUE -> lastKnown == null ? null : lastKnown.getManaValue();
+                    case MANA_VALUE -> lastKnown == null ? null : gameData.manaValueOf(lastKnown);
                     case AMOUNT, DIED, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER -> 0;
                 };
             } else {
@@ -1434,7 +1435,7 @@ public class AmountEvaluationService {
                 value = card == null ? null : switch (stat) {
                     case POWER -> gameQueryService.getEffectiveCardPower(gameData, card);
                     case TOUGHNESS -> gameQueryService.getEffectiveCardToughness(gameData, card);
-                    case MANA_VALUE -> card.getManaValue();
+                    case MANA_VALUE -> gameData.manaValueOf(card);
                     case AMOUNT, DIED, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER -> 0;
                 };
             }
@@ -1809,22 +1810,22 @@ public class AmountEvaluationService {
     private int targetManaValue(GameData gameData, AmountContext ctx) {
         if (ctx.targetPermanentId() == null) return 0;
         Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetPermanentId());
-        if (target != null) return gameQueryService.getPermanentManaValue(target);
+        if (target != null) return gameQueryService.getPermanentManaValue(gameData, target);
         // A target an earlier step removed has the mana value it had as it last existed on the battlefield
         // (CR 608.2h): face down 0, a transformed permanent its front face's.
         Permanent departed = gameData.departedPermanentSnapshots.values().stream()
                 .filter(snapshot -> ctx.targetPermanentId().equals(snapshot.getId()))
                 .findFirst().orElse(null);
-        if (departed != null) return gameQueryService.getPermanentManaValue(departed);
+        if (departed != null) return gameQueryService.getPermanentManaValue(gameData, departed);
         Card card = ctx.stackEntry() != null
                 ? ctx.stackEntry().lastKnownPermanentCard(ctx.targetPermanentId()) : null;
-        return card == null ? 0 : card.getManaValue();
+        return card == null ? 0 : gameData.manaValueOf(card);
     }
 
     private int topCardOfLibraryManaValue(GameData gameData, AmountContext ctx) {
         if (ctx.controllerId() == null) return 0;
         List<Card> library = gameData.playerDecks.get(ctx.controllerId());
-        return library == null || library.isEmpty() ? 0 : library.getFirst().getManaValue();
+        return library == null || library.isEmpty() ? 0 : gameData.manaValueOf(library.getFirst());
     }
 
     /** Mana value of the permanent the source Aura enchants (Soul Tithe); 0 if there is none. */
@@ -1841,7 +1842,7 @@ public class AmountEvaluationService {
         }
         if (enchantedId == null) return 0;
         Permanent enchanted = gameQueryService.findPermanentById(gameData, enchantedId);
-        return enchanted == null ? 0 : gameQueryService.getPermanentManaValue(enchanted);
+        return enchanted == null ? 0 : gameQueryService.getPermanentManaValue(gameData, enchanted);
     }
 
     /** Effective power of the permanent the source Aura enchants; 0 if there is none. */
@@ -1901,22 +1902,22 @@ public class AmountEvaluationService {
         UUID triggeringId = entry.getTriggeringPermanentId();
         Permanent triggering = gameQueryService.findPermanentById(gameData, triggeringId);
         if (triggering != null) {
-            return triggering.getCard().getManaValue();
+            return gameQueryService.getPermanentManaValue(gameData, triggering);
         }
         for (Permanent departed : gameData.departedPermanentSnapshots.values()) {
             if (departed.getId().equals(triggeringId)) {
-                return departed.getCard().getManaValue();
+                return gameQueryService.getPermanentManaValue(gameData, departed);
             }
         }
         Permanent snapshot = entry.getTriggeringPermanentSnapshot();
         if (snapshot != null && snapshot.getId().equals(triggeringId)) {
-            return snapshot.getCard().getManaValue();
+            return gameQueryService.getPermanentManaValue(gameData, snapshot);
         }
         Card lastKnown = entry.lastKnownPermanentCard(triggeringId);
         if (lastKnown == null) {
             lastKnown = entry.getTriggeringCardSnapshot();
         }
-        return lastKnown == null ? 0 : lastKnown.getManaValue();
+        return lastKnown == null ? 0 : gameData.manaValueOf(lastKnown);
     }
 
     private int triggeringCardManaValue(GameData gameData, StackEntry entry) {
@@ -1927,7 +1928,7 @@ public class AmountEvaluationService {
                 .filter(eventCard -> eventCard.getId().equals(entry.getTriggeringCardId()))
                 .findFirst()
                 .orElseGet(() -> gameQueryService.findCardById(gameData, entry.getTriggeringCardId()));
-        return card == null ? 0 : card.getManaValue();
+        return card == null ? 0 : gameData.manaValueOf(card);
     }
 
     /** Mana value of the targeted or spell-cast-triggering spell on the stack; 0 if it has left. */
@@ -1939,7 +1940,7 @@ public class AmountEvaluationService {
             boolean isTriggeringSpell = triggeringCardId != null
                     && se.isIdentifiedBy(triggeringCardId);
             if (isTargetedSpell || isTriggeringSpell) {
-                return spellManaValue(se);
+                return spellManaValue(gameData, se);
             }
         }
         if (ctx.stackEntry() == null) {
@@ -1947,7 +1948,7 @@ public class AmountEvaluationService {
         }
         // The triggering spell left the stack: its mana value as it last existed there (CR 608.2h).
         StackEntry triggeringSpell = ctx.stackEntry().getTriggeringSpellSnapshot();
-        return triggeringSpell != null ? spellManaValue(triggeringSpell) : ctx.stackEntry().getEventValue();
+        return triggeringSpell != null ? spellManaValue(gameData, triggeringSpell) : ctx.stackEntry().getEventValue();
     }
 
     /** The mana spent to cast the targeted spell, still on the stack; 0 once it has left, or for a copy that wasn't cast. */
@@ -1964,12 +1965,10 @@ public class AmountEvaluationService {
     }
 
     /** The mana value of {@code spell} on the stack: its card's, with the chosen X (CR 202.3e); 0 cast face down. */
-    private static int spellManaValue(StackEntry spell) {
+    private static int spellManaValue(GameData gameData, StackEntry spell) {
         Card spellCard = spell.getTargetingCard();
         Card effectiveSpell = spellCard == null ? spell.getCard() : spellCard;
-        int xSymbols = effectiveSpell.getParsedManaCost() == null ? 0
-                : effectiveSpell.getParsedManaCost().getXSymbolCount();
-        return spell.isCastFaceDown() ? 0 : effectiveSpell.getManaValue() + xSymbols * spell.getXValue();
+        return spell.isCastFaceDown() ? 0 : gameData.spellManaValueOf(effectiveSpell, spell.getXValue());
     }
 
     /**
@@ -2146,7 +2145,7 @@ public class AmountEvaluationService {
                     return card;
                 })
                 .filter(java.util.Objects::nonNull)
-                .mapToInt(Card::getManaValue)
+                .mapToInt(gameData::manaValueOf)
                 .sum();
     }
 
@@ -2194,7 +2193,7 @@ public class AmountEvaluationService {
             for (Permanent permanent : battlefield) {
                 if (amount.filter() == null
                         || predicateEvaluationService.matchesPermanentPredicate(permanent, amount.filter(), filterContext)) {
-                    total += permanent.isFaceDown() ? 0 : permanent.getCard().getManaValue();
+                    total += gameQueryService.getPermanentManaValue(gameData, permanent);
                 }
             }
         }
@@ -2505,8 +2504,9 @@ public class AmountEvaluationService {
             List<Card> graveyard = gameData.playerGraveyards.get(playerId);
             if (graveyard == null) continue;
             for (Card card : graveyard) {
-                if (card.isToken() || card.hasType(CardType.LAND) || card.getManaCost() == null) continue;
-                found.add(card.getManaCost());
+                String manaCost = gameData.manaCostStringOf(card);
+                if (card.isToken() || card.hasType(CardType.LAND) || manaCost == null) continue;
+                found.add(manaCost);
             }
         }
         // A creature that returns from its owner's graveyard counts its own mana cost: it was still
@@ -2515,9 +2515,9 @@ public class AmountEvaluationService {
         Card sourceCard = ctx.sourceCard();
         if (source != null && sourceCard != null && source.getEnteredFromGraveyardOwnerId() != null
                 && !sourceCard.isToken() && !sourceCard.hasType(CardType.LAND)
-                && sourceCard.getManaCost() != null
+                && gameData.manaCostStringOf(sourceCard) != null
                 && isPlayerInScope(gameData, source.getEnteredFromGraveyardOwnerId(), amount.scope(), ctx)) {
-            found.add(sourceCard.getManaCost());
+            found.add(gameData.manaCostStringOf(sourceCard));
         }
         return found.size();
     }
@@ -2561,7 +2561,7 @@ public class AmountEvaluationService {
                         && (!amount.nonlandOnly() || !card.hasType(CardType.LAND))
                         && predicateEvaluationService.matchesCardPredicate(
                         card, amount.filter(), null, gameData, playerId)) {
-                    found.add(card.getManaValue());
+                    found.add(gameData.manaValueOf(card));
                 }
             }
         }
@@ -2576,7 +2576,7 @@ public class AmountEvaluationService {
                 .filter(permanent -> GameQueryService.isStaticEvaluationActive()
                         ? !permanent.getCard().hasType(CardType.LAND)
                         : !gameQueryService.isLand(gameData, permanent))
-                .mapToInt(gameQueryService::getPermanentManaValue)
+                .mapToInt(p -> gameQueryService.getPermanentManaValue(gameData, p))
                 .distinct()
                 .count();
     }
@@ -2639,7 +2639,7 @@ public class AmountEvaluationService {
         Set<Set<CardColor>> pairs = new HashSet<>();
         for (Permanent permanent : battlefield) {
             Set<CardColor> colors = GameQueryService.isStaticEvaluationActive()
-                    ? gameQueryService.colorsForStaticEvaluation(permanent)
+                    ? gameQueryService.colorsForStaticEvaluation(gameData, permanent)
                     : gameQueryService.getEffectiveColors(gameData, permanent);
             if (colors.size() == 2) {
                 pairs.add(Set.copyOf(colors));
@@ -2680,7 +2680,7 @@ public class AmountEvaluationService {
             if (graveyard == null) continue;
             for (Card card : graveyard) {
                 if (card.isToken()) continue;
-                ManaCost cost = card.getParsedManaCost();
+                ManaCost cost = gameData.manaCostOf(card);
                 if (cost != null) {
                     total += cost.countColorSymbols(amount.color());
                 }
@@ -3062,7 +3062,7 @@ public class AmountEvaluationService {
                         && se.isIdentifiedBy(spellCardId))
                 .findFirst()
                 .orElse(snapshot);
-        return spell == null ? null : spellManaValue(spell);
+        return spell == null ? null : spellManaValue(gameData, spell);
     }
 
     private int countCreatureCardsInGraveyardFromBattlefieldThisTurn(GameData gameData,
@@ -3163,7 +3163,7 @@ public class AmountEvaluationService {
             for (Card card : graveyard) {
                 if (!card.isToken() && predicateEvaluationService.matchesCardPredicate(
                         card, amount.filter(), null, gameData, playerId)) {
-                    greatestManaValue = Math.max(greatestManaValue, card.getManaValue());
+                    greatestManaValue = Math.max(greatestManaValue, gameData.manaValueOf(card));
                 }
             }
         }
@@ -3332,7 +3332,7 @@ public class AmountEvaluationService {
     private int triggeringSpellColorManaSymbols(GameData gameData, AmountContext ctx,
                                                 TriggeringSpellColorManaSymbols amount) {
         Card triggeringSpell = findTriggeringSpell(gameData, ctx);
-        ManaCost manaCost = triggeringSpell == null ? null : triggeringSpell.getParsedManaCost();
+        ManaCost manaCost = triggeringSpell == null ? null : gameData.manaCostOf(triggeringSpell);
         return manaCost == null ? 0 : manaCost.countColorSymbols(amount.color());
     }
 
@@ -3443,8 +3443,9 @@ public class AmountEvaluationService {
             int symbols = 0;
             for (MovedCard shown : revealedThisWay) {
                 Card card = gameQueryService.findCardById(gameData, shown.cardId());
-                if (card != null && card.getParsedManaCost() != null) {
-                    symbols += card.getParsedManaCost().countColorSymbols(amount.color());
+                ManaCost cost = card == null ? null : gameData.manaCostOf(card);
+                if (cost != null) {
+                    symbols += cost.countColorSymbols(amount.color());
                 }
             }
             return symbols;
@@ -3455,7 +3456,7 @@ public class AmountEvaluationService {
         int total = 0;
         for (Card card : hand) {
             if (!revealedIds.contains(card.getId())) continue;
-            ManaCost cost = card.getParsedManaCost();
+            ManaCost cost = gameData.manaCostOf(card);
             if (cost != null) {
                 total += cost.countColorSymbols(amount.color());
             }
@@ -3896,7 +3897,7 @@ public class AmountEvaluationService {
             }
             // A face-down permanent's is 0 (CR 708.2), a transformed one's its front face's (CR 712.6d), a melded one's
             // its front faces' combined (CR 202.3c).
-            greatest = Math.max(greatest, gameQueryService.getPermanentManaValue(permanent));
+            greatest = Math.max(greatest, gameQueryService.getPermanentManaValue(gameData, permanent));
         }
         return greatest;
     }
@@ -3913,7 +3914,7 @@ public class AmountEvaluationService {
                         || !gameQueryService.hasEffectiveSubtype(gameData, permanent, CardSubtype.EQUIPMENT)) {
                     continue;
                 }
-                greatest = Math.max(greatest, permanent.getCard().getManaValue());
+                greatest = Math.max(greatest, gameQueryService.getPermanentManaValue(gameData, permanent));
             }
         }
         return greatest;
@@ -3934,7 +3935,7 @@ public class AmountEvaluationService {
                 .flatMap(List::stream)
                 .filter(card -> commanderIds.contains(card.getId()))
                 .toList()) {
-            greatest = Math.max(greatest, card.getManaValue());
+            greatest = Math.max(greatest, gameData.manaValueOf(card));
         }
         if (anyZone) {
             for (Map<UUID, List<Card>> zone : List.of(gameData.playerHands, gameData.playerDecks,
@@ -3942,7 +3943,7 @@ public class AmountEvaluationService {
                 for (List<Card> cards : zone.values()) {
                     for (Card card : cards) {
                         if (commanderIds.contains(card.getId())) {
-                            greatest = Math.max(greatest, card.getManaValue());
+                            greatest = Math.max(greatest, gameData.manaValueOf(card));
                         }
                     }
                 }
@@ -3950,7 +3951,7 @@ public class AmountEvaluationService {
             for (UUID playerId : gameData.orderedPlayerIds) {
                 for (Card card : gameData.getPlayerExiledCards(playerId)) {
                     if (commanderIds.contains(card.getId())) {
-                        greatest = Math.max(greatest, card.getManaValue());
+                        greatest = Math.max(greatest, gameData.manaValueOf(card));
                     }
                 }
             }
@@ -3958,8 +3959,7 @@ public class AmountEvaluationService {
         for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
             for (Permanent permanent : battlefield) {
                 if (commanderIds.contains(permanent.getOriginalCard().getId())) {
-                    greatest = Math.max(greatest,
-                            permanent.isFaceDown() ? 0 : permanent.getCard().getManaValue());
+                    greatest = Math.max(greatest, gameQueryService.getPermanentManaValue(gameData, permanent));
                 }
             }
         }
@@ -4123,7 +4123,7 @@ public class AmountEvaluationService {
                 if (!matches) continue;
             }
             colors.addAll(staticEvaluation
-                    ? gameQueryService.colorsForStaticEvaluation(permanent)
+                    ? gameQueryService.colorsForStaticEvaluation(gameData, permanent)
                     : gameQueryService.getEffectiveColors(gameData, permanent));
         }
         return colors;
@@ -4278,7 +4278,7 @@ public class AmountEvaluationService {
             }
         }
         for (Card land : gameData.landCardsPlayedThisTurn.getOrDefault(ctx.controllerId(), List.of())) {
-            manaValues.add(land.getManaValue());
+            manaValues.add(gameData.manaValueOf(land));
         }
         return manaValues.size();
     }
@@ -4366,7 +4366,7 @@ public class AmountEvaluationService {
             boolean resolvingSpellWasCast = gameData.getSpellsCastThisTurn(ctx.controllerId()).stream()
                     .anyMatch(spell -> resolvingCardId.equals(spell.getId()));
             if (resolvingSpellWasCast) {
-                total -= resolvingEntry.getCard().getManaValue();
+                total -= gameData.manaValueOf(resolvingEntry.getCard());
             }
         }
         return Math.max(0, total);
@@ -4792,7 +4792,7 @@ public class AmountEvaluationService {
     private int totalManaValueOfCardsExiledWithSource(GameData gameData, AmountContext ctx) {
         if (ctx.sourcePermanent() == null) return 0;
         return gameData.getCardsExiledByPermanent(ctx.sourcePermanent().getId()).stream()
-                .mapToInt(Card::getManaValue)
+                .mapToInt(gameData::manaValueOf)
                 .sum();
     }
 
@@ -4801,7 +4801,7 @@ public class AmountEvaluationService {
         return gameData.exiledCards.stream()
                 .filter(entry -> ctx.controllerId().equals(entry.ownerId()))
                 .filter(entry -> !entry.faceDown() && !entry.card().isToken())
-                .mapToInt(entry -> entry.card().getManaValue())
+                .mapToInt(entry -> gameData.manaValueOf(entry.card()))
                 .sum();
     }
 
@@ -4816,7 +4816,7 @@ public class AmountEvaluationService {
             for (Card card : graveyard) {
                 if (!card.isToken() && predicateEvaluationService.matchesCardPredicate(
                         card, amount.filter(), null, gameData, playerId)) {
-                    total += card.getManaValue();
+                    total += gameData.manaValueOf(card);
                 }
             }
         }
@@ -4866,7 +4866,7 @@ public class AmountEvaluationService {
         return gameData.getCardsExiledByPermanent(ctx.sourcePermanent().getId()).stream()
                 .filter(card -> thisWayCardIds == null || thisWayCardIds.isEmpty()
                         || thisWayCardIds.contains(card.getId()))
-                .mapToInt(Card::getManaValue)
+                .mapToInt(gameData::manaValueOf)
                 .max()
                 .orElse(0);
     }
@@ -4874,11 +4874,11 @@ public class AmountEvaluationService {
     private int imprintedCardManaValue(GameData gameData, AmountContext ctx) {
         if (ctx.sourcePermanent() == null) return 0;
         if (ctx.stackEntry() != null && ctx.stackEntry().getExiledCostCardSnapshot() != null) {
-            return ctx.stackEntry().getExiledCostCardSnapshot().getManaValue();
+            return gameData.manaValueOf(ctx.stackEntry().getExiledCostCardSnapshot());
         }
         Card imprinted = gameData.getImprintedCard(ctx.sourcePermanent().getCard());
         if (imprinted == null || gameData.findExiledCard(imprinted.getId()) == null) return 0;
-        return imprinted.getManaValue();
+        return gameData.manaValueOf(imprinted);
     }
 
     /**

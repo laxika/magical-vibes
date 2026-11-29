@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -54,9 +55,10 @@ public class LookAtTopCardMayRevealForManaAndPutIntoHandEffectHandler implements
                         + entry.getCard().getName() + ")."));
 
         List<ManaColor> colors = coloredManaColors(gameData, topCard);
-        int coloredSymbols = topCard.getParsedManaCost() == null
+        ManaCost topCardCost = gameData.manaCostOf(topCard);
+        int coloredSymbols = topCardCost == null
                 ? 0
-                : topCard.getParsedManaCost().countSymbolsOfAnyColor(Set.copyOf(ManaColor.COLORS));
+                : topCardCost.countSymbolsOfAnyColor(Set.copyOf(ManaColor.COLORS));
         if (coloredSymbols < 3) {
             putTopCardIntoHand(gameData, controllerId, entry.getCard().getName());
             return;

@@ -165,7 +165,7 @@ public class SearchLibraryAndOrGraveyardForCardToBattlefieldEffectHandler implem
                 && predicateEvaluationService.matchesCardPredicate(
                 card, effect.filter(), sourceCardId, gameData, controllerId, null, null, xValue)
                 && (bound == null || (bound.exact()
-                ? card.getManaValue() == boundValue
-                : card.getManaValue() <= boundValue));
+                ? gameData.manaValueOf(card) == boundValue
+                : gameData.manaValueOf(card) <= boundValue));
     }
 }

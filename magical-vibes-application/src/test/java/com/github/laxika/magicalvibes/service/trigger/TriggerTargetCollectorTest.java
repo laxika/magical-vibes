@@ -87,6 +87,7 @@ class TriggerTargetCollectorTest {
         // Non-strict stub: most tests don't have permanents, but the helper still calls isCreature
         // on each when canTargetPermanents is true.
         lenient().when(gameQueryService.isCreature(any(), any())).thenReturn(true);
+        lenient().when(gameQueryService.getPermanentManaValue(any(), any())).thenCallRealMethod();
         // The any-target narrowing evaluates the declared TargetPredicate's permanent restriction
         // instead of re-implementing it, which is a real predicate evaluation — a mocked one would
         // silently reject every candidate. Delegate that one call to a genuine evaluator over the

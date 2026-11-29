@@ -33,7 +33,7 @@ class LimDulsVaultOrderChoiceAiStrategy
         List<int[]> indexed = new ArrayList<>();
         for (int i = 0; i < cards.size(); i++) {
             Card card = cards.get(i);
-            int priority = card.hasType(CardType.LAND) ? 1000 + i : card.getManaValue();
+            int priority = card.hasType(CardType.LAND) ? 1000 + i : ctx.gameData().manaValueOf(card);
             indexed.add(new int[]{i, priority});
         }
         indexed.sort(Comparator.comparingInt(entry -> entry[1]));

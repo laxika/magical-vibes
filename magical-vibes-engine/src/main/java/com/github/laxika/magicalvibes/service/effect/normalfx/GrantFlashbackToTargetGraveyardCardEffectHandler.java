@@ -68,7 +68,7 @@ public class GrantFlashbackToTargetGraveyardCardEffectHandler implements NormalE
 
         GrantedCardAbilityEffect.Ability ability = e.ability();
         if (ability == GrantedCardAbilityEffect.Ability.EMBALM
-                && (targetCard.getManaCost() == null || targetCard.getManaCost().isBlank())) {
+                && (gameData.baseManaCostOf(targetCard) == null || gameData.baseManaCostOf(targetCard).isBlank())) {
             gameLogService.append(gameData, GameLog.text(entry.getDescription() + " fizzles (target has no mana cost)."));
             return;
         }

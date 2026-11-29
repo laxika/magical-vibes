@@ -90,7 +90,7 @@ public class ExileTargetPermanentUntilSourceLeavesEffectHandler implements Norma
             LastKnownCardStats lastKnown = new LastKnownCardStats(target.getId(),
                     gameQueryService.getEffectivePower(gameData, target),
                     gameQueryService.getEffectiveToughness(gameData, target),
-                    gameQueryService.getPermanentManaValue(target),
+                    gameQueryService.getPermanentManaValue(gameData, target),
                     gameQueryService.getEffectiveName(gameData, target), targetControllerId);
             if (!permanentRemovalService.removePermanentToExile(gameData, target)) {
                 continue;

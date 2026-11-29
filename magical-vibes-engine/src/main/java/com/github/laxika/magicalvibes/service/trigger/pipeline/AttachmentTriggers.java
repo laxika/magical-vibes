@@ -124,7 +124,8 @@ public class AttachmentTriggers {
             }
         }
         if (auraControllerId.equals(enchantedControllerId) || gameQueryService.isLand(gameData, enchanted)
-                || enchanted.getCard().getManaValue() > auraCard.getManaValue()) {
+                || gameQueryService.getPermanentManaValue(gameData, enchanted)
+                > gameQueryService.getPermanentManaValue(gameData, aura)) {
             return;
         }
         for (Permanent watcher : List.copyOf(gameData.playerBattlefields.getOrDefault(auraControllerId, List.of()))) {

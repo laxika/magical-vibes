@@ -86,7 +86,7 @@ public class DestroyTargetPermanentThenEffectHandler implements NormalEffectHand
         UUID targetOwnerId = gameData.defaultControllerOf(target.getId());
         int statValue = switch (e.stat()) {
             case NONE -> 0;
-            case MANA_VALUE -> gameQueryService.getPermanentManaValue(target);
+            case MANA_VALUE -> gameQueryService.getPermanentManaValue(gameData, target);
             case TOUGHNESS -> gameQueryService.getEffectiveToughness(gameData, target);
             case POWER -> gameQueryService.getPowerBasedDamage(gameData, target);
             case TOTAL_COUNTERS -> target.getTotalCounterCount();
@@ -109,7 +109,7 @@ public class DestroyTargetPermanentThenEffectHandler implements NormalEffectHand
             statValue = switch (e.stat()) {
                 case TOUGHNESS -> gameQueryService.getEffectiveToughness(gameData, target);
                 case POWER -> gameQueryService.getPowerBasedDamage(gameData, target);
-                case MANA_VALUE -> gameQueryService.getPermanentManaValue(target);
+                case MANA_VALUE -> gameQueryService.getPermanentManaValue(gameData, target);
                 default -> statValue;
             };
         }
@@ -145,7 +145,7 @@ public class DestroyTargetPermanentThenEffectHandler implements NormalEffectHand
             case NONE -> statValue = 0;
             case MANA_VALUE -> {
                 if (lastKnownCard == null) return;
-                statValue = lastKnownCard.getManaValue();
+                statValue = gameData.manaValueOf(lastKnownCard);
             }
             case TOUGHNESS -> {
                 if (lastKnownToughness == null) return;

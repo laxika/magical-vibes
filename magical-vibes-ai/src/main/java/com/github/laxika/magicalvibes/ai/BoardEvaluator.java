@@ -136,7 +136,7 @@ public class BoardEvaluator {
             }
             if (perm.getCard().hasType(CardType.ENCHANTMENT) || perm.getCard().hasType(CardType.ARTIFACT)) {
                 if (!gameQueryService.isCreature(gameData, perm)) {
-                    aiNonCreatureValue += perm.getCard().getManaValue() * 3.0;
+                    aiNonCreatureValue += gameQueryService.getPermanentManaValue(gameData, perm) * 3.0;
                 }
             }
         }
@@ -151,7 +151,7 @@ public class BoardEvaluator {
             }
             if (perm.getCard().hasType(CardType.ENCHANTMENT) || perm.getCard().hasType(CardType.ARTIFACT)) {
                 if (!gameQueryService.isCreature(gameData, perm)) {
-                    oppNonCreatureValue += perm.getCard().getManaValue() * 3.0;
+                    oppNonCreatureValue += gameQueryService.getPermanentManaValue(gameData, perm) * 3.0;
                 }
             }
         }

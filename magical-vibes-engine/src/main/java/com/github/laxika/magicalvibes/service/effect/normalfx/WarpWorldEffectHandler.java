@@ -222,11 +222,15 @@ public class WarpWorldEffectHandler implements NormalEffectHandlerBean {
 
     private List<UUID> findLegalAuraAttachments(GameData gameData, Card auraCard, UUID auraControllerId, List<UUID> baseTargetIds) {
         List<UUID> validTargets = new ArrayList<>();
+        Set<com.github.laxika.magicalvibes.model.CardColor> auraColors = gameData.colorsOf(auraCard);
         gameData.forEachPermanent((playerId, candidate) -> {
             if (!baseTargetIds.contains(candidate.getId())) {
                 return;
             }
-            if (gameQueryService.hasProtectionFrom(gameData, candidate, auraCard.getColor())) {
+            if (auraColors.isEmpty()
+                    ? gameQueryService.hasProtectionFrom(gameData, candidate, null)
+                    : auraColors.stream().anyMatch(color ->
+                            gameQueryService.hasProtectionFrom(gameData, candidate, color))) {
                 return;
             }
             if (gameQueryService.hasProtectionFromSourceCardTypes(gameData, candidate, auraCard)) {

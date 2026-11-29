@@ -1563,7 +1563,7 @@ public class AbilityActivationService {
                 .findFirst()
                 .orElse(null);
         if (exileGraveyardCost != null
-                && collectGraveyardIndicesForCost(graveyard, exileGraveyardCost, xValue).isEmpty()) {
+                && collectGraveyardIndicesForCost(gameData, graveyard, exileGraveyardCost, xValue).isEmpty()) {
             String typeName = graveyardExileFilterLabel(exileGraveyardCost.requiredType(),
                     exileGraveyardCost.alternateType(), exileGraveyardCost.requiredSubtype());
             throw new IllegalStateException("No " + typeName + "card in graveyard to exile");
@@ -1843,15 +1843,15 @@ public class AbilityActivationService {
         return true;
     }
 
-    private Integer trackedSacrificedManaValue(CardEffect costEffect, Permanent chosen) {
+    private Integer trackedSacrificedManaValue(GameData gameData, CardEffect costEffect, Permanent chosen) {
         if (costEffect instanceof SacrificeCreatureCost cost && cost.trackSacrificedManaValue()) {
-            return gameQueryService.getPermanentManaValue(chosen);
+            return gameQueryService.getPermanentManaValue(gameData, chosen);
         }
         if (costEffect instanceof SacrificePermanentCost cost && cost.trackSacrificedManaValue()) {
-            return gameQueryService.getPermanentManaValue(chosen);
+            return gameQueryService.getPermanentManaValue(gameData, chosen);
         }
         if (costEffect instanceof UnattachEquipmentFromSourceCost) {
-            return chosen.getCard().getManaValue();
+            return gameQueryService.getPermanentManaValue(gameData, chosen);
         }
         return null;
     }
@@ -3380,7 +3380,7 @@ public class AbilityActivationService {
         }
         ActivatedAbility ability = resolveAbility(gameData, source, context.abilityIndex());
         if (ability.getEffects().stream().anyMatch(RevealTwoCardsSharingColorCost.class::isInstance)) {
-            validateColorSharingPairSelection(gameData.playerHands.get(player.getId()), selectedIds);
+            validateColorSharingPairSelection(gameData, gameData.playerHands.get(player.getId()), selectedIds);
         } else {
             HandRevealCost handRevealCost = ability.getEffects().stream()
                     .filter(HandRevealCost.class::isInstance)
@@ -4692,7 +4692,7 @@ public class AbilityActivationService {
                     .filter(card -> matchesCollectEvidenceCard(card, collectEvidenceCost))
                     .toList();
             int availableValue = validCards.stream()
-                    .mapToInt(card -> collectEvidenceValue(card, collectEvidenceCost))
+                    .mapToInt(card -> collectEvidenceValue(gameData, card, collectEvidenceCost))
                     .sum();
             if (availableValue < collectEvidenceCost.minimumManaValue()) {
                 throw new IllegalStateException("Not enough cards in graveyard to pay the evidence cost");
@@ -4762,7 +4762,7 @@ public class AbilityActivationService {
                         .findFirst()
                         .orElseThrow();
                 if (exileGraveyardCost.payExiledCardManaCost()) {
-                    abilityCost = selectedCard.getManaCost();
+                    abilityCost = gameData.manaCostStringOf(selectedCard);
                     if (abilityCost == null || abilityCost.isBlank()) {
                         throw new IllegalStateException("The exiled card has no payable mana cost");
                     }
@@ -4773,7 +4773,7 @@ public class AbilityActivationService {
             } else {
                 List<Card> graveyard = gameData.playerGraveyards.get(playerId);
                 List<Integer> validExileIndices = collectGraveyardIndicesForCost(
-                        graveyard, exileGraveyardCost, effectiveXValue);
+                        gameData, graveyard, exileGraveyardCost, effectiveXValue);
                 if (exileGraveyardCardIndex == null) {
                     beginGraveyardExileCostChoice(gameData, playerId, permanent, effectiveIndex, effectiveXValue, targetId, targetZone,
                             targetIds, damageAssignments, exileGraveyardCost, validExileIndices);
@@ -4781,7 +4781,7 @@ public class AbilityActivationService {
                 }
                 // Handle "exile and pay its mana cost" abilities (e.g. Back from the Brink)
                 if (exileGraveyardCost.payExiledCardManaCost()) {
-                    abilityCost = graveyard.get(exileGraveyardCardIndex).getManaCost();
+                    abilityCost = gameData.manaCostStringOf(graveyard.get(exileGraveyardCardIndex));
                     if (abilityCost == null || abilityCost.isBlank()) {
                         throw new IllegalStateException("The exiled card has no payable mana cost");
                     }
@@ -4834,8 +4834,8 @@ public class AbilityActivationService {
                 UUID spellTargetId = targetId;
                 for (StackEntry targetSpell : gameData.stack) {
                     if (targetSpell.isIdentifiedBy(spellTargetId)) {
-                        int spellManaValue = targetSpell.getSpellManaValue();
-                        validDiscardIndices.removeIf(i -> hand.get(i).getManaValue() != spellManaValue);
+                        int spellManaValue = gameData.spellManaValueOf(targetSpell);
+                        validDiscardIndices.removeIf(i -> gameData.manaValueOf(hand.get(i)) != spellManaValue);
                         break;
                     }
                 }
@@ -4929,7 +4929,7 @@ public class AbilityActivationService {
 
         if (abilityEffects.stream().anyMatch(RevealTwoCardsSharingColorCost.class::isInstance)) {
             if (revealedHandCardIds == null) {
-                List<List<Card>> pairs = colorSharingPairs(gameData.playerHands.get(playerId));
+                List<List<Card>> pairs = colorSharingPairs(gameData, gameData.playerHands.get(playerId));
                 if (pairs.size() > 1) {
                     interactionHandlerRegistry.begin(gameData,
                             new PendingInteraction.RevealAnyNumberOfCardsFromHandChoice(
@@ -4943,7 +4943,7 @@ public class AbilityActivationService {
                     return;
                 }
             } else {
-                validateColorSharingPairSelection(gameData.playerHands.get(playerId), revealedHandCardIds);
+                validateColorSharingPairSelection(gameData, gameData.playerHands.get(playerId), revealedHandCardIds);
             }
         }
 
@@ -5497,7 +5497,7 @@ public class AbilityActivationService {
             List<Card> pair = revealedHandCardIds != null
                     ? gameData.playerHands.get(playerId).stream()
                             .filter(card -> revealedHandCardIds.contains(card.getId())).toList()
-                    : colorSharingPair(gameData.playerHands.get(playerId));
+                    : colorSharingPair(gameData, gameData.playerHands.get(playerId));
             if (pair != null && pair.size() == 2) {
                 gameLogService.append(gameData, GameLog.builder()
                         .text(player.getUsername() + " reveals ")
@@ -5601,11 +5601,11 @@ public class AbilityActivationService {
                 if (autoPayIds.size() <= handler.requiredCount() && !autoPayIds.isEmpty()) {
                     Permanent autoTarget = gameQueryService.findPermanentById(gameData, autoPayIds.getFirst());
                     if (autoTarget != null) {
-                        if (sacCost.trackSacrificedManaValue()) effectiveXValue = gameQueryService.getPermanentManaValue(autoTarget);
+                        if (sacCost.trackSacrificedManaValue()) effectiveXValue = gameQueryService.getPermanentManaValue(gameData, autoTarget);
                         if (sacCost.trackSacrificedPower()) effectiveXValue = gameQueryService.getEffectivePower(gameData, autoTarget);
                         if (sacCost.trackSacrificedToughness()) effectiveXValue = gameQueryService.getEffectiveToughness(gameData, autoTarget);
                         if (sacCost.trackSacrificedColorSymbols() != null) {
-                            var mc = autoTarget.getCard().getParsedManaCost();
+                            var mc = gameQueryService.getPermanentManaCost(gameData, autoTarget);
                             effectiveXValue = mc != null ? mc.countColorSymbols(sacCost.trackSacrificedColorSymbols()) : 0;
                         }
                     }
@@ -5623,7 +5623,7 @@ public class AbilityActivationService {
                             effectiveXValue = gameQueryService.getEffectivePower(gameData, autoTarget);
                         }
                         if (sacPermCost.trackSacrificedManaValue()) {
-                            effectiveXValue = gameQueryService.getPermanentManaValue(autoTarget);
+                            effectiveXValue = gameQueryService.getPermanentManaValue(gameData, autoTarget);
                         }
                         if (sacPermCost.trackSacrificedToughness()) {
                             effectiveXValue = gameQueryService.getEffectiveToughness(gameData, autoTarget);
@@ -5637,7 +5637,7 @@ public class AbilityActivationService {
                 if (autoPayIds.size() <= handler.requiredCount() && !autoPayIds.isEmpty()) {
                     Permanent autoTarget = gameQueryService.findPermanentById(gameData, autoPayIds.getFirst());
                     if (autoTarget != null) {
-                        effectiveXValue = autoTarget.isFaceDown() ? 0 : autoTarget.getCard().getManaValue();
+                        effectiveXValue = gameQueryService.getPermanentManaValue(gameData, autoTarget);
                     }
                 }
             }
@@ -5646,7 +5646,7 @@ public class AbilityActivationService {
                 if (autoPayIds.size() == 1) {
                     Permanent autoTarget = gameQueryService.findPermanentById(gameData, autoPayIds.getFirst());
                     if (autoTarget != null) {
-                        effectiveXValue = autoTarget.getCard().getManaValue();
+                        effectiveXValue = gameQueryService.getPermanentManaValue(gameData, autoTarget);
                     }
                 }
             }
@@ -6061,7 +6061,7 @@ public class AbilityActivationService {
                 for (UUID id : validIds) {
                     Permanent chosen = gameQueryService.findPermanentById(gameData, id);
                     if (chosen != null) {
-                        Integer costDerivedXValue = trackedSacrificedManaValue(handler.costEffect(), chosen);
+                        Integer costDerivedXValue = trackedSacrificedManaValue(gameData, handler.costEffect(), chosen);
                         if (costDerivedXValue != null) {
                             targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
                                     gameData, player.getId(), ability, abilityEffects, targetId, targetZone,
@@ -6280,7 +6280,7 @@ public class AbilityActivationService {
         Integer updatedXValue = null;
         if (context.costEffect() instanceof SacrificeCreatureCost sacCost) {
             if (sacCost.trackSacrificedManaValue()) {
-                updatedXValue = gameQueryService.getPermanentManaValue(chosen);
+                updatedXValue = gameQueryService.getPermanentManaValue(gameData, chosen);
             }
             if (sacCost.trackSacrificedPower()) {
                 updatedXValue = gameQueryService.getEffectivePower(gameData, chosen);
@@ -6289,7 +6289,7 @@ public class AbilityActivationService {
                 updatedXValue = gameQueryService.getEffectiveToughness(gameData, chosen);
             }
             if (sacCost.trackSacrificedColorSymbols() != null) {
-                var mc = chosen.getCard().getParsedManaCost();
+                var mc = gameQueryService.getPermanentManaCost(gameData, chosen);
                 updatedXValue = mc != null ? mc.countColorSymbols(sacCost.trackSacrificedColorSymbols()) : 0;
             }
         }
@@ -6299,7 +6299,7 @@ public class AbilityActivationService {
                 updatedXValue = gameQueryService.getEffectivePower(gameData, chosen);
             }
             if (sacPermCost.trackSacrificedManaValue()) {
-                updatedXValue = gameQueryService.getPermanentManaValue(chosen);
+                updatedXValue = gameQueryService.getPermanentManaValue(gameData, chosen);
             }
             if (sacPermCost.trackSacrificedToughness()) {
                 updatedXValue = gameQueryService.getEffectiveToughness(gameData, chosen);
@@ -6308,14 +6308,14 @@ public class AbilityActivationService {
 
         if (context.costEffect() instanceof ExilePermanentCost exilePermCost
                 && exilePermCost.trackExiledManaValue()) {
-            updatedXValue = chosen.isFaceDown() ? 0 : chosen.getCard().getManaValue();
+            updatedXValue = gameQueryService.getPermanentManaValue(gameData, chosen);
         }
 
         // Remember the tapped creature so ChosenPermanentPower reads its power at resolution (Impelled Giant).
         if (context.costEffect() instanceof TapCreatureCost tapCost && tapCost.trackTappedCreaturePower()) {
             sourcePermanent.setChosenPermanentId(chosenPermanentId);
         }
-        Integer costDerivedXValue = trackedSacrificedManaValue(context.costEffect(), chosen);
+        Integer costDerivedXValue = trackedSacrificedManaValue(gameData, context.costEffect(), chosen);
         if (costDerivedXValue != null) {
             if (context.costEffect() instanceof UnattachEquipmentFromSourceCost) {
                 updatedXValue = costDerivedXValue;
@@ -6674,7 +6674,11 @@ public class AbilityActivationService {
             return null;
         }
         Permanent enchantedPermanent = gameQueryService.findPermanentById(gameData, permanent.getAttachedTo());
-        return enchantedPermanent == null ? null : enchantedPermanent.getCard().getManaCost();
+        if (enchantedPermanent == null) {
+            return null;
+        }
+        ManaCost enchantedManaCost = gameQueryService.getPermanentManaCost(gameData, enchantedPermanent);
+        return enchantedManaCost == null ? null : enchantedManaCost.toManaCostString();
     }
 
     private ManaCost effectiveAbilityManaCostForPayment(GameData gameData, Permanent permanent,
@@ -6688,8 +6692,8 @@ public class AbilityActivationService {
                 && gameData.permanentsEnteredBattlefieldThisTurn.values().stream()
                 .flatMap(List::stream)
                 .anyMatch(card -> card.getId().equals(permanent.getCard().getId()))
-                && permanent.getCard().getManaCost() != null) {
-            cost = cost.reducedBy(new ManaCost(permanent.getCard().getManaCost()));
+                && gameQueryService.getPermanentManaCost(gameData, permanent) != null) {
+            cost = cost.reducedBy(gameQueryService.getPermanentManaCost(gameData, permanent));
         }
         return cost;
     }
@@ -7425,7 +7429,7 @@ public class AbilityActivationService {
         boolean noMatchingGraveyardCard = exileGraveyardCost != null
                 && (exileGraveyardCost.anyGraveyard()
                 ? collectAnyGraveyardExileCandidates(gameData, exileGraveyardCost, xValue).isEmpty()
-                : collectGraveyardIndicesForCost(gameData.playerGraveyards.get(playerId), exileGraveyardCost,
+                : collectGraveyardIndicesForCost(gameData, gameData.playerGraveyards.get(playerId), exileGraveyardCost,
                 xValue).isEmpty());
         if (noMatchingGraveyardCard) {
             String typeName = graveyardExileFilterLabel(exileGraveyardCost.requiredType(),
@@ -7535,7 +7539,7 @@ public class AbilityActivationService {
             List<Card> gy = gameData.playerGraveyards.get(playerId);
             int totalValue = gy == null ? 0 : gy.stream()
                     .filter(card -> matchesCollectEvidenceCard(card, collectEvidenceCost))
-                    .mapToInt(card -> collectEvidenceValue(card, collectEvidenceCost))
+                    .mapToInt(card -> collectEvidenceValue(gameData, card, collectEvidenceCost))
                     .sum();
             if (totalValue < collectEvidenceCost.minimumManaValue()) {
                 throw new IllegalStateException("Not enough value in graveyard to pay the evidence cost (need "
@@ -7575,7 +7579,7 @@ public class AbilityActivationService {
 
         // Reveal-two-color-sharing-cards cost needs a qualifying pair in hand
         if (abilityEffects.stream().anyMatch(e -> e instanceof RevealTwoCardsSharingColorCost)
-                && colorSharingPair(gameData.playerHands.get(playerId)) == null) {
+                && colorSharingPair(gameData, gameData.playerHands.get(playerId)) == null) {
             throw new IllegalStateException("Must reveal two cards that share a color to activate ability");
         }
 
@@ -7713,8 +7717,8 @@ public class AbilityActivationService {
             }
             List<Card> exiledWithSource = gameData.getCardsExiledByPermanent(permanent.getId());
             int requiredX = exiledWithSource.size() > 1
-                    ? exiledWithSource.stream().mapToInt(Card::getManaValue).sum()
-                    : imprintedCard.getManaValue();
+                    ? exiledWithSource.stream().mapToInt(gameData::manaValueOf).sum()
+                    : gameData.manaValueOf(imprintedCard);
             if (effectiveXValue != requiredX) {
                 throw new IllegalStateException("X must equal the mana value of the imprinted card (" + requiredX + ")");
             }
@@ -8101,7 +8105,7 @@ public class AbilityActivationService {
         return candidateIds.stream()
                 .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
                 .filter(Objects::nonNull)
-                .mapToInt(permanent -> permanent.getCard().getManaValue())
+                .mapToInt(permanent -> gameQueryService.getPermanentManaValue(gameData, permanent))
                 .sorted()
                 .skip(cost.allowsAdditionalArtifacts()
                         ? 0 : Math.max(0, candidateIds.size() - cost.minimumCount()))
@@ -8112,7 +8116,7 @@ public class AbilityActivationService {
         return permanentIds.stream()
                 .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
                 .filter(Objects::nonNull)
-                .mapToInt(permanent -> permanent.getCard().getManaValue())
+                .mapToInt(permanent -> gameQueryService.getPermanentManaValue(gameData, permanent))
                 .sum();
     }
 
@@ -9538,15 +9542,15 @@ public class AbilityActivationService {
      * {@link RevealTwoCardsSharingColorCost}). Colorless cards share no color and never qualify.
      * Returns the qualifying pair, or {@code null} if none exists.
      */
-    private List<List<Card>> colorSharingPairs(List<Card> hand) {
+    private List<List<Card>> colorSharingPairs(GameData gameData, List<Card> hand) {
         List<List<Card>> pairs = new ArrayList<>();
         if (hand == null) {
             return pairs;
         }
         for (int i = 0; i < hand.size(); i++) {
-            List<CardColor> colorsA = hand.get(i).getColors();
+            Set<CardColor> colorsA = gameData.colorsOf(hand.get(i));
             for (int j = i + 1; j < hand.size(); j++) {
-                if (hand.get(j).getColors().stream().anyMatch(colorsA::contains)) {
+                if (gameData.colorsOf(hand.get(j)).stream().anyMatch(colorsA::contains)) {
                     pairs.add(List.of(hand.get(i), hand.get(j)));
                 }
             }
@@ -9554,11 +9558,11 @@ public class AbilityActivationService {
         return pairs;
     }
 
-    private void validateColorSharingPairSelection(List<Card> hand, List<UUID> selectedIds) {
+    private void validateColorSharingPairSelection(GameData gameData, List<Card> hand, List<UUID> selectedIds) {
         if (selectedIds == null || selectedIds.size() != 2 || new HashSet<>(selectedIds).size() != 2) {
             throw new IllegalStateException("Must reveal exactly two cards that share a color");
         }
-        boolean shareColor = colorSharingPairs(hand).stream()
+        boolean shareColor = colorSharingPairs(gameData, hand).stream()
                 .anyMatch(pair -> selectedIds.contains(pair.get(0).getId())
                         && selectedIds.contains(pair.get(1).getId()));
         if (!shareColor) {
@@ -9566,17 +9570,17 @@ public class AbilityActivationService {
         }
     }
 
-    private List<Card> colorSharingPair(List<Card> hand) {
+    private List<Card> colorSharingPair(GameData gameData, List<Card> hand) {
         if (hand == null) {
             return null;
         }
         for (int i = 0; i < hand.size(); i++) {
-            List<CardColor> colorsA = hand.get(i).getColors();
+            Set<CardColor> colorsA = gameData.colorsOf(hand.get(i));
             if (colorsA.isEmpty()) {
                 continue;
             }
             for (int j = i + 1; j < hand.size(); j++) {
-                if (hand.get(j).getColors().stream().anyMatch(colorsA::contains)) {
+                if (gameData.colorsOf(hand.get(j)).stream().anyMatch(colorsA::contains)) {
                     return List.of(hand.get(i), hand.get(j));
                 }
             }
@@ -9649,7 +9653,7 @@ public class AbilityActivationService {
         }
         for (int i = 0; i < hand.size(); i++) {
             Card card = hand.get(i);
-            if (cost.manaValueEqualsX() && card.getManaValue() != xValue) {
+            if (cost.manaValueEqualsX() && gameData.manaValueOf(card) != xValue) {
                 continue;
             }
             if (requiredName != null && !requiredName.equals(card.getName())) {
@@ -9730,7 +9734,7 @@ public class AbilityActivationService {
         }
 
         Card paid = hand.remove((int) discardCardIndex);
-        int manaValue = paid.getManaValue();
+        int manaValue = gameData.manaValueOf(paid);
         if (sourceCard != null && cost.imprintOnSource()) {
             gameData.setImprintedCard(sourceCard, paid);
         }
@@ -10069,7 +10073,7 @@ public class AbilityActivationService {
                         || (cost.alternateType() != null && card.getType() == cost.alternateType());
                 boolean subtypeMatch = cost.requiredSubtype() == null
                         || card.getSubtypes().contains(cost.requiredSubtype());
-                boolean manaValueMatch = !cost.manaValueEqualsX() || card.getManaValue() == xValue;
+                boolean manaValueMatch = !cost.manaValueEqualsX() || gameData.manaValueOf(card) == xValue;
                 if (typeMatch && subtypeMatch && manaValueMatch) {
                     candidates.add(card);
                 }
@@ -10079,11 +10083,11 @@ public class AbilityActivationService {
     }
 
     private List<Integer> collectGraveyardIndicesForCost(
-            List<Card> graveyard, ExileCardFromGraveyardCost cost, int xValue) {
+            GameData gameData, List<Card> graveyard, ExileCardFromGraveyardCost cost, int xValue) {
         List<Integer> validIndices = collectGraveyardIndicesForType(
                 graveyard, cost.requiredType(), cost.alternateType(), cost.requiredSubtype());
         if (cost.manaValueEqualsX() && graveyard != null) {
-            validIndices.removeIf(index -> graveyard.get(index).getManaValue() != xValue);
+            validIndices.removeIf(index -> gameData.manaValueOf(graveyard.get(index)) != xValue);
         }
         return validIndices;
     }
@@ -10370,7 +10374,7 @@ public class AbilityActivationService {
             if (!matchesCollectEvidenceCard(card, cost)) {
                 throw new IllegalStateException("Selected card is no longer a valid evidence cost");
             }
-            totalValue += collectEvidenceValue(card, cost);
+            totalValue += collectEvidenceValue(gameData, card, cost);
         }
         if (totalValue < cost.minimumManaValue()) {
             throw new IllegalStateException("Selected cards do not have enough total mana value to collect evidence");
@@ -10412,7 +10416,7 @@ public class AbilityActivationService {
         if (new HashSet<>(toExile).size() != toExile.size()) {
             throw new IllegalStateException("Duplicate graveyard card selection");
         }
-        int totalValue = toExile.stream().mapToInt(card -> collectEvidenceValue(card, cost)).sum();
+        int totalValue = toExile.stream().mapToInt(card -> collectEvidenceValue(gameData, card, cost)).sum();
         if (totalValue < cost.minimumManaValue()) {
             throw new IllegalStateException("Selected cards do not have enough total mana value to collect evidence");
         }
@@ -10442,11 +10446,11 @@ public class AbilityActivationService {
                 || predicateEvaluationService.matchesCardPredicate(card, cost.cardFilter(), null);
     }
 
-    private int collectEvidenceValue(Card card, CollectEvidenceCost cost) {
+    private int collectEvidenceValue(GameData gameData, Card card, CollectEvidenceCost cost) {
         if (cost.manaSymbolColor() == null) {
-            return card.getManaValue();
+            return gameData.manaValueOf(card);
         }
-        ManaCost manaCost = card.getParsedManaCost();
+        ManaCost manaCost = gameData.manaCostOf(card);
         return manaCost == null ? 0 : manaCost.countColorSymbols(cost.manaSymbolColor());
     }
 
@@ -10530,7 +10534,7 @@ public class AbilityActivationService {
 
         UUID playerId = player.getId();
         List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-        List<Integer> validExileIndices = collectGraveyardIndicesForCost(graveyard, cost, xValue);
+        List<Integer> validExileIndices = collectGraveyardIndicesForCost(gameData, graveyard, cost, xValue);
         Set<Integer> validSet = new HashSet<>(validExileIndices);
         if (!validSet.contains(exileCardIndex)) {
             String typeName = graveyardExileFilterLabel(cost.requiredType(), cost.alternateType(), cost.requiredSubtype());

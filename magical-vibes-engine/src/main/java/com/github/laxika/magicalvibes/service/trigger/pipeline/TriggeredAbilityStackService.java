@@ -260,7 +260,8 @@ public class TriggeredAbilityStackService extends StackDoor {
         int power = lastKnown == null ? 0
                 : lastKnown.getLastKnownPower() != null ? lastKnown.getLastKnownPower()
                 : gameQueryService.ownPower(gameData, lastKnown);
-        int manaValue = lastKnown != null ? lastKnown.getCard().getManaValue() : card.getManaValue();
+        int manaValue = lastKnown != null ? gameQueryService.getPermanentManaValue(gameData, lastKnown)
+                : gameData.manaValueOf(card);
         Card movedCard = event.leftBattlefield() && lastKnown != null && lastKnown.getOriginalCard() != null
                 ? lastKnown.getOriginalCard() : card;
         Long graveyardStay = event.to() == Zone.GRAVEYARD ? gameData.graveyardEntryVersion(movedCard.getId()) : null;

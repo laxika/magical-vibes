@@ -44,7 +44,7 @@ public class EnchantedPermanentBecomesCreatureEffectHandler implements StaticEff
                     || gameQueryService.hasSelfBecomeCreatureEffect(context.gameData(), context.target())) {
                 return;
             }
-            power = context.target().getCard().getManaValue();
+            power = gameQueryService.getPermanentManaValue(context.gameData(), context.target());
             toughness = power;
         }
         accumulator.setAnimatedCreature(true);

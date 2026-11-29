@@ -74,19 +74,19 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         BattlefieldAndGraveyardCardChoosingEffect mixedZoneTargets = mixedZoneTargets(ctx.gameData());
         if (mixedZoneTargets != null) {
             return applyMaximumTotalManaValue(
-                    chooseMixedZoneCards(validIds, maxCount, mixedZoneTargets, ctx), interaction);
+                    chooseMixedZoneCards(validIds, maxCount, mixedZoneTargets, ctx), interaction, ctx.gameData());
         }
         IndependentlyTargetedGraveyardCardsEffect independentTargets = independentTargets(ctx.gameData());
         if (independentTargets != null && independentTargets.requiresDistinctTargets()) {
             return applyMaximumTotalManaValue(
-                    chooseCardsForDistinctFilters(validIds, maxCount, independentTargets, ctx), interaction);
+                    chooseCardsForDistinctFilters(validIds, maxCount, independentTargets, ctx), interaction, ctx.gameData());
         }
         Set<CardType> maxOnePerCardType = maxOnePerCardType(ctx.gameData());
         boolean differentManaValues = ctx.gameData().graveyardTargetOperation.card != null
                 && ctx.gameData().graveyardTargetOperation.card.getMultiTargetConstraint()
                 == MultiTargetConstraint.DIFFERENT_MANA_VALUES;
         if (maxOnePerCardType.isEmpty() && !differentManaValues) {
-            return applyMaximumTotalManaValue(mostValuableFirst(validIds, interaction, ctx), interaction);
+            return applyMaximumTotalManaValue(mostValuableFirst(validIds, interaction, ctx), interaction, ctx.gameData());
         }
 
         Map<CardType, Integer> selectedCounts = new EnumMap<>(CardType.class);
@@ -97,7 +97,7 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             if (card == null || hasReachedTypeLimit(card, maxOnePerCardType, selectedCounts)) {
                 continue;
             }
-            if (differentManaValues && !selectedManaValues.add(card.getManaValue())) {
+            if (differentManaValues && !selectedManaValues.add(ctx.gameData().manaValueOf(card))) {
                 continue;
             }
             chosen.add(cardId);
@@ -110,7 +110,7 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
                 break;
             }
         }
-        return applyMaximumTotalManaValue(chosen, interaction);
+        return applyMaximumTotalManaValue(chosen, interaction, ctx.gameData());
     }
 
     /**
@@ -136,7 +136,7 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             return validIds;
         }
         Map<UUID, Integer> manaValues = new HashMap<>();
-        interaction.cards().forEach(card -> manaValues.put(card.getId(), card.getManaValue()));
+        interaction.cards().forEach(card -> manaValues.put(card.getId(), gameData.manaValueOf(card)));
         return validIds.stream()
                 .sorted(Comparator.comparingInt((UUID id) -> manaValues.getOrDefault(id, 0)).reversed())
                 .toList();
@@ -144,7 +144,8 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
 
     private List<UUID> applyMaximumTotalManaValue(
             List<UUID> candidateIds,
-            PendingInteraction.MultiGraveyardChoice interaction) {
+            PendingInteraction.MultiGraveyardChoice interaction,
+            GameData gameData) {
         Integer maximumTotalManaValue = interaction.maxTotalManaValue();
         if (maximumTotalManaValue == null) {
             return candidateIds.stream().limit(interaction.maxCount()).toList();
@@ -159,11 +160,11 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         List<UUID> chosen = new ArrayList<>();
         for (UUID candidateId : candidateIds) {
             Card card = cardsById.get(candidateId);
-            if (card == null || selectedManaValue + card.getManaValue() > maximumTotalManaValue) {
+            if (card == null || selectedManaValue + gameData.manaValueOf(card) > maximumTotalManaValue) {
                 continue;
             }
             chosen.add(candidateId);
-            selectedManaValue += card.getManaValue();
+            selectedManaValue += gameData.manaValueOf(card);
             if (chosen.size() == interaction.maxCount()) {
                 break;
             }

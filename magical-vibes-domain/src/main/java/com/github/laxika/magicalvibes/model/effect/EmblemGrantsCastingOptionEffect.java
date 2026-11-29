@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastingOption;
+import com.github.laxika.magicalvibes.model.GameData;
 
 import java.util.Optional;
 import java.util.Set;
@@ -15,5 +16,5 @@ public interface EmblemGrantsCastingOptionEffect extends CardEffect {
 
     Set<CardType> cardTypes();
 
-    Optional<? extends CastingOption> castingOption(Card card);
+    Optional<? extends CastingOption> castingOption(GameData gameData, Card card);
 }

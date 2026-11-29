@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -36,9 +35,7 @@ public class CounterSpellAndMayCastCardFromGraveyardWithTargetSpellManaValueEffe
                 gameData, entry.getTargetId(), entry);
         if (targetEntry != null) {
             var targetCard = targetEntry.getTargetingCard();
-            int xSymbols = targetCard.getManaCost() == null ? 0
-                    : new ManaCost(targetCard.getManaCost()).getXSymbolCount();
-            int targetSpellManaValue = targetCard.getManaValue() + xSymbols * targetEntry.getXValue();
+            int targetSpellManaValue = gameData.spellManaValueOf(targetCard, targetEntry.getXValue());
             StackEntry counterableTarget = counterSupport.findCounterTarget(gameData, entry.getTargetId(), entry);
             if (counterableTarget != null) {
                 counterSupport.counterSpell(gameData, entry, counterableTarget);

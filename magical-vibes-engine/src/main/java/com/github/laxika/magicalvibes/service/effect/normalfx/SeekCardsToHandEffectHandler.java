@@ -82,7 +82,7 @@ public class SeekCardsToHandEffectHandler implements NormalEffectHandlerBean {
                 .filter(card -> !card.isToken())
                 .filter(card -> predicateEvaluationService.matchesCardPredicate(
                         card, filter, null, gameData, controllerId))
-                .filter(card -> matchesManaValue(card, boundValue, manaValueBound))
+                .filter(card -> matchesManaValue(gameData, card, boundValue, manaValueBound))
                 .toList());
         Collections.shuffle(matchingCards);
 
@@ -102,12 +102,12 @@ public class SeekCardsToHandEffectHandler implements NormalEffectHandlerBean {
         return soughtCards;
     }
 
-    private boolean matchesManaValue(Card card, Integer boundValue, ManaValueBound bound) {
+    private boolean matchesManaValue(GameData gameData, Card card, Integer boundValue, ManaValueBound bound) {
         if (boundValue == null) {
             return true;
         }
         return bound.exact()
-                ? card.getManaValue() == boundValue
-                : card.getManaValue() <= boundValue;
+                ? gameData.manaValueOf(card) == boundValue
+                : gameData.manaValueOf(card) <= boundValue;
     }
 }

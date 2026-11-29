@@ -169,8 +169,8 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
 
         Predicate<Card> deckFilter = card -> card.hasAllCardNames()
                 || ((filter == null || predicateEvaluationService.matchesCardPredicate(card, filter, null, gameData, controllerId))
-                        && matchesBound(card, boundValue, bound)
-                        && (totalManaValueBound == null || card.getManaValue() <= totalManaValueBound)
+                        && matchesBound(gameData, card, boundValue, bound)
+                        && (totalManaValueBound == null || gameData.manaValueOf(card) <= totalManaValueBound)
                         && (!putsOntoBattlefield(effect.destination())
                         || !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.LIBRARY)));
         int topLibraryCardLimit = topLibraryCardLimit(deck.size(), effect.topLibraryFractionDenominator());
@@ -352,11 +352,11 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
         return source != null ? source : entry.getSourcePermanentSnapshot();
     }
 
-    private boolean matchesBound(Card card, Integer boundValue, ManaValueBound bound) {
+    private boolean matchesBound(GameData gameData, Card card, Integer boundValue, ManaValueBound bound) {
         if (boundValue == null) return true;
         return bound.exact()
-                ? card.getManaValue() == boundValue
-                : card.getManaValue() <= boundValue;
+                ? gameData.manaValueOf(card) == boundValue
+                : gameData.manaValueOf(card) <= boundValue;
     }
 
     private boolean putsOntoBattlefield(LibrarySearchDestination destination) {

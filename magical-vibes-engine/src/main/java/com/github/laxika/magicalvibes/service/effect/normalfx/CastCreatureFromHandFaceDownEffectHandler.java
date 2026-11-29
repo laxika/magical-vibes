@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -37,8 +36,8 @@ public class CastCreatureFromHandFaceDownEffectHandler implements NormalEffectHa
         manaSpent.forEach(spentPool::add);
         List<Card> eligible = hand.stream()
                 .filter(card -> card.hasType(CardType.CREATURE))
-                .filter(card -> card.getManaCost() != null)
-                .filter(card -> new ManaCost(card.getManaCost()).canPay(spentPool))
+                .filter(card -> gameData.manaCostOf(card) != null)
+                .filter(card -> gameData.manaCostOf(card).canPay(spentPool))
                 .toList();
         if (eligible.isEmpty()) {
             return;

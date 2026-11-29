@@ -51,7 +51,7 @@ public class InvokeCalamityCastChoiceInteractionHandler
                 .map(id -> findEligibleCard(gameData, interaction.playerId(), id))
                 .toList();
         if (cards.stream().anyMatch(card -> card == null)
-                || cards.stream().mapToInt(Card::getSmallestSpellManaValue).sum() > MAX_TOTAL_MANA_VALUE) {
+                || cards.stream().mapToInt(gameData::smallestSpellManaValueOf).sum() > MAX_TOTAL_MANA_VALUE) {
             throw new IllegalStateException("Chosen spells exceed Invoke Calamity's mana value limit");
         }
 
@@ -62,7 +62,7 @@ public class InvokeCalamityCastChoiceInteractionHandler
         for (int i = cards.size() - 1; i >= 0; i--) {
             Card card = cards.get(i);
             int reservedManaValue = cards.subList(i + 1, cards.size()).stream()
-                    .mapToInt(Card::getSmallestSpellManaValue)
+                    .mapToInt(gameData::smallestSpellManaValueOf)
                     .sum();
             List<UUID> earlierSelectedIds = cards.subList(0, i).stream().map(Card::getId).toList();
             boolean fromGraveyard = gameData.playerGraveyards
@@ -84,10 +84,10 @@ public class InvokeCalamityCastChoiceInteractionHandler
     private static Card findEligibleCard(GameData gameData, UUID playerId, UUID cardId) {
         Card card = findCard(gameData.playerHands.get(playerId), cardId);
         if (card != null) {
-            return isEligible(card) && !card.isCastOnlyFromGraveyard() ? card : null;
+            return isEligible(gameData, card) && !card.isCastOnlyFromGraveyard() ? card : null;
         }
         card = findCard(gameData.playerGraveyards.get(playerId), cardId);
-        return card != null && isEligible(card) ? card : null;
+        return card != null && isEligible(gameData, card) ? card : null;
     }
 
     private static Card findCard(List<Card> cards, UUID cardId) {

@@ -41,7 +41,7 @@ public class CreateTokensForExiledCardsWithSourceEffectHandler implements Normal
                 if (sourcePermanentId.equals(exiled.sourcePermanentId())
                         && exiled.ownerId() != null
                         && gameData.playerIds.contains(exiled.ownerId())) {
-                    manaValuesByOwner.merge(exiled.ownerId(), exiled.card().getManaValue(), Integer::sum);
+                    manaValuesByOwner.merge(exiled.ownerId(), gameData.manaValueOf(exiled.card()), Integer::sum);
                 }
             }
         }

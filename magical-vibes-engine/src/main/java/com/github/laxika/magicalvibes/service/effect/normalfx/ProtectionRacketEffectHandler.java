@@ -63,17 +63,18 @@ public class ProtectionRacketEffectHandler implements NormalEffectHandlerBean {
         }
 
         Card topCard = library.getFirst();
+        int topManaValue = gameData.manaValueOf(topCard);
         gameLogService.append(gameData, GameLog.builder()
                 .text(gameData.playerIdToName.get(effect.abilityControllerId()) + " reveals ")
                 .card(topCard)
-                .text(" (mana value " + topCard.getManaValue() + ") from the top of their library ("
+                .text(" (mana value " + topManaValue + ") from the top of their library ("
                         + sourceCard.getName() + ").")
                 .build());
 
         ProtectionRacketEffect current = new ProtectionRacketEffect(
                 effect.remainingOpponentIds(), effect.abilityControllerId(), effect.sourcePermanentId(),
-                topCard.getId(), topCard.getManaValue());
-        if (!canPayLife(gameData, opponentId, topCard.getManaValue())) {
+                topCard.getId(), topManaValue);
+        if (!canPayLife(gameData, opponentId, topManaValue)) {
             library.removeFirst();
             gameData.addCardToHand(effect.abilityControllerId(), topCard);
             gameLogService.append(gameData, GameLog.builder()
@@ -86,7 +87,7 @@ public class ProtectionRacketEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        String prompt = "Pay " + topCard.getManaValue() + " life to exile " + topCard.getName()
+        String prompt = "Pay " + topManaValue + " life to exile " + topCard.getName()
                 + "? If you don't, put it into its owner's hand.";
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 sourceCard, opponentId, List.of(current), prompt, null, null, effect.sourcePermanentId()));

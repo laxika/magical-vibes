@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
@@ -162,7 +163,7 @@ class AiTargetSelector {
             if (candidates.isEmpty()) return null;
             // Pick the highest mana value card (best reanimation/value target)
             return candidates.stream()
-                    .max(Comparator.comparingInt(Card::getManaValue))
+                    .max(Comparator.comparingInt((Card ranked) -> gameData.manaValueOf(ranked)))
                     .map(Card::getId)
                     .orElse(null);
         }
@@ -411,7 +412,7 @@ class AiTargetSelector {
                 continue;
             }
             // Evaluate how valuable this spell is — higher mana value = bigger threat
-            double value = evaluateSpellOnStack(entry);
+            double value = evaluateSpellOnStack(gameData, entry);
             if (value > bestValue) {
                 bestValue = value;
                 bestTarget = entry;
@@ -426,9 +427,9 @@ class AiTargetSelector {
      * spell is most worth countering. Creatures are scored by their combat stats plus
      * mana value, non-creature spells by mana value as a proxy for impact.
      */
-    private double evaluateSpellOnStack(StackEntry entry) {
+    private double evaluateSpellOnStack(GameData gameData, StackEntry entry) {
         Card card = entry.getCard();
-        double manaValueScore = card.getManaValue() * 3.0;
+        double manaValueScore = gameData.manaValueOf(card) * 3.0;
 
         if (entry.getEntryType() == StackEntryType.CREATURE_SPELL) {
             int power = card.getPower() != null ? card.getPower() : 0;
@@ -521,11 +522,12 @@ class AiTargetSelector {
                 .allMatch(group -> group.getFilter() instanceof GraveyardCardPredicateTargetFilter);
     }
 
-    boolean needsXScaledTargetSelection(Card card) {
+    boolean needsXScaledTargetSelection(GameData gameData, Card card) {
+        ManaCost cost = gameData.manaCostOf(card);
         return !EffectResolution.isTargetlessPermanentSpell(card)
                 && card.hasXScaledTargets()
-                && card.getParsedManaCost() != null
-                && card.getParsedManaCost().hasX();
+                && cost != null
+                && cost.hasX();
     }
 
     XScaledTargetSelection chooseXScaledTargets(GameData gameData, Card card, UUID aiPlayerId,
@@ -552,7 +554,7 @@ class AiTargetSelector {
     SpellTargetSelection chooseSeparateGraveyardTargets(GameData gameData, Card card, UUID aiPlayerId) {
         List<Card> graveyardCandidates = findValidGraveyardTargets(gameData, card, aiPlayerId);
         UUID graveyardTarget = graveyardCandidates.stream()
-                .max(Comparator.comparingInt(Card::getManaValue))
+                .max(Comparator.comparingInt((Card ranked) -> gameData.manaValueOf(ranked)))
                 .map(Card::getId)
                 .orElse(null);
 
@@ -746,7 +748,7 @@ class AiTargetSelector {
                         candidate, filter.predicate(), card.getId(), gameData,
                         gameQueryService.findGraveyardOwnerById(gameData, candidate.getId()),
                         null, null, xValue))
-                .sorted(Comparator.comparingInt(Card::getManaValue).reversed())
+                .sorted(Comparator.comparingInt((Card ranked) -> gameData.manaValueOf(ranked)).reversed())
                 .toList();
 
         return candidates.stream()
@@ -995,9 +997,11 @@ class AiTargetSelector {
                         .getOrDefault(other.getId(), Set.of())
                         .contains(candidate.getId());
                 case DIFFERENT_NAMES -> !other.getCard().getName().equals(candidate.getCard().getName());
-                case DIFFERENT_MANA_VALUES -> other.getCard().getManaValue() != candidate.getCard().getManaValue();
+                case DIFFERENT_MANA_VALUES -> gameQueryService.getPermanentManaValue(gameData, other)
+                        != gameQueryService.getPermanentManaValue(gameData, candidate);
                 case MANA_VALUE_AT_MOST_FIRST_TARGET ->
-                        candidate.getCard().getManaValue() <= other.getCard().getManaValue();
+                        gameQueryService.getPermanentManaValue(gameData, candidate)
+                                <= gameQueryService.getPermanentManaValue(gameData, other);
                 case AT_MOST_TWO_CREATURES_AND_TWO_LANDS, AT_MOST_TWO_CREATURES_AND_TWO_PLAYERS,
                      AT_MOST_ONE_ARTIFACT_ONE_CREATURE_AND_ONE_LAND, AT_MOST_ONE_PER_CONTROLLER,
                      AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_AND_ONE_PLANESWALKER,
@@ -1172,7 +1176,7 @@ class AiTargetSelector {
         for (UUID playerId : new UUID[]{opponentId, aiPlayerId}) {
             if (playerId == null) continue;
             for (Permanent p : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
-                int mv = p.getCard().getManaValue();
+                int mv = gameQueryService.getPermanentManaValue(gameData, p);
                 if ((allowsZeroManaValue || mv >= 1)
                         && mv <= maxAffordableX
                         && isValidPermanentTarget(gameData, card, p, aiPlayerId)) {
@@ -1213,12 +1217,12 @@ class AiTargetSelector {
                 }
                 if (rge.requiresManaValueEqualsX() && maxAffordableX < Integer.MAX_VALUE) {
                     candidates = candidates.stream()
-                            .filter(c -> c.getManaValue() >= 1 && c.getManaValue() <= maxAffordableX)
+                            .filter(c -> gameData.manaValueOf(c) >= 1 && gameData.manaValueOf(c) <= maxAffordableX)
                             .toList();
                 }
                 if (rge.requiresManaValueAtMostX() && maxAffordableX < Integer.MAX_VALUE) {
                     candidates = candidates.stream()
-                            .filter(c -> c.getManaValue() <= maxAffordableX + rge.manaValueXOffset())
+                            .filter(c -> gameData.manaValueOf(c) <= maxAffordableX + rge.manaValueXOffset())
                             .toList();
                 }
             } else {
@@ -1249,7 +1253,7 @@ class AiTargetSelector {
                     .filter(candidate -> targetValidationService.checkEffectTargets(
                             List.of(effectToValidate),
                             new TargetValidationContext(gameData, candidate.getId(), Zone.GRAVEYARD,
-                                    card, candidate.getManaValue())).isEmpty())
+                                    card, gameData.manaValueOf(candidate))).isEmpty())
                     .toList();
 
             if (!candidates.isEmpty()) {
@@ -1516,7 +1520,7 @@ class AiTargetSelector {
         if (gameQueryService.isCreature(gameData, perm)) {
             return threatScore(gameData, perm, controllerId, opponentId);
         }
-        return perm.getCard().getManaValue();
+        return gameQueryService.getPermanentManaValue(gameData, perm);
     }
 
     // ===== Activated Ability Targeting =====

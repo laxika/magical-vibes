@@ -65,8 +65,8 @@ public class ExileTopCardOfTargetOpponentLibraryWithArtifactThresholdEffectHandl
         // "resulting spell's mana value" wording), so the offer is limited to faces under the threshold.
         boolean adventurer = topCard.getBackFaceCard() != null
                 && topCard.getCastingOption(AdventureCast.class).isPresent();
-        boolean qualifies = topCard.getManaValue() < artifactCount
-                || adventurer && topCard.getBackFaceCard().getManaValue() < artifactCount;
+        boolean qualifies = gameData.manaValueOf(topCard) < artifactCount
+                || adventurer && gameData.manaValueOf(topCard.getBackFaceCard()) < artifactCount;
         if (qualifies) {
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                     entry.getCard(),

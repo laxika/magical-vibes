@@ -892,7 +892,7 @@ public class DepartureService {
             }
             Integer power = snapshot.creature() ? snapshot.permanent().getLastKnownPower() : null;
             Integer toughness = snapshot.creature() ? snapshot.permanent().getLastKnownToughness() : null;
-            Integer manaValue = gameQueryService.getPermanentManaValue(snapshot.permanent());
+            Integer manaValue = gameQueryService.getPermanentManaValue(gameData, snapshot.permanent());
             if (findOnBattlefield(gameData, permanentId) != null) {
                 results.add(new DepartureResult(permanentId, Zone.BATTLEFIELD, null, null, power, toughness,
                         false, false, snapshot.controllerId(), lastKnownCardTypes(snapshot),

@@ -29,7 +29,7 @@ public class CounterSpellIfManaValueEqualsXEffectHandler implements NormalEffect
         StackEntry targetEntry = counterSupport.findCounterTarget(gameData, targetCardId, entry);
         if (targetEntry == null) return;
 
-        int targetManaValue = targetEntry.getSpellManaValue();
+        int targetManaValue = gameData.spellManaValueOf(targetEntry);
         if (targetManaValue == entry.getXValue()) {
             counterSupport.counterSpell(gameData, entry, targetEntry);
         } else {

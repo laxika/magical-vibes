@@ -167,7 +167,11 @@ public class AiManaManager {
 
     boolean canPayBasicLandCost(GameData gameData, UUID playerId, String manaCostStr,
                                 int costModifier) {
-        ManaCost cost = new ManaCost(manaCostStr);
+        return canPayBasicLandCost(gameData, playerId, new ManaCost(manaCostStr), costModifier);
+    }
+
+    boolean canPayBasicLandCost(GameData gameData, UUID playerId, ManaCost cost,
+                                int costModifier) {
         ManaPool virtualPool = potentialManaService.buildVirtualManaPool(gameData, playerId);
         return cost.canPayBasicLandOnly(virtualPool, 0, costModifier);
     }
@@ -247,6 +251,11 @@ public class AiManaManager {
     public void tapSourcesForCost(GameData gameData, UUID playerId, String manaCost,
                                   int additionalGenericCost, ManaTapAction action) {
         tapLandsForCost(gameData, playerId, manaCost, additionalGenericCost, action);
+    }
+
+    public void tapSourcesForCost(GameData gameData, UUID playerId, ManaCost cost,
+                                  int additionalGenericCost, ManaTapAction action) {
+        tapLandsForCostExcluding(gameData, playerId, cost, additionalGenericCost, action, false, Set.of());
     }
 
     /**
@@ -360,7 +369,13 @@ public class AiManaManager {
     void tapBasicLandsForCostExcluding(GameData gameData, UUID aiPlayerId, String manaCostStr,
                                        int costModifier, ManaTapAction action,
                                        Set<UUID> excludedPermanentIds) {
-        ManaCost cost = new ManaCost(manaCostStr);
+        tapBasicLandsForCostExcluding(gameData, aiPlayerId, new ManaCost(manaCostStr), costModifier,
+                action, excludedPermanentIds);
+    }
+
+    void tapBasicLandsForCostExcluding(GameData gameData, UUID aiPlayerId, ManaCost cost,
+                                       int costModifier, ManaTapAction action,
+                                       Set<UUID> excludedPermanentIds) {
         ManaPool currentPool = gameData.playerManaPools.get(aiPlayerId);
         Set<UUID> excludedIds = excludedPermanentIds == null
                 ? Set.of()
@@ -407,6 +422,11 @@ public class AiManaManager {
     public void tapBasicLandsForCost(GameData gameData, UUID playerId, String manaCostStr,
                                      int costModifier, ManaTapAction action) {
         tapBasicLandsForCostExcluding(gameData, playerId, manaCostStr, costModifier, action, Set.of());
+    }
+
+    public void tapBasicLandsForCost(GameData gameData, UUID playerId, ManaCost cost,
+                                     int costModifier, ManaTapAction action) {
+        tapBasicLandsForCostExcluding(gameData, playerId, cost, costModifier, action, Set.of());
     }
 
     private void executePaymentPlan(GameData gameData, UUID playerId, List<Permanent> battlefield,
@@ -495,7 +515,8 @@ public class AiManaManager {
     }
 
     void tapLandsForXSpell(GameData gameData, UUID aiPlayerId, Card card, int xValue, int costModifier, ManaTapAction action) {
-        tapLandsForXSpell(gameData, aiPlayerId, card, card.getManaCost(), xValue, costModifier, action);
+        tapLandsForXSpellExcluding(gameData, aiPlayerId, card, gameData.manaCostOf(card), xValue,
+                costModifier, action, Set.of());
     }
 
     void tapLandsForXSpell(GameData gameData, UUID aiPlayerId, Card card, String manaCostString,
@@ -1129,8 +1150,11 @@ public class AiManaManager {
         return false;
     }
 
-    int calculateMaxAffordableX(Card card, ManaPool pool, int costModifier) {
-        ManaCost cost = new ManaCost(card.getManaCost());
+    int calculateMaxAffordableX(GameData gameData, Card card, ManaPool pool, int costModifier) {
+        return calculateMaxAffordableX(card, gameData.manaCostOf(card), pool, costModifier);
+    }
+
+    private static int calculateMaxAffordableX(Card card, ManaCost cost, ManaPool pool, int costModifier) {
         if (card.getXColorRestrictions() != null) {
             return cost.calculateMaxX(pool, card.getXColorRestrictions(), costModifier);
         }
@@ -1143,7 +1167,7 @@ public class AiManaManager {
 
     int calculateSmartX(GameData gameData, UUID castingPlayerId, Card card, UUID targetId,
             ManaPool virtualPool, int costModifier) {
-        int maxX = calculateMaxAffordableX(card, virtualPool, costModifier);
+        int maxX = calculateMaxAffordableX(gameData, card, virtualPool, costModifier);
         maxX = clampByXValueCap(gameData, castingPlayerId, card, maxX);
         if (maxX <= 0) {
             return 0;
@@ -1156,7 +1180,7 @@ public class AiManaManager {
                 if (effect instanceof ReturnCardFromGraveyardEffect rge && rge.requiresManaValueEqualsX()) {
                     Card graveyardCard = gameQueryService.findCardInGraveyardById(gameData, targetId);
                     if (graveyardCard != null) {
-                        int manaValue = graveyardCard.getManaValue();
+                        int manaValue = gameData.manaValueOf(graveyardCard);
                         return manaValue >= 1 && manaValue <= maxX ? manaValue : 0;
                     }
                     break;
@@ -1194,9 +1218,12 @@ public class AiManaManager {
      * <p>Pass a {@link VirtualManaPool}: an any-color producer is offered as every color it could
      * make, and only that pool carries the over-count that keeps one tap worth one mana.
      */
-    public void addCardManaToPool(Card card, ManaPool pool) {
-        boolean basicLandSource = card.hasType(CardType.LAND)
-                && card.getSupertypes().contains(CardSupertype.BASIC);
+    public void addCardManaToPool(GameData gameData, Card card, ManaPool pool) {
+        addCardManaToPool(card, pool, gameData.supertypesOf(card).contains(CardSupertype.BASIC));
+    }
+
+    private void addCardManaToPool(Card card, ManaPool pool, boolean basic) {
+        boolean basicLandSource = card.hasType(CardType.LAND) && basic;
         Map<ManaColor, Integer> before = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
             before.put(color, pool.get(color));

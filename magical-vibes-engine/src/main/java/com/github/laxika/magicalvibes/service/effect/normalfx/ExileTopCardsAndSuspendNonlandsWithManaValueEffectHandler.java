@@ -43,9 +43,10 @@ public class ExileTopCardsAndSuspendNonlandsWithManaValueEffectHandler
                 continue;
             }
 
-            gameData.setExiledCardCounters(card.getId(), com.github.laxika.magicalvibes.model.CounterType.TIME, card.getManaValue());
+            int manaValue = gameData.manaValueOf(card);
+            gameData.setExiledCardCounters(card.getId(), com.github.laxika.magicalvibes.model.CounterType.TIME, manaValue);
             gameLogService.append(gameData, GameLog.cardThen(card,
-                    " is exiled with " + card.getManaValue()
+                    " is exiled with " + manaValue
                             + " time counters and gains suspend."));
         }
     }

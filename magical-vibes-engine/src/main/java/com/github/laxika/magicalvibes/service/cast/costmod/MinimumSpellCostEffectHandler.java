@@ -33,7 +33,8 @@ public class MinimumSpellCostEffectHandler implements CostModificationHandlerBea
         if (source.sourcePermanent() == null || source.sourcePermanent().isTapped()) {
             return 0;
         }
-        ManaCost manaCost = context.spell().getParsedManaCost();
+        String baseManaCost = context.gameData().baseManaCostOf(context.spell());
+        ManaCost manaCost = baseManaCost == null ? null : new ManaCost(baseManaCost);
         if (context.flashbackCost() && context.spell().effectiveFlashbackCast().isPresent()) {
             manaCost = context.spell().effectiveFlashbackCast()
                     .flatMap(flashback -> flashback.getCost(ManaCastingCost.class))

@@ -27,7 +27,7 @@ class PermanentAuctionChoiceAiStrategy implements AiInteractionStrategy<PendingI
         }
 
         Card pick = interaction.pool().stream()
-                .max(Comparator.comparingInt(Card::getManaValue))
+                .max(Comparator.comparingInt((Card ranked) -> ctx.gameData().manaValueOf(ranked)))
                 .orElse(null);
         if (pick == null) {
             return;

@@ -105,11 +105,11 @@ public class EachOpponentChoosesGreatestManaValueCreatureToReturnToHandEffectHan
         }
 
         int greatestManaValue = creatures.stream()
-                .mapToInt(gameQueryService::getPermanentManaValue)
+                .mapToInt(p -> gameQueryService.getPermanentManaValue(gameData, p))
                 .max()
                 .orElseThrow();
         return creatures.stream()
-                .filter(permanent -> gameQueryService.getPermanentManaValue(permanent) == greatestManaValue)
+                .filter(permanent -> gameQueryService.getPermanentManaValue(gameData, permanent) == greatestManaValue)
                 .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                 .toList();
     }

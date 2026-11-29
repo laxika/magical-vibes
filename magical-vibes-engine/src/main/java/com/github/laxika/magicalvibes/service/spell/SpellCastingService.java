@@ -510,7 +510,8 @@ public class SpellCastingService {
                                             ManaPool preManaPaymentPool) {
         try {
             ManaCost extra = new ManaCost(cost.manaCost());
-            int baseGeneric = card.getParsedManaCost() != null ? card.getParsedManaCost().getGenericCost() : 0;
+            ManaCost ownManaCost = gameData.manaCostOf(card);
+            int baseGeneric = ownManaCost != null ? ownManaCost.getGenericCost() : 0;
             int unusedReduction = Math.max(0,
                     -castingCostService.getCastCostModifier(gameData, player.getId(), card) - baseGeneric);
             if (unusedReduction > 0 && extra.getGenericCost() > 0) {
@@ -749,7 +750,7 @@ public class SpellCastingService {
             Integer power = gameQueryService.getEffectiveCardPower(gameData, toReveal);
             return power == null ? 0 : Math.max(0, power);
         }
-        return cost.trackManaValue() ? toReveal.getManaValue() : resolvedXValue;
+        return cost.trackManaValue() ? gameData.manaValueOf(toReveal) : resolvedXValue;
     }
 
     /** Pays the cost by choosing a controlled creature or revealing a creature card from hand. */
@@ -907,7 +908,7 @@ public class SpellCastingService {
                                 candidate, cost.predicate(), candidate.getId()))
                         .toList();
                 Card toDiscard = eligibleCards.get(ThreadLocalRandom.current().nextInt(eligibleCards.size()));
-                discardedManaValue += toDiscard.getManaValue();
+                discardedManaValue += gameData.manaValueOf(toDiscard);
                 hand.remove(toDiscard);
                 graveyardService.discardCard(gameData, playerId, toDiscard, false);
                 gameData.discardCausedByOpponent = false;
@@ -931,7 +932,7 @@ public class SpellCastingService {
         int discardedManaValue = 0;
         for (int effectiveIndex : effectiveIndices) {
             Card toDiscard = hand.get(effectiveIndex);
-            discardedManaValue += toDiscard.getManaValue();
+            discardedManaValue += gameData.manaValueOf(toDiscard);
             hand.remove(effectiveIndex);
             graveyardService.discardCard(gameData, playerId, toDiscard, false);
             gameLogService.append(gameData, GameLog.builder()
@@ -1109,7 +1110,7 @@ public class SpellCastingService {
         } else {
             DistributeCountersAmongTargetsEffect distribution =
                     findChosenCounterDistribution(card.getCastingCostsAndSpellEffects());
-            if (card.getParsedManaCost() != null && card.getParsedManaCost().hasX()
+            if (gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()
                     && distribution != null && !(distribution.total() instanceof Fixed)) {
                 effectiveXValue = amountEvaluationService.evaluate(gameData, distribution.total(),
                         com.github.laxika.magicalvibes.service.effect.AmountContext.forCasting(
@@ -1779,9 +1780,8 @@ public class SpellCastingService {
             subtypeSpellOrAbilityContext.remove(CardSubtype.ELDRAZI);
         }
         boolean creatureSpellOnly = card.hasType(CardType.CREATURE);
-        boolean legendarySpellOnly = card.getSupertypes().contains(CardSupertype.LEGENDARY);
-        int xSymbolCount = card.getManaCost() == null ? 0 : new ManaCost(card.getManaCost()).getXSymbolCount();
-        boolean manaValueAtLeastFour = card.getManaValue() + xSymbolCount * xValue >= 4;
+        boolean legendarySpellOnly = gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY);
+        boolean manaValueAtLeastFour = gameData.spellManaValueOf(card, xValue) >= 4;
         boolean colorlessSpellOrPermanentAbilityContext = gameQueryService.getEffectiveCardColors(gameData, card).isEmpty();
         Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext =
                 new HashSet<>();
@@ -2559,7 +2559,7 @@ public class SpellCastingService {
         int effectiveXValue = xValue != null ? xValue : 0;
         effectiveXValue = resolveCastTimeXValue(gameData, adventureCard, playerId, effectiveXValue);
         validateXValueCap(gameData, adventureCard, playerId, effectiveXValue);
-        if (adventureCard.getParsedManaCost() != null && adventureCard.getParsedManaCost().hasX()
+        if (gameData.manaCostOf(adventureCard) != null && gameData.manaCostOf(adventureCard).hasX()
                 && effectiveXValue < 0) {
             throw new IllegalStateException("X value cannot be negative");
         }
@@ -2650,7 +2650,7 @@ public class SpellCastingService {
         int effectiveXValue = xValue != null ? xValue : 0;
         effectiveXValue = resolveCastTimeXValue(gameData, omenCard, playerId, effectiveXValue);
         validateXValueCap(gameData, omenCard, playerId, effectiveXValue);
-        if (omenCard.getParsedManaCost() != null && omenCard.getParsedManaCost().hasX()
+        if (gameData.manaCostOf(omenCard) != null && gameData.manaCostOf(omenCard).hasX()
                 && effectiveXValue < 0) {
             throw new IllegalStateException("X value cannot be negative");
         }
@@ -2802,7 +2802,7 @@ public class SpellCastingService {
         int effectiveXValue = xValue != null ? xValue : 0;
         effectiveXValue = resolveCastTimeXValue(gameData, adventureCard, playerId, effectiveXValue);
         validateXValueCap(gameData, adventureCard, playerId, effectiveXValue);
-        if (adventureCard.getParsedManaCost() != null && adventureCard.getParsedManaCost().hasX()
+        if (gameData.manaCostOf(adventureCard) != null && gameData.manaCostOf(adventureCard).hasX()
                 && effectiveXValue < 0) {
             throw new IllegalStateException("X value cannot be negative");
         }
@@ -2978,7 +2978,7 @@ public class SpellCastingService {
         int effectiveXValue = xValue != null ? xValue : 0;
         effectiveXValue = resolveCastTimeXValue(gameData, adventureCard, playerId, effectiveXValue);
         validateXValueCap(gameData, adventureCard, playerId, effectiveXValue);
-        if (adventureCard.getParsedManaCost() != null && adventureCard.getParsedManaCost().hasX()
+        if (gameData.manaCostOf(adventureCard) != null && gameData.manaCostOf(adventureCard).hasX()
                 && effectiveXValue < 0) {
             throw new IllegalStateException("X value cannot be negative");
         }
@@ -3723,8 +3723,8 @@ public class SpellCastingService {
             List<Card> castingHand = gameData.castingSourceCards(player.getId());
             if (castingHand != null && cardIndex >= 0 && cardIndex < castingHand.size()) {
                 Card xCandidate = castingHand.get(cardIndex);
-                if (!xCandidate.isModalDoubleFaced() && xCandidate.getParsedManaCost() != null
-                        && xCandidate.getParsedManaCost().hasX()) {
+                if (!xCandidate.isModalDoubleFaced() && gameData.manaCostOf(xCandidate) != null
+                        && gameData.manaCostOf(xCandidate).hasX()) {
                     GameQueryService.beginSpellCastX(xCandidate.getId(), xValue);
                     announcedX = true;
                 }
@@ -4009,8 +4009,8 @@ public class SpellCastingService {
                 && castingCostService.hasSharedColorDiscardAlternativeCostFromBattlefield(
                         gameData, playerId, handEarly.get(cardIndex));
         if (usingSharedColorDiscardAlternativeCost && effectiveXValue != 0
-                && handEarly.get(cardIndex).getManaCost() != null
-                && handEarly.get(cardIndex).getManaCost().contains("X")) {
+                && gameData.baseManaCostOf(handEarly.get(cardIndex)) != null
+                && gameData.baseManaCostOf(handEarly.get(cardIndex)).contains("X")) {
             throw new IllegalStateException("X must be zero when discarding instead of paying the mana cost");
         }
         CollectEvidenceCost collectEvidenceAlternativeCost = !fromGraveyard
@@ -4021,8 +4021,8 @@ public class SpellCastingService {
                 : null;
         boolean usingCollectEvidenceAlternativeCost = collectEvidenceAlternativeCost != null;
         if (usingCollectEvidenceAlternativeCost && effectiveXValue != 0
-                && handEarly.get(cardIndex).getManaCost() != null
-                && handEarly.get(cardIndex).getManaCost().contains("X")) {
+                && gameData.baseManaCostOf(handEarly.get(cardIndex)) != null
+                && gameData.baseManaCostOf(handEarly.get(cardIndex)).contains("X")) {
             throw new IllegalStateException("X must be zero when collecting evidence instead of paying the mana cost");
         }
         Integer alternateDiscardHandCardIndex = hasDiscardHandAlternateCost
@@ -4407,8 +4407,8 @@ public class SpellCastingService {
             throw new IllegalStateException("Gift was promised for a card without Gift");
         }
         effectiveXValue = resolveCastTimeXValue(gameData, card, playerId, effectiveXValue);
-        boolean xOnlyInUnpaidKicker = !kicked && (card.getManaCost() == null
-                || !new ManaCost(card.getManaCost()).hasX()) && findKickerEffect(card) != null;
+        boolean xOnlyInUnpaidKicker = !kicked && (gameData.manaCostOf(card) == null
+                || !gameData.manaCostOf(card).hasX()) && findKickerEffect(card) != null;
         validateXValueCap(gameData, card, playerId, effectiveXValue, !xOnlyInUnpaidKicker);
         // A split card's chosen half decides the timing (e.g. an instant half of a sorcery // instant card).
         Card timingCharacteristics = selectedModeTimingCharacteristics(card, effectiveXValue);
@@ -4422,7 +4422,7 @@ public class SpellCastingService {
         }
         int extraTargetCount = Math.max(0, targetIds.size() - 1);
         int perTargetCost = card.getAdditionalCostPerExtraTarget() * extraTargetCount;
-        boolean hasXCost = card.getManaCost() != null && new ManaCost(card.getManaCost()).hasX();
+        boolean hasXCost = gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX();
         String perTargetManaCost = repeatAdditionalTargetManaCost(card, extraTargetCount);
         List<CardEffect> filteredSpellEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
         if (!fromGraveyard) {
@@ -4636,7 +4636,7 @@ public class SpellCastingService {
                     && sacrificePermanentId != null) {
                 Permanent sacrificed = gameQueryService.findPermanentById(gameData, sacrificePermanentId);
                 if (sacrificed != null) {
-                    dividedTotalX = gameQueryService.getPermanentManaValue(sacrificed);
+                    dividedTotalX = gameQueryService.getPermanentManaValue(gameData, sacrificed);
                 }
             }
             DealDividedDamageEffect validatedDividedDamage = findChosenDividedDamageEffectForCast(
@@ -5077,10 +5077,10 @@ public class SpellCastingService {
                 || !castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card))) {
             // Check if a non-zero alternative cost from the battlefield is affordable (e.g. Jodah)
             ManaPool pool = gameData.playerManaPools.get(playerId);
-            boolean manaValueAtLeastFiveOrX = card.getManaValue() >= 5
-                    || card.getParsedManaCost() != null && card.getParsedManaCost().hasX();
+            boolean manaValueAtLeastFiveOrX = gameData.manaValueOf(card) >= 5
+                    || gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX();
             ManaPool.XSpellOnlyManaState xSpellOnlyMana =
-                    card.getParsedManaCost() != null && card.getParsedManaCost().hasX()
+                    gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()
                             && pool.getXSpellOnlyManaTotal() > 0
                             ? pool.promoteXSpellOnlyMana() : null;
             ManaPool.ManaValueAtLeastFiveOrXSpellManaState manaValueAtLeastFiveOrXMana =
@@ -5118,8 +5118,9 @@ public class SpellCastingService {
                     gameData, playerId, card)
                     ? pool.promoteInstantSorceryOrSubtypeSpellOnlyMana(SEANCE_BOARD_SUBTYPES) : null;
             try {
-                String manaCostString = card.getManaCost() != null
-                        ? card.getManaCost() + perTargetManaCost + escalateManaSuffix : escalateManaSuffix;
+                String ownManaCost = gameData.baseManaCostOf(card);
+                String manaCostString = ownManaCost != null
+                        ? ownManaCost + perTargetManaCost + escalateManaSuffix : escalateManaSuffix;
                 if (!manaCostString.isEmpty()) {
                     ManaCost normalCost = castingCostService.applyColoredManaCostReductions(
                             gameData, playerId, card, new ManaCost(manaCostString), castTargetIds);
@@ -5147,16 +5148,16 @@ public class SpellCastingService {
                         if (alternativeCost != null
                                 && alternativeCost.manaCost() != null
                                 && !new ManaCost(alternativeCost.manaCost()).hasX()
-                                && card.getManaCost() != null
-                                && new ManaCost(card.getManaCost()).hasX()
+                                && gameData.manaCostOf(card) != null
+                                && gameData.manaCostOf(card).hasX()
                                 && effectiveXValue != 0) {
                             throw new IllegalStateException("X must be 0 when paying the alternative cost");
                         }
                         // CR 107.3b: a life-for-mana-value alternative cost doesn't include {X}, so X must be 0.
                         if (alternativeCost != null
                                 && alternativeCost.nonManaCost() instanceof PayLifeEqualToSpellManaValueCost
-                                && card.getManaCost() != null
-                                && new ManaCost(card.getManaCost()).hasX()
+                                && gameData.manaCostOf(card) != null
+                                && gameData.manaCostOf(card).hasX()
                                 && effectiveXValue != 0) {
                             throw new IllegalStateException("X must be 0 when paying life instead of the mana cost");
                         }
@@ -5165,9 +5166,9 @@ public class SpellCastingService {
 
                 if (!usingBattlefieldAlternativeCost) {
                 // For X-cost spells, validate that player can pay colored + generic + xValue + any cost increases
-                if (card.getManaCost() != null) {
+                if (gameData.baseManaCostOf(card) != null) {
                     ManaCost cost = castingCostService.applyColoredManaCostReductions(
-                            gameData, playerId, card, new ManaCost(card.getManaCost() + escalateManaSuffix), castTargetIds);
+                            gameData, playerId, card, new ManaCost(gameData.baseManaCostOf(card) + escalateManaSuffix), castTargetIds);
                     if (cost.hasX()) {
                         if (effectiveXValue < 0) {
                             throw new IllegalStateException("X value cannot be negative");
@@ -5218,7 +5219,7 @@ public class SpellCastingService {
                 // Validate creature-only mana restriction (e.g. Myr Superion)
                 if (card.isRequiresCreatureMana()) {
                     ManaCost creatureCost = castingCostService.applyColoredManaCostReductions(
-                            gameData, playerId, card, new ManaCost(card.getManaCost() + escalateManaSuffix), castTargetIds);
+                            gameData, playerId, card, new ManaCost(gameData.baseManaCostOf(card) + escalateManaSuffix), castTargetIds);
                     int additionalCostForCreature = castingCostService.getCastCostModifier(
                             gameData, playerId, card, effectiveXValue, null, kicked, collectEvidenceCostPaid);
                     if (!creatureCost.canPayCreatureOnly(pool, additionalCostForCreature)) {
@@ -5227,7 +5228,7 @@ public class SpellCastingService {
                 }
                 if (card.isRequiresBasicLandMana()) {
                     ManaCost basicLandCost = castingCostService.applyColoredManaCostReductions(
-                            gameData, playerId, card, new ManaCost(card.getManaCost() + escalateManaSuffix), castTargetIds);
+                            gameData, playerId, card, new ManaCost(gameData.baseManaCostOf(card) + escalateManaSuffix), castTargetIds);
                     int additionalCostForBasicLand = castingCostService.getCastCostModifier(
                             gameData, playerId, card, effectiveXValue);
                     if (!basicLandCost.canPayBasicLandOnly(pool, effectiveXValue, additionalCostForBasicLand)) {
@@ -5961,7 +5962,7 @@ public class SpellCastingService {
             if (targetSubtypeCostReduction == 0 && !usingAlternateCost
                     && castingCostService.hasTargetBasedCastCostReduction(card)) {
                 ManaCost validationCost = castingCostService.applyColoredManaCostReductions(
-                        gameData, playerId, card, new ManaCost(card.getManaCost()));
+                        gameData, playerId, card, new ManaCost(gameData.baseManaCostOf(card)));
                 ManaPool pool = gameData.playerManaPools.get(playerId);
                 int costModifier = castingCostService.getCastCostModifier(gameData, playerId, card, effectiveXValue);
                 if (!validationCost.canPay(pool, costModifier)) {
@@ -6095,7 +6096,7 @@ public class SpellCastingService {
             boolean needsConvergeValue = card.getKeywords().contains(Keyword.SUNBURST)
                     || EffectResolution.hasColorsSpentCounterEffect(card)
                     || (EffectResolution.hasConvergeEffect(card)
-                            && (card.getManaCost() == null || !new ManaCost(card.getManaCost()).hasX()));
+                            && (gameData.manaCostOf(card) == null || !gameData.manaCostOf(card).hasX()));
             java.util.EnumMap<ManaColor, Integer> convergeSnapshot = needsConvergeValue
                     ? gameData.playerManaPools.get(playerId).getColoredManaTotals()
                     : null;
@@ -6196,7 +6197,7 @@ public class SpellCastingService {
                 int converge = ManaPool.countDistinctColoredManaSpent(
                         convergeSnapshot, pool.getColoredManaTotals(), convokeContributions);
                 gameData.setSpellCastConvergeValue(card.getId(), converge);
-                if (card.getManaCost() == null || !new ManaCost(card.getManaCost()).hasX()) {
+                if (gameData.manaCostOf(card) == null || !gameData.manaCostOf(card).hasX()) {
                     stackX = converge;
                 }
             }
@@ -6382,7 +6383,7 @@ public class SpellCastingService {
             boolean needsConvergeValue = card.getKeywords().contains(Keyword.SUNBURST)
                     || EffectResolution.hasColorsSpentCounterEffect(card)
                     || (EffectResolution.hasConvergeEffect(card)
-                            && (card.getManaCost() == null || !new ManaCost(card.getManaCost()).hasX()));
+                            && (gameData.manaCostOf(card) == null || !gameData.manaCostOf(card).hasX()));
             boolean needsColorsSpent = EffectResolution.hasColorSpentCondition(card)
                     || EffectResolution.hasColorManaPairsSpentToCastAmount(card);
             java.util.EnumMap<ManaColor, Integer> colorsSpentSnapshot = gameData.playerManaPools.get(playerId).getAllManaTotals();
@@ -6393,7 +6394,7 @@ public class SpellCastingService {
             // check passed optimistically (e.g. Savage Stomp targeting a non-Dinosaur)
             if (targetSubtypeCostReduction == 0 && !usingAlternateCost && castingCostService.hasTargetBasedCastCostReduction(card)) {
                 ManaCost validationCost = castingCostService.applyColoredManaCostReductions(
-                        gameData, playerId, card, new ManaCost(card.getManaCost()));
+                        gameData, playerId, card, new ManaCost(gameData.baseManaCostOf(card)));
                 ManaPool pool = gameData.playerManaPools.get(playerId);
                 int costModifier = castingCostService.getCastCostModifier(
                         gameData, playerId, card, effectiveXValue, null, kicked, collectEvidenceCostPaid);
@@ -6624,7 +6625,7 @@ public class SpellCastingService {
                 int converge = ManaPool.countDistinctColoredManaSpent(
                         convergeSnapshot, pool.getColoredManaTotals(), convokeContributions);
                 gameData.setSpellCastConvergeValue(card.getId(), converge);
-                if (card.getManaCost() == null || !new ManaCost(card.getManaCost()).hasX()) {
+                if (gameData.manaCostOf(card) == null || !gameData.manaCostOf(card).hasX()) {
                     resolvedXValue = converge;
                 }
             }
@@ -7198,7 +7199,7 @@ public class SpellCastingService {
                                         || gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn
                                         .getOrDefault(ownerId, Set.of()).contains(c.getId()))
                                 .filter(c -> !returnToBattlefieldEffect.hasTotalManaValueCap()
-                                        || c.getManaValue() <= returnToBattlefieldEffect.maxTotalManaValue())
+                                        || gameData.manaValueOf(c) <= returnToBattlefieldEffect.maxTotalManaValue())
                                 .filter(c -> returnTargetFilter == null
                                         || returnTargetFilter.minimumPoisonCounters() == null
                                         || ownerId.equals(playerId)
@@ -9103,8 +9104,8 @@ public class SpellCastingService {
                 && buybackEffect.lifeCost().fixedAmount() > 0) {
             payments++;
         }
-        if (paysManaCost && card.getManaCost() != null && phyrexianLifePayment(gameData, player.getId(),
-                card.getManaCost() + additionalManaCost, phyrexianLifeCount, xValue, additionalGenericCost) > 0) {
+        if (paysManaCost && gameData.baseManaCostOf(card) != null && phyrexianLifePayment(gameData, player.getId(),
+                gameData.baseManaCostOf(card) + additionalManaCost, phyrexianLifeCount, xValue, additionalGenericCost) > 0) {
             payments++;
         }
         if (paysManaCost && paysLifeEqualToManaValueInsteadOfManaCost(gameData, player.getId(), card, xValue,
@@ -9121,7 +9122,7 @@ public class SpellCastingService {
      */
     public int nonHandManaCostLifePayments(GameData gameData, UUID playerId, Card card, int xValue,
                                            String replacementManaCost) {
-        String manaCost = replacementManaCost != null ? replacementManaCost : card.getManaCost();
+        String manaCost = replacementManaCost != null ? replacementManaCost : gameData.baseManaCostOf(card);
         return manaCost != null && phyrexianLifePayment(gameData, playerId, manaCost, null, xValue,
                 castingCostService.getCastCostModifier(gameData, playerId, card)) > 0 ? 1 : 0;
     }
@@ -9136,10 +9137,10 @@ public class SpellCastingService {
     private boolean paysLifeEqualToManaValueInsteadOfManaCost(GameData gameData, UUID playerId, Card card,
                                                               int xValue, int additionalGenericCost) {
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        if (pool == null || card.getManaValue() <= 0) {
+        if (pool == null || gameData.manaValueOf(card) <= 0) {
             return false;
         }
-        ManaCost cost = new ManaCost(card.getManaCost());
+        ManaCost cost = gameData.manaCostOf(card);
         if (cost.canPayWithAdditionalGenericCost(pool, cost.hasX() ? xValue : 0, additionalGenericCost)) {
             return false;
         }
@@ -9156,7 +9157,8 @@ public class SpellCastingService {
      * cost, a printed flashback cost's life ({@code flashbackPaid}), a graveyard-cast permission's life
      * ({@code graveyardCast}) and life equal to the spell's mana value ({@code paysLifeEqualToManaValue}).
      */
-    private static int graveyardCastLifePayments(Card card, int targetingLifeTax, FlashbackCast flashbackPaid,
+    private static int graveyardCastLifePayments(GameData gameData, Card card, int targetingLifeTax,
+                                                 FlashbackCast flashbackPaid,
                                                  GraveyardCast graveyardCast, boolean paysLifeEqualToManaValue) {
         int payments = targetingLifeTax > 0 ? 1 : 0;
         if (flashbackPaid != null
@@ -9167,7 +9169,7 @@ public class SpellCastingService {
                 && graveyardCast.getCost(LifeCastingCost.class).map(LifeCastingCost::amount).orElse(0) > 0) {
             payments++;
         }
-        if (paysLifeEqualToManaValue && card.getManaValue() > 0) {
+        if (paysLifeEqualToManaValue && gameData.manaValueOf(card) > 0) {
             payments++;
         }
         return payments;
@@ -9503,7 +9505,7 @@ public class SpellCastingService {
                                        Predicate<Permanent> typeCheck) {
         Permanent toSacrifice = additionalSpellCostService.validateSingleSacrificeCost(gameData, player, sourceCard,
                 sacrificePermanentId, typeDescription, typeCheck);
-        int manaValue = gameQueryService.getPermanentManaValue(toSacrifice);
+        int manaValue = gameQueryService.getPermanentManaValue(gameData, toSacrifice);
         int power = gameQueryService.getEffectivePower(gameData, toSacrifice);
         int toughness = gameQueryService.getEffectiveToughness(gameData, toSacrifice);
         Card sacrificedCardSnapshot = permanentRemovalService.snapshotEffectivePermanentCard(gameData, toSacrifice);
@@ -9694,7 +9696,7 @@ public class SpellCastingService {
         List<Card> graveyard = gameData.playerGraveyards.get(playerId);
         Integer effectiveExiledPower = gameQueryService.getEffectiveCardPower(gameData, exiledCard);
         int exiledPower = effectiveExiledPower == null ? 0 : effectiveExiledPower;
-        int exiledManaValue = exiledCard.getManaValue();
+        int exiledManaValue = gameData.manaValueOf(exiledCard);
         graveyard.remove((int) exileGraveyardCardIndex);
         graveyardService.notifyCardsExiledFromGraveyard(gameData, playerId, exiledCard);
         gameData.addToExile(playerId, exiledCard);
@@ -10697,7 +10699,8 @@ public class SpellCastingService {
                     || flashbackOpt.isPresent() || isDisturb || isHarmonize || isRetrace || isJumpStart) {
                 throw new IllegalStateException("The graveyard casting permission requires a different alternative cost");
             }
-            if (effectiveXValue != 0 && card.getManaCost() != null && card.getManaCost().contains("X")) {
+            if (effectiveXValue != 0 && gameData.baseManaCostOf(card) != null
+                    && gameData.baseManaCostOf(card).contains("X")) {
                 throw new IllegalStateException("X must be zero when discarding instead of paying the mana cost");
             }
             castingCostService.validateSharedColorDiscardAlternativeCost(
@@ -10715,15 +10718,15 @@ public class SpellCastingService {
         // CR 107.3b: a life-for-mana-value permission cost doesn't include {X}, so X must be 0.
         if (isGrantedCyclingGraveyardCast
                 && filteredGraveyardPermission.get().permission().alternateCost() instanceof PayLifeEqualToSpellManaValueCost
-                && effectiveXValue != 0 && card.getManaCost() != null && new ManaCost(card.getManaCost()).hasX()) {
+                && effectiveXValue != 0 && gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()) {
             throw new IllegalStateException("X must be 0 when paying life instead of the mana cost");
         }
         // CR 202.3e: on the stack the spell's mana value includes the announced X, so a permission filtered
         // by mana value (Lurrus of the Dream-Den) is judged with X substituted into the mana cost.
         if (isGrantedCyclingGraveyardCast && effectiveXValue > 0
-                && card.getManaCost() != null && new ManaCost(card.getManaCost()).hasX()) {
+                && gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()) {
             Card spellWithAnnouncedX = card.createRuntimeCopy();
-            spellWithAnnouncedX.setManaCost(card.getManaCost().replace("{X}", "{" + effectiveXValue + "}"));
+            spellWithAnnouncedX.setManaCost(gameData.baseManaCostOf(card).replace("{X}", "{" + effectiveXValue + "}"));
             if (!predicateEvaluationService.matchesCardPredicate(spellWithAnnouncedX,
                     filteredGraveyardPermission.get().permission().filter(), null, gameData, playerId)) {
                 throw new IllegalStateException("The announced X makes the spell ineligible for this graveyard permission");
@@ -11049,7 +11052,7 @@ public class SpellCastingService {
             String delveManaCost = flashbackOpt
                     .flatMap(flashback -> flashback.getCost(ManaCastingCost.class))
                     .map(ManaCastingCost::manaCost)
-                    .orElse(card.getManaCost());
+                    .orElse(gameData.baseManaCostOf(card));
             ManaCost delveCost = castingCostService.applyColoredManaCostReductions(
                     gameData, playerId, card, new ManaCost(delveManaCost));
             int maximumDelveReduction = maximumDelveReductionForGraveyardCast(
@@ -11075,7 +11078,7 @@ public class SpellCastingService {
             graveyardCostSacrificeIds.addAll(additionalCostSacrificePermanentIds);
         }
         askCastCostSacrificesFirst(gameData, player, false, castStart, graveyardCostSacrificeIds,
-                graveyardCastLifePayments(card, targetingLifeTax,
+                graveyardCastLifePayments(gameData, card, targetingLifeTax,
                 paysPrintedFlashbackCosts ? flashbackOpt.get() : null,
                 isGraveyardCast ? graveyardCastOpt.orElseThrow() : null,
                 isGrantedCyclingGraveyardCast && filteredGraveyardPermission.isPresent()
@@ -11102,7 +11105,7 @@ public class SpellCastingService {
         }
         if (card.isRequiresNoMana() && !withoutPayingManaCost) {
             ManaCost noManaCost = castingCostService.applyColoredManaCostReductions(
-                    gameData, playerId, card, new ManaCost(card.getManaCost()));
+                    gameData, playerId, card, new ManaCost(gameData.baseManaCostOf(card)));
             int manaXValue = noManaCost.hasX() ? effectiveXValue : 0;
             if (!noManaCost.canPayWithConvoke(new ManaPool(), additionalCost - delveReduction + manaXValue,
                     convokeContributions)) {
@@ -11121,7 +11124,7 @@ public class SpellCastingService {
         boolean needsConvergeValue = castHalf.getKeywords().contains(Keyword.SUNBURST)
                 || EffectResolution.hasColorsSpentCounterEffect(castHalf)
                 || (EffectResolution.hasConvergeEffect(castHalf)
-                && (castHalf.getManaCost() == null || !new ManaCost(castHalf.getManaCost()).hasX()));
+                && (gameData.manaCostOf(castHalf) == null || !gameData.manaCostOf(castHalf).hasX()));
         java.util.EnumMap<ManaColor, Integer> convergeSnapshot = needsConvergeValue
                 ? gameData.playerManaPools.get(playerId).getColoredManaTotals()
                 : null;
@@ -11646,7 +11649,7 @@ public class SpellCastingService {
                                     || gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn
                                     .getOrDefault(ownerId, Set.of()).contains(candidate.getId()))
                             .filter(candidate -> !returnToBattlefieldEffect.hasTotalManaValueCap()
-                                    || candidate.getManaValue() <= returnToBattlefieldEffect.maxTotalManaValue()))
+                                    || gameData.manaValueOf(candidate) <= returnToBattlefieldEffect.maxTotalManaValue()))
                     .filter(candidate -> predicateEvaluationService.matchesCardPredicate(
                             candidate, returnToBattlefieldEffect.filter(), card.getId(), gameData,
                             playerId, null, null, targetXValue))
@@ -12354,7 +12357,7 @@ public class SpellCastingService {
         int additionalCounterCost = directExilePlayPermission
                 ? 0 : sourceCounterCost.orElse(0);
         if (sourceManaValueLifeAlternative
-                && (gameData.getLife(playerId) < card.getManaValue()
+                && (gameData.getLife(playerId) < gameData.manaValueOf(card)
                 || !gameQueryService.canPlayerLoseLife(gameData, playerId)
                 || !gameQueryService.canPayLifeForCosts(gameData))) {
             throw new IllegalStateException("Not enough life to cast the exiled card");
@@ -12518,7 +12521,7 @@ public class SpellCastingService {
 
         if (manaValueLifeAlternative && (!gameQueryService.canPayLifeForCosts(gameData)
                 || !gameQueryService.canPlayerLoseLife(gameData, playerId)
-                || gameData.getLife(playerId) < card.getManaValue())) {
+                || gameData.getLife(playerId) < gameData.manaValueOf(card))) {
             throw new IllegalStateException("Not enough life to cast the exiled card");
         }
 
@@ -12550,8 +12553,8 @@ public class SpellCastingService {
         // validation and payment. A failed cast (for example, one that cannot pay its mana cost)
         // does not move the card out of exile.
         gameData.clearSpellEntryGrants(card.getId());
-        if (playWithoutPaying && card.getParsedManaCost() != null
-                && card.getParsedManaCost().hasX() && effectiveXValue != 0) {
+        if (playWithoutPaying && gameData.manaCostOf(card) != null
+                && gameData.manaCostOf(card).hasX() && effectiveXValue != 0) {
             throw new IllegalStateException("X must be zero when casting without paying the mana cost");
         }
         boolean useManaValueLifeAlternative = !flashforwardCast && !waterbendCast && !card.hasType(CardType.LAND)
@@ -12559,8 +12562,8 @@ public class SpellCastingService {
                 && castingPermissionService.hasExilePlayForLifeEqualToManaValuePermission(
                 gameData, playerId, exileCardId);
         // CR 107.3b: the life payment replaces the mana cost and includes no X, so X can only be 0.
-        if (useManaValueLifeAlternative && card.getParsedManaCost() != null
-                && card.getParsedManaCost().hasX() && effectiveXValue != 0) {
+        if (useManaValueLifeAlternative && gameData.manaCostOf(card) != null
+                && gameData.manaCostOf(card).hasX() && effectiveXValue != 0) {
             throw new IllegalStateException("X must be zero when paying life instead of the mana cost");
         }
         boolean exileInsteadOfGraveyard = gameData.exilesInsteadOfGraveyard(exileCardId);
@@ -12578,12 +12581,12 @@ public class SpellCastingService {
         }
         if (exileManaAlternative != null && !playWithoutPaying) {
             flashforwardManaCost = (flashforwardManaCost != null ? flashforwardManaCost
-                    : card.getManaCost() != null ? card.getManaCost() : "{0}")
+                    : gameData.baseManaCostOf(card) != null ? gameData.baseManaCostOf(card) : "{0}")
                     + exileManaAlternative.manaCost();
         }
 
         if (useManaValueLifeAlternative
-                && (gameData.getLife(playerId) < card.getManaValue()
+                && (gameData.getLife(playerId) < gameData.manaValueOf(card)
                 || !gameQueryService.canPlayerLoseLife(gameData, playerId)
                 || !gameQueryService.canPayLifeForCosts(gameData))) {
             throw new IllegalStateException("Not enough life to cast the exiled card");
@@ -12642,11 +12645,11 @@ public class SpellCastingService {
         ManaCost exileManaCost = waterbendCast || playWithoutPaying || paysExileManaValueLife ? null
                 : !flashforwardCast && castForForetell ? gameData.foretoldCardCosts.get(exileCardId)
                 : flashforwardManaCost != null ? new ManaCost(flashforwardManaCost)
-                : card.getManaCost() != null ? new ManaCost(card.getManaCost()) : null;
+                : gameData.baseManaCostOf(card) != null ? new ManaCost(gameData.baseManaCostOf(card)) : null;
         askCastCostSacrificesFirst(gameData, player, resolutionCast, castStart,
                 exilePaysOtherAlternative && exileCostSelection.sacrificePermanentId() != null
                         ? Set.of(exileCostSelection.sacrificePermanentId()) : Set.of(),
-                (paysExileManaValueLife && card.getManaValue() > 0 ? 1 : 0)
+                (paysExileManaValueLife && gameData.manaValueOf(card) > 0 ? 1 : 0)
                         + (exileManaCost != null && phyrexianLifePayment(gameData, playerId, exileManaCost, null,
                         effectiveXValue, castingCostService.getCastCostModifier(gameData, playerId, card)) > 0
                         ? 1 : 0));
@@ -12664,7 +12667,7 @@ public class SpellCastingService {
         }
         try {
             if (waterbendCast) {
-                int waterbendAmount = Math.max(0, card.getManaValue()
+                int waterbendAmount = Math.max(0, gameData.manaValueOf(card)
                         + castingCostService.getCastCostModifier(gameData, playerId, card, 0, Zone.EXILE));
                 waterbendPaymentService.pay(gameData, playerId, waterbendAmount, card, waterbendPermanentIds);
             } else if (playWithoutPaying) {
@@ -12686,7 +12689,8 @@ public class SpellCastingService {
                 if (card.isModalDoubleFaced() && card.getBackFaceCard() != null && effectiveXValue == 1
                         && card.getCastingOption(ForetellCast.class).isEmpty()) {
                     foretellFace = card.getBackFaceCard();
-                    ManaCost backFaceCost = card.getBackFaceCard().getParsedManaCost();
+                    String backFaceManaCost = gameData.baseManaCostOf(card.getBackFaceCard());
+                    ManaCost backFaceCost = backFaceManaCost == null ? null : new ManaCost(backFaceManaCost);
                     cost = backFaceCost == null ? null : backFaceCost.reducedBy(new ManaCost("{2}"));
                 }
                 if (cost == null) {
@@ -12716,7 +12720,7 @@ public class SpellCastingService {
                 } finally {
                     pool.endForetellPayment(paymentState);
                 }
-            } else if (castingPermissionService.hasSnowManaAsAnyColorPermission(gameData, playerId, exileCardId) && card.getManaCost() != null) {
+            } else if (castingPermissionService.hasSnowManaAsAnyColorPermission(gameData, playerId, exileCardId) && gameData.baseManaCostOf(card) != null) {
                 pool.setSnowManaSpendableAsAnyColor(true);
                 try {
                     phyrexianManaPaidWithLife = paySpellManaCostFromNonHandZone(
@@ -12725,8 +12729,8 @@ public class SpellCastingService {
                 } finally {
                     pool.setSnowManaSpendableAsAnyColor(false);
                 }
-            } else if (exileManaSpending == AnyManaSpending.ANY_TYPE && card.getManaCost() != null
-                    && hasColorlessSymbol(card)) {
+            } else if (exileManaSpending == AnyManaSpending.ANY_TYPE && gameData.baseManaCostOf(card) != null
+                    && hasColorlessSymbol(gameData, card)) {
                 // Mana of any type pays a {C} symbol too (CR 118.14), which the any-color conversion leaves to
                 // colorless mana.
                 phyrexianManaPaidWithLife = paySpellManaCostFromNonHandZone(
@@ -12735,7 +12739,7 @@ public class SpellCastingService {
                 if (gameData.hasPendingAnyManaTypeForNextSpellThisTurn(playerId)) {
                     gameData.markSpellPaidUsingPendingAnyManaType(card.getId());
                 }
-            } else if (anyManaType && card.getManaCost() != null) {
+            } else if (anyManaType && gameData.baseManaCostOf(card) != null) {
                 boolean existingAnyColorPermission = pool.isAllManaSpendableAsAnyColor();
                 pool.setAllManaSpendableAsAnyColor(true);
                 try {
@@ -13096,7 +13100,7 @@ public class SpellCastingService {
     public void payResolutionExileCastCost(GameData gameData, UUID playerId, Card spell, int xValue,
                                            boolean anyManaType, boolean payLifeEqualToManaValue) {
         if (payLifeEqualToManaValue) {
-            int amount = spell.getManaValue();
+            int amount = gameData.manaValueOf(spell);
             if (gameData.getLife(playerId) < amount || !gameQueryService.canPlayerLoseLife(gameData, playerId)
                     || !gameQueryService.canPayLifeForCosts(gameData)) {
                 throw new IllegalStateException("Not enough life to cast the exiled card");
@@ -13126,7 +13130,7 @@ public class SpellCastingService {
     }
 
     private void payLifeForExileAlternative(GameData gameData, Player player, Card card) {
-        int amount = card.getManaValue();
+        int amount = gameData.manaValueOf(card);
         if (amount > 0) {
             lifeSupport.applyLifePayment(gameData, player.getId(), amount,
                     card.getName() + " from exile");
@@ -13693,13 +13697,13 @@ public class SpellCastingService {
             throw new IllegalStateException("No permission to cast the top card for its face-down cost");
         }
         if (canUseManaValueLifeAlternative && !canCastNormallyFromLibraryTop
-                && gameData.getLife(playerId) < card.getManaValue()) {
+                && gameData.getLife(playerId) < gameData.manaValueOf(card)) {
             throw new IllegalStateException("Not enough life to cast the top card from the library");
         }
         boolean useManaValueLifeAlternative = !castFaceDown && canUseManaValueLifeAlternative
-                && (!canCastNormallyFromLibraryTop || gameData.getLife(playerId) >= card.getManaValue());
+                && (!canCastNormallyFromLibraryTop || gameData.getLife(playerId) >= gameData.manaValueOf(card));
         if (useManaValueLifeAlternative
-                && (gameData.getLife(playerId) < card.getManaValue()
+                && (gameData.getLife(playerId) < gameData.manaValueOf(card)
                 || !gameQueryService.canPlayerLoseLife(gameData, playerId)
                 || !gameQueryService.canPayLifeForCosts(gameData))) {
             throw new IllegalStateException("Not enough life to cast the top card from the library");
@@ -13851,10 +13855,10 @@ public class SpellCastingService {
         }
         Set<UUID> topLibrarySacrificedIds = new java.util.LinkedHashSet<>();
         addCastingCostSacrificeIds(topLibrarySacrificedIds, topLibraryAdditionalCosts, topLibrarySacrificeIds);
-        int topLibraryLifePayments = (useManaValueLifeAlternative && card.getManaValue() > 0 ? 1 : 0)
+        int topLibraryLifePayments = (useManaValueLifeAlternative && gameData.manaValueOf(card) > 0 ? 1 : 0)
                 + (libraryTopLifeCost != null && libraryTopLifeCost.fixedAmount() > 0 ? 1 : 0)
-                + (!freeTopPlay && !useManaValueLifeAlternative && !castFaceDown && card.getManaCost() != null
-                        && phyrexianLifePayment(gameData, playerId, card.getManaCost() + additionalLibraryManaCost,
+                + (!freeTopPlay && !useManaValueLifeAlternative && !castFaceDown && gameData.baseManaCostOf(card) != null
+                        && phyrexianLifePayment(gameData, playerId, gameData.baseManaCostOf(card) + additionalLibraryManaCost,
                         null, effectiveXValue, castingCostService.getCastCostModifier(gameData, playerId, card)) > 0
                         ? 1 : 0);
         askCastCostSacrificesFirst(gameData, player, false, castStart, topLibrarySacrificedIds,
@@ -13880,7 +13884,7 @@ public class SpellCastingService {
                     castingPermissionService.hasLibraryTopPermission(gameData, playerId, libraryOwnerId)
                             ? AnyManaSpending.AS_THOUGH_ANY_COLOR : AnyManaSpending.NONE,
                     castFaceDown ? "{3}" : !additionalLibraryManaCost.isEmpty()
-                            ? card.getManaCost() + additionalLibraryManaCost : null, castFaceDown, null);
+                            ? gameData.baseManaCostOf(card) + additionalLibraryManaCost : null, castFaceDown, null);
             if (usesNormalTopLibraryPermission) {
                 permissionGrantedKeywords = castingPermissionService.findTopLibraryCastGrantedKeywords(
                         gameData, playerId, card);
@@ -14181,11 +14185,11 @@ public class SpellCastingService {
                 .card(card)
                 .text(" using web-slinging.")
                 .build());
-        return toReturn.getCard().getManaValue();
+        return gameQueryService.getPermanentManaValue(gameData, toReturn);
     }
 
     private void payLifeForLibraryTopAlternative(GameData gameData, Player player, Card card) {
-        int amount = card.getManaValue();
+        int amount = gameData.manaValueOf(card);
         if (amount <= 0) return;
         UUID playerId = player.getId();
         lifeSupport.applyLifePayment(gameData, playerId, amount,
@@ -14294,7 +14298,7 @@ public class SpellCastingService {
     }
 
     private void payLandPlayCost(GameData gameData, UUID playerId, Card card) {
-        ManaCost cost = card.getParsedManaCost();
+        ManaCost cost = gameData.manaCostOf(card);
         if (cost == null) {
             return;
         }
@@ -14470,20 +14474,20 @@ public class SpellCastingService {
     private String spectacleManaCostFromExile(GameData gameData, UUID playerId, Card card) {
         AlternateHandCast spectacle = card.getCastingOption(AlternateHandCast.class)
                 .filter(AlternateHandCast::spectacle).orElse(null);
-        if (spectacle == null || card.getParsedManaCost() == null
+        if (spectacle == null || gameData.manaCostOf(card) == null
                 || (spectacle.availabilityCondition() != null
                 && !conditionEvaluationService.isMet(gameData, spectacle.availabilityCondition(),
                 com.github.laxika.magicalvibes.service.effect.ConditionContext.forCasting(playerId)))
-                || card.getParsedManaCost().canPay(gameData.playerManaPools.get(playerId))) {
+                || gameData.manaCostOf(card).canPay(gameData.playerManaPools.get(playerId))) {
             return null;
         }
         return spectacle.getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost).orElse(null);
     }
 
     /** Whether the spell's mana cost has a {C} symbol, the one symbol the two any-mana wordings treat apart. */
-    private static boolean hasColorlessSymbol(Card card) {
-        return card.getParsedManaCost() != null
-                && card.getParsedManaCost().getColoredCosts().containsKey(ManaColor.COLORLESS);
+    private static boolean hasColorlessSymbol(GameData gameData, Card card) {
+        ManaCost cost = gameData.manaCostOf(card);
+        return cost != null && cost.getColoredCosts().containsKey(ManaColor.COLORLESS);
     }
 
     private int paySpellManaCostFromNonHandZone(GameData gameData, UUID playerId, Card card,
@@ -14556,7 +14560,7 @@ public class SpellCastingService {
         // converts only the colored symbols; the generic shortcut, any type's, lets any mana pay {C} (CR 118.14).
         boolean anyManaType = manaSpending.isAny();
         boolean anyColorForColoredSymbols = manaSpending == AnyManaSpending.AS_THOUGH_ANY_COLOR
-                && hasColorlessSymbol(card);
+                && hasColorlessSymbol(gameData, card);
         boolean existingAnyColorPermission = pool.isAllManaSpendableAsAnyColor();
         try {
             if (anyColorForColoredSymbols) {
@@ -14823,8 +14827,9 @@ public class SpellCastingService {
         List<ManaColor> contributions = new ArrayList<>();
         List<Set<ManaColor>> convokeColors = new ArrayList<>();
         Map<ManaColor, Integer> remainingColored = new EnumMap<>(ManaColor.class);
-        if (card.getManaCost() != null) {
-            remainingColored.putAll(new ManaCost(card.getManaCost()).getColoredCosts());
+        ManaCost ownManaCost = gameData.manaCostOf(card);
+        if (ownManaCost != null) {
+            remainingColored.putAll(ownManaCost.getColoredCosts());
         }
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         for (UUID creatureId : convokeCreatureIds) {
@@ -14885,12 +14890,12 @@ public class SpellCastingService {
         // A spell that can't be paid with mana (Hogaak) can only be paid by convoke and delve, so
         // floating mana never counts toward the convoke payment.
         ManaPool pool = card.isRequiresNoMana() ? new ManaPool() : gameData.playerManaPools.get(playerId);
-        List<ManaColor> chosen = card.getManaCost() == null ? null
+        List<ManaColor> chosen = ownManaCost == null ? null
                 : com.github.laxika.magicalvibes.service.cast.ConvokePaymentSupport.choose(
-                        new ManaCost(card.getManaCost()), pool, extraCost, convokeColors);
+                        ownManaCost, pool, extraCost, convokeColors);
         List<ManaColor> result = chosen == null ? contributions : chosen;
-        if (card.getManaCost() != null && !new ManaCost(card.getManaCost()).hasX()) {
-            ManaCost cost = new ManaCost(card.getManaCost());
+        if (ownManaCost != null && !ownManaCost.hasX()) {
+            ManaCost cost = ownManaCost;
             // Each contribution replaces one mana of the total cost (CR 702.51a), so a creature is
             // excess only when the other contributions alone pay the cost, regardless of floating mana.
             for (int i = 0; i < result.size(); i++) {
@@ -15051,7 +15056,7 @@ public class SpellCastingService {
                 !gameData.startingDeckCardIds.getOrDefault(playerId, Set.of()).contains(card.getId())
                         ? pool.promoteOutsideStartingDeckSpellOnlyMana() : null;
         Set<CardSubtype> subtypeOrLegendaryCreatureContext = card.hasType(CardType.CREATURE)
-                ? (card.getSupertypes().contains(CardSupertype.LEGENDARY)
+                ? (gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY)
                 || card.hasKeyword(Keyword.CHANGELING))
                 ? EnumSet.allOf(CardSubtype.class)
                 : nullToEmpty(gameQueryService.getCardSubtypes(card, gameData, playerId))
@@ -15072,10 +15077,10 @@ public class SpellCastingService {
                 card.hasType(CardType.ENCHANTMENT)
                         && card.getSubtypes().contains(CardSubtype.ROOM)
                         ? pool.promoteRoomSpellsOrUnlocksMana() : null;
-        boolean manaValueAtLeastFiveOrX = card.getManaValue() >= 5
-                || card.getParsedManaCost() != null && card.getParsedManaCost().hasX();
+        boolean manaValueAtLeastFiveOrX = gameData.manaValueOf(card) >= 5
+                || gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX();
         ManaPool.XSpellOnlyManaState xSpellOnlyMana =
-                card.getParsedManaCost() != null && card.getParsedManaCost().hasX()
+                gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()
                         && pool.getXSpellOnlyManaTotal() > 0
                         ? pool.promoteXSpellOnlyMana()
                         : null;
@@ -15240,7 +15245,7 @@ public class SpellCastingService {
 
     private boolean isColoredSpellWithoutX(GameData gameData, Card card) {
         return !gameQueryService.getEffectiveCardColors(gameData, card).isEmpty()
-                && (card.getManaCost() == null || !new ManaCost(card.getManaCost()).hasX());
+                && (gameData.manaCostOf(card) == null || !gameData.manaCostOf(card).hasX());
     }
 
     private SpellManaPayment computeSpellManaPaymentInternal(GameData gameData, UUID playerId, Card card, int effectiveXValue,
@@ -15252,7 +15257,8 @@ public class SpellCastingService {
                                         String replacementManaCost, List<UUID> castTargetIds) {
         gameData.unusedSpellCostReduction = 0;
         String suffix = escalateManaSuffix != null ? escalateManaSuffix : "";
-        String baseMana = card.getManaCost() != null ? card.getManaCost() : "";
+        String ownManaCost = gameData.baseManaCostOf(card);
+        String baseMana = ownManaCost != null ? ownManaCost : "";
         boolean hasExileManaCostOverride = false;
         if (replacementManaCost != null) {
             baseMana = replacementManaCost;
@@ -15270,7 +15276,7 @@ public class SpellCastingService {
         String extraMana = additionalManaCost != null ? additionalManaCost : "";
         String additionalCostsMana = extraMana + suffix;
         String totalMana = baseMana + additionalCostsMana;
-        if (card.getManaCost() != null && totalMana.isEmpty()
+        if (ownManaCost != null && totalMana.isEmpty()
                 && !gameData.perpetualManaCostIncreases.containsKey(card.getId())) {
             return new SpellManaPayment(0, 0);
         }
@@ -15315,7 +15321,7 @@ public class SpellCastingService {
             cost = cost.withBlackManaAsPhyrexian();
         }
 
-        boolean hasPayableManaCost = card.getManaCost() != null || hasExileManaCostOverride;
+        boolean hasPayableManaCost = ownManaCost != null || hasExileManaCostOverride;
         if (hasPayableManaCost && card.isRequiresCreatureMana()) {
             if (!cost.canPayCreatureOnly(pool, additionalCost)) {
                 throw new IllegalStateException("Can only spend mana produced by creatures to cast this spell");
@@ -15421,7 +15427,7 @@ public class SpellCastingService {
                     } else if (additionalCost > 0) {
                         new ManaCost("{0}").payWithAdditionalGenericCost(pool, 0, additionalCost);
                     }
-                    lifeSupport.applyLifePayment(gameData, playerId, card.getManaValue(),
+                    lifeSupport.applyLifePayment(gameData, playerId, gameData.manaValueOf(card),
                             card.getName());
                     castingCostService.consumeAlternativeCost(alternativeCost, gameData);
                     return new SpellManaPayment(before - pool.getTotalAllMana(), 0);
@@ -17224,7 +17230,7 @@ public class SpellCastingService {
         if (isHarmonize) {
             String harmonizeManaCost = harmonizeOpt
                     .flatMap(h -> h.getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost))
-                    .orElse(card.getManaCost());
+                    .orElse(gameData.baseManaCostOf(card));
             if (harmonizeManaCost == null) {
                 throw new IllegalStateException("Harmonize has no mana cost");
             }
@@ -17233,11 +17239,11 @@ public class SpellCastingService {
             int reduction = harmonizeTapPower(gameData, tapPermanentIds);
             // A harmonize granted until end of turn to a card that already has harmonize (Songcrafter Mage)
             // is a second harmonize ability whose cost is the card's mana cost; the cheaper payable one is used.
-            ManaCost grantedCost = harmonizeOpt.isPresent() && card.getManaCost() != null
-                    && !card.getManaCost().equals(harmonizeManaCost)
+            ManaCost grantedCost = harmonizeOpt.isPresent() && gameData.baseManaCostOf(card) != null
+                    && !gameData.baseManaCostOf(card).equals(harmonizeManaCost)
                     && gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.HARMONIZE)
                     ? castingCostService.applyColoredManaCostReductions(
-                            gameData, playerId, card, new ManaCost(card.getManaCost() + escalateMana))
+                            gameData, playerId, card, new ManaCost(gameData.baseManaCostOf(card) + escalateMana))
                     : null;
             ManaPool pool = gameData.playerManaPools.get(playerId);
             int before = pool.getTotalAllMana();
@@ -17290,7 +17296,7 @@ public class SpellCastingService {
         if (paysLifeEqualToManaValue) {
             ManaPool pool = gameData.playerManaPools.get(playerId);
             ManaCost additionalMana = new ManaCost(escalateMana.isEmpty() ? "{0}" : escalateMana);
-            if (gameData.getLife(playerId) < card.getManaValue()
+            if (gameData.getLife(playerId) < gameData.manaValueOf(card)
                     || !gameQueryService.canPlayerLoseLife(gameData, playerId)
                     || !gameQueryService.canPayLifeForCosts(gameData)
                     || !additionalMana.canPayWithAdditionalGenericCost(pool, 0, additionalCost)) {
@@ -17298,7 +17304,7 @@ public class SpellCastingService {
             }
             int before = pool.getTotalAllMana();
             additionalMana.payWithAdditionalGenericCost(pool, 0, additionalCost);
-            lifeSupport.applyLifePayment(gameData, playerId, card.getManaValue(), card.getName());
+            lifeSupport.applyLifePayment(gameData, playerId, gameData.manaValueOf(card), card.getName());
             if (isRetrace) {
                 payRetraceDiscardCost(gameData, player, card, retraceDiscardHandCardIndex);
             }
@@ -17337,10 +17343,10 @@ public class SpellCastingService {
                     gameData, player.getId(), card);
             String grantedFlashbackManaCost = emblemFlashback
                     ? grantedFlashbackOpt.flatMap(flashback -> flashback.getCost(ManaCastingCost.class)
-                    .map(ManaCastingCost::manaCost)).orElse(card.getManaCost())
+                    .map(ManaCastingCost::manaCost)).orElse(gameData.baseManaCostOf(card))
                     : grantedFlashback
-                    ? Optional.ofNullable(gameData.grantedFlashbackCost(card.getId())).orElse(card.getManaCost())
-                    : card.getManaCost();
+                    ? Optional.ofNullable(gameData.grantedFlashbackCost(card.getId())).orElse(gameData.baseManaCostOf(card))
+                    : gameData.baseManaCostOf(card);
             ManaCost cost = castingCostService.applyColoredManaCostReductions(
                     gameData, playerId, card,
                     new ManaCost((withoutPayingManaCost ? "" : grantedFlashbackManaCost) + escalateMana),
@@ -17452,7 +17458,7 @@ public class SpellCastingService {
                             && gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.FLASHBACK)) {
                         // A separate flashback grant remains available when the printed cost cannot be paid.
                         String grantedCost = Optional.ofNullable(gameData.grantedFlashbackCost(card.getId()))
-                                .orElse(card.getManaCost());
+                                .orElse(gameData.baseManaCostOf(card));
                         payableCost = castingCostService.applyColoredManaCostReductions(
                                 gameData, playerId, card, new ManaCost(grantedCost + escalateMana), true);
                     }
@@ -17832,7 +17838,7 @@ public class SpellCastingService {
                 .filter(permanent -> permanent.getId().equals(returnedPermanentId))
                 .findFirst()
                 .orElse(null);
-        return returnedPermanent == null ? null : returnedPermanent.getCard().getManaValue();
+        return returnedPermanent == null ? null : gameQueryService.getPermanentManaValue(gameData, returnedPermanent);
     }
 
     private UUID findSneakAttackTargetId(GameData gameData, UUID playerId, Card card,
@@ -17904,7 +17910,7 @@ public class SpellCastingService {
         for (UUID sacId : sacrificePermanentIds) {
             Permanent toSacrifice = gameQueryService.findPermanentById(gameData, sacId);
             if (toSacrifice != null) {
-                reduction += gameQueryService.getPermanentManaValue(toSacrifice);
+                reduction += gameQueryService.getPermanentManaValue(gameData, toSacrifice);
             }
         }
         return reduction;
@@ -17928,8 +17934,9 @@ public class SpellCastingService {
                     .flatMap(option -> option.getCost(ManaCastingCost.class))
                     .ifPresent(cost -> candidates.add(new ManaCost(cost.manaCost())));
         }
-        if (card.getManaCost() != null) {
-            candidates.add(new ManaCost(card.getManaCost()));
+        ManaCost ownManaCost = gameData.manaCostOf(card);
+        if (ownManaCost != null) {
+            candidates.add(ownManaCost);
         }
         if (candidates.isEmpty()) {
             throw new IllegalStateException("Card has no plot cost");
@@ -17949,10 +17956,13 @@ public class SpellCastingService {
             return null;
         }
         Permanent sacrificed = gameQueryService.findPermanentById(gameData, sacrificePermanentIds.getFirst());
-        if (sacrificed == null || sacrificed.getCard().getManaCost() == null) {
+        if (sacrificed == null) {
             return new ManaCost("{0}");
         }
-        return new ManaCost(sacrificed.getCard().getManaCost());
+        Card sacrificedOriginal = sacrificed.getOriginalCard();
+        ManaCost sacrificedCost = gameData.manaCostOf(sacrificed.getCard(),
+                sacrificedOriginal != null ? sacrificedOriginal.getId() : sacrificed.getCard().getId());
+        return sacrificedCost == null ? new ManaCost("{0}") : sacrificedCost;
     }
 
     private int computeAlternateCastingManaPayment(GameData gameData, Player player, Card card,
@@ -18277,7 +18287,7 @@ public class SpellCastingService {
                 throw new IllegalStateException("Exiled card must be " + label);
             }
             // Shoal cycle: the exiled card's mana value must be the X chosen for the spell.
-            if (cost.manaValueEqualsX() && toExile.getManaValue() != xValue) {
+            if (cost.manaValueEqualsX() && gameData.manaValueOf(toExile) != xValue) {
                 throw new IllegalStateException("Exiled card must have mana value " + xValue);
             }
             effectiveIndices.add(spellCardIndex >= 0 && requestedIndex > spellCardIndex
@@ -18491,7 +18501,7 @@ public class SpellCastingService {
         }
         stampLatestCastDuringMainPhase(gameData, playerId, card);
         if (castEntry != null) {
-            gameData.recordSpellManaValueWhenCast(castCharacteristics.getId(), castEntry.getSpellManaValue());
+            gameData.recordSpellManaValueWhenCast(castCharacteristics.getId(), gameData.spellManaValueOf(castEntry));
         }
         recordSpellCastPreservingEntryCounters(gameData, playerId, castCharacteristics,
                 castEntry != null && castEntry.isCastWithWarp());

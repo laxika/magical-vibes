@@ -124,11 +124,11 @@ public class StrongholdGambitEffectHandler implements NormalEffectHandlerBean {
         }
 
         int lowestManaValue = creatures.stream()
-                .mapToInt(chosen -> chosen.card().getManaValue())
+                .mapToInt(chosen -> gameData.manaValueOf(chosen.card()))
                 .min()
                 .orElseThrow();
         List<ChosenCard> winners = creatures.stream()
-                .filter(chosen -> chosen.card().getManaValue() == lowestManaValue)
+                .filter(chosen -> gameData.manaValueOf(chosen.card()) == lowestManaValue)
                 .toList();
 
         List<ChosenCard> cardsToPut = new ArrayList<>();

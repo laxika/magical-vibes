@@ -173,21 +173,21 @@ public class ExileFreeCastQueueSupport {
         Card back = modalBackFace(card);
         if (back != null) {
             if (gameData.pendingFreeCastAdventureIds.contains(card.getId())) {
-                return back.getManaValue();
+                return gameData.manaValueOf(back);
             }
             return gameData.pendingFreeCastFrontFaceIds.contains(card.getId())
-                    ? card.getManaValue() : Math.min(card.getManaValue(), back.getManaValue());
+                    ? gameData.manaValueOf(card) : Math.min(gameData.manaValueOf(card), gameData.manaValueOf(back));
         }
         Card adventure = card.getBackFaceCard();
         if (adventure != null && card.getCastingOption(AdventureCast.class).isPresent()) {
             if (gameData.pendingFreeCastAdventureIds.contains(card.getId())) {
-                return adventure.getManaValue();
+                return gameData.manaValueOf(adventure);
             }
             if (gameData.pendingFreeCastEitherFaceIds.contains(card.getId())) {
-                return Math.min(card.getSmallestSpellManaValue(), adventure.getManaValue());
+                return Math.min(gameData.smallestSpellManaValueOf(card), gameData.manaValueOf(adventure));
             }
         }
-        return card.getSmallestSpellManaValue();
+        return gameData.smallestSpellManaValueOf(card);
     }
 
     public void castChosenSpellsWithoutPaying(GameData gameData, Player player, List<UUID> cardIds) {
@@ -406,7 +406,8 @@ public class ExileFreeCastQueueSupport {
             return;
         }
 
-        spendManaValueBudget(gameData, cardToCast.getManaValue());
+        spendManaValueBudget(gameData, asAdventure
+                ? gameData.manaValueOf(card.getBackFaceCard()) : gameData.manaValueOf(cardToCast));
         if (additionalCosts.any()) {
             if (spellEffects.stream().filter(CostEffect.class::isInstance).count() == 1
                     && additionalCosts.discardCost() != null
@@ -565,7 +566,7 @@ public class ExileFreeCastQueueSupport {
             castSpellType = exileCastTargetSupport.mapCardTypeToSpellType(backFace);
             castXValue = 0;
         }
-        spendManaValueBudget(gameData, castCard.getManaValue());
+        spendManaValueBudget(gameData, gameData.manaValueOf(castCard));
         if (chosenModeIndices.size() > 1
                 && additionalSpellCostService.peek(gameData, context.controllerId(), castCard).hasEscalate()) {
             gameData.freeCastEscalateModeCounts.put(castCard.getId(), chosenModeIndices.size());
@@ -616,7 +617,7 @@ public class ExileFreeCastQueueSupport {
                     gameData, card, controllerId, modal, chosenModeIndices, null, maximumChoices);
             int manaValue = card.isModalDoubleFaced() && card.getBackFaceCard() != null
                     && chosenModeIndices.equals(List.of(1))
-                    ? card.getBackFaceCard().getManaValue() : prepared.card().getManaValue();
+                    ? gameData.manaValueOf(card.getBackFaceCard()) : gameData.manaValueOf(prepared.card());
             if (manaValue > availableManaValue(gameData)) {
                 return false;
             }
@@ -1354,9 +1355,9 @@ public class ExileFreeCastQueueSupport {
         Card card = exiled.card();
         Card adventure = card.createRuntimeCopyWithFace(card.getBackFaceCard());
         int budget = manaValueAvailableFor(gameData, cardId);
-        boolean cardCastable = card.getManaValue() <= budget && castableFromExile(gameData, playerId, card)
+        boolean cardCastable = gameData.manaValueOf(card) <= budget && castableFromExile(gameData, playerId, card)
                 && hasLegalModeOrTarget(gameData, playerId, card);
-        boolean adventureCastable = adventure.getManaValue() <= budget
+        boolean adventureCastable = gameData.manaValueOf(card.getBackFaceCard()) <= budget
                 && castableFromExile(gameData, playerId, adventure)
                 && hasLegalModeOrTarget(gameData, playerId, adventure);
         if (!cardCastable && adventureCastable) {
@@ -1554,7 +1555,7 @@ public class ExileFreeCastQueueSupport {
                         .filter(entry -> !entry.isCopy() && entry.getPhysicalCard() != null
                                 && loss.cardId().equals(entry.getPhysicalCard().getId()))
                         .findFirst()
-                        .map(StackEntry::getSpellManaValue)
+                        .map(gameData::spellManaValueOf)
                         .orElse(loss.manaValue());
                 losses.merge(loss.ownerId(), manaValue, Integer::sum);
                 sourceName = loss.sourceName();

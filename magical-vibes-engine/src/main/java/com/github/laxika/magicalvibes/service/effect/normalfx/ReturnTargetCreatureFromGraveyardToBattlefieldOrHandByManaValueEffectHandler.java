@@ -54,7 +54,7 @@ public class ReturnTargetCreatureFromGraveyardToBattlefieldOrHandByManaValueEffe
                 .targetGraveyard(true)
                 .build();
         var targetCard = gameQueryService.findCardInGraveyardById(gameData, targetCardId);
-        if (targetCard != null && targetCard.getManaValue() > maxManaValue) {
+        if (targetCard != null && gameData.manaValueOf(targetCard) > maxManaValue) {
             returnEffect = returnEffect.toBuilder()
                     .destination(GraveyardChoiceDestination.HAND)
                     .build();

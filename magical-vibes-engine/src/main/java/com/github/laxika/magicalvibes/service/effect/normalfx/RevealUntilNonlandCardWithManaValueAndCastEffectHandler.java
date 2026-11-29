@@ -48,7 +48,7 @@ public class RevealUntilNonlandCardWithManaValueAndCastEffectHandler implements 
         while (!deck.isEmpty()) {
             Card top = deck.removeFirst();
             revealed.add(top);
-            if (!top.hasType(CardType.LAND) && top.getManaValue() <= revealEffect.maxManaValue()) {
+            if (!top.hasType(CardType.LAND) && gameData.manaValueOf(top) <= revealEffect.maxManaValue()) {
                 hit = top;
                 break;
             }

@@ -37,7 +37,7 @@ public class CollectEvidenceEffectHandler implements NormalEffectHandlerBean {
         List<Card> graveyard = gameData.playerGraveyards.get(entry.getControllerId());
         int minimumManaValue = collectEvidence.minimumManaValue();
         if (collectEvidence.chooseX()) {
-            int available = graveyard == null ? 0 : graveyard.stream().mapToInt(Card::getManaValue).sum();
+            int available = graveyard == null ? 0 : graveyard.stream().mapToInt(gameData::manaValueOf).sum();
             if (gameData.chosenXValue == null && available > 0) {
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
                         entry.getControllerId(), available,
@@ -56,7 +56,7 @@ public class CollectEvidenceEffectHandler implements NormalEffectHandlerBean {
         }
         if (minimumManaValue > 0
                 && (graveyard == null || graveyard.isEmpty()
-                || graveyard.stream().mapToInt(Card::getManaValue).sum() < minimumManaValue)) {
+                || graveyard.stream().mapToInt(gameData::manaValueOf).sum() < minimumManaValue)) {
             return;
         }
 

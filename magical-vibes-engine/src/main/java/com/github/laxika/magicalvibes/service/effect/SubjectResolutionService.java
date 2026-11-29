@@ -2259,8 +2259,8 @@ public class SubjectResolutionService {
             }
             case CREATURE_TYPE -> candidate -> gameQueryService.shareCreatureType(gameData, candidate, shared);
             case MANA_VALUE -> {
-                int manaValue = gameQueryService.getPermanentManaValue(shared);
-                yield candidate -> gameQueryService.getPermanentManaValue(candidate) == manaValue;
+                int manaValue = gameQueryService.getPermanentManaValue(gameData, shared);
+                yield candidate -> gameQueryService.getPermanentManaValue(gameData, candidate) == manaValue;
             }
         };
         List<UUID> others = new ArrayList<>();

@@ -63,8 +63,7 @@ public class CascadeEffectHandler implements NormalEffectHandlerBean {
         int threshold = entry.getTriggeringCardId() != null
                 ? amountEvaluationService.evaluate(gameData, new TargetSpellManaValue(),
                         AmountContext.forStackEntry(entry, null))
-                : entry.getCard().getManaValue() + (entry.getCard().getParsedManaCost() == null
-                ? 0 : entry.getXValue() * entry.getCard().getParsedManaCost().getXSymbolCount());
+                : gameData.spellManaValueOf(entry.getCard(), entry.getXValue());
 
         if (deck.isEmpty()) {
             gameLogService.append(gameData,
@@ -85,7 +84,7 @@ public class CascadeEffectHandler implements NormalEffectHandlerBean {
                     : !top.hasType(CardType.LAND);
             boolean matchesFilter = predicateEvaluationService.matchesCardPredicate(
                     top, cascade.qualifyingCardFilter(), null, gameData, controllerId);
-            if (qualifyingType && matchesFilter && top.getManaValue() < threshold) {
+            if (qualifyingType && matchesFilter && gameData.manaValueOf(top) < threshold) {
                 hit = top;
                 break;
             }

@@ -69,7 +69,7 @@ public class ExileUntilNonlandToHandRepeatIfHighMVEffectHandler implements Norma
                     }
                     gameData.addCardToHand(controllerId, card);
                     cardsToHand++;
-                    int manaValue = card.getManaValue();
+                    int manaValue = gameData.manaValueOf(card);
                     gameLogService.append(gameData, GameLog.builder().text(playerName + " exiles ").card(card).text(" (mana value " + manaValue + ") and puts it into their hand (" + sourceName + ").").build());
 
                     if (manaValue >= e.manaValueThreshold()) {

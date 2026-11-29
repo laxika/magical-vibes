@@ -67,7 +67,7 @@ public class ExileRandomCardFromEachOpponentGraveyardMayCastFreeEffectHandler
             if (exileFreeCastQueueSupport.offerFaces(gameData, exiled, face -> !face.hasType(CardType.LAND))) {
                 castableSpellIds.add(exiled.getId());
                 gameData.pendingFreeCastLifeLosses.add(new PendingFreeCastLifeLoss(
-                        exiled.getId(), opponentId, exiled.getManaValue(), entry.getCard().getName()));
+                        exiled.getId(), opponentId, gameData.manaValueOf(exiled), entry.getCard().getName()));
             }
         }
 

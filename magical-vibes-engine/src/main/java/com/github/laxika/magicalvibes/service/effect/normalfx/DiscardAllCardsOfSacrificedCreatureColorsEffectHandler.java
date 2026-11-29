@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -16,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Set;
 
 /** Resolves Mind Extraction's color-dependent hand discard. */
 @Component
@@ -36,12 +38,13 @@ public class DiscardAllCardsOfSacrificedCreatureColorsEffectHandler implements N
             return;
         }
 
-        if (sacrificed.getColors().isEmpty()) {
+        Set<CardColor> sacrificedColors = gameData.colorsOf(sacrificed);
+        if (sacrificedColors.isEmpty()) {
             cardRevealService.revealHandToAllPlayers(gameData, entry.getTargetId());
             return;
         }
 
-        CardAnyOfPredicate sharedColor = new CardAnyOfPredicate(sacrificed.getColors().stream()
+        CardAnyOfPredicate sharedColor = new CardAnyOfPredicate(sacrificedColors.stream()
                 .map(CardColorPredicate::new)
                 .map(predicate -> (CardPredicate) predicate)
                 .toList());

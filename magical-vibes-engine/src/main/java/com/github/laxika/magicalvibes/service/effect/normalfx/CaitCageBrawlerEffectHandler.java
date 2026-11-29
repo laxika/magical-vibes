@@ -60,7 +60,7 @@ public class CaitCageBrawlerEffectHandler implements NormalEffectHandlerBean {
                     .findFirst()
                     .flatMap(selection -> gameData.playerHands.get(selectingPlayerId).stream()
                             .filter(card -> card.getId().equals(selection.cardId())).findFirst())
-                    .ifPresent(card -> state.discardedManaValues.put(selectingPlayerId, card.getManaValue()));
+                    .ifPresent(card -> state.discardedManaValues.put(selectingPlayerId, gameData.manaValueOf(card)));
             state.currentPlayerId = null;
         }
 

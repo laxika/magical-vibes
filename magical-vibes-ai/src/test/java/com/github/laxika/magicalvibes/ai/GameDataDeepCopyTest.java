@@ -22,7 +22,9 @@ import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
+import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -574,6 +576,27 @@ class GameDataDeepCopyTest {
                 .isEqualTo(new CardPowerToughnessModifier(3, 3));
         assertThat(gd.perpetualCardPowerToughnessModifiers.get(card.getId()))
                 .isEqualTo(new CardPowerToughnessModifier(1, 1));
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps perpetual colours, mana costs and supertypes, and the copy's changes stay its own")
+    void deepCopyPreservesPerpetualColorsManaCostsAndSupertypesIndependently() {
+        Card card = new GrizzlyBears();
+        gd.setPerpetualColors(card.getId(), List.of(CardColor.WHITE));
+        gd.setPerpetualManaCost(card, "{5}");
+        gd.grantPerpetualSupertypes(card.getId(), List.of(CardSupertype.SNOW));
+
+        GameData copy = gd.simulationCopy();
+        copy.setPerpetualColors(card.getId(), List.of(CardColor.BLUE));
+        copy.setPerpetualManaCost(card, "{1}");
+        copy.grantPerpetualSupertypes(card.getId(), List.of(CardSupertype.LEGENDARY));
+
+        assertThat(copy.colorsOf(card)).containsExactly(CardColor.BLUE);
+        assertThat(copy.manaValueOf(card)).isEqualTo(1);
+        assertThat(copy.supertypesOf(card)).containsExactlyInAnyOrder(CardSupertype.SNOW, CardSupertype.LEGENDARY);
+        assertThat(gd.colorsOf(card)).containsExactly(CardColor.WHITE);
+        assertThat(gd.manaValueOf(card)).isEqualTo(5);
+        assertThat(gd.supertypesOf(card)).containsExactly(CardSupertype.SNOW);
     }
 
     @Test

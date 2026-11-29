@@ -1,8 +1,9 @@
 package com.github.laxika.magicalvibes.model.effect;
 
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastingCost;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreaturesCastingCost;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -142,12 +143,11 @@ public record AllowCastFromTopOfLibraryEffect(Set<CardType> castableTypes, boole
         return new AllowCastFromTopOfLibraryEffect(Set.of(), false, filter, false, List.of(), 0, true);
     }
 
-    public boolean matches(Card card) {
+    public boolean matches(GameData gameData, Card card) {
         if (card.getType() == CardType.LAND) return false;
         boolean matchesType = castableTypes.contains(card.getType())
                 || card.getAdditionalTypes().stream().anyMatch(castableTypes::contains);
-        boolean matchesColorless = castableColorless
-                && (card.getColors() == null || card.getColors().isEmpty());
+        boolean matchesColorless = castableColorless && gameData.colorsOf(card).isEmpty();
         return matchesType || matchesColorless;
     }
 

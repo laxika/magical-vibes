@@ -129,17 +129,15 @@ public class DamageSupport {
     }
 
     /** Colours of a non-permanent damage source (spell/ability card), for colour-based prevention. */
-    private static Set<CardColor> sourceCardColors(Card card) {
+    private static Set<CardColor> sourceCardColors(GameData gameData, Card card) {
         if (card == null) return Set.of();
-        Set<CardColor> colors = new HashSet<>(card.getColors());
-        if (card.getColor() != null) colors.add(card.getColor());
-        return colors;
+        return gameData.colorsOf(card);
     }
 
     private void recordRedSourceNoncombatDamage(GameData gameData, Card sourceCard,
                                                 Permanent sourcePermanent, UUID controllerId, int amount) {
         Set<CardColor> sourceColors = sourcePermanent == null
-                ? sourceCardColors(sourceCard)
+                ? sourceCardColors(gameData, sourceCard)
                 : gameQueryService.getEffectiveColors(gameData, sourcePermanent);
         gameData.recordRedSourceNoncombatDamage(controllerId,
                 gameQueryService.getDamageSourceColors(gameData, sourceColors), amount);
@@ -1705,7 +1703,7 @@ public class DamageSupport {
 
         Card damageSource = entry.getEffectiveDamageSourceCard();
         Set<CardColor> sourceColors = damageSource == null ? Set.of()
-                : gameData.spellColorOverrides.getOrDefault(damageSource.getId(), sourceCardColors(damageSource));
+                : gameData.spellColorOverrides.getOrDefault(damageSource.getId(), sourceCardColors(gameData, damageSource));
         for (Permanent permanent : gameData.playerBattlefields.getOrDefault(damagedPlayerId, List.of())) {
             if (permanent.getChosenColor() == null || !sourceColors.contains(permanent.getChosenColor())) {
                 continue;
@@ -1886,7 +1884,7 @@ public class DamageSupport {
      * so Suffocation can find "the last red instant or sorcery spell that dealt damage to you this turn".
      */
     private void recordRedSpellDamage(GameData gameData, StackEntry entry, Card source, UUID playerId) {
-        if (source == null || !source.getColors().contains(CardColor.RED)) {
+        if (source == null || !gameData.colorsOf(source).contains(CardColor.RED)) {
             return;
         }
         if (entry.getEntryType() != StackEntryType.INSTANT_SPELL

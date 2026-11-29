@@ -28,7 +28,7 @@ class InvokeCalamityCastChoiceAiStrategy implements AiInteractionStrategy<Pendin
                         ctx.gameData().playerHands.getOrDefault(interaction.playerId(), List.of()).stream(),
                         ctx.gameData().playerGraveyards.getOrDefault(interaction.playerId(), List.of()).stream())
                 .filter(card -> interaction.validCardIds().contains(card.getId()))
-                .sorted(Comparator.comparingInt(Card::getManaValue).reversed())
+                .sorted(Comparator.comparingInt((Card ranked) -> ctx.gameData().manaValueOf(ranked)).reversed())
                 .toList();
         List<UUID> selected = new ArrayList<>();
         int remainingManaValue = 6;
@@ -36,9 +36,9 @@ class InvokeCalamityCastChoiceAiStrategy implements AiInteractionStrategy<Pendin
             if (selected.size() == 2) {
                 break;
             }
-            if (card.getManaValue() <= remainingManaValue && !selected.contains(card.getId())) {
+            if (ctx.gameData().manaValueOf(card) <= remainingManaValue && !selected.contains(card.getId())) {
                 selected.add(card.getId());
-                remainingManaValue -= card.getManaValue();
+                remainingManaValue -= ctx.gameData().manaValueOf(card);
             }
         }
         ctx.gameActions().answerInteraction(new InteractionAnswer.CardsChosen(selected));

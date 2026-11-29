@@ -49,7 +49,7 @@ public class RevealDrawnCardAndBoostEquippedCreatureByManaValueEffectHandler imp
         String playerName = gameData.playerIdToName.get(entry.getControllerId());
         gameLogService.append(gameData, GameLog.textCardText(playerName + " reveals ", drawnCard, "."));
 
-        int manaValue = drawnCard.getManaValue();
+        int manaValue = gameData.manaValueOf(drawnCard);
         Permanent equippedCreature = entry.getTriggeringPermanentId() == null
                 ? null
                 : gameQueryService.findPermanentById(gameData, entry.getTriggeringPermanentId());

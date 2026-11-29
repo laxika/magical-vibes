@@ -48,7 +48,7 @@ public class RevealTopCardIfOddMayCastFreeElseDrawEffectHandler implements Norma
                 .text(" from the top of their library (" + entry.getCard().getName() + ").")
                 .build());
 
-        if (topCard.hasType(CardType.LAND) || topCard.getManaValue() % 2 == 0) {
+        if (topCard.hasType(CardType.LAND) || gameData.manaValueOf(topCard) % 2 == 0) {
             drawService.resolveDrawCard(gameData, controllerId);
             return;
         }

@@ -6115,7 +6115,7 @@ public class ChoiceHandlerService {
                 player.getUsername() + " guesses whether the chosen card's mana value is greater than "
                         + ctx.guessThreshold() + "."));
 
-        boolean actualGreater = ctx.selectedCard().getManaValue() > ctx.guessThreshold();
+        boolean actualGreater = gameData.manaValueOf(ctx.selectedCard()) > ctx.guessThreshold();
         if (actualGreater != guessedGreater && !ctx.selectedCard().hasType(CardType.LAND)) {
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                     ctx.selectedCard(),

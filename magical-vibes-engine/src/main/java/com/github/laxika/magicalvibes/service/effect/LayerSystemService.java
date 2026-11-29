@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypesToSelfEffect;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -1022,6 +1024,10 @@ public class LayerSystemService {
         h = mix(h, gameData.perpetualCardExtraKeywordInstances.hashCode());
         h = mix(h, gameData.perpetualCardTypes.hashCode());
         h = mix(h, gameData.perpetualCardSubtypes.hashCode());
+        h = mix(h, gameData.perpetualCardSupertypes.hashCode());
+        h = mix(h, gameData.perpetualCardColors.hashCode());
+        h = mix(h, gameData.perpetualCardManaCosts.hashCode());
+        h = mix(h, gameData.perpetualManaCostIncreases.hashCode());
         h = mix(h, gameData.perpetualCreatureTypeReplacedCardIds.hashCode());
         h = mix(h, gameData.perpetualAbilityGrants.hashCode());
         synchronized (gameData.exiledCards) {
@@ -3078,8 +3084,9 @@ public class LayerSystemService {
     }
 
     /**
-     * Seeds the card types and subtypes the permanent's card has perpetually gained, and drops its printed creature
-     * types when it perpetually became a creature type. A perpetual change is made to the card, not an effect with a
+     * Seeds the card types, subtypes and supertypes the permanent's card has perpetually gained, the colours it
+     * perpetually became and the colours of the mana it perpetually incorporated, and drops its printed creature types
+     * when it perpetually became a creature type. A perpetual change is made to the card, not an effect with a
      * duration (CR 611.2a), so it is part of the characteristics every layer starts from, as the card's printed ones
      * are; a face-down permanent has none of its card's characteristics (CR 708.2a).
      */
@@ -3093,6 +3100,19 @@ public class LayerSystemService {
         }
         gameData.perpetualCardTypes.getOrDefault(cardId, Set.of()).forEach(state::addCardType);
         gameData.perpetualCardSubtypes.getOrDefault(cardId, Set.of()).forEach(state::addSubtype);
+        gameData.perpetualCardSupertypes.getOrDefault(cardId, Set.of()).forEach(state::addSupertype);
+        Set<CardColor> perpetualColors = gameData.perpetualCardColors.get(cardId);
+        if (perpetualColors != null) {
+            state.replaceSeedColors(perpetualColors);
+        }
+        ManaCost incorporated = gameData.perpetualManaCostIncreases.get(cardId);
+        if (incorporated != null) {
+            for (CardColor color : CardColor.values()) {
+                if (incorporated.countColorSymbols(ManaColor.fromCode(color.getCode())) > 0) {
+                    state.addColor(color);
+                }
+            }
+        }
     }
 
     /** Whether a floating effect on {@code permanentId} grants it {@code keyword}. */
@@ -3720,7 +3740,7 @@ public class LayerSystemService {
             Permanent permanent = target.permanent();
             if (animated.contains(permanent.getId())
                     && !gameQueryService.hasSelfBecomeCreatureEffect(gameData, permanent)) {
-                int manaValue = gameQueryService.getPermanentManaValue(permanent);
+                int manaValue = gameQueryService.getPermanentManaValue(gameData, permanent);
                 entries.add(new BasePtEntry(permanent.getId(), manaValue, manaValue,
                         instance.timestamp(), instance.position(), provenanceSourceName(instance)));
             }

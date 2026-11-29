@@ -1216,7 +1216,7 @@ public class LibraryChoiceHandlerService
             }
 
             Integer maxManaValue = librarySearch.mayCastManaValueAtMost();
-            boolean mayCast = canCastSearchedFace(chosenCard, filterCardTypes, maxManaValue);
+            boolean mayCast = canCastSearchedFace(gameData, chosenCard, filterCardTypes, maxManaValue);
             if (mayCast) {
                 Card sourceCard = gameData.pendingEffectResolutionEntry != null
                         ? gameData.pendingEffectResolutionEntry.getCard() : chosenCard;
@@ -1896,16 +1896,16 @@ public class LibraryChoiceHandlerService
                 final boolean exact = manaValueExact;
                 newSearchCards = newSearchCards.stream()
                         .filter(c -> c.hasAllCardNames()
-                                || (exact ? c.getManaValue() == bound : c.getManaValue() <= bound))
+                                || (exact ? gameData.manaValueOf(c) == bound : gameData.manaValueOf(c) <= bound))
                         .toList();
             }
             if (totalManaValueBound != null) {
                 int selectedManaValue = accumulatedCards.stream()
-                        .mapToInt(Card::getManaValue)
+                        .mapToInt(gameData::manaValueOf)
                         .sum();
                 int remainingManaValue = totalManaValueBound - selectedManaValue;
                 newSearchCards = newSearchCards.stream()
-                        .filter(c -> c.hasAllCardNames() || c.getManaValue() <= remainingManaValue)
+                        .filter(c -> c.hasAllCardNames() || gameData.manaValueOf(c) <= remainingManaValue)
                         .toList();
             }
             if (requireDifferentNames && !excludedCardNames.isEmpty()) {
@@ -2281,17 +2281,17 @@ public class LibraryChoiceHandlerService
             boolean exact = librarySearch.manaValueExact();
             matches = matches.stream()
                     .filter(c -> c.hasAllCardNames()
-                            || (exact ? c.getManaValue() == bound : c.getManaValue() <= bound))
+                            || (exact ? gameData.manaValueOf(c) == bound : gameData.manaValueOf(c) <= bound))
                     .toList();
         }
         if (librarySearch.totalManaValueBound() != null) {
             List<Card> accumulatedCards = librarySearch.accumulatedCards() == null
                     ? List.of() : librarySearch.accumulatedCards();
             int selectedManaValue = accumulatedCards.stream()
-                    .mapToInt(Card::getManaValue).sum();
+                    .mapToInt(gameData::manaValueOf).sum();
             int remainingManaValue = librarySearch.totalManaValueBound() - selectedManaValue;
             matches = matches.stream()
-                    .filter(c -> c.hasAllCardNames() || c.getManaValue() <= remainingManaValue)
+                    .filter(c -> c.hasAllCardNames() || gameData.manaValueOf(c) <= remainingManaValue)
                     .toList();
         }
         if (librarySearch.requireDifferentNames() && !excludedCardNames.isEmpty()) {
@@ -2378,7 +2378,7 @@ public class LibraryChoiceHandlerService
                         chosenCard, selectedCardFollowUp.predicate(), null, gameData, playerId, null, null,
                         gameData.pendingEffectResolutionEntry.getXValue())) {
             if (selectedCardFollowUp.useSelectedCardManaValue()) {
-                gameData.pendingEffectResolutionEntry.setEventValue(chosenCard.getManaValue());
+                gameData.pendingEffectResolutionEntry.setEventValue(gameData.manaValueOf(chosenCard));
             }
             gameData.pendingEffectResolutionEntry.setChosenObjectCard(chosenCard);
             gameData.pendingEffectResolutionEntry.insertEffectsToResolve(
@@ -3438,7 +3438,7 @@ public class LibraryChoiceHandlerService
         }
         if (libraryRevealChoice.totalManaValueBound() != null) {
             int selectedManaValue = allCardsMatchingIds(libraryRevealChoice.allCards(), cardIds).stream()
-                    .mapToInt(Card::getManaValue)
+                    .mapToInt(gameData::manaValueOf)
                     .sum();
             if (selectedManaValue > libraryRevealChoice.totalManaValueBound()) {
                 throw new IllegalStateException("Selected cards exceed the total mana value limit of "
@@ -4229,7 +4229,7 @@ public class LibraryChoiceHandlerService
 
         if (gainLifeEqualToSelectedCardManaValue && !selectedCards.isEmpty()) {
             Card chosenCard = selectedCards.getFirst();
-            int manaValue = chosenCard.getManaValue();
+            int manaValue = gameData.manaValueOf(chosenCard);
             if (manaValue > 0) {
                 if (sourceEntry != null && sourceEntry.getCard() != null) {
                     lifeSupport.applyGainLife(gameData, controllerId, manaValue,
@@ -4680,7 +4680,7 @@ public class LibraryChoiceHandlerService
                 // Only a face within the limit may be cast, each modal double-faced face by its own mana value
                 // (CR 712.8c; cascade's "if the resulting spell's mana value is less", CR 702.85a).
                 exileFreeCastQueueSupport.offerFaces(gameData, searchCards.get(cardIndex),
-                        candidate -> candidate.getManaValue() <= spellManaValueLimit);
+                        candidate -> gameData.manaValueOf(candidate) <= spellManaValueLimit);
             }
             exileFreeCastQueueSupport.queueRemainderToLibraryBottom(gameData,
                     sourceCards.stream().map(Card::getId).toList());
@@ -4787,7 +4787,7 @@ public class LibraryChoiceHandlerService
         Set<SpellFace> faces = java.util.EnumSet.noneOf(SpellFace.class);
         if (isAdventurer(card)) {
             if (allows(allowedFaces, SpellFace.CARD) && !card.hasType(CardType.LAND)
-                    && card.getManaValue() <= spellManaValueLimit
+                    && gameData.manaValueOf(card) <= spellManaValueLimit
                     && freeCastRefusal(gameData, controllerId, card, spellManaValueLimit) == null) {
                 faces.add(SpellFace.CARD);
             }
@@ -4806,7 +4806,7 @@ public class LibraryChoiceHandlerService
         // A modal double-faced card's face is cast with its own mana value (CR 712.8c): a face above the limit is
         // left out ("if the resulting spell's mana value is less", cascade, CR 702.85a).
         if (card.isModalDoubleFaced() && card.getBackFaceCard() != null) {
-            if (card.getManaValue() > spellManaValueLimit) {
+            if (gameData.manaValueOf(card) > spellManaValueLimit) {
                 faces.remove(SpellFace.CARD);
             }
             if (card.getBackFaceCard().getManaValue() > spellManaValueLimit) {
@@ -4941,9 +4941,9 @@ public class LibraryChoiceHandlerService
      * Whether a searched card may be cast under a "spell with mana value N or less" limit. Only the
      * half of a split card being cast is checked (CR 709.3a), so its cheapest half counts.
      */
-    private boolean canCastSearchedFace(Card card, Set<CardType> castableTypes, Integer maxManaValue) {
+    private boolean canCastSearchedFace(GameData gameData, Card card, Set<CardType> castableTypes, Integer maxManaValue) {
         if (maxManaValue == null) return false;
-        if (!card.hasType(CardType.LAND) && card.getSmallestSpellManaValue() <= maxManaValue
+        if (!card.hasType(CardType.LAND) && gameData.smallestSpellManaValueOf(card) <= maxManaValue
                 && (castableTypes == null || castableTypes.isEmpty()
                 || castableTypes.contains(card.getType())
                 || card.getAdditionalTypes().stream().anyMatch(castableTypes::contains))) return true;
@@ -4977,7 +4977,7 @@ public class LibraryChoiceHandlerService
         }
 
         if (chosenCard != null) {
-            boolean mayCast = canCastSearchedFace(chosenCard, castableTypes, maxManaValue);
+            boolean mayCast = canCastSearchedFace(gameData, chosenCard, castableTypes, maxManaValue);
             if (mayCast) {
                 Card sourceCard = gameData.pendingEffectResolutionEntry != null
                         ? gameData.pendingEffectResolutionEntry.getCard() : chosenCard;
@@ -5369,7 +5369,7 @@ public class LibraryChoiceHandlerService
             Card evaluationCard = card.createRuntimeCopy();
             List<CardEffect> effects = new ArrayList<>(evaluationCard.getCastingCostsAndSpellEffects());
             spellCastingService.prepareModalSpellCast(evaluationCard, effects, modeIndex);
-            int modeManaValue = backFaceMode ? card.getBackFaceCard().getManaValue() : evaluationCard.getManaValue();
+            int modeManaValue = backFaceMode ? card.getBackFaceCard().getManaValue() : gameData.manaValueOf(evaluationCard);
             if (modeManaValue > spellManaValueLimit) {
                 continue;
             }

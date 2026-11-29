@@ -96,13 +96,13 @@ public class DrawAndLoseLifeEqualToChosenCommanderManaValueEffectHandler
             for (Permanent permanent : battlefield) {
                 if (permanent.getOriginalCard().getId().equals(commanderId)
                         || permanent.getCard().getId().equals(commanderId)) {
-                    return permanent.isFaceDown() ? 0 : permanent.getCard().getManaValue();
+                    return permanent.isFaceDown() ? 0 : gameData.manaValueOf(permanent.getCard());
                 }
             }
         }
         return gameData.playerCommandZones.getOrDefault(ownerId, List.of()).stream()
                 .filter(card -> card.getId().equals(commanderId))
-                .mapToInt(Card::getManaValue)
+                .mapToInt(gameData::manaValueOf)
                 .findFirst()
                 .orElse(0);
     }

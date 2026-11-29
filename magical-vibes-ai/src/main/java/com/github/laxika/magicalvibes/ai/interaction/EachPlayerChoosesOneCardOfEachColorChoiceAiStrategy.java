@@ -24,7 +24,7 @@ class EachPlayerChoosesOneCardOfEachColorChoiceAiStrategy
         }
 
         List<Card> hand = ctx.gameData().playerHands.getOrDefault(interaction.playerId(), List.of());
-        Comparator<Integer> byManaValue = Comparator.comparingInt(index -> hand.get(index).getManaValue());
+        Comparator<Integer> byManaValue = Comparator.comparingInt(index -> ctx.gameData().manaValueOf(hand.get(index)));
         int chosenIndex = interaction.validIndices().stream()
                 .filter(index -> index >= 0 && index < hand.size())
                 .filter(index -> !interaction.chosenCardIds().contains(hand.get(index).getId()))

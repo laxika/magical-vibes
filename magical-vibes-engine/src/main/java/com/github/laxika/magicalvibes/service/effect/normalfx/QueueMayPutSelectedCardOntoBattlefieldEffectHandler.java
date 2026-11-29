@@ -39,7 +39,7 @@ public class QueueMayPutSelectedCardOntoBattlefieldEffectHandler implements Norm
         Card selectedCard = heldCard != null ? heldCard : hand.getLast();
         if (!predicateEvaluationService.matchesCardPredicate(
                 selectedCard, typed.predicate(), entry.getCard().getId(), gameData, entry.getControllerId())
-                || selectedCard.getManaValue() > typed.manaValueAtMost()) {
+                || gameData.manaValueOf(selectedCard) > typed.manaValueAtMost()) {
             return;
         }
 

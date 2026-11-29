@@ -47,7 +47,7 @@ public class ChooseCardFromHandAndApplyPerpetualBlitzEffectHandler implements No
 
     private boolean isEligible(GameData gameData, StackEntry entry, Card card) {
         return card.hasType(CardType.CREATURE)
-                && card.getManaCost() != null
+                && gameData.baseManaCostOf(card) != null
                 && card.getCastingOption(AlternateHandCast.class)
                         .map(AlternateHandCast::blitz)
                         .orElse(false) == false

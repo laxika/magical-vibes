@@ -1,27 +1,31 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.event.GameEventEnvelope;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.ArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ThoughtPartition.class, GrizzlyBears.class, Forest.class})
+@CardUsed({ThoughtPartition.class, GrizzlyBears.class, Forest.class, Clone.class})
 class ThoughtPartitionTest extends BaseCardTest {
 
     @Test
+    @DisplayName("The chosen card stays in hand, perpetually white with mana cost {5}")
     void selectedNonlandCardStaysInHandAndPerpetuallyChangesCharacteristics() {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setHand(player1, List.of(new ThoughtPartition()));
@@ -33,11 +37,9 @@ class ThoughtPartitionTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.RevealedHandChoice.class);
         harness.handleCardChosen(player1, 0);
 
-        Card modifiedBears = gd.playerHands.get(player2.getId()).getFirst();
-        assertThat(modifiedBears).isNotSameAs(bears);
-        assertThat(modifiedBears.getColor()).isEqualTo(CardColor.WHITE);
-        assertThat(modifiedBears.getColors()).containsExactly(CardColor.WHITE);
-        assertThat(modifiedBears.getManaCost()).isEqualTo("{5}");
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(bears);
+        assertThat(gqs.getEffectiveCardColors(gd, bears)).containsExactly(CardColor.WHITE);
+        assertThat(gd.manaValueOf(bears)).isEqualTo(5);
 
         harness.addMana(player2, ManaColor.COLORLESS, 5);
         harness.forceActivePlayer(player2);
@@ -47,10 +49,11 @@ class ThoughtPartitionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
-                .anyMatch(permanent -> permanent.getCard() == modifiedBears);
+                .anyMatch(permanent -> permanent.getCard() == bears);
     }
 
     @Test
+    @DisplayName("Declining the choice changes and removes nothing")
     void mayDeclineWithoutChangingOrRemovingTheCard() {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setHand(player1, List.of(new ThoughtPartition()));
@@ -66,6 +69,7 @@ class ThoughtPartitionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty hand resolves without a choice")
     void emptyHandResolvesWithoutAChoice() {
         harness.setHand(player1, List.of(new ThoughtPartition()));
         harness.setHand(player2, List.of());
@@ -79,6 +83,7 @@ class ThoughtPartitionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Reveals only the nonland cards, to both players")
     void revealsOnlyNonlandCardsToBothPlayers() throws Exception {
         GrizzlyBears bears = new GrizzlyBears();
         Forest forest = new Forest();
@@ -103,5 +108,60 @@ class ThoughtPartitionTest extends BaseCardTest {
                     assertThat(event.audience().playerIds())
                             .containsExactlyInAnyOrder(player1.getId(), player2.getId());
                 });
+    }
+
+    @Test
+    @DisplayName("A copy of the changed creature copies its printed colour and mana cost")
+    void copyOfChangedCreatureCopiesPrintedValues() {
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(new ThoughtPartition()));
+        harness.setHand(player2, List.of(bears));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+        harness.handleCardChosen(player1, 0);
+
+        harness.addMana(player2, ManaColor.COLORLESS, 5);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castCreature(player2, 0);
+        harness.passBothPriorities();
+        Permanent changedBears = findPermanent(player2, "Grizzly Bears");
+
+        harness.setHand(player1, List.of(new Clone()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, changedBears.getId());
+
+        Permanent cloneBears = findPermanent(player1, "Grizzly Bears");
+        assertThat(gqs.getEffectiveColors(gd, cloneBears)).containsExactly(CardColor.GREEN);
+        assertThat(gqs.getPermanentManaValue(gd, cloneBears)).isEqualTo(2);
+        assertThat(gqs.getEffectiveColors(gd, changedBears)).containsExactly(CardColor.WHITE);
+        assertThat(gqs.getPermanentManaValue(gd, changedBears)).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("The chosen card can no longer be cast for its printed mana cost")
+    void changedCardCantBeCastForPrintedCost() {
+        harness.setHand(player1, List.of(new ThoughtPartition()));
+        harness.setHand(player2, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+        harness.handleCardChosen(player1, 0);
+
+        harness.addMana(player2, ManaColor.GREEN, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThatThrownBy(() -> harness.castCreature(player2, 0)).isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
     }
 }

@@ -114,9 +114,9 @@ public class ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler implements
                     card, effect.filter(), entry.getCard().getId(), gameData, graveyardOwnerId,
                     null, null, entry.getXValue())
                     && (!effect.hasTotalManaValueCap()
-                    || totalManaValue + card.getManaValue() <= maxTotalManaValue)) {
+                    || totalManaValue + gameData.manaValueOf(card) <= maxTotalManaValue)) {
                 cardsToReturn.add(new GraveyardCard(graveyardOwnerId, card));
-                totalManaValue += card.getManaValue();
+                totalManaValue += gameData.manaValueOf(card);
             }
         }
 
@@ -231,9 +231,9 @@ public class ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler implements
                     && predicateEvaluationService.matchesCardPredicate(card, e.filter(), entry.getCard().getId(),
                     gameData, graveyardOwnerId, null, null, entry.getXValue())
                     && (!e.hasTotalManaValueCap()
-                    || totalManaValue + card.getManaValue() <= maxTotalManaValue)) {
+                    || totalManaValue + gameData.manaValueOf(card) <= maxTotalManaValue)) {
                 cardsToReturn.add(card);
-                totalManaValue += card.getManaValue();
+                totalManaValue += gameData.manaValueOf(card);
             }
         }
 
@@ -491,7 +491,8 @@ public class ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler implements
                     ActivePlayer.ANY);
         }
         if (effect.sacrificeAtEndStepIfManaValueAtLeast() > 0
-                && permanent.getCard().getManaValue() >= effect.sacrificeAtEndStepIfManaValueAtLeast()) {
+                && gameQueryService.getPermanentManaValue(gameData, permanent)
+                >= effect.sacrificeAtEndStepIfManaValueAtLeast()) {
             // "If its mana value is 4 or greater, sacrifice it at the beginning of your next end step": the mana value
             // is judged as it returns, and the delayed ability is made only then.
             gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(

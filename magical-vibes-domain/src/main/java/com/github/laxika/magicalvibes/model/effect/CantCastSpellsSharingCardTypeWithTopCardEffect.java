@@ -2,13 +2,14 @@ package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GameData;
 
 /** Static effect: players can't cast spells that share a card type with a top library card. */
 public record CantCastSpellsSharingCardTypeWithTopCardEffect()
         implements SpellCastingRestrictionEffect {
 
     @Override
-    public boolean preventsCasting(Card mostRecentSpell, Card candidateSpell) {
+    public boolean preventsCasting(GameData gameData, Card mostRecentSpell, Card candidateSpell) {
         return false;
     }
 

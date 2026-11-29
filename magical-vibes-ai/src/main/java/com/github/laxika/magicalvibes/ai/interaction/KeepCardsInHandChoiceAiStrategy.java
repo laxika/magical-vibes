@@ -30,7 +30,7 @@ class KeepCardsInHandChoiceAiStrategy
                 .getOrDefault(interaction.playerId(), List.of())
                 .stream()
                 .filter(card -> legalIds.contains(card.getId()))
-                .sorted(Comparator.comparingInt(Card::getManaValue).reversed())
+                .sorted(Comparator.comparingInt((Card ranked) -> ctx.gameData().manaValueOf(ranked)).reversed())
                 .limit(interaction.maxCount())
                 .map(Card::getId)
                 .toList();

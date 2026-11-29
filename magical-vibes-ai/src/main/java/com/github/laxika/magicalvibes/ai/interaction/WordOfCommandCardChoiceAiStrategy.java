@@ -33,7 +33,7 @@ class WordOfCommandCardChoiceAiStrategy
 
         int chosenIndex = validIndices.stream()
                 .filter(index -> index >= 0 && index < hand.size())
-                .max(Comparator.comparingInt(index -> hand.get(index).getManaValue()))
+                .max(Comparator.comparingInt(index -> ctx.gameData().manaValueOf(hand.get(index))))
                 .orElse(validIndices.get(0));
 
         log.info("AI: Choosing card {} for Word of Command in game {}", chosenIndex, ctx.gameId());

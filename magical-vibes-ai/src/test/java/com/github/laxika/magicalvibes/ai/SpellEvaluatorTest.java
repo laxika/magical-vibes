@@ -781,8 +781,8 @@ class SpellEvaluatorTest {
         List<Card> hand = List.of(dragon);
 
         // 2 lands: 4 turns away; 4 lands: 2 turns away
-        double mult2Lands = spellEvaluator.castabilityMultiplier(dragon, twoLands, hand);
-        double mult4Lands = spellEvaluator.castabilityMultiplier(dragon, fourLands, hand);
+        double mult2Lands = spellEvaluator.castabilityMultiplier(gd, dragon, twoLands, hand);
+        double mult4Lands = spellEvaluator.castabilityMultiplier(gd, dragon, fourLands, hand);
 
         assertThat(mult4Lands).isGreaterThan(mult2Lands);
         // 4 turns away should be a meaningful penalty

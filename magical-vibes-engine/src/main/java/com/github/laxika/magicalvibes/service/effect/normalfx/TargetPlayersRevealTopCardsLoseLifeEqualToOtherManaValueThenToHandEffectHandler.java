@@ -77,7 +77,7 @@ public class TargetPlayersRevealTopCardsLoseLifeEqualToOtherManaValueThenToHandE
         Map<UUID, Integer> losses = new LinkedHashMap<>();
         for (int i = 0; i < targets.size(); i++) {
             if (legal[i] && revealed[1 - i] != null) {
-                losses.merge(targets.get(i), revealed[1 - i].getManaValue(), Integer::sum);
+                losses.merge(targets.get(i), gameData.manaValueOf(revealed[1 - i]), Integer::sum);
             }
         }
         lifeSupport.askBeforeLifeLossesThatFollowAChange(gameData, losses);
@@ -95,7 +95,7 @@ public class TargetPlayersRevealTopCardsLoseLifeEqualToOtherManaValueThenToHandE
             gameLogService.append(gameData, GameLog.builder()
                     .text(playerName + " reveals ")
                     .card(revealed[i])
-                    .text(" (mana value " + revealed[i].getManaValue() + ") from the top of their library ("
+                    .text(" (mana value " + gameData.manaValueOf(revealed[i]) + ") from the top of their library ("
                             + sourceName + ").")
                     .build());
         }

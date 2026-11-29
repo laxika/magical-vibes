@@ -88,10 +88,6 @@ class CastingPermissionServiceTest {
     private UUID player1Id;
     private UUID player2Id;
 
-    private static final GameQueryService.StaticBonus NO_BONUS = new GameQueryService.StaticBonus(
-            0, 0, Set.of(), Set.of(), false, List.of(), List.of(), Set.of(), List.of(), Set.of(), Set.of(),
-            false, false, false, false, Set.of(), false, 0, 0, false, false);
-
     @Test
     void topLibraryPermissionAttachesEntryCountersToCreatureSpell() {
         Card source = new Card();
@@ -573,8 +569,6 @@ class CastingPermissionServiceTest {
             Permanent bearsPerm = new Permanent(bears);
             gd.playerBattlefields.get(player1Id).add(bearsPerm);
 
-            when(gameQueryService.computeStaticBonus(any(), any())).thenReturn(NO_BONUS);
-
             assertThat(svc.isSpellCastingAllowed(gd, player1Id, legendarySorcery)).isFalse();
         }
 
@@ -594,7 +588,7 @@ class CastingPermissionServiceTest {
             Permanent legendaryPerm = new Permanent(legendaryCreature);
             gd.playerBattlefields.get(player1Id).add(legendaryPerm);
 
-            when(gameQueryService.computeStaticBonus(any(), any())).thenReturn(NO_BONUS);
+            when(gameQueryService.hasEffectiveSupertype(gd, legendaryPerm, CardSupertype.LEGENDARY)).thenReturn(true);
             when(gameQueryService.isCreature(any(), any())).thenReturn(true);
 
             assertThat(svc.isSpellCastingAllowed(gd, player1Id, legendarySorcery)).isTrue();

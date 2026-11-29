@@ -76,7 +76,7 @@ public class DanceWithCalamityEffectHandler
 
                 List<UUID> exiledCardIds = new ArrayList<>(repeat.exiledCardIds());
                 exiledCardIds.add(card.getId());
-                int totalManaValue = repeat.totalManaValue() + card.getManaValue();
+                int totalManaValue = repeat.totalManaValue() + gameData.manaValueOf(card);
                 if (!beginExileChoice(gameData, ability.sourceCard(), controllerId,
                         exiledCardIds, totalManaValue)) {
                     finish(gameData, ability.sourceCard(), controllerId,

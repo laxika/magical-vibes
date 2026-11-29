@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -83,9 +82,7 @@ public class CounterSpellEffectHandler implements NormalEffectHandlerBean {
                 // An ability with no source object (the planeswalking ability, CR 901.8) has no mana value.
                 entry.setEventValue(0);
             } else {
-                int xSymbols = targetingCard.getManaCost() == null
-                        ? 0 : new ManaCost(targetingCard.getManaCost()).getXSymbolCount();
-                entry.setEventValue(targetingCard.getManaValue() + targetOnStack.getXValue() * xSymbols);
+                entry.setEventValue(gameData.spellManaValueOf(targetingCard, targetOnStack.getXValue()));
             }
         }
 

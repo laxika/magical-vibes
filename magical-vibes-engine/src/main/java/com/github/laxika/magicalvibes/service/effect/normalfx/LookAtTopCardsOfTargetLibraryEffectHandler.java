@@ -218,7 +218,7 @@ public class LookAtTopCardsOfTargetLibraryEffectHandler implements NormalEffectH
         List<Card> matchingCards = topCards.stream()
                 .filter(card -> card.getType().isPermanentType())
                 .filter(card -> !card.hasType(CardType.LAND))
-                .filter(card -> card.getManaValue() <= manaValueBound)
+                .filter(card -> gameData.manaValueOf(card) <= manaValueBound)
                 .filter(card -> !gameQueryService.isCardBlockedFromEnteringFromZone(
                         gameData, card, Zone.LIBRARY))
                 .toList();

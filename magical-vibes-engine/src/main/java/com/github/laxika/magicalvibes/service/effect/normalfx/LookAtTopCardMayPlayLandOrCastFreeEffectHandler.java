@@ -65,7 +65,7 @@ public class LookAtTopCardMayPlayLandOrCastFreeEffectHandler implements NormalEf
         } else {
             int maxManaValue = amountEvaluationService.evaluate(gameData, lookEffect.maxManaValue(),
                     AmountContext.forStackEntry(entry, null));
-            if (topCard.isCastOnlyFromGraveyard() || topCard.getManaValue() > maxManaValue) {
+            if (topCard.isCastOnlyFromGraveyard() || gameData.manaValueOf(topCard) > maxManaValue) {
                 putTopCardIntoHand(gameData, controllerId, deck, topCard, playerName);
                 return;
             }

@@ -366,7 +366,7 @@ public class CardChoiceHandlerService {
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 selectedCard, choice.targetPlayerId(),
                 List.of(new PlayCardFromHandByWordOfCommandEffect()),
-                "Play " + selectedCard.getName() + " from hand.", null, selectedCard.getManaCost()));
+                "Play " + selectedCard.getName() + " from hand.", null, gameData.baseManaCostOf(selectedCard)));
         playerInputService.processNextMayAbility(gameData);
     }
 
@@ -1183,7 +1183,7 @@ public class CardChoiceHandlerService {
             gameData.targetOpponentsDiscardThenDraw.selectedDiscards.add(
                     new TargetOpponentsDiscardThenDrawState.SelectedDiscard(
                             selection.playerId(), card.getId(),
-                            putIntoHiddenLibrary ? 0 : card.getManaValue(), true));
+                            putIntoHiddenLibrary ? 0 : gameData.manaValueOf(card), true));
         }
     }
 
@@ -1441,7 +1441,7 @@ public class CardChoiceHandlerService {
             record.setDiscardedCardSnapshot(discardedCard.createCardCopy());
             if (followUp.thenEffectUsesDiscardedManaValue()) {
                 // X is the discarded card's mana value, for its target as for its effect.
-                record.setXValue(discardedCard.getManaValue());
+                record.setXValue(gameData.manaValueOf(discardedCard));
             }
         }
         return record;
@@ -2577,7 +2577,9 @@ public class CardChoiceHandlerService {
         }
 
         // Flash: "sacrifice it unless you pay its mana cost reduced by {N}."
-        if (sacrificeUnlessPayGenericReduction != null && (card.getManaCost() == null || card.getManaCost().isEmpty())) {
+        String ownManaCost = sacrificeUnlessPayGenericReduction == null ? null
+                : gameData.manaCostStringOf(card);
+        if (sacrificeUnlessPayGenericReduction != null && (ownManaCost == null || ownManaCost.isEmpty())) {
             // CR 118.6: a card with no mana cost has an unpayable cost, so it is sacrificed without a payment prompt.
             // It has just entered, so this completion can't be redone; the sacrifice is the next step of the parked
             // resolution instead, which asks its CR 616.1 questions before it leaves.
@@ -2594,7 +2596,7 @@ public class CardChoiceHandlerService {
             if (parked == null) {
                 throw new IllegalStateException("No resolution waits for the creature " + card.getName() + " put");
             }
-            String reducedCost = reduceGenericCost(card.getManaCost(), sacrificeUnlessPayGenericReduction);
+            String reducedCost = reduceGenericCost(ownManaCost, sacrificeUnlessPayGenericReduction);
             parked.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(List.of(permanent.getId()), List.of(playerId)));
             parked.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, List.of(
                     UnlessPaysEffect.unlessYouPay(reducedCost,

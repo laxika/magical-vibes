@@ -63,7 +63,7 @@ public class PutRandomCreatureFromTargetOpponentLibraryOntoBattlefieldEffectHand
         List<Card> candidates = new ArrayList<>(library.stream()
                 .filter(card -> !card.isToken())
                 .filter(card -> card.hasType(CardType.CREATURE))
-                .filter(card -> card.getManaValue() <= powerAndToughness)
+                .filter(card -> gameData.manaValueOf(card) <= powerAndToughness)
                 .filter(card -> !gameQueryService.isCardBlockedFromEnteringFromZone(
                         gameData, card, Zone.LIBRARY))
                 .toList());

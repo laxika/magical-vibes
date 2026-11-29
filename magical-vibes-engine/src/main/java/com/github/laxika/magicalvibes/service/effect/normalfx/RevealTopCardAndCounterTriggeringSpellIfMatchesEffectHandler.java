@@ -62,7 +62,7 @@ public class RevealTopCardAndCounterTriggeringSpellIfMatchesEffectHandler
         StackEntry liveSpell = counterSupport.findCounterTargetIgnoringCounterability(
                 gameData, triggeringCardId, entry);
         StackEntry triggeringSpell = liveSpell != null ? liveSpell : entry.getTriggeringSpellSnapshot();
-        if (triggeringSpell == null || !matches(reveal, topCard, triggeringSpell)) {
+        if (triggeringSpell == null || !matches(gameData, reveal, topCard, triggeringSpell)) {
             return;
         }
 
@@ -85,16 +85,15 @@ public class RevealTopCardAndCounterTriggeringSpellIfMatchesEffectHandler
         }
     }
 
-    private boolean matches(RevealTopCardAndCounterTriggeringSpellIfMatchesEffect reveal, Card topCard,
-                            StackEntry triggeringSpell) {
+    private boolean matches(GameData gameData, RevealTopCardAndCounterTriggeringSpellIfMatchesEffect reveal,
+                            Card topCard, StackEntry triggeringSpell) {
         // A face-down spell has only its face-down characteristics (CR 708.4).
         Card spellCard = CastingPermissionService.spellAsEffectsSeeIt(triggeringSpell).getCard();
         return switch (reveal.match()) {
             case SAME_MANA_VALUE -> {
-                int spellManaValue = triggeringSpell.isCastFaceDown() ? 0 : spellCard.getManaValue()
-                        + triggeringSpell.getXValue() * (spellCard.getParsedManaCost() == null
-                        ? 0 : spellCard.getParsedManaCost().getXSymbolCount());
-                yield topCard.getManaValue() == spellManaValue;
+                int spellManaValue = triggeringSpell.isCastFaceDown()
+                        ? 0 : gameData.spellManaValueOf(spellCard, triggeringSpell.getXValue());
+                yield gameData.manaValueOf(topCard) == spellManaValue;
             }
             case SHARES_CARD_TYPE -> {
                 Set<CardType> spellTypes = EnumSet.of(spellCard.getType());

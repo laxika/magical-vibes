@@ -213,7 +213,7 @@ public class RevealAnyNumberOfCardsFromHandChoiceInteractionHandler
         }
 
         Map<Integer, Long> countsByManaValue = selectedCards.stream()
-                .collect(Collectors.groupingBy(Card::getManaValue, Collectors.counting()));
+                .collect(Collectors.groupingBy(gameData::manaValueOf, Collectors.counting()));
         int treasureCount = countsByManaValue.values().stream()
                 .filter(count -> count > 1)
                 .mapToInt(Long::intValue)

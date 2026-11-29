@@ -68,7 +68,7 @@ public class MayCastArtifactFromHandOrGraveyardByPayingLifeEqualToManaValueEffec
     }
 
     private boolean canPayLife(GameData gameData, UUID playerId, Card card) {
-        return gameData.getLife(playerId) >= card.getManaValue()
+        return gameData.getLife(playerId) >= gameData.manaValueOf(card)
                 && gameQueryService.canPlayerLoseLife(gameData, playerId)
                 && gameQueryService.canPayLifeForCosts(gameData);
     }

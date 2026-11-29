@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingAbilityActivation;
@@ -42,7 +43,7 @@ class GraveyardExileCostChoiceAiStrategy implements AiInteractionStrategy<Pendin
         final List<Card> gy = ctx.gameData().playerGraveyards.getOrDefault(ctx.aiPlayerId(), List.of());
         List<Integer> candidateIndices = affordableIndices(validIndices, gy, ctx);
         int bestIndex = candidateIndices.stream()
-                .max(Comparator.comparingInt(i -> i < gy.size() ? gy.get(i).getManaValue() : 0))
+                .max(Comparator.comparingInt(i -> i < gy.size() ? ctx.gameData().manaValueOf(gy.get(i)) : 0))
                 .orElse(validIndices.iterator().next());
 
         log.info("AI: Choosing graveyard card at index {} in game {}", bestIndex, ctx.gameId());
@@ -63,7 +64,7 @@ class GraveyardExileCostChoiceAiStrategy implements AiInteractionStrategy<Pendin
                 ctx.gameData(), source, pending.abilityIndex(), pending.targetId(), pending.targetIds());
         List<Integer> affordable = validIndices.stream()
                 .filter(index -> index >= 0 && index < graveyard.size())
-                .filter(index -> isAffordable(graveyard.get(index), manaPool, additionalGenericCost))
+                .filter(index -> isAffordable(ctx.gameData(), graveyard.get(index), manaPool, additionalGenericCost))
                 .toList();
         return affordable.isEmpty() ? validIndices : affordable;
     }
@@ -90,8 +91,8 @@ class GraveyardExileCostChoiceAiStrategy implements AiInteractionStrategy<Pendin
                 .orElse(null);
     }
 
-    private boolean isAffordable(Card card, ManaPool manaPool, int additionalGenericCost) {
-        return card.getManaCost() == null
-                || new ManaCost(card.getManaCost()).canPay(manaPool, additionalGenericCost);
+    private boolean isAffordable(GameData gameData, Card card, ManaPool manaPool, int additionalGenericCost) {
+        ManaCost cost = gameData.manaCostOf(card);
+        return cost == null || cost.canPay(manaPool, additionalGenericCost);
     }
 }

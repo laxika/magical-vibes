@@ -216,7 +216,7 @@ public class RevealUntilCardPredicateRestOnBottomRandomEffectHandler
                     ? new ArrayList<>() : batchRemainders;
             deck.addAll(0, revealedCards);
             if (typedEffect.recordFoundCardManaValue()) {
-                entry.setEventValue(foundCard == null || entryBlocked ? 0 : foundCard.getManaValue());
+                entry.setEventValue(foundCard == null || entryBlocked ? 0 : gameData.manaValueOf(foundCard));
             }
             if (foundCard != null) {
                 revealedCards.remove(foundCard);
@@ -243,7 +243,7 @@ public class RevealUntilCardPredicateRestOnBottomRandomEffectHandler
             foundCard = null;
         }
         if (typedEffect.recordFoundCardManaValue()) {
-            entry.setEventValue(foundCard == null ? 0 : foundCard.getManaValue());
+            entry.setEventValue(foundCard == null ? 0 : gameData.manaValueOf(foundCard));
         }
         if (foundCard != null) {
             revealedCards.remove(foundCard);

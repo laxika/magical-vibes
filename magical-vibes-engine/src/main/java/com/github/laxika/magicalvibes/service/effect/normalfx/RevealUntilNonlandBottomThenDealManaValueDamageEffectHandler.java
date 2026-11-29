@@ -136,9 +136,9 @@ public class RevealUntilNonlandBottomThenDealManaValueDamageEffectHandler implem
                 + " from the top of their library with " + sourceName + "."));
 
         if (nonland != null && reflexive) {
-            entry.setEventValue(nonland.getManaValue());
+            entry.setEventValue(gameData.manaValueOf(nonland));
         } else if (nonland != null) {
-            int manaValue = nonland.getManaValue();
+            int manaValue = gameData.manaValueOf(nonland);
             gameLogService.append(gameData, GameLog.builder()
                     .text(sourceName + " deals damage equal to ")
                     .card(nonland)

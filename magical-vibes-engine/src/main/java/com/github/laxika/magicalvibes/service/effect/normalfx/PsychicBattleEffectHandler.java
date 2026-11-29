@@ -50,7 +50,7 @@ public class PsychicBattleEffectHandler implements NormalEffectHandlerBean {
             Card topCard = library.getFirst();
             gameLogService.append(gameData, GameLog.textCardText(
                     gameData.playerIdToName.get(playerId) + " reveals ", topCard, " from the top of their library."));
-            int manaValue = topCard.getManaValue();
+            int manaValue = gameData.manaValueOf(topCard);
             if (manaValue > highestManaValue) {
                 highestManaValue = manaValue;
                 winners.clear();

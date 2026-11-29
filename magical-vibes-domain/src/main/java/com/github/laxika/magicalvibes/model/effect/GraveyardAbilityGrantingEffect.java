@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 /**
@@ -17,7 +18,7 @@ public interface GraveyardAbilityGrantingEffect extends CardEffect {
      * not apply to it. Most grants are card-independent; a card-derived cost (Varolz, the Scar-Striped
      * grants scavenge for a cost equal to the card's mana cost) reads it from {@code card}.
      */
-    ActivatedAbility grantedGraveyardAbilityFor(Card card);
+    ActivatedAbility grantedGraveyardAbilityFor(GameData gameData, Card card);
 
     /**
      * The cards that have the ability, judged by the engine with their current characteristics, or {@code null} when

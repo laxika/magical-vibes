@@ -96,7 +96,7 @@ public class ScytheSpecterEffectHandler implements NormalEffectHandlerBean {
                 boolean putIntoHiddenLibrary = library != null && !library.isEmpty()
                         && library.getFirst() == card;
                 if (!putIntoHiddenLibrary) {
-                    manaValues.merge(playerId, card.getManaValue(), Math::max);
+                    manaValues.merge(playerId, gameData.manaValueOf(card), Math::max);
                 }
             }
         });

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
+import com.github.laxika.magicalvibes.model.GameData;
 
 import java.util.Optional;
 import java.util.Set;
@@ -20,9 +21,10 @@ import java.util.Set;
 public record EmblemGrantsFlashbackEffect(Set<CardType> cardTypes) implements EmblemGrantsCastingOptionEffect {
 
     @Override
-    public Optional<FlashbackCast> castingOption(Card card) {
-        return card.getManaCost() == null
+    public Optional<FlashbackCast> castingOption(GameData gameData, Card card) {
+        String manaCost = gameData.baseManaCostOf(card);
+        return manaCost == null
                 ? Optional.empty()
-                : Optional.of(new FlashbackCast(card.getManaCost()));
+                : Optional.of(new FlashbackCast(manaCost));
     }
 }

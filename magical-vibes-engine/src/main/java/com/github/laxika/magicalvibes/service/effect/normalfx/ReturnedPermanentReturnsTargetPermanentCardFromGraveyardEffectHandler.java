@@ -48,7 +48,7 @@ public class ReturnedPermanentReturnsTargetPermanentCardFromGraveyardEffectHandl
             return;
         }
 
-        int maximumManaValue = gameQueryService.getPermanentManaValue(returnedPermanent);
+        int maximumManaValue = gameQueryService.getPermanentManaValue(gameData, returnedPermanent);
         CardAllOfPredicate permanentWithinManaValue = new CardAllOfPredicate(List.of(
                 new CardIsPermanentPredicate(),
                 new CardMaxManaValuePredicate(maximumManaValue)));

@@ -161,7 +161,7 @@ public class GraveyardTargetValidators {
         int requiredManaValue = effect.requiredManaValue(ctx.xValue());
         if (effect.requiresManaValueEqualsX()
                 && !ctx.deferCostDerivedXValueChecks()
-                && graveyardCard.getManaValue() != requiredManaValue) {
+                && ctx.gameData().manaValueOf(graveyardCard) != requiredManaValue) {
             if (effect.manaValueXOffset() == 0) {
                 throw new IllegalStateException("Target card's mana value must equal X (" + ctx.xValue() + ")");
             }
@@ -170,7 +170,7 @@ public class GraveyardTargetValidators {
         }
         if (effect.requiresManaValueAtMostX()
                 && !ctx.deferCostDerivedXValueChecks()
-                && graveyardCard.getManaValue() > requiredManaValue) {
+                && ctx.gameData().manaValueOf(graveyardCard) > requiredManaValue) {
             if (effect.manaValueXOffset() == 0) {
                 throw new IllegalStateException("Target card's mana value must be " + ctx.xValue() + " or less");
             }
@@ -182,7 +182,7 @@ public class GraveyardTargetValidators {
                     ? ctx.sourceControllerId() : tvs.findSourcePermanentController(ctx);
             int lifeGained = sourceControllerId == null
                     ? 0 : ctx.gameData().getLifeGainedThisTurn(sourceControllerId);
-            if (graveyardCard.getManaValue() > lifeGained) {
+            if (ctx.gameData().manaValueOf(graveyardCard) > lifeGained) {
                 throw new IllegalStateException(
                         "Target card's mana value must be " + lifeGained + " or less");
             }
@@ -192,7 +192,7 @@ public class GraveyardTargetValidators {
                     ? ctx.sourceControllerId() : tvs.findSourcePermanentController(ctx);
             int lifeLost = sourceControllerId == null
                     ? 0 : ctx.gameData().lifeLostThisTurn.getOrDefault(sourceControllerId, 0);
-            if (graveyardCard.getManaValue() > lifeLost) {
+            if (ctx.gameData().manaValueOf(graveyardCard) > lifeLost) {
                 throw new IllegalStateException(
                         "Target card's mana value must be " + lifeLost + " or less");
             }
@@ -360,7 +360,7 @@ public class GraveyardTargetValidators {
             String label = CardPredicateUtils.describeFilter(effect.filter());
             throw new IllegalStateException("Target must be a " + label);
         }
-        if (effect.requireManaValueEqualsX() && graveyardCard.getManaValue() != ctx.xValue()) {
+        if (effect.requireManaValueEqualsX() && ctx.gameData().manaValueOf(graveyardCard) != ctx.xValue()) {
             throw new IllegalStateException("Target card's mana value must equal X (" + ctx.xValue() + ")");
         }
         if (effect.maxManaValue() != null && !effect.checkManaValueOnlyOnResolution()) {
@@ -368,7 +368,7 @@ public class GraveyardTargetValidators {
                     ? ctx.sourceControllerId() : tvs.findSourcePermanentController(ctx);
             int maxManaValue = amountEvaluationService.evaluate(
                     ctx.gameData(), effect.maxManaValue(), AmountContext.forCasting(controllerId));
-            if (graveyardCard.getManaValue() > maxManaValue) {
+            if (ctx.gameData().manaValueOf(graveyardCard) > maxManaValue) {
                 throw new IllegalStateException(
                         "Target card's mana value must be " + maxManaValue + " or less");
             }

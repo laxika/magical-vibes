@@ -56,7 +56,7 @@ public class CastInvokeCalamityChosenSpellHandler implements MayEffectHandlerBea
         return gameData.stack.stream()
                 .map(StackEntry::getCard)
                 .filter(card -> effect.earlierSelectedIds().contains(card.getId()))
-                .mapToInt(card -> card.getManaValue())
+                .mapToInt(gameData::manaValueOf)
                 .sum();
     }
 }

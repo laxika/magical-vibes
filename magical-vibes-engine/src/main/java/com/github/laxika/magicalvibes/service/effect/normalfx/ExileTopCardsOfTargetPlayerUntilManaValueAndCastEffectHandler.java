@@ -41,12 +41,12 @@ public class ExileTopCardsOfTargetPlayerUntilManaValueAndCastEffectHandler
             return;
         }
 
-        int requiredManaValue = exiledSpell.getManaValue() + 1;
+        int requiredManaValue = gameData.manaValueOf(exiledSpell) + 1;
         List<Card> revealed = new ArrayList<>();
         Card hit = null;
         while (!library.isEmpty()) {
             Card card = library.removeFirst();
-            if (card.getManaValue() == requiredManaValue) {
+            if (gameData.manaValueOf(card) == requiredManaValue) {
                 hit = card;
                 break;
             }

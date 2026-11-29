@@ -43,13 +43,13 @@ public class DiscardGreatestManaValueCardEffectHandler implements NormalEffectHa
 
         List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
         int greatestManaValue = hand.stream()
-                .mapToInt(Card::getManaValue)
+                .mapToInt(gameData::manaValueOf)
                 .max()
                 .orElse(Integer.MIN_VALUE);
 
         List<Integer> validIndices = new ArrayList<>();
         for (int i = 0; i < hand.size(); i++) {
-            if (hand.get(i).getManaValue() == greatestManaValue) {
+            if (gameData.manaValueOf(hand.get(i)) == greatestManaValue) {
                 validIndices.add(i);
             }
         }

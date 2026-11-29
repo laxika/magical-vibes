@@ -508,11 +508,11 @@ public class ValidTargetService {
                 Set<Integer> selectedManaValues = excludeIds.stream()
                         .map(id -> gameQueryService.findCardInGraveyardById(gameData, id))
                         .filter(java.util.Objects::nonNull)
-                        .map(Card::getManaValue)
+                        .map(gameData::manaValueOf)
                         .collect(Collectors.toSet());
                 validGraveyardCardIds.removeIf(id -> {
                     Card candidate = gameQueryService.findCardInGraveyardById(gameData, id);
-                    return candidate != null && selectedManaValues.contains(candidate.getManaValue());
+                    return candidate != null && selectedManaValues.contains(gameData.manaValueOf(candidate));
                 });
             }
         }
@@ -1104,12 +1104,12 @@ public class ValidTargetService {
                 int selectedManaValue = (alreadySelectedIds == null ? List.<UUID>of() : alreadySelectedIds).stream()
                         .map(id -> gameQueryService.findCardInGraveyardById(gameData, id))
                         .filter(java.util.Objects::nonNull)
-                        .mapToInt(Card::getManaValue)
+                        .mapToInt(gameData::manaValueOf)
                         .sum();
                 validGraveyardCardIds.removeIf(id -> {
                     Card card = gameQueryService.findCardInGraveyardById(gameData, id);
                     return card == null
-                            || selectedManaValue + card.getManaValue() > maxTotalManaValue;
+                            || selectedManaValue + gameData.manaValueOf(card) > maxTotalManaValue;
                 });
                 minTargets = 0;
                 maxTargets = validGraveyardCardIds.size();
@@ -2006,7 +2006,7 @@ public class ValidTargetService {
         return excludeIds.stream()
                 .map(id -> gameQueryService.findCardInGraveyardById(gameData, id))
                 .filter(java.util.Objects::nonNull)
-                .noneMatch(selected -> selected.getManaValue() == candidate.getManaValue());
+                .noneMatch(selected -> gameData.manaValueOf(selected) == gameData.manaValueOf(candidate));
     }
 
     private boolean isValidInstantAndSorceryTarget(GameData gameData, Card candidate, Set<UUID> excludeIds) {
@@ -2073,10 +2073,10 @@ public class ValidTargetService {
                             continue;
                         }
                         int requiredManaValue = rge.requiredManaValue(effectiveXValue);
-                        if (rge.requiresManaValueEqualsX() && c.getManaValue() != requiredManaValue) {
+                        if (rge.requiresManaValueEqualsX() && gameData.manaValueOf(c) != requiredManaValue) {
                             continue;
                         }
-                        if (rge.requiresManaValueAtMostX() && c.getManaValue() > requiredManaValue) {
+                        if (rge.requiresManaValueAtMostX() && gameData.manaValueOf(c) > requiredManaValue) {
                             continue;
                         }
                         if (rge.targetPutIntoGraveyardFromBattlefieldThisTurn()
@@ -2211,13 +2211,13 @@ public class ValidTargetService {
                             if (effect instanceof ReturnCardFromGraveyardEffect returnEffect
                                     && returnEffect.requiresManaValueEqualsX()
                                     && !costDerivedManaValueTarget
-                                    && c.getManaValue() != returnEffect.requiredManaValue(effectiveXValue)) {
+                                    && gameData.manaValueOf(c) != returnEffect.requiredManaValue(effectiveXValue)) {
                                 continue;
                             }
                             if (effect instanceof ReturnCardFromGraveyardEffect returnEffect
                                     && returnEffect.requiresManaValueAtMostX()
                                     && !costDerivedManaValueTarget
-                                    && c.getManaValue() > returnEffect.requiredManaValue(effectiveXValue)) {
+                                    && gameData.manaValueOf(c) > returnEffect.requiredManaValue(effectiveXValue)) {
                                 continue;
                             }
                             validIds.add(c.getId());
@@ -2281,7 +2281,7 @@ public class ValidTargetService {
         } else if (effect instanceof PutCardFromOpponentGraveyardOntoBattlefieldEffect e) {
             return (e.filter() == null || predicateEvaluationService.matchesCardPredicate(c, e.filter(), sourceCardId))
                     && (e.maxManaValue() == null || e.checkManaValueOnlyOnResolution()
-                    || c.getManaValue() <= amountEvaluationService.evaluate(
+                    || gameData.manaValueOf(c) <= amountEvaluationService.evaluate(
                     gameData, e.maxManaValue(), AmountContext.forCasting(controllerId)));
         } else if (effect instanceof ReturnCardFromGraveyardEffect e) {
             if (!matchesReturnCardFilter(gameData, e, c, sourceCardId, controllerId, xValue)) {

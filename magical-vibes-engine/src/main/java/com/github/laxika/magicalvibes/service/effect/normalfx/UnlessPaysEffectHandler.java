@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.DrawCardsCost;
@@ -940,11 +941,26 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
      */
     private static String triggeringSpellManaCost(GameData gameData, StackEntry entry) {
         StackEntry spell = triggeringSpell(gameData, entry);
-        if (spell == null || spell.isCastFaceDown() || spell.getCard().getManaCost() == null
-                || spell.getCard().getManaCost().isEmpty()) {
+        if (spell == null || spell.isCastFaceDown()) {
             return null;
         }
-        return spell.getCard().getManaCost().replace("{X}", "{" + spell.getXValue() + "}");
+        String manaCost = manaCostString(gameData, spell.getCard(), spell.getCard().getId());
+        return manaCost == null ? null : manaCost.replace("{X}", "{" + spell.getXValue() + "}");
+    }
+
+    /**
+     * The mana cost of {@code values} with the perpetual changes of the card {@code cardId}, as a mana cost string, or
+     * {@code null} when it has none; a cost no perpetual change touched keeps its printed string.
+     */
+    private static String manaCostString(GameData gameData, Card values, UUID cardId) {
+        ManaCost cost = gameData.manaCostOf(values, cardId);
+        if (cost == null) {
+            return null;
+        }
+        if (cost == values.getParsedManaCost()) {
+            return values.getManaCost().isEmpty() ? null : values.getManaCost();
+        }
+        return cost.toManaCostString();
     }
 
     /**
@@ -961,8 +977,11 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         if (source != null && source.isFaceDown()) {
             return null;
         }
-        String manaCost = source != null ? source.getCard().getManaCost() : entry.getCard().getManaCost();
-        if (manaCost == null || manaCost.isEmpty()) {
+        String manaCost = source != null
+                ? manaCostString(gameData, source.getCard(), source.getOriginalCard() != null
+                        ? source.getOriginalCard().getId() : source.getCard().getId())
+                : manaCostString(gameData, entry.getCard(), entry.getCard().getId());
+        if (manaCost == null) {
             return null;
         }
         return manaCost.replace("{X}", "{0}");

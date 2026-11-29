@@ -39,7 +39,7 @@ class RevealedHandChoiceAiStrategy implements AiInteractionStrategy<PendingInter
         }
 
         int bestIndex = validIndices.stream()
-                .max(Comparator.comparingInt(i -> targetHand.get(i).getManaValue()))
+                .max(Comparator.comparingInt(i -> ctx.gameData().manaValueOf(targetHand.get(i))))
                 .orElse(validIndices.iterator().next());
 
         log.info("AI: Choosing card {} from revealed hand in game {}", bestIndex, ctx.gameId());

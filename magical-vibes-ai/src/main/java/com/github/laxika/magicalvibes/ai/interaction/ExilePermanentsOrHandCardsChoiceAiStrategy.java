@@ -48,14 +48,14 @@ class ExilePermanentsOrHandCardsChoiceAiStrategy
         for (Card card : gameData.playerHands.getOrDefault(ctx.aiPlayerId(), List.of())) {
             if (interaction.validCardIds().contains(card.getId())) {
                 handIds.add(card.getId());
-                manaValues.put(card.getId(), card.getManaValue());
+                manaValues.put(card.getId(), gameData.manaValueOf(card));
             }
         }
         for (Permanent perm : gameData.playerBattlefields.getOrDefault(ctx.aiPlayerId(), List.of())) {
             UUID cardId = perm.getCard().getId();
             if (interaction.validCardIds().contains(cardId)) {
                 permanentIds.add(cardId);
-                manaValues.put(cardId, perm.getCard().getManaValue());
+                manaValues.put(cardId, ctx.gameQueryService().getPermanentManaValue(gameData, perm));
             }
         }
 

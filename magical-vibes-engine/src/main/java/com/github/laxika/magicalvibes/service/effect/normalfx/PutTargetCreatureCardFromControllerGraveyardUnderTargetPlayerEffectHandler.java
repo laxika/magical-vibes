@@ -66,7 +66,7 @@ public class PutTargetCreatureCardFromControllerGraveyardUnderTargetPlayerEffect
         if (targetCard == null
                 || !entry.getControllerId().equals(gameQueryService.findGraveyardOwnerById(gameData, targetCardId))
                 || !targetCard.hasType(CardType.CREATURE)
-                || targetCard.getSupertypes().contains(CardSupertype.LEGENDARY)) {
+                || gameData.supertypesOf(targetCard).contains(CardSupertype.LEGENDARY)) {
             return;
         }
 

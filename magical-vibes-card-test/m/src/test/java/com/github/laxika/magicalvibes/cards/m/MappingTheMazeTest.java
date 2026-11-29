@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MappingTheMazeTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Incorporates a hand card and returns a multicolored spell from the graveyard")
     void incorporatesCardFromHandAndReturnsMulticoloredSpell() {
         MappingTheMaze mapping = new MappingTheMaze();
         Opt chosen = new Opt();
@@ -42,6 +44,7 @@ class MappingTheMazeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can incorporate a card in the graveyard")
     void incorporatesCardFromGraveyard() {
         MappingTheMaze mapping = new MappingTheMaze();
         Opt chosen = new Opt();
@@ -56,5 +59,23 @@ class MappingTheMazeTest extends BaseCardTest {
 
         assertThat(gd.perpetualManaCostIncreases).containsKey(chosen.getId());
         harness.assertInGraveyard(player1, "Opt");
+    }
+
+    @Test
+    @DisplayName("The incorporated mana counts toward the spell's mana value")
+    void incorporatedManaCountsTowardManaValue() {
+        MappingTheMaze mapping = new MappingTheMaze();
+        Opt chosen = new Opt();
+        harness.setHand(player1, List.of(mapping, chosen));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castInstant(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
+
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castInstant(player1, 0);
+
+        assertThat(gd.spellManaValueOf(gd.stack.getLast())).isEqualTo(2);
     }
 }

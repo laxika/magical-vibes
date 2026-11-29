@@ -70,7 +70,7 @@ public class DestroyTargetPermanentsWithinTotalManaValueEffectHandler implements
                     target, destroy.filter(), filterContext)) {
                 continue;
             }
-            int targetManaValue = gameQueryService.getPermanentManaValue(target);
+            int targetManaValue = gameQueryService.getPermanentManaValue(gameData, target);
             if (selectedManaValue + targetManaValue > manaValueLimit) {
                 continue;
             }

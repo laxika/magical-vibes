@@ -57,7 +57,7 @@ class LibrarySearchAiStrategy implements AiInteractionStrategy<PendingInteractio
         int bestScore = -1;
         for (int i : searchResultIndices) {
             Card card = searchCards.get(i);
-            int score = card.hasType(CardType.LAND) ? card.getManaValue() : card.getManaValue() * 2 + 10;
+            int score = card.hasType(CardType.LAND) ? ctx.gameData().manaValueOf(card) : ctx.gameData().manaValueOf(card) * 2 + 10;
             if (score > bestScore) {
                 bestScore = score;
                 bestIndex = i;

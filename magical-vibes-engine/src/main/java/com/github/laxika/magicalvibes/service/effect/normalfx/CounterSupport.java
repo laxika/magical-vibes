@@ -134,7 +134,7 @@ public class CounterSupport {
         if (target.getEntryType() != StackEntryType.ACTIVATED_ABILITY
                 && target.getEntryType() != StackEntryType.TRIGGERED_ABILITY) {
             gameData.recordCounteredSpellManaCost(target.getTargetableId(),
-                    target.getManaSpentToCast(), target.getSpellManaValue());
+                    target.getManaSpentToCast(), gameData.spellManaValueOf(target));
         }
         gameData.stack.remove(target);
 

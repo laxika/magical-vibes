@@ -208,7 +208,9 @@ public class SagaChapterService {
         int finalChapter = sagaPermanent == null ? card.getSagaFinalChapter()
                 : gameQueryService.sagaFinalChapterNumber(gameData, sagaPermanent);
         if (!copied && loreCount == finalChapter) {
-            gameData.rulesEvents.occur(new SagaEvent(SagaEvent.Kind.FINAL_CHAPTER_TRIGGERED, controllerId, card.getManaValue()));
+            gameData.rulesEvents.occur(new SagaEvent(SagaEvent.Kind.FINAL_CHAPTER_TRIGGERED, controllerId,
+                    sagaPermanent == null ? gameData.manaValueOf(card)
+                            : gameQueryService.getPermanentManaValue(gameData, sagaPermanent)));
         }
     }
 

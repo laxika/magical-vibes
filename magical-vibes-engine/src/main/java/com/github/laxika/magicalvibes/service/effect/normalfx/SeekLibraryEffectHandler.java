@@ -126,8 +126,8 @@ public class SeekLibraryEffectHandler implements NormalEffectHandlerBean {
                         card, filter, entry.getCard() == null ? null : entry.getCard().getId(),
                         gameData, entry.getControllerId(), entry.getSourcePermanentId(), null, null, source)
                         && (manaValueBound == null || (seek.manaValueBound().exact()
-                        ? card.getManaValue() == manaValueBound
-                        : card.getManaValue() <= manaValueBound))
+                        ? gameData.manaValueOf(card) == manaValueBound
+                        : gameData.manaValueOf(card) <= manaValueBound))
                         // A sought card is put into the hand, then onto the battlefield from there: a "can't enter
                         // from libraries" rule (Grafdigger's Cage) doesn't stop it.
                         && (!entersBattlefield

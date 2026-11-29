@@ -118,7 +118,7 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
             if (card.hasType(CardType.INSTANT)) {
                 continue;
             }
-            if (card.getManaCost() == null) {
+            if (gameData.baseManaCostOf(card) == null) {
                 continue;
             }
 
@@ -182,7 +182,7 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
             }
         } else if (modalPlan == null && !EffectResolution.needsDamageDistribution(card)
                 && (EffectResolution.needsTarget(card) || card.isAura())
-                && !targetSelector.needsXScaledTargetSelection(card)
+                && !targetSelector.needsXScaledTargetSelection(gameData, card)
                 && !hasPermanentManaValueEqualsXTarget(card)
                 && !hasPermanentManaValueAtMostXTarget(card)) {
             targetId = targetSelector.chooseTarget(gameData, card, aiPlayer.getId());
@@ -214,14 +214,14 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
         }
 
         // Calculate X value (for modal spells, xValue is the mode index)
-        ManaCost castCost = new ManaCost(card.getManaCost());
+        ManaCost castCost = gameData.manaCostOf(card);
         Integer xValue = modalPlan != null ? modalPlan.modeIndex() : null;
         int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card) + targetingTax;
         if (castCost.hasX() && xValue == null) {
             if (hasPermanentManaValueEqualsXTarget(card) || hasPermanentManaValueAtMostXTarget(card)) {
                 // X is constrained by the target permanent's mana value; use max affordable X
                 // (not smartX which clamps to toughness) and co-select target + X.
-                int maxX = manaManager.calculateMaxAffordableX(card, virtualPool, costModifier);
+                int maxX = manaManager.calculateMaxAffordableX(gameData, card, virtualPool, costModifier);
                 maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
                 maxX = Math.min(maxX, getMaxXForGraveyardRequirements(gameData, card, targetId));
                 maxX = Math.min(maxX, getMaxXForDiscardCost(gameData, card));
@@ -234,12 +234,12 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
                     return false;
                 }
                 Permanent chosen = validTargets.stream()
-                        .max(Comparator.comparingInt(p -> p.getCard().getManaValue()))
+                        .max(Comparator.comparingInt(p -> gameQueryService.getPermanentManaValue(gameData, p)))
                         .orElse(validTargets.getFirst());
                 targetId = chosen.getId();
                 xValue = hasPermanentManaValueEqualsXTarget(card)
-                        ? chosen.getCard().getManaValue()
-                        : Math.max(1, chosen.getCard().getManaValue());
+                        ? gameQueryService.getPermanentManaValue(gameData, chosen)
+                        : Math.max(1, gameQueryService.getPermanentManaValue(gameData, chosen));
             } else {
                 int smartX = manaManager.calculateSmartX(gameData, aiPlayer.getId(), card, targetId, virtualPool, costModifier);
                 smartX = Math.min(smartX, getMaxXForGraveyardRequirements(gameData, card, targetId));
@@ -251,7 +251,7 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
             }
         }
 
-        if (xValue != null && targetSelector.needsXScaledTargetSelection(card)) {
+        if (xValue != null && targetSelector.needsXScaledTargetSelection(gameData, card)) {
             AiTargetSelector.XScaledTargetSelection selection = targetSelector.chooseXScaledTargets(
                     gameData, card, aiPlayer.getId(), xValue);
             if (selection == null) {
@@ -373,7 +373,7 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
         for (int i = 0; i < hand.size(); i++) {
             Card card = hand.get(i);
             if (!card.hasType(CardType.INSTANT)) continue;
-            if (card.getManaCost() == null) continue;
+            if (gameData.baseManaCostOf(card) == null) continue;
             if (EffectResolution.needsSpellTarget(card)) continue; // Can't target spells on stack
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
             int score = scoreCard(gameData, card);
@@ -422,7 +422,7 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
             if (multiTargetIds == null) return false;
         } else if (modalPlan == null && !EffectResolution.needsDamageDistribution(card)
                 && (EffectResolution.needsTarget(card) || card.isAura())
-                && !targetSelector.needsXScaledTargetSelection(card)
+                && !targetSelector.needsXScaledTargetSelection(gameData, card)
                 && !hasPermanentManaValueEqualsXTarget(card)
                 && !hasPermanentManaValueAtMostXTarget(card)) {
             targetId = targetSelector.chooseTarget(gameData, card, aiPlayer.getId());
@@ -449,12 +449,12 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
             exileGraveyardCardIndices = selectNGraveyardIndicesToExile(gameData, findExileNGraveyardCost(card));
         }
 
-        ManaCost castCost = new ManaCost(card.getManaCost());
+        ManaCost castCost = gameData.manaCostOf(card);
         Integer xValue = modalPlan != null ? modalPlan.modeIndex() : null;
         int instantCostModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card) + targetingTax;
         if (castCost.hasX() && xValue == null) {
             if (hasPermanentManaValueEqualsXTarget(card) || hasPermanentManaValueAtMostXTarget(card)) {
-                int maxX = manaManager.calculateMaxAffordableX(card, virtualPool, instantCostModifier);
+                int maxX = manaManager.calculateMaxAffordableX(gameData, card, virtualPool, instantCostModifier);
                 maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
                 maxX = Math.min(maxX, getMaxXForGraveyardRequirements(gameData, card, targetId));
                 maxX = Math.min(maxX, getMaxXForDiscardCost(gameData, card));
@@ -463,12 +463,12 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
                         gameData, card, aiPlayer.getId(), maxX);
                 if (validTargets.isEmpty()) return false;
                 Permanent chosen = validTargets.stream()
-                        .max(Comparator.comparingInt(p -> p.getCard().getManaValue()))
+                        .max(Comparator.comparingInt(p -> gameQueryService.getPermanentManaValue(gameData, p)))
                         .orElse(validTargets.getFirst());
                 targetId = chosen.getId();
                 xValue = hasPermanentManaValueEqualsXTarget(card)
-                        ? chosen.getCard().getManaValue()
-                        : Math.max(1, chosen.getCard().getManaValue());
+                        ? gameQueryService.getPermanentManaValue(gameData, chosen)
+                        : Math.max(1, gameQueryService.getPermanentManaValue(gameData, chosen));
             } else {
                 int smartX = manaManager.calculateSmartX(gameData, aiPlayer.getId(), card, targetId, virtualPool, instantCostModifier);
                 smartX = Math.min(smartX, getMaxXForGraveyardRequirements(gameData, card, targetId));
@@ -478,7 +478,7 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
             }
         }
 
-        if (xValue != null && targetSelector.needsXScaledTargetSelection(card)) {
+        if (xValue != null && targetSelector.needsXScaledTargetSelection(gameData, card)) {
             AiTargetSelector.XScaledTargetSelection selection = targetSelector.chooseXScaledTargets(
                     gameData, card, aiPlayer.getId(), xValue);
             if (selection == null) {
@@ -578,7 +578,7 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
     }
 
     protected int scoreCard(GameData gameData, Card card) {
-        int score = card.getManaValue() * 10;
+        int score = gameData.manaValueOf(card) * 10;
 
         if (card.hasType(CardType.CREATURE)) {
             int power = card.getPower() != null ? card.getPower() : 0;
@@ -673,7 +673,7 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
 
                 if (power >= blockerToughness && blockerPower < toughness) {
                     shouldAttack = true;
-                } else if (power >= blockerToughness && perm.getCard().getManaValue() < bestBlocker.getCard().getManaValue()) {
+                } else if (power >= blockerToughness && gameQueryService.getPermanentManaValue(gameData, perm) < gameQueryService.getPermanentManaValue(gameData, bestBlocker)) {
                     shouldAttack = true;
                 }
             }
@@ -800,7 +800,7 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
                 if (minimumBlockers == 2 && favorablePair != null) {
                     chosen = favorablePair;
                 } else if (lethalIncoming || mustBlock) {
-                    chosen = pickCheapestBlockers(battlefield, candidates, minimumBlockers);
+                    chosen = pickCheapestBlockers(gameData, battlefield, candidates, minimumBlockers);
                 } else {
                     chosen = List.of();
                 }
@@ -813,7 +813,7 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
                 } else if (favorablePair != null) {
                     chosen = favorablePair;
                 } else if (lethalIncoming || mustBlock) {
-                    chosen = pickCheapestBlockers(battlefield, candidates, 1);
+                    chosen = pickCheapestBlockers(gameData, battlefield, candidates, 1);
                 } else {
                     chosen = List.of();
                 }
@@ -825,7 +825,7 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
                 // creature (CR 509.1c).
                 List<Integer> obeyed = new ArrayList<>(chosen);
                 obeyed.removeLast();
-                obeyed.add(pickCheapestBlockers(battlefield, obeying, 1).getFirst());
+                obeyed.add(pickCheapestBlockers(gameData, battlefield, obeying, 1).getFirst());
                 chosen = obeyed;
             }
 
@@ -850,7 +850,7 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
             int blockerPower = gameQueryService.getEffectivePower(gameData, blocker);
             int blockerToughness = gameQueryService.getEffectiveToughness(gameData, blocker);
             if (blockerPower >= attackerToughness && attackerPower < blockerToughness) {
-                int value = blocker.getCard().getManaValue();
+                int value = gameQueryService.getPermanentManaValue(gameData, blocker);
                 if (value < bestBlockerValue) {
                     bestBlockerIdx = j;
                     bestBlockerValue = value;
@@ -928,7 +928,7 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
                 boolean oneSurvives = attackerPower < toughnessA || attackerPower < toughnessB;
                 if (!killsAttacker || !oneSurvives) continue;
 
-                int value = blockerA.getCard().getManaValue() + blockerB.getCard().getManaValue();
+                int value = gameQueryService.getPermanentManaValue(gameData, blockerA) + gameQueryService.getPermanentManaValue(gameData, blockerB);
                 if (value < bestPairValue) {
                     bestPair = List.of(idxA, idxB);
                     bestPairValue = value;
@@ -938,9 +938,9 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
         return bestPair;
     }
 
-    private List<Integer> pickCheapestBlockers(List<Permanent> battlefield, List<Integer> availableBlockers, int count) {
+    private List<Integer> pickCheapestBlockers(GameData gameData, List<Permanent> battlefield, List<Integer> availableBlockers, int count) {
         return availableBlockers.stream()
-                .sorted(Comparator.comparingInt(idx -> battlefield.get(idx).getCard().getManaValue()))
+                .sorted(Comparator.comparingInt(idx -> gameQueryService.getPermanentManaValue(gameData, battlefield.get(idx))))
                 .limit(count)
                 .toList();
     }

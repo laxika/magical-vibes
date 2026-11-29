@@ -65,7 +65,7 @@ public class EachOpponentExilesNonlandNontokenPermanentAndRandomNonlandCardThenD
                 UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
                 if (controllerId != null && exiledManaValue.containsKey(controllerId)) {
                     // The exiled card is the card that was on the battlefield, not the copy it was impersonating.
-                    exiledManaValue.merge(controllerId, permanent.getOriginalCard().getManaValue(), Integer::sum);
+                    exiledManaValue.merge(controllerId, gameData.manaValueOf(permanent.getOriginalCard()), Integer::sum);
                     exileSupport.exilePermanentAndLog(gameData, permanent, sourceName);
                 }
             }
@@ -76,7 +76,7 @@ public class EachOpponentExilesNonlandNontokenPermanentAndRandomNonlandCardThenD
         for (UUID opponentId : opponents) {
             Card randomNonland = exileRandomNonlandCard(gameData, opponentId);
             if (randomNonland != null) {
-                exiledManaValue.merge(opponentId, randomNonland.getManaValue(), Integer::sum);
+                exiledManaValue.merge(opponentId, gameData.manaValueOf(randomNonland), Integer::sum);
                 gameLogService.append(gameData, GameLog.cardThen(randomNonland,
                         " is exiled at random from " + gameData.playerIdToName.get(opponentId)
                                 + "'s library by " + sourceName + "."));

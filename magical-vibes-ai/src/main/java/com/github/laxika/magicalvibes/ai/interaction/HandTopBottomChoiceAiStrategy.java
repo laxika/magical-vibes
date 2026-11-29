@@ -47,7 +47,7 @@ class HandTopBottomChoiceAiStrategy implements AiInteractionStrategy<PendingInte
             handCardIndex = 0;
             topCardIndex = 1;
         } else {
-            if (card1.getManaValue() > card0.getManaValue()) {
+            if (ctx.gameData().manaValueOf(card1) > ctx.gameData().manaValueOf(card0)) {
                 handCardIndex = 1;
                 topCardIndex = 0;
             }

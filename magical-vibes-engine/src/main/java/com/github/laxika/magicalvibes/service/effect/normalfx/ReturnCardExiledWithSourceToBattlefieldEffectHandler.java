@@ -84,7 +84,7 @@ public class ReturnCardExiledWithSourceToBattlefieldEffectHandler implements Nor
                     && !returnEffect.abilityLink().equals(target.abilityLink()))
                     || (returnEffect.onlyCardsOwnedByController()
                     && !controllerId.equals(target.ownerId()))
-                    || !matches(entry, returnEffect, target.card())) {
+                    || !matches(gameData, entry, returnEffect, target.card())) {
                 gameLogService.append(gameData, GameLog.text(
                         "The target card is no longer legal for " + sourceName + "."));
                 return;
@@ -103,7 +103,7 @@ public class ReturnCardExiledWithSourceToBattlefieldEffectHandler implements Nor
                 .filter(e -> !returnEffect.onlyCardsOwnedByController()
                         || controllerId.equals(e.ownerId()))
                 .map(ExiledCardEntry::card)
-                .filter(card -> matches(entry, returnEffect, card))
+                .filter(card -> matches(gameData, entry, returnEffect, card))
                 .toList();
 
         if (matching.isEmpty()) {
@@ -269,9 +269,10 @@ public class ReturnCardExiledWithSourceToBattlefieldEffectHandler implements Nor
         }
     }
 
-    private boolean matches(StackEntry entry, ReturnCardExiledWithSourceToBattlefieldEffect e, Card card) {
+    private boolean matches(GameData gameData, StackEntry entry, ReturnCardExiledWithSourceToBattlefieldEffect e,
+                            Card card) {
         return (e.filter() == null || predicateEvaluationService.matchesCardPredicate(
                 card, e.filter(), entry.getCard().getId(), null, entry.getControllerId()))
-                && (!e.requiresManaValueEqualsX() || card.getManaValue() == entry.getXValue());
+                && (!e.requiresManaValueEqualsX() || gameData.manaValueOf(card) == entry.getXValue());
     }
 }

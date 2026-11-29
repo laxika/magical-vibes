@@ -1237,7 +1237,7 @@ public class TriggeredAbilityQueueService {
                 if (graveyard != null && graveyardCardsTargetable) {
                     for (Card graveyardCard : graveyard) {
                         if (predicateEvaluationService.matchesCardPredicate(graveyardCard, filter, null)
-                                && (!anyNumber || graveyardCard.getManaValue() <= maxTotalManaValue)) {
+                                && (!anyNumber || gameData.manaValueOf(graveyardCard) <= maxTotalManaValue)) {
                             matchingCards.add(graveyardCard);
                         }
                     }
@@ -1547,10 +1547,10 @@ public class TriggeredAbilityQueueService {
                         continue;
                     }
                     if (manaValueEqualsX
-                            && graveyardCard.getManaValue() != pending.xValue() + manaValueXOffset) {
+                            && gameData.manaValueOf(graveyardCard) != pending.xValue() + manaValueXOffset) {
                         continue;
                     }
-                    if (graveyardCard.getManaValue() > maxManaValue) {
+                    if (gameData.manaValueOf(graveyardCard) > maxManaValue) {
                         continue;
                     }
                     boolean matches = oneOfEachFilterEffect != null
@@ -2049,7 +2049,7 @@ public class TriggeredAbilityQueueService {
                     continue;
                 }
                 if (group.maxTotalManaValue() < Integer.MAX_VALUE
-                        && sagaChapterTargetManaValue(gameData, pending) + permanent.getCard().getManaValue()
+                        && sagaChapterTargetManaValue(gameData, pending) + gameQueryService.getPermanentManaValue(gameData, permanent)
                         > group.maxTotalManaValue()) {
                     continue;
                 }
@@ -2078,7 +2078,7 @@ public class TriggeredAbilityQueueService {
         return pending.chosenTargetsSoFar().stream()
                 .map(id -> gameQueryService.findPermanentById(gameData, id))
                 .filter(java.util.Objects::nonNull)
-                .mapToInt(permanent -> permanent.getCard().getManaValue())
+                .mapToInt(permanent -> gameQueryService.getPermanentManaValue(gameData, permanent))
                 .sum();
     }
 

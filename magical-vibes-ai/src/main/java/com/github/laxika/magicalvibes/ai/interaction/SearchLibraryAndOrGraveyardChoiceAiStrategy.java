@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -35,7 +36,7 @@ class SearchLibraryAndOrGraveyardChoiceAiStrategy
 
         java.util.Set<String> names = new java.util.HashSet<>();
         List<Card> chosen = pool.stream()
-                .sorted(Comparator.comparingInt(this::score).reversed())
+                .sorted(Comparator.comparingInt((Card card) -> score(ctx.gameData(), card)).reversed())
                 .filter(card -> !interaction.differentNames() || names.add(card.getName()))
                 .limit(interaction.maxCount())
                 .toList();
@@ -44,7 +45,8 @@ class SearchLibraryAndOrGraveyardChoiceAiStrategy
                 chosen.stream().map(Card::getId).toList()));
     }
 
-    private int score(Card card) {
-        return card.hasType(CardType.LAND) ? card.getManaValue() : card.getManaValue() * 2 + 10;
+    private int score(GameData gameData, Card card) {
+        int manaValue = gameData.manaValueOf(card);
+        return card.hasType(CardType.LAND) ? manaValue : manaValue * 2 + 10;
     }
 }

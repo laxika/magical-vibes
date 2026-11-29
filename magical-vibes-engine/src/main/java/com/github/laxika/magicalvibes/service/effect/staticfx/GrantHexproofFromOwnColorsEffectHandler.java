@@ -29,7 +29,7 @@ public class GrantHexproofFromOwnColorsEffectHandler implements StaticEffectHand
         if (!support.names(context, StaticEffectSupport.OTHER_CREATURES_YOU_CONTROL, null)) {
             return;
         }
-        Set<CardColor> colors = gameQueryService.colorsForStaticEvaluation(context.target());
+        Set<CardColor> colors = gameQueryService.colorsForStaticEvaluation(context.gameData(), context.target());
         if (!colors.isEmpty()) {
             accumulator.addGrantedEffect(TargetingRestrictionEffect.hexproofFromColors(colors));
         }

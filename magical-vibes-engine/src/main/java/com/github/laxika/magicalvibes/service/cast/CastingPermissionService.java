@@ -182,7 +182,7 @@ public class CastingPermissionService {
         if (isSpellCastingRestrictedByMostRecentSpell(gameData, card)) return false;
         if (isSpellCastingRestrictedByTopLibraryCard(gameData, card)) return false;
         // CR 205.4e: legendary sorceries require controlling a legendary creature or planeswalker
-        if (card.getSupertypes().contains(CardSupertype.LEGENDARY)
+        if (gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY)
                 && card.hasType(CardType.SORCERY)
                 && !controlsLegendaryCreatureOrPlaneswalker(gameData, playerId)) return false;
         return true;
@@ -543,8 +543,9 @@ public class CastingPermissionService {
      */
     public boolean isNoncreatureSpellCastRestricted(GameData gameData, UUID playerId, Card card) {
         if (card.hasType(CardType.CREATURE)) return false;
-        int manaValue = card.getManaValue();
-        boolean hasX = card.getParsedManaCost() != null && card.getParsedManaCost().hasX();
+        int manaValue = gameData.manaValueOf(card);
+        ManaCost ownManaCost = gameData.manaCostOf(card);
+        boolean hasX = ownManaCost != null && ownManaCost.hasX();
         for (UUID pid : gameData.orderedPlayerIds) {
             List<Permanent> bf = gameData.playerBattlefields.get(pid);
             if (bf == null) continue;
@@ -643,7 +644,7 @@ public class CastingPermissionService {
                                             UUID sourceCardId, UUID castingPlayerId, Card card, Integer chosenX) {
         CardPredicate bound = amountEvaluationService.bindAmounts(gameData, predicate,
                 new AmountContext(castingPlayerId, source, castingPlayerId, 0, 0), true);
-        ManaCost cost = card.getParsedManaCost();
+        ManaCost cost = gameData.manaCostOf(card);
         if (chosenX != null || cost == null || !cost.hasX()) {
             return predicateEvaluationService.matchesCardPredicate(
                     card, bound, sourceCardId, gameData, castingPlayerId, null, null, chosenX);
@@ -695,7 +696,7 @@ public class CastingPermissionService {
                         continue;
                     }
                     if (effect instanceof SpellCastingRestrictionEffect restriction
-                            && restriction.preventsCasting(perm, mostRecentSpell, card, chosenX)) {
+                            && restriction.preventsCasting(gameData, perm, mostRecentSpell, card, chosenX)) {
                         return true;
                     }
                 }
@@ -845,7 +846,7 @@ public class CastingPermissionService {
                 if (nontokenPermanentNames == null) {
                     nontokenPermanentNames = getNontokenPermanentNames(gameData);
                 }
-                boolean nonbasicLandRestricted = !card.getSupertypes().contains(CardSupertype.BASIC)
+                boolean nonbasicLandRestricted = !gameData.supertypesOf(card).contains(CardSupertype.BASIC)
                         && restriction.forbiddenNonbasicLandNames(nontokenPermanentNames)
                         .contains(card.getName());
                 boolean landRestricted = restriction.forbiddenLandNames(nontokenPermanentNames)
@@ -966,10 +967,7 @@ public class CastingPermissionService {
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         if (battlefield == null) return false;
         for (Permanent perm : battlefield) {
-            GameQueryService.StaticBonus bonus = gameQueryService.computeStaticBonus(gameData, perm);
-            boolean isLegendary = perm.getCard().getSupertypes().contains(CardSupertype.LEGENDARY)
-                    || bonus.grantedSupertypes().contains(CardSupertype.LEGENDARY);
-            if (isLegendary) {
+            if (gameQueryService.hasEffectiveSupertype(gameData, perm, CardSupertype.LEGENDARY)) {
                 if (gameQueryService.isCreature(gameData, perm)
                         || perm.getCard().hasType(CardType.PLANESWALKER)) {
                     return true;
@@ -1543,7 +1541,7 @@ public class CastingPermissionService {
      * nonland card on top of their library.
      */
     public boolean canPlotNonlandCardsFromTopOfLibrary(GameData gameData, UUID playerId, Card card) {
-        if (card.hasType(CardType.LAND) || card.getManaCost() == null
+        if (card.hasType(CardType.LAND) || gameData.baseManaCostOf(card) == null
                 || !ownLibraryTopPermissionCovers(gameData, playerId, card)) return false;
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         if (battlefield == null) return false;
@@ -2120,7 +2118,7 @@ public class CastingPermissionService {
                             && (grant.allGraveyards() || playerId.equals(sourceControllerId))
                             && predicateEvaluationService.matchesCardPredicate(
                             card, grant.filter(), null, gameData, playerId)) {
-                        Optional<FlashbackCast> option = flashbackOption(card, grant);
+                        Optional<FlashbackCast> option = flashbackOption(gameData, card, grant);
                         if (option.isPresent()) return option;
                     }
                 }
@@ -2134,7 +2132,7 @@ public class CastingPermissionService {
                             && (grant.allGraveyards() || playerId.equals(sourceControllerId))
                             && predicateEvaluationService.matchesCardPredicate(
                             card, grant.filter(), null, gameData, playerId)) {
-                        Optional<FlashbackCast> option = flashbackOption(card, grant);
+                        Optional<FlashbackCast> option = flashbackOption(gameData, card, grant);
                         if (option.isPresent()) return option;
                     }
                 }
@@ -2149,7 +2147,7 @@ public class CastingPermissionService {
             for (CardEffect effect : emblem.staticEffects()) {
                 if (effect instanceof EmblemGrantsCastingOptionEffect grant
                         && grant.cardTypes().stream().anyMatch(card::hasType)
-                        && grant.castingOption(card).orElse(null) instanceof FlashbackCast flashback) {
+                        && grant.castingOption(gameData, card).orElse(null) instanceof FlashbackCast flashback) {
                     return Optional.of(flashback);
                 }
             }
@@ -2167,7 +2165,7 @@ public class CastingPermissionService {
             for (CardEffect effect : emblem.staticEffects()) {
                 if (effect instanceof EmblemGrantsCastingOptionEffect grant
                         && grant.cardTypes().stream().anyMatch(card::hasType)
-                        && grant.castingOption(card).orElse(null) instanceof Retrace) {
+                        && grant.castingOption(gameData, card).orElse(null) instanceof Retrace) {
                     return true;
                 }
             }
@@ -2175,8 +2173,9 @@ public class CastingPermissionService {
         return false;
     }
 
-    private Optional<FlashbackCast> flashbackOption(Card card, GrantFlashbackToGraveyardCardsEffect grant) {
-        String flashbackCost = grant.flashbackCost() != null ? grant.flashbackCost() : card.getManaCost();
+    private Optional<FlashbackCast> flashbackOption(GameData gameData, Card card,
+                                                    GrantFlashbackToGraveyardCardsEffect grant) {
+        String flashbackCost = grant.flashbackCost() != null ? grant.flashbackCost() : gameData.baseManaCostOf(card);
         return flashbackCost == null ? Optional.empty() : Optional.of(new FlashbackCast(flashbackCost));
     }
 
@@ -2684,9 +2683,9 @@ public class CastingPermissionService {
                                                 Card card, AllowCastFromTopOfLibraryEffect permission,
                                                 Integer xValue) {
         Integer filterXValue = xValue != null ? xValue
-                : card.getParsedManaCost() != null && card.getParsedManaCost().getXSymbolCount() > 0
+                : gameData.manaCostOf(card) != null && gameData.manaCostOf(card).getXSymbolCount() > 0
                 ? UNCHOSEN_X_FOR_PERMISSION_CHECK : null;
-        return permission.matches(card)
+        return permission.matches(gameData, card)
                 || (card.getType() != CardType.LAND && permission.filter() != null
                 && predicateEvaluationService.matchesCardPredicate(
                 card, permission.filter(), grant.sourceCardId(), gameData, playerId,
@@ -3290,7 +3289,7 @@ public class CastingPermissionService {
         if (permission.manaValueLimit() != null) {
             int limit = amountEvaluationService.evaluate(gameData, permission.manaValueLimit(),
                     AmountContext.forStaticEffect(source, playerId));
-            if (entry.card().getManaValue() > limit) return false;
+            if (gameData.manaValueOf(entry.card()) > limit) return false;
         }
         return true;
     }

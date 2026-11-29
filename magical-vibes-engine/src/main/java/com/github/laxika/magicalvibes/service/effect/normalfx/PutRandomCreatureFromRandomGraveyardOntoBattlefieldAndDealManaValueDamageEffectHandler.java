@@ -68,7 +68,7 @@ public class PutRandomCreatureFromRandomGraveyardOntoBattlefieldAndDealManaValue
         permanentRemovalService.removeCardFromGraveyardById(gameData, card.getId());
         Permanent permanent = new Permanent(card);
         permanent.setEnteredFromGraveyardOwnerId(graveyardOwnerId);
-        entry.setEventValue(card.getManaValue());
+        entry.setEventValue(gameData.manaValueOf(card));
         entry.setTargetId(permanent.getId());
         entry.rememberLastKnownPermanentCard(permanent.getId(), card);
         int effectIndex = entry.getEffectsToResolve().indexOf(effect);

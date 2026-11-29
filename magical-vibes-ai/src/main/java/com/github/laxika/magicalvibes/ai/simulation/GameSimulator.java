@@ -563,8 +563,8 @@ public class GameSimulator {
             if (card.hasType(CardType.INSTANT)) continue;
             // The simulator's downstream mana-payment / X helpers dereference the mana
             // cost, so costless alternate-cast cards are out of its scope.
-            if (card.getManaCost() == null) continue;
-            boolean hasX = new ManaCost(card.getManaCost()).hasX();
+            if (gd.baseManaCostOf(card) == null) continue;
+            boolean hasX = gd.manaCostOf(card).hasX();
             // Legality/affordability is the engine's call: isCardPlayable covers mana
             // (every cost modifier / alternative-cost route, requiresCreatureMana),
             // timing, spell limits, target availability, ExileN and legendary-sorcery
@@ -754,7 +754,7 @@ public class GameSimulator {
         double value = gameQueryService.isCreature(gd, target)
                 ? boardEvaluator.creatureThreatScore(
                         gd, target, controllerId, getOpponentId(gd, controllerId))
-                : target.getCard().getManaValue();
+                : gameQueryService.getPermanentManaValue(gd, target);
         if (damage > 0 && gameQueryService.isCreature(gd, target)) {
             int remainingToughness = gameQueryService.getEffectiveToughness(gd, target)
                     - target.getMarkedDamage();
@@ -963,15 +963,15 @@ public class GameSimulator {
             for (int i = 0; i < hand.size(); i++) {
                 Card card = hand.get(i);
                 if (!card.hasType(CardType.CREATURE)) continue;
-                if (card.getManaCost() == null) continue;
+                if (gd.baseManaCostOf(card) == null) continue;
                 if (card.isRequiresCreatureMana()) continue;
                 if (EffectResolution.needsTarget(card) || card.isAura()) continue;
-                ManaCost cost = new ManaCost(card.getManaCost());
+                ManaCost cost = gd.manaCostOf(card);
                 if (cost.hasX()) continue;
                 if (!cost.canPay(virtualPool)) continue;
                 if (card.isRequiresBasicLandMana() && !cost.canPayBasicLandOnly(virtualPool)) continue;
                 if (!castingCostService.canPayAdditionalSpellCosts(gd, opponentId, card)) continue;
-                if (bestCard == null || card.getManaValue() > bestCard.getManaValue()) {
+                if (bestCard == null || gd.manaValueOf(card) > gd.manaValueOf(bestCard)) {
                     bestIndex = i;
                     bestCard = card;
                 }
@@ -1269,14 +1269,14 @@ public class GameSimulator {
     }
 
     private void tapLandsForCard(GameData gd, UUID playerId, Card card, int xValue) {
-        if (card.getManaCost() == null) return;
-        ManaCost cost = new ManaCost(card.getManaCost());
+        if (gd.baseManaCostOf(card) == null) return;
+        ManaCost cost = gd.manaCostOf(card);
         ManaPool currentPool = gd.playerManaPools.get(playerId);
         Player player = new Player(playerId, "sim");
 
         if (card.isRequiresBasicLandMana()) {
             if (cost.canPayBasicLandOnly(currentPool, xValue, 0)) return;
-            manaManager.tapBasicLandsForCost(gd, playerId, card.getManaCost(), xValue,
+            manaManager.tapBasicLandsForCost(gd, playerId, cost, xValue,
                     (index, abilityIndex) -> {
                         if (abilityIndex == null) {
                             gameService.tapPermanent(gd, player, index, ManaPaymentIntent.unspecified());
@@ -1326,7 +1326,7 @@ public class GameSimulator {
             return;
         }
 
-        manaManager.tapSourcesForCost(gd, playerId, card.getManaCost(), xValue,
+        manaManager.tapSourcesForCost(gd, playerId, cost, xValue,
                 (index, abilityIndex) -> {
                     if (abilityIndex == null) {
                         gameService.tapPermanent(gd, player, index, ManaPaymentIntent.unspecified());
@@ -1652,7 +1652,7 @@ public class GameSimulator {
     }
 
     private int calculateSmartX(GameData gd, Card card, UUID targetId, ManaPool virtualPool) {
-        ManaCost cost = new ManaCost(card.getManaCost());
+        ManaCost cost = gd.manaCostOf(card);
         int costModifier = castingCostService.getCastCostModifier(gd, gd.activePlayerId, card);
         int maxX;
         if (card.getXColorRestrictions() != null) {
@@ -1673,11 +1673,11 @@ public class GameSimulator {
             // so the search would learn the spell burns mana for nothing and stop casting it.
             // 0 drops the target from enumeration when its mana value is out of reach.
             if (AiUtils.hasManaValueEqualsXTarget(card)) {
-                int manaValue = target.getCard().getManaValue();
+                int manaValue = gameQueryService.getPermanentManaValue(gd, target);
                 return manaValue >= 1 && manaValue <= maxX ? manaValue : 0;
             }
             if (AiUtils.hasManaValueAtMostXTarget(card)) {
-                int manaValue = target.getCard().getManaValue();
+                int manaValue = gameQueryService.getPermanentManaValue(gd, target);
                 return manaValue <= maxX ? Math.max(1, manaValue) : 0;
             }
             if (gameQueryService.isCreature(gd, target)) {
@@ -1843,7 +1843,7 @@ public class GameSimulator {
 
             if (!candidates.isEmpty()) {
                 return candidates.stream()
-                        .max(Comparator.comparingInt(Card::getManaValue))
+                        .max(Comparator.comparingInt((Card ranked) -> gd.manaValueOf(ranked)))
                         .map(Card::getId)
                         .orElse(null);
             }

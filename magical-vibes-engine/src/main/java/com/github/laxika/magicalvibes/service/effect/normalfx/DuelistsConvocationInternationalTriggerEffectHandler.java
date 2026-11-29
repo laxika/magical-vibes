@@ -47,8 +47,8 @@ public class DuelistsConvocationInternationalTriggerEffectHandler implements Nor
         if (spell == null && triggeringCard == null) {
             return;
         }
-        int manaValue = spell != null ? (spell.isCastFaceDown() ? 0 : spell.getSpellManaValue())
-                : triggeringCard.getManaValue();
+        int manaValue = spell != null ? (spell.isCastFaceDown() ? 0 : gameData.spellManaValueOf(spell))
+                : gameData.manaValueOf(triggeringCard);
         int crossedPosition = source.uncrossedChosenNumberDigitPosition(manaValue);
         if (crossedPosition < 0) {
             return;

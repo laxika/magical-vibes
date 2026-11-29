@@ -46,7 +46,7 @@ public class ExileCardFromHandWithManaValueTimeCountersEffectHandler implements 
                     .noneMatch(com.github.laxika.magicalvibes.model.ActivatedAbility::isSuspendsSourceFromHand)) {
                 gameData.exiledCardsWithNonSuspendTimeCounters.add(chosenCardId);
             }
-            int manaValue = chosen.getManaValue();
+            int manaValue = gameData.manaValueOf(chosen);
             if (manaValue > 0) {
                 gameData.setExiledCardCounters(chosenCardId, CounterType.TIME, manaValue);
                 gameLogService.append(gameData,

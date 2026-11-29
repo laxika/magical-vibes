@@ -585,10 +585,11 @@ public class AdditionalSpellCostService {
         if (hasCreatureSpellAdditionalCountersCost(gameData, playerId, card)) {
             effects.add(new RepeatableAdditionalManaCost(List.of("{1}")));
         }
-        if (card.getManaCost() != null) {
+        ManaCost ownManaCost = gameData.manaCostOf(card);
+        if (ownManaCost != null) {
             gameQueryService.getSpellCastingAbilityGrantValues(gameData, playerId, card, Keyword.REPLICATE)
                     .stream()
-                    .map(value -> value > 0 ? "{" + value + "}" : card.getManaCost())
+                    .map(value -> value > 0 ? "{" + value + "}" : ownManaCost.toManaCostString())
                     .distinct()
                     .forEach(replicateCost ->
                             effects.add(new RepeatableAdditionalManaCost(List.of(replicateCost))));
@@ -599,8 +600,8 @@ public class AdditionalSpellCostService {
 
     private void addPayLifeToReduceColoredCastCost(GameData gameData, UUID playerId, Card card,
                                                    List<CardEffect> effects, boolean includeBaseManaReduction) {
-        ManaCost remaining = new ManaCost(includeBaseManaReduction && card.getManaCost() != null
-                ? card.getManaCost() : "");
+        ManaCost ownManaCost = gameData.manaCostOf(card);
+        ManaCost remaining = includeBaseManaReduction && ownManaCost != null ? ownManaCost : new ManaCost("");
         for (var entry : gameData.playerBattlefields.entrySet()) {
             UUID sourceControllerId = entry.getKey();
             for (Permanent permanent : entry.getValue()) {
@@ -949,7 +950,7 @@ public class AdditionalSpellCostService {
             case CollectEvidenceCost cost -> {
                 if (!cost.optional() && graveyard.stream()
                         .filter(cardInGraveyard -> matchesCollectEvidenceCard(cardInGraveyard, cost))
-                        .mapToInt(cardInGraveyard -> collectEvidenceValue(cardInGraveyard, cost)).sum()
+                        .mapToInt(cardInGraveyard -> collectEvidenceValue(gameData, cardInGraveyard, cost)).sum()
                         < cost.minimumManaValue()) return false;
             }
             case DiscardCardTypeCost cost -> {
@@ -1868,7 +1869,8 @@ public class AdditionalSpellCostService {
         if (pool == null) {
             return false;
         }
-        ManaCost baseCost = new ManaCost(!baseManaCostWaived && card.getManaCost() != null ? card.getManaCost() : "");
+        ManaCost ownManaCost = gameData.manaCostOf(card);
+        ManaCost baseCost = !baseManaCostWaived && ownManaCost != null ? ownManaCost : new ManaCost("");
         for (var entry : gameData.playerBattlefields.entrySet()) {
             UUID sourceControllerId = entry.getKey();
             for (Permanent permanent : entry.getValue()) {
@@ -2587,7 +2589,7 @@ public class AdditionalSpellCostService {
         if (exileGraveyardCardIndices == null) {
             throw new IllegalStateException("Must specify cards to exile from your graveyard to cast " + card.getName());
         }
-        if (announcedXValue != null && card.getParsedManaCost() != null && card.getParsedManaCost().hasX()
+        if (announcedXValue != null && gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()
                 && exileGraveyardCardIndices.size() != announcedXValue) {
             throw new IllegalStateException("Must exile exactly " + announcedXValue
                     + " cards from your graveyard to cast " + card.getName());
@@ -2638,7 +2640,7 @@ public class AdditionalSpellCostService {
                 throw new IllegalStateException("Selected card cannot be used to collect evidence for "
                         + card.getName());
             }
-            totalManaValue += collectEvidenceValue(selected, cost);
+            totalManaValue += collectEvidenceValue(gameData, selected, cost);
         }
         if (totalManaValue < minimumManaValue) {
             throw new IllegalStateException("Must collect evidence " + minimumManaValue
@@ -2651,11 +2653,11 @@ public class AdditionalSpellCostService {
                 || predicateEvaluationService.matchesCardPredicate(card, cost.cardFilter(), null);
     }
 
-    private int collectEvidenceValue(Card card, CollectEvidenceCost cost) {
+    private int collectEvidenceValue(GameData gameData, Card card, CollectEvidenceCost cost) {
         if (cost.manaSymbolColor() == null) {
-            return card.getManaValue();
+            return gameData.manaValueOf(card);
         }
-        ManaCost manaCost = card.getParsedManaCost();
+        ManaCost manaCost = gameData.manaCostOf(card);
         return manaCost == null ? 0 : manaCost.countColorSymbols(cost.manaSymbolColor());
     }
 
@@ -2678,7 +2680,7 @@ public class AdditionalSpellCostService {
                 .distinct()
                 .map(id -> gameQueryService.findPermanentById(gameData, id))
                 .filter(java.util.Objects::nonNull)
-                .mapToInt(gameQueryService::getPermanentManaValue)
+                .mapToInt(p -> gameQueryService.getPermanentManaValue(gameData, p))
                 .sum();
     }
 

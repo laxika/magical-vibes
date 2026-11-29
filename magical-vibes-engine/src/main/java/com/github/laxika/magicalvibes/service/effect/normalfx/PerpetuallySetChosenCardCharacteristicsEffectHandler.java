@@ -27,27 +27,17 @@ public class PerpetuallySetChosenCardCharacteristicsEffectHandler implements Nor
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (PerpetuallySetChosenCardCharacteristicsEffect) effect;
         Card chosenCard = entry.getChosenObjectCard();
-        if (chosenCard == null) {
+        // It is the card chosen from a hand; once it left that hand it is a new object (CR 400.7).
+        if (chosenCard == null || gameData.playerHands.values().stream()
+                .noneMatch(hand -> hand.stream().anyMatch(card -> card.getId().equals(chosenCard.getId())))) {
             return;
         }
 
-        Card modifiedCard = chosenCard.createRuntimeCopy();
-        modifiedCard.setColor(e.color());
-        modifiedCard.setColors(List.of(e.color()));
-        modifiedCard.setManaCost(e.manaCost());
-        modifiedCard.freeze();
-
-        for (List<Card> hand : gameData.playerHands.values()) {
-            for (int i = 0; i < hand.size(); i++) {
-                if (hand.get(i).getId().equals(chosenCard.getId())) {
-                    hand.set(i, modifiedCard);
-                    entry.setChosenObjectCard(modifiedCard);
-                    gameLogService.append(gameData, GameLog.cardThen(chosenCard,
-                            " perpetually becomes " + e.color().name().toLowerCase()
-                                    + " and its mana cost perpetually becomes " + e.manaCost() + "."));
-                    return;
-                }
-            }
-        }
+        // The change is made to the card, not to its copiable values (CR 707.2): a copy of it copies its printed ones.
+        gameData.setPerpetualColors(chosenCard.getId(), List.of(e.color()));
+        gameData.setPerpetualManaCost(chosenCard, e.manaCost());
+        gameLogService.append(gameData, GameLog.cardThen(chosenCard,
+                " perpetually becomes " + e.color().name().toLowerCase()
+                        + " and its mana cost perpetually becomes " + e.manaCost() + "."));
     }
 }

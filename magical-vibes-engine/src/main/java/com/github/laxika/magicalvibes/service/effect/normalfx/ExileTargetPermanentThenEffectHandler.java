@@ -64,7 +64,7 @@ public class ExileTargetPermanentThenEffectHandler implements NormalEffectHandle
         UUID targetOwnerId = gameData.defaultControllerOf(target.getId());
         int statValue = switch (e.stat()) {
             case NONE -> 0;
-            case MANA_VALUE -> target.isFaceDown() ? 0 : target.getCard().getManaValue();
+            case MANA_VALUE -> gameQueryService.getPermanentManaValue(gameData, target);
             case TOUGHNESS -> gameQueryService.getEffectiveToughness(gameData, target);
             case POWER -> gameQueryService.getPowerBasedDamage(gameData, target);
             case TOTAL_COUNTERS -> target.getTotalCounterCount();

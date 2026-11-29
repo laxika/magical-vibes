@@ -195,7 +195,7 @@ class CommitMemoryTest extends BaseCardTest {
         harness.castInstant(player1, 0, bears.getId());
 
         assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Commit");
-        assertThat(gd.stack.getLast().getSpellManaValue()).isEqualTo(4);
+        assertThat(gd.spellManaValueOf(gd.stack.getLast())).isEqualTo(4);
 
         harness.passBothPriorities();
 
@@ -213,6 +213,6 @@ class CommitMemoryTest extends BaseCardTest {
         harness.castFlashback(player1, 0);
 
         assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Memory");
-        assertThat(gd.stack.getLast().getSpellManaValue()).isEqualTo(6);
+        assertThat(gd.spellManaValueOf(gd.stack.getLast())).isEqualTo(6);
     }
 }

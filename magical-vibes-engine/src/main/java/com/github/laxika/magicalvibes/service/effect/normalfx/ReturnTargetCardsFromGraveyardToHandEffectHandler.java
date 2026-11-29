@@ -100,7 +100,7 @@ public class ReturnTargetCardsFromGraveyardToHandEffectHandler implements Normal
                     .filter(card -> card != null
                             && (e.filter() == null || predicateEvaluationService.matchesCardPredicate(
                             card, e.filter(), entry.getCard().getId(), gameData, entry.getControllerId()))
-                            && card.getManaValue() <= e.bargainedBattlefieldMaxManaValue())
+                            && gameData.manaValueOf(card) <= e.bargainedBattlefieldMaxManaValue())
                     .toList();
             if (!eligibleCards.isEmpty()) {
                 gameData.graveyardTargetOperation.resolutionTimeBargainedReturnChoiceResume = true;

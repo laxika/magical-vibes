@@ -592,6 +592,29 @@ public class GameData {
     public final Map<UUID, Set<CardType>> perpetualCardTypes = new ConcurrentHashMap<>();
     /** Perpetual card subtypes keyed by the affected card's identity. */
     public final Map<UUID, Set<CardSubtype>> perpetualCardSubtypes = new ConcurrentHashMap<>();
+    /**
+     * The colours each card perpetually became, keyed by the affected card's identity; a later change replaces an
+     * earlier one. Change them through {@link #setPerpetualColors}; read a card's colours through {@link #colorsOf}.
+     */
+    public final Map<UUID, Set<CardColor>> perpetualCardColors = new ConcurrentHashMap<>();
+    /**
+     * A mana cost a card perpetually became: {@code manaCost} in place of its own {@code replacedManaCost}. A runtime
+     * copy of the card whose mana cost was set to something else (a prototype, a split card's half, a mode, an
+     * announced X) has that other cost, so the change applies only while the card read still has the replaced one.
+     */
+    public record PerpetualManaCost(String replacedManaCost, String manaCost) {
+    }
+
+    /**
+     * The mana cost each card perpetually became, keyed by the affected card's identity. Change it through
+     * {@link #setPerpetualManaCost}; read a card's mana cost through {@link #manaCostOf} and {@link #manaValueOf}.
+     */
+    public final Map<UUID, PerpetualManaCost> perpetualCardManaCosts = new ConcurrentHashMap<>();
+    /**
+     * Perpetual supertypes keyed by the affected card's identity. Add them through {@link #grantPerpetualSupertypes};
+     * read a card's supertypes through {@link #supertypesOf}.
+     */
+    public final Map<UUID, Set<CardSupertype>> perpetualCardSupertypes = new ConcurrentHashMap<>();
     /** Cards that perpetually became a creature type, so their printed creature types no longer apply. */
     public final Set<UUID> perpetualCreatureTypeReplacedCardIds = ConcurrentHashMap.newKeySet();
     /**
@@ -4043,7 +4066,7 @@ public class GameData {
         if (card == null || card.isToken()) {
             return;
         }
-        int manaValue = faceDown ? 0 : card.getManaValue();
+        int manaValue = faceDown ? 0 : manaValueOf(card);
         playerBattlefields.values().stream()
                 .flatMap(List::stream)
                 .filter(permanent -> permanent.getCard().getStaticEffects().stream()
@@ -6887,13 +6910,14 @@ public class GameData {
                 || grantedArtifactSpellType(playerId, card)) {
             artifactSpellsCastThisTurn.add(card.getId());
         }
-        int xSymbols = card.getManaCost() == null ? 0 : card.getManaCost().split("\\{X\\}", -1).length - 1;
+        ManaCost castCost = manaCostOf(card);
+        int xSymbols = castCost == null ? 0 : castCost.getXSymbolCount();
         if (xSymbols > 0) {
             stack.stream()
                     .filter(entry -> entry.getCard() != null && entry.getCard().getId().equals(card.getId()))
                     .findFirst()
                     .ifPresent(entry -> spellCastStackManaValuesThisTurn.put(card.getId(),
-                            card.getManaValue() + xSymbols * Math.max(0, entry.getXValue())));
+                            manaValueOf(card) + xSymbols * Math.max(0, entry.getXValue())));
         }
         if (spellCastUsedTreasureMana(card.getId())) {
             spellsCastUsingTreasureManaThisTurn.add(card.getId());
@@ -6982,8 +7006,8 @@ public class GameData {
             nonlandCardsDiscardedThisTurn.merge(playerId, 1, Integer::sum);
         }
         if (card != null) {
-            lastDiscardedCardManaValue = card.getManaValue();
-            greatestDiscardedCardManaValue = Math.max(greatestDiscardedCardManaValue, card.getManaValue());
+            lastDiscardedCardManaValue = manaValueOf(card);
+            greatestDiscardedCardManaValue = Math.max(greatestDiscardedCardManaValue, lastDiscardedCardManaValue);
             EnumSet<CardType> cardTypes = EnumSet.noneOf(CardType.class);
             if (card.getType() != null) {
                 cardTypes.add(card.getType());
@@ -7987,7 +8011,7 @@ public class GameData {
      */
     /** The mana value a spell cast this turn had on the stack, including its chosen X (CR 202.3e). */
     public int getSpellCastStackManaValue(Card card) {
-        return spellCastStackManaValuesThisTurn.getOrDefault(card.getId(), card.getManaValue());
+        return spellCastStackManaValuesThisTurn.getOrDefault(card.getId(), manaValueOf(card));
     }
 
     public List<Card> getSpellsCastThisTurn(UUID playerId) {
@@ -8011,7 +8035,7 @@ public class GameData {
 
     /** The mana value {@code spell} had when cast this turn, or its printed mana value when none was recorded. */
     public int getSpellManaValueWhenCast(Card spell) {
-        return spellManaValuesWhenCastThisTurn.getOrDefault(spell.getId(), spell.getManaValue());
+        return spellManaValuesWhenCastThisTurn.getOrDefault(spell.getId(), manaValueOf(spell));
     }
 
     /** Returns an unmodifiable view of the spells the given player cast during the previous turn. */
@@ -10409,6 +10433,9 @@ public class GameData {
                 copy.perpetualCardTypes.put(cardId, Set.copyOf(types)));
         this.perpetualCardSubtypes.forEach((cardId, subtypes) ->
                 copy.perpetualCardSubtypes.put(cardId, Set.copyOf(subtypes)));
+        copy.perpetualCardColors.putAll(this.perpetualCardColors);
+        copy.perpetualCardManaCosts.putAll(this.perpetualCardManaCosts);
+        copy.perpetualCardSupertypes.putAll(this.perpetualCardSupertypes);
         copy.perpetualCreatureTypeReplacedCardIds.addAll(this.perpetualCreatureTypeReplacedCardIds);
         copy.perpetualAlternateCasts.putAll(this.perpetualAlternateCasts);
         copy.cardsGrantedPerpetualUnearth.addAll(this.cardsGrantedPerpetualUnearth);
@@ -11535,6 +11562,197 @@ public class GameData {
             merged.addAll(added);
             return Set.copyOf(merged);
         });
+    }
+
+    /** The card {@code cardId} perpetually becomes {@code colors}, in place of the colours it had. */
+    public void setPerpetualColors(UUID cardId, Collection<CardColor> colors) {
+        perpetualCardColors.put(cardId, Set.copyOf(colors));
+    }
+
+    /**
+     * The mana cost of the card {@code cardId} perpetually becomes {@code manaCost}. What it perpetually incorporated
+     * before was added to the cost it had, so it goes with that cost; a later incorporation adds to the new one.
+     */
+    public void setPerpetualManaCost(Card card, String manaCost) {
+        perpetualCardManaCosts.put(card.getId(), new PerpetualManaCost(card.getManaCost(), manaCost));
+        perpetualManaCostIncreases.remove(card.getId());
+    }
+
+    /** The mana cost {@code values} perpetually became as the card {@code cardId}, or {@code null}. */
+    private String perpetualManaCostOf(Card values, UUID cardId) {
+        PerpetualManaCost perpetual = perpetualCardManaCosts.get(cardId);
+        return perpetual != null && Objects.equals(perpetual.replacedManaCost(), values.getManaCost())
+                ? perpetual.manaCost() : null;
+    }
+
+    /** The card {@code cardId} perpetually gains {@code supertypes} in addition to its other supertypes. */
+    public void grantPerpetualSupertypes(UUID cardId, Collection<CardSupertype> supertypes) {
+        if (supertypes.isEmpty()) {
+            return;
+        }
+        perpetualCardSupertypes.merge(cardId, Set.copyOf(supertypes), (existing, added) -> {
+            Set<CardSupertype> merged = EnumSet.noneOf(CardSupertype.class);
+            merged.addAll(existing);
+            merged.addAll(added);
+            return Set.copyOf(merged);
+        });
+    }
+
+    /**
+     * The colours {@code card} has of its own: the ones it perpetually became, else its printed ones, and the colours of
+     * the mana symbols it perpetually incorporated. Effects that change colours are not applied: read an object's
+     * colours through the engine's {@code GameQueryService}.
+     */
+    public Set<CardColor> colorsOf(Card card) {
+        return colorsOf(card, card.getId());
+    }
+
+    /**
+     * The colours {@code permanent} has of its own, before effects: {@link Permanent#getEffectiveColors()} (none face
+     * down, green while awakened) with the perpetual changes of its physical card, as the layered pass seeds them.
+     */
+    public Set<CardColor> colorsOf(Permanent permanent) {
+        if (permanent.isFaceDown() || permanent.getCounterCount(CounterType.AWAKENING) > 0
+                || permanent.getOriginalCard() == null) {
+            return Set.copyOf(permanent.getEffectiveColors());
+        }
+        return colorsOf(permanent.getCard(), permanent.getOriginalCard().getId());
+    }
+
+    /** {@link #colorsOf(Card)} of {@code values} with the perpetual changes of the card {@code cardId}. */
+    public Set<CardColor> colorsOf(Card values, UUID cardId) {
+        Set<CardColor> colors = EnumSet.noneOf(CardColor.class);
+        Set<CardColor> perpetual = perpetualCardColors.get(cardId);
+        if (perpetual != null) {
+            colors.addAll(perpetual);
+        } else {
+            if (values.getColors() != null) {
+                colors.addAll(values.getColors());
+            }
+            if (values.getColor() != null) {
+                colors.add(values.getColor());
+            }
+        }
+        ManaCost incorporated = perpetualManaCostIncreases.get(cardId);
+        if (incorporated != null) {
+            for (CardColor color : CardColor.values()) {
+                if (incorporated.countColorSymbols(ManaColor.fromCode(color.getCode())) > 0) {
+                    colors.add(color);
+                }
+            }
+        }
+        return Set.copyOf(colors);
+    }
+
+    /** The supertypes {@code card} has of its own: its printed ones and the ones it perpetually gained. */
+    public Set<CardSupertype> supertypesOf(Card card) {
+        Set<CardSupertype> perpetual = perpetualCardSupertypes.get(card.getId());
+        if (perpetual == null) {
+            return card.getSupertypes();
+        }
+        Set<CardSupertype> supertypes = EnumSet.noneOf(CardSupertype.class);
+        supertypes.addAll(card.getSupertypes());
+        supertypes.addAll(perpetual);
+        return Set.copyOf(supertypes);
+    }
+
+    /**
+     * The mana cost string of {@code card} before what it perpetually incorporated: the one it perpetually became, else
+     * its printed one; {@code null} when it has none. The cast cost path adds incorporations as a cost increase.
+     */
+    public String baseManaCostOf(Card card) {
+        String perpetual = perpetualManaCostOf(card, card.getId());
+        return perpetual != null ? perpetual : card.getManaCost();
+    }
+
+    /**
+     * The mana cost of {@code card} as a cost string to pay outside of casting it (an ability whose cost is its mana
+     * cost), with the mana it perpetually incorporated; {@code null} or blank when it has none. A casting cost starts
+     * from {@link #baseManaCostOf}, since the cast cost path adds incorporations itself.
+     */
+    public String manaCostStringOf(Card card) {
+        String base = baseManaCostOf(card);
+        if (!perpetualManaCostIncreases.containsKey(card.getId())) {
+            return base;
+        }
+        ManaCost manaCost = manaCostOf(card);
+        return manaCost == null ? base : manaCost.toManaCostString();
+    }
+
+    /**
+     * The mana cost of {@code card} (CR 202.1): the one it perpetually became, else its printed one, with the mana it
+     * perpetually incorporated added. {@code null} when it has none.
+     */
+    public ManaCost manaCostOf(Card card) {
+        return manaCostOf(card, card.getId());
+    }
+
+    /**
+     * {@link #manaCostOf(Card)} of {@code values} with the perpetual changes of the card {@code cardId}: a permanent's
+     * post-copy card with the changes to its own physical card.
+     */
+    public ManaCost manaCostOf(Card values, UUID cardId) {
+        String perpetual = perpetualManaCostOf(values, cardId);
+        ManaCost base = perpetual != null ? new ManaCost(perpetual) : values.getParsedManaCost();
+        ManaCost incorporated = perpetualManaCostIncreases.get(cardId);
+        if (incorporated == null) {
+            return base;
+        }
+        return base == null ? incorporated : base.increasedBy(incorporated);
+    }
+
+    /**
+     * The mana value of {@code card} (CR 202.3), from {@link #manaCostOf}; a split card with no perpetual mana cost
+     * keeps its combined mana value, with what it incorporated added.
+     */
+    public int manaValueOf(Card card) {
+        return manaValueOf(card, card.getId());
+    }
+
+    /** {@link #manaValueOf(Card)} of {@code values} with the perpetual changes of the card {@code cardId}. */
+    public int manaValueOf(Card values, UUID cardId) {
+        String perpetual = perpetualManaCostOf(values, cardId);
+        ManaCost incorporated = perpetualManaCostIncreases.get(cardId);
+        int base = perpetual != null ? new ManaCost(perpetual).getManaValue() : values.getManaValue();
+        return incorporated == null ? base : base + incorporated.getManaValue();
+    }
+
+    /**
+     * The smallest mana value {@code card} can have as a spell ({@link Card#getSmallestSpellManaValue()}): a card
+     * whose mana cost perpetually changed counts with {@link #manaValueOf}.
+     */
+    public int smallestSpellManaValueOf(Card card) {
+        if (perpetualManaCostOf(card, card.getId()) == null
+                && !perpetualManaCostIncreases.containsKey(card.getId())) {
+            return card.getSmallestSpellManaValue();
+        }
+        return manaValueOf(card);
+    }
+
+    /**
+     * The mana value of the spell {@code entry} while it's on the stack, with its card's mana cost read through
+     * {@link #manaCostOf}: X counts once for each {X} in that cost and not at all when the cost has no {X}, e.g. an X
+     * chosen by another effect (CR 202.3e). A spell cast face down has no mana cost, so it is 0 (CR 708.2a, 708.4).
+     */
+    public int spellManaValueOf(StackEntry entry) {
+        if (entry.isCastFaceDown()) {
+            return 0;
+        }
+        if ((entry.isCastWithAdventure() || entry.isCastWithOmen()) && entry.getCard() != null
+                && entry.getCard().getBackFaceCard() != null) {
+            return spellManaValueOf(entry.getCard().getBackFaceCard(), entry.getXValue());
+        }
+        return spellManaValueOf(entry.getCard(), entry.getXValue());
+    }
+
+    /** {@link #spellManaValueOf(StackEntry)} for a card whose stack entry is held separately. */
+    public int spellManaValueOf(Card card, int xValue) {
+        if (card == null) {
+            return 0;
+        }
+        ManaCost cost = manaCostOf(card);
+        int xSymbols = cost == null ? 0 : cost.getXSymbolCount();
+        return manaValueOf(card) + xValue * xSymbols;
     }
 
     /** Perpetually gives the card {@code cardId} the alternative cost {@code cast}; an equal one it already has is kept once. */

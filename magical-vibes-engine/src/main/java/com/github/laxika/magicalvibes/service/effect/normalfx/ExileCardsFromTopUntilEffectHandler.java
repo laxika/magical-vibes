@@ -73,7 +73,7 @@ public class ExileCardsFromTopUntilEffectHandler implements NormalEffectHandlerB
                 entry.addToStep(StepKind.EXILE, StepOutcome.ofObjects(List.of(top.getId()), List.of(playerId)));
                 exiledCount++;
                 if (until.until() == null) {
-                    exiledManaValue = SaturatingMath.add(exiledManaValue, top.getManaValue());
+                    exiledManaValue = SaturatingMath.add(exiledManaValue, gameData.manaValueOf(top));
                     if (exiledManaValue >= until.totalManaValue()) {
                         hit = top;
                         break;

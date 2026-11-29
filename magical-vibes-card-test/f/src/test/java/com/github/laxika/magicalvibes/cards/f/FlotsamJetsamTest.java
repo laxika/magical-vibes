@@ -104,7 +104,7 @@ class FlotsamJetsamTest extends BaseCardTest {
         assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Jetsam");
         assertThat(gd.stack.getLast().getCard().hasType(CardType.SORCERY)).isTrue();
         assertThat(gd.stack.getLast().getCard().hasType(CardType.INSTANT)).isFalse();
-        assertThat(gd.stack.getLast().getSpellManaValue()).isEqualTo(6);
+        assertThat(gd.spellManaValueOf(gd.stack.getLast())).isEqualTo(6);
     }
 
     @Test

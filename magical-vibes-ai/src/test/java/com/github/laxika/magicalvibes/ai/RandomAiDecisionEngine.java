@@ -506,7 +506,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 }
             } else if (modalPlan == null && !EffectResolution.needsDamageDistribution(card)
                     && (EffectResolution.needsTarget(card) || card.isAura())
-                    && !targetSelector.needsXScaledTargetSelection(card)
+                    && !targetSelector.needsXScaledTargetSelection(gameData, card)
                     && !hasRequiresManaValueAtMostX(card)
                     && !hasPermanentManaValueEqualsXTarget(card)
                     && !hasPermanentManaValueAtMostXTarget(card)) {
@@ -602,7 +602,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
             Integer xValue = modalPlan != null ? modalPlan.modeIndex() : null;
             if (castCost.hasX() && xValue == null) {
                 int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card) + targetingTax;
-                int maxX = manaManager.calculateMaxAffordableX(card, virtualPool, costModifier);
+                int maxX = manaManager.calculateMaxAffordableX(gameData, card, virtualPool, costModifier);
                 maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
                 maxX = Math.min(maxX, getMaxXForGraveyardRequirements(gameData, card, targetId));
                 maxX = Math.min(maxX, getMaxXForDiscardCost(gameData, card));
@@ -654,7 +654,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 }
             }
 
-            if (xValue != null && targetSelector.needsXScaledTargetSelection(card)) {
+            if (xValue != null && targetSelector.needsXScaledTargetSelection(gameData, card)) {
                 AiTargetSelector.XScaledTargetSelection selection = targetSelector.chooseXScaledTargets(
                         gameData, card, aiPlayer.getId(), xValue);
                 if (selection == null) {

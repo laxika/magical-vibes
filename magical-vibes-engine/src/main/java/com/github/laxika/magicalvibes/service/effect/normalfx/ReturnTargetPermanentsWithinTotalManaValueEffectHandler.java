@@ -49,7 +49,7 @@ public class ReturnTargetPermanentsWithinTotalManaValueEffectHandler implements 
                     gameData, target, returnEffect.filter()))) {
                 continue;
             }
-            int manaValue = gameQueryService.getPermanentManaValue(target);
+            int manaValue = gameQueryService.getPermanentManaValue(gameData, target);
             if (totalManaValue + manaValue > returnEffect.maxTotalManaValue()) {
                 continue;
             }

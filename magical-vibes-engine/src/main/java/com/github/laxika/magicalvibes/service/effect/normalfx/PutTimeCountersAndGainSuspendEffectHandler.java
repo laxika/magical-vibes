@@ -39,7 +39,7 @@ public class PutTimeCountersAndGainSuspendEffectHandler implements NormalEffectH
             if (located.zone() != Zone.EXILE || card.isToken()) {
                 continue;
             }
-            int counters = suspend.equalToEachManaValue() ? card.getManaValue() : suspend.timeCounters();
+            int counters = suspend.equalToEachManaValue() ? gameData.manaValueOf(card) : suspend.timeCounters();
             if (counters < 1) {
                 continue;
             }

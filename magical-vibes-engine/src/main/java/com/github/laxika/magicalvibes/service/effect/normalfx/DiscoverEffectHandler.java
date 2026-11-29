@@ -65,7 +65,7 @@ public class DiscoverEffectHandler implements NormalEffectHandlerBean {
             Card top = deck.removeFirst();
             gameData.rulesEvents.separately(() -> exileService.exileCard(gameData, controllerId, top));
             revealed.add(top);
-            if (!top.hasType(CardType.LAND) && top.getManaValue() <= discoverValue) {
+            if (!top.hasType(CardType.LAND) && gameData.manaValueOf(top) <= discoverValue) {
                 hit = top;
                 break;
             }
@@ -86,7 +86,7 @@ public class DiscoverEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        entry.setEventValue(Math.max(0, hit.getManaValue()));
+        entry.setEventValue(Math.max(0, gameData.manaValueOf(hit)));
         gameLogService.append(gameData, GameLog.text(playerName + " reveals " + hit.getName()
                 + " for " + sourceName + " (Discover " + discoverValue + ")."));
         String prompt = "Discover " + discoverValue + " — cast " + hit.getName()

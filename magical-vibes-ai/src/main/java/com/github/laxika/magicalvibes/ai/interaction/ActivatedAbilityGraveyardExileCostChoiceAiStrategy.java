@@ -29,7 +29,7 @@ class ActivatedAbilityGraveyardExileCostChoiceAiStrategy
 
         List<Card> candidates = new ArrayList<>(interaction.cards());
         if (!interaction.singleGraveyard()) {
-            candidates.sort(Comparator.comparingInt(Card::getManaValue));
+            candidates.sort(Comparator.comparingInt((Card ranked) -> ctx.gameData().manaValueOf(ranked)));
         }
         List<UUID> selectedCardIds = candidates.stream()
                 .limit(Math.min(interaction.maximumCards(), candidates.size()))

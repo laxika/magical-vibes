@@ -342,7 +342,7 @@ class VanilleCheerfulLCieTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         Permanent ragnarok = findPermanent(player1, "Ragnarok, Divine Deliverance");
-        assertThat(gqs.getPermanentManaValue(ragnarok)).isEqualTo(7);
+        assertThat(gqs.getPermanentManaValue(gd, ragnarok)).isEqualTo(7);
 
         Forest returned = new Forest();
         harness.setGraveyard(player1, List.of(returned));

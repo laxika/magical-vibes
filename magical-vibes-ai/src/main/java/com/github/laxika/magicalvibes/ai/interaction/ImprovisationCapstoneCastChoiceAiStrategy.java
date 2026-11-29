@@ -36,7 +36,7 @@ class ImprovisationCapstoneCastChoiceAiStrategy
             int totalManaValue = 0;
             List<UUID> withinManaValue = new ArrayList<>();
             for (UUID cardId : chosen) {
-                int manaValue = ctx.gameData().findExiledCard(cardId).card().getManaValue();
+                int manaValue = ctx.gameData().manaValueOf(ctx.gameData().findExiledCard(cardId).card());
                 if (totalManaValue + manaValue <= interaction.maxTotalManaValue()) {
                     withinManaValue.add(cardId);
                     totalManaValue += manaValue;

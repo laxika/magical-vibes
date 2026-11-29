@@ -88,10 +88,10 @@ public class TariffSupport {
             }
 
             int maxManaValue = creatures.stream()
-                    .mapToInt(p -> p.getCard().getManaValue())
+                    .mapToInt(p -> gameQueryService.getPermanentManaValue(gameData, p))
                     .max().orElse(0);
             List<Permanent> tied = creatures.stream()
-                    .filter(p -> p.getCard().getManaValue() == maxManaValue)
+                    .filter(p -> gameQueryService.getPermanentManaValue(gameData, p) == maxManaValue)
                     .toList();
 
             if (tied.size() > 1) {
@@ -116,7 +116,9 @@ public class TariffSupport {
     /** Resolve the choice for a single chosen creature. Returns true when a prompt is now pending. */
     public boolean resolveForCreature(GameData gameData, Card sourceCard, UUID playerId, Permanent creature) {
         String playerName = gameData.playerIdToName.get(playerId);
-        ManaCost cost = creature.getCard().getParsedManaCost();
+        Card creatureCard = creature.getCard();
+        ManaCost cost = gameData.manaCostOf(creatureCard, creature.getOriginalCard() != null
+                ? creature.getOriginalCard().getId() : creatureCard.getId());
         ManaPool pool = gameData.playerManaPools.get(playerId);
 
         boolean canPay = cost != null && (cost.canPayResolutionCost(pool)
@@ -128,12 +130,14 @@ public class TariffSupport {
             return false;
         }
 
-        String prompt = "Pay " + creature.getCard().getManaCost() + " or sacrifice "
+        String costString = cost == creatureCard.getParsedManaCost()
+                ? creatureCard.getManaCost() : cost.toManaCostString();
+        String prompt = "Pay " + costString + " or sacrifice "
                 + FaceDownVisibility.publicName(gameData, creature) + "? (" + sourceCard.getName() + ")";
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 sourceCard, playerId,
                 List.of(new EachPlayerSacrificesGreatestManaValueCreatureUnlessPaysEffect()),
-                prompt, creature.getId(), creature.getCard().getManaCost()));
+                prompt, creature.getId(), costString));
         playerInputService.processNextMayAbility(gameData);
         return true;
     }

@@ -29,7 +29,7 @@ public class PerpetualReduceRandomGreatestManaValueCreatureCardCostEffectHandler
         List<Card> hand = gameData.playerHands.getOrDefault(entry.getControllerId(), List.of());
         int greatestManaValue = hand.stream()
                 .filter(card -> card.hasType(CardType.CREATURE))
-                .mapToInt(Card::getManaValue)
+                .mapToInt(gameData::manaValueOf)
                 .max()
                 .orElse(-1);
         if (greatestManaValue < 0) {
@@ -38,7 +38,7 @@ public class PerpetualReduceRandomGreatestManaValueCreatureCardCostEffectHandler
 
         List<Card> candidates = hand.stream()
                 .filter(card -> card.hasType(CardType.CREATURE))
-                .filter(card -> card.getManaValue() == greatestManaValue)
+                .filter(card -> gameData.manaValueOf(card) == greatestManaValue)
                 .toList();
         Card chosen = candidates.get(ThreadLocalRandom.current().nextInt(candidates.size()));
         PerpetualCardCastCostSupport.remember(gameData, chosen, reduction.amount());

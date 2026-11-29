@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -401,10 +402,11 @@ public class SpellTriggers {
         UUID castingPlayerId = event.castingPlayerId();
         Zone castZone = event.castZone();
         List<CardEffect> abilities = new ArrayList<>();
-        if (spellCard.getManaCost() != null) {
+        ManaCost ownManaCost = gameData.manaCostOf(spellCard);
+        if (ownManaCost != null) {
             gameQueryService.getSpellCastingAbilityGrantValues(
                             gameData, castingPlayerId, spellCard, Keyword.REPLICATE, castZone).stream()
-                    .map(value -> value > 0 ? "{" + value + "}" : spellCard.getManaCost())
+                    .map(value -> value > 0 ? "{" + value + "}" : ownManaCost.toManaCostString())
                     .distinct()
                     .filter(replicateCost -> spellCard.getTriggerEffects(YOU_CAST_THIS, Zone.STACK).stream()
                             .noneMatch(effect -> countsReplicatePayments(effect, replicateCost)))
@@ -1070,9 +1072,7 @@ public class SpellTriggers {
             return false;
         }
         Card copiedCard = copy.getCard();
-        int copiedSpellManaValue = copiedCard.getManaValue()
-                + (copiedCard.getParsedManaCost() == null ? 0
-                : copy.getXValue() * copiedCard.getParsedManaCost().getXSymbolCount());
+        int copiedSpellManaValue = match.gameData().spellManaValueOf(copiedCard, copy.getXValue());
         Card sourceCard = match.permanent().getCard();
         return triggeredAbilityStackService.put(match.gameData(), new TriggeredAbilityRequest(ability, sourceCard,
                 match.permanent(), match.controllerId(), FaceDownVisibility.publicName(match.gameData(), sourceCard) + "'s ability", context, entry -> {
@@ -1540,8 +1540,7 @@ public class SpellTriggers {
         if (spellEntry != null && spellEntry.isCastFaceDown()) {
             return 0;
         }
-        return spellCard.getManaValue() + (spellEntry == null || spellCard.getParsedManaCost() == null
-                ? 0 : spellEntry.getXValue() * spellCard.getParsedManaCost().getXSymbolCount());
+        return gameData.spellManaValueOf(spellCard, spellEntry == null ? 0 : spellEntry.getXValue());
     }
 
     /**

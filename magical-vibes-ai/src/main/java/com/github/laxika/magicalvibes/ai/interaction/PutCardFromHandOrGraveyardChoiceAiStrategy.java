@@ -38,7 +38,7 @@ class PutCardFromHandOrGraveyardChoiceAiStrategy
         }
         UUID choice = eligibleCards
                 .filter(card -> validIds.contains(card.getId()))
-                .max(Comparator.comparingInt(Card::getManaValue))
+                .max(Comparator.comparingInt((Card ranked) -> ctx.gameData().manaValueOf(ranked)))
                 .map(Card::getId)
                 .orElse(validIds.isEmpty() ? null : validIds.getFirst());
         ctx.gameActions().answerInteraction(new InteractionAnswer.CardsChosen(

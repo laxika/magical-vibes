@@ -43,9 +43,9 @@ public class EcologicalAppreciationEffectHandler implements NormalEffectHandlerB
 
         List<Card> pool = new ArrayList<>();
         if (begun != null) {
-            addMatchingCards(pool, begun.searchableCards(gameData), maxManaValue);
+            addMatchingCards(gameData, pool, begun.searchableCards(gameData), maxManaValue);
         }
-        addMatchingCards(pool, gameData.playerGraveyards.get(controllerId), maxManaValue);
+        addMatchingCards(gameData, pool, gameData.playerGraveyards.get(controllerId), maxManaValue);
 
         if (pool.isEmpty()) {
             String message = gameData.playerIdToName.get(controllerId)
@@ -67,13 +67,13 @@ public class EcologicalAppreciationEffectHandler implements NormalEffectHandlerB
                 gameData.id, gameData.playerIdToName.get(controllerId), pool.size());
     }
 
-    private void addMatchingCards(List<Card> pool, List<Card> cards, int maxManaValue) {
+    private void addMatchingCards(GameData gameData, List<Card> pool, List<Card> cards, int maxManaValue) {
         if (cards == null) {
             return;
         }
         cards.stream()
                 .filter(card -> card.hasType(CardType.CREATURE))
-                .filter(card -> card.getManaValue() <= maxManaValue)
+                .filter(card -> gameData.manaValueOf(card) <= maxManaValue)
                 .forEach(pool::add);
     }
 }

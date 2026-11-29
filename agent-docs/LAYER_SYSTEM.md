@@ -491,9 +491,12 @@ with no resolving entry at hand (a replacement as the permanent enters, a choice
 `Permanent` keeps none of them: an earlier "loses all abilities" (Humility) no longer removes a later grant, as it did
 while the grants were seeded before every effect. Perpetual
 changes are not effects: the pass seeds them from `GameData.perpetualCardKeywords`, `perpetualCardTypes`,
-`perpetualCardSubtypes` and `perpetualCreatureTypeReplacedCardIds` by the permanent's own card, as part of its
+`perpetualCardSubtypes`, `perpetualCardSupertypes`, `perpetualCardColors` (replacing the card's colours), the colours of
+`perpetualManaCostIncreases` and `perpetualCreatureTypeReplacedCardIds` by the permanent's own card, as part of its
 characteristics; `perpetualCardBasePowerToughness` is a 7b entry read from its card, then its physical card. A
-perpetual change belongs in these stores, not in a card's printed fields, so a copy copies the printed values (CR 707.2). Tests give and read these grants through `testutil.PermanentGrants`.
+perpetual change belongs in these stores, not in a card's printed fields, so a copy copies the printed values (CR 707.2).
+Outside the layered pass a card's own colours, supertypes and mana cost are read through `GameData.colorsOf`, `supertypesOf`,
+`manaCostOf` and `manaValueOf` (a permanent's mana value through `GameQueryService.getPermanentManaValue`), never off the `Card`. Tests give and read these grants through `testutil.PermanentGrants`.
 
 **Keyword and protection grants with a duration.** "Gains flying until end of turn", "loses flying", "gains hexproof
 until your next turn", "gains protection from red / from artifacts / from colorless / from each of your opponents /

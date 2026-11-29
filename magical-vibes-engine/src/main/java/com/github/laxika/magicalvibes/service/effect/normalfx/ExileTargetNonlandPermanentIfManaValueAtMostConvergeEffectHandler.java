@@ -48,7 +48,7 @@ public class ExileTargetNonlandPermanentIfManaValueAtMostConvergeEffectHandler
             }
             Permanent target = gameQueryService.findPermanentById(gameData, targetId);
             if (target == null || target.getCard().hasType(CardType.LAND)
-                    || target.getCard().getManaValue() > converge) {
+                    || gameQueryService.getPermanentManaValue(gameData, target) > converge) {
                 continue;
             }
 

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.RegisterChosenNameCombatDamag
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.ChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.Card;
@@ -270,7 +271,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
         if (context instanceof ChoiceContext.SnowLandwalkGrantChoice) {
             // Snow landwalk only turns on if an opponent controls a snow land of the chosen type,
             // so pick a type they actually have; otherwise the grant is worthless either way.
-            String chosenType = findOpponentSnowLandType(gameData, aiPlayerId, interaction.options());
+            String chosenType = findOpponentSnowLandType(gameData, ctx.gameQueryService(), aiPlayerId, interaction.options());
             log.info("AI: Choosing land type {} for snow landwalk in game {}", chosenType, gameId);
             answerWith(ctx, interaction, chosenType);
             return;
@@ -291,7 +292,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             List<Card> ownDeck = gameData.playerDecks.getOrDefault(aiPlayerId, List.of());
             String chosenName = ownDeck.stream()
                     .filter(c -> c.hasType(CardType.CREATURE))
-                    .max(java.util.Comparator.comparingInt(Card::getManaValue))
+                    .max(java.util.Comparator.comparingInt((Card ranked) -> gameData.manaValueOf(ranked)))
                     .map(Card::getName)
                     .filter(interaction.options()::contains)
                     .orElseGet(() -> knownName(ctx, interaction, aiPlayerId));
@@ -459,8 +460,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             // Hall of Gemstone locks our own lands too, so pick the color our hand needs most
             // rather than the usual "hose the opponent" heuristic.
             Map<CardColor, Long> handColors = gameData.playerHands.getOrDefault(aiPlayerId, List.of()).stream()
-                    .map(Card::getColor)
-                    .filter(java.util.Objects::nonNull)
+                    .flatMap(handCard -> gameData.colorsOf(handCard).stream())
                     .collect(Collectors.groupingBy(c -> c, Collectors.counting()));
             String chosenColor = handColors.entrySet().stream()
                     .max(Map.Entry.comparingByValue())
@@ -477,8 +477,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
 
         int[] colorCounts = new int[CardColor.values().length];
         for (Permanent perm : opponentField) {
-            CardColor color = perm.getCard().getColor();
-            if (color != null) {
+            for (CardColor color : ctx.gameQueryService().getEffectiveColors(gameData, perm)) {
                 colorCounts[color.ordinal()]++;
             }
         }
@@ -505,14 +504,15 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
      * Picks the offered land type that an opponent controls a snow land of, so the granted snow
      * landwalk actually makes the creature unblockable. Falls back to the first option.
      */
-    private static String findOpponentSnowLandType(GameData gameData, UUID aiPlayerId, List<String> options) {
+    private static String findOpponentSnowLandType(GameData gameData, GameQueryService gameQueryService,
+                                                    UUID aiPlayerId, List<String> options) {
         for (Map.Entry<UUID, List<Permanent>> entry : gameData.playerBattlefields.entrySet()) {
             if (entry.getKey().equals(aiPlayerId)) {
                 continue;
             }
             for (Permanent permanent : entry.getValue()) {
                 Card card = permanent.getCard();
-                if (!card.getSupertypes().contains(CardSupertype.SNOW)) {
+                if (!gameQueryService.hasEffectiveSupertype(gameData, permanent, CardSupertype.SNOW)) {
                     continue;
                 }
                 for (String option : options) {

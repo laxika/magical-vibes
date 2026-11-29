@@ -121,7 +121,7 @@ public class ReturnTargetPermanentsThenEffectHandler implements NormalEffectHand
     private int snapshotStat(GameData gameData, Permanent target, EventStat stat) {
         return switch (stat) {
             case NONE -> 0;
-            case MANA_VALUE -> target.getCard().getManaValue();
+            case MANA_VALUE -> gameQueryService.getPermanentManaValue(gameData, target);
             case TOUGHNESS -> gameQueryService.getEffectiveToughness(gameData, target);
             case POWER -> gameQueryService.getPowerBasedDamage(gameData, target);
             case TOTAL_COUNTERS -> target.getTotalCounterCount();

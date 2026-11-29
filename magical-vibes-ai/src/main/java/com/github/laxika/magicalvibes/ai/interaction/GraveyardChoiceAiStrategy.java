@@ -39,7 +39,7 @@ class GraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInteract
 
         final List<Card> gy = graveyard;
         int bestIndex = validIndices.stream()
-                .max(Comparator.comparingInt(i -> i < gy.size() ? gy.get(i).getManaValue() : 0))
+                .max(Comparator.comparingInt(i -> i < gy.size() ? ctx.gameData().manaValueOf(gy.get(i)) : 0))
                 .orElse(validIndices.iterator().next());
 
         log.info("AI: Choosing graveyard card at index {} in game {}", bestIndex, ctx.gameId());

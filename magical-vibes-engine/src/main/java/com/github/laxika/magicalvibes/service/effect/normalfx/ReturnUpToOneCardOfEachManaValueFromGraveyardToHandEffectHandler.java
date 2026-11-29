@@ -35,7 +35,7 @@ public class ReturnUpToOneCardOfEachManaValueFromGraveyardToHandEffectHandler
         }
 
         int distinctManaValues = (int) graveyard.stream()
-                .map(Card::getManaValue)
+                .map(gameData::manaValueOf)
                 .distinct()
                 .count();
         gameData.pendingGraveyardReturnQueue.add(new PendingGraveyardReturnChoice(

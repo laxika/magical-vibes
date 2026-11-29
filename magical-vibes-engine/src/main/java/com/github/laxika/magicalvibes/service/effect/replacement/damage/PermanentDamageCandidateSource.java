@@ -83,18 +83,16 @@ abstract class PermanentDamageCandidateSource extends DamageCandidateSource<Perm
                 : entry.getEffectiveDamageSourceCard().getId();
         Set<CardColor> sourceColors = explicitSource != null
                 ? gameQueryService.getEffectiveColors(gameData, explicitSource)
-                : cardColors(entry.getEffectiveDamageSourceCard());
+                : cardColors(gameData, entry.getEffectiveDamageSourceCard());
         return new PermanentDamageContext(gameData, event, target,
                 gameQueryService.findPermanentController(gameData, target.getId()), damageSource,
                 sourceControllerId, sourceCard, sourcePermanentId, damageSourceKey,
                 gameQueryService.getDamageSourceColors(gameData, sourceColors));
     }
 
-    private static Set<CardColor> cardColors(Card card) {
+    private static Set<CardColor> cardColors(GameData gameData, Card card) {
         if (card == null) return Set.of();
-        Set<CardColor> colors = new HashSet<>(card.getColors());
-        if (card.getColor() != null) colors.add(card.getColor());
-        return colors;
+        return new HashSet<>(gameData.colorsOf(card));
     }
 
     /** "Damage to Permanent is prevented." */

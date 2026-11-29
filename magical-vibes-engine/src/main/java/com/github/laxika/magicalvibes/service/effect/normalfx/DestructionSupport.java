@@ -155,8 +155,7 @@ public class DestructionSupport {
                 if (gameQueryService.isLand(gameData, perm)) {
                     continue;
                 }
-                // A face-down permanent has no mana cost, so its mana value is 0 whatever it was face up.
-                int manaValue = perm.isFaceDown() ? 0 : perm.getCard().getManaValue();
+                int manaValue = gameQueryService.getPermanentManaValue(gameData, perm);
                 if (manaValue == targetManaValue) {
                     toDestroy.add(perm);
                 }

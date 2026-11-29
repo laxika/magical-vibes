@@ -72,7 +72,7 @@ public class DestroyAllPermanentsEffectHandler implements NormalEffectHandlerBea
                 if (predicateEvaluationService.matchesPermanentPredicate(perm, e.filter(), filterContext)) {
                     toDestroy.add(perm);
                     controllerByPermanentId.put(perm.getId(), playerId);
-                    manaValueByPermanentId.put(perm.getId(), perm.getCard().getManaValue());
+                    manaValueByPermanentId.put(perm.getId(), gameData.manaValueOf(perm.getCard()));
                 }
             }
         });

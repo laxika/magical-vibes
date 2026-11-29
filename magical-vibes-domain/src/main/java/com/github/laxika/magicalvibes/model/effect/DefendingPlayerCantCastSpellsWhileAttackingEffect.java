@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameData;
 
 /**
  * Static effect: while the source permanent is attacking, the player it is attacking can't cast
@@ -11,7 +12,7 @@ public record DefendingPlayerCantCastSpellsWhileAttackingEffect()
         implements SpellCastingRestrictionEffect {
 
     @Override
-    public boolean preventsCasting(Card mostRecentSpell, Card candidateSpell) {
+    public boolean preventsCasting(GameData gameData, Card mostRecentSpell, Card candidateSpell) {
         return false;
     }
 

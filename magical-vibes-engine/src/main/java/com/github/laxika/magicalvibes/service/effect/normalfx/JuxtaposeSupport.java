@@ -166,9 +166,10 @@ public class JuxtaposeSupport {
         if (matching.isEmpty()) {
             return matching;
         }
-        int maxManaValue = matching.stream().mapToInt(p -> p.isFaceDown() ? 0 : p.getCard().getManaValue()).max().orElse(0);
+        int maxManaValue = matching.stream()
+                .mapToInt(p -> gameQueryService.getPermanentManaValue(gameData, p)).max().orElse(0);
         return matching.stream()
-                .filter(p -> (p.isFaceDown() ? 0 : p.getCard().getManaValue()) == maxManaValue)
+                .filter(p -> gameQueryService.getPermanentManaValue(gameData, p) == maxManaValue)
                 .toList();
     }
 }

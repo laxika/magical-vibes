@@ -46,7 +46,7 @@ public class SeekLibraryToBattlefieldAndPerpetuallyIncreaseSpellCostIfSoughtCard
 
         for (UUID permanentId : entry.getResolutionResults().outcome(StepKind.SEEK).objectIds()) {
             Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-            if (permanent != null && permanent.getCard().getManaValue() < xValue) {
+            if (permanent != null && gameQueryService.getPermanentManaValue(gameData, permanent) < xValue) {
                 PerpetualCardCastCostSupport.rememberIncrease(
                         gameData, entry.getPhysicalCard(), seek.genericCastCostIncrease());
                 entry.setReturnToHandAfterResolving(true);

@@ -47,7 +47,7 @@ public class PutCardFromOpponentGraveyardOntoBattlefieldEffectHandler implements
             Card target = gameQueryService.findCardInGraveyardById(gameData, entry.getTargetId());
             int limit = amountEvaluationService.evaluate(gameData, e.maxManaValue(),
                     com.github.laxika.magicalvibes.service.effect.AmountContext.forStackEntry(entry, null));
-            if (target == null || target.getManaValue() > limit) {
+            if (target == null || gameData.manaValueOf(target) > limit) {
                 return;
             }
         }

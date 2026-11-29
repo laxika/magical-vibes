@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 import java.util.List;
@@ -47,15 +48,15 @@ public record GrantGraveyardAbilityToCardsEffect(CardPredicate filter, Activated
     }
 
     @Override
-    public ActivatedAbility grantedGraveyardAbilityFor(Card card) {
+    public ActivatedAbility grantedGraveyardAbilityFor(GameData gameData, Card card) {
         if (ability != null) {
             return ability;
         }
         if (perCard == PerCard.ENCORE_FOR_MANA_VALUE) {
-            return encore("{" + card.getManaValue() + "}");
+            return encore("{" + gameData.manaValueOf(card) + "}");
         }
         // A card with no mana cost has no cost to pay.
-        String cost = card.getManaCost();
+        String cost = gameData.manaCostStringOf(card);
         if (cost == null || cost.isBlank()) {
             return null;
         }

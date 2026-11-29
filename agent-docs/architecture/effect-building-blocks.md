@@ -144,9 +144,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 - AI value readers (`SpellEvaluator`) don't look inside a `ConditionalEffect`; a survivor that keeps a capability interface keeps the
   AI's view.
 - A fold that merges engine-side stores (several `GameData` maps into one keyed store) is in scope (orchestrator's reading, 2026-11-23).
-- The perpetual stores, not the card's printed fields, hold perpetual changes (`PerpetuallyGrantCardCharacteristicsEffectHandler.grant`,
-  `perpetualCardBasePowerToughness`, `grantPerpetualKeywords`, `grantPerpetualAlternateCast`, keyed by the physical card id), and they
-  stay off copiable values (CR 707.2).
+- Perpetual changes live in the perpetual stores keyed by the physical card id (`PerpetuallyGrantCardCharacteristicsEffectHandler.grant`,
+  `grantPerpetualKeywords`, `setPerpetualColors`, `setPerpetualManaCost`, `grantPerpetualSupertypes`, …), off copiable values
+  (CR 707.2). A card's colours, supertypes, mana cost and mana value are read through `GameData.colorsOf`, `supertypesOf`,
+  `manaCostOf` and `manaValueOf` (a permanent's: `GameQueryService.getPermanentManaValue`), never off the `Card`.
 - A record that reads a graveyard's order ("the top card of your graveyard", "the top creature card", "the bottom card")
   implements `GraveyardOrderReader` (`graveyardOrderType()` for a "top [type] card" reader), and one that makes a card picked from
   every implemented card implements `CatalogCardGenerator`; a card a record makes from listed printings names them with

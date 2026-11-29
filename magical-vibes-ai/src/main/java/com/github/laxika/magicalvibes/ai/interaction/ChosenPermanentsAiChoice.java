@@ -51,7 +51,7 @@ final class ChosenPermanentsAiChoice {
         // By power, then by mana value among those without any (an artifact, a land); a face-down one's is 0.
         Comparator<Permanent> byStrength = Comparator
                 .<Permanent>comparingInt(permanent -> ctx.gameQueryService().getEffectivePower(gameData, permanent))
-                .thenComparingInt(permanent -> ctx.gameQueryService().getPermanentManaValue(permanent));
+                .thenComparingInt(permanent -> ctx.gameQueryService().getPermanentManaValue(gameData, permanent));
         List<Permanent> preferred = favorsChosen ? own : others;
         List<Permanent> rest = favorsChosen ? others : own;
         preferred.sort(byStrength.reversed());
@@ -62,7 +62,7 @@ final class ChosenPermanentsAiChoice {
         for (Permanent permanent : preferred) {
             if (chosen.size() < maximum && (choice.different() == null || values.add(switch (choice.different()) {
                 case POWER -> ctx.gameQueryService().getEffectivePower(gameData, permanent);
-                case MANA_VALUE -> ctx.gameQueryService().getPermanentManaValue(permanent);
+                case MANA_VALUE -> ctx.gameQueryService().getPermanentManaValue(gameData, permanent);
             }))) {
                 chosen.add(permanent.getId());
             }

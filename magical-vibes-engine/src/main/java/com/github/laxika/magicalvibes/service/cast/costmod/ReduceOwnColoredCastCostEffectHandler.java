@@ -48,7 +48,8 @@ public class ReduceOwnColoredCastCostEffectHandler implements CostModificationHa
                                              CostModificationSource source, int accumulatedModifier) {
         var reduce = (ReduceOwnColoredCastCostEffect) effect;
         ManaColor color = singleColor(reduce.unit());
-        ManaCost printedCost = context.spell().getParsedManaCost();
+        String baseManaCost = context.gameData().baseManaCostOf(context.spell());
+        ManaCost printedCost = baseManaCost == null ? null : new ManaCost(baseManaCost);
         if (color == null || printedCost == null) {
             return 0;
         }

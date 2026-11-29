@@ -559,22 +559,22 @@ public class GraveyardReturnSupport {
             }
         }
         if (effect.requiresManaValueEqualsX()
-                && card.getManaValue() != effect.requiredManaValue(entry.getXValue())) {
+                && gameData.manaValueOf(card) != effect.requiredManaValue(entry.getXValue())) {
             return false;
         }
         if (effect.requiresManaValueAtMostX()
-                && card.getManaValue() > effect.requiredManaValue(entry.getXValue())) {
+                && gameData.manaValueOf(card) > effect.requiredManaValue(entry.getXValue())) {
             return false;
         }
         if (entry.getGraveyardTargetMaxManaValue() != null) {
-            if (card.getManaValue() > entry.getGraveyardTargetMaxManaValue()) {
+            if (gameData.manaValueOf(card) > entry.getGraveyardTargetMaxManaValue()) {
                 return false;
             }
         } else if (effect.dynamicMaxManaValue() != null) {
             Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
             int maximum = amountEvaluationService.evaluate(gameData, effect.dynamicMaxManaValue(),
                     com.github.laxika.magicalvibes.service.effect.AmountContext.forStackEntry(entry, source));
-            if (card.getManaValue() > maximum) {
+            if (gameData.manaValueOf(card) > maximum) {
                 return false;
             }
         }
@@ -2971,7 +2971,7 @@ public class GraveyardReturnSupport {
     }
 
     public void applyLifeGainEqualToManaValue(GameData gameData, UUID controllerId, Card card) {
-        int manaValue = card.getManaValue();
+        int manaValue = gameData.manaValueOf(card);
         if (manaValue > 0) {
             lifeSupport.applyGainLife(gameData, controllerId, manaValue);
         }
@@ -2991,7 +2991,7 @@ public class GraveyardReturnSupport {
      * replacing it asks its CR 616.1 questions without returning the card again.
      */
     public void applyLifeLossEqualToManaValue(GameData gameData, StackEntry entry, UUID controllerId, Card card) {
-        int manaValue = card.getManaValue();
+        int manaValue = gameData.manaValueOf(card);
         if (manaValue <= 0) {
             return;
         }
@@ -3295,7 +3295,7 @@ public class GraveyardReturnSupport {
             if ((trackedIds == null || trackedIds.contains(graveyard.get(i).getId()))
                     && predicateEvaluationService.matchesCardPredicate(graveyard.get(i), next.filter(), null,
                             gameData, next.playerId())
-                    && !next.excludedManaValues().contains(graveyard.get(i).getManaValue())
+                    && !next.excludedManaValues().contains(gameData.manaValueOf(graveyard.get(i)))
                     && !next.excludedCardIds().contains(graveyard.get(i).getId())) {
                 matchingIndices.add(i);
             }

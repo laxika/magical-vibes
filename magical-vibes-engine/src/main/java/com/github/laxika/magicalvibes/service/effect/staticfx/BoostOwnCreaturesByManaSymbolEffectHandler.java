@@ -32,7 +32,8 @@ public class BoostOwnCreaturesByManaSymbolEffectHandler implements StaticEffectH
             return;
         }
         // A face-down permanent has no mana cost (CR 708.2a).
-        ManaCost cost = target.isFaceDown() ? null : target.getCard().getParsedManaCost();
+        ManaCost cost = target.isFaceDown() ? null
+                : context.gameData().manaCostOf(target.getCard(), target.getOriginalCard().getId());
         if (cost == null) {
             return;
         }

@@ -26,7 +26,7 @@ class TargetedHandBattlefieldChoiceAiStrategy
         List<Card> hand = ctx.gameData().playerHands.getOrDefault(interaction.targetPlayerId(), List.of());
         int chosenIndex = interaction.validIndices().stream()
                 .filter(index -> index >= 0 && index < hand.size())
-                .max(Comparator.comparingInt(index -> hand.get(index).getManaValue()))
+                .max(Comparator.comparingInt(index -> ctx.gameData().manaValueOf(hand.get(index))))
                 .orElse(-1);
         ctx.gameActions().answerInteraction(new InteractionAnswer.CardIndexChosen(chosenIndex));
     }

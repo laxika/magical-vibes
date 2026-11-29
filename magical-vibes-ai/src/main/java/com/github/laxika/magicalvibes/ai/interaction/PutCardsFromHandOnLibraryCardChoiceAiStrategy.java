@@ -40,7 +40,7 @@ class PutCardsFromHandOnLibraryCardChoiceAiStrategy
 
         List<UUID> chosen = cards.stream()
                 .filter(c -> interaction.validCardIds().contains(c.getId()))
-                .sorted(Comparator.comparingInt(Card::getManaValue).reversed())
+                .sorted(Comparator.comparingInt((Card ranked) -> ctx.gameData().manaValueOf(ranked)).reversed())
                 .limit(limit)
                 .map(Card::getId)
                 .toList();

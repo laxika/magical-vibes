@@ -1790,12 +1790,12 @@ public class ConditionEvaluationService {
                         ? null
                         : gameData.playerManaPools.get(ctx.controllerId());
                 yield target != null && manaPool != null
-                        && target.getCard().getManaValue() == manaPool.getTotalAllMana();
+                        && gameQueryService.getPermanentManaValue(gameData, target) == manaPool.getTotalAllMana();
             }
             case TargetPermanentManaValueAtMostColorsSpent ignored -> {
                 Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
                 yield target != null && ctx.sourceCard() != null
-                        && target.getCard().getManaValue()
+                        && gameQueryService.getPermanentManaValue(gameData, target)
                         <= gameData.getSpellCastColorsSpent(ctx.sourceCard().getId()).size();
             }
             case TargetToughnessAtMostControllerGraveyardCount ignored ->
@@ -1819,7 +1819,7 @@ public class ConditionEvaluationService {
                         .filter(se -> se.isIdentifiedBy(ctx.targetId()))
                         .findFirst().orElse(null);
                 if (targetSpell != null) {
-                    yield targetSpell.getManaSpentToCast() < targetSpell.getSpellManaValue();
+                    yield targetSpell.getManaSpentToCast() < gameData.spellManaValueOf(targetSpell);
                 }
                 GameData.CounteredSpellManaCost countered = gameData.counteredSpellManaCosts.get(ctx.targetId());
                 yield countered != null && countered.manaSpent() < countered.manaValue();
@@ -1844,7 +1844,7 @@ public class ConditionEvaluationService {
                             && c.filter() instanceof com.github.laxika.magicalvibes.model.filter.StackEntryMaxManaValuePredicate maxValue) {
                         // Its mana value as it last was on the stack: X as chosen, 0 for a face-down one, which is
                         // known by its stack id alone (CR 608.2h).
-                        int manaValue = countered != null ? countered.manaValue() : lastKnown.getManaValue();
+                        int manaValue = countered != null ? countered.manaValue() : gameData.manaValueOf(lastKnown);
                         yield manaValue <= maxValue.maxManaValue();
                     }
                     if (lastKnown == null || !(c.filter() instanceof StackEntrySubtypeInPredicate subtypeIn)) {
@@ -2015,7 +2015,7 @@ public class ConditionEvaluationService {
                             && gameData.exiledCards.stream()
                                     .filter(e -> ctx.sourcePermanentId().equals(e.sourcePermanentId()))
                                     .filter(e -> !e.card().isToken())
-                                    .map(e -> e.card().getManaValue())
+                                    .map(e -> gameData.manaValueOf(e.card()))
                                     .distinct()
                                     .count() >= c.threshold();
             case TriggeringPermanentPowerGreaterThanSourcePower ignored -> {
@@ -2118,8 +2118,8 @@ public class ConditionEvaluationService {
             case TriggeringCardManaValueIsUncrossedChosenDigit ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
                 Integer manaValue = ctx.triggeringSpell() != null
-                        ? (ctx.triggeringSpell().isCastFaceDown() ? 0 : ctx.triggeringSpell().getSpellManaValue())
-                        : ctx.triggeringCard() != null ? ctx.triggeringCard().getManaValue() : null;
+                        ? (ctx.triggeringSpell().isCastFaceDown() ? 0 : gameData.spellManaValueOf(ctx.triggeringSpell()))
+                        : ctx.triggeringCard() != null ? gameData.manaValueOf(ctx.triggeringCard()) : null;
                 yield source != null && manaValue != null
                         && source.uncrossedChosenNumberDigitPosition(manaValue) >= 0;
             }
@@ -2314,7 +2314,7 @@ public class ConditionEvaluationService {
                         && ChosenColorStrictlyMostCommonAmongOpponentNontokens.isStrictlyMostCommon(
                                 gameData, source, ctx.controllerId(),
                                 permanent -> GameQueryService.isStaticEvaluationActive()
-                                        ? gameQueryService.colorsForStaticEvaluation(permanent)
+                                        ? gameQueryService.colorsForStaticEvaluation(gameData, permanent)
                                         : gameQueryService.getEffectiveColors(gameData, permanent));
             }
             case ColorMostCommonAmongAllPermanents c ->
@@ -2698,14 +2698,16 @@ public class ConditionEvaluationService {
         List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
         if (battlefield == null) return false;
         int greatestManaValue = battlefield.stream()
-                .mapToInt(permanent -> permanent.getCard().getManaValue())
+                .mapToInt(permanent -> gameQueryService.getPermanentManaValue(gameData, permanent))
                 .max()
                 .orElse(0);
         Card spellFace = targetSpell.isCastWithAdventure()
                 && targetSpell.getPhysicalCard().getBackFaceCard() != null
                 ? targetSpell.getPhysicalCard().getBackFaceCard() : targetSpell.getCard();
-        com.github.laxika.magicalvibes.model.ManaCost spellCost = spellFace.getParsedManaCost();
-        int targetManaValue = spellCost == null ? targetSpell.getCard().getManaValue()
+        com.github.laxika.magicalvibes.model.ManaCost spellCost = targetSpell.isCastFaceDown() ? null
+                : gameData.manaCostOf(spellFace);
+        int targetManaValue = spellCost == null
+                ? (targetSpell.isCastFaceDown() ? 0 : gameData.manaValueOf(targetSpell.getCard()))
                 : spellCost.getManaValue() + targetSpell.getXValue() * spellCost.getXSymbolCount();
         return targetManaValue <= greatestManaValue;
     }
@@ -2714,7 +2716,7 @@ public class ConditionEvaluationService {
         Map<CardColor, Integer> counts = new java.util.EnumMap<>(CardColor.class);
         gameData.forEachPermanent((playerId, permanent) -> {
             Set<CardColor> permanentColors = GameQueryService.isStaticEvaluationActive()
-                    ? gameQueryService.colorsForStaticEvaluation(permanent)
+                    ? gameQueryService.colorsForStaticEvaluation(gameData, permanent)
                     : gameQueryService.getEffectiveColors(gameData, permanent);
             for (CardColor currentColor : permanentColors) {
                 counts.merge(currentColor, 1, Integer::sum);
@@ -2905,7 +2907,8 @@ public class ConditionEvaluationService {
         PermanentPredicate villain = new PermanentHasSubtypePredicate(CardSubtype.VILLAIN);
         return battlefield.stream()
                 .filter(permanent -> matchesPermanent(gameData, permanent, villain, ctx))
-                .anyMatch(permanent -> permanent.getCard().getManaValue() > target.getCard().getManaValue());
+                .anyMatch(permanent -> gameQueryService.getPermanentManaValue(gameData, permanent)
+                        > gameQueryService.getPermanentManaValue(gameData, target));
     }
 
     /**
@@ -3324,7 +3327,7 @@ public class ConditionEvaluationService {
         Set<Integer> found = new HashSet<>();
         for (Card card : graveyard) {
             if (!card.isToken()) {
-                found.add(card.getManaValue());
+                found.add(gameData.manaValueOf(card));
             }
         }
         return found.size() >= threshold;
@@ -4071,7 +4074,7 @@ public class ConditionEvaluationService {
         Set<CardColor> colors = EnumSet.noneOf(CardColor.class);
         for (Permanent permanent : battlefield) {
             colors.addAll(GameQueryService.isStaticEvaluationActive()
-                    ? gameQueryService.colorsForStaticEvaluation(permanent)
+                    ? gameQueryService.colorsForStaticEvaluation(gameData, permanent)
                     : gameQueryService.getEffectiveColors(gameData, permanent));
         }
         return colors.size();
@@ -4137,14 +4140,14 @@ public class ConditionEvaluationService {
         if (target == null) return false;
         List<Card> graveyard = gameData.playerGraveyards.get(ctx.controllerId());
         int graveyardSize = graveyard == null ? 0 : (int) graveyard.stream().filter(card -> !card.isToken()).count();
-        return target.getCard().getManaValue() <= graveyardSize;
+        return gameQueryService.getPermanentManaValue(gameData, target) <= graveyardSize;
     }
 
     private boolean targetGraveyardCardManaValueAtMost(GameData gameData, ConditionContext ctx, int maxManaValue) {
         Card target = ctx.targetId() == null
                 ? null
                 : gameQueryService.findCardInGraveyardById(gameData, ctx.targetId());
-        return target != null && target.getManaValue() <= maxManaValue;
+        return target != null && gameData.manaValueOf(target) <= maxManaValue;
     }
 
     private boolean targetGraveyardCardManaValueAtMostControllerExperienceCounters(
@@ -4154,7 +4157,7 @@ public class ConditionEvaluationService {
                 : gameQueryService.findCardInGraveyardById(gameData, ctx.targetId());
         return target != null
                 && ctx.controllerId() != null
-                && target.getManaValue() <= gameData.playerExperienceCounters
+                && gameData.manaValueOf(target) <= gameData.playerExperienceCounters
                 .getOrDefault(ctx.controllerId(), 0);
     }
 
@@ -4175,7 +4178,7 @@ public class ConditionEvaluationService {
             targetId = resolving.getTargetCardIds().getFirst();
         }
         Card target = targetId == null ? null : gameQueryService.findCardInGraveyardById(gameData, targetId);
-        return target != null && target.getManaValue() == ctx.resolutionResults().outcome(kind).amount();
+        return target != null && gameData.manaValueOf(target) == ctx.resolutionResults().outcome(kind).amount();
     }
 
     private boolean targetGraveyardCardMatches(GameData gameData, ConditionContext ctx,
@@ -4192,7 +4195,7 @@ public class ConditionEvaluationService {
         Card target = ctx.targetId() == null
                 ? null
                 : gameQueryService.findCardInGraveyardById(gameData, ctx.targetId());
-        return target != null && target.getManaValue() >= minManaValue;
+        return target != null && gameData.manaValueOf(target) >= minManaValue;
     }
 
     /**
@@ -5079,7 +5082,7 @@ public class ConditionEvaluationService {
         if (controllerId == null) return false;
         List<Card> deck = gameData.playerDecks.get(controllerId);
         if (deck == null || deck.isEmpty()) return false;
-        return deck.getFirst().getColors().contains(c.color());
+        return gameData.colorsOf(deck.getFirst()).contains(c.color());
     }
 
     private boolean isTopCardOfLibraryType(GameData gameData, UUID controllerId, TopCardOfLibraryType c) {

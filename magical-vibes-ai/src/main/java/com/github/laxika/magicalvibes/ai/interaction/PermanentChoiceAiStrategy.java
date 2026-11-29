@@ -51,7 +51,7 @@ class PermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInteract
             UUID fodder = ownField.stream()
                     .filter(p -> validIds.contains(p.getId()))
                     .filter(p -> !p.getId().equals(abilitySourceId))
-                    .min(Comparator.comparingInt(p -> p.getCard().getManaValue()))
+                    .min(Comparator.comparingInt(p -> ctx.gameQueryService().getPermanentManaValue(gameData, p)))
                     .map(Permanent::getId)
                     .orElse(null);
             if (fodder != null) {
@@ -81,7 +81,7 @@ class PermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInteract
         if (best == null) {
             best = opponentField.stream()
                     .filter(p -> validIds.contains(p.getId()))
-                    .max(Comparator.comparingInt(p -> p.getCard().getManaValue()))
+                    .max(Comparator.comparingInt(p -> ctx.gameQueryService().getPermanentManaValue(gameData, p)))
                     .map(Permanent::getId)
                     .orElse(null);
         }
@@ -89,7 +89,7 @@ class PermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInteract
         if (best == null) {
             best = ownField.stream()
                     .filter(p -> validIds.contains(p.getId()))
-                    .min(Comparator.comparingInt(p -> p.getCard().getManaValue()))
+                    .min(Comparator.comparingInt(p -> ctx.gameQueryService().getPermanentManaValue(gameData, p)))
                     .map(Permanent::getId)
                     .orElse(validIds.iterator().next());
         }

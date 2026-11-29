@@ -84,7 +84,7 @@ public class MayCastAnySpellFromHandWithoutPayingManaCostEffectHandler implement
         // (CR 709.3a), so a split card is offered as the halves that qualify.
         // A filter about the source ("equal to the number of charge counters on this artifact") reads it as it is
         // now, or as it last existed (CR 608.2h).
-        java.util.function.Predicate<Card> qualifies = spell -> spell.getManaValue() <= maxManaValue
+        java.util.function.Predicate<Card> qualifies = spell -> gameData.manaValueOf(spell) <= maxManaValue
                 && predicateEvaluationService.matchesCardPredicate(spell, spellFilter, entry.getCard().getId(),
                         gameData, controllerId, entry.getSourcePermanentId(), null, entry.getXValue(),
                         entry.getSourcePermanentSnapshot());

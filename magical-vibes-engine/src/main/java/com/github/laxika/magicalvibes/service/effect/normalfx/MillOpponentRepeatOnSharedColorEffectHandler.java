@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -9,6 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.MillOpponentRepeatOnSharedCol
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -39,14 +41,14 @@ public class MillOpponentRepeatOnSharedColorEffectHandler implements NormalEffec
 
         while (true) {
             List<Card> milled = graveyardService.resolveMillPlayerIncludingExiled(gameData, opponentId, count);
-            if (milled == null || !twoNonlandCardsShareAColor(milled)) {
+            if (milled == null || !twoNonlandCardsShareAColor(gameData, milled)) {
                 return;
             }
         }
     }
 
     /** True when any two of the milled nonland cards have at least one color in common. */
-    private boolean twoNonlandCardsShareAColor(List<Card> milled) {
+    private boolean twoNonlandCardsShareAColor(GameData gameData, List<Card> milled) {
         List<Card> nonlands = new ArrayList<>();
         for (Card card : milled) {
             if (!card.hasType(CardType.LAND)) {
@@ -55,11 +57,11 @@ public class MillOpponentRepeatOnSharedColorEffectHandler implements NormalEffec
         }
 
         for (int i = 0; i < nonlands.size(); i++) {
-            List<?> colors = nonlands.get(i).getColors();
-            if (colors == null || colors.isEmpty()) continue;
+            Set<CardColor> colors = gameData.colorsOf(nonlands.get(i));
+            if (colors.isEmpty()) continue;
             for (int j = i + 1; j < nonlands.size(); j++) {
-                List<?> other = nonlands.get(j).getColors();
-                if (other != null && other.stream().anyMatch(colors::contains)) {
+                Set<CardColor> other = gameData.colorsOf(nonlands.get(j));
+                if (other.stream().anyMatch(colors::contains)) {
                     return true;
                 }
             }

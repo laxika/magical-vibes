@@ -630,7 +630,7 @@ public class StateBasedActionService {
         if (permanent.getCard().isSaga()) {
             return DeathReason.FINAL_CHAPTER;
         }
-        if (permanent.getCard().getSupertypes().contains(CardSupertype.WORLD)) {
+        if (gameQueryService.hasEffectiveSupertype(gameData, permanent, CardSupertype.WORLD)) {
             return DeathReason.WORLD_RULE;
         }
         if (permanentRemovalService.aurasLeftForStateBasedDepartures(gameData).contains(permanent)) {
@@ -847,7 +847,7 @@ public class StateBasedActionService {
     private List<Permanent> worldRuleLosers(GameData gameData) {
         List<Permanent> worlds = new ArrayList<>();
         gameData.forEachPermanent((playerId, p) -> {
-            if (p.getCard().getSupertypes().contains(CardSupertype.WORLD)) {
+            if (gameQueryService.hasEffectiveSupertype(gameData, p, CardSupertype.WORLD)) {
                 worlds.add(p);
             }
         });

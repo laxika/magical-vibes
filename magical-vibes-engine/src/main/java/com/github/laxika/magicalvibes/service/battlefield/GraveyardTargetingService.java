@@ -576,7 +576,7 @@ public class GraveyardTargetingService {
             if (graveyard != null) {
                 for (Card graveyardCard : graveyard) {
                     if ((trackedIds == null || trackedIds.contains(graveyardCard.getId()))
-                            && (maxTotalManaValue == null || graveyardCard.getManaValue() <= maxTotalManaValue)
+                            && (maxTotalManaValue == null || gameData.manaValueOf(graveyardCard) <= maxTotalManaValue)
                             && predicateEvaluationService.matchesCardPredicate(
                                     graveyardCard, filter, card.getId(), gameData, graveyardOwner,
                                     null, null, xValue)) {

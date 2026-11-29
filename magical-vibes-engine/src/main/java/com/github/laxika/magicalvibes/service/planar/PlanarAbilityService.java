@@ -202,7 +202,7 @@ public class PlanarAbilityService {
                 continue;
             }
             if (paidCard != null && effect instanceof ActivationCostCardReferenceEffect reference) {
-                effects.add(reference.bindToCard(paidCard.getId(), paidCard.getManaValue()));
+                effects.add(reference.bindToCard(paidCard.getId(), game.manaValueOf(paidCard)));
             } else {
                 effects.add(effect);
             }
@@ -242,7 +242,7 @@ public class PlanarAbilityService {
         List<Integer> validIndices = new ArrayList<>();
         for (int i = 0; i < hand.size(); i++) {
             Card card = hand.get(i);
-            if (cost.manaValueEqualsX() && card.getManaValue() != xValue) {
+            if (cost.manaValueEqualsX() && game.manaValueOf(card) != xValue) {
                 continue;
             }
             if (requiredName != null && !requiredName.equals(card.getName())) {

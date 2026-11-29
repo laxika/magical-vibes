@@ -147,7 +147,7 @@ public class MeldWithNamedCreatureEffectHandler implements NormalEffectHandlerBe
 
         Card meldResult = instantiateMeldResult(meldResultTemplate, sourceCard.getSetCode());
         // CR 202.3c: a melded permanent's mana value is the combined mana cost of its front faces.
-        meldResult.setCombinedManaValue(sourceCard.getManaValue() + partnerCard.getManaValue());
+        meldResult.setCombinedManaValue(gameData.manaValueOf(sourceCard) + gameData.manaValueOf(partnerCard));
         Permanent melded = new Permanent(meldResult);
         melded.setEnteredFromExile(true);
         melded.getMeldComponentCards().add(sourceCard);

@@ -262,7 +262,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
             }
             int value = switch (different) {
                 case POWER -> gameQueryService.getEffectivePower(gameData, permanent);
-                case MANA_VALUE -> gameQueryService.getPermanentManaValue(permanent);
+                case MANA_VALUE -> gameQueryService.getPermanentManaValue(gameData, permanent);
             };
             if (!values.add(value)) {
                 throw new IllegalStateException("The selected permanents must have different " + different.plural());

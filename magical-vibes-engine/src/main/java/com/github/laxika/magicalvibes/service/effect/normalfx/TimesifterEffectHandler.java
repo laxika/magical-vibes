@@ -45,7 +45,7 @@ public class TimesifterEffectHandler implements NormalEffectHandlerBean {
 
                 Card topCard = library.removeFirst();
                 exileService.exileCard(gameData, playerId, topCard);
-                int manaValue = topCard.getManaValue();
+                int manaValue = gameData.manaValueOf(topCard);
                 gameLogService.append(gameData, GameLog.builder()
                         .text(gameData.playerIdToName.get(playerId) + " exiles ")
                         .card(topCard)

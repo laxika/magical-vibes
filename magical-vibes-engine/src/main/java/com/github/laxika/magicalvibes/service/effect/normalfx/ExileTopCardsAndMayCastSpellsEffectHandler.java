@@ -205,7 +205,7 @@ public class ExileTopCardsAndMayCastSpellsEffectHandler implements NormalEffectH
     private boolean offer(GameData gameData, ExileTopCardsAndMayCastSpellsEffect effect, StackEntry entry, Card card,
                           int manaValueLimit) {
         java.util.function.Predicate<Card> faceFits = face -> isCastable(face, effect, entry)
-                && face.getManaValue() <= manaValueLimit;
+                && gameData.manaValueOf(face) <= manaValueLimit;
         if (effect.normalCost()) {
             return faceFits.test(card) || card.getCastingOption(AdventureCast.class).isPresent()
                     && card.getBackFaceCard() != null && faceFits.test(card.getBackFaceCard());

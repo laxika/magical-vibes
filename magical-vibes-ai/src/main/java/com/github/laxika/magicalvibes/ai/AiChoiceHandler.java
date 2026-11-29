@@ -56,7 +56,7 @@ class AiChoiceHandler {
 
         // Discard: pick highest mana cost card
         int bestIndex = validIndices.stream()
-                .max(Comparator.comparingInt(i -> hand.get(i).getManaValue()))
+                .max(Comparator.comparingInt(i -> gameData.manaValueOf(hand.get(i))))
                 .orElse(validIndices.iterator().next());
 
         log.info("AI: Choosing card at index {} in game {}", bestIndex, gameId);
@@ -186,7 +186,7 @@ class AiChoiceHandler {
                     landCount--;
                 }
             } else {
-                score = card.getManaValue();
+                score = gameData.manaValueOf(card);
             }
             scoredIndices.add(new int[]{i, score});
         }

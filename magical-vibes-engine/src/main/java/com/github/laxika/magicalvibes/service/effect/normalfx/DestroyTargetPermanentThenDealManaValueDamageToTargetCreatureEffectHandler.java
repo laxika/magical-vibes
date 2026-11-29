@@ -39,7 +39,7 @@ public class DestroyTargetPermanentThenDealManaValueDamageToTargetCreatureEffect
             return;
         }
 
-        int manaValue = target.getCard().getManaValue();
+        int manaValue = gameQueryService.getPermanentManaValue(gameData, target);
         UUID damageTargetId = entry.targetsForGroup(e.damageTargetGroup()).stream().findFirst().orElse(null);
 
         destructionSupport.tryDestroyAndLog(gameData, target, entry.getCard().getName(), false);

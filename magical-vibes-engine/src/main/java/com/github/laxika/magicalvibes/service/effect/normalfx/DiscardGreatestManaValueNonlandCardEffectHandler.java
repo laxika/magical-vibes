@@ -31,14 +31,14 @@ public class DiscardGreatestManaValueNonlandCardEffectHandler implements NormalE
         List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
         int greatestManaValue = hand.stream()
                 .filter(card -> !card.hasType(CardType.LAND))
-                .mapToInt(Card::getManaValue)
+                .mapToInt(gameData::manaValueOf)
                 .max()
                 .orElse(Integer.MIN_VALUE);
 
         List<Integer> validIndices = new ArrayList<>();
         for (int i = 0; i < hand.size(); i++) {
             Card card = hand.get(i);
-            if (!card.hasType(CardType.LAND) && card.getManaValue() == greatestManaValue) {
+            if (!card.hasType(CardType.LAND) && gameData.manaValueOf(card) == greatestManaValue) {
                 validIndices.add(i);
             }
         }

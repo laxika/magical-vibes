@@ -205,7 +205,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         // Collect non-land spells for evaluation
         List<Card> spells = new ArrayList<>();
         for (Card card : hand) {
-            if (!card.hasType(CardType.LAND) && card.getManaCost() != null) {
+            if (!card.hasType(CardType.LAND) && gameData.baseManaCostOf(card) != null) {
                 spells.add(card);
             }
         }
@@ -219,7 +219,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
             // Build hypothetical pool with this land's mana added
             VirtualManaPool hypotheticalPool = new VirtualManaPool(basePool);
-            manaManager.addCardManaToPool(landCard, hypotheticalPool);
+            manaManager.addCardManaToPool(gameData, landCard, hypotheticalPool);
 
             // Primary score: total value of castable spells
             double spellValue = 0;
@@ -230,7 +230,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             }
 
             // Tiebreaker: how many colored requirements in hand this land helps satisfy
-            int colorCoverage = computeColorCoverage(landCard, basePool, spells);
+            int colorCoverage = computeColorCoverage(gameData, landCard, basePool, spells);
 
             if (spellValue > bestSpellValue
                     || (spellValue == bestSpellValue && colorCoverage > bestColorCoverage)) {
@@ -260,11 +260,11 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
      * Counts how many colored mana requirements across all spells in hand
      * this land card helps satisfy beyond what the current pool provides.
      */
-    private int computeColorCoverage(Card landCard, ManaPool currentPool, List<Card> spells) {
+    private int computeColorCoverage(GameData gameData, Card landCard, ManaPool currentPool, List<Card> spells) {
         Set<ManaColor> producedColors = manaManager.getProducedColors(landCard);
         int coverage = 0;
         for (Card spell : spells) {
-            ManaCost cost = new ManaCost(spell.getManaCost());
+            ManaCost cost = gameData.manaCostOf(spell);
             for (Map.Entry<ManaColor, Integer> entry : cost.getColoredCosts().entrySet()) {
                 if (producedColors.contains(entry.getKey())) {
                     int needed = entry.getValue();
@@ -419,7 +419,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         // Tally castable burn damage for near-lethal checks (attack + burn = lethal)
         int burnInHand = 0;
         for (Card card : hand) {
-            if (card.getManaCost() == null) continue;
+            if (gameData.baseManaCostOf(card) == null) continue;
             burnInHand += raceEvaluator.getBurnToFaceDamage(card);
         }
 
@@ -492,7 +492,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         for (int i = 0; i < hand.size(); i++) {
             Card card = hand.get(i);
             if (isInstantSpeedCard(card) || card.hasType(CardType.LAND)) continue;
-            if (card.getManaCost() == null) continue;
+            if (gameData.baseManaCostOf(card) == null) continue;
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
 
             CombatRelevance relevance = classifyCombatRelevance(card);
@@ -567,7 +567,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             Card card = hand.get(best.handIndex);
             int costModifier = castingCostService.getCastCostModifier(
                     gameData, aiPlayer.getId(), card);
-            int spellCost = Math.max(0, card.getManaValue() + costModifier);
+            int spellCost = Math.max(0, gameData.manaValueOf(card) + costModifier);
             int totalMana = virtualPool.getTotal();
 
             // Value of skipping the spell: greedily fit the most valuable instants
@@ -628,7 +628,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         for (int i = 0; i < hand.size(); i++) {
             Card card = hand.get(i);
             if (isInstantSpeedCard(card) || card.hasType(CardType.LAND)) continue;
-            if (card.getManaCost() == null) continue;
+            if (gameData.baseManaCostOf(card) == null) continue;
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
             if (classifyCombatRelevance(card) != CombatRelevance.REMOVAL) continue;
 
@@ -677,7 +677,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         for (int i = 0; i < hand.size(); i++) {
             Card card = hand.get(i);
             if (!card.hasType(CardType.CREATURE)) continue;
-            if (card.getManaCost() == null) continue;
+            if (gameData.baseManaCostOf(card) == null) continue;
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
 
             // Check for static power boost effects (lord/anthem)
@@ -746,7 +746,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             Card card = hand.get(i);
             if (!card.hasType(CardType.CREATURE)) continue;
             if (!card.getKeywords().contains(Keyword.HASTE)) continue;
-            if (card.getManaCost() == null) continue;
+            if (gameData.baseManaCostOf(card) == null) continue;
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
             if (card.getPower() == null || card.getPower() <= 0) continue;
 
@@ -954,9 +954,9 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         if (gameQueryService.hasKeyword(gameData, creature, Keyword.HEXPROOF)) return false;
         if (gameQueryService.hasKeyword(gameData, creature, Keyword.SHROUD)) return false;
         if (gameQueryService.hasProtectionFromSource(gameData, creature, spell)) return false;
-        if (gameQueryService.cantBeTargetedBySpellColor(gameData, creature, spell.getColor())) return false;
+        if (gameData.colorsOf(spell).stream().anyMatch(color -> gameQueryService.cantBeTargetedBySpellColor(gameData, creature, color))) return false;
         if (gameQueryService.cantBeTargetedByNonColorSources(gameData, creature, spell, aiPlayer.getId())) return false;
-        if (gameQueryService.hasHexproofFromColor(gameData, creature, spell.getColor())) return false;
+        if (gameData.colorsOf(spell).stream().anyMatch(color -> gameQueryService.hasHexproofFromColor(gameData, creature, color))) return false;
 
         for (CardEffect effect : spell.getCastingCostsAndSpellEffects()) {
             if (canSingleEffectRemoveCreature(gameData, spell, effect, creature)) return true;
@@ -1079,7 +1079,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         } else if (targetId == null && modalPlan == null
                 && !EffectResolution.needsDamageDistribution(card)
                 && (EffectResolution.needsTarget(card) || card.isAura())
-                && !targetSelector.needsXScaledTargetSelection(card)
+                && !targetSelector.needsXScaledTargetSelection(gameData, card)
                 && !hasPermanentManaValueEqualsXTarget(card)
                 && !hasPermanentManaValueAtMostXTarget(card)) {
             targetId = targetSelector.chooseTarget(gameData, card, aiPlayer.getId());
@@ -1115,13 +1115,13 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         }
 
         // 7. X value
-        ManaCost castCost = new ManaCost(card.getManaCost());
+        ManaCost castCost = gameData.manaCostOf(card);
         Integer xValue = modalPlan != null ? modalPlan.modeIndex() : null;
         int costModifier = castingCostService.getCastCostModifier(
                 gameData, aiPlayer.getId(), card) + targetingTax;
         if (castCost.hasX() && xValue == null) {
             if (hasPermanentManaValueEqualsXTarget(card) || hasPermanentManaValueAtMostXTarget(card)) {
-                int maxX = manaManager.calculateMaxAffordableX(card, virtualPool, costModifier);
+                int maxX = manaManager.calculateMaxAffordableX(gameData, card, virtualPool, costModifier);
                 maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
                 maxX = Math.min(maxX, getMaxXForGraveyardRequirements(gameData, card, targetId));
                 maxX = Math.min(maxX, getMaxXForDiscardCost(gameData, card));
@@ -1131,12 +1131,12 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                                 gameData, card, aiPlayer.getId(), maxX);
                 if (validTargets.isEmpty()) return null;
                 Permanent chosen = validTargets.stream()
-                        .max(Comparator.comparingInt(p -> p.getCard().getManaValue()))
+                        .max(Comparator.comparingInt(p -> gameQueryService.getPermanentManaValue(gameData, p)))
                         .orElse(validTargets.getFirst());
                 targetId = chosen.getId();
                 xValue = hasPermanentManaValueEqualsXTarget(card)
-                        ? chosen.getCard().getManaValue()
-                        : Math.max(1, chosen.getCard().getManaValue());
+                        ? gameQueryService.getPermanentManaValue(gameData, chosen)
+                        : Math.max(1, gameQueryService.getPermanentManaValue(gameData, chosen));
             } else {
                 int smartX = manaManager.calculateSmartX(
                         gameData, aiPlayer.getId(), card, targetId, virtualPool, costModifier);
@@ -1147,7 +1147,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             }
         }
 
-        if (xValue != null && targetSelector.needsXScaledTargetSelection(card)) {
+        if (xValue != null && targetSelector.needsXScaledTargetSelection(gameData, card)) {
             AiTargetSelector.XScaledTargetSelection selection = targetSelector.chooseXScaledTargets(
                     gameData, card, aiPlayer.getId(), xValue);
             if (selection == null) {
@@ -1370,7 +1370,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         List<HeldInstantCandidate> candidates = new ArrayList<>();
         for (Card card : hand) {
             if (!isInstantSpeedCard(card)) continue;
-            if (card.getManaCost() == null) continue;
+            if (gameData.baseManaCostOf(card) == null) continue;
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
 
             InstantCategory category = card.hasType(CardType.INSTANT)
@@ -1382,7 +1382,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 // Counterspells have no board value when nothing is on the stack,
                 // but holding mana for them is valuable — estimate based on the
                 // counterspell's own mana cost as a proxy for expected threat neutralization.
-                baseValue = card.getManaValue() * 4.0;
+                baseValue = gameData.manaValueOf(card) * 4.0;
             } else {
                 baseValue = spellEvaluator.estimateSpellValue(gameData, card, aiPlayer.getId());
             }
@@ -1400,7 +1400,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
             double heldValue = baseValue * multiplier;
             int modifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
-            int effectiveCost = Math.max(0, card.getManaValue() + modifier);
+            int effectiveCost = Math.max(0, gameData.manaValueOf(card) + modifier);
             candidates.add(new HeldInstantCandidate(card, heldValue, effectiveCost));
         }
 
@@ -1424,7 +1424,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         for (Card card : hand) {
             if (card.hasType(CardType.LAND) || isInstantSpeedCard(card)) continue;
-            if (card.getManaCost() == null) continue;
+            if (gameData.baseManaCostOf(card) == null) continue;
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
             double value = spellEvaluator.estimateSpellValue(gameData, card, aiPlayer.getId());
             if (value > 0) {
@@ -1443,7 +1443,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         for (SpellCandidate candidate : candidates) {
             int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), candidate.card);
-            int effectiveCost = Math.max(0, candidate.card.getManaValue() + costModifier);
+            int effectiveCost = Math.max(0, gameData.manaValueOf(candidate.card) + costModifier);
             if (manaSpent + effectiveCost <= availableMana) {
                 totalValue += candidate.value;
                 manaSpent += effectiveCost;
@@ -1467,15 +1467,15 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         int castableCount = 0;
         for (Card card : hand) {
             if (card.hasType(CardType.LAND) || isInstantSpeedCard(card)) continue;
-            if (card.getManaCost() == null) continue;
+            if (gameData.baseManaCostOf(card) == null) continue;
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
             // For X spells whose permanent target has a mana-value constraint (e.g. Entrancing
             // Melody or Dominate), verify valid targets exist for the affordable maxX. Without this check,
             // MCTS would wastefully simulate the spell when no targets can be hit.
             if ((hasPermanentManaValueEqualsXTarget(card) || hasPermanentManaValueAtMostXTarget(card))
-                    && new ManaCost(card.getManaCost()).hasX()) {
+                    && gameData.manaCostOf(card).hasX()) {
                 int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
-                int maxX = manaManager.calculateMaxAffordableX(card, virtualPool, costModifier);
+                int maxX = manaManager.calculateMaxAffordableX(gameData, card, virtualPool, costModifier);
                 maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
                 if (maxX <= 0 || targetSelector.findValidPermanentTargetsForManaValueX(
                         gameData, card, aiPlayer.getId(), maxX).isEmpty()) {
@@ -1544,7 +1544,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 gameData, aiPlayer.getId(), ownerId)) {
             if (index >= ownerHand.size()) continue;
             Card card = ownerHand.get(index);
-            if (card.hasType(CardType.LAND) || isInstantSpeedCard(card) || card.getManaCost() == null) continue;
+            if (card.hasType(CardType.LAND) || isInstantSpeedCard(card) || gameData.baseManaCostOf(card) == null) continue;
             count++;
         }
         return count;
@@ -1575,7 +1575,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             Card card = hand.get(i);
             if (card.hasType(CardType.LAND)) continue;
             if (isInstantSpeedCard(card)) continue;
-            if (card.getManaCost() == null) continue;
+            if (gameData.baseManaCostOf(card) == null) continue;
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
 
             double value = spellEvaluator.estimateSpellValue(gameData, card, aiPlayer.getId());
@@ -1586,8 +1586,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                     value += 0.5;
                 }
                 int costMod = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
-                int effectiveCost = Math.max(0, card.getManaValue() + costMod);
-                ManaCost cost = new ManaCost(card.getManaCost());
+                int effectiveCost = Math.max(0, gameData.manaValueOf(card) + costMod);
+                ManaCost cost = gameData.manaCostOf(card);
                 if (!cost.canPayWithConvoke(virtualPool, costMod, List.of())) {
                     effectiveCost = Math.max(0,
                             effectiveCost - countUntappedConvokeCreatures(gameData, card));
@@ -1674,7 +1674,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         for (int i = 0; i < hand.size(); i++) {
             Card card = hand.get(i);
             if (!isInstantSpeedCard(card)) continue;
-            if (card.getManaCost() == null) continue;
+            if (gameData.baseManaCostOf(card) == null) continue;
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
 
             InstantCategory category = card.hasType(CardType.INSTANT)
@@ -1920,7 +1920,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
      * it saves counterspells for high-impact spells rather than wasting them on mediocre threats.
      */
     private double evaluateCounterspellValue(GameData gameData, Card counterSpell, UUID spellTargetId) {
-        return evaluateCounterspellValue(gameData, counterSpell.getManaValue(), spellTargetId);
+        return evaluateCounterspellValue(gameData, gameData.manaValueOf(counterSpell), spellTargetId);
     }
 
     /**
@@ -1941,15 +1941,15 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
                 // Fallback: if the spell evaluator can't assess the spell (unknown/unhandled
                 // effects), use mana value as a baseline so we still counter expensive mysteries
-                if (value <= 0 && targetCard.getManaValue() > 0) {
-                    value = targetCard.getManaValue() * 3.0;
+                if (value <= 0 && gameData.manaValueOf(targetCard) > 0) {
+                    value = gameData.manaValueOf(targetCard) * 3.0;
                 }
 
                 // Mana efficiency gate: don't counter cheap spells unless they have high impact.
                 // A Doom Blade (MV=2) targeting our Serra Angel has high impact and should be
                 // countered even though it costs less than Cancel. But a Llanowar Elves (MV=1)
                 // is low-impact and not worth a 3-mana counter.
-                if (aiLife > 5 && targetCard.getManaValue() < counterManaValue && value < 15.0) {
+                if (aiLife > 5 && gameData.manaValueOf(targetCard) < counterManaValue && value < 15.0) {
                     return 0;
                 }
 
@@ -2735,8 +2735,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         Map<ManaColor, Integer> colorDemandCounts = new EnumMap<>(ManaColor.class);
         for (Card card : hand) {
             if (card.hasType(CardType.LAND)) continue;
-            if (card.getManaCost() == null || card.getManaCost().isEmpty()) continue;
-            ManaCost cost = new ManaCost(card.getManaCost());
+            if (gameData.baseManaCostOf(card) == null || gameData.baseManaCostOf(card).isEmpty()) continue;
+            ManaCost cost = gameData.manaCostOf(card);
             for (ManaColor color : cost.getColoredCosts().keySet()) {
                 colorDemandCounts.merge(color, 1, Integer::sum);
             }
@@ -2752,8 +2752,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 continue;
             }
 
-            int mv = card.getManaValue();
-            double penalty = colorDepthPenalty(card, colorSourceCounts, colorDemandCounts);
+            int mv = gameData.manaValueOf(card);
+            double penalty = colorDepthPenalty(gameData, card, colorSourceCounts, colorDemandCounts);
 
             if (penalty >= 1.0) {
                 // Spell requires a color our lands can't produce — nearly dead card
@@ -2801,10 +2801,10 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
      * requirements ({U}{U} needs at least 2 blue sources) and hand-wide
      * demand pressure (many spells competing for scarce sources).
      */
-    private double colorDepthPenalty(Card spell, Map<ManaColor, Integer> colorSourceCounts,
+    private double colorDepthPenalty(GameData gameData, Card spell, Map<ManaColor, Integer> colorSourceCounts,
                                       Map<ManaColor, Integer> colorDemandCounts) {
-        if (spell.getManaCost() == null || spell.getManaCost().isEmpty()) return 0.0;
-        ManaCost cost = new ManaCost(spell.getManaCost());
+        if (gameData.baseManaCostOf(spell) == null || gameData.baseManaCostOf(spell).isEmpty()) return 0.0;
+        ManaCost cost = gameData.manaCostOf(spell);
         Map<ManaColor, Integer> coloredCosts = cost.getColoredCosts();
         if (coloredCosts.isEmpty()) return 0.0;
 
@@ -2864,7 +2864,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         // Collect castable burn spells that can target a player
         List<Card> castableBurn = new ArrayList<>();
         for (Card card : hand) {
-            if (card.getManaCost() == null) continue;
+            if (gameData.baseManaCostOf(card) == null) continue;
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
             if (raceEvaluator.getBurnToFaceDamage(card) > 0) {
                 castableBurn.add(card);
@@ -2962,7 +2962,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         List<Card> castableBurn = new ArrayList<>();
         for (Card card : hand) {
-            if (card.getManaCost() == null) continue;
+            if (gameData.baseManaCostOf(card) == null) continue;
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
             if (raceEvaluator.getBurnToFaceDamage(card) > 0) {
                 castableBurn.add(card);
@@ -3098,13 +3098,13 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         List<BurnCandidate> candidates = new ArrayList<>();
 
         for (Card card : hand) {
-            if (card.getManaCost() == null) continue;
+            if (gameData.baseManaCostOf(card) == null) continue;
             int damage = raceEvaluator.getBurnToFaceDamage(card);
             if (damage <= 0) continue;
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
 
             int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
-            int effectiveCost = Math.max(0, card.getManaValue() + costModifier);
+            int effectiveCost = Math.max(0, gameData.manaValueOf(card) + costModifier);
             candidates.add(new BurnCandidate(card, damage, effectiveCost));
         }
 
@@ -3138,7 +3138,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         AmountContext amountCtx = AmountContext.forEstimation(aiPlayer.getId());
 
         for (Card card : hand) {
-            if (card.getManaCost() == null) continue;
+            if (gameData.baseManaCostOf(card) == null) continue;
             // The pump is cast during combat, after attackers are declared — instant speed only
             if (!isInstantSpeedCard(card) || !card.hasType(CardType.INSTANT)) continue;
             int boost = 0;
@@ -3152,7 +3152,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
 
             int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
-            int effectiveCost = Math.max(0, card.getManaValue() + costModifier);
+            int effectiveCost = Math.max(0, gameData.manaValueOf(card) + costModifier);
             candidates.add(new PumpCandidate(boost, effectiveCost));
         }
 
@@ -3407,8 +3407,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         List<Card> hand = gameData.playerHands.getOrDefault(aiPlayer.getId(), List.of());
         boolean hasExpensiveSpells = hand.stream()
-                .filter(c -> !c.hasType(CardType.LAND) && c.getManaCost() != null)
-                .anyMatch(c -> c.getManaValue() > manaSourceCount);
+                .filter(c -> !c.hasType(CardType.LAND) && gameData.baseManaCostOf(c) != null)
+                .anyMatch(c -> gameData.manaValueOf(c) > manaSourceCount);
 
         // Need land: fewer than 4 sources, or has expensive spells we can't yet cast
         boolean needsLand = manaSourceCount < 4 || (manaSourceCount < 7 && hasExpensiveSpells);
@@ -3438,7 +3438,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         // Sort spells on top by mana value ascending (play cheapest first)
         final List<Card> scryCards = cards;
-        topOrder.sort(Comparator.comparingInt(i -> scryCards.get(i).hasType(CardType.LAND) ? 0 : scryCards.get(i).getManaValue()));
+        topOrder.sort(Comparator.comparingInt(i -> scryCards.get(i).hasType(CardType.LAND) ? 0 : gameData.manaValueOf(scryCards.get(i))));
 
         log.info("AI (Hard): Scry {} — keeping {} on top (needsLand={}), {} on bottom in game {}",
                 cards.size(), topOrder.size(), needsLand, bottomOrder.size(), gameId);
@@ -3551,8 +3551,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         // Calculate demand from hand
         List<Card> hand = gameData.playerHands.getOrDefault(aiPlayer.getId(), List.of());
         for (Card card : hand) {
-            if (card.hasType(CardType.LAND) || card.getManaCost() == null) continue;
-            ManaCost cost = new ManaCost(card.getManaCost());
+            if (card.hasType(CardType.LAND) || gameData.baseManaCostOf(card) == null) continue;
+            ManaCost cost = gameData.manaCostOf(card);
             for (Map.Entry<ManaColor, Integer> entry : cost.getColoredCosts().entrySet()) {
                 demand.merge(entry.getKey(), entry.getValue(), Integer::sum);
             }

@@ -33,10 +33,10 @@ public class GrantForetellToNonlandCardsInHandEffectHandler implements CostModif
                                         CardEffect effect, CostModificationSource source) {
         if (!source.controlledBy(playerId)
                 || card.hasType(CardType.LAND)
-                || card.getParsedManaCost() == null
+                || gameData.baseManaCostOf(card) == null
                 || card.getCastingOption(ForetellCast.class).isPresent()) {
             return null;
         }
-        return card.getParsedManaCost().reducedBy(new ManaCost("{2}"));
+        return new ManaCost(gameData.baseManaCostOf(card)).reducedBy(new ManaCost("{2}"));
     }
 }

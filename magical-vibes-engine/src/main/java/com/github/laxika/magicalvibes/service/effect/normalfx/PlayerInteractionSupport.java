@@ -168,11 +168,11 @@ public class PlayerInteractionSupport {
                     continue;
                 }
                 // Mind into Matter: "mana value X or less".
-                if (effect.maxManaValueBoundedByX() && handCard.getManaValue() > xValue) {
+                if (effect.maxManaValueBoundedByX() && gameData.manaValueOf(handCard) > xValue) {
                     continue;
                 }
                 if (effect.maxManaValue() != null
-                        && (maxManaValue == null || handCard.getManaValue() > maxManaValue)) {
+                        && (maxManaValue == null || gameData.manaValueOf(handCard) > maxManaValue)) {
                     continue;
                 }
                 validIndices.add(i);

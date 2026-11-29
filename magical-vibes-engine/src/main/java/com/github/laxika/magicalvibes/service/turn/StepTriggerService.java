@@ -294,7 +294,7 @@ public class StepTriggerService {
                 boolean hasPartner = byManaValue
                         ? !own.getCard().hasType(CardType.LAND)
                         && hasOpponentNonlandAtMostManaValue(gameData, trigger.sourceCard(), trigger.controllerId(),
-                        own.getCard().getManaValue())
+                        gameQueryService.getPermanentManaValue(gameData, own))
                         : gameQueryService.isCreature(gameData, own)
                         && hasOpponentCreatureAtMostPower(gameData, trigger.sourceCard(), trigger.controllerId(),
                         gameQueryService.getEffectivePower(gameData, own));
@@ -323,7 +323,7 @@ public class StepTriggerService {
             if (pid.equals(controllerId)) continue;
             for (Permanent permanent : gameData.playerBattlefields.getOrDefault(pid, List.of())) {
                 if (!permanent.getCard().hasType(CardType.LAND)
-                        && permanent.getCard().getManaValue() <= manaValue
+                        && gameQueryService.getPermanentManaValue(gameData, permanent) <= manaValue
                         && targetLegalityService.checkTriggeredPermanentTargetableReason(
                         gameData, permanent, sourceCard, controllerId).isEmpty()) {
                     return true;

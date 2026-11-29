@@ -32,8 +32,9 @@ public class BoostCreaturesOfChosenColorEffectHandler implements StaticEffectHan
         if (layered != null) {
             colorMatch = layered.getColors().contains(chosenColor);
         } else {
-            CardColor effectiveColor = target.getEffectiveColor();
-            colorMatch = effectiveColor != null && effectiveColor == chosenColor;
+            colorMatch = context.gameData() != null
+                    ? context.gameData().colorsOf(target).contains(chosenColor)
+                    : target.getEffectiveColor() == chosenColor;
         }
         if (colorMatch) {
             accumulator.addPower(boost.powerBoost());

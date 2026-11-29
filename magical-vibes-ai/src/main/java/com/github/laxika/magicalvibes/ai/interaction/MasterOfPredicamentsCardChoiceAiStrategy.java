@@ -37,7 +37,7 @@ class MasterOfPredicamentsCardChoiceAiStrategy
 
         int chosenIndex = validIndices.stream()
                 .filter(i -> i < hand.size())
-                .max(Comparator.comparingInt(i -> hand.get(i).getManaValue()))
+                .max(Comparator.comparingInt(i -> ctx.gameData().manaValueOf(hand.get(i))))
                 .orElse(validIndices.get(0));
 
         log.info("AI: Separating card {} for Master of Predicaments in game {}", chosenIndex, ctx.gameId());

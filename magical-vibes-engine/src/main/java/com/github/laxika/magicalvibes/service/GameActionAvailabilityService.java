@@ -327,7 +327,14 @@ public class GameActionAvailabilityService {
             return null;
         }
         Permanent enchanted = gameQueryService.findPermanentById(gameData, source.getAttachedTo());
-        return enchanted == null ? null : enchanted.getCard().getManaCost();
+        if (enchanted == null) {
+            return null;
+        }
+        Card enchantedCard = enchanted.getCard();
+        Card enchantedOriginal = enchanted.getOriginalCard();
+        ManaCost enchantedCost = gameData.manaCostOf(enchantedCard,
+                enchantedOriginal != null ? enchantedOriginal.getId() : enchantedCard.getId());
+        return enchantedCost == null ? null : enchantedCost.toManaCostString();
     }
 
     private List<Integer> getPlayableCardIndices(GameData gameData, UUID playerId, int extraConvokeMana, ManaPool pool) {
@@ -688,15 +695,16 @@ public class GameActionAvailabilityService {
                     : new ManaPool(pool);
             pool.promoteRoomSpellsOrUnlocksMana();
         }
-        if ((card.getManaValue() >= 5
-                || card.getParsedManaCost() != null && card.getParsedManaCost().hasX())
+        ManaCost ownManaCost = gameData.manaCostOf(card);
+        if ((gameData.manaValueOf(card) >= 5
+                || ownManaCost != null && ownManaCost.hasX())
                 && pool.getManaValueAtLeastFiveOrXOnlyManaTotal() > 0) {
             pool = pool instanceof VirtualManaPool virtual
                     ? new VirtualManaPool(virtual)
                     : new ManaPool(pool);
             pool.promoteManaValueAtLeastFiveOrXOnlyMana();
         }
-        if (card.getParsedManaCost() != null && card.getParsedManaCost().hasX()
+        if (ownManaCost != null && ownManaCost.hasX()
                 && pool.getXSpellOnlyManaTotal() > 0) {
             pool = pool instanceof VirtualManaPool virtual
                     ? new VirtualManaPool(virtual)
@@ -714,7 +722,7 @@ public class GameActionAvailabilityService {
                 && !castingPermissionService.isLandPlayRestricted(gameData, playerId)
                 && !castingPermissionService.isLandPlayForbiddenByChosenName(gameData, card)
                 && !castingPermissionService.isCardPlayRestrictedInHand(gameData, playerId, card)
-                && canPayLandPlayCost(card, pool);
+                && canPayLandPlayCost(gameData, card, pool);
         boolean spellPlayable = isPlayableAsSpell(gameData, playerId, card, pool, extraConvokeMana, additionalGenericCost, ctx);
 
         // The 601.2c/601.2b/205.4e filters below never apply to land plays
@@ -732,7 +740,7 @@ public class GameActionAvailabilityService {
                 card.getCastingCostsAndSpellEffects(), false, null);
         boolean needsSpellCastTarget = EffectResolution.needsSpellCastTarget(
                 targetingSpellEffects, card.isAuraThatRequiresAttachment(), card.isEnchantPlayer());
-        Integer maxXValue = maxAnnounceableX(card, pool);
+        Integer maxXValue = maxAnnounceableX(gameData, card, pool);
         if (!targetsAlreadyDeclared
                 && card.getFlashCastTargetPredicate() != null
                 && !castingPermissionService.sorceryTimingAvailable(gameData, playerId)
@@ -834,7 +842,7 @@ public class GameActionAvailabilityService {
         }
 
         // CR 205.4e: can't cast a legendary sorcery unless you control a legendary creature or planeswalker
-        if (card.getSupertypes().contains(CardSupertype.LEGENDARY)
+        if (gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY)
                 && card.hasType(CardType.SORCERY)
                 && !castingPermissionService.controlsLegendaryCreatureOrPlaneswalker(gameData, playerId)) {
             return false;
@@ -843,8 +851,9 @@ public class GameActionAvailabilityService {
         return true;
     }
 
-    private boolean canPayLandPlayCost(Card card, ManaPool pool) {
-        return card.getParsedManaCost() == null || card.getParsedManaCost().canPay(pool);
+    private boolean canPayLandPlayCost(GameData gameData, Card card, ManaPool pool) {
+        ManaCost cost = gameData.manaCostOf(card);
+        return cost == null || cost.canPay(pool);
     }
 
     /**
@@ -857,8 +866,8 @@ public class GameActionAvailabilityService {
      * <p>Cast-cost modifiers are ignored here, which can only make the pre-check more permissive;
      * cast-time validation still enforces the real X.</p>
      */
-    private Integer maxAnnounceableX(Card card, ManaPool pool) {
-        ManaCost cost = card.getParsedManaCost();
+    private Integer maxAnnounceableX(GameData gameData, Card card, ManaPool pool) {
+        ManaCost cost = gameData.manaCostOf(card);
         return cost != null && cost.hasX() ? cost.calculateMaxX(pool) : null;
     }
 
@@ -911,7 +920,8 @@ public class GameActionAvailabilityService {
         if (!kicker.hasManaCost()) {
             return true;
         }
-        if (card.getManaCost() == null) {
+        String ownManaCost = gameData.baseManaCostOf(card);
+        if (ownManaCost == null) {
             return false;
         }
 
@@ -936,11 +946,12 @@ public class GameActionAvailabilityService {
             paymentPool.promoteInstantSorceryOrSubtypeSpellOnlyMana(SEANCE_BOARD_SUBTYPES);
         }
 
-        String combinedManaCost = card.getManaCost() + kicker.cost();
+        String combinedManaCost = ownManaCost + kicker.cost();
         if (additionalGenericCost > 0) {
             combinedManaCost += "{" + additionalGenericCost + "}";
         }
-        ManaCost totalCost = new ManaCost(combinedManaCost);
+        ManaCost totalCost = new ManaCost(combinedManaCost)
+                .increasedBy(gameData.perpetualManaCostIncreases.get(card.getId()));
         if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
             totalCost = totalCost.withBlackManaAsPhyrexian();
         }
@@ -965,7 +976,7 @@ public class GameActionAvailabilityService {
         Set<CardSubtype> subtypeCreatureContext = card.hasType(CardType.CREATURE)
                 ? gameQueryService.getCardSubtypes(card, gameData, playerId) : Set.of();
         Set<CardSubtype> subtypeOrLegendaryCreatureContext = card.hasType(CardType.CREATURE)
-                ? (card.getSupertypes().contains(CardSupertype.LEGENDARY)
+                ? (gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY)
                 || card.hasKeyword(Keyword.CHANGELING))
                 ? EnumSet.allOf(CardSubtype.class) : subtypeCreatureContext
                 : Set.of();
@@ -1003,8 +1014,8 @@ public class GameActionAvailabilityService {
         }
         Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext = subtypeCreatureContext;
         boolean creatureSpellOnly = card.hasType(CardType.CREATURE);
-        boolean legendarySpellOnly = card.getSupertypes().contains(CardSupertype.LEGENDARY);
-        boolean manaValueAtLeastFour = card.getManaValue() >= 4;
+        boolean legendarySpellOnly = gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY);
+        boolean manaValueAtLeastFour = gameData.manaValueOf(card) >= 4;
         boolean colorlessSpellOrPermanentAbilityContext = gameQueryService.getEffectiveCardColors(gameData, card).isEmpty();
         if (!subtypeOrLegendaryCreatureContext.isEmpty()
                 && paymentPool.getSubtypeOrLegendaryCreatureManaTotal(subtypeOrLegendaryCreatureContext) > 0) {
@@ -1046,8 +1057,10 @@ public class GameActionAvailabilityService {
      * adds one candidate per mode that isn't a forbidden name's half, and keeps the printed cost only when
      * some such mode declares none.
      */
-    private static List<ManaCost> castableCosts(Card card, Set<String> forbiddenCardNames) {
-        ManaCost printed = card.getParsedManaCost();
+    private static List<ManaCost> castableCosts(GameData gameData, Card card, Set<String> forbiddenCardNames) {
+        String baseManaCost = gameData.baseManaCostOf(card);
+        ManaCost printed = baseManaCost == null ? null
+                : baseManaCost.equals(card.getManaCost()) ? card.getParsedManaCost() : new ManaCost(baseManaCost);
         ChooseOneEffect modal = card.getSpellEffects().stream()
                 .filter(ChooseOneEffect::isCastersModal)
                 .map(ChooseOneEffect.class::cast)
@@ -1082,7 +1095,7 @@ public class GameActionAvailabilityService {
         if (!playerId.equals(gameData.commandCastPlayerId) && castingPermissionService.isSpellCastingFromHandRestricted(gameData, playerId)) {
             return false;
         }
-        if (card.getManaCost() == null) {
+        if (gameData.baseManaCostOf(card) == null) {
             // Card with no mana cost but has alternate cost (e.g. some future cards)
             return (castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card)
                     || castingCostService.canPayAlternateHandCast(gameData, playerId, card)
@@ -1137,7 +1150,7 @@ public class GameActionAvailabilityService {
 
         // A split card with fuse offers several mutually exclusive costs (each half, plus the fused
         // total) — it is castable if any one of them is payable, so every candidate is tried below.
-        List<ManaCost> candidateCosts = castableCosts(card, ctx.forbiddenCardNames());
+        List<ManaCost> candidateCosts = castableCosts(gameData, card, ctx.forbiddenCardNames());
         boolean collectEvidenceCostPaid = castingCostService.canPayCollectEvidenceCost(gameData, playerId, card);
         int additionalCost = castingCostService.getCastCostModifier(
                 gameData, playerId, card, ctx.costSnapshot(), 0, collectEvidenceCostPaid)
@@ -1216,7 +1229,7 @@ public class GameActionAvailabilityService {
                 && (pool.getInstantSorceryOnlyColorless() > 0 || pool.getInstantSorceryOnlyColoredTotal() > 0);
         Set<CardSubtype> subtypeCreatureContext = card.hasType(CardType.CREATURE) ? gameQueryService.getCardSubtypes(card, gameData, playerId) : Set.of();
         Set<CardSubtype> subtypeOrLegendaryCreatureContext = card.hasType(CardType.CREATURE)
-                ? (card.getSupertypes().contains(CardSupertype.LEGENDARY)
+                ? (gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY)
                 || card.hasKeyword(Keyword.CHANGELING))
                 ? EnumSet.allOf(CardSubtype.class) : subtypeCreatureContext
                 : Set.of();
@@ -1257,8 +1270,8 @@ public class GameActionAvailabilityService {
         // Creature-spell-only mana (e.g. Ancient Ziggurat) can pay for any creature spell.
         boolean creatureSpellOnly = card.hasType(CardType.CREATURE);
         // Legendary-spell-only mana (Untaidake, the Cloud Keeper) can pay for any legendary spell.
-        boolean legendarySpellOnly = card.getSupertypes().contains(CardSupertype.LEGENDARY);
-        boolean manaValueAtLeastFour = card.getManaValue() >= 4;
+        boolean legendarySpellOnly = gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY);
+        boolean manaValueAtLeastFour = gameData.manaValueOf(card) >= 4;
         boolean colorlessSpellOrPermanentAbilityContext = gameQueryService.getEffectiveCardColors(gameData, card).isEmpty();
         if (!subtypeOrLegendaryCreatureContext.isEmpty()
                 && paymentPool.getSubtypeOrLegendaryCreatureManaTotal(subtypeOrLegendaryCreatureContext) > 0) {
@@ -1309,7 +1322,7 @@ public class GameActionAvailabilityService {
                 return true;
             }
         }
-        ManaCost cost = card.getParsedManaCost();
+        ManaCost cost = gameData.manaCostOf(card);
 
         if (card.isRequiresNoMana()) {
             boolean hasConvoke = card.hasKeyword(Keyword.CONVOKE)
@@ -1503,7 +1516,7 @@ public class GameActionAvailabilityService {
 
     private boolean isColoredSpellWithoutX(GameData gameData, Card card) {
         return !gameQueryService.getEffectiveCardColors(gameData, card).isEmpty()
-                && (card.getManaCost() == null || !new ManaCost(card.getManaCost()).hasX());
+                && (gameData.manaCostOf(card) == null || !gameData.manaCostOf(card).hasX());
     }
 
     private List<ManaColor> availableConvokeContributions(GameData gameData, List<Permanent> battlefield,
@@ -1922,20 +1935,23 @@ public class GameActionAvailabilityService {
             } else if (isHarmonize) {
                 manaCostStr = harmonize.map(h -> h.getCost(ManaCastingCost.class)
                                 .map(ManaCastingCost::manaCost).orElse(null))
-                        .orElse(castHalf.getManaCost() != null ? castHalf.getManaCost() : card.getManaCost());
+                        .orElse(gameData.baseManaCostOf(castHalf) != null
+                                ? gameData.baseManaCostOf(castHalf) : gameData.baseManaCostOf(card));
             } else if (emblemFlashback) {
                 manaCostStr = grantedFlashbackOption.get()
                         .getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost).orElse(null);
             } else if (grantedFlashback) {
                 manaCostStr = gameData.grantedFlashbackCost(card.getId());
                 if (manaCostStr == null) {
-                    manaCostStr = castHalf.getManaCost() != null ? castHalf.getManaCost() : card.getManaCost();
+                    manaCostStr = gameData.baseManaCostOf(castHalf) != null
+                            ? gameData.baseManaCostOf(castHalf) : gameData.baseManaCostOf(card);
                 }
             } else if (isGraveyardCast || grantedFlashback || emblemFlashback || grantedGraveyardCardCast
                     || isGrantedGraveyardCast || isGrantedGraveyardPlay || isRetrace
                     || isJumpStart || isGrantedCyclingGraveyardCast || isMayCastTopInstantOrSorcery
                     || grantedAdventure) {
-                manaCostStr = castHalf.getManaCost() != null ? castHalf.getManaCost() : card.getManaCost();
+                manaCostStr = gameData.baseManaCostOf(castHalf) != null
+                        ? gameData.baseManaCostOf(castHalf) : gameData.baseManaCostOf(card);
             } else {
                 manaCostStr = flashback.get().getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost).orElse(null);
             }
@@ -1993,7 +2009,7 @@ public class GameActionAvailabilityService {
             }
             ManaPool finalPaymentPool = paymentPool;
             boolean canPayMana = paysLifeEqualToManaValue
-                    ? gameData.getLife(playerId) >= card.getManaValue()
+                    ? gameData.getLife(playerId) >= gameData.manaValueOf(card)
                     && gameQueryService.canPlayerLoseLife(gameData, playerId)
                     && gameQueryService.canPayLifeForCosts(gameData)
                     && new ManaCost("{0}").canPayWithAdditionalGenericCost(

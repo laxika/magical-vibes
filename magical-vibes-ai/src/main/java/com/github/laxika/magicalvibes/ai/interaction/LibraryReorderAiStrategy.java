@@ -36,7 +36,7 @@ class LibraryReorderAiStrategy implements AiInteractionStrategy<PendingInteracti
         List<int[]> indexedCards = new ArrayList<>();
         for (int i = 0; i < cards.size(); i++) {
             Card card = cards.get(i);
-            int priority = card.hasType(CardType.LAND) ? 1000 + i : card.getManaValue();
+            int priority = card.hasType(CardType.LAND) ? 1000 + i : ctx.gameData().manaValueOf(card);
             indexedCards.add(new int[]{i, priority});
         }
         indexedCards.sort(Comparator.comparingInt(a -> a[1]));

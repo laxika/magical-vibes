@@ -398,7 +398,7 @@ public class PermanentChoiceTriggerHandlerService {
         // Step 1 complete: nonland permanent you control chosen. Collect opponent nonland permanents
         // with mana value <= the chosen permanent's for step 2.
         Permanent ownTarget = gameQueryService.findPermanentById(gameData, permanentId);
-        int ownManaValue = ownTarget != null ? ownTarget.getCard().getManaValue() : 0;
+        int ownManaValue = ownTarget != null ? gameQueryService.getPermanentManaValue(gameData, ownTarget) : 0;
         ExchangeControlOfTargetPermanentsEffect exchange = pmot.effects().stream()
                 .map(effect -> effect instanceof com.github.laxika.magicalvibes.model.effect.MayEffect may
                         ? may.wrapped() : effect)
@@ -417,7 +417,7 @@ public class PermanentChoiceTriggerHandlerService {
                                 && gameQueryService.getEffectivePower(gameData, p)
                                 <= gameQueryService.getEffectivePower(gameData, ownTarget)
                         : !p.getCard().hasType(CardType.LAND)
-                                && p.getCard().getManaValue() <= ownManaValue)
+                                && gameQueryService.getPermanentManaValue(gameData, p) <= ownManaValue)
                         && targetLegalityService.checkTriggeredPermanentTargetableReason(
                                 gameData, p, pmot.sourceCard(), pmot.controllerId()).isEmpty()) {
                     validOpponentTargets.add(p.getId());

@@ -181,8 +181,8 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
         CardPredicate choosePredicate = subjectResolutionService.bindCardSubjects(gameData, entry, e,
                 e.choosePredicate());
         List<Card> matchingCards = topCards.stream()
-                .filter(card -> card.getManaValue() <= chooseManaValueAtMost)
-                .filter(card -> card.getManaValue() <= chooseTotalManaValueAtMost)
+                .filter(card -> gameData.manaValueOf(card) <= chooseManaValueAtMost)
+                .filter(card -> gameData.manaValueOf(card) <= chooseTotalManaValueAtMost)
                 .filter(card -> predicateEvaluationService.matchesCardPredicate(
                         card, choosePredicate, sourceCardId, gameData, controllerId,
                         entry.getSourcePermanentId(), null, null, entry.getSourcePermanentSnapshot()))
@@ -592,7 +592,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
 
         List<Card> matchingCards = filterEligibleCards(topCards, e.choosePredicate(),
                 e, entry, gameData, controllerId).stream()
-                .filter(card -> card.getManaValue() <= chooseManaValueAtMost)
+                .filter(card -> gameData.manaValueOf(card) <= chooseManaValueAtMost)
                 .toList();
         if (matchingCards.isEmpty()) {
             if (e.recordChosenCount()) {
@@ -1052,7 +1052,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
     }
 
     private void gainLifeForChosenCard(GameData gameData, StackEntry entry, Card chosenCard) {
-        int manaValue = chosenCard.getManaValue();
+        int manaValue = gameData.manaValueOf(chosenCard);
         if (manaValue <= 0) {
             return;
         }

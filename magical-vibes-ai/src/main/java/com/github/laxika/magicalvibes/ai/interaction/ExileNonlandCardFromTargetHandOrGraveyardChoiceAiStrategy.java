@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +30,7 @@ class ExileNonlandCardFromTargetHandOrGraveyardChoiceAiStrategy implements
         List<Card> hand = ctx.gameData().playerHands.getOrDefault(interaction.targetPlayerId(), List.of());
         List<Card> graveyard = ctx.gameData().playerGraveyards.getOrDefault(interaction.targetPlayerId(), List.of());
         UUID chosenCardId = interaction.validCardIds().stream()
-                .max(Comparator.comparingInt(cardId -> manaValue(cardId, hand, graveyard)))
+                .max(Comparator.comparingInt(cardId -> manaValue(ctx.gameData(), cardId, hand, graveyard)))
                 .orElseThrow();
 
         log.info("AI: Exiling card {} from an opponent's hand or graveyard in game {}",
@@ -37,10 +38,10 @@ class ExileNonlandCardFromTargetHandOrGraveyardChoiceAiStrategy implements
         ctx.gameActions().answerInteraction(new InteractionAnswer.CardsChosen(List.of(chosenCardId)));
     }
 
-    private static int manaValue(UUID cardId, List<Card> hand, List<Card> graveyard) {
+    private static int manaValue(GameData gameData, UUID cardId, List<Card> hand, List<Card> graveyard) {
         return java.util.stream.Stream.concat(hand.stream(), graveyard.stream())
                 .filter(card -> card.getId().equals(cardId))
-                .mapToInt(Card::getManaValue)
+                .mapToInt(gameData::manaValueOf)
                 .findFirst()
                 .orElse(0);
     }

@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.c.CalciformPools;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.v.Vesuva;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({HydroponicsArchitect.class, Forest.class})
+@CardUsed({HydroponicsArchitect.class, Forest.class, CalciformPools.class, Vesuva.class})
 class HydroponicsArchitectTest extends BaseCardTest {
 
     @Test
@@ -134,5 +137,37 @@ class HydroponicsArchitectTest extends BaseCardTest {
         assertThat(gd.gameLog).anyMatch(line -> line.plainText().equals(
                 "A random land card in " + player1.getUsername() + "'s library perpetually becomes a basic Island"
                         + " in addition to its other types and gains \"When this land enters, draw a card.\"."));
+    }
+
+    @Test
+    @DisplayName("A copy of the changed land copies its printed supertypes, subtypes and abilities")
+    void copyOfChangedLandCopiesPrintedValues() {
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new CalciformPools()));
+        addCreatureReady(player1, new HydroponicsArchitect());
+        declareAttackers(List.of(0));
+        resolveAllTriggers();
+        Card changedPools = gd.playerDecks.get(player1.getId()).getFirst();
+        assertThat(gqs.cardHasSupertype(changedPools, CardSupertype.BASIC, gd, player1.getId())).isTrue();
+        harness.setLibrary(player1, List.of());
+        Permanent pools = harness.addToBattlefieldAndReturn(player1, changedPools);
+
+        harness.setHand(player2, List.of(new Vesuva()));
+        harness.setLibrary(player2, List.of(new Forest()));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.playLand(player2, 0);
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handlePermanentChosen(player2, pools.getId());
+        resolveAllTriggers();
+
+        Permanent copy = findPermanent(player2, "Calciform Pools");
+        assertThat(gqs.hasEffectiveSupertype(gd, copy, CardSupertype.BASIC)).isFalse();
+        assertThat(gqs.effectiveBasicLandTypes(gd, copy)).doesNotContain(CardSubtype.ISLAND);
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
+        assertThat(gqs.hasEffectiveSupertype(gd, pools, CardSupertype.BASIC)).isTrue();
+        assertThat(gqs.effectiveBasicLandTypes(gd, pools)).contains(CardSubtype.ISLAND);
     }
 }

@@ -288,7 +288,7 @@ public class GraveyardService {
         }
         queueSimultaneousBottomOfLibraryOrdering(gameData, targetPlayerId, milledCards, deck);
         if (!cardsEnteredGraveyard.isEmpty()) {
-            ManaCost manaCost = cardsEnteredGraveyard.getLast().getParsedManaCost();
+            ManaCost manaCost = gameData.manaCostOf(cardsEnteredGraveyard.getLast());
             if (manaCost != null) {
                 for (ManaColor color : ManaColor.COLORS) {
                     int symbols = manaCost.countColorSymbols(color);

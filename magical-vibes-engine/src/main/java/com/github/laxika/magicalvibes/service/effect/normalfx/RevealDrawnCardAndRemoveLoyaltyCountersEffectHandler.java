@@ -53,7 +53,7 @@ public class RevealDrawnCardAndRemoveLoyaltyCountersEffectHandler implements Nor
         Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         if (source != null) {
             permanentCounterSupport.removeCounterFromPermanent(
-                    gameData, source, CounterType.LOYALTY, drawnCard.getManaValue());
+                    gameData, source, CounterType.LOYALTY, gameData.manaValueOf(drawnCard));
         }
     }
 }

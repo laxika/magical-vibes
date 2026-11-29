@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import lombok.extern.slf4j.Slf4j;
 
@@ -39,13 +40,13 @@ class RevealCardsDiscardChoiceAiStrategy
         if (interaction.revealStage()) {
             // Reveal the lowest-value card (indices are into the target's own hand).
             chosenIndex = validIndices.stream()
-                    .min(Comparator.comparingInt(i -> targetHand.get(i).getManaValue()))
+                    .min(Comparator.comparingInt(i -> ctx.gameData().manaValueOf(targetHand.get(i))))
                     .orElse(validIndices.iterator().next());
         } else {
             // Discard the highest-value revealed card (indices are into the revealed set).
             List<UUID> revealed = interaction.revealedCardIds();
             chosenIndex = validIndices.stream()
-                    .max(Comparator.comparingInt(i -> manaValueOf(targetHand, revealed.get(i))))
+                    .max(Comparator.comparingInt(i -> manaValueOf(ctx.gameData(), targetHand, revealed.get(i))))
                     .orElse(validIndices.iterator().next());
         }
 
@@ -53,8 +54,8 @@ class RevealCardsDiscardChoiceAiStrategy
         ctx.gameActions().answerInteraction(new InteractionAnswer.CardIndexChosen(chosenIndex));
     }
 
-    private static int manaValueOf(List<Card> hand, UUID cardId) {
+    private static int manaValueOf(GameData gameData, List<Card> hand, UUID cardId) {
         return hand.stream().filter(c -> c.getId().equals(cardId)).findFirst()
-                .map(Card::getManaValue).orElse(0);
+                .map(gameData::manaValueOf).orElse(0);
     }
 }

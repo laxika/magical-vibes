@@ -66,10 +66,10 @@ public class ReturnCardsFromControllerGraveyardToBattlefieldEffectHandler implem
             if (card.isToken()) {
                 continue;
             }
-            if (e.manaValueEqualsX() && card.getManaValue() != entry.getXValue()) {
+            if (e.manaValueEqualsX() && gameData.manaValueOf(card) != entry.getXValue()) {
                 continue;
             }
-            if (maxTotalManaValue != null && card.getManaValue() > maxTotalManaValue) {
+            if (maxTotalManaValue != null && gameData.manaValueOf(card) > maxTotalManaValue) {
                 continue;
             }
             if (predicateEvaluationService.matchesCardPredicate(

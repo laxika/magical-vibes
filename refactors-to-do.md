@@ -930,33 +930,6 @@ choice, and show me before moving call sites. Start with failing tests (a copy o
 the touched test classes by FQCN. Don't commit.
 ```
 
-## 21. Perpetual colour, mana cost and supertype changes are written into runtime copies
-
-**Status:** open · **Found:** 2026-11-27, rules-fixes run PP-1 (entry 18, line L8); moved here 2026-11-28 by the owner
-
-**Problem.** Thought Partition and Hydroponics Architect write colour, mana cost and supertypes into the card's runtime copy
-(layer 1 values, CR 613.1a), so a copy of that card copies them too. Hydroponics Architect's subtype and trigger already have
-perpetual stores on the physical card.
-
-**Why it matters.** A perpetual change follows the card, not its copiable values: a copy of a perpetually changed card should
-copy the printed values. Readers outside the battlefield (hand, graveyard, library, exile) have to see the change, and the
-battlefield's layered pass has to apply it to the card only.
-
-**Proposed direction.** Perpetual colour, set-mana-cost and supertype stores on the physical card, beside the existing subtype
-and trigger stores, read by the layered pass and by every reader of a card's colour, mana cost and supertypes outside the
-battlefield. Then Thought Partition and Hydroponics Architect write to the stores instead of the copy.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 21: give perpetual colour, mana cost and supertype changes their own stores on the physical card.
-Read AGENTS.md, agent-docs/ARCHITECTURE.md and the layer system topic file first, then how Hydroponics Architect's perpetual
-subtype and trigger stores work and the PP-1 Outcome in rules-fixes.md (git show 75990c830da:rules-fixes.md). Verify CR 613.1a
-with get_rule. Find every reader of a card's colour, mana cost and supertypes outside the battlefield, propose the stores and
-show me before moving readers. Start with failing tests: a copy of a Thought Partition-changed card copies the printed values.
-Run only the touched test classes by FQCN. Don't commit.
-```
-
 ## 22. A copied "exiled with" reader sees every exile of the copier
 
 **Status:** open · **Found:** 2026-11-27, rules-fixes run LY-5 (entry 18, line O33); moved here 2026-11-28 by the owner

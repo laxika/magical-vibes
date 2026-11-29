@@ -104,10 +104,10 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
     private void offerOneAtATime(GameData gameData, StackEntry entry, CastCardsWithoutPayingManaCostEffect cast,
                                  List<Card> inGraveyards, List<Card> inExile, Integer manaValueLimit) {
         List<Card> graveyardOffers = inGraveyards.stream()
-                .filter(card -> manaValueLimit == null || card.getSmallestSpellManaValue() <= manaValueLimit)
+                .filter(card -> manaValueLimit == null || gameData.smallestSpellManaValueOf(card) <= manaValueLimit)
                 .toList();
         List<Card> exileOffers = inExile.stream()
-                .filter(card -> castableFromExileWithin(card, manaValueLimit))
+                .filter(card -> castableFromExileWithin(gameData, card, manaValueLimit))
                 .toList();
         int remaining = Math.min(cast.maxCount(), graveyardOffers.size() + exileOffers.size()) - 1;
         UUID choiceGroupId = UUID.randomUUID();
@@ -136,11 +136,11 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
     }
 
     /** A face-up exiled spell card, or adventurer card, with a face castable within {@code limit}. */
-    private static boolean castableFromExileWithin(Card card, Integer limit) {
+    private static boolean castableFromExileWithin(GameData gameData, Card card, Integer limit) {
         Card adventure = card.getCastingOption(AdventureCast.class).isPresent() ? card.getBackFaceCard() : null;
-        boolean cardFits = isSpell(card) && (limit == null || card.getSmallestSpellManaValue() <= limit);
+        boolean cardFits = isSpell(card) && (limit == null || gameData.smallestSpellManaValueOf(card) <= limit);
         boolean adventureFits = adventure != null && isSpell(adventure)
-                && (limit == null || adventure.getManaValue() <= limit);
+                && (limit == null || gameData.manaValueOf(adventure) <= limit);
         return cardFits || adventureFits;
     }
 

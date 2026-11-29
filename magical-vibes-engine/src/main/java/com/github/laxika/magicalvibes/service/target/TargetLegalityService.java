@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.EffectResolution;
@@ -831,7 +832,7 @@ public class TargetLegalityService {
                 throw new IllegalStateException("Target card must be a "
                         + CardPredicateUtils.describeFilter(effect.filter()));
             }
-            totalManaValue += card.getManaValue();
+            totalManaValue += gameData.manaValueOf(card);
             if (totalManaValue > maxTotalManaValue) {
                 throw new IllegalStateException("Target cards' total mana value cannot exceed "
                         + maxTotalManaValue);
@@ -3030,7 +3031,7 @@ public class TargetLegalityService {
                 }
                 Permanent target = gameQueryService.findPermanentById(gameData, targetIds.get(i));
                 if (target != null) {
-                    totalManaValue += gameQueryService.getPermanentManaValue(target);
+                    totalManaValue += gameQueryService.getPermanentManaValue(gameData, target);
                 }
             }
             if (totalManaValue > limit) {
@@ -3090,7 +3091,7 @@ public class TargetLegalityService {
         Set<Integer> manaValues = new HashSet<>();
         for (UUID targetId : targetIds) {
             Card card = gameQueryService.findCardInGraveyardById(gameData, targetId);
-            if (card != null && !manaValues.add(card.getManaValue())) {
+            if (card != null && !manaValues.add(gameData.manaValueOf(card))) {
                 throw new IllegalStateException("Chosen cards must have different mana values");
             }
         }
@@ -5485,6 +5486,12 @@ public class TargetLegalityService {
      * CR 604.3) is evaluated from the game state, since the card has no permanent to take it from; otherwise the
      * printed power is used.
      */
+    /** The supertypes of the stack entry's card of its own; a spell cast face down keeps only its face-down characteristics. */
+    private static Set<CardSupertype> ownSupertypes(GameData gameData, StackEntry stackEntry) {
+        return stackEntry.isCastFaceDown() ? stackEntry.getCard().getSupertypes()
+                : gameData.supertypesOf(stackEntry.getCard());
+    }
+
     private Integer stackPower(GameData gameData, StackEntry stackEntry) {
         if (stackEntry.getBasePowerOverrideOnEntry() != null) {
             return stackEntry.getBasePowerOverrideOnEntry();
@@ -5613,7 +5620,7 @@ public class TargetLegalityService {
                 return gameQueryService.hasEffectiveSupertype(gameData, sourcePermanent, sourceSupertype.supertype());
             }
             return stackEntry.getCard() != null
-                    && stackEntry.getCard().getSupertypes().contains(sourceSupertype.supertype());
+                    && ownSupertypes(gameData, stackEntry).contains(sourceSupertype.supertype());
         }
         if (predicate instanceof StackEntrySourceIsCommanderPredicate) {
             Permanent sourcePermanent = sourcePermanentForStackEntry(gameData, stackEntry);
@@ -5653,7 +5660,7 @@ public class TargetLegalityService {
                             || gameQueryService.cardHasSubtype(stackCard, subtype, gameData, stackCard.getOwnerId()));
         }
         if (predicate instanceof StackEntrySupertypeInPredicate supertypeInPredicate) {
-            return stackEntry.getCard().getSupertypes().stream()
+            return ownSupertypes(gameData, stackEntry).stream()
                     .anyMatch(supertypeInPredicate.supertypes()::contains);
         }
         if (predicate instanceof StackEntryIsSingleTargetPredicate) {
@@ -5668,8 +5675,8 @@ public class TargetLegalityService {
             return true;
         }
         if (predicate instanceof StackEntryHasXInManaCostPredicate) {
-            return stackEntry.getCard().getParsedManaCost() != null
-                    && stackEntry.getCard().getParsedManaCost().hasX();
+            return !stackEntry.isCastFaceDown() && gameData.manaCostOf(stackEntry.getCard()) != null
+                    && gameData.manaCostOf(stackEntry.getCard()).hasX();
         }
         if (predicate instanceof StackEntryIsFirstSpellOfKindThisTurnPredicate firstOfKind) {
             UUID casterId = stackEntry.getControllerId();
@@ -5687,10 +5694,10 @@ public class TargetLegalityService {
             return gameData.getSpellCastOrdinalThisTurn(stackEntry.getTargetableId()) == nthSpell.spellNumber();
         }
         if (predicate instanceof StackEntryManaValuePredicate manaValuePredicate) {
-            return stackEntry.getSpellManaValue() == manaValuePredicate.manaValue();
+            return gameData.spellManaValueOf(stackEntry) == manaValuePredicate.manaValue();
         }
         if (predicate instanceof StackEntryMaxManaValuePredicate maxManaValuePredicate) {
-            int manaValue = stackEntry.getSpellManaValue();
+            int manaValue = gameData.spellManaValueOf(stackEntry);
             return manaValue <= maxManaValuePredicate.maxManaValue();
         }
         if (predicate instanceof StackEntryColoredManaSpentPredicate) {
@@ -5703,41 +5710,35 @@ public class TargetLegalityService {
                     .anyMatch(color -> gameData.getSpellCastSnowManaSpentByColor(spellCardId, color) > 0);
         }
         if (predicate instanceof StackEntryManaSpentLessThanManaValuePredicate) {
-            int manaValue = stackEntry.getCard().getManaValue()
-                    + (stackEntry.getCard().getParsedManaCost() == null ? 0
-                    : stackEntry.getXValue() * stackEntry.getCard().getParsedManaCost().getXSymbolCount());
+            int manaValue = gameData.spellManaValueOf(stackEntry);
             return stackEntry.getManaSpentToCast() < manaValue;
         }
         if (predicate instanceof StackEntryManaValueEqualsXPredicate) {
             // When X is unknown (target enumeration before X is chosen), match permissively —
             // any spell is potentially a legal target since X can be any non-negative integer.
             // A face-down spell has no mana cost, so its mana value is 0 (CR 708.2).
-            int manaValue = stackEntry.getCard().getManaValue()
-                    + (stackEntry.getCard().getParsedManaCost() == null ? 0
-                        : stackEntry.getXValue() * stackEntry.getCard().getParsedManaCost().getXSymbolCount());
+            int manaValue = gameData.spellManaValueOf(stackEntry);
             return xValue == null || manaValue == xValue;
         }
         if (predicate instanceof StackEntryManaValueEqualsSourceCountersPredicate equalsCounters) {
             if (source == null) {
                 return false;
             }
-            int manaValue = stackEntry.getCard().getManaValue()
-                    + (stackEntry.getCard().getParsedManaCost() == null ? 0
-                        : stackEntry.getXValue() * stackEntry.getCard().getParsedManaCost().getXSymbolCount());
+            int manaValue = gameData.spellManaValueOf(stackEntry);
             return manaValue == source.getCounterCount(equalsCounters.counterType());
         }
         if (predicate instanceof StackEntryManaValueEqualsSourceChosenNumberPredicate) {
             if (source == null) {
                 return false;
             }
-            int manaValue = stackEntry.getSpellManaValue();
+            int manaValue = gameData.spellManaValueOf(stackEntry);
             return source.getChosenNumber() > 0 && manaValue == source.getChosenNumber();
         }
         if (predicate instanceof StackEntryManaValueGreaterThanControllerExperienceCountersPredicate) {
             if (controllerId == null) {
                 return false;
             }
-            int manaValue = stackEntry.getSpellManaValue();
+            int manaValue = gameData.spellManaValueOf(stackEntry);
             int experienceCounters = gameData.playerExperienceCounters.getOrDefault(controllerId, 0);
             return manaValue > experienceCounters;
         }
@@ -5745,22 +5746,20 @@ public class TargetLegalityService {
             if (source == null) {
                 return false;
             }
-            int manaValue = stackEntry.getSpellManaValue();
+            int manaValue = gameData.spellManaValueOf(stackEntry);
             return manaValue == gameQueryService.getEffectivePower(gameData, source);
         }
         if (predicate instanceof StackEntryManaValueAtMostSourcePowerPredicate) {
             if (source == null) {
                 return false;
             }
-            int manaValue = stackEntry.getSpellManaValue();
+            int manaValue = gameData.spellManaValueOf(stackEntry);
             int sourcePower = sourcePowerAtLastKnown != null
                     ? sourcePowerAtLastKnown : gameQueryService.getEffectivePower(gameData, source);
             return manaValue <= sourcePower;
         }
         if (predicate instanceof StackEntryManaValuePowerOrToughnessEqualsPredicate fixedNumber) {
-            int manaValue = stackEntry.getCard().getManaValue()
-                    + (stackEntry.getCard().getParsedManaCost() == null ? 0
-                    : stackEntry.getXValue() * stackEntry.getCard().getParsedManaCost().getXSymbolCount());
+            int manaValue = gameData.spellManaValueOf(stackEntry);
             Integer power = stackPower(gameData, stackEntry);
             Integer toughness = stackToughness(gameData, stackEntry);
             return manaValue == fixedNumber.number()
@@ -5778,7 +5777,7 @@ public class TargetLegalityService {
                 return false;
             }
             int chosenNumber = source.getChosenNumber();
-            int manaValue = stackEntry.getSpellManaValue();
+            int manaValue = gameData.spellManaValueOf(stackEntry);
             Integer power = gameQueryService.getEffectiveCardPower(gameData, stackEntry.getCard());
             Integer toughness = gameQueryService.getEffectiveCardToughness(gameData, stackEntry.getCard());
             return chosenNumber > 0 && (manaValue == chosenNumber
@@ -5789,17 +5788,17 @@ public class TargetLegalityService {
             if (source == null || source.getChosenManaValueParity() == null) {
                 return false;
             }
-            int manaValue = stackEntry.getSpellManaValue();
+            int manaValue = gameData.spellManaValueOf(stackEntry);
             return source.getChosenManaValueParity().matches(manaValue);
         }
         if (predicate instanceof StackEntryManaValueAtMostAmountPredicate atMostAmount) {
             int amount = amountEvaluationService.evaluate(gameData, atMostAmount.amount(),
                     AmountContext.forEstimation(controllerId));
-            return stackEntry.getSpellManaValue() <= amount;
+            return gameData.spellManaValueOf(stackEntry) <= amount;
         }
         if (predicate instanceof StackEntryManaValueAtMostControlledCountPredicate atMostPredicate) {
             int count = countControlledMatching(gameData, controllerId, atMostPredicate.countFilter());
-            return stackEntry.getSpellManaValue() <= count;
+            return gameData.spellManaValueOf(stackEntry) <= count;
         }
         if (predicate instanceof StackEntryManaValueAtMostControllerGraveyardCountPredicate) {
             UUID targetControllerId = stackEntry.getControllerId();
@@ -5809,9 +5808,7 @@ public class TargetLegalityService {
             int count = countCardsInGraveyard(gameData, targetControllerId);
             Card spellCard = stackEntry.getTargetingCard() == null
                     ? stackEntry.getCard() : stackEntry.getTargetingCard();
-            int xSymbols = spellCard.getParsedManaCost() == null ? 0
-                    : spellCard.getParsedManaCost().getXSymbolCount();
-            int manaValue = spellCard.getManaValue() + xSymbols * stackEntry.getXValue();
+            int manaValue = gameData.spellManaValueOf(spellCard, stackEntry.getXValue());
             return manaValue <= count;
         }
         if (predicate instanceof StackEntrySharesColorOrManaValueWithImprintedCardPredicate) {
@@ -5824,8 +5821,8 @@ public class TargetLegalityService {
             }
             boolean sharesColor = gameQueryService.getEffectiveCardColors(gameData, imprintedCard).stream()
                     .anyMatch(gameQueryService.getEffectiveSpellColors(gameData, stackEntry)::contains);
-            int spellManaValue = stackEntry.getSpellManaValue();
-            return sharesColor || spellManaValue == imprintedCard.getManaValue();
+            int spellManaValue = gameData.spellManaValueOf(stackEntry);
+            return sharesColor || spellManaValue == gameData.manaValueOf(imprintedCard);
         }
         if (predicate instanceof StackEntryControlledByChosenPlayerPredicate) {
             return source != null

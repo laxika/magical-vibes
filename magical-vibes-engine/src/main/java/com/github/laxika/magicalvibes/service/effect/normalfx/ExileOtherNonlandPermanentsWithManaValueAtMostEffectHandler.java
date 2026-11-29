@@ -55,7 +55,7 @@ public class ExileOtherNonlandPermanentsWithManaValueAtMostEffectHandler
             for (Permanent permanent : battlefield) {
                 if (!sourcePermanentId.equals(permanent.getId())
                         && !gameQueryService.isLand(gameData, permanent)
-                        && gameQueryService.getPermanentManaValue(permanent) <= maximumManaValue) {
+                        && gameQueryService.getPermanentManaValue(gameData, permanent) <= maximumManaValue) {
                     toExile.add(permanent);
                 }
             }

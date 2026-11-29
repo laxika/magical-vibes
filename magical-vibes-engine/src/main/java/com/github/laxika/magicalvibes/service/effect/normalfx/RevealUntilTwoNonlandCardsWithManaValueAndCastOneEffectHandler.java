@@ -47,7 +47,7 @@ public class RevealUntilTwoNonlandCardsWithManaValueAndCastOneEffectHandler
         while (!deck.isEmpty() && qualifying.size() < 2) {
             Card card = deck.removeFirst();
             exiled.add(card);
-            if (!card.hasType(CardType.LAND) && card.getManaValue() <= revealEffect.maxManaValue()) {
+            if (!card.hasType(CardType.LAND) && gameData.manaValueOf(card) <= revealEffect.maxManaValue()) {
                 qualifying.add(card);
             }
         }

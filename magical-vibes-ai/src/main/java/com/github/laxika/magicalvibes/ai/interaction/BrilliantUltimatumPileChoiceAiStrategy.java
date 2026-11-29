@@ -34,7 +34,7 @@ class BrilliantUltimatumPileChoiceAiStrategy
                 .map(ctx.gameData()::findExiledCard)
                 .filter(java.util.Objects::nonNull)
                 .map(ExiledCardEntry::card)
-                .mapToInt(card -> Math.max(1, card.getManaValue()))
+                .mapToInt(card -> Math.max(1, ctx.gameData().manaValueOf(card)))
                 .sum();
     }
 }

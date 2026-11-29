@@ -35,7 +35,7 @@ public class BoostOtherMulticoloredCreaturesByColorCountEffectHandler implements
         if (!support.isEffectivelyCreature(context.gameData(), target, hasAnimateArtifacts)) {
             return;
         }
-        int colorCount = support.effectiveColorCount(target);
+        int colorCount = support.effectiveColorCount(context.gameData(), target);
         // "multicolored" = two or more colors; monocolored and colorless creatures are unaffected.
         if (colorCount < 2) {
             return;

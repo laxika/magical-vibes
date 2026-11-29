@@ -373,9 +373,8 @@ public class GameService {
                 .filter(card -> card.getId().equals(gameData.wordOfCommandCardId))
                 .findFirst().orElse(null);
         ManaPool pool = gameData.playerManaPools.get(player.getId());
-        if (chosen != null && chosen.getManaCost() != null && pool != null) {
-            com.github.laxika.magicalvibes.model.ManaCost cost =
-                    new com.github.laxika.magicalvibes.model.ManaCost(chosen.getManaCost());
+        com.github.laxika.magicalvibes.model.ManaCost cost = chosen == null ? null : gameData.manaCostOf(chosen);
+        if (cost != null && pool != null) {
             if (!cost.hasX() && cost.canPay(pool)) {
                 throw new IllegalStateException(
                         "Mana can only be produced to be spent on " + chosen.getName());
@@ -1616,7 +1615,8 @@ public class GameService {
                     manifestedOrCloaked = false;
                 }
             }
-            String faceUpCost = manifestedOrCloaked ? permanent.getCard().getManaCost() : morphCost;
+            String faceUpCost = manifestedOrCloaked
+                    ? gameData.manaCostStringOf(permanent.getCard()) : morphCost;
             if (manifestedOrCloaked && !permanent.getCard().hasType(CardType.CREATURE)) {
                 throw new IllegalStateException("Face-down permanent is not a creature card");
             }
@@ -1799,7 +1799,8 @@ public class GameService {
 
     private boolean canPayTurnFaceUpManaCost(GameData gameData, UUID playerId, Permanent permanent,
                                              boolean morphPayment) {
-        String manaCost = morphPayment ? permanent.getCard().getMorphCost() : permanent.getCard().getManaCost();
+        String manaCost = morphPayment ? permanent.getCard().getMorphCost()
+                : gameData.manaCostStringOf(permanent.getCard());
         if (manaCost == null) return false;
         ManaCost cost = new ManaCost(manaCost);
         int modifier = 0;

@@ -429,7 +429,7 @@ public class GraveyardChoiceHandlerService {
                     log.info("Game {} - {} returns {} from graveyard to hand", gameData.id, player.getUsername(), card.getName());
 
                     if (gainLifeEqualToManaValue) {
-                        int manaValue = card.getManaValue();
+                        int manaValue = gameData.manaValueOf(card);
                         if (manaValue > 0) {
                             lifeSupport.applyGainLife(gameData, playerId, manaValue);
                         }
@@ -451,7 +451,7 @@ public class GraveyardChoiceHandlerService {
                             && gameData.pendingGraveyardReturnQueue.getFirst().distinctManaValues()) {
                         PendingGraveyardReturnChoice next = gameData.pendingGraveyardReturnQueue.removeFirst();
                         Set<Integer> excludedManaValues = new HashSet<>(next.excludedManaValues());
-                        excludedManaValues.add(card.getManaValue());
+                        excludedManaValues.add(gameData.manaValueOf(card));
                         gameData.pendingGraveyardReturnQueue.addFirst(new PendingGraveyardReturnChoice(
                                 next.playerId(), next.remainingCount(), next.filter(), next.destination(),
                                 next.skipRemainingOnDecline(), next.mandatory(), next.fromBattlefieldThisTurn(),
@@ -855,7 +855,7 @@ public class GraveyardChoiceHandlerService {
             int totalManaValue = cardIds.stream()
                     .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
                     .filter(java.util.Objects::nonNull)
-                    .mapToInt(Card::getManaValue)
+                    .mapToInt(gameData::manaValueOf)
                     .sum();
             if (totalManaValue > totalManaValueCap) {
                 throw new IllegalStateException("Selected cards' total mana value cannot exceed "
@@ -869,7 +869,7 @@ public class GraveyardChoiceHandlerService {
             Set<Integer> manaValues = new HashSet<>();
             for (UUID cardId : cardIds) {
                 Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
-                if (card != null && !manaValues.add(card.getManaValue())) {
+                if (card != null && !manaValues.add(gameData.manaValueOf(card))) {
                     throw new IllegalStateException("The selected cards must have different mana values");
                 }
             }
@@ -900,7 +900,7 @@ public class GraveyardChoiceHandlerService {
         int selectedManaValue = cardIds.stream()
                 .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
                 .filter(java.util.Objects::nonNull)
-                .mapToInt(Card::getManaValue)
+                .mapToInt(gameData::manaValueOf)
                 .sum();
         if (multiGraveyardChoice.minimumTotalManaValue() != null
                 && selectedManaValue < multiGraveyardChoice.minimumTotalManaValue()
@@ -957,7 +957,7 @@ public class GraveyardChoiceHandlerService {
             if (gameData.pendingEffectResolutionEntry != null
                     && (collectEvidence == null || !collectEvidence.chooseX())) {
                 gameData.pendingEffectResolutionEntry.setEventValue(
-                        exiledCards.stream().mapToInt(Card::getManaValue).sum());
+                        exiledCards.stream().mapToInt(gameData::manaValueOf).sum());
             }
             List<Card> graveyard = gameData.playerGraveyards.get(player.getId());
             if (graveyard != null) {
@@ -1527,7 +1527,7 @@ public class GraveyardChoiceHandlerService {
             Set<Integer> manaValues = new HashSet<>();
             for (UUID cardId : cardIds) {
                 Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
-                if (card != null && !manaValues.add(card.getManaValue())) {
+                if (card != null && !manaValues.add(gameData.manaValueOf(card))) {
                     throw new IllegalStateException("Chosen cards must have different mana values");
                 }
             }

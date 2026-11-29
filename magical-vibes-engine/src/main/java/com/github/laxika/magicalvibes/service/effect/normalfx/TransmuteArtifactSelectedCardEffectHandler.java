@@ -28,7 +28,7 @@ public class TransmuteArtifactSelectedCardEffectHandler implements NormalEffectH
             return;
         }
 
-        int difference = selectedCard.getManaValue() - sacrificed.getCard().getManaValue();
+        int difference = gameData.manaValueOf(selectedCard) - gameData.manaValueOf(sacrificed.getCard());
         if (gameData.pendingEffectResolutionEntry == null) {
             return;
         }

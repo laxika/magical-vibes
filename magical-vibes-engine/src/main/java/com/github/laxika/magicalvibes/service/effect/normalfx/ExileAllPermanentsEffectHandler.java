@@ -74,7 +74,7 @@ public class ExileAllPermanentsEffectHandler implements NormalEffectHandlerBean 
             lastKnown.put(perm.getId(), new LastKnownCardStats(perm.getId(),
                     gameQueryService.getEffectivePower(gameData, perm),
                     gameQueryService.getEffectiveToughness(gameData, perm),
-                    gameQueryService.getPermanentManaValue(perm),
+                    gameQueryService.getPermanentManaValue(gameData, perm),
                     gameQueryService.getEffectiveName(gameData, perm),
                     gameQueryService.findPermanentController(gameData, perm.getId())));
         }

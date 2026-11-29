@@ -341,7 +341,7 @@ public abstract class AiDecisionEngine {
             if (!targetSelector.hasWorthwhileEtbTargets(gameData, card, playerId)) continue;
             int tax = gameData.commanderTaxByCardId.getOrDefault(card.getId(), 0);
             int targetingTax = computeTargetingTax(gameData, card, target, targets);
-            int x = card.getManaCost() != null && card.getManaCost().contains("{X}")
+            int x = gameData.baseManaCostOf(card) != null && gameData.baseManaCostOf(card).contains("{X}")
                     ? manaManager.calculateSmartX(gameData, playerId, card, target, virtualPool,
                         tax + targetingTax + castingCostService.getCastCostModifier(gameData, playerId, card)) : 0;
             if (!tapManaForSpell(gameData, card, x, tax + targetingTax)) continue;
@@ -385,7 +385,7 @@ public abstract class AiDecisionEngine {
                 if (!targetSelector.hasWorthwhileEtbTargets(gameData, card, playerId)) continue;
                 var virtualPool = manaManager.buildVirtualManaPool(gameData, playerId);
                 int targetingTax = computeTargetingTax(gameData, card, target, targets);
-                int x = card.getManaCost() != null && card.getManaCost().contains("{X}")
+                int x = gameData.baseManaCostOf(card) != null && gameData.baseManaCostOf(card).contains("{X}")
                         ? manaManager.calculateSmartX(gameData, playerId, card, target, virtualPool,
                             targetingTax + castingCostService.getCastCostModifier(gameData, playerId, card)) : 0;
                 if (!tapManaForSpell(gameData, card, x, targetingTax)) continue;
@@ -610,8 +610,8 @@ public abstract class AiDecisionEngine {
                 && gameData.currentStep.ordinal() <= TurnStep.POSTCOMBAT_MAIN.ordinal()) {
             int available = virtualPool.getTotal();
             for (Card card : hand) {
-                if (card.hasType(CardType.LAND) || card.getManaCost() == null) continue;
-                int manaValue = card.getManaValue();
+                if (card.hasType(CardType.LAND) || gameData.baseManaCostOf(card) == null) continue;
+                int manaValue = gameData.manaValueOf(card);
                 if (manaValue <= available && manaValue + reservedManaValue > available) {
                     return true;
                 }
@@ -2358,7 +2358,7 @@ public abstract class AiDecisionEngine {
             return false;
         }
         // For X spells that exile creatures from graveyard, ensure at least 1 creature exists
-        ManaCost cost = new ManaCost(card.getManaCost());
+        ManaCost cost = new ManaCost(gameData.baseManaCostOf(card));
         if (cost.hasX() && getMaxXForGraveyardRequirements(gameData, card) <= 0) {
             return false;
         }
@@ -2390,7 +2390,7 @@ public abstract class AiDecisionEngine {
      * engine legality: an X spell is only worth casting if X can be at least 1.
      */
     protected boolean canAffordSpell(GameData gameData, Card card, ManaPool virtualPool, int extraCost) {
-        int minXPolicy = new ManaCost(card.getManaCost()).hasX() ? 1 : 0;
+        int minXPolicy = new ManaCost(gameData.baseManaCostOf(card)).hasX() ? 1 : 0;
         return actionAvailabilityService.isCardPlayable(gameData, aiPlayer.getId(), card, virtualPool,
                 extraCost + minXPolicy);
     }
@@ -2444,7 +2444,7 @@ public abstract class AiDecisionEngine {
      */
     private boolean canPayPrintedManaCost(GameData gameData, Card card, ManaPool virtualPool,
                                           Integer xValue, int targetingTax) {
-        String manaCost = manaCostForSpell(card, xValue);
+        String manaCost = manaCostForSpell(gameData, card, xValue);
         if (manaCost == null) {
             return false;
         }
@@ -2541,7 +2541,7 @@ public abstract class AiDecisionEngine {
         }
 
         String selectedModeManaCost = selectedModalManaCost(card, xValue);
-        if (card.getManaCost() == null && selectedModeManaCost == null) {
+        if (gameData.baseManaCostOf(card) == null && selectedModeManaCost == null) {
             return true;
         }
 
@@ -2562,7 +2562,7 @@ public abstract class AiDecisionEngine {
 
         boolean hasTargetBasedCostReduction = castingCostService.hasTargetBasedCastCostReduction(card);
         boolean hasTargetBasedCostIncrease = castingCostService.hasTargetBasedCostIncrease(card);
-        if (card.getManaCost() == null
+        if (gameData.baseManaCostOf(card) == null
                 || !hasTargetBasedCostReduction && !hasTargetBasedCostIncrease) {
             return true;
         }
@@ -2573,7 +2573,7 @@ public abstract class AiDecisionEngine {
             return true;
         }
 
-        ManaCost validationCost = effectiveManaCost(gameData, card, card.getManaCost());
+        ManaCost validationCost = effectiveManaCost(gameData, card, gameData.baseManaCostOf(card));
         int costModifier = xValue == null
                 ? castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card)
                 : castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card, xValue);
@@ -2716,7 +2716,7 @@ public abstract class AiDecisionEngine {
         List<UUID> plannedTargetIds = targetIds == null ? null : new ArrayList<>(targetIds);
         UUID plannedTargetId = targetId;
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(aiPlayer.getId(), List.of());
-        int availableManaValue = graveyard.stream().mapToInt(Card::getManaValue).sum();
+        int availableManaValue = graveyard.stream().mapToInt(gameData::manaValueOf).sum();
         int requiredManaValue = castingCostService.resolveCollectEvidenceMinimumManaValue(
                 gameData, cost, plannedTargetId, plannedTargetIds);
         boolean mayChooseFewerTargets = card.getMinTargets() == 0 && !card.isAura();
@@ -2734,13 +2734,13 @@ public abstract class AiDecisionEngine {
                     gameData, cost, plannedTargetId, plannedTargetIds);
         }
 
-        List<Integer> evidenceIndices = selectCollectEvidenceIndices(graveyard, requiredManaValue);
+        List<Integer> evidenceIndices = selectCollectEvidenceIndices(gameData, graveyard, requiredManaValue);
         return new CollectEvidenceCastPlan(
                 plannedTargetId, plannedTargetIds,
                 evidenceIndices != null ? evidenceIndices : List.of());
     }
 
-    private List<Integer> selectCollectEvidenceIndices(List<Card> graveyard, int requiredManaValue) {
+    private List<Integer> selectCollectEvidenceIndices(GameData gameData, List<Card> graveyard, int requiredManaValue) {
         if (requiredManaValue == 0) {
             return List.of();
         }
@@ -2749,13 +2749,13 @@ public abstract class AiDecisionEngine {
             candidates.add(i);
         }
         candidates.sort(Comparator.comparingInt(
-                (Integer index) -> graveyard.get(index).getManaValue()).reversed());
+                (Integer index) -> gameData.manaValueOf(graveyard.get(index))).reversed());
 
         List<Integer> selected = new ArrayList<>();
         int selectedManaValue = 0;
         for (int index : candidates) {
             selected.add(index);
-            selectedManaValue += graveyard.get(index).getManaValue();
+            selectedManaValue += gameData.manaValueOf(graveyard.get(index));
             if (selectedManaValue >= requiredManaValue) {
                 return selected;
             }
@@ -2941,7 +2941,7 @@ public abstract class AiDecisionEngine {
                     .toList();
             int matchingCount = card.getMultiTargetConstraint()
                     == com.github.laxika.magicalvibes.model.MultiTargetConstraint.DIFFERENT_MANA_VALUES
-                    ? (int) matchingCards.stream().map(Card::getManaValue).distinct().count()
+                    ? (int) matchingCards.stream().map(matching -> gameData.manaValueOf(matching)).distinct().count()
                     : matchingCards.size();
             maxX = Math.min(maxX, matchingCount);
         }
@@ -3425,7 +3425,7 @@ public abstract class AiDecisionEngine {
         if (!hasDelveCost(card)) {
             return List.of();
         }
-        String manaCost = manaCostForSpell(card, xValue);
+        String manaCost = manaCostForSpell(gameData, card, xValue);
         if (manaCost == null) {
             return null;
         }
@@ -3505,9 +3505,9 @@ public abstract class AiDecisionEngine {
     }
 
     /** Returns the full mana cost of the selected modal cast, including any spree mode costs. */
-    protected String manaCostForSpell(Card card, Integer modeEncoding) {
+    protected String manaCostForSpell(GameData gameData, Card card, Integer modeEncoding) {
         String selectedModeManaCost = selectedModalManaCost(card, modeEncoding);
-        String baseManaCost = selectedModeManaCost != null ? selectedModeManaCost : card.getManaCost();
+        String baseManaCost = selectedModeManaCost != null ? selectedModeManaCost : gameData.baseManaCostOf(card);
         String spreeManaCost = selectedSpreeManaCost(card, modeEncoding);
         if (baseManaCost == null) {
             return spreeManaCost.isEmpty() ? null : spreeManaCost;
@@ -3558,7 +3558,7 @@ public abstract class AiDecisionEngine {
                 gameData, aiPlayer.getId(), card);
         String manaCost = freeCast
                 ? spreeManaCost
-                : manaCostForSpell(card, modeEncoding);
+                : manaCostForSpell(gameData, card, modeEncoding);
         if (manaCost == null || manaCost.isEmpty()) {
             return true;
         }
@@ -3947,7 +3947,7 @@ public abstract class AiDecisionEngine {
         if (reductionEffect == null) {
             return CostReductionPlan.none();
         }
-        String manaCost = manaCostForSpell(card, xValue);
+        String manaCost = manaCostForSpell(gameData, card, xValue);
         if (manaCost == null || pool == null) {
             return null;
         }
@@ -3989,7 +3989,7 @@ public abstract class AiDecisionEngine {
         if (shouldUseAlternateHandCast(gameData, card, xValue, targetingTax)) {
             return false;
         }
-        String manaCost = manaCostForSpell(card, xValue);
+        String manaCost = manaCostForSpell(gameData, card, xValue);
         if (manaCost == null) return false;
         CostReductionPlan costReductionPlan = selectCostReductionPlan(
                 gameData, card, xValue, targetingTax, delveReduction,
@@ -4053,7 +4053,7 @@ public abstract class AiDecisionEngine {
         if (shouldUseAlternateHandCast(gameData, card, xValue, targetingTax)) {
             return true;
         }
-        String manaCost = manaCostForSpell(card, xValue);
+        String manaCost = manaCostForSpell(gameData, card, xValue);
         if (manaCost == null) {
             return false;
         }
@@ -4061,7 +4061,7 @@ public abstract class AiDecisionEngine {
         int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card)
                 + targetingTax - delveReduction - costReduction;
         if (card.isRequiresBasicLandMana()) {
-            return manaManager.canPayBasicLandCost(gameData, aiPlayer.getId(), manaCost, costModifier);
+            return manaManager.canPayBasicLandCost(gameData, aiPlayer.getId(), cost, costModifier);
         }
         if (card.isRequiresCreatureMana()) {
             return manaManager.canPayCost(gameData, aiPlayer.getId(), cost, costModifier,
@@ -4094,7 +4094,7 @@ public abstract class AiDecisionEngine {
         if (shouldUseAlternateHandCast(gameData, card, xValue, targetingTax)) {
             return false;
         }
-        String manaCost = manaCostForSpell(card, xValue);
+        String manaCost = manaCostForSpell(gameData, card, xValue);
         if (manaCost == null) return false;
         ManaCost cost = effectiveManaCost(gameData, card, manaCost);
         int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card)
@@ -4103,7 +4103,7 @@ public abstract class AiDecisionEngine {
         int stackSizeBeforePayment = gameData.stack.size();
 
         if (card.isRequiresBasicLandMana()) {
-            manaManager.tapBasicLandsForCostExcluding(gameData, aiPlayer.getId(), manaCost,
+            manaManager.tapBasicLandsForCostExcluding(gameData, aiPlayer.getId(), cost,
                     costModifier, tap, excludedPermanentIds);
             return paymentOpenedDecisionWindow(gameData, stackSizeBeforePayment);
         }
@@ -4144,7 +4144,7 @@ public abstract class AiDecisionEngine {
 
     protected List<UUID> selectConvokeCreatureIds(GameData gameData, Card card, Integer xValue,
                                                    int targetingTax, int delveReduction) {
-        String manaCost = manaCostForSpell(card, xValue);
+        String manaCost = manaCostForSpell(gameData, card, xValue);
         if (!hasConvokeAbility(gameData, card) || manaCost == null) {
             return List.of();
         }

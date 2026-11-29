@@ -187,7 +187,7 @@ public class LookAtTopCardsAndMayCastEffectHandler implements NormalEffectHandle
         if (face.hasType(CardType.LAND)) {
             return false;
         }
-        if (manaValueBound != null && face.getSmallestSpellManaValue() > manaValueBound) {
+        if (manaValueBound != null && gameData.smallestSpellManaValueOf(face) > manaValueBound) {
             return false;
         }
         if (look.castFilter() != null && !predicateEvaluationService.matchesCardPredicate(

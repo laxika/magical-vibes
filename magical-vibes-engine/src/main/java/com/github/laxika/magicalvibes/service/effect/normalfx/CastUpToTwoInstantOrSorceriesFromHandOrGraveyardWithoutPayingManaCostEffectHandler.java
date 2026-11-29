@@ -34,8 +34,8 @@ public class CastUpToTwoInstantOrSorceriesFromHandOrGraveyardWithoutPayingManaCo
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         UUID controllerId = entry.getControllerId();
         List<Card> eligible = new ArrayList<>();
-        addEligible(eligible, gameData.playerHands.get(controllerId), true);
-        addEligible(eligible, gameData.playerGraveyards.get(controllerId), false);
+        addEligible(gameData, eligible, gameData.playerHands.get(controllerId), true);
+        addEligible(gameData, eligible, gameData.playerGraveyards.get(controllerId), false);
         if (eligible.isEmpty()) {
             return;
         }
@@ -45,12 +45,12 @@ public class CastUpToTwoInstantOrSorceriesFromHandOrGraveyardWithoutPayingManaCo
                         controllerId, eligible.stream().map(Card::getId).toList()));
     }
 
-    private static void addEligible(List<Card> eligible, List<Card> cards, boolean fromHand) {
+    private static void addEligible(GameData gameData, List<Card> eligible, List<Card> cards, boolean fromHand) {
         if (cards == null) {
             return;
         }
         for (Card card : cards) {
-            if (isEligible(card) && (!fromHand || !card.isCastOnlyFromGraveyard())) {
+            if (isEligible(gameData, card) && (!fromHand || !card.isCastOnlyFromGraveyard())) {
                 eligible.add(card);
             }
         }
@@ -61,8 +61,8 @@ public class CastUpToTwoInstantOrSorceriesFromHandOrGraveyardWithoutPayingManaCo
      * within the limit. Only the half of a split card being cast counts (CR 709.3a), and the half is
      * chosen as it is cast, so its cheapest half must fit.
      */
-    public static boolean isEligible(Card card) {
+    public static boolean isEligible(GameData gameData, Card card) {
         return (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))
-                && card.getSmallestSpellManaValue() <= MAX_TOTAL_MANA_VALUE;
+                && gameData.smallestSpellManaValueOf(card) <= MAX_TOTAL_MANA_VALUE;
     }
 }

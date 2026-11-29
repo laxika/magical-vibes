@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
@@ -14,18 +15,18 @@ public record GrantMiracleReducedByManaCostEffect(CardPredicate filter, int gene
     }
 
     @Override
-    public String miracleCostFor(Card card) {
-        if (card == null || card.getParsedManaCost() == null
-                || card.getManaCost() == null || card.getManaCost().isBlank()) {
+    public String miracleCostFor(GameData gameData, Card card) {
+        String manaCost = card == null ? null : gameData.baseManaCostOf(card);
+        if (manaCost == null || manaCost.isBlank()) {
             return null;
         }
-        return card.getParsedManaCost()
+        return new ManaCost(manaCost)
                 .reducedBy(new ManaCost("{" + genericReduction + "}"))
                 .toManaCostString();
     }
     @Override
-    public int miracleXReductionFor(Card card) {
-        return card == null || card.getParsedManaCost() == null ? 0
-                : Math.max(0, genericReduction - card.getParsedManaCost().getGenericCost());
+    public int miracleXReductionFor(GameData gameData, Card card) {
+        String manaCost = card == null ? null : gameData.baseManaCostOf(card);
+        return manaCost == null ? 0 : Math.max(0, genericReduction - new ManaCost(manaCost).getGenericCost());
     }
 }

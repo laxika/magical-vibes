@@ -24,8 +24,8 @@ public class DoubleXValueOfTriggeringSpellEffectHandler implements NormalEffectH
         for (StackEntry stackEntry : gameData.stack) {
             if (stackEntry.isIdentifiedBy(triggeringCardId)
                     && stackEntry.getCard() != null
-                    && stackEntry.getCard().getParsedManaCost() != null
-                    && stackEntry.getCard().getParsedManaCost().hasX()) {
+                    && gameData.manaCostOf(stackEntry.getCard()) != null
+                    && gameData.manaCostOf(stackEntry.getCard()).hasX()) {
                 stackEntry.setXValue(stackEntry.getXValue() * 2);
                 return;
             }

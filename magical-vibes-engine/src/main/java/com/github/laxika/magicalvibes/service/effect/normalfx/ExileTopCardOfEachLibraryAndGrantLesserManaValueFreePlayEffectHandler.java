@@ -66,11 +66,11 @@ public class ExileTopCardOfEachLibraryAndGrantLesserManaValueFreePlayEffectHandl
             return;
         }
 
-        int referenceManaValue = referenceCard.getManaValue();
+        int referenceManaValue = gameData.manaValueOf(referenceCard);
         for (ExiledCardEntry exiled : exiledByThisEffect) {
             Card card = exiled.card();
             if (!card.getId().equals(referenceCard.getId())
-                    && card.getManaValue() >= referenceManaValue) {
+                    && gameData.manaValueOf(card) >= referenceManaValue) {
                 continue;
             }
 
@@ -82,7 +82,7 @@ public class ExileTopCardOfEachLibraryAndGrantLesserManaValueFreePlayEffectHandl
                 gameData.id, gameData.playerIdToName.get(controllerId),
                 exiledByThisEffect.stream()
                         .filter(exiled -> exiled.card().getId().equals(referenceCard.getId())
-                                || exiled.card().getManaValue() < referenceManaValue)
+                                || gameData.manaValueOf(exiled.card()) < referenceManaValue)
                         .count());
     }
 }

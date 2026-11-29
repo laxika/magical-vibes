@@ -56,9 +56,9 @@ public class ClashSupport {
 
         // CR 701.30d: a player wins if their revealed card's mana value is higher than each other revealed card.
         boolean won = clashingCard != null
-                && (opponentCard == null || clashingCard.getManaValue() > opponentCard.getManaValue());
+                && (opponentCard == null || gameData.manaValueOf(clashingCard) > gameData.manaValueOf(opponentCard));
         boolean opponentWon = opponentId != null && opponentCard != null
-                && (clashingCard == null || opponentCard.getManaValue() > clashingCard.getManaValue());
+                && (clashingCard == null || gameData.manaValueOf(opponentCard) > gameData.manaValueOf(clashingCard));
 
         String outcome = won ? gameData.playerIdToName.get(clashingPlayerId) + " won the clash."
                 : opponentWon ? gameData.playerIdToName.get(opponentId) + " won the clash."

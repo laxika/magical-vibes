@@ -895,7 +895,11 @@ public class GameQueryService {
             return ((SetTargetPermanentSupertypeEffect) change.effect()).gained()
                     && latestMatchingSupertypeRemovalTimestamp(gameData, permanent, supertype) <= change.timestamp();
         }
-        if (!permanent.getCard().getSupertypes().contains(supertype)) {
+        boolean ownSupertype = permanent.getCard().getSupertypes().contains(supertype)
+                || gameData != null && !permanent.isFaceDown() && permanent.getOriginalCard() != null
+                && gameData.perpetualCardSupertypes.getOrDefault(permanent.getOriginalCard().getId(), Set.of())
+                .contains(supertype);
+        if (!ownSupertype) {
             // A departing permanent may still be queried while its attached Aura is being removed.
             // It is absent from the layered board, so rebuilding its static bonus would recurse
             // through the Aura's supertype filter without ever finding a layered state.
@@ -1348,7 +1352,8 @@ public class GameQueryService {
                 return hasEffectiveSupertype(gameData, permanent, supertype);
             }
         }
-        if (card.getSupertypes().contains(supertype)) return true;
+        if (gameData != null ? gameData.supertypesOf(card).contains(supertype)
+                : card.getSupertypes().contains(supertype)) return true;
         if (gameData == null || cardOwnerId == null
                 || !cardHasType(card, CardType.LAND, gameData, cardOwnerId)
                 || !gameData.playerDecks.getOrDefault(cardOwnerId, List.of()).stream()
@@ -1779,7 +1784,7 @@ public class GameQueryService {
                 for (CardEffect effect : perm.getCard().getStaticEffects()) {
                     if (effect instanceof GraveyardAbilityGrantingEffect g) {
                         if (!graveyardGrantApplies(gameData, ownerId, card, g)) continue;
-                        ActivatedAbility granted = g.grantedGraveyardAbilityFor(card);
+                        ActivatedAbility granted = g.grantedGraveyardAbilityFor(gameData, card);
                         if (granted != null) {
                             result.add(granted);
                         }
@@ -1792,7 +1797,7 @@ public class GameQueryService {
                 for (CardEffect effect : planar.getCard().getStaticEffects()) {
                     if (effect instanceof GraveyardAbilityGrantingEffect g) {
                         if (!graveyardGrantApplies(gameData, ownerId, card, g)) continue;
-                        ActivatedAbility granted = g.grantedGraveyardAbilityFor(card);
+                        ActivatedAbility granted = g.grantedGraveyardAbilityFor(gameData, card);
                         if (granted != null) {
                             result.add(granted);
                         }
@@ -1806,8 +1811,8 @@ public class GameQueryService {
             }
         }
         if (card != null && gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.EMBALM)
-                && card.getManaCost() != null && !card.getManaCost().isBlank()) {
-            result.add(Card.embalmAbility(card.getManaCost()));
+                && gameData.manaCostStringOf(card) != null && !gameData.manaCostStringOf(card).isBlank()) {
+            result.add(Card.embalmAbility(gameData.manaCostStringOf(card)));
         }
         if (card != null) {
             String unearthCost = gameData.grantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.UNEARTH)
@@ -1817,9 +1822,9 @@ public class GameQueryService {
             }
         }
         if (card != null && gameData.cardsGrantedPerpetualUnearth.contains(card.getId())
-                && card.getManaCost() != null && !card.getManaCost().isBlank()
+                && gameData.manaCostStringOf(card) != null && !gameData.manaCostStringOf(card).isBlank()
                 && !cardHasUnearthAbilityBeforePerpetualGrant(gameData, ownerId, card)) {
-            result.add(Card.unearthAbility(card.getManaCost()));
+            result.add(Card.unearthAbility(gameData.manaCostStringOf(card)));
         }
         return result;
     }
@@ -1831,7 +1836,7 @@ public class GameQueryService {
             return true;
         }
         if (gameData != null && gameData.cardsGrantedPerpetualUnearth.contains(card.getId())
-                && card.getManaCost() != null && !card.getManaCost().isBlank()) {
+                && gameData.manaCostStringOf(card) != null && !gameData.manaCostStringOf(card).isBlank()) {
             return true;
         }
         if (gameData != null && gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.UNEARTH)) {
@@ -1856,7 +1861,7 @@ public class GameQueryService {
                 for (CardEffect effect : permanent.getCard().getStaticEffects()) {
                     if (effect instanceof GraveyardAbilityGrantingEffect grant
                             && graveyardGrantApplies(gameData, ownerId, card, grant)) {
-                        ActivatedAbility ability = grant.grantedGraveyardAbilityFor(card);
+                        ActivatedAbility ability = grant.grantedGraveyardAbilityFor(gameData, card);
                         if (ability != null) abilities.add(ability);
                     }
                 }
@@ -1867,7 +1872,7 @@ public class GameQueryService {
                 for (CardEffect effect : planar.getCard().getStaticEffects()) {
                     if (effect instanceof GraveyardAbilityGrantingEffect grant
                             && graveyardGrantApplies(gameData, ownerId, card, grant)) {
-                        ActivatedAbility ability = grant.grantedGraveyardAbilityFor(card);
+                        ActivatedAbility ability = grant.grantedGraveyardAbilityFor(gameData, card);
                         if (ability != null) abilities.add(ability);
                     }
                 }
@@ -1927,7 +1932,7 @@ public class GameQueryService {
                 if (effect instanceof MadnessGrantingEffect g
                         && predicateEvaluationService.matchesCardPredicate(
                                 card, g.madnessGrantFilter(), null, gameData, ownerId)) {
-                    return Optional.ofNullable(card.getManaCost());
+                    return Optional.ofNullable(gameData.baseManaCostOf(card));
                 }
             }
         }
@@ -2016,9 +2021,9 @@ public class GameQueryService {
                     if (activeEffect instanceof BlitzGrantingEffect grant
                             && predicateEvaluationService.matchesCardPredicate(
                             card, grant.blitzGrantFilter(), null, gameData, playerId, null, null, xValue)
-                            && (grant.blitzCost() != null || card.getManaCost() != null)) {
+                            && (grant.blitzCost() != null || gameData.baseManaCostOf(card) != null)) {
                         return Optional.of(AlternateHandCast.blitz(
-                                grant.blitzCost() != null ? grant.blitzCost() : card.getManaCost()));
+                                grant.blitzCost() != null ? grant.blitzCost() : gameData.baseManaCostOf(card)));
                     }
                 }
             }
@@ -2029,9 +2034,9 @@ public class GameQueryService {
                     if (effect instanceof BlitzGrantingEffect grant
                             && predicateEvaluationService.matchesCardPredicate(
                             card, grant.blitzGrantFilter(), null, gameData, playerId, null, null, xValue)
-                            && (grant.blitzCost() != null || card.getManaCost() != null)) {
+                            && (grant.blitzCost() != null || gameData.baseManaCostOf(card) != null)) {
                         return Optional.of(AlternateHandCast.blitz(
-                                grant.blitzCost() != null ? grant.blitzCost() : card.getManaCost()));
+                                grant.blitzCost() != null ? grant.blitzCost() : gameData.baseManaCostOf(card)));
                     }
                 }
             }
@@ -2089,7 +2094,7 @@ public class GameQueryService {
                 if (effect instanceof MiracleGrantingEffect grant
                         && predicateEvaluationService.matchesCardPredicate(
                                 card, grant.miracleGrantFilter(), null, gameData, playerId)) {
-                    return Optional.ofNullable(grant.miracleCostFor(card));
+                    return Optional.ofNullable(grant.miracleCostFor(gameData, card));
                 }
             }
         }
@@ -2104,7 +2109,7 @@ public class GameQueryService {
             MiracleGrantingEffect grant = active.effect();
             if (predicateEvaluationService.matchesCardPredicate(
                     card, grant.miracleGrantFilter(), null, gameData, playerId)) {
-                return grant.miracleXReductionFor(card);
+                return grant.miracleXReductionFor(gameData, card);
             }
         }
         return 0;
@@ -3220,11 +3225,34 @@ public class GameQueryService {
                 .anyMatch(active -> active.effect().sources() == null && !active.effect().combatOnly()));
     }
 
-    /** Returns the mana value of a permanent, including its face-down and transformed state. */
-    public int getPermanentManaValue(Permanent permanent) {
+    /**
+     * Returns the mana value of a permanent, including its face-down and transformed state and the mana cost its card
+     * perpetually became or incorporated. A copy effect gives the permanent the copied mana cost (CR 707.2); a
+     * perpetual change to its own card applies on top of it, as the layered pass seeds its other perpetual changes.
+     * With no game, the printed mana values.
+     */
+    public int getPermanentManaValue(GameData gameData, Permanent permanent) {
         if (permanent.isFaceDown()) {
             return 0;
         }
+        if (gameData == null) {
+            return printedPermanentManaValue(permanent);
+        }
+        if (permanent.getMeldComponentCards().stream().anyMatch(component ->
+                component.getBackFaceCard() != null
+                        && component.getBackFaceCard().hasName(permanent.getCard().getName()))) {
+            return permanent.getMeldComponentCards().stream().mapToInt(gameData::manaValueOf).sum();
+        }
+        Card original = permanent.getOriginalCard();
+        if (permanent.isTransformed() && original.getBackFaceCard() != null
+                && original.getBackFaceCard().hasName(permanent.getCard().getName())) {
+            return gameData.manaValueOf(original);
+        }
+        Card card = permanent.getCard();
+        return gameData.manaValueOf(card, original != null ? original.getId() : card.getId());
+    }
+
+    private static int printedPermanentManaValue(Permanent permanent) {
         if (permanent.getMeldComponentCards().stream().anyMatch(component ->
                 component.getBackFaceCard() != null
                         && component.getBackFaceCard().hasName(permanent.getCard().getName()))) {
@@ -3236,6 +3264,19 @@ public class GameQueryService {
             return original.getManaValue();
         }
         return permanent.getCard().getManaValue();
+    }
+
+    /**
+     * Returns the mana cost of a permanent with the mana cost its card perpetually became or incorporated, or
+     * {@code null} when it has none (a face-down permanent has none).
+     */
+    public ManaCost getPermanentManaCost(GameData gameData, Permanent permanent) {
+        if (permanent.isFaceDown()) {
+            return null;
+        }
+        Card card = permanent.getCard();
+        Card original = permanent.getOriginalCard();
+        return gameData.manaCostOf(card, original != null ? original.getId() : card.getId());
     }
 
     /** Returns whether damage of the requested type can be prevented. */
@@ -3945,9 +3986,10 @@ public class GameQueryService {
                 continue;
             }
             // A spell's mana value on the stack includes the X it was cast with (CR 202.3e).
-            int xSymbols = spell.getParsedManaCost() == null ? 0 : spell.getParsedManaCost().getXSymbolCount();
+            ManaCost spellManaCost = gameData.manaCostOf(spell);
+            int xSymbols = spellManaCost == null ? 0 : spellManaCost.getXSymbolCount();
             Integer castX = xSymbols > 0
-                    ? (gameData.getSpellCastStackManaValue(spell) - spell.getManaValue()) / xSymbols : null;
+                    ? (gameData.getSpellCastStackManaValue(spell) - gameData.manaValueOf(spell)) / xSymbols : null;
             if (predicateEvaluationService.matchesCardPredicate(spell, filter, spell.getId(),
                     gameData, controllerId, null, null, castX)) {
                 return true;
@@ -4346,7 +4388,7 @@ public class GameQueryService {
         }
         Set<CardColor> colors = EnumSet.noneOf(CardColor.class);
         if (!hasKeyword(permanent, bonus, Keyword.DEVOID)) {
-            colors.addAll(permanent.getEffectiveColors());
+            colors.addAll(gameData.colorsOf(permanent));
         }
         colors.addAll(bonus.grantedColors());
         return colors;
@@ -4376,7 +4418,7 @@ public class GameQueryService {
         int symbols = 0;
         for (Permanent permanent : battlefield) {
             if (permanent.isFaceDown()) continue;
-            var manaCost = permanent.getCard().getParsedManaCost();
+            var manaCost = getPermanentManaCost(gameData, permanent);
             if (manaCost != null) {
                 symbols += manaCost.countColorSymbols(color);
             }
@@ -4396,7 +4438,7 @@ public class GameQueryService {
         int devotion = 0;
         for (Permanent permanent : battlefield) {
             if (permanent.isFaceDown()) continue;
-            var manaCost = permanent.getCard().getParsedManaCost();
+            var manaCost = getPermanentManaCost(gameData, permanent);
             if (manaCost != null) {
                 devotion += manaCost.countSymbolsOfAnyColor(colors);
             }
@@ -4577,24 +4619,17 @@ public class GameQueryService {
     }
 
     private Set<CardColor> intrinsicCardColors(GameData gameData, Card card) {
-        Set<CardColor> intrinsic = EnumSet.noneOf(CardColor.class);
-        if (card.getColors() != null) {
-            intrinsic.addAll(card.getColors());
-        }
-        if (card.getColor() != null) {
-            intrinsic.add(card.getColor());
-        }
-        ManaCost incorporated = gameData == null ? null
-                : gameData.perpetualManaCostIncreases.get(card.getId());
-        if (incorporated != null) {
-            for (CardColor color : CardColor.values()) {
-                ManaColor manaColor = ManaColor.fromCode(color.getCode());
-                if (incorporated.countColorSymbols(manaColor) > 0) {
-                    intrinsic.add(color);
-                }
+        if (gameData == null) {
+            Set<CardColor> intrinsic = EnumSet.noneOf(CardColor.class);
+            if (card.getColors() != null) {
+                intrinsic.addAll(card.getColors());
             }
+            if (card.getColor() != null) {
+                intrinsic.add(card.getColor());
+            }
+            return Set.copyOf(intrinsic);
         }
-        return Set.copyOf(intrinsic);
+        return gameData.colorsOf(card);
     }
 
     private record CardColorLayerEffect(long timestamp, Set<CardColor> colors, boolean additive) {
@@ -4632,7 +4667,7 @@ public class GameQueryService {
         List<LastKnownCardStats> known = new ArrayList<>(cards.size());
         for (Card card : cards) {
             known.add(new LastKnownCardStats(card.getId(), getEffectiveCardPower(gameData, card),
-                    getEffectiveCardToughness(gameData, card), card.getManaValue()));
+                    getEffectiveCardToughness(gameData, card), gameData.manaValueOf(card)));
         }
         return known;
     }
@@ -4755,12 +4790,12 @@ public class GameQueryService {
      * amount evaluation. The layered pass already has the layer-5 result available for every
      * permanent; outside that pass, the permanent's intrinsic colors are the safe fallback.
      */
-    public Set<CardColor> colorsForStaticEvaluation(Permanent permanent) {
+    public Set<CardColor> colorsForStaticEvaluation(GameData gameData, Permanent permanent) {
         CharacteristicState state = LayerSystemService.activeStateFor(permanent.getId());
         if (state != null) {
             return Set.copyOf(state.getColors());
         }
-        return Set.copyOf(permanent.getEffectiveColors());
+        return gameData != null ? gameData.colorsOf(permanent) : Set.copyOf(permanent.getEffectiveColors());
     }
 
     /** Returns {@code true} if the permanent currently has the given color (layer-5 aware). */
@@ -4778,6 +4813,11 @@ public class GameQueryService {
         StaticBonus bonus = computeStaticBonus(gameData, permanent);
         if (bonus.colorOverriding()) {
             return bonus.grantedColors().isEmpty() ? null : bonus.grantedColors().iterator().next();
+        }
+        Set<CardColor> perpetual = permanent.isFaceDown() || permanent.getOriginalCard() == null ? null
+                : gameData.perpetualCardColors.get(permanent.getOriginalCard().getId());
+        if (perpetual != null && permanent.getCounterCount(CounterType.AWAKENING) == 0) {
+            return perpetual.isEmpty() ? null : perpetual.iterator().next();
         }
         return permanent.getEffectiveColor();
     }
@@ -6875,7 +6915,7 @@ public class GameQueryService {
             }
 
             if (hasGlobalCombatDamageAssignmentEffect(gameData, CombatDamageAssignmentMode.MANA_VALUE)) {
-                return creature.isFaceDown() ? 0 : Math.max(0, creature.getCard().getManaValue());
+                return Math.max(0, getPermanentManaValue(gameData, creature));
             }
 
             // Global-scoped: every creature uses toughness (e.g. Doran, the Siege Tower)
@@ -6918,7 +6958,7 @@ public class GameQueryService {
                 && (hasSelfToughnessAssignEffect(gameData, creature)
                 || hasGlobalToughnessAssignEffect(gameData)
                 || hasControllerToughnessAssignEffect(gameData, creature))
-                && (creature.isFaceDown() ? 0 : Math.max(0, creature.getCard().getManaValue()))
+                && Math.max(0, getPermanentManaValue(gameData, creature))
                 != Math.max(0, getEffectiveToughness(gameData, creature)));
     }
 
@@ -7776,6 +7816,10 @@ public class GameQueryService {
         if (state != null) {
             Set<CardSupertype> layeredGrantedSupertypes = new HashSet<>(state.getSupertypes());
             layeredGrantedSupertypes.removeAll(target.getCard().getSupertypes());
+            if (target.getOriginalCard() != null) {
+                layeredGrantedSupertypes.removeAll(gameData.perpetualCardSupertypes
+                        .getOrDefault(target.getOriginalCard().getId(), Set.of()));
+            }
             accumulator.getGrantedSupertypes().addAll(layeredGrantedSupertypes);
             if (!Objects.equals(state.getName(), target.getCard().getName())) {
                 accumulator.setName(state.getName());
@@ -8274,7 +8318,7 @@ public class GameQueryService {
         UUID controllerId = gameData == null || holder == null ? null : findPermanentController(gameData, holder.getId());
         return protectionColors(gameData, protection, holder, controllerId,
                 permanent -> LayerSystemService.activeStateFor(permanent.getId()) != null
-                        ? colorsForStaticEvaluation(permanent)
+                        ? colorsForStaticEvaluation(gameData, permanent)
                         : getEffectiveColors(gameData, permanent));
     }
 
@@ -8286,7 +8330,7 @@ public class GameQueryService {
      */
     public Set<CardColor> protectionColorsForStaticEvaluation(GameData gameData, ProtectionGrantingEffect protection,
                                                               Permanent holder, UUID controllerId) {
-        return protectionColors(gameData, protection, holder, controllerId, this::colorsForStaticEvaluation);
+        return protectionColors(gameData, protection, holder, controllerId, p -> colorsForStaticEvaluation(gameData, p));
     }
 
     private Set<CardColor> protectionColors(GameData gameData, ProtectionGrantingEffect protection, Permanent holder,
@@ -8393,11 +8437,11 @@ public class GameQueryService {
             if (battlefield == null) continue;
             for (Permanent candidate : battlefield) {
                 if (isCreature(gameData, candidate)) {
-                    greatest = Math.max(greatest, getPermanentManaValue(candidate));
+                    greatest = Math.max(greatest, getPermanentManaValue(gameData, candidate));
                 }
             }
         }
-        return getPermanentManaValue(permanent) == greatest;
+        return getPermanentManaValue(gameData, permanent) == greatest;
     }
 
     /**
@@ -8420,10 +8464,10 @@ public class GameQueryService {
         }
         int greatest = battlefield.stream()
                 .filter(candidate -> isCreature(gameData, candidate) || isPlaneswalker(gameData, candidate))
-                .mapToInt(this::getPermanentManaValue)
+                .mapToInt(p -> getPermanentManaValue(gameData, p))
                 .max()
                 .orElse(-1);
-        return getPermanentManaValue(permanent) == greatest;
+        return getPermanentManaValue(gameData, permanent) == greatest;
     }
 
     /**
@@ -8440,11 +8484,11 @@ public class GameQueryService {
             if (battlefield == null) continue;
             for (Permanent candidate : battlefield) {
                 if (isArtifact(gameData, candidate)) {
-                    greatest = Math.max(greatest, getPermanentManaValue(candidate));
+                    greatest = Math.max(greatest, getPermanentManaValue(gameData, candidate));
                 }
             }
         }
-        return getPermanentManaValue(permanent) == greatest;
+        return getPermanentManaValue(gameData, permanent) == greatest;
     }
 
     /**
@@ -8529,11 +8573,11 @@ public class GameQueryService {
             if (battlefield == null) continue;
             for (Permanent candidate : battlefield) {
                 if (!isLand(gameData, candidate)) {
-                    lowest = Math.min(lowest, candidate.isFaceDown() ? 0 : candidate.getCard().getManaValue());
+                    lowest = Math.min(lowest, getPermanentManaValue(gameData, candidate));
                 }
             }
         }
-        return (permanent.isFaceDown() ? 0 : permanent.getCard().getManaValue()) == lowest;
+        return getPermanentManaValue(gameData, permanent) == lowest;
     }
 
     /**
@@ -8638,7 +8682,7 @@ public class GameQueryService {
     }
 
     private boolean hasProtectionFromSourceSupertypes(GameData gameData, Permanent target, Card sourceCard) {
-        Set<CardSupertype> supertypes = sourceCard.getSupertypes();
+        Set<CardSupertype> supertypes = sourceCard == null ? null : gameData.supertypesOf(sourceCard);
         if (supertypes == null || supertypes.isEmpty()) {
             return false;
         }
@@ -8948,19 +8992,19 @@ public class GameQueryService {
      * and the source's mana value meets it (e.g. Mistmeadow Skulk or Reaver Titan).
      */
     private boolean hasProtectionFromSourceManaValue(GameData gameData, Permanent target, Card sourceCard) {
-        if (target == null) {
+        if (target == null || sourceCard == null) {
             return false;
         }
-        sourceCard = withSpellManaValue(gameData, sourceCard);
+        int sourceManaValue = spellAwareManaValue(gameData, sourceCard);
         int chosenNumber = target.getChosenNumber();
         var chosenParity = target.getChosenManaValueParity();
         if (!computeStaticBonus(gameData, target).losesAllAbilities() && !hasLostPrintedProtection(gameData, target)
                 && hasProtectionFromSourceManaValue(
-                target.getCard().getStaticEffects(), sourceCard, chosenNumber, chosenParity)) {
+                target.getCard().getStaticEffects(), sourceManaValue, chosenNumber, chosenParity)) {
             return true;
         }
         return hasProtectionFromSourceManaValue(
-                computeStaticBonus(gameData, target).grantedEffects(), sourceCard, chosenNumber, chosenParity);
+                computeStaticBonus(gameData, target).grantedEffects(), sourceManaValue, chosenNumber, chosenParity);
     }
 
     /** A spell being cast, with the value of X it announced: the mana value its targets are checked against. */
@@ -8982,13 +9026,13 @@ public class GameQueryService {
     }
 
     /**
-     * The card to judge protection from mana values against: a spell on the stack, or one being cast, counts
+     * The mana value to judge protection from mana values against: a spell on the stack, or one being cast, counts
      * the X it announced in its mana value (CR 202.3e).
      */
-    private Card withSpellManaValue(GameData gameData, Card sourceCard) {
-        if (sourceCard == null || sourceCard.getParsedManaCost() == null
-                || sourceCard.getParsedManaCost().getXSymbolCount() == 0) {
-            return sourceCard;
+    private int spellAwareManaValue(GameData gameData, Card sourceCard) {
+        ManaCost sourceManaCost = gameData.manaCostOf(sourceCard);
+        if (sourceManaCost == null || sourceManaCost.getXSymbolCount() == 0) {
+            return gameData.manaValueOf(sourceCard);
         }
         int xValue = 0;
         AnnouncedSpellX announced = ANNOUNCED_SPELL_X.get();
@@ -9003,15 +9047,10 @@ public class GameQueryService {
                 }
             }
         }
-        if (xValue == 0) {
-            return sourceCard;
-        }
-        Card withX = sourceCard.createRuntimeCopy();
-        withX.setCombinedManaValue(StackEntry.spellManaValue(sourceCard, xValue));
-        return withX;
+        return gameData.spellManaValueOf(sourceCard, xValue);
     }
 
-    private boolean hasProtectionFromSourceManaValue(Iterable<CardEffect> effects, Card sourceCard,
+    private boolean hasProtectionFromSourceManaValue(Iterable<CardEffect> effects, int sourceManaValue,
                                                       int chosenNumber, ManaValueParity chosenParity) {
         for (CardEffect effect : effects) {
             if (effect instanceof ProtectionGrantingEffect protection) {
@@ -9019,21 +9058,21 @@ public class GameQueryService {
                         ? protection.protectionFromFixedManaValueParity() : chosenParity;
                 if (protection.protectionFromManaValueParity()
                         && parity != null
-                        && parity.matches(sourceCard.getManaValue())) {
+                        && parity.matches(sourceManaValue)) {
                     return true;
                 }
                 if (protection.protectionFromManaValueAtLeast().isPresent()
-                        && sourceCard.getManaValue() >= protection.protectionFromManaValueAtLeast().getAsInt()) {
+                        && sourceManaValue >= protection.protectionFromManaValueAtLeast().getAsInt()) {
                     return true;
                 }
                 if (protection.protectionFromManaValueAtMost().isPresent()
-                        && sourceCard.getManaValue() <= protection.protectionFromManaValueAtMost().getAsInt()) {
+                        && sourceManaValue <= protection.protectionFromManaValueAtMost().getAsInt()) {
                     return true;
                 }
                 int number = protection.protectionFromManaValuesOtherThanFixed() != null
                         ? protection.protectionFromManaValuesOtherThanFixed() : chosenNumber;
                 if (protection.protectionFromManaValuesOtherThanChosen().contains(number)
-                        && sourceCard.getManaValue() != number) {
+                        && sourceManaValue != number) {
                     return true;
                 }
             }
@@ -10103,7 +10142,7 @@ public class GameQueryService {
     }
 
     private boolean sourceHasColor(GameData gameData, Card card, CardColor color) {
-        if (card.getColor() == color) {
+        if (gameData.colorsOf(card).contains(color)) {
             return true;
         }
         return getEffectiveCardColors(gameData, card).contains(color);
@@ -10790,7 +10829,7 @@ public class GameQueryService {
     private boolean spellsCantBeCounteredProtects(GameData gameData, Card card, StackEntry stackEntry) {
         UUID controllerId = stackEntry != null ? stackEntry.getControllerId() : card.getOwnerId();
         boolean creatureSpell = hasCardType(card, CardType.CREATURE);
-        int manaValue = StackEntry.spellManaValue(card, stackEntry == null ? 0 : stackEntry.getXValue());
+        int manaValue = gameData.spellManaValueOf(card, stackEntry == null ? 0 : stackEntry.getXValue());
         for (ActiveStaticEffect<ControllerSpellsCantBeCounteredEffect> active
                 : activeStaticEffects(gameData, ControllerSpellsCantBeCounteredEffect.class)) {
             ControllerSpellsCantBeCounteredEffect effect = active.effect();

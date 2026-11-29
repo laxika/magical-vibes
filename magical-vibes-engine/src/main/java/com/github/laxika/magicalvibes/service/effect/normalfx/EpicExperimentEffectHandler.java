@@ -55,7 +55,7 @@ public class EpicExperimentEffectHandler implements NormalEffectHandlerBean {
         List<UUID> castableSpellIds = new ArrayList<>();
         for (UUID cardId : exiledThisProcess) {
             Card exiled = gameData.findExiledCard(cardId).card();
-            if (isInstantOrSorcery(exiled) && exiled.getManaValue() <= x) {
+            if (isInstantOrSorcery(exiled) && gameData.manaValueOf(exiled) <= x) {
                 castableSpellIds.add(cardId);
             }
         }

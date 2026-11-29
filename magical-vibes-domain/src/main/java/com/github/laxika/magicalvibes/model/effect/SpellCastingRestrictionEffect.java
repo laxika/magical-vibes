@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 
 /**
@@ -8,16 +9,16 @@ import com.github.laxika.magicalvibes.model.Permanent;
  */
 public interface SpellCastingRestrictionEffect extends CardEffect {
 
-    boolean preventsCasting(Card mostRecentSpell, Card candidateSpell);
+    boolean preventsCasting(GameData gameData, Card mostRecentSpell, Card candidateSpell);
 
-    default boolean preventsCasting(Permanent source, Card mostRecentSpell, Card candidateSpell) {
-        return preventsCasting(mostRecentSpell, candidateSpell);
+    default boolean preventsCasting(GameData gameData, Permanent source, Card mostRecentSpell, Card candidateSpell) {
+        return preventsCasting(gameData, mostRecentSpell, candidateSpell);
     }
 
     /** Restriction check after a spell's X value has been chosen. */
-    default boolean preventsCasting(Permanent source, Card mostRecentSpell, Card candidateSpell,
+    default boolean preventsCasting(GameData gameData, Permanent source, Card mostRecentSpell, Card candidateSpell,
                                     Integer chosenX) {
-        return preventsCasting(source, mostRecentSpell, candidateSpell);
+        return preventsCasting(gameData, source, mostRecentSpell, candidateSpell);
     }
 
     default boolean preventsCastingFromTopOfLibrary(Card topCard, Card candidateSpell) {

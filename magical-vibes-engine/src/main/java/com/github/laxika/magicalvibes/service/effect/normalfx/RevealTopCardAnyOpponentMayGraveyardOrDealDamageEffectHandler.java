@@ -53,7 +53,7 @@ public class RevealTopCardAnyOpponentMayGraveyardOrDealDamageEffectHandler
         gameLogService.append(gameData, GameLog.builder()
                 .text(controllerName + " reveals ")
                 .card(topCard)
-                .text(" (mana value " + topCard.getManaValue() + ") from the top of their library ("
+                .text(" (mana value " + gameData.manaValueOf(topCard) + ") from the top of their library ("
                         + sourceName + ").")
                 .build());
 
@@ -70,7 +70,7 @@ public class RevealTopCardAnyOpponentMayGraveyardOrDealDamageEffectHandler
                 controllerId,
                 entry.getSourcePermanentId(),
                 topCard.getId(),
-                topCard.getManaValue()));
+                gameData.manaValueOf(topCard)));
         playerInputService.processNextMayAbility(gameData);
         log.info("Game {} - {} reveals the top card and prompts opponents for {}",
                 gameData.id, sourceName, sourceName);

@@ -87,7 +87,7 @@ public class ExileTriggeringSpellUntilNonlandDealManaValueDifferenceAndMayCastEf
         // The exiled spell's mana value as it last existed on the stack (CR 608.2h).
         int spellManaValue = amountEvaluationService.evaluate(gameData, new TargetSpellManaValue(),
                 AmountContext.forStackEntry(entry, null));
-        int damageAmount = Math.abs(spellManaValue - hit.getManaValue());
+        int damageAmount = Math.abs(spellManaValue - gameData.manaValueOf(hit));
         if (damageAmount > 0) {
             int damage = damageAmount;
             for (UUID playerId : gameData.orderedPlayerIds) {

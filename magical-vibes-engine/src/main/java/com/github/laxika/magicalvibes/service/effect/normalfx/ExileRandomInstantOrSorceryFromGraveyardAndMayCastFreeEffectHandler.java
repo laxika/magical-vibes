@@ -42,7 +42,7 @@ public class ExileRandomInstantOrSorceryFromGraveyardAndMayCastFreeEffectHandler
         UUID controllerId = entry.getControllerId();
         List<Card> candidates = gameData.playerGraveyards.getOrDefault(controllerId, List.of()).stream()
                 .filter(card -> (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))
-                        && card.getManaValue() <= exileEffect.maxManaValue())
+                        && gameData.manaValueOf(card) <= exileEffect.maxManaValue())
                 .toList();
         if (candidates.isEmpty()) {
             return;

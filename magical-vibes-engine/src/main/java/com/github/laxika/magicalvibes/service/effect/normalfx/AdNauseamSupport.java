@@ -39,9 +39,9 @@ public class AdNauseamSupport {
         String playerName = gameData.playerIdToName.get(controllerId);
 
         lifeSupport.askBeforeLifeLossesThatFollowAChange(gameData,
-                Map.of(controllerId, deck.getFirst().getManaValue()));
+                Map.of(controllerId, gameData.manaValueOf(deck.getFirst())));
         Card topCard = deck.removeFirst();
-        int manaValue = topCard.getManaValue();
+        int manaValue = gameData.manaValueOf(topCard);
 
         gameLogService.append(gameData, GameLog.builder().text(playerName + " reveals ").card(topCard).text(" (mana value " + manaValue + ") from the top of their library.").build());
         gameData.addCardToHand(controllerId, topCard);

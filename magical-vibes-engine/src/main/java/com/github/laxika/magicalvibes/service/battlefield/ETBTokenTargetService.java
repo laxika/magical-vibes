@@ -364,8 +364,8 @@ public class ETBTokenTargetService {
                     validPermanentTargets.removeIf(id -> {
                         Permanent candidate = gameQueryService.findPermanentById(gameData, id);
                         return first == null || candidate == null
-                                || gameQueryService.getPermanentManaValue(candidate)
-                                > gameQueryService.getPermanentManaValue(first);
+                                || gameQueryService.getPermanentManaValue(gameData, candidate)
+                                > gameQueryService.getPermanentManaValue(gameData, first);
                     });
                 }
             }
@@ -385,12 +385,12 @@ public class ETBTokenTargetService {
                 int selectedManaValue = currentGroupTargetIds(pending).stream()
                         .map(id -> gameQueryService.findPermanentById(gameData, id))
                         .filter(java.util.Objects::nonNull)
-                        .mapToInt(gameQueryService::getPermanentManaValue)
+                        .mapToInt(p -> gameQueryService.getPermanentManaValue(gameData, p))
                         .sum();
                 validPermanentTargets.removeIf(id -> {
                     Permanent candidate = gameQueryService.findPermanentById(gameData, id);
                     return candidate != null
-                            && selectedManaValue + gameQueryService.getPermanentManaValue(candidate) > aggregateManaValueLimit;
+                            && selectedManaValue + gameQueryService.getPermanentManaValue(gameData, candidate) > aggregateManaValueLimit;
                 });
             }
 
@@ -949,7 +949,7 @@ public class ETBTokenTargetService {
         for (UUID pid : gameData.orderedPlayerIds) {
             for (Permanent p : gameData.playerBattlefields.getOrDefault(pid, List.of())) {
                 if (!p.getId().equals(first.getId())
-                        && p.getCard().getManaValue() <= first.getCard().getManaValue()
+                        && gameQueryService.getPermanentManaValue(gameData, p) <= gameQueryService.getPermanentManaValue(gameData, first)
                         && matchesPermanentTargetFilter(gameData, p, laterFilter, pending.controllerId(),
                         pending.sourceCard(), pending.sourcePermanentId(), pending.xValue(), triggeringPlayerId)
                         && targetLegalityService.checkTriggeredPermanentTargetableReason(

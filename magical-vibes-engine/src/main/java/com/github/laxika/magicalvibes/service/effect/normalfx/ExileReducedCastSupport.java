@@ -147,7 +147,7 @@ public class ExileReducedCastSupport {
         }
 
         if (chosenX == null && genericCostReduction > 0
-                && card.getParsedManaCost() != null && card.getParsedManaCost().hasX()) {
+                && gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()) {
             beginXValueChoice(gameData, player, exileCardId, card, genericCostReduction);
             return;
         }
@@ -166,14 +166,14 @@ public class ExileReducedCastSupport {
     private void beginXValueChoice(GameData gameData, Player player, UUID exileCardId, Card card,
                                    int genericCostReduction) {
         int tax = castingCostService.getCastCostModifier(gameData, player.getId(), card, 0, Zone.EXILE);
-        int maxX = card.getParsedManaCost().calculateMaxX(
+        int maxX = gameData.manaCostOf(card).calculateMaxX(
                 potentialManaService.buildVirtualManaPool(gameData, player.getId()), tax);
         PendingMayAbility ability = new PendingMayAbility(card, player.getId(),
                 List.<CardEffect>of(new MayCastExiledCardWithCostReductionEffect(genericCostReduction)),
                 "Cast " + card.getName() + " for {" + genericCostReduction + "} less?", exileCardId, (UUID) null);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
                 player.getId(), 0, Math.max(0, maxX), "Choose a value for X to cast " + card.getName() + ".",
-                card.getName(), true, card.getManaCost(), ability));
+                card.getName(), true, gameData.baseManaCostOf(card), ability));
     }
 
     private void installCostReduction(GameData gameData, UUID cardId, UUID playerId, int amount) {

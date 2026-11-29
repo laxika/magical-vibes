@@ -425,7 +425,7 @@ class SpellCastingServiceTest {
         when(gameQueryService.findPermanentController(gd, artifact.getId())).thenReturn(player1Id);
         when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(artifact), any()))
                 .thenReturn(true);
-        when(gameQueryService.getPermanentManaValue(artifact)).thenReturn(3);
+        when(gameQueryService.getPermanentManaValue(gd, artifact)).thenReturn(3);
         when(permanentRemovalService.departToGraveyard(eq(gd), eq(artifact), any(), any())).thenReturn(true);
 
         svc.playCard(gd, player1, 0, null, target.getId(), null, null, null, false, artifact.getId());

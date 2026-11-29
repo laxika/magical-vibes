@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -44,18 +43,18 @@ public class SeekHighestManaValueCardEffectHandler implements NormalEffectHandle
                 gameData, seek.maximumManaValue(),
                 AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot())));
         List<Card> matchingCards = library.stream()
-                .filter(card -> !card.isToken() && card.getManaValue() <= maximumManaValue)
+                .filter(card -> !card.isToken() && gameData.manaValueOf(card) <= maximumManaValue)
                 .toList();
         if (matchingCards.isEmpty()) {
             return;
         }
 
         int highestManaValue = matchingCards.stream()
-                .max(Comparator.comparingInt(Card::getManaValue))
-                .orElseThrow()
-                .getManaValue();
+                .mapToInt(gameData::manaValueOf)
+                .max()
+                .orElseThrow();
         List<Card> highestManaValueCards = matchingCards.stream()
-                .filter(card -> card.getManaValue() == highestManaValue)
+                .filter(card -> gameData.manaValueOf(card) == highestManaValue)
                 .toList();
         Card selected = highestManaValueCards.get(ThreadLocalRandom.current().nextInt(highestManaValueCards.size()));
         library.remove(selected);

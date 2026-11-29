@@ -32,7 +32,7 @@ class EachPlayerMayPutCardFromHandChoiceAiStrategy
         List<Card> hand = ctx.gameData().playerHands.getOrDefault(interaction.playerId(), List.of());
         UUID choice = hand.stream()
                 .filter(card -> interaction.validCardIds().contains(card.getId()))
-                .max(Comparator.comparingInt(Card::getManaValue))
+                .max(Comparator.comparingInt((Card ranked) -> ctx.gameData().manaValueOf(ranked)))
                 .map(Card::getId)
                 .orElse(null);
         ctx.gameActions().answerInteraction(new InteractionAnswer.CardsChosen(

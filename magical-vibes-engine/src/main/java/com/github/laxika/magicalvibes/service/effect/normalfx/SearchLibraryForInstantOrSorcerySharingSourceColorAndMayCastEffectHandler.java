@@ -46,7 +46,7 @@ public class SearchLibraryForInstantOrSorcerySharingSourceColorAndMayCastEffectH
 
         Set<CardColor> colors = liveSource != null
                 ? gameQueryService.getEffectiveColors(gameData, liveSource)
-                : Set.copyOf(source.getEffectiveColors());
+                : gameData.colorsOf(source);
         CardPredicate filter = new CardAllOfPredicate(List.of(
                 new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.INSTANT),

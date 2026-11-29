@@ -48,7 +48,7 @@ public class RevealTopCardDealManaValueDamageEffectHandler implements NormalEffe
         }
 
         Card topCard = deck.getFirst();
-        int manaValue = topCard.getManaValue();
+        int manaValue = gameData.manaValueOf(topCard);
         gameLogService.append(gameData, GameLog.builder().text(targetPlayerName + " reveals ").card(topCard).text(" (mana value " + manaValue + ") from the top of their library.").build());
 
         if (manaValue > 0 && !gameQueryService.isDamageFromStackEntryPrevented(gameData, entry)) {

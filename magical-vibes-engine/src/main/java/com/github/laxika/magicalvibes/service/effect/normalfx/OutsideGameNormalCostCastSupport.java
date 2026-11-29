@@ -141,7 +141,7 @@ public class OutsideGameNormalCostCastSupport {
                     List.of(), offeredModes, maximumChoices, false, true);
             return;
         }
-        if (chosenX == null && card.getParsedManaCost() != null && card.getParsedManaCost().hasX()) {
+        if (chosenX == null && gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()) {
             beginXValueChoice(gameData, player, cardId, card);
             return;
         }
@@ -182,14 +182,14 @@ public class OutsideGameNormalCostCastSupport {
 
     private void beginXValueChoice(GameData gameData, Player player, UUID cardId, Card card) {
         int tax = castingCostService.getCastCostModifier(gameData, player.getId(), card, 0, Zone.OUTSIDE_GAME);
-        int maxX = card.getParsedManaCost().calculateMaxX(
+        int maxX = gameData.manaCostOf(card).calculateMaxX(
                 potentialManaService.buildVirtualManaPool(gameData, player.getId()), tax);
         PendingMayAbility ability = new PendingMayAbility(card, player.getId(),
                 List.<CardEffect>of(new MayCastCardFromOutsideGameWithNormalCostEffect(UUID.randomUUID())),
                 "Cast " + card.getName() + " from outside the game?", cardId, (UUID) null);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
                 player.getId(), 0, Math.max(0, maxX), "Choose a value for X to cast " + card.getName() + ".",
-                card.getName(), true, card.getManaCost(), ability));
+                card.getName(), true, gameData.baseManaCostOf(card), ability));
     }
 
     public void castPreparedModalCard(GameData gameData, Player player,

@@ -337,7 +337,7 @@ public class SplitCardCastSupport {
         }
         try {
             ExileFreeCastQueueSupport.PreparedModalCast prepared = prepare(gameData, cast, modal, modeIndex);
-            if (prepared.card().getManaValue() > cast.maxManaValue()) {
+            if (gameData.manaValueOf(prepared.card()) > cast.maxManaValue()) {
                 return false;
             }
             // CR 608.2g, CR 601.3: a cast during a resolution is stopped by a "can't" that applies to the half cast.
@@ -373,7 +373,7 @@ public class SplitCardCastSupport {
                 return modifier.replacementManaCost();
             }
         }
-        return half.getManaCost();
+        return gameData.baseManaCostOf(half);
     }
 
     /**
@@ -385,7 +385,7 @@ public class SplitCardCastSupport {
         UUID controllerId = cast.controllerId();
         SplitCardCast.ExileCast exileCast = cast.exileCast();
         if (exileCast != null && exileCast.payLifeEqualToManaValue()) {
-            return gameData.getLife(controllerId) >= half.getManaValue()
+            return gameData.getLife(controllerId) >= gameData.manaValueOf(half)
                     && gameQueryService.canPlayerLoseLife(gameData, controllerId)
                     && gameQueryService.canPayLifeForCosts(gameData);
         }
@@ -532,7 +532,7 @@ public class SplitCardCastSupport {
         SplitCardCast cast = targeting.cast();
         Card card = targeting.cardToCast();
         int payments = cast.sourceZone() == Zone.EXILE && exileCast != null && exileCast.payLifeEqualToManaValue()
-                ? (card.getManaValue() > 0 ? 1 : 0)
+                ? (gameData.manaValueOf(card) > 0 ? 1 : 0)
                 : spellCastingService.nonHandManaCostLifePayments(gameData, cast.controllerId(), card,
                         targeting.xValue(), cast.sourceZone() == Zone.EXILE ? null : cast.alternativeManaCost());
         List<com.github.laxika.magicalvibes.model.DepartureIntent> sacrifices = payments > 0
