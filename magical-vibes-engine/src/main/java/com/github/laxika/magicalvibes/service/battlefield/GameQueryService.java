@@ -2046,7 +2046,7 @@ public class GameQueryService {
 
     /**
      * The alternative cost {@code card} has without having it printed: its first perpetual one
-     * ({@code GameData.perpetualAlternateCasts}: evoke or a plain "rather than pay this spell's mana cost"), else the
+     * ({@code GameData.perpetualAlternateCasts}: evoke, blitz or a plain "rather than pay this spell's mana cost"), else the
      * evoke a permanent of {@code playerId}'s grants it.
      */
     public Optional<GrantedAlternateCast> findGrantedAlternateCast(GameData gameData, UUID playerId, Card card) {

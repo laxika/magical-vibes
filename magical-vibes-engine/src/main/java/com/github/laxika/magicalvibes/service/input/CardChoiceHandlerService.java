@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.EachPlayerRummageState;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.PendingConnive;
@@ -80,6 +81,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.PerpetualCardPowerToughnessSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PlayerInteractionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TapUntapSupport;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
@@ -253,28 +255,17 @@ public class CardChoiceHandlerService {
         }
 
         gameData.interaction.clearAwaitingInput();
-        Card copy = card.createRuntimeCopy();
-        if (copy.getPower() != null) {
-            copy.setPower(copy.getPower() + choice.powerBoost());
-        }
-        if (copy.getToughness() != null) {
-            copy.setToughness(copy.getToughness() + choice.toughnessBoost());
-        }
-        Set<Keyword> keywords = java.util.EnumSet.noneOf(Keyword.class);
-        keywords.addAll(copy.getKeywords());
-        keywords.addAll(choice.keywords());
-        copy.setKeywords(Set.copyOf(keywords));
-        if (choice.grantBlitz()
-                && copy.getManaCost() != null
-                && copy.getCastingOption(AlternateHandCast.class)
-                        .map(AlternateHandCast::blitz)
-                        .orElse(false) == false) {
+        // Changes to the card itself, kept in the perpetual stores rather than its copiable values (CR 707.2).
+        PerpetualCardPowerToughnessSupport.remember(gameData, card, choice.powerBoost(), choice.toughnessBoost());
+        gameData.grantPerpetualKeywords(card.getId(), choice.keywords());
+        String blitzCost = gameData.baseManaCostOf(card);
+        if (choice.grantBlitz() && blitzCost != null
+                && card.getCastingOption(AlternateHandCast.class).filter(AlternateHandCast::blitz).isEmpty()) {
             // Haste, the dies-draw ability and the end-step sacrifice come from the blitz cost having been paid as the
             // permanent enters (CR 702.152a), not from abilities of the card.
-            copy.addCastingOption(AlternateHandCast.blitz(copy.getManaCost()));
+            gameData.grantPerpetualAlternateCast(card.getId(),
+                    new GrantedAlternateCast(AlternateHandCast.blitz(blitzCost), false));
         }
-        copy.freeze();
-        hand.set(cardIndex, copy);
 
         inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }

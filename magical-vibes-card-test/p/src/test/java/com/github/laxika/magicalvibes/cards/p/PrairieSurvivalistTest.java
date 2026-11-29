@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class PrairieSurvivalistTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Perpetually gives the target creature and the chosen creature card in hand +1/+0")
     void perpetuallyBoostsTargetAndChosenCreatureCardInHand() {
         addSurvivalist();
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -36,11 +38,13 @@ class PrairieSurvivalistTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(2);
         Card modified = gd.playerHands.get(player1.getId()).getFirst();
-        assertThat(modified.getPower()).isEqualTo(3);
-        assertThat(modified.getToughness()).isEqualTo(2);
+        assertThat(modified).isSameAs(handCreature);
+        assertThat(gqs.getEffectiveCardPower(gd, modified)).isEqualTo(3);
+        assertThat(gqs.getEffectiveCardToughness(gd, modified)).isEqualTo(2);
     }
 
     @Test
+    @DisplayName("The beginning-of-combat trigger can target only a creature you control")
     void beginningOfCombatTriggerTargetsOnlyCreatureYouControl() {
         addSurvivalist();
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());

@@ -15,7 +15,10 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.stream.IntStream;
 
-/** Begins the choice to perpetually grant blitz to a creature card in hand. */
+/**
+ * Begins the choice to perpetually grant blitz to a creature card in hand without blitz: one with no printed blitz, no
+ * blitz it perpetually gained ({@code GameData.perpetualAlternateCasts}) and none a permanent grants it.
+ */
 @Component
 @RequiredArgsConstructor
 public class ChooseCardFromHandAndApplyPerpetualBlitzEffectHandler implements NormalEffectHandlerBean {
@@ -51,6 +54,8 @@ public class ChooseCardFromHandAndApplyPerpetualBlitzEffectHandler implements No
                 && card.getCastingOption(AlternateHandCast.class)
                         .map(AlternateHandCast::blitz)
                         .orElse(false) == false
+                && gameData.perpetualAlternateCasts.getOrDefault(card.getId(), List.of()).stream()
+                        .noneMatch(granted -> granted.cast().blitz())
                 && gameQueryService.findGrantedBlitzAlternateCast(
                         gameData, entry.getControllerId(), card).isEmpty();
     }

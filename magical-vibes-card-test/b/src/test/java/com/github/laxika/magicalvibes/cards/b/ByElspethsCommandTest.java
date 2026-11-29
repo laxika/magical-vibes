@@ -66,9 +66,10 @@ class ByElspethsCommandTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         Card modified = gd.playerHands.get(player1.getId()).getFirst();
-        assertThat(modified.getPower()).isEqualTo(3);
-        assertThat(modified.getToughness()).isEqualTo(3);
-        assertThat(modified.getKeywords()).contains(Keyword.VIGILANCE);
+        assertThat(modified).isSameAs(soldier);
+        assertThat(gqs.getEffectiveCardPower(gd, modified)).isEqualTo(3);
+        assertThat(gqs.getEffectiveCardToughness(gd, modified)).isEqualTo(3);
+        assertThat(gd.perpetualCardKeywords.get(soldier.getId())).contains(Keyword.VIGILANCE);
     }
 
     @Test

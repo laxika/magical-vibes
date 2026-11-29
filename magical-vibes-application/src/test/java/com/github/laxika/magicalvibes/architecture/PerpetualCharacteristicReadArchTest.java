@@ -62,7 +62,6 @@ class PerpetualCharacteristicReadArchTest {
             "LibraryChoiceHandlerService#castableFaces", // an Adventure or back face, which has none of the physical card's perpetual changes
             "LibraryChoiceHandlerService#canCastSearchedFace", // an Adventure face
             "LibraryChoiceHandlerService#legalModalOptions", // a back face mode
-            "CardChoiceHandlerService#handlePerpetualCreatureCardChosen", // perpetual P/T, keyword and blitz writer on a runtime copy (refactors-to-do.md)
             "CounterSupport#findCounterTarget", // a log line
             "CounterlashEffectHandler#resolve", // a log line
             "VisualCueService#of", // a UI colour cue with no game at hand

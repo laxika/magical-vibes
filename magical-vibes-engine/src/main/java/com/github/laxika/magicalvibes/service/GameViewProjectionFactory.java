@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardGrantFreePlayUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
@@ -1202,9 +1203,9 @@ public class GameViewProjectionFactory {
     }
 
     /**
-     * {@code view} of {@code card} with the colours, mana cost and supertypes the card perpetually has, which
-     * {@link GameData} keeps apart from the card; {@code view} itself for a card with none of them, so an ordinary
-     * card's view stays the shared one.
+     * {@code view} of {@code card} with the colours, mana cost, supertypes, power, toughness and keywords the card
+     * perpetually has, which {@link GameData} keeps apart from the card; {@code view} itself for a card with none of
+     * them, so an ordinary card's view stays the shared one.
      */
     static CardView withPerpetualCharacteristics(GameData gameData, Card card, CardView view) {
         UUID cardId = card.getId();
@@ -1212,7 +1213,12 @@ public class GameViewProjectionFactory {
         boolean colorsChanged = incorporated || gameData.perpetualCardColors.containsKey(cardId);
         boolean manaCostChanged = incorporated || gameData.perpetualCardManaCosts.containsKey(cardId);
         boolean supertypesChanged = gameData.perpetualCardSupertypes.containsKey(cardId);
-        if (!colorsChanged && !manaCostChanged && !supertypesChanged) {
+        GameData.PerpetualBasePowerToughness basePowerToughness = gameData.perpetualCardBasePowerToughness.get(cardId);
+        CardPowerToughnessModifier powerToughnessModifier = gameData.perpetualCardPowerToughnessModifiers.get(cardId);
+        boolean keywordsChanged = gameData.perpetualCardKeywords.containsKey(cardId)
+                || gameData.perpetualCardRemovedKeywords.containsKey(cardId);
+        if (!colorsChanged && !manaCostChanged && !supertypesChanged && basePowerToughness == null
+                && powerToughnessModifier == null && !keywordsChanged) {
             return view;
         }
         CardView.CardViewBuilder builder = view.toBuilder();
@@ -1231,7 +1237,29 @@ public class GameViewProjectionFactory {
         if (supertypesChanged) {
             builder.supertypes(gameData.supertypesOf(card));
         }
+        if (basePowerToughness != null || powerToughnessModifier != null) {
+            builder.power(perpetualPowerToughness(view.power(),
+                            basePowerToughness == null ? null : basePowerToughness.power(),
+                            powerToughnessModifier == null ? 0 : powerToughnessModifier.power()))
+                    .toughness(perpetualPowerToughness(view.toughness(),
+                            basePowerToughness == null ? null : basePowerToughness.toughness(),
+                            powerToughnessModifier == null ? 0 : powerToughnessModifier.toughness()));
+        }
+        if (keywordsChanged) {
+            // A perpetual loss takes the keyword from both the printed and the perpetually gained ones.
+            Set<Keyword> keywords = EnumSet.noneOf(Keyword.class);
+            keywords.addAll(view.keywords());
+            keywords.addAll(gameData.perpetualCardKeywords.getOrDefault(cardId, Set.of()));
+            keywords.removeAll(gameData.perpetualCardRemovedKeywords.getOrDefault(cardId, Set.of()));
+            builder.keywords(Set.copyOf(keywords));
+        }
         return builder.build();
+    }
+
+    /** A perpetual base value in place of the printed one, then the perpetual modifier; none with no value at all. */
+    private static Integer perpetualPowerToughness(Integer printed, Integer perpetualBase, int modifier) {
+        Integer base = perpetualBase != null ? perpetualBase : printed;
+        return base == null ? null : base + modifier;
     }
 
     private CardView createHandCardView(GameData gameData, UUID playerId, Card card, List<CardSubtype> grantedSubtypes) {

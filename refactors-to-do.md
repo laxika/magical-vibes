@@ -1232,38 +1232,6 @@ and related test classes by FQCN. Don't commit.
 
 ---
 
-## 35. Perpetual P/T, keyword and blitz grants to a hand card are written into a runtime copy
-
-**Status:** open · **Found:** 2026-11-29, refactors entry 21's reader guard (`PerpetualCharacteristicReadArchTest`)
-
-**Problem.** `CardChoiceHandlerService.handlePerpetualCreatureCardChosen` (the `PerpetualCreatureCardChoice` that
-`PerpetuallyBoostCreatureCardInHandEffect` and `ChooseCardFromHandAndApplyPerpetualBlitzEffect` begin: By Elspeth's Command,
-Crude Abattoir, Prairie Survivalist, Riveteers Provocateur) puts a runtime copy of the hand card in its place with the boosted
-power and toughness, the gained keywords and a blitz casting option written into the copy's printed fields. A copy of the card
-then copies them (CR 707.2), and the hand card is no longer the same object.
-
-**Why it matters.** The same defect entry 21 removed for colour, mana cost and supertypes: a Clone of the boosted creature is
-boosted too. The stores already exist: `perpetualCardPowerToughnessModifiers`, `grantPerpetualKeywords` and
-`grantPerpetualAlternateCast`.
-
-**Proposed direction.** Write the three changes to those stores, keyed by the hand card's id, and keep the card in place. Check
-that a perpetual blitz in `perpetualAlternateCasts` is offered and paid as the copy's own blitz option was (haste, the dies-draw
-and the end-step sacrifice from the blitz cost having been paid, CR 702.152a), then drop the handler from
-`PerpetualCharacteristicReadArchTest`'s allowlist.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 35: make CardChoiceHandlerService.handlePerpetualCreatureCardChosen write its perpetual P/T, keyword
-and blitz grants to the GameData perpetual stores instead of a runtime copy of the hand card. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md and agent-docs/LAYER_SYSTEM.md's perpetual-change paragraph first. Verify CR 707.2 and 702.152a with
-get_rule. Start with failing card tests (Prairie Survivalist or By Elspeth's Command): a Clone of the boosted creature has the
-printed P/T and keywords, and a perpetually blitzed card cast for its blitz cost gains haste and is sacrificed at the next end
-step. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 36. Devour, as-enters sacrifices and enter-as-copy counters are put outside the entry event
 
 **Status:** open · **Found:** 2026-11-29, closing entry 32 (entry counters routed through the placement's one event)
@@ -1304,6 +1272,42 @@ test classes by FQCN. Don't commit.
 
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
+
+## 37. A hand cast can't name which of a card's alternative costs it pays
+
+**Status:** open · **Found:** 2026-11-29, closing entry 35 (perpetual blitz kept in `GameData.perpetualAlternateCasts`)
+
+**Problem.** A hand cast announces an alternative cost with one flag (`forceAlternateCost`), and
+`SpellCastingService` works out which cost that means. The printed `AlternateHandCast` comes first. A granted one is used
+only when the card has no printed one or the printed one's mana can't be paid. `GameQueryService.findGrantedAlternateCast`
+returns only the first entry of `perpetualAlternateCasts`. So:
+- a creature with a printed non-blitz alternative cost (prowl, emerge, spectacle, …) that perpetually gains blitz from
+  Riveteers Provocateur can be cast for its blitz cost only while its printed alternative mana can't be paid;
+- a card with two perpetual alternative costs (Veko's "rather than" and a Provocateur blitz) never offers the second;
+- `GameViewProjectionFactory.createHandCardView` shows only one alternative cost, and none granted when a printed one
+  exists.
+
+**Why it matters.** The player picks which alternative cost to pay as the spell is cast (CR 601.2b), and only one can be
+applied (CR 118.9a). The engine picks for them, based on what they can afford, and some costs the card has can never be
+chosen.
+
+**Proposed direction.** Give each alternative cost a card has (printed, perpetual, granted by a permanent) an identity the
+cast request can name. List them in one query for the view, the AI and the cast path. Pay the one named instead of
+inferring it from the flag and affordability.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 37: let a hand cast name which of the card's alternative costs it pays (printed
+AlternateHandCast, GameData.perpetualAlternateCasts entries, permanent grants) instead of SpellCastingService inferring it
+from forceAlternateCost and affordability. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then the topic file it
+names for casting and for the client view. Verify CR 601.2b and 118.9a with get_rule. Start with failing card tests:
+Riveteers Provocateur's perpetual blitz on a creature with a printed prowl or emerge cost is castable for blitz while
+the printed cost is affordable, and a Veko-returned card that also gained blitz offers both. Run only the touched test
+classes by FQCN. Don't commit.
+```
+
+---
 
 ## N. <Short title>
 

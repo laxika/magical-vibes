@@ -495,6 +495,8 @@ changes are not effects: the pass seeds them from `GameData.perpetualCardKeyword
 `perpetualManaCostIncreases` and `perpetualCreatureTypeReplacedCardIds` by the permanent's own card, as part of its
 characteristics; `perpetualCardBasePowerToughness` is a 7b entry read from its card, then its physical card. A
 perpetual change belongs in these stores, not in a card's printed fields, so a copy copies the printed values (CR 707.2).
+A card's view off the battlefield (hand, graveyard, a reveal) adds them in `GameViewProjectionFactory.withPerpetualCharacteristics`:
+colours, mana cost, supertypes, `perpetualCardBasePowerToughness` with `perpetualCardPowerToughnessModifiers`, and keywords.
 Outside the layered pass a card's own colours, supertypes and mana cost are read through `GameData.colorsOf`, `supertypesOf`,
 `manaCostOf` and `manaValueOf` (a permanent's mana value through `GameQueryService.getPermanentManaValue`), never off the `Card`. Tests give and read these grants through `testutil.PermanentGrants`.
 
