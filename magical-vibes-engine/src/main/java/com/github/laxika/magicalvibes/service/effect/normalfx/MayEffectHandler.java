@@ -341,7 +341,7 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
             insertElseEffect(entry, e);
             return;
         }
-        if (optionalAction instanceof DiscardCardThenEffect discardThen && !discardThen.thenWithoutDiscard()
+        if (optionalAction instanceof DiscardCardThenEffect discardThen
                 && discardThen.player() instanceof PlayerSubject.You
                 && countDiscardable(gameData, entry, entry.getControllerId(), discardThen.filter()) == 0) {
             // "You may discard a [kind] card. When you do, ..." and "Sacrifice this unless you discard a card": with

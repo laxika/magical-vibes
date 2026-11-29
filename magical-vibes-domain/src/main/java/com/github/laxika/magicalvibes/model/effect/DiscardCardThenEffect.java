@@ -23,8 +23,6 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  *                          {@code targetPlayerDeclaredElsewhere()}, ...)
  * @param resolveThenDuringSameResolution continue resolving the current spell or ability after the discard
  *                          instead of creating a trigger
- * @param thenWithoutDiscard when true, {@code thenEffect} still resolves when there is no card to
- *                          discard ("Discard a card, then draw a card" is not an "if you do" clause)
  * @param discardedManaValueIsX the reflexive ability's X is the discarded card's mana value, for its target as for
  *                          its effect ("destroy target nonland permanent an opponent controls with mana value less
  *                          than or equal to the mana value of the discarded card", Argentum Masticore)
@@ -37,7 +35,6 @@ public record DiscardCardThenEffect(
         boolean useEntryTarget,
         PlayerSubject player,
         boolean resolveThenDuringSameResolution,
-        boolean thenWithoutDiscard,
         boolean discardedManaValueIsX
 ) implements CardEffect {
 
@@ -48,21 +45,13 @@ public record DiscardCardThenEffect(
         }
     }
 
-    public DiscardCardThenEffect(CardPredicate filter, CardEffect thenEffect, String cardDescription,
-                                 CardPredicate condition, boolean useEntryTarget,
-                                 PlayerSubject player, boolean resolveThenDuringSameResolution,
-                                 boolean thenWithoutDiscard) {
-        this(filter, thenEffect, cardDescription, condition, useEntryTarget, player,
-                resolveThenDuringSameResolution, thenWithoutDiscard, false);
-    }
-
     /**
      * "Discard a card. When you discard a card this way, [thenEffect]" whose reflexive ability reads the discarded
      * card's mana value as X.
      */
     public static DiscardCardThenEffect withDiscardedManaValueAsX(CardEffect thenEffect) {
         return new DiscardCardThenEffect(null, thenEffect, "a card", null, false, Subjects.you(),
-                false, false, true);
+                false, true);
     }
 
     public DiscardCardThenEffect(CardPredicate filter, CardEffect thenEffect, String cardDescription,

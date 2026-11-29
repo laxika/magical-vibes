@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardThenEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.EffectHandler;
-import com.github.laxika.magicalvibes.service.effect.EffectHandlerRegistry;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -33,10 +31,6 @@ public class DiscardCardThenEffectHandler implements NormalEffectHandlerBean {
     private final PredicateEvaluationService predicateEvaluationService;
     private final PlayerInputService playerInputService;
     private final SubjectResolutionService subjectResolutionService;
-
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private EffectHandlerRegistry effectHandlerRegistry;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -70,12 +64,6 @@ public class DiscardCardThenEffectHandler implements NormalEffectHandlerBean {
             gameLogService.append(gameData, GameLog.text(logEntry));
             log.info("Game {} - {} has no {} to discard for {}",
                     gameData.id, playerName, e.cardDescription(), entry.getCard().getName());
-            if (e.thenWithoutDiscard() && e.thenEffect() != null) {
-                EffectHandler thenHandler = effectHandlerRegistry.getHandler(e.thenEffect());
-                if (thenHandler != null) {
-                    thenHandler.resolve(gameData, entry, e.thenEffect());
-                }
-            }
             return;
         }
 
