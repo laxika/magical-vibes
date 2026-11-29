@@ -4718,11 +4718,14 @@ public class AbilityActivationService {
         // Pay the loyalty cost only now that full legality, including targets, is confirmed
         // (CR 601.2: an illegal activation rewinds with no cost paid)
         if (ability.getLoyaltyCost() != null) {
+            // The counters it puts or removes trigger abilities that go on the stack above this one (CR 603.3).
+            int stackSizeBeforeLoyaltyCost = gameData.stack.size();
             if (ability.isSparkAbility()) {
                 paySparkCost(gameData, playerId, ability);
             } else {
                 payLoyaltyCost(gameData, playerId, permanent, ability, effectiveXValue);
             }
+            deferActivatedAbilityCostTriggers(gameData, stackSizeBeforeLoyaltyCost);
         }
 
         ExileCardFromGraveyardCost exileGraveyardCost = abilityEffects.stream()
@@ -5199,6 +5202,8 @@ public class AbilityActivationService {
                 .findFirst()
                 .ifPresent(cost -> payTopOfGraveyardExileCost(gameData, player, cost.requiredType()));
 
+        // The counters the costs below remove trigger abilities that go on the stack above this one (CR 603.3).
+        int stackSizeBeforeCounterRemovalCosts = gameData.stack.size();
         // Pay remove-counter cost: remove counters respecting counter type
         if (removeCounterCost.isPresent()) {
             int count = removeCounterCost.get().count();
@@ -5244,6 +5249,7 @@ public class AbilityActivationService {
             if (ct == CounterType.OIL) {
                 gameData.recordOilCounterRemoved(permanent, count);
             }
+            gameData.reportCountersRemoved(permanent);
             String counterTypeLabel;
             if (ct == CounterType.ANY) {
                 if (removedMinus > 0 && removedPlus == 0) {
@@ -5306,6 +5312,7 @@ public class AbilityActivationService {
             if (ct == CounterType.OIL) {
                 gameData.recordOilCounterRemoved(grantingPermanent, count);
             }
+            gameData.reportCountersRemoved(grantingPermanent);
             String counterTypeLabel;
             if (ct == CounterType.ANY) {
                 if (removedMinus > 0 && removedPlus == 0) {
@@ -5340,6 +5347,7 @@ public class AbilityActivationService {
             if (counterType == CounterType.OIL) {
                 gameData.recordOilCounterRemoved(permanent, count);
             }
+            gameData.reportCountersRemoved(permanent);
             String counterLabel = counterType.name().toLowerCase().replace('_', ' ');
             String counterWord = count == 1 ? "a " + counterLabel + " counter" : count + " " + counterLabel + " counters";
             gameLogService.append(gameData, GameLog.textCardText(
@@ -5361,11 +5369,14 @@ public class AbilityActivationService {
             if (counterType == CounterType.OIL) {
                 gameData.recordOilCounterRemoved(permanent, count);
             }
+            gameData.reportCountersRemoved(permanent);
             String counterLabel = counterType.name().toLowerCase().replace('_', ' ');
             String counterWord = count == 1 ? "a " + counterLabel + " counter" : count + " " + counterLabel + " counters";
             gameLogService.append(gameData, GameLog.textCardText(
                     player.getUsername() + " removes " + counterWord + " from ", permanent.getCard(), "."));
         }
+
+        deferActivatedAbilityCostTriggers(gameData, stackSizeBeforeCounterRemovalCosts);
 
         // Pay put-counter cost: put counters on the source (e.g. "Put a -1/-1 counter on this creature: ...")
         Optional<PutCounterOnSourceCost> putCounterCost = abilityEffects.stream()
@@ -9104,6 +9115,7 @@ public class AbilityActivationService {
         } else {
             permanent.setCounterCount(CounterType.LOYALTY,
                     permanent.getCounterCount(CounterType.LOYALTY) + loyaltyCost);
+            gameData.reportCountersRemoved(permanent);
         }
         permanent.setLoyaltyActivationsThisTurn(permanent.getLoyaltyActivationsThisTurn() + 1);
         gameData.playersWhoActivatedLoyaltyAbilityThisTurn.add(playerId);

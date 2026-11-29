@@ -475,6 +475,9 @@ public class BattlefieldPlacementService {
         }
         // CR 613.7d: an object receives its timestamp as it enters a zone.
         permanent.setTimestamp(gameData.nextTimestamp());
+        // The counters it was readied with and lost again before it entered (an enter-as-copy resetting them) were
+        // never removed from a permanent.
+        permanent.drainUnreportedRemovedCounters();
         // CR 400.7: the entering permanent is a new object, so it forgets mana noted by its previous object.
         gameData.notedMana.remove(permanent.getCard().getId());
         gameData.playerBattlefields.get(controllerId).add(permanent);

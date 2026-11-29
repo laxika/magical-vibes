@@ -118,6 +118,7 @@ public class RemoveCounterFromPermanentCostHandler implements PermanentChoiceCos
         } else {
             removeCounters(gameData, chosen, toRemove);
         }
+        gameData.reportCountersRemoved(chosen);
         lastRemoved = toRemove;
         String counterWord = toRemove == 1 ? "a counter" : toRemove + " counters";
         gameLogService.append(gameData, GameLog.textCardText(

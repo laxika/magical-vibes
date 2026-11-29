@@ -444,6 +444,16 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   `eachCounter()` and the limit. A placement entry (`eventRecord`,
   `countersPutRecord`) records the creature as triggering permanent, the placer as triggering player,
   `StackEntry.eventCounterType` and the count as event value (`PutSameCountersOnSourceEffect`).
+- Counters removed from a permanent: `Permanent.setCounterCount` notes every decrease, and the removal reports it once it
+  is complete with `GameData.reportCountersRemoved(permanent)`, one `CounterChangeEvent.removed` naming the permanent,
+  its controller and how many of each kind came off (`removedCount(kind)`); a permanent that had none removed reports
+  nothing. A new removal path must call it, or "one or more counters are removed" (Cloudsculpt Armorer), the time,
+  +1/+1 and loyalty forms never see the removal. A removal of several kinds or counters is reported once, after its
+  last decrease; combat damage reports every permanent's removals once, after the step's damage events and before its
+  state-based actions (CR 510.2; Chandra, Fire Artisan triggers once). A cost's removal is reported inside its
+  cost-trigger window (`deferActivatedAbilityCostTriggers`, `deferSpellCastCostTriggers` then
+  `GameData.putSpellCastCostTriggersOnStack`), so what it triggers goes above the spell or ability (CR 603.3).
+  Counters an entering permanent loses before it enters (an enter-as-copy resetting them) are dropped as it enters.
 - `TapEvent` (CR 701.26a, 701.26b, 603.2e; tapping for mana, CR 106.12). `becomesTapped()` and
   `BECOMES_TAPPED_FOR_FIRST_TIME_DURING_YOUR_TURN` are read by the "a permanent you control becomes tapped" matcher
   (`TapTrigger.narrowed()`), "one or more" by the open batch (`beginPermanentTapTriggerBatch`). `TapTriggers` reads

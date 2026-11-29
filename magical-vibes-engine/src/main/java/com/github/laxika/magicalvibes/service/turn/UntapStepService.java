@@ -605,6 +605,7 @@ public class UntapStepService {
             if (replacement.counterType() == CounterType.OIL) {
                 gameData.recordOilCounterRemoved(permanent, removed);
             }
+            gameData.reportCountersRemoved(permanent);
             gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(),
                     " doesn't untap; its counters are removed instead."));
             log.info("Game {} - {} does not untap; counters {} removed instead",

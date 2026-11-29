@@ -166,7 +166,7 @@ public class CounterTriggers {
             case MINUS_ONE_PLACED -> minusOnePlaced(gameData, permanent, amount, playerId);
             case LOYALTY_ON_PLANESWALKERS -> loyaltyOnPlaneswalkers(gameData, playerId, amount);
             case LAST_REMOVED -> lastRemoved(gameData, permanent, event.counterType(), amount, playerId);
-            case REMOVED -> removed(gameData);
+            case REMOVED -> removed(gameData, event);
             case COUNTER_REMOVED_IN_EXILE -> counterRemovedInExile(gameData, event);
             case RENOWNED -> renowned(gameData, permanent, playerId);
             case MONSTROUS -> monstrous(gameData, permanent, playerId, amount);
@@ -895,42 +895,47 @@ public class CounterTriggers {
     }
 
     /**
-     * The counters removed from each permanent since the abilities last looked: "whenever one or more counters are
-     * removed from a permanent you control" (Cloudsculpt Armorer), "whenever one or more time counters are removed
-     * from this", "whenever a +1/+1 counter is removed from this" once for each counter, and "whenever one or more
-     * loyalty counters are removed from this" (Chandra, Fire Artisan), each permanent's in that order.
+     * One removal took counters off {@code event}'s permanent: "whenever one or more counters are removed from a
+     * permanent you control" (Cloudsculpt Armorer), "whenever one or more time counters are removed from this",
+     * "whenever a +1/+1 counter is removed from this" once for each counter, and "whenever one or more loyalty counters
+     * are removed from this" (Chandra, Fire Artisan), in that order. A permanent no player controls as the counters
+     * came off triggers nothing.
      */
-    private void removed(GameData gameData) {
-        gameData.forEachPermanent((controllerId, permanent) -> {
-            int removedCounters = permanent.drainCountersRemovedSinceTriggerCheck();
-            if (removedCounters > 0) {
-                for (Permanent watcher : new ArrayList<>(
-                        gameData.playerBattlefields.getOrDefault(controllerId, List.of()))) {
-                    putUnjudgedAbilities(gameData, watcher, controllerId, COUNTERS_REMOVED_FROM_PERMANENT_YOU_CONTROL,
-                            ConditionContext.forPermanent(watcher, controllerId).withEventValue(removedCounters),
-                            EventAbilitySupport.eventRecord(watcher, null, controllerId, removedCounters, permanent,
-                                    controllerId));
-                }
+    private void removed(GameData gameData, CounterChangeEvent event) {
+        Permanent permanent = event.permanent();
+        UUID controllerId = event.controllerId();
+        if (permanent == null || controllerId == null) {
+            return;
+        }
+        int removedCounters = event.amount();
+        if (removedCounters > 0) {
+            for (Permanent watcher : new ArrayList<>(
+                    gameData.playerBattlefields.getOrDefault(controllerId, List.of()))) {
+                putUnjudgedAbilities(gameData, watcher, controllerId, COUNTERS_REMOVED_FROM_PERMANENT_YOU_CONTROL,
+                        ConditionContext.forPermanent(watcher, controllerId).withEventValue(removedCounters),
+                        EventAbilitySupport.eventRecord(watcher, null, controllerId, removedCounters, permanent,
+                                controllerId));
             }
-            int timeCountersRemoved = permanent.drainTimeCountersRemovedSinceTriggerCheck();
-            if (timeCountersRemoved > 0) {
-                putUnjudgedAbilities(gameData, permanent, controllerId, TIME_COUNTERS_REMOVED,
-                        ConditionContext.forPermanent(permanent, controllerId).withEventValue(timeCountersRemoved),
-                        EventAbilitySupport.eventRecord(permanent, null, controllerId, timeCountersRemoved, null,
-                                null));
-            }
-            int plusOneRemoved = permanent.drainPlusOnePlusOneCountersRemovedSinceTriggerCheck();
-            for (int i = 0; i < plusOneRemoved; i++) {
-                putUnjudgedAbilities(gameData, permanent, controllerId, PLUS_ONE_COUNTER_REMOVED,
-                        ConditionContext.forPermanent(permanent, controllerId),
-                        EventAbilitySupport.eventRecord(permanent, null, controllerId, null, null, null));
-            }
-            int amount = permanent.drainLoyaltyCountersRemovedSinceTriggerCheck();
-            if (amount <= 0) return;
-            putUnjudgedAbilities(gameData, permanent, controllerId, LOYALTY_COUNTERS_REMOVED,
-                    ConditionContext.forPermanent(permanent, controllerId).withEventValue(amount),
-                    EventAbilitySupport.eventRecord(permanent, null, controllerId, amount, permanent, controllerId));
-        });
+        }
+        int timeCountersRemoved = event.removedCount(CounterType.TIME);
+        if (timeCountersRemoved > 0) {
+            putUnjudgedAbilities(gameData, permanent, controllerId, TIME_COUNTERS_REMOVED,
+                    ConditionContext.forPermanent(permanent, controllerId).withEventValue(timeCountersRemoved),
+                    EventAbilitySupport.eventRecord(permanent, null, controllerId, timeCountersRemoved, null,
+                            null));
+        }
+        int plusOneRemoved = event.removedCount(CounterType.PLUS_ONE_PLUS_ONE);
+        for (int i = 0; i < plusOneRemoved; i++) {
+            putUnjudgedAbilities(gameData, permanent, controllerId, PLUS_ONE_COUNTER_REMOVED,
+                    ConditionContext.forPermanent(permanent, controllerId),
+                    EventAbilitySupport.eventRecord(permanent, null, controllerId, null, null, null));
+        }
+        int loyaltyRemoved = event.removedCount(CounterType.LOYALTY);
+        if (loyaltyRemoved <= 0) return;
+        putUnjudgedAbilities(gameData, permanent, controllerId, LOYALTY_COUNTERS_REMOVED,
+                ConditionContext.forPermanent(permanent, controllerId).withEventValue(loyaltyRemoved),
+                EventAbilitySupport.eventRecord(permanent, null, controllerId, loyaltyRemoved, permanent,
+                        controllerId));
     }
 
     /**

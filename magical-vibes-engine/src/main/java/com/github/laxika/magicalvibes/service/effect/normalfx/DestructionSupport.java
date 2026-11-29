@@ -548,6 +548,7 @@ public class DestructionSupport {
         if (kind == CounterType.OIL) {
             gameData.recordOilCounterRemoved(permanent, 1);
         }
+        gameData.reportCountersRemoved(permanent);
         String playerName = gameData.playerIdToName.get(playerId);
         gameLogService.append(gameData, GameLog.textCardText(
                 playerName + " removes a counter from ", permanent.getCard(), "."));

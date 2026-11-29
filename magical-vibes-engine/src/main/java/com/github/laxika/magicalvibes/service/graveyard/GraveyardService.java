@@ -997,6 +997,7 @@ public class GraveyardService {
         if (allowShieldCounter && perm.getCounterCount(CounterType.SHIELD) > 0) {
             int shields = perm.getCounterCount(CounterType.SHIELD);
             perm.setCounterCount(CounterType.SHIELD, shields - 1);
+            gameData.reportCountersRemoved(perm);
             gameLogService.append(gameData, GameLog.cardThen(perm.getCard(), " loses a shield counter instead of being destroyed."));
             log.info("Game {} - {} loses a shield counter instead of being destroyed", gameData.id, perm.getCard().getName());
             return true;
@@ -1191,6 +1192,7 @@ public class GraveyardService {
         }
         if (shield.equals("SHIELD")) {
             perm.setCounterCount(CounterType.SHIELD, perm.getCounterCount(CounterType.SHIELD) - 1);
+            gameData.reportCountersRemoved(perm);
             return;
         }
         if (shield.equals("LAND_SHIELD")) {

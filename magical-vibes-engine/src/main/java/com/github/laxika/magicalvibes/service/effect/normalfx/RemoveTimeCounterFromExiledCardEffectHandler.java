@@ -77,14 +77,15 @@ public class RemoveTimeCounterFromExiledCardEffectHandler implements NormalEffec
                     GameLog.cardThen(exiledEntry.card(), " has a time counter removed (" + remaining + " remaining)."));
             gameData.rulesEvents.occur(new CounterChangeEvent(CounterChangeEvent.Kind.COUNTER_REMOVED_IN_EXILE,
                     null, null, exiledEntry.card(), exiledEntry.ownerId(), removerId, CounterType.TIME, remaining, 0,
-                            false, null));
+                            false, null, null));
             return;
         }
 
         boolean hasAlaundoCastAbility = gameData.exiledCardsWithAlaundoCastAbility.contains(cardId);
         boolean hasSuspend = gameData.exiledCardHasSuspend(exiledEntry.card());
         gameData.rulesEvents.occur(new CounterChangeEvent(CounterChangeEvent.Kind.COUNTER_REMOVED_IN_EXILE,
-                null, null, exiledEntry.card(), exiledEntry.ownerId(), removerId, CounterType.TIME, 0, 0, false, null));
+                null, null, exiledEntry.card(), exiledEntry.ownerId(), removerId, CounterType.TIME, 0, 0, false, null,
+                null));
         if (!hasAlaundoCastAbility && !hasSuspend) {
             return;
         }

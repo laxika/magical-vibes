@@ -1271,6 +1271,7 @@ public class ExileFreeCastQueueSupport {
         gameData.priorityPassedBy.clear();
         spellEvents.cast(gameData, entry.getCard(), playerId,
                 entry.getSourceZone() != null ? entry.getSourceZone() : Zone.HAND, null);
+        gameData.putSpellCastCostTriggersOnStack();
         if (entry.isCopy() && spellweaverVoluteSupport.handleSuccessfulCopyCast(
                 gameData, entry.getCard().getId())) return;
         castNextFromQueue(gameData, playerId);

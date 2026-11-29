@@ -65,6 +65,7 @@ public class RemoveAllCountersThenDestroyReferencedPermanentAndDamageControllerE
         if (e.counterType() == CounterType.OIL) {
             gameData.recordOilCounterRemoved(referenced, removed);
         }
+        gameData.reportCountersRemoved(referenced);
         if (removed > 0) {
             String counterName = permanentCounterSupport.counterTypeName(e.counterType());
             gameLogService.append(gameData, GameLog.builder().card(referenced.getCard())

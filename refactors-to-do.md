@@ -9,30 +9,6 @@ Remove an entry once its refactor has landed.
 
 ---
 
-## 5. State-based actions poll for counter removal
-
-**Status:** open · **Found:** 2026-11-19, closing the durations refactor
-
-**Problem.** `StateBasedActionService` emits `CounterChangeEvent.ofPlayer(Kind.REMOVED, null, 0)` on every
-state-based-action check (CR 704.3), whether or not a counter was removed, so the counter-removal matchers poll.
-
-**Why it matters.** Every check builds a rules event batch and runs matchers for nothing; an ability that triggers on
-"a counter is removed" can't tell which removal it saw.
-
-**Proposed direction.** Emit one `CounterChangeEvent` per removal where the counter is removed (the counter
-choke point in `PermanentCounterSupport` and the player counter paths), and drop the polling emission.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 5: replace the CounterChangeEvent(REMOVED) that StateBasedActionService emits on every
-check with events emitted where counters are actually removed. Grep every counter-removal path first and list them;
-check the counter-removal triggered abilities' tests before and after (the trigger ledger, MV_TRIGGER_LEDGER, shows
-the difference). Read agent-docs/architecture/triggers.md (grep "CounterChangeEvent"). Don't commit until I say so.
-```
-
----
-
 ## 6. The tap matcher writes turn history while matching
 
 **Status:** open · **Found:** 2026-11-19, closing the durations refactor

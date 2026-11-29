@@ -80,7 +80,7 @@ public class RemoveCountersFromExiledCardsEffectHandler implements NormalEffectH
                     : " has " + removed + " " + counterName + " counters removed") + " (" + remaining + " remaining)."));
             gameData.rulesEvents.occur(new CounterChangeEvent(CounterChangeEvent.Kind.COUNTER_REMOVED_IN_EXILE,
                     null, null, card, located.ownerId(), entry.getControllerId(), remove.counter(), remaining, before,
-                    false, null));
+                    false, null, null));
             log.info("Game {} - {} in exile loses {} {} counter(s), {} remaining", gameData.id, card.getName(),
                     removed, counterName, remaining);
         }

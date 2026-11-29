@@ -3417,6 +3417,7 @@ public class ChoiceHandlerService {
                     if (kind == CounterType.OIL) {
                         gameData.recordOilCounterRemoved(target, 1);
                     }
+                    gameData.reportCountersRemoved(target);
                     String label = kind.name().toLowerCase().replace('_', ' ');
                     gameLogService.append(gameData, GameLog.textCardText(
                             ctx.sourceCardName() + " removes a " + label + " counter from ", target.getCard(), "."));
@@ -3495,6 +3496,7 @@ public class ChoiceHandlerService {
                     if (ctx.counterType() == CounterType.OIL) {
                         gameData.recordOilCounterRemoved(target, 1);
                     }
+                    gameData.reportCountersRemoved(target);
                 }
             }
         }
@@ -5377,6 +5379,7 @@ public class ChoiceHandlerService {
             if (ctx.counterType() == CounterType.OIL) {
                 gameData.recordOilCounterRemoved(perm, removed);
             }
+            gameData.reportCountersRemoved(perm);
 
             int mana = removed * ctx.manaMultiplier();
             LandManaReplacementService.Resolution landResolution = ctx.colors().size() == 1

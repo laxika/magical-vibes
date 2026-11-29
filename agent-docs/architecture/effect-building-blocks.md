@@ -165,7 +165,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 - `RemoveCountersEffect` (run Remove counters): `fromSelf(kind, int | DynamicAmount)`, `fromSelfCountingTargetPlayer(kind, amount)`,
   `fromTarget()` (any one kind), `fromTarget(kind, int | DynamicAmount[, targetPredicate])`, `fromTarget(kind, targetPredicate)`,
   `new RemoveCountersEffect(subject, kind[, int])`. One removal path (`PermanentCounterSupport.removeCounterFromPermanent`): vanishing's
-  last time counter (CR 702.63a), oil, the controller's LAST_REMOVED event per permanent (CR 603.2c), a Siege's defeat after its last
+  last time counter (CR 702.63a), oil, the controller's LAST_REMOVED event per permanent (CR 603.2c), the REMOVED report
+  (`GameData.reportCountersRemoved`), a Siege's defeat after its last
   defense counter (CR 310.12b), REMOVE_COUNTERS recorded after the kind is chosen (`ANY`). "Remove all counters from it" is
   `PermanentCounterSupport.removeAllCounters`. Run C1: "remove all [kind] counters" is the `all` component, `allFromSelf(kind)`,
   `allFrom(subject, kind)` (`triggering()`, `allCreatures()` / `allLands()` / `allPermanents()`), `allFromTarget(kind, predicate)`; never

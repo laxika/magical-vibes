@@ -49,6 +49,7 @@ public class RemoveCounterOrSacrificeSelfEffectHandler implements NormalEffectHa
             if (e.counterType() == CounterType.OIL) {
                 gameData.recordOilCounterRemoved(source, 1);
             }
+            gameData.reportCountersRemoved(source);
             gameLogService.append(gameData, GameLog.cardThen(source.getCard(),
                     " loses a " + permanentCounterSupport.counterTypeName(e.counterType()) + " counter."));
             return;

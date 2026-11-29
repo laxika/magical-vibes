@@ -49,6 +49,7 @@ public class MoveCounterFromSourceToEnteringCreatureEffectHandler implements Nor
         if (counterType == CounterType.OIL) {
             gameData.recordOilCounterRemoved(source, 1);
         }
+        gameData.reportCountersRemoved(source);
         permanentCounterSupport.placeCounterOnPermanent(gameData, entry, enteringCreature, counterType, 1);
     }
 }

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.effect.DeclarationReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.model.effect.SetMaximumLifeTotalEffect;
+import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.model.rules.RulesEventBatch;
 import com.github.laxika.magicalvibes.model.rules.RulesEventLog;
@@ -7897,6 +7898,33 @@ public class GameData {
         addFloatingEffect(FloatingContinuousEffect.onPlayer(sourceName, null, playerId,
                 PlayerRestrictionEffect.thisTurn(Subjects.you(), PlayerRestriction.castingSpells()),
                 playerId, Duration.UNTIL_END_OF_TURN));
+    }
+
+    /**
+     * Reports the counters removed from {@code permanent} since their last report as one {@link CounterChangeEvent}
+     * naming the permanent and how many of each kind came off: called by each removal once it is complete, so the
+     * abilities that trigger on counters being removed see that removal. Reports nothing when none were removed.
+     */
+    public void reportCountersRemoved(Permanent permanent) {
+        if (permanent == null) {
+            return;
+        }
+        Map<CounterType, Integer> removed = permanent.drainUnreportedRemovedCounters();
+        if (removed.isEmpty()) {
+            return;
+        }
+        rulesEvents.occur(CounterChangeEvent.removed(permanent, findControllerOf(permanent), removed));
+    }
+
+    /**
+     * Puts the triggered abilities {@link #pendingSpellCastCostTriggers} holds on the stack once the spell whose costs
+     * triggered them is on it, so they go above it (CR 603.3).
+     */
+    public void putSpellCastCostTriggersOnStack() {
+        if (!pendingSpellCastCostTriggers.isEmpty()) {
+            stack.addAll(pendingSpellCastCostTriggers);
+            pendingSpellCastCostTriggers.clear();
+        }
     }
 
     /** Records an oil counter removal from a permanent currently controlled by a player. */

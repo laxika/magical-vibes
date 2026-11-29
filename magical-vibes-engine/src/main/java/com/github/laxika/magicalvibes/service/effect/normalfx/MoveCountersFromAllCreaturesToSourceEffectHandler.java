@@ -54,6 +54,7 @@ public class MoveCountersFromAllCreaturesToSourceEffectHandler implements Normal
                     if (move.counterType() == com.github.laxika.magicalvibes.model.CounterType.OIL) {
                         gameData.recordOilCounterRemoved(permanent, count);
                     }
+                    gameData.reportCountersRemoved(permanent);
                     total += count;
                 }
             }

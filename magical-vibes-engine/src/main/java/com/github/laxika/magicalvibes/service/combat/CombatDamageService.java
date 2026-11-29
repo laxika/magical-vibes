@@ -671,6 +671,7 @@ public class CombatDamageService {
         heldDamageTriggers.addAll(state.heldWatcherAllyDamageReflectionTriggers);
         boolean damageEventTriggersQueued =
                 gameData.stack.size() - heldDamageTriggers.size() > stackSizeBeforeDamageEvents;
+        reportCombatDamageCounterRemovals(gameData);
         stateBasedActionService.performStateBasedActions(gameData);
         gameData.stack.removeIf(heldDamageTriggers::contains);
 
@@ -1902,6 +1903,18 @@ public class CombatDamageService {
      */
     private void processPendingRedirectDamage(GameData gameData) {
         damageSupport.processPendingRedirectDamage(gameData);
+    }
+
+    /**
+     * Reports the counters the step's combat damage removed (loyalty, defense, the counters a replacement removed
+     * instead), once the step's damage events are out and before its state-based actions: the step's damage is dealt
+     * at once (CR 510.2), so each permanent's counters come off in one removal, which "whenever one or more counters
+     * are removed" abilities see once (Chandra, Fire Artisan's ruling).
+     */
+    private static void reportCombatDamageCounterRemovals(GameData gameData) {
+        List<Permanent> permanents = new ArrayList<>();
+        gameData.forEachPermanent((controllerId, permanent) -> permanents.add(permanent));
+        permanents.forEach(gameData::reportCountersRemoved);
     }
 
     private void applyPlaneswalkerDamage(GameData gameData, CombatDamageState state) {

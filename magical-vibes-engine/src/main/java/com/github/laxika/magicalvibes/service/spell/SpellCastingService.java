@@ -591,9 +591,11 @@ public class SpellCastingService {
         }
         additionalSpellCostService.validateRemoveCountersFromControlledCreaturesCost(
                 gameData, player, card, cost, permanentIds);
+        List<Permanent> paidFrom = new ArrayList<>();
         for (UUID permanentId : permanentIds) {
             Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
             removeOneCounter(gameData, permanent, cost.counterType());
+            paidFrom.add(permanent);
             String label = cost.counterType() == null ? "" : counterLabel(cost.counterType()) + " ";
             gameLogService.append(gameData, GameLog.builder()
                     .text(player.getUsername() + " removes a " + label + "counter from ")
@@ -603,6 +605,7 @@ public class SpellCastingService {
                     .text(".")
                     .build());
         }
+        paidFrom.forEach(gameData::reportCountersRemoved);
     }
 
     private void payRemoveXCountersFromControlledPermanentsCost(
@@ -613,9 +616,11 @@ public class SpellCastingService {
         }
         additionalSpellCostService.validateRemoveXCountersFromControlledPermanentsCost(
                 gameData, player, card, cost, xValue, permanentIds);
+        List<Permanent> paidFrom = new ArrayList<>();
         for (UUID permanentId : permanentIds) {
             Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
             removeOneCounter(gameData, permanent, cost.counterType());
+            paidFrom.add(permanent);
             gameLogService.append(gameData, GameLog.builder()
                     .text(player.getUsername() + " removes a ")
                     .text(counterLabel(cost.counterType()))
@@ -626,6 +631,7 @@ public class SpellCastingService {
                     .text(" by flashback.")
                     .build());
         }
+        paidFrom.forEach(gameData::reportCountersRemoved);
     }
 
     private void removeOneCounter(GameData gameData, Permanent permanent, CounterType counterType) {
@@ -9661,9 +9667,11 @@ public class SpellCastingService {
         List<UUID> selectedPermanentIds = permanentIds == null ? List.of() : permanentIds;
         additionalSpellCostService.validateRemoveCountersForCostReduction(
                 gameData, player, card, effect, selectedPermanentIds);
+        List<Permanent> paidFrom = new ArrayList<>();
         for (UUID permanentId : selectedPermanentIds) {
             Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
             removeOneCounter(gameData, permanent, effect.counterType());
+            paidFrom.add(permanent);
             gameLogService.append(gameData, GameLog.builder()
                     .text(player.getUsername() + " removes a ")
                     .text(counterLabel(effect.counterType()))
@@ -9674,6 +9682,7 @@ public class SpellCastingService {
                     .text(".")
                     .build());
         }
+        paidFrom.forEach(gameData::reportCountersRemoved);
         return selectedPermanentIds.size() * effect.reductionPerCounter();
     }
 
@@ -11159,10 +11168,12 @@ public class SpellCastingService {
                     sacrificePermanentId, additionalCostSacrificePermanentIds);
         }
         payTargetingLifeCost(gameData, player, card, targetingLifeTax);
+        int stackBeforeCounterCosts = gameData.stack.size();
         payRemoveCountersFromControlledCreaturesCost(
                 gameData, player, card, graveyardCounterCost, additionalCostSacrificePermanentIds);
         payRemoveXCountersFromControlledPermanentsCost(
                 gameData, player, card, flashbackCounterCost, effectiveXValue, additionalCostSacrificePermanentIds);
+        deferSpellCastCostTriggers(gameData, stackBeforeCounterCosts);
         if (additionalCosts.discardCost() != null) {
             if (additionalCosts.discardCost().count() == 1) {
                 payDiscardCost(gameData, player, castHalf, additionalCosts.discardCost(),
@@ -12746,8 +12757,10 @@ public class SpellCastingService {
             restoreExileRestrictedMana(pool, exileCardId, exactExileOnly, exileSpellOnly, promotedPool);
         }
 
+        int stackBeforeCounterCost = gameData.stack.size();
         payExileCounterCost(gameData, player, card, additionalCounterCost, exileCounterCostPermanentIds,
                 chosenCounterTypes);
+        deferSpellCastCostTriggers(gameData, stackBeforeCounterCost);
         if (exilePaysOtherAlternative) {
             payAdditionalCosts(gameData, player, card, additionalCosts, exileCostSelection, effectiveXValue);
         }
@@ -12971,6 +12984,7 @@ public class SpellCastingService {
         spellEvents.cast(gameData, card, playerId, sourceZone,
                 copy || exiledEntry == null ? null : exiledEntry.sourcePermanentId());
         targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
+        gameData.putSpellCastCostTriggersOnStack();
         mutationCoordinator.invalidateAllPlayerViews(gameData);
         if (autoPass) {
             turnProgressionService.resolveAutoPass(gameData);
@@ -13241,9 +13255,11 @@ public class SpellCastingService {
     private void payExileCounterCost(GameData gameData, Player player, Card card, int count,
                                      List<UUID> selectedPermanentIds, List<CounterType> chosenTypes) {
         if (count <= 0) return;
+        List<Permanent> paidFrom = new ArrayList<>();
         for (int index = 0; index < selectedPermanentIds.size(); index++) {
             UUID permanentId = selectedPermanentIds.get(index);
             Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
+            paidFrom.add(permanent);
             if (chosenTypes.isEmpty()) {
                 removeAnyCounter(gameData, permanent);
             } else {
@@ -13255,6 +13271,7 @@ public class SpellCastingService {
                 if (counterType == CounterType.OIL) gameData.recordOilCounterRemoved(permanent, 1);
             }
         }
+        paidFrom.forEach(gameData::reportCountersRemoved);
         gameLogService.append(gameData, GameLog.textCardText(
                 player.getUsername() + " removes " + count + " counters from creatures to cast ", card, "."));
     }
@@ -13877,7 +13894,9 @@ public class SpellCastingService {
         if (libraryTopDiscardCost != null) {
             payDiscardCost(gameData, player, card, libraryTopDiscardCost, discardHandCardIndex, -1);
         }
+        int stackBeforeCounterCost = gameData.stack.size();
         payExileCounterCost(gameData, player, card, additionalCounterCost, counterCostPermanentIds, counterKinds);
+        deferSpellCastCostTriggers(gameData, stackBeforeCounterCost);
         deck.remove(physicalCard);
         if (freeTopPlay) {
             gameData.floatingEffectsOnPlayer(playerId, RevealTopCardGrantFreePlayUntilEndOfTurnEffect.class)
@@ -13928,6 +13947,7 @@ public class SpellCastingService {
 
         spellEvents.cast(gameData, card, playerId, Zone.LIBRARY);
         targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
+        gameData.putSpellCastCostTriggersOnStack();
         mutationCoordinator.invalidateAllPlayerViews(gameData);
         turnProgressionService.resolveAutoPass(gameData);
     }
@@ -18544,10 +18564,7 @@ public class SpellCastingService {
                     castEntry != null && castEntry.isCastFaceDown());
         }
         targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
-        if (!gameData.pendingSpellCastCostTriggers.isEmpty()) {
-            gameData.stack.addAll(gameData.pendingSpellCastCostTriggers);
-            gameData.pendingSpellCastCostTriggers.clear();
-        }
+        gameData.putSpellCastCostTriggersOnStack();
         // CR 603.3: Flush triggers deferred from mana abilities activated to pay for this spell.
         // They go on top of the spell (and spell-cast triggers) so they resolve first.
         // A held one chooses its target now, as it goes there (CR 603.3d), through the auto-pass below.

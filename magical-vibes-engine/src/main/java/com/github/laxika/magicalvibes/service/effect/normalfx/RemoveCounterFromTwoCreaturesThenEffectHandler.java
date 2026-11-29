@@ -67,6 +67,7 @@ public class RemoveCounterFromTwoCreaturesThenEffectHandler implements NormalEff
             int currentCount = permanent.getCounterCount(context.counterType());
             if (currentCount > 0) {
                 permanent.setCounterCount(context.counterType(), currentCount - 1);
+                gameData.reportCountersRemoved(permanent);
                 removedCount++;
             }
         }

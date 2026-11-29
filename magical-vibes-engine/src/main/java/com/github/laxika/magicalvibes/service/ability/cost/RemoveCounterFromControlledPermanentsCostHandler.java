@@ -106,6 +106,7 @@ public class RemoveCounterFromControlledPermanentsCostHandler implements Permane
         }
 
         removeCounters(gameData, chosen, toRemove, gameData.chosenCostCounterTypes);
+        gameData.reportCountersRemoved(chosen);
         lastRemoved = toRemove;
         String counterWord = toRemove == 1
                 ? "a " + counterLabel() + " counter"

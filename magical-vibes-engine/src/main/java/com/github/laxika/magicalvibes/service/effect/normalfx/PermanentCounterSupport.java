@@ -666,6 +666,7 @@ public class PermanentCounterSupport {
         // Moving counters removes them from the first permanent (Scrounging Bandar's ruling): "when you remove the
         // last [kind] counter" sees the mover remove them.
         notifyLastCounterRemoved(gameData, from, counterType, moved, movingPlayerId);
+        gameData.reportCountersRemoved(from);
         return moved;
     }
 
@@ -789,6 +790,7 @@ public class PermanentCounterSupport {
         if (counterType == CounterType.OIL) {
             gameData.recordOilCounterRemoved(target, removed);
         }
+        gameData.reportCountersRemoved(target);
         gameLogService.append(gameData, GameLog.builder()
                 .card(target.getCard())
                 .text(" removes " + removed + " " + counterTypeName(counterType) + " counter(s).")
@@ -821,6 +823,7 @@ public class PermanentCounterSupport {
                 gameData.recordOilCounterRemoved(permanent, removed);
             }
         }
+        gameData.reportCountersRemoved(permanent);
 
         String counterName = counterTypeName(counterType);
         String counterText = count == 1
@@ -859,6 +862,7 @@ public class PermanentCounterSupport {
         removedByKind.forEach((counterType, count) ->
                 notifyLastCounterRemoved(gameData, permanent, counterType, count, removingPlayerId));
         checkLastTimeCounterRemoved(gameData, permanent, CounterType.TIME, timeCountersBefore);
+        gameData.reportCountersRemoved(permanent);
         return removed;
     }
 

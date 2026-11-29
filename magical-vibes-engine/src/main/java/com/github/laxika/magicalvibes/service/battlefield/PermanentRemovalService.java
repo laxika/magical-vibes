@@ -1943,7 +1943,7 @@ public class PermanentRemovalService {
             gameLogService.append(gameData, GameLog.isIndestructible(target.getCard()));
             return false;
         }
-        if (damagePreventionService.replaceDestructionWithShieldCounter(target)) {
+        if (damagePreventionService.replaceDestructionWithShieldCounter(gameData, target)) {
             return false;
         }
         if (graveyardService.tryReplaceDestruction(gameData, target, !cannotBeRegenerated)) {

@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -419,6 +420,17 @@ public class GameTestHarness {
      */
     public void runStateBasedActions() {
         mutationCoordinator.mutate(gameData, () -> stateBasedActionService.performStateBasedActions(gameData));
+    }
+
+    /**
+     * Removes {@code amount} counters of {@code counterType} from {@code permanent} as an effect does, in one removal
+     * the counter-removal abilities see as it happens (setting the count directly is no removal they see).
+     */
+    public void removeCounters(Permanent permanent, CounterType counterType, int amount) {
+        mutationCoordinator.mutate(gameData, () -> {
+            permanent.setCounterCount(counterType, permanent.getCounterCount(counterType) - amount);
+            gameData.reportCountersRemoved(permanent);
+        });
     }
 
     /** Deals the current combat's damage without advancing priority or resolving resulting triggers. */

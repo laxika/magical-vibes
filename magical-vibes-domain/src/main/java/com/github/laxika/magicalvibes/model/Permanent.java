@@ -338,10 +338,9 @@ public class Permanent {
      *  Read/write via {@link #getCounterCount(CounterType)} / {@link #setCounterCount(CounterType, int)}. */
     private final Map<CounterType, Integer> counters = new EnumMap<>(CounterType.class);
     private final Map<CounterType, Long> lastCounterRemovalVersions = new EnumMap<>(CounterType.class);
-    private int countersRemovedSinceTriggerCheck;
-    private int loyaltyCountersRemovedSinceTriggerCheck;
-    private int timeCountersRemovedSinceTriggerCheck;
-    private int plusOnePlusOneCountersRemovedSinceTriggerCheck;
+    /** The counters removed from this permanent, by kind, that no rules event has reported yet
+     *  ({@link #drainUnreportedRemovedCounters()}). */
+    private final Map<CounterType, Integer> unreportedRemovedCounters = new EnumMap<>(CounterType.class);
     /** Latest placement timestamp for each counter kind. Keyword counters use this to participate
      *  in layer ordering; removing counters does not remove their timestamp. */
     private final Map<CounterType, Long> counterTimestamps = new EnumMap<>(CounterType.class);
@@ -713,10 +712,7 @@ public class Permanent {
         this.untapAfterTapCost = source.untapAfterTapCost;
         this.counters.putAll(source.counters);
         this.lastCounterRemovalVersions.putAll(source.lastCounterRemovalVersions);
-        this.countersRemovedSinceTriggerCheck = source.countersRemovedSinceTriggerCheck;
-        this.loyaltyCountersRemovedSinceTriggerCheck = source.loyaltyCountersRemovedSinceTriggerCheck;
-        this.timeCountersRemovedSinceTriggerCheck = source.timeCountersRemovedSinceTriggerCheck;
-        this.plusOnePlusOneCountersRemovedSinceTriggerCheck = source.plusOnePlusOneCountersRemovedSinceTriggerCheck;
+        this.unreportedRemovedCounters.putAll(source.unreportedRemovedCounters);
         this.counterTimestamps.putAll(source.counterTimestamps);
         this.loyaltyActivationsThisTurn = source.loyaltyActivationsThisTurn;
         this.protectorPlayerId = source.protectorPlayerId;
@@ -1189,16 +1185,7 @@ public class Permanent {
             lastCounterRemovalVersions.merge(counterType, 1L, Long::sum);
         }
         if (newCount < previousCount) {
-            countersRemovedSinceTriggerCheck += previousCount - newCount;
-        }
-        if (counterType == CounterType.LOYALTY && newCount < previousCount) {
-            loyaltyCountersRemovedSinceTriggerCheck += previousCount - newCount;
-        }
-        if (counterType == CounterType.TIME && newCount < previousCount) {
-            timeCountersRemovedSinceTriggerCheck += previousCount - newCount;
-        }
-        if (counterType == CounterType.PLUS_ONE_PLUS_ONE && newCount < previousCount) {
-            plusOnePlusOneCountersRemovedSinceTriggerCheck += previousCount - newCount;
+            unreportedRemovedCounters.merge(counterType, previousCount - newCount, Integer::sum);
         }
         if (count <= 0) {
             counters.remove(counterType);
@@ -1207,27 +1194,16 @@ public class Permanent {
         }
     }
 
-    public int drainCountersRemovedSinceTriggerCheck() {
-        int removed = countersRemovedSinceTriggerCheck;
-        countersRemovedSinceTriggerCheck = 0;
-        return removed;
-    }
-
-    public int drainLoyaltyCountersRemovedSinceTriggerCheck() {
-        int removed = loyaltyCountersRemovedSinceTriggerCheck;
-        loyaltyCountersRemovedSinceTriggerCheck = 0;
-        return removed;
-    }
-
-    public int drainPlusOnePlusOneCountersRemovedSinceTriggerCheck() {
-        int removed = plusOnePlusOneCountersRemovedSinceTriggerCheck;
-        plusOnePlusOneCountersRemovedSinceTriggerCheck = 0;
-        return removed;
-    }
-
-    public int drainTimeCountersRemovedSinceTriggerCheck() {
-        int removed = timeCountersRemovedSinceTriggerCheck;
-        timeCountersRemovedSinceTriggerCheck = 0;
+    /**
+     * The counters removed from this permanent, by kind, since a rules event last reported them, which this forgets:
+     * {@code GameData.reportCountersRemoved} reads it once a removal is complete. Empty when none were removed.
+     */
+    public Map<CounterType, Integer> drainUnreportedRemovedCounters() {
+        if (unreportedRemovedCounters.isEmpty()) {
+            return Map.of();
+        }
+        Map<CounterType, Integer> removed = Map.copyOf(unreportedRemovedCounters);
+        unreportedRemovedCounters.clear();
         return removed;
     }
 

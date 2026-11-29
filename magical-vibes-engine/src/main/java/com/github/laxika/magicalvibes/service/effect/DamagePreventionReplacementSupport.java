@@ -129,6 +129,7 @@ public class DamagePreventionReplacementSupport {
         int counters = permanent.getCounterCount(effect.counterType());
         if (counters >= damage) {
             permanent.setCounterCount(effect.counterType(), counters - damage);
+            gameData.reportCountersRemoved(permanent);
             return true;
         }
 

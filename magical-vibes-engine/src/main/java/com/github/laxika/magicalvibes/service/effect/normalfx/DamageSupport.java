@@ -322,6 +322,7 @@ public class DamageSupport {
                             gameData, target, damage);
                     target.setCounterCount(CounterType.LOYALTY,
                             target.getCounterCount(CounterType.LOYALTY) - loyaltyCounterRemoval);
+                    gameData.reportCountersRemoved(target);
                 }
                 queueEnchantedCreatureDealsDamageTrigger(gameData, entry, damageSource, damage);
                 gameLogService.append(gameData, GameLog.cardTextCard(sourceCard,
@@ -354,6 +355,7 @@ public class DamageSupport {
         if (target.getCard().hasType(CardType.BATTLE)) {
             if (damage > 0) {
                 target.setCounterCount(CounterType.DEFENSE, target.getCounterCount(CounterType.DEFENSE) - damage);
+                gameData.reportCountersRemoved(target);
                 queueEnchantedCreatureDealsDamageTrigger(gameData, entry, damageSource, damage);
                 gameLogService.append(gameData, GameLog.cardTextCard(sourceCard,
                         " deals " + damage + " damage to ", target.getCard(),
@@ -2438,6 +2440,7 @@ public class DamageSupport {
         int available = soulEcho.getCounterCount(CounterType.ECHO);
         int removed = Math.min(available, damage);
         soulEcho.setCounterCount(CounterType.ECHO, available - removed);
+        gameData.reportCountersRemoved(soulEcho);
 
         gameLogService.append(gameData, GameLog.textCardText(
                 gameData.playerIdToName.get(playerId) + " removes " + removed + " echo counter"

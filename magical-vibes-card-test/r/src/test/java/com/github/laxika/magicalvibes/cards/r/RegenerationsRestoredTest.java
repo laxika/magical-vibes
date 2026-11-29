@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RegenerationsRestoredTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Enters with twelve time counters")
     void entersWithTwelveTimeCounters() {
         Permanent source = harness.enterBattlefieldAndReturn(player1, new RegenerationsRestored());
 
@@ -25,14 +27,14 @@ class RegenerationsRestoredTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Removing a time counter scries 1 and gains 1 life")
     void removingTimeCounterScriesAndGainsLife() {
         harness.setLibrary(player1, java.util.List.of());
         Permanent source = harness.addToBattlefieldAndReturn(player1, new RegenerationsRestored());
         source.setCounterCount(CounterType.TIME, 2);
         harness.setLife(player1, 20);
 
-        source.setCounterCount(CounterType.TIME, 1);
-        harness.runStateBasedActions();
+        harness.removeCounters(source, CounterType.TIME, 1);
         resolveAllTriggers();
 
         assertThat(source.getCounterCount(CounterType.TIME)).isEqualTo(1);
@@ -41,13 +43,13 @@ class RegenerationsRestoredTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Removing the last time counter exiles it and takes an extra turn")
     void removingLastTimeCounterExilesItAndQueuesAnExtraTurn() {
         harness.setLibrary(player1, java.util.List.of());
         Permanent source = harness.addToBattlefieldAndReturn(player1, new RegenerationsRestored());
         source.setCounterCount(CounterType.TIME, 1);
 
-        source.setCounterCount(CounterType.TIME, 0);
-        harness.runStateBasedActions();
+        harness.removeCounters(source, CounterType.TIME, 1);
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Regenerations Restored");
@@ -55,6 +57,7 @@ class RegenerationsRestoredTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Upkeep removes one counter and gains 1 life without exiling it")
     void upkeepRemovesOneCounterAndGainsOneLifeWithoutExiling() {
         harness.setLibrary(player1, List.of());
         Permanent source = harness.enterBattlefieldAndReturn(player1, new RegenerationsRestored());
@@ -70,6 +73,7 @@ class RegenerationsRestoredTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Removing several counters at once scries once and gains 1 life")
     void removingSeveralCountersAtOnceScriesOnceAndGainsOneLife() {
         RegenerationsRestored top = new RegenerationsRestored();
         RegenerationsRestored bottom = new RegenerationsRestored();
@@ -78,8 +82,7 @@ class RegenerationsRestoredTest extends BaseCardTest {
         source.setCounterCount(CounterType.TIME, 12);
         harness.setLife(player1, 20);
 
-        source.setCounterCount(CounterType.TIME, 9);
-        harness.runStateBasedActions();
+        harness.removeCounters(source, CounterType.TIME, 3);
         resolveAllTriggers();
 
         PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
@@ -96,6 +99,7 @@ class RegenerationsRestoredTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Removing the last counter outside upkeep queues both triggered abilities")
     void removingLastCounterOutsideUpkeepQueuesBothTriggeredAbilities() {
         harness.setLibrary(player1, List.of());
         Permanent source = harness.addToBattlefieldAndReturn(player1, new RegenerationsRestored());
@@ -115,6 +119,7 @@ class RegenerationsRestoredTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Upkeep doesn't trigger when it has no time counters")
     void upkeepDoesNotTriggerWhenThereAreNoTimeCounters() {
         harness.setLibrary(player1, List.of());
         harness.addToBattlefield(player1, new RegenerationsRestored());
@@ -126,14 +131,14 @@ class RegenerationsRestoredTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The removal ability checks the time counters as it resolves")
     void counterAbilityChecksCurrentCounterCountWhenItResolves() {
         harness.setLibrary(player1, List.of());
         Permanent source = harness.addToBattlefieldAndReturn(player1, new RegenerationsRestored());
         source.setCounterCount(CounterType.TIME, 2);
         harness.setLife(player1, 20);
 
-        source.setCounterCount(CounterType.TIME, 1);
-        harness.runStateBasedActions();
+        harness.removeCounters(source, CounterType.TIME, 1);
         source.setCounterCount(CounterType.TIME, 3);
         resolveAllTriggers();
 

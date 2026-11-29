@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RegisterDrawCardsAtNextUpkeepEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GrantFlashToNextMatchingSpellEffectHandler;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
-import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -705,6 +704,7 @@ public class ActivatedAbilityExecutionService {
                 .filter(RemoveAllCountersAsCostEffect.class::isInstance)
                 .map(RemoveAllCountersAsCostEffect.class::cast)
                 .findFirst();
+        Permanent counterCostSource = null;
         if (removeAllCounters.isPresent()) {
             CounterType counterType = removeAllCounters.get().counterType();
             // Hankyu keeps its aim counters on the Equipment while the equipped creature activates
@@ -719,6 +719,7 @@ public class ActivatedAbilityExecutionService {
                 if (counterType == CounterType.OIL) {
                     gameData.recordOilCounterRemoved(counterSource, effectiveXValue);
                 }
+                counterCostSource = counterSource;
             }
         }
 
@@ -733,6 +734,8 @@ public class ActivatedAbilityExecutionService {
         // We defer any stack entries added by sacrifice/exile so they end up ON TOP of
         // the activated ability — matching the same pattern used for tap triggers above.
         int stackBeforeCosts = gameData.stack.size();
+        // The removal is reported inside the boundary, so the abilities it triggers go on top too.
+        gameData.reportCountersRemoved(counterCostSource);
 
         // Pay life here, after the activation has established its cost-trigger boundary. The life
         // loss trigger must be deferred until the activated ability is on the stack, so it resolves
@@ -909,7 +912,6 @@ public class ActivatedAbilityExecutionService {
                 : 0;
         permanentCounterSupport.fireLoyaltyCountersPutOnControlledPlaneswalkersTriggers(
                 gameData, playerId, loyaltyCountersAdded);
-        gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.REMOVED, null, 0));
         List<StackEntry> deferredCostTriggers = new ArrayList<>();
         if (!gameData.pendingActivatedAbilityCostTriggers.isEmpty()) {
             deferredCostTriggers.addAll(gameData.pendingActivatedAbilityCostTriggers);

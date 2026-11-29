@@ -52,6 +52,7 @@ public class PutOrRemoveCounterIfAttackedOrBlockedSinceLastUpkeepEffectHandler
             return;
         }
         permanent.setCounterCount(e.counterType(), current - 1);
+        gameData.reportCountersRemoved(permanent);
         gameLogService.append(gameData, GameLog.builder().card(permanent.getCard())
                 .text(" removes a " + counterName + " counter.").build());
     }

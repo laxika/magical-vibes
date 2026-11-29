@@ -61,6 +61,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport;
 
 @ExtendWith(MockitoExtension.class)
@@ -929,22 +930,47 @@ class StateBasedActionServiceTest {
     }
 
     @Nested
-    @DisplayName("+1/+1 counter removal tracking (Protean Hydra ruling)")
+    @DisplayName("Counter removal reporting (Protean Hydra ruling)")
     class PlusOneCounterRemovalTracking {
 
         @Test
-        @DisplayName("Counter annihilation records each cancelled +1/+1 counter as removed")
-        void counterAnnihilationRecordsRemovedCounters() {
+        @DisplayName("Counter annihilation reports the cancelled counters as one removal from the permanent")
+        void counterAnnihilationReportsRemovedCounters() {
             Card card = createCreatureCard("Protean Hydra");
             Permanent perm = new Permanent(card);
             perm.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 5);
             perm.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 3);
-            perm.drainPlusOnePlusOneCountersRemovedSinceTriggerCheck();
             gd.playerBattlefields.get(player1Id).add(perm);
 
             sut.performStateBasedActions(gd);
 
-            assertThat(perm.drainPlusOnePlusOneCountersRemovedSinceTriggerCheck()).isEqualTo(3);
+            List<CounterChangeEvent> removals = removalEvents();
+            assertThat(removals).hasSize(1);
+            assertThat(removals.getFirst().permanent()).isSameAs(perm);
+            assertThat(removals.getFirst().controllerId()).isEqualTo(player1Id);
+            assertThat(removals.getFirst().removedCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+            assertThat(removals.getFirst().removedCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("A check that removes no counter reports no removal")
+        void checkWithoutRemovalReportsNothing() {
+            Permanent perm = new Permanent(createCreatureCard("Grizzly Bears"));
+            perm.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+            gd.playerBattlefields.get(player1Id).add(perm);
+
+            sut.performStateBasedActions(gd);
+
+            assertThat(removalEvents()).isEmpty();
+        }
+
+        private List<CounterChangeEvent> removalEvents() {
+            return gd.rulesEvents.pending().stream()
+                    .flatMap(batch -> batch.events().stream())
+                    .filter(CounterChangeEvent.class::isInstance)
+                    .map(CounterChangeEvent.class::cast)
+                    .filter(event -> event.kind() == CounterChangeEvent.Kind.REMOVED)
+                    .toList();
         }
     }
 

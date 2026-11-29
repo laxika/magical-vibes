@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToTargetFromC
 import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToTargetFromColorlessSourcesEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventionScope;
-import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -548,12 +547,13 @@ public class DamagePreventionService {
     }
 
     /** Replaces effect-based destruction by removing one shield counter. */
-    public boolean replaceDestructionWithShieldCounter(Permanent permanent) {
+    public boolean replaceDestructionWithShieldCounter(GameData gameData, Permanent permanent) {
         if (permanent == null || permanent.getCounterCount(CounterType.SHIELD) <= 0) {
             return false;
         }
         permanent.setCounterCount(CounterType.SHIELD,
                 permanent.getCounterCount(CounterType.SHIELD) - 1);
+        gameData.reportCountersRemoved(permanent);
         return true;
     }
 
@@ -944,6 +944,7 @@ public class DamagePreventionService {
         if (countersToRemove > 0) {
             permanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
                     permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) - countersToRemove);
+            gameData.reportCountersRemoved(permanent);
             if (effect.dealsPreventedDamage()) {
                 queuePreventedDamageTrigger(gameData, permanent, countersToRemove, false);
             }
@@ -1042,7 +1043,7 @@ public class DamagePreventionService {
             return false;
         }
         permanent.setCounterCount(CounterType.SHIELD, shields - 1);
-        gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.REMOVED, null, 0));
+        gameData.reportCountersRemoved(permanent);
         gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " loses a shield counter."));
         log.info("Game {} - {} loses a shield counter", gameData.id, permanent.getCard().getName());
         return true;

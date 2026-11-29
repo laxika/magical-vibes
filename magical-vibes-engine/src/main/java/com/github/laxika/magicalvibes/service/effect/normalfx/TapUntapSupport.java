@@ -74,6 +74,8 @@ public class TapUntapSupport {
         }
         boolean wasTapped = permanent.isTapped();
         permanent.untap();
+        // A stun counter removed instead of untapping it (CR 122.1d).
+        gameData.reportCountersRemoved(permanent);
         if (wasTapped && !permanent.isTapped()) {
             // A "for as long as this stays tapped" effect ends here: a control effect (Seasinger), an untap lock
             // (Rust Tick, Kill Switch).

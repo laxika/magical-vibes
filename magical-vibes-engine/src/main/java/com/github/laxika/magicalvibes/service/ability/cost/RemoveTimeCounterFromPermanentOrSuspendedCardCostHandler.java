@@ -67,6 +67,7 @@ public class RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler {
                 // Vanishing's sacrifice triggers when the last time counter is removed, even as a cost.
                 permanentCounterSupport.checkLastTimeCounterRemoved(gameData, permanent, CounterType.TIME,
                         previousCount);
+                gameData.reportCountersRemoved(permanent);
                 moveCostTriggersAside(gameData, stackSizeBefore);
                 return;
             }

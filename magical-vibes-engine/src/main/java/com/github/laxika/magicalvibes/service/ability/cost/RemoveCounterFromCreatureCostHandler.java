@@ -87,6 +87,7 @@ public class RemoveCounterFromCreatureCostHandler implements PermanentChoiceCost
         }
 
         removeCounters(chosen, toRemove);
+        gameData.reportCountersRemoved(chosen);
         lastRemoved = toRemove;
 
         String counterWord = toRemove == 1

@@ -1,5 +1,4 @@
 package com.github.laxika.magicalvibes.service.state;
-import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
@@ -162,7 +161,6 @@ public class StateBasedActionService {
             graveyardService.processPendingRegenerationChoice(gameData);
             return;
         }
-        gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.REMOVED, null, 0));
         initializeSpeedForPlayers(gameData);
         // CR 702.195a: storied is a static ability that checks continuously, not only on entry.
         for (UUID playerId : gameData.orderedPlayerIds) {
@@ -702,6 +700,7 @@ public class StateBasedActionService {
                 int current = permanent.getCounterCount(limit.counterType());
                 if (current > limit.maximum()) {
                     permanent.setCounterCount(limit.counterType(), limit.maximum());
+                    gameData.reportCountersRemoved(permanent);
                     changed = true;
                 }
             }
@@ -864,18 +863,19 @@ public class StateBasedActionService {
 
     // CR 704.5q — +1/+1 and -1/-1 counters cancel each other out
     private boolean cancelCounters(GameData gameData) {
-        boolean[] anyCancelled = {false};
+        List<Permanent> cancelledOn = new ArrayList<>();
         gameData.forEachPermanent((pid, p) -> {
             int plus = p.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE);
             int minus = p.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE);
             if (plus > 0 && minus > 0) {
-                anyCancelled[0] = true;
+                cancelledOn.add(p);
                 int cancelled = Math.min(plus, minus);
                 p.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, plus - cancelled);
                 p.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, minus - cancelled);
             }
         });
-        return anyCancelled[0];
+        cancelledOn.forEach(gameData::reportCountersRemoved);
+        return !cancelledOn.isEmpty();
     }
 
     // CR 704.5b — player who attempted to draw from an empty library loses the game

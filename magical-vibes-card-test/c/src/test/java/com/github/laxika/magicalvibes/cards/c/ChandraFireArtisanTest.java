@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -20,7 +21,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ChandraFireArtisan.class, Forest.class, ChandrasPyrohelix.class})
+@CardUsed({ChandraFireArtisan.class, Forest.class, ChandrasPyrohelix.class, GrizzlyBears.class})
 class ChandraFireArtisanTest extends BaseCardTest {
 
     @Test
@@ -61,6 +62,7 @@ class ChandraFireArtisanTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land exiled by +1 can be played from exile")
     void exiledLandCanBePlayed() {
         addReadyChandra(player1, 4);
         Card land = new Forest();
@@ -75,6 +77,7 @@ class ChandraFireArtisanTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A spell exiled by +1 still needs its mana cost paid")
     void exiledSpellStillRequiresItsManaCost() {
         addReadyChandra(player1, 4);
         Card spell = new ChandraFireArtisan();
@@ -90,6 +93,7 @@ class ChandraFireArtisanTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A card not played this turn stays exiled without play permission")
     void unplayedCardStaysExiledAfterPlayPermissionExpires() {
         addReadyChandra(player1, 4);
         Card card = new Forest();
@@ -104,6 +108,7 @@ class ChandraFireArtisanTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+1 with an empty library exiles nothing and deals no damage")
     void plusOneWithEmptyLibraryDoesNotDealDamage() {
         Permanent chandra = addReadyChandra(player1, 4);
         harness.setLibrary(player1, List.of());
@@ -118,6 +123,7 @@ class ChandraFireArtisanTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-7 with fewer than seven cards grants permission for every exiled card")
     void ultimateWithShortLibraryGrantsPermissionForEveryRemainingCard() {
         addReadyChandra(player1, 8);
         List<Card> cards = List.of(new Forest(), new Forest());
@@ -138,6 +144,7 @@ class ChandraFireArtisanTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Lethal damage deals only as much as the loyalty counters actually removed")
     void lethalDamageTriggersForOnlyTheCountersActuallyRemoved() {
         Permanent chandra = addReadyChandra(player1, 1);
         harness.setHand(player2, List.of(new ChandrasPyrohelix()));
@@ -153,6 +160,7 @@ class ChandraFireArtisanTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Her damage can target herself, removing more counters and triggering again")
     void removalTriggerCanTargetChandraHerselfAndTriggerAgain() {
         Permanent chandra = addReadyChandra(player1, 4);
         harness.setHand(player2, List.of(new ChandrasPyrohelix()));
@@ -167,6 +175,33 @@ class ChandraFireArtisanTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Chandra, Fire Artisan");
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
+    }
+
+    @Test
+    @DisplayName("Combat damage from several creatures at once removes her counters together and triggers once")
+    void simultaneousCombatDamageTriggersOnce() {
+        Permanent chandra = harness.addToBattlefieldAndReturn(player2, new ChandraFireArtisan());
+        chandra.setCounterCount(CounterType.LOYALTY, 5);
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+            harness.clearPriorityPassed();
+            harness.beginAttackerDeclarationInput();
+            gs.declareAttackers(gd, player1, List.of(0, 1), Map.of(0, chandra.getId(), 1, chandra.getId()));
+        });
+        prepareDeclareBlockers();
+
+        gs.declareBlockers(gd, player2, List.of());
+        harness.handlePermanentChosen(player2, player1.getId());
+
+        assertThat(chandra.getCounterCount(CounterType.LOYALTY)).isEqualTo(1);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Chandra, Fire Artisan"));
+        harness.passBothPriorities();
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(16);
     }
 
     private Permanent addReadyChandra(Player player, int loyalty) {

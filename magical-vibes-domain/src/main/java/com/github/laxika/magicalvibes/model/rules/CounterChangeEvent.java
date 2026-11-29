@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -27,58 +28,77 @@ import java.util.UUID;
  * @param previousCount how many counters of the kind the permanent had before
  * @param first         for the kinds that say so, whether this is the first such placement on the permanent this turn
  * @param excluded      the permanents whose abilities don't see this placement (the sources that made it)
+ * @param removed       for {@link Kind#REMOVED}, how many counters of each kind were removed from {@code permanent}
  */
 public record CounterChangeEvent(Kind kind, Permanent permanent, List<Permanent> permanents, Card card,
                                  UUID playerId, UUID controllerId, CounterType counterType, int amount,
-                                 int previousCount, boolean first, List<Permanent> excluded) implements RulesEvent {
+                                 int previousCount, boolean first, List<Permanent> excluded,
+                                 Map<CounterType, Integer> removed) implements RulesEvent {
 
     public CounterChangeEvent {
         Objects.requireNonNull(kind, "kind");
         permanents = permanents == null ? List.of() : List.copyOf(permanents);
         excluded = excluded == null ? List.of() : List.copyOf(excluded);
+        removed = removed == null ? Map.of() : Map.copyOf(removed);
     }
 
     /** An event of {@code kind} about {@code permanent}, put on or removed by {@code playerId}. */
     public static CounterChangeEvent of(Kind kind, Permanent permanent, UUID playerId, CounterType counterType,
                                         int amount) {
         return new CounterChangeEvent(kind, permanent, null, null, playerId, null, counterType, amount, 0, false,
-                null);
+                null, null);
     }
 
     /** An event of {@code kind} about the player {@code playerId} only. */
     public static CounterChangeEvent ofPlayer(Kind kind, UUID playerId, int amount) {
-        return new CounterChangeEvent(kind, null, null, null, playerId, null, null, amount, 0, false, null);
+        return new CounterChangeEvent(kind, null, null, null, playerId, null, null, amount, 0, false, null, null);
+    }
+
+    /**
+     * The {@code removed} counters, by kind, came off {@code permanent}, which {@code controllerId} controls, in one
+     * removal: a {@link Kind#REMOVED} event, its amount their total.
+     */
+    public static CounterChangeEvent removed(Permanent permanent, UUID controllerId,
+                                             Map<CounterType, Integer> removed) {
+        int total = removed.values().stream().mapToInt(Integer::intValue).sum();
+        return new CounterChangeEvent(Kind.REMOVED, permanent, null, null, null, controllerId, null, total, 0, false,
+                null, removed);
+    }
+
+    /** How many counters of {@code counterType} a {@link Kind#REMOVED} event's removal took off. */
+    public int removedCount(CounterType counterType) {
+        return removed.getOrDefault(counterType, 0);
     }
 
     /** This event with {@code controllerId} as the permanent's controller as it happened. */
     public CounterChangeEvent withController(UUID controllerId) {
         return new CounterChangeEvent(kind, permanent, permanents, card, playerId, controllerId, counterType, amount,
-                previousCount, first, excluded);
+                previousCount, first, excluded, removed);
     }
 
     /** This event with {@code previousCount} and {@code first}. */
     public CounterChangeEvent withPrevious(int previousCount, boolean first) {
         return new CounterChangeEvent(kind, permanent, permanents, card, playerId, controllerId, counterType, amount,
-                previousCount, first, excluded);
+                previousCount, first, excluded, removed);
     }
 
     /** This event naming {@code permanents} and the {@code excluded} sources. */
     public CounterChangeEvent withPermanents(List<Permanent> permanents, List<Permanent> excluded) {
         return new CounterChangeEvent(kind, permanent, permanents, card, playerId, controllerId, counterType, amount,
-                previousCount, first, excluded);
+                previousCount, first, excluded, removed);
     }
 
     /** This event about the exiled {@code card}. */
     public CounterChangeEvent withCard(Card card) {
         return new CounterChangeEvent(kind, permanent, permanents, card, playerId, controllerId, counterType, amount,
-                previousCount, first, excluded);
+                previousCount, first, excluded, removed);
     }
 
     @Override
     public CounterChangeEvent deepCopy() {
         return new CounterChangeEvent(kind, permanent == null ? null : new Permanent(permanent),
                 permanents.stream().map(Permanent::new).toList(), card, playerId, controllerId, counterType, amount,
-                previousCount, first, excluded.stream().map(Permanent::new).toList());
+                previousCount, first, excluded.stream().map(Permanent::new).toList(), removed);
     }
 
     /** What happened. */
@@ -120,8 +140,8 @@ public record CounterChangeEvent(Kind kind, Permanent permanent, List<Permanent>
         /** {@code playerId} removed the last counter of {@code counterType} from {@code permanent}. */
         LAST_REMOVED,
         /**
-         * Counters were removed from permanents since the abilities last looked: each permanent keeps the counters
-         * removed from it (all kinds, time, +1/+1 and loyalty counters) until this event reads them.
+         * {@code amount} counters were removed from {@code permanent}, which {@code controllerId} controls, in one
+         * removal: {@code removed} says how many of each kind.
          */
         REMOVED,
         /**

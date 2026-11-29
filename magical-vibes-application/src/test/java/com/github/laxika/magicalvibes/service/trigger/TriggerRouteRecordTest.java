@@ -2486,15 +2486,17 @@ class TriggerRouteRecordTest extends BaseCardTest {
         }
     }
 
-    /** A counter of {@code kind} is removed from each of {@code permanents}, and the removal is noticed. */
+    /** A counter of {@code kind} is removed from each of {@code permanents}, each removal reported as it happens. */
     private void countersAreRemoved(List<Permanent> permanents, CounterType kind) {
         for (Permanent permanent : permanents) {
             permanent.setCounterCount(kind, 2);
-            permanent.setCounterCount(kind, 1);
+            permanent.drainUnreportedRemovedCounters();
         }
         mainPhaseOf(player1);
-        collect(collection -> gd.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.REMOVED, null,
-                0)));
+        collect(collection -> permanents.forEach(permanent -> {
+            permanent.setCounterCount(kind, 1);
+            gd.reportCountersRemoved(permanent);
+        }));
     }
 
     /** {@code placer} puts a +1/+1 counter on a creature of player2. */
