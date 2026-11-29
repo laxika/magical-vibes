@@ -9,30 +9,6 @@ Remove an entry once its refactor has landed.
 
 ---
 
-## 7. `PermanentRemovalServiceTest`'s mocks no longer reflect the engine
-
-**Status:** open · **Found:** 2026-11-19, closing the durations refactor
-
-**Problem.** `PermanentRemovalServiceTest` (application module) mocks `DurationClock`, so the clock's `sourceLeft` /
-`affectedLeft` work as a permanent leaves never runs, and its wiring leaves `layerSystemServiceProvider` null, so its
-cases (the `ResolveDelayedPermanentAction` ones too) fail on HEAD.
-
-**Why it matters.** The service test neither passes nor guards the departure behaviour; the card tests are the only
-coverage.
-
-**Proposed direction.** Rewire it with a real `DurationClock` and a provider for `LayerSystemService` (or turn the
-cases that need them into harness tests), and delete the cases that only assert mock calls.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 7: make PermanentRemovalServiceTest pass. Run it alone first and list the failures. Give it
-a real DurationClock and a LayerSystemService provider, or move the cases that depend on them to BaseCardTest-style
-harness tests; stub withQueryScope to run its supplier. Don't run the full suite. Don't commit until I say so.
-```
-
----
-
 ## 8. `scripts/duration-inventory.py` misses some duration fields
 
 **Status:** open · **Found:** 2026-11-19, closing the durations refactor

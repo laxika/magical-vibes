@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
@@ -319,7 +322,6 @@ class PermanentRemovalServiceTest {
         @DisplayName("Exile kind exiles the permanent and logs it")
         void exileKindExiles() {
             Permanent token = addPermanent(player1Id, createCreature("Token"));
-            when(gameQueryService.findPermanentById(gd, token.getId())).thenReturn(token);
 
             prs.resolveDelayedPermanentAction(gd, new DelayedPermanentAction(token.getId(),
                     DelayedPermanentActionKind.EXILE_TOKEN_AT_END_STEP));
@@ -334,7 +336,6 @@ class PermanentRemovalServiceTest {
         @DisplayName("Return-to-hand kind returns the permanent to its owner's hand")
         void returnToHandKindMovesToHand() {
             Permanent perm = addPermanent(player1Id, createCreature("Bouncy Creature"));
-            when(gameQueryService.findPermanentById(gd, perm.getId())).thenReturn(perm);
 
             prs.resolveDelayedPermanentAction(gd, new DelayedPermanentAction(perm.getId(),
                     DelayedPermanentActionKind.RETURN_TO_HAND_AT_END_STEP));
@@ -350,7 +351,6 @@ class PermanentRemovalServiceTest {
         void topOfLibraryKindMovesToLibrary() {
             Permanent perm = addPermanent(player1Id, createCreature("Library Bound Creature"));
             gd.playerDecks.put(player1Id, new ArrayList<>());
-            when(gameQueryService.findPermanentById(gd, perm.getId())).thenReturn(perm);
 
             prs.resolveDelayedPermanentAction(gd, new DelayedPermanentAction(perm.getId(),
                     DelayedPermanentActionKind.PUT_ON_TOP_OF_LIBRARY_AT_END_OF_COMBAT));
@@ -365,9 +365,13 @@ class PermanentRemovalServiceTest {
         @Test
         @DisplayName("Does nothing to a permanent that already left the battlefield")
         void skipsMissingPermanents() {
+            Permanent bystander = addPermanent(player1Id, createCreature("Bystander"));
+
             prs.resolveDelayedPermanentAction(gd, new DelayedPermanentAction(UUID.randomUUID(),
                     DelayedPermanentActionKind.EXILE_AT_END_STEP));
 
+            assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(bystander);
+            verifyNoInteractions(exileService);
             verify(gameLogService, never()).append(eq(gd), any(GameLogEntry.class));
         }
     }
@@ -448,7 +452,6 @@ class PermanentRemovalServiceTest {
             Permanent blocker = addPermanent(player2Id, createCreature("Blocker"));
             blocker.setBlocking(true);
             blocker.addBlockingTargetId(attacker.getId());
-            when(gameQueryService.findPermanentById(gd, attacker.getId())).thenReturn(attacker);
             stubGraveyardForCreature(blocker, player2Id);
 
             prs.removePermanentToGraveyard(gd, blocker);
@@ -526,7 +529,7 @@ class PermanentRemovalServiceTest {
             verify(graveyardService).addCardToGraveyard(eq(gd), eq(player2Id), eq(stolen.getOriginalCard()),
                     eq(Zone.BATTLEFIELD), eq(player1Id), samePermanent(stolen), eq(false));
             verify(graveyardService, never()).addCardToGraveyard(eq(gd), eq(player1Id), any(Card.class),
-                    any(), any(), any(UUID.class));
+                    any(), any(), any(Permanent.class), anyBoolean());
         }
 
         @Test
@@ -806,6 +809,36 @@ class PermanentRemovalServiceTest {
                     .noneMatch(c -> c.getName().equals("Grizzly Bears"));
             assertThat(gd.exileReturnOnPermanentLeave).doesNotContainKey(source.getId());
             verify(battlefieldEntryService).putPermanentOntoBattlefield(eq(gd), eq(player2Id), any(Permanent.class), anySet(), anyList());
+        }
+
+        @Test
+        @DisplayName("Ends the floating effects on a permanent as it leaves, keeping them as its last-known information")
+        void endsFloatingEffectsOnTheDepartingPermanent() {
+            Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
+            var cantAttack = gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Test", null, player2Id,
+                    new CantAttackThisTurnEffect(Subjects.target()), bears.getId(), Duration.UNTIL_END_OF_TURN));
+
+            prs.removePermanentToHand(gd, bears);
+
+            assertThat(gd.floatingEffects).doesNotContain(cantAttack);
+            assertThat(gd.departedPermanentEffects.get(bears.getId())).containsExactly(cantAttack);
+        }
+
+        @Test
+        @DisplayName("Ends a departing source's until-it-leaves effects but not its until-end-of-turn ones")
+        void endsOnlyTheSourcesUntilItLeavesEffects() {
+            Permanent source = addPermanent(player1Id, createEnchantment("Leaving source"));
+            Permanent victim = addPermanent(player2Id, createCreature("Victim"));
+            var untilLeaves = gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Leaving source",
+                    source.getId(), player1Id, new CantAttackThisTurnEffect(Subjects.target()), victim.getId(),
+                    Duration.UNTIL_SOURCE_LEAVES));
+            var untilEndOfTurn = gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Leaving source",
+                    source.getId(), player1Id, new CantAttackThisTurnEffect(Subjects.target()), victim.getId(),
+                    Duration.UNTIL_END_OF_TURN));
+
+            prs.removePermanentToHand(gd, source);
+
+            assertThat(gd.floatingEffects).doesNotContain(untilLeaves).contains(untilEndOfTurn);
         }
 
         @Test
