@@ -9,7 +9,10 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
-import com.github.laxika.magicalvibes.model.effect.MillControllerAndCreateTokensForMilledCreaturesEffect;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.effect.MillEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -20,11 +23,10 @@ public class NecronMonolith extends Card {
 
     public NecronMonolith() {
         addTrigger(Triggers.attacks(),
-                new MillControllerAndCreateTokensForMilledCreaturesEffect(
-                        3,
-                        new CreateTokenEffect(1, "Necron Warrior", 2, 2, CardColor.BLACK,
-                                List.of(CardSubtype.NECRON, CardSubtype.WARRIOR), Set.of(),
-                                Set.of(CardType.ARTIFACT))));
+                new MillEffect(3, Subjects.you()),
+                new CreateTokenEffect(1, "Necron Warrior", 2, 2, CardColor.BLACK,
+                        List.of(CardSubtype.NECRON, CardSubtype.WARRIOR), Set.of(), Set.of(CardType.ARTIFACT))
+                        .withAmount(AmountThisWay.milledCards(new CardTypePredicate(CardType.CREATURE))));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

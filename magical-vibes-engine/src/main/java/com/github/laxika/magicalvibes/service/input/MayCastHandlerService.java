@@ -26,6 +26,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardMayPlayFreeEffect;
@@ -1165,7 +1166,9 @@ public class MayCastHandlerService {
         if (accepted && castEffect.choiceGroupId() != null) {
             gameData.pendingMayAbilities.removeIf(pending -> pending.effects().stream()
                     .anyMatch(effect -> effect instanceof CastCardFromGraveyardEffect offer
-                            && castEffect.choiceGroupId().equals(offer.choiceGroupId())));
+                            && castEffect.choiceGroupId().equals(offer.choiceGroupId())
+                            || effect instanceof MayPlayExiledCardWithoutPayingManaCostEffect exiledOffer
+                            && castEffect.choiceGroupId().equals(exiledOffer.choiceGroupId())));
         }
         // "Any number": the rest are offered again once this spell is cast (CR 608.2g).
         if (accepted && castEffect.nextOffers() != null) {
@@ -1224,12 +1227,18 @@ public class MayCastHandlerService {
                 && castEffect.scope().graveyardOwners(gameData.orderedPlayerIds, player.getId())
                 .contains(graveyardOwnerId);
         UUID abilitySourceCardId = abilitySourceCardId(gameData, ability, cardToCast);
+        // "A spell with mana value N or less" judges the spell as it is cast: the face cast, a split card's half
+        // (CR 709.3a), which the split cast below checks.
+        Integer manaValueLimit = castEffect.maxSpellManaValue();
         boolean matchesFilter = graveyardCard != null
+                && (manaValueLimit == null || SplitCardCastSupport.isSplitCard(cardToCast)
+                || cardToCast.getManaValue() <= manaValueLimit)
                 && predicateEvaluationService.matchesCardPredicate(
                 graveyardCard, castEffect.filter(), abilitySourceCardId, gameData, graveyardOwnerId,
                 ability.sourcePermanentId(), ability.sourcePowerAtTrigger(), ability.xValue(),
                 ability.sourcePermanentSnapshot());
         boolean matchesAdventureFilter = graveyardCard != null && adventureFace != null
+                && (manaValueLimit == null || adventureFace.getManaValue() <= manaValueLimit)
                 && predicateEvaluationService.matchesCardPredicate(
                 adventureFace, castEffect.filter(), abilitySourceCardId, gameData, graveyardOwnerId,
                 ability.sourcePermanentId(), ability.sourcePowerAtTrigger(), ability.xValue());
@@ -1260,7 +1269,8 @@ public class MayCastHandlerService {
                     graveyardOwnerId, ability.sourcePermanentId(), ability.sourcePowerAtTrigger(), ability.xValue());
             SplitCardCast splitCast = new SplitCardCast(player.getId(), cardToCast, Zone.GRAVEYARD,
                     setAsideFromGraveyard(gameData, graveyardOwnerId, graveyardCard), graveyardOwnerId,
-                    exileSplitCard, Integer.MAX_VALUE, castEffect.afterSuccessfulCastEffect(),
+                    exileSplitCard, manaValueLimit == null ? Integer.MAX_VALUE : manaValueLimit,
+                    castEffect.afterSuccessfulCastEffect(),
                     ability.sourcePermanentId());
             if (splitCardCastSupport.begin(gameData, castEffect.withoutPayingManaCost()
                     ? splitCast : splitCast.payingManaCost(castEffect.anyManaType()))) {

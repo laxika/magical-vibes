@@ -121,6 +121,7 @@ class ShardOfBrokenGlassTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With one card in the library the attack trigger can't choose to mill two (CR 701.17b)")
     void millsRemainingCardFromShortLibrary() {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         Permanent shard = addShard(player1);
@@ -130,10 +131,10 @@ class ShardOfBrokenGlassTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(remaining);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }
 
     @Test

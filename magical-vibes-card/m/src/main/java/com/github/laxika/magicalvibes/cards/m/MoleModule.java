@@ -5,7 +5,11 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
-import com.github.laxika.magicalvibes.model.effect.MillControllerAndPutMilledCardOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.MillEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -16,8 +20,11 @@ public class MoleModule extends Card {
 
     public MoleModule() {
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                new MillControllerAndPutMilledCardOntoBattlefieldEffect(
-                        4, new CardIsPermanentPredicate(), false));
+                new MillEffect(4, Subjects.you()),
+                ChooseCardEffect.upTo(Subjects.cardsThisWay(StepKind.MILL, new CardIsPermanentPredicate()), 1,
+                        "a permanent card milled this way"),
+                new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))
+                        .underControlOf(Subjects.you()));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

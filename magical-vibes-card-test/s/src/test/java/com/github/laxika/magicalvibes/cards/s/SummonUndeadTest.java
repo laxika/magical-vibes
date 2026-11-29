@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -80,16 +81,15 @@ class SummonUndeadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With fewer than three cards in the library it can't choose to mill (CR 701.17b)")
     void millsAllAvailableCardsWhenLibraryHasFewerThanThree() {
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new Forest()));
         castSummonUndead();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
 
-        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        harness.assertOnBattlefield(player1, "Grizzly Bears");
-        harness.assertInGraveyard(player1, "Forest");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
     }
 
     @Test
@@ -108,14 +108,15 @@ class SummonUndeadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the mill with an empty graveyard returns nothing")
     void decliningMillWithEmptyGraveyardFinishesWithoutReturningAnything() {
         harness.setGraveyard(player1, List.of());
-        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new Forest(), new Forest()));
         castSummonUndead();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Summon Undead");
     }

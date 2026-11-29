@@ -92,7 +92,7 @@ class TitaniaNaturesForceTest extends BaseCardTest {
     void decliningElementalDeathTriggerDoesNotMill() {
         Permanent elemental = createElementalToken();
         Forest card = new Forest();
-        harness.setLibrary(player1, List.of(card));
+        harness.setLibrary(player1, List.of(card, new Forest(), new Forest()));
         harness.setHand(player1, List.of(new Murder()));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
@@ -100,7 +100,7 @@ class TitaniaNaturesForceTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(card);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(3).contains(card);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(card);
     }
 
@@ -160,7 +160,7 @@ class TitaniaNaturesForceTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Accepting the mill with fewer than three cards mills the remaining library")
+    @DisplayName("With fewer than three cards in the library the death trigger can't choose to mill (CR 701.17b)")
     void millsShortLibrary() {
         Permanent elemental = createElementalToken();
         Forest card = new Forest();
@@ -170,10 +170,10 @@ class TitaniaNaturesForceTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, elemental.getId());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.playerGraveyards.get(player1.getId())).contains(card);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(card);
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(card);
     }
 
     private Permanent createElementalToken() {

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.SilverbackShaman;
 import com.github.laxika.magicalvibes.model.GameStatus;
@@ -13,7 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({GorgingVulture.class, Forest.class, SilverbackShaman.class})
+@CardUsed({GorgingVulture.class, Forest.class, SilverbackShaman.class, LeylineOfTheVoid.class})
 class GorgingVultureTest extends BaseCardTest {
 
     @Test
@@ -99,5 +100,18 @@ class GorgingVultureTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castCreature(player1, 0);
         resolveAllTriggers();
+    }
+
+    @Test
+    @DisplayName("A creature card a replacement exiled instead of milling into the graveyard still counts (CR 701.17c)")
+    void countsMilledCreatureExiledByAReplacement() {
+        harness.addToBattlefield(player2, new LeylineOfTheVoid());
+        harness.setLibrary(player1, List.of(new SilverbackShaman(), new Forest(), new Forest(), new Forest()));
+        harness.setLife(player1, 20);
+
+        castAndResolve();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(21);
     }
 }

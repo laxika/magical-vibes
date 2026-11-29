@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
@@ -17,7 +18,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({RampantFrogantua.class, Forest.class, GrizzlyBears.class})
+@CardUsed({RampantFrogantua.class, Forest.class, GrizzlyBears.class, LeylineOfTheVoid.class})
 class RampantFrogantuaTest extends BaseCardTest {
 
     @Test
@@ -201,5 +202,28 @@ class RampantFrogantuaTest extends BaseCardTest {
     private void addAttackingFrogantua() {
         Permanent frogantua = addCreatureReady(player1, new RampantFrogantua());
         frogantua.setAttacking(true);
+    }
+
+    @Test
+    @DisplayName("Lands a replacement exiled instead of milling into the graveyard can still be put onto the battlefield")
+    void putsMilledLandsExiledByAReplacement() {
+        harness.addToBattlefield(player2, new LeylineOfTheVoid());
+        addAttackingFrogantua();
+        Card land = new Forest();
+        harness.setLibrary(player1, List.of(land, new GrizzlyBears(), new Forest()));
+
+        resolveCombat();
+        harness.passBothPriorities();
+
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.findExiledCard(land.getId())).isNotNull();
+        harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Forest")).singleElement().satisfies(permanent -> {
+            assertThat(permanent.getCard()).isSameAs(land);
+            assertThat(permanent.isTapped()).isTrue();
+        });
+        assertThat(gd.findExiledCard(land.getId())).isNull();
     }
 }

@@ -202,24 +202,6 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
-        if (graveyardChoice.fromMilledCards()) {
-            if (cardIndex >= 0) {
-                Card chosen = cardPool.get(cardIndex);
-                UUID graveyardOwner = gameQueryService.findGraveyardOwnerById(gameData, chosen.getId());
-                Zone origin = graveyardOwner != null ? Zone.GRAVEYARD
-                        : gameData.findExiledCard(chosen.getId()) != null ? Zone.EXILE : null;
-                if (origin != null) {
-                    UUID ownerId = graveyardOwner != null ? graveyardOwner
-                            : gameData.findExiledCard(chosen.getId()).ownerId();
-                    battlefieldEntryBatchSupport.begin(gameData, List.of(
-                            new com.github.laxika.magicalvibes.model.BattlefieldEntryCard(
-                                    playerId, ownerId, chosen, origin, null)));
-                }
-            }
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
         if (graveyardChoice.returnEffect() != null) {
             if (cardIndex >= 0) {
                 StackEntry entry = gameData.pendingEffectResolutionEntry;
@@ -1117,31 +1099,6 @@ public class GraveyardChoiceHandlerService {
             gameData.graveyardTargetOperation.milledCreatureExile =
                     new GraveyardTargetOperationState.MilledCreatureExileContext(
                             context.eligibleCardIds(), List.copyOf(cardIds));
-            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-            return;
-        }
-
-        var milledSagaAndLandContext = gameData.graveyardTargetOperation.milledSagaAndLandReturn;
-        if (milledSagaAndLandContext != null) {
-            List<UUID> selectedCardIds = new ArrayList<>(milledSagaAndLandContext.selectedCardIds());
-            for (UUID cardId : cardIds) {
-                if (!selectedCardIds.contains(cardId)) {
-                    selectedCardIds.add(cardId);
-                }
-            }
-            gameData.interaction.clearAwaitingInput();
-            gameData.graveyardTargetOperation.milledSagaAndLandReturn =
-                    new GraveyardTargetOperationState.MilledSagaAndLandReturnContext(
-                            milledSagaAndLandContext.sagaCardIds(), milledSagaAndLandContext.landCardIds(),
-                            milledSagaAndLandContext.categoryIndex(), selectedCardIds, false);
-            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-            return;
-        }
-
-        if (gameData.graveyardTargetOperation.milledCreaturesToExileForToken != null) {
-            gameData.interaction.clearAwaitingInput();
-            gameData.graveyardTargetOperation.milledCreaturesToExileForToken =
-                    new GraveyardTargetOperationState.MilledCreaturesToExileForTokenContext(List.copyOf(cardIds));
             inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
             return;
         }

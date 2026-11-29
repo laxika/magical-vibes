@@ -19,8 +19,10 @@ import java.util.Objects;
  *
  * <p>Spell cards it names in a graveyard ("cast any number of red instant and/or sorcery cards from your graveyard",
  * {@code Subjects.cardsInGraveyards(you(), filter)}) are offered one round at a time instead: each with a "may", the
- * chosen one cast, then the rest offered again, so the caster still picks the order (CR 608.2g). Graveyard cards are
- * named alone, with no total mana-value limit.
+ * chosen one cast, then the rest offered again, so the caster still picks the order (CR 608.2g). Cards it names in
+ * exile beside them are offered in the same rounds ("you may cast an instant or sorcery spell from among them" after
+ * a mill a replacement partly exiled, CR 701.17c: Jace's Mindseeker). With graveyard cards a total mana-value limit
+ * is allowed only on one spell, "a spell with mana value X or less" ({@code upTo(1, ...)}, Summons of Saruman).
  *
  * @param cards          the cards the spells are cast from among
  * @param maxCount       how many spells may be cast at most ({@link Integer#MAX_VALUE} for any number)

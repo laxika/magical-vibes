@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -126,15 +127,15 @@ class CemeteryTamperingTest extends BaseCardTest {
         Card imprinted = new GrizzlyBears();
         addCemeteryTamperingWithImprint(imprinted);
         harness.setGraveyard(player1, cards(20));
-        Card topCard = new AirElemental();
-        harness.setLibrary(player1, List.of(topCard));
+        List<Card> library = List.of(new AirElemental(), new AirElemental(), new AirElemental());
+        harness.setLibrary(player1, library);
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(20);
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactlyElementsOf(library);
         assertThat(gd.interaction.activeInteraction()).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
@@ -165,19 +166,21 @@ class CemeteryTamperingTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Milling a library with fewer than three cards still checks the graveyard threshold")
-    void shortLibraryStillPermitsFreePlay() {
+    @DisplayName("With fewer than three cards in library, offers no mill prompt but still checks the graveyard threshold (CR 701.17b)")
+    void shortLibrarySkipsMillButStillPermitsFreePlay() {
         Card imprinted = new GrizzlyBears();
         addCemeteryTamperingWithImprint(imprinted);
-        harness.setGraveyard(player1, cards(19));
-        harness.setLibrary(player1, List.of(new AirElemental()));
+        harness.setGraveyard(player1, cards(20));
+        Card topCard = new AirElemental();
+        harness.setLibrary(player1, List.of(topCard));
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(20);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description())
+                .doesNotContainIgnoringCase("mill");
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 

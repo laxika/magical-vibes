@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({RandomEncounter.class, GrizzlyBears.class, Forest.class})
+@CardUsed({RandomEncounter.class, GrizzlyBears.class, Forest.class, LeylineOfTheVoid.class})
 class RandomEncounterTest extends BaseCardTest {
 
     @Test
@@ -111,5 +112,30 @@ class RandomEncounterTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(spell);
         assertThat(gd.findExiledCard(spell.getId())).isNotNull();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A milled creature a replacement exiled instead is still put onto the battlefield and returned")
+    void reanimatesMilledCreaturesExiledByAReplacement() {
+        harness.addToBattlefield(player2, new LeylineOfTheVoid());
+        Card creature = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(creature, new Forest(), new Forest(), new Forest()));
+        harness.setHand(player1, List.of(new RandomEncounter()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .extracting(permanent -> permanent.getCard().getId())
+                .containsExactly(creature.getId());
+        assertThat(gd.findExiledCard(creature.getId())).isNull();
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passUntil(TurnStep.END_STEP);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId).contains(creature.getId());
     }
 }

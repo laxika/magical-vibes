@@ -53,6 +53,9 @@ import java.util.Set;
  * <p>A mill step's {@link Stat#MANA_VALUE} is "the total mana value of cards milled this way" ({@link #milledManaValue()}),
  * or with a {@code cardFilter} "its mana value" of the matching cards milled this way ({@link #milledManaValue(CardPredicate)}),
  * each as it is in the public zone it went to (CR 701.17c): a card a replacement put into a hidden zone wasn't recorded.
+ * A mill step's {@code cardFilter} count is "for each creature card milled this way" ({@link #milledCards}), a milled
+ * card a replacement exiled instead included (CR 701.17c), and its {@link Stat#IN_GRAVEYARD} count "for each creature
+ * card put into a graveyard this way" ({@link #milledIntoGraveyard}), only the milled cards now in a graveyard.
  *
  * <p>A reveal step keeps its cards where they are: {@link Stat#MANA_VALUE} over one is "the total mana value of all
  * cards revealed this way", {@link Stat#POWER} and {@link Stat#TOUGHNESS} "that card's power" and toughness (a
@@ -77,8 +80,8 @@ import java.util.Set;
  * @param includesUnremoved  every permanent the destroy step applied to counts, not only those it destroyed
  * @param negativeKept       a negative power or toughness total is the amount, for an effect that sets a power or
  *                           toughness to it
- * @param cardFilter         "for each land card exiled [discarded] this way" ({@link #exiledCards},
- *                           {@link #discardedCards}): only the exiled or discarded cards that
+ * @param cardFilter         "for each land card exiled [discarded, milled] this way" ({@link #exiledCards},
+ *                           {@link #discardedCards}, {@link #milledCards}): only the exiled, discarded or milled cards that
  *                           match it count, each judged as the card is now (as {@code HappenedThisWay.toACard} judges
  *                           them); {@code null} for all of them
  * @param manaColors         "for each {B} or {R} spent this way" ({@link #manaPaid(ManaColor...)}): only the mana of
@@ -105,6 +108,11 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
         STILL_EXILED,
         /** How many of the cards the step exiled came from a hand. */
         FROM_HAND,
+        /**
+         * How many of the cards the step milled are in a graveyard: "put into a graveyard this way", which leaves out
+         * a milled card a replacement exiled instead.
+         */
+        IN_GRAVEYARD,
         /**
          * The greatest part of the step's amount any one player has ({@code StepOutcome.amountByPlayer()}): "the
          * greatest number of cards a player discarded this way".
@@ -151,9 +159,13 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
         }
         if (cardFilter != null && kind != StepKind.REVEAL
                 && (kind != StepKind.EXILE && kind != StepKind.DISCARD || stat != Stat.AMOUNT || yours)
-                && (kind != StepKind.MILL || stat != Stat.MANA_VALUE)) {
-            throw new IllegalArgumentException("Only an exile or discard step's count, a mill step's mana value or a"
-                    + " reveal step is filtered as cards: " + kind + " " + stat);
+                && (kind != StepKind.MILL || yours || stat != Stat.MANA_VALUE && stat != Stat.AMOUNT
+                && stat != Stat.IN_GRAVEYARD)) {
+            throw new IllegalArgumentException("Only an exile, discard or mill step's count, a mill step's mana value"
+                    + " or a reveal step is filtered as cards: " + kind + " " + stat);
+        }
+        if (stat == Stat.IN_GRAVEYARD && kind != StepKind.MILL) {
+            throw new IllegalArgumentException("Only a mill step counts the cards it put into a graveyard: " + kind);
         }
         if (stat == Stat.STILL_EXILED && kind != StepKind.EXILE) {
             throw new IllegalArgumentException("Only an exile step's cards can still be exiled: " + kind);
@@ -327,6 +339,26 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
      */
     public static AmountThisWay milledManaValue() {
         return new AmountThisWay(StepKind.MILL, Stat.MANA_VALUE);
+    }
+
+    /**
+     * "For each creature card milled this way" (Necron Monolith, Gorging Vulture): how many cards matching
+     * {@code filter} the most recent mill step milled, each judged as it is in the public zone it went to, a card a
+     * replacement exiled instead included (CR 701.17c).
+     */
+    public static AmountThisWay milledCards(CardPredicate filter) {
+        return new AmountThisWay(StepKind.MILL, Stat.AMOUNT, null, false, false, false,
+                Objects.requireNonNull(filter, "filter"));
+    }
+
+    /**
+     * "For each creature card put into a graveyard [your graveyard] this way" after a mill step (Dread Summons, Song of
+     * Blood, Coerced Confession): how many cards matching {@code filter} the most recent mill step milled that are in a
+     * graveyard, so a milled card a replacement exiled instead doesn't count.
+     */
+    public static AmountThisWay milledIntoGraveyard(CardPredicate filter) {
+        return new AmountThisWay(StepKind.MILL, Stat.IN_GRAVEYARD, null, false, false, false,
+                Objects.requireNonNull(filter, "filter"));
     }
 
     /** "Its mana value" after "if a card [with the chosen name] was milled this way": of the milled cards matching {@code filter}. */

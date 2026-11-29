@@ -130,14 +130,15 @@ class MadameWebClairvoyantTest extends BaseCardTest {
     }
 
     @Test
-    void mayMillWithEmptyLibrary() {
+    @DisplayName("With an empty library, the attack trigger offers no mill prompt (CR 701.17b)")
+    void emptyLibraryOffersNoMillPrompt() {
         addCreatureReady(player1, new MadameWebClairvoyant());
         harness.setLibrary(player1, List.of());
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
-        harness.handleMayAbilityChosen(player1, true);
 
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         harness.assertLife(player1, 20);

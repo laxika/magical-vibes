@@ -63,7 +63,7 @@ the first step.
 
 Only this card would use that subject. If it isn't worth building, re-file the class as `unique`.
 
-## Entry 16 re-triage, batch D (mill fusions + two discard-hand)
+## Entry 16 re-triage, batch D (mill fusions + two discard-hand; F4 folded the mill fusions, the blocked ones remain)
 
 Common finding: `MillEffectHandler` never prompts and records `MILL` with the milled cards and owners at the end of
 `resolve` (`MillEffectHandler.java:91`, `recordStep(StepKind.MILL, StepOutcome.ofObjects(...))`), the cards found in
@@ -77,19 +77,6 @@ composing removes that. Readers already in use on cards: `cardsThisWay(MILL, fil
 
 ### Gaps (engine changes a fold run needs)
 
-- **G1. Count of matching milled cards.** `AmountThisWay` constructor (`AmountThisWay.java:133-135`) throws for
-  `kind == MILL && stat == AMOUNT && cardFilter != null`; the evaluator's `cardFilter` branch
-  (`AmountEvaluationService.amountThisWay`, ~l.1214) already counts 1 per matching card. Relax the check and add
-  `AmountThisWay.milledCards(CardPredicate)`. Needed by Song of Blood, Necron Monolith, Gorging Vulture, Dune Chanter,
-  Liliana's Indignation.
-- **G1b. "Put into your graveyard this way".** Song of Blood and Liliana's Indignation count only cards put into the
-  graveyard; `milledCards` reads cards anywhere (`findCardById`), so a Leyline-exiled creature would count. Needs a
-  graveyard-only flavour (e.g. a flag that keeps cards found in a graveyard). Today: Indignation's fused handler counts
-  exiled ones too (wrong); Song of Blood's uses `resolveMillPlayer` (graveyard only, right).
-- **G3. Split-card half in `CardMaxManaValueXPredicate`.** `PredicateEvaluationService` (~l.1177) compares
-  `card.getManaValue()` (combined for a split card) with X; the fused Summons handler uses
-  `getSmallestSpellManaValue()`. CR 709.3a: "Only the chosen half is evaluated to see if it can be cast." Needed so
-  Fire // Ice is offered with X = 2.
 - **G4. Target-only player declaration** (Oath of Scholars): no record declares a player target without acting on it.
 - **G5. Simultaneous zone-change sequence** (Avatar Destiny): `SequenceEffect.simultaneous` batches only damage; a hand
   return and a battlefield return from a graveyard can't be one graveyard-leave event.
@@ -108,92 +95,6 @@ composing removes that. Readers already in use on cards: `cardsThisWay(MILL, fil
 - Difference once composed: `DiscardHandEffect` runs the "can't be caused to discard" check (Tamiyo) and the
   discard-to-battlefield replacements; the fused handler skips both. Oracle favours the composition.
 
-### MillActivePlayerAndCreateTokensByManaValueEffect: fold-ready
-
-- Users: Infernal Genesis (PCY 68). Oracle: "...that player mills a card. Then they create X 1/1 black Minion creature
-  tokens, where X is the milled card's mana value." Ruling: a land creates no tokens.
-- `SequenceEffect.of(new MillEffect(1, Subjects.activePlayer()), new CreateTokenEffect("Minion", 1, 1, CardColor.BLACK, List.of(CardSubtype.MINION), Set.of(), Set.of()).withAmount(AmountThisWay.milledManaValue()).forController(Subjects.activePlayer()))`
-- Same as today, a Leyline-exiled card included (CR 701.17c).
-
-### MillAndRegisterDelayedAttackerBoostEffect: fold-ready (G1, G1b)
-
-- Users: Song of Blood (VIS 94). Oracle: "Mill four cards. Whenever a creature attacks this turn, it gets +1/+0 until end
-  of turn for each creature card put into your graveyard this way." Ruling: a creature attacking twice gets it each time.
-- `addSpellEffect(new MillEffect(4, Subjects.you())); addSpellEffect(new NoteAmountEffect(AmountThisWay.milledCards(creature)/*graveyard-only*/)); addSpellEffect(new RegisterGlobalTriggeredAbilityEffect(new TriggeredAbility(Triggers.creatureAttacks(), BoostEffect.target(AmountThisWay.noted(), new Fixed(0)))));`
-- `RegisterGlobalTriggeredAbilityEffectHandler` l.57 applies `keepingNotedAmount`, so the number is fixed at resolution (CR 603.7a style).
-
-### MillAndTransformIfTypesEffect: fold-ready
-
-- Users: Aberrant Researcher (SOI 49, INR 52/454). Oracle: "...mill a card. If an instant or sorcery card was milled this
-  way, transform this creature." Ruling: it transforms even if a replacement sent the card elsewhere.
-- `SequenceEffect.of(new MillEffect(1, Subjects.you()), new ConditionalEffect(HappenedThisWay.toACard(StepKind.MILL, new CardAnyOfPredicate(List.of(new CardTypePredicate(INSTANT), new CardTypePredicate(SORCERY)))), new TransformSelfEffect()))`
-- The MILL record holds a card exiled instead (public zone). Into a hidden zone it is not recorded; the fused handler
-  (`resolveMillPlayerAndReturnAllMilledCards`) would count that one. That is a far edge case.
-
-### MillControllerAndCreateTokensByMilledCardTypeEffect: fold-ready
-
-- Users: Old Rutstein (VOW 244, DBL 511), ETB and upkeep. Oracle: three "If a [land | creature | noncreature, nonland]
-  card is milled this way, create ..." sentences.
-- `SequenceEffect.of(new MillEffect(1, you()), new ConditionalEffect(toACard(MILL, land), CreateTokenEffect.ofTreasureToken(1)), new ConditionalEffect(toACard(MILL, creature), insect), new ConditionalEffect(toACard(MILL, new CardAllOfPredicate(List.of(new CardNotPredicate(creature), new CardNotPredicate(land)))), CreateTokenEffect.ofBloodToken(1)))`
-- CREATE_TOKEN steps don't replace MILL, so each condition reads the same mill. Same as today (the handler inserted the same three effects).
-
-### MillControllerAndCreateTokensForMilledCreaturesEffect: fold-ready (G1)
-
-- Users: Necron Monolith (40K 161). Oracle: "...mill three cards. For each creature card milled this way, create a 2/2
-  black Necron Warrior artifact creature token."
-- `SequenceEffect.of(new MillEffect(3, you()), warriorToken.withAmount(AmountThisWay.milledCards(new CardTypePredicate(CREATURE))))`
-
-### MillControllerAndMayCastMilledSpellEffect: fold-ready (G3)
-
-- Users: Summons of Saruman (LTC 70/150/480). Oracle: "Amass Orcs X. Mill X cards. You may cast an instant or sorcery
-  spell with mana value X or less from among them without paying its mana cost." Rulings: cast during resolution; X of
-  the cast spell is 0.
-- `addSpellEffect(new AmassGoblinsEffect(new XValue(), ORC)); addSpellEffect(new MillEffect(new XValue(), you())); addSpellEffect(CastCardFromGraveyardEffect.of(Subjects.cardsThisWay(StepKind.MILL, new CardAllOfPredicate(List.of(instantOrSorcery, new CardMaxManaValueXPredicate())))).withoutPayingItsManaCost());`
-- `cardMatches` passes the entry's X (`SubjectResolutionService` l.1238). `offerNamedCards` puts several offers in one choice
-  group, so only one can be cast.
-- Differences: today each eligible card gets its own `PendingMayAbility`, so the player can cast several. Oracle says one,
-  so the composition is correct. With G3 left unfixed, split cards would regress.
-
-### MillControllerAndMayPlayFromGraveyardThisTurnEffect: fold-ready
-
-- Users: Ark of Hunger (SOS 173/344), Tablet of Discovery (SOS 132). Oracle: "Mill a card. You may play that card this
-  turn." Ark ruling: "If more than one card is milled ... (Bruvac) you may play any of the milled cards that turn."
-- `SequenceEffect.of(new MillEffect(1, you()), AllowCastTargetCardFromGraveyardThisTurnEffect.of(Subjects.cardsThisWay(StepKind.MILL), false))`.
-  The handler grants `GraveyardCardPlayGrant`, which covers lands, the same grant as today.
-- Differences: today only `deck.getFirst()` gets the grant, which contradicts the ruling. The composition grants every
-  milled card. Neither version grants a card that Leyline exiled; CR 701.17c would let "that card" be found in exile.
-  That is a small leftover, the same as today.
-
-### MillControllerAndMayPutMilledLandsOntoBattlefieldEffect: fold-ready
-
-- Users: Rampant Frogantua (M3C 66/118). Oracle: "...you may mill that many cards. Put any number of land cards from
-  among them onto the battlefield tapped."
-- `addTrigger(dealsCombatDamageToPlayer(), SequenceEffect.of(new MayEffect(new MillEffect(new EventValue(), you()), "Mill that many cards?"), ChooseCardEffect.upTo(Subjects.cardsThisWay(StepKind.MILL, land), Integer.MAX_VALUE, "land cards milled this way"), new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE)).enteringTapped().underControlOf(you())))`
-- Today the handler mills and then reruns itself after the prompt, the forbidden shape. The composition also finds lands
-  in exile (CR 701.17c); today only graveyard lands are offered.
-
-### MillControllerAndMayPutMilledSagaAndLandOntoBattlefieldEffect: fold-ready
-
-- Users: Eivor, Wolf-Kissed (ACR 54). Oracle: "...you mill that many cards. You may put a Saga card and/or a land card
-  from among them onto the battlefield."
-- `SequenceEffect.of(new MillEffect(new EventValue(), you()), ChooseCardEffect.upToOneOfEach(Subjects.cardsThisWay(StepKind.MILL), new Each(new CardSubtypePredicate(SAGA), "a Saga card"), new Each(land, "a land card")), new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE)).underControlOf(you()))`
-- Removes the bespoke `milledSagaAndLandReturn` rerun state. Both choices enter together, as today.
-
-### MillControllerAndPutMilledCardOntoBattlefieldEffect: fold-ready
-
-- Users: Fetch Quest (WOE 164 adventure), Mole Module (TMC 40).
-- Fetch Quest: "Mill seven cards. Then put a creature, enchantment, or land card from among the milled cards onto the battlefield."
-  `SequenceEffect.of(new MillEffect(7, you()), ChooseCardEffect.oneOf(Subjects.cardsThisWay(MILL, creatureEnchantmentOrLand), "..."), new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(CHOOSE)).underControlOf(you()))`
-- Mole Module: "...mill four cards. You may put a permanent card from among them onto the battlefield."
-  `MillEffect(4, you())`, `ChooseCardEffect.upTo(cardsThisWay(MILL, new CardIsPermanentPredicate()), 1, ...)`, same put.
-
-### MillControllerAndPutMilledCreatureOntoBattlefieldEffect: fold-ready
-
-- Users: Bind to Life (prepare spell of Vastlands Scavenger, SOS 166). Oracle: "Mill seven cards. Then put a creature card
-  from among them onto the battlefield."
-- `SequenceEffect.of(new MillEffect(7, you()), ChooseCardEffect.oneOf(cardsThisWay(MILL, creature), "a creature card milled this way"), new PutCardsOntoBattlefieldEffect(cardsThisWay(CHOOSE)).underControlOf(you()))`.
-  Same as today, exiled ones included.
-
 ### MillControllerAndPutMilledCreaturesOntoBattlefieldEffect: blocked-other (G5)
 
 - Users: The Grand Evolution (MOM 213 back face), Avatar Destiny (TLA 165).
@@ -207,148 +108,11 @@ composing removes that. Readers already in use on cards: `cardsThisWay(MILL, fil
   sees one event. Two steps would make two. Blocked until G5 exists, or split the class: Grand Evolution folds now and
   the fused record stays only for Avatar Destiny.
 
-### MillControllerAndTemporarilyReanimateMilledCreaturesEffect: fold-ready
-
-- Users: Random Encounter (FIN 150). Oracle: "Shuffle your library, then mill four cards. Put each creature card milled this
-  way onto the battlefield. They gain haste. At the beginning of the next end step, return those creatures to their
-  owner's hand."
-- `addSpellEffect(new ShuffleLibraryEffect(false)); addSpellEffect(new MillEffect(4, you())); addSpellEffect(new PutCardsOntoBattlefieldEffect(cardsThisWay(MILL, creature)).underControlOf(you())); addSpellEffect(new GrantKeywordEffect(Keyword.HASTE, Subjects.thisWay(StepKind.RETURN), Duration.UNTIL_END_OF_TURN)); addSpellEffect(RegisterDelayedStepTriggerEffect.aboutPutOntoBattlefield(Triggers.endStep(ActivePlayer.ANY), new ReturnToHandEffect(Subjects.triggeringAll())));`
-- PutCardsOntoBattlefield records RETURN with the permanents (StepKind Javadoc). The delayed ability binds them (CR 603.7c).
-  The composition also reanimates exiled milled creatures (CR 701.17c); today only graveyard ones.
-
-### MillControllerThenIfConditionEffect: fold-ready
-
-- Users: Sigil of Myrkul (HBG 168). Oracle: "...mill a card. When you do, if there are four or more creature cards in your
-  graveyard, put a +1/+1 counter on target creature you control and it gains deathtouch until end of turn." Ruling: the
-  target is chosen for the reflexive ability.
-- `SequenceEffect.of(new MillEffect(1, you()), new ConditionalEffect(new HappenedThisWay(StepKind.MILL), new ConditionalEffect(threshold, new QueueReflexiveAbilityEffect(new ConditionalEffect(threshold, counterAndDeathtouch)))))`.
-  The outer threshold check matches the trigger timing of an intervening if, and the inner one rechecks on resolution,
-  as today.
-
-### MillControllerThenIfMilledEffect: fold-ready (G1, G1b for three cards)
-
-- Users and compositions (all `MillEffect(n, Subjects.you())` first):
-  - Saprazzan Breaker (MMQ 98) "If a land card was milled this way, this creature can't be blocked this turn":
-    `ConditionalEffect(toACard(MILL, land), MakeCreatureUnblockableEffect.self())`.
-  - Renegade Reaper (KHM 386) "If at least one Angel card is milled this way, you gain 4 life": `toACard(MILL, Angel)` + `GainLifeEffect(4)`.
-  - Loafing Giant (INV 153): `toACard(MILL, land)` + `PreventDamageEffect.allCombatBySelf()`.
-  - Liliana, Untouched by Death (M19 106) +1: `toACard(MILL, Zombie)` + `SequenceEffect.of(LoseLife 2 each opponent, GainLife 2)`.
-  - Lorehold Excavation (STX 200) "...you gain 1 life. Otherwise, ... 1 damage to each opponent": two conditionals,
-    `toACard(MILL, land)` and `new NotCondition(toACard(MILL, land))`. An empty library goes to "otherwise", as today.
-  - Wick's Patrol (BLB 121) "mill three cards. When you do, target creature ... -X/-X". Ruling: two or fewer cards milled
-    means no reflexive trigger. Use `ConditionalEffect(HappenedThisWay.atLeast(MILL, 3), new QueueReflexiveAbilityEffect(BoostEffect.target(...)))`,
-    the Yathan Roadwatcher shape.
-  - Gorging Vulture (M20 102) / Dune Chanter (OTC 31) "gain 1 life for each creature / land card milled this way":
-    `GainLifeEffect(AmountThisWay.milledCards(f))`, needs G1.
-  - Liliana's Indignation (SOI 120) "loses 2 life for each creature card put into your graveyard this way":
-    `LoseLifeEffect(new Scaled(milledCards(creature, graveyard-only), 2), targetPlayer())`, needs G1 + G1b. Today it
-    counts Leyline-exiled creatures, which is wrong.
-
-### MillEachOpponentAndPutMilledCreaturesFaceDownAsCybermenEffect: fold-ready
-
-- Users: The Cyber-Controller (WHO 119/405/724/996). Oracle: "...each opponent mills X cards. Put all creature cards milled
-  this way onto the battlefield face down under your control. They're 2/2 Cyberman artifact creatures."
-- `SequenceEffect.of(new MillEffect(new XValue(), Subjects.eachOpponent()), new PutCardsOntoBattlefieldEffect(cardsThisWay(MILL, creature)).underControlOf(you()).faceDown(2, 2, Set.of(ARTIFACT, CREATURE), Set.of(CYBERMAN)))`
-- Differences: `MillEffect` mills all opponents as one event (CR 101.4), where today they mill one after another. Exiled
-  milled creatures are included (CR 701.17c). Should be checked during the fold: the stolen-creature tracking that the
-  fused handler does by hand (`trackStolenCreature`) must be what `PutCardsOntoBattlefieldEffect` does for
-  another owner's card.
-
-### MillEachOpponentThenIfMilledEffect: fold-ready
-
-- Users: Saruman of Many Colors (HOC 35/75). Oracle: "...each opponent mills two cards. When one or more cards are milled this
-  way, exile target ... card with equal or lesser mana value than that spell ... Copy ... You may cast the copy ..."
-- `SequenceEffect.of(new MillEffect(2, Subjects.eachOpponent()), new ConditionalEffect(new HappenedThisWay(StepKind.MILL), new QueueReflexiveAbilityEffect(SequenceEffect.of(ExileGraveyardCardsEffect.oneTargetFromOpponentGraveyard(...), CopyImprintedCardAndMayCastCopyEffect.of(cardsThisWay(EXILE))))))`
-- `MillEffect` doesn't touch the event value, so `CardManaValueAtMostEventValuePredicate` still reads the spell's mana value.
-  The opponents mill as one event (CR 101.4).
-
-## Entry 16 re-triage, batch E (mill, counter, put-into-library, surveil, tap)
+## Entry 16 re-triage, batch E (mill, counter, put-into-library, surveil, tap; F4 folded the mill fusions)
 
 These are the pieces checked in code. `MillEffectHandler` never prompts and records MILL (graveyard plus replacement-exile cards, `MillEffectHandler.java:91`). `PutCountersEffect` records PUT_COUNTERS. `RemoveCountersEffect` records REMOVE_COUNTERS; with ANY it records NONE first, then a mode choice, then the kind-specific removal records. `TapPermanentsEffect` records TAP, opening with NONE, and doesn't count a permanent that was already tapped. `ChoosePermanentsEffect` and `ChooseCardEffect` record CHOOSE. The stated causes ("has no StepKind", "not an earlier step") are gone for all 19 classes. The 3 still blocked are each missing a condition or a delayed-trigger shape.
 
 ---
-
-### MillEachPlayerAndCreateTokensForMilledCreaturesEffect — fold-ready (gap)
-- Users: Dread Summons (C15 20; NCC 249, MIC 113, DRC 90, CMA 56).
-- Oracle: "Each player mills X cards. For each creature card put into a graveyard this way, you create a tapped 2/2 black Zombie creature token."
-- Composition:
-  ```java
-  addSpellEffect(new MillEffect(new XValue(), Subjects.eachPlayer()));
-  addSpellEffect(tappedZombie.withAmount(AmountThisWay.milledIntoGraveyard(new CardTypePredicate(CardType.CREATURE))));
-  ```
-- Gap: there is no amount for "number of milled cards matching a filter". The `AmountThisWay` compact constructor (`AmountThisWay.java:134`) allows a cardFilter on MILL only with MANA_VALUE. The evaluator (`AmountEvaluationService.java:1214`) already counts filtered ids generically, but it uses `findCardById` (any zone). The fix: allow MILL+AMOUNT+cardFilter, add a factory, and count only cards now in a graveyard. The ruling says a creature card that a replacement sent elsewhere doesn't count.
-- Diff vs today: the fused handler mills player by player, so it creates one mill event per player. `MillEffect(eachPlayer())` mills everyone at once, as one event, which is correct.
-
-### MillEachPlayerAndExileUpToTwoCreaturesCreateTokenWithTotalPowerEffect — fold-ready (gaps)
-- Users: Stitcher Geralf (C14 17; CMM 121/496, MIC 104).
-- Oracle: "{2}{U}, {T}: Each player mills three cards. Exile up to two creature cards put into graveyards this way. Create an X/X blue Zombie creature token, where X is the total power of the cards exiled this way."
-- Composition (ability effects):
-  ```java
-  new MillEffect(3, Subjects.eachPlayer()),
-  ChooseCardEffect.upTo(Subjects.cardsThisWay(StepKind.MILL, new CardTypePredicate(CardType.CREATURE)), 2,
-          "up to two creature cards put into graveyards this way"),
-  ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)),
-  new CreateTokenEffect(<Zombie, blue>, power AmountThisWay.exiledPower(), toughness AmountThisWay.exiledPower())
-  ```
-  This follows the Wrenn and Realmbreaker pattern (`ChooseCardEffect.upTo(cardsThisWay(MILL, ..))`). `ChooseCardEffect` re-resolves itself per answer and records CHOOSE.
-- Gap 1: `cardsThisWay(MILL)` also names milled cards that a replacement exiled (`SubjectResolutionService.cardsThisWay`, around line 833). The choice could therefore offer them, and `ExileGraveyardCardsEffect` then skips them (it exiles from the graveyard only, line 117). The ruling says those cards aren't there to be exiled and X is 0. Add a graveyard-only form of the MILL card subject.
-- Gap 2: `AmountThisWay.exiledPower()` reads a graveyard-exiled card's power as recorded in the graveyard. The fused handler reads it in exile. CR 608.2h: "uses the current information of that object if it's in the public zone it was expected to be in", and the effect just moved it to exile. So the in-exile reading is correct. This only differs for characteristic-defining power (Mortivore).
-- Diff: the fused handler mills sequentially; `MillEffect` mills as one event, which is correct.
-
-### MillTargetPlayerAndBoostSelfByManaValueEffect — fold-ready
-- Users: Mindshrieker (ISD 67).
-- Oracle: "{2}: Target player mills a card. This creature gets +X/+X until end of turn, where X is the milled card's mana value."
-- Composition:
-  ```java
-  List.of(new MillEffect(1, Subjects.targetPlayer()),
-          BoostEffect.self(AmountThisWay.milledManaValue(), AmountThisWay.milledManaValue()))
-  ```
-  O-Kagachi already uses `BoostEffect.self(AmountThisWay..)`.
-- Diff: the fused handler totals every milled card, including ones moved to a hidden zone. `milledManaValue` counts only public-zone cards (CR 701.17c), which is correct. It also logs a +0/+0 boost where the fused handler skips it; that is harmless.
-
-### MillTargetPlayerAndDrawIfTypeMilledEffect — fold-ready
-- Users: Anowon, the Ruin Thief (SLD 1568).
-- Oracle: "...that player mills a card for each 1 damage dealt to them. If the player mills at least one creature card this way, you draw a card."
-- Composition:
-  ```java
-  SequenceEffect.of(new MillEffect(new EventValue(), Subjects.targetPlayer()),
-          new ConditionalEffect(HappenedThisWay.toACard(StepKind.MILL, new CardTypePredicate(CardType.CREATURE)),
-                  new DrawCardEffect()))
-  ```
-  This keeps the trigger's player as today.
-- Diff: the target spec goes from harmful to benign (an AI hint only). For a target player, `MillEffect` evaluates the amount per milling player, and it still reads the entry's EventValue.
-
-### MillTargetPlayerAndDrawPerTypeMilledEffect — fold-ready (gap)
-- Users: Coerced Confession (GTC 217), Patient Rebuilding (M19 67).
-- Oracle: "Target player mills four cards. You draw a card for each creature card put into their graveyard this way." / "...target opponent mills three cards, then you draw a card for each land card put into their graveyard this way."
-- Composition:
-  ```java
-  new MillEffect(4, Subjects.targetPlayer()) + new DrawCardEffect(AmountThisWay.milledIntoGraveyard(new CardTypePredicate(CardType.CREATURE)))
-  new MillEffect(3, Subjects.targetPlayer()) + new DrawCardEffect(AmountThisWay.milledIntoGraveyard(new CardTypePredicate(CardType.LAND)))
-  ```
-- Gap: the same graveyard-only "count milled cards matching a filter" amount as Dread Summons. Today's fused handler counts graveyard cards only (`resolveMillPlayer`), which is right.
-
-### MillTargetPlayerAndMayCastMilledSpellEffect — fold-ready (gap)
-- Users: Jace's Mindseeker (M14 61).
-- Oracle: "When this creature enters, target opponent mills five cards. You may cast an instant or sorcery spell from among them without paying its mana cost."
-- Composition:
-  ```java
-  SequenceEffect.of(new MillEffect(5, Subjects.targetPlayer()),
-          CastCardsWithoutPayingManaCostEffect.upTo(1, Subjects.cardsThisWay(StepKind.MILL, CardPredicateUtils.instantOrSorcery())))
-  ```
-- Rulings: "from among them" means the five milled cards. If a replacement put them in exile instead (Rest in Peace), you can cast one from exile. `cardsThisWay(MILL)` finds both zones. The graveyard path offers each card with a "may" in one choice group of 1; the exile path uses the capstone choice.
-- Gap: `CastCardsWithoutPayingManaCostEffectHandler.java:70` throws `IllegalStateException` when the named cards are split between graveyard and exile. That happens when a replacement applies to only some of them. The fused handler handles a mixed split; the handler needs a mixed path, or one round over both zones.
-
-### MillTargetPlayerAndMayCastSpellFromGraveyardEffect — fold-ready
-- Users: Sorcerous Squall (LTC 504).
-- Oracle: "Target opponent mills nine cards, then you may cast an instant or sorcery spell from that player's graveyard without paying its mana cost. If that spell would be put into a graveyard, exile it instead."
-- Composition:
-  ```java
-  addSpellEffect(new MillEffect(9, Subjects.targetPlayer()));
-  addSpellEffect(CastCardFromGraveyardEffect.of(Subjects.cardsInGraveyards(Subjects.targetPlayerDeclaredElsewhere(),
-          CardPredicateUtils.instantOrSorcery())).withoutPayingItsManaCost().exilingInsteadOfGraveyard());
-  ```
-  This uses the card's existing opponent target filter. The cards are offered as one choice group; accepting one withdraws the rest. Today's fused handler behaves the same way.
 
 ### MillTwoThenSacrificeSelfIfMilledCardsShareAllTypesEffect — blocked-other
 - Users: Demonic Covenant (DSC 19).

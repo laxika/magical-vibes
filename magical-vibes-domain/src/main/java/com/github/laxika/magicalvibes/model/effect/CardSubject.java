@@ -28,7 +28,7 @@ import java.util.Objects;
  */
 public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubject.TargetCard,
         CardSubject.TriggeringCards, CardSubject.TriggeringCardsInHand, CardSubject.SourceCard, CardSubject.InYourGraveyard,
-        CardSubject.OwnedBy,
+        CardSubject.InAGraveyard, CardSubject.OwnedBy,
         CardSubject.InGraveyards, CardSubject.InExile, CardSubject.ExiledWithSource, CardSubject.Except,
         CardSubject.TargetExiledCard, CardSubject.TopOfGraveyard, CardSubject.InHand, CardSubject.InLibrary,
         CardSubject.TopmostInLibrary, CardSubject.InCommandZone, CardSubject.ExiledAsCost, CardSubject.Voted,
@@ -206,6 +206,23 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
     record InYourGraveyard(CardSubject cards) implements CardSubject {
 
         public InYourGraveyard {
+            Objects.requireNonNull(cards, "cards");
+            if (cards.declaresTarget()) {
+                throw new IllegalArgumentException("A target card's graveyard is the target's scope: " + cards);
+            }
+        }
+    }
+
+    /**
+     * "Up to two creature cards put into graveyards this way" after "each player mills three cards" (Stitcher Geralf):
+     * those of the cards {@code cards} names that are in a graveyard, whoever's it is, so a milled card a replacement
+     * exiled instead is left out.
+     *
+     * @param cards among which cards
+     */
+    record InAGraveyard(CardSubject cards) implements CardSubject {
+
+        public InAGraveyard {
             Objects.requireNonNull(cards, "cards");
             if (cards.declaresTarget()) {
                 throw new IllegalArgumentException("A target card's graveyard is the target's scope: " + cards);

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BruvacTheGrandiloquent;
 import com.github.laxika.magicalvibes.cards.d.Disentomb;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -19,7 +20,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArkOfHunger.class, Disentomb.class, GrizzlyBears.class, Reminisce.class, Shock.class, Plains.class})
+@CardUsed({ArkOfHunger.class, Disentomb.class, GrizzlyBears.class, Reminisce.class, Shock.class, Plains.class, BruvacTheGrandiloquent.class})
 class ArkOfHungerTest extends BaseCardTest {
 
     @Test
@@ -199,5 +200,23 @@ class ArkOfHungerTest extends BaseCardTest {
 
     private int arkIndex(Player player) {
         return gd.playerBattlefields.get(player.getId()).indexOf(findPermanent(player, "Ark of Hunger"));
+    }
+
+    @Test
+    @DisplayName("Every card the ability mills may be played this turn, not only the top one")
+    void everyMilledCardMayBePlayed() {
+        addReadyArk(player1);
+        harness.addToBattlefield(player2, new BruvacTheGrandiloquent());
+        Card shock = new Shock();
+        Card bears = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(shock, bears));
+
+        harness.activateAbility(player1, arkIndex(player1), null, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock, bears);
+        assertThat(graveyardPlayPermissionsByCard())
+                .containsEntry(shock.getId(), player1.getId())
+                .containsEntry(bears.getId(), player1.getId());
     }
 }

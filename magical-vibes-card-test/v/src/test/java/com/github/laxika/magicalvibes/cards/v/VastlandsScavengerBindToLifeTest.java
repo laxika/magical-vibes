@@ -49,14 +49,9 @@ class VastlandsScavengerBindToLifeTest extends BaseCardTest {
 
         castPrepareSpell();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        int secondCreatureIndex = choice.cardPool().stream()
-                .map(Card::getId)
-                .toList()
-                .indexOf(secondCreature.getId());
-        harness.handleGraveyardCardChosen(player1, secondCreatureIndex);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).cards())
+                .containsExactlyInAnyOrder(firstCreature, secondCreature);
+        harness.handleMultipleCardsChosen(player1, List.of(secondCreature.getId()));
 
         assertThat(findBattlefieldCard(secondCreature)).isNotNull();
         assertThat(findBattlefieldCard(firstCreature)).isNull();
@@ -185,13 +180,6 @@ class VastlandsScavengerBindToLifeTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(creature, land));
 
         castPrepareSpell();
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        if (choice != null) {
-            int index = choice.cardPool().stream().map(Card::getId).toList().indexOf(creature.getId());
-            assertThat(index).isGreaterThanOrEqualTo(0);
-            harness.handleGraveyardCardChosen(player1, index);
-        }
 
         assertThat(findBattlefieldCard(creature)).isNotNull();
         assertThat(gd.findExiledCard(creature.getId())).isNull();

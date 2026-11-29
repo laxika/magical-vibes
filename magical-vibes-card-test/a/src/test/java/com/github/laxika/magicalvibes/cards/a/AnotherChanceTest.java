@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -55,10 +56,11 @@ class AnotherChanceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returns at most two creature cards from the graveyard")
     void returnsOnlyTwoMatchingCreatureCards() {
         harness.setGraveyard(player1, List.of(
                 new MineshaftSpider(), new MineshaftSpider(), new MineshaftSpider(), new Forest()));
-        harness.setLibrary(player1, List.of());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         castAnotherChance();
 
         harness.handleMayAbilityChosen(player1, false);
@@ -106,9 +108,10 @@ class AnotherChanceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can stop after returning one creature card")
     void canStopAfterReturningOneCreature() {
         harness.setGraveyard(player1, List.of(new MineshaftSpider(), new MineshaftSpider()));
-        harness.setLibrary(player1, List.of());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         castAnotherChance();
 
         harness.handleMayAbilityChosen(player1, false);
@@ -123,44 +126,48 @@ class AnotherChanceTest extends BaseCardTest {
     }
 
     @Test
-    void millsOnlyAvailableCardAndCanReturnIt() {
+    @DisplayName("With one card in library, offers no mill prompt, mills nothing and still resolves the return (CR 701.17b)")
+    void oneCardLibraryOffersNoMillPrompt() {
+        Card creature = new MineshaftSpider();
         harness.setGraveyard(player1, List.of());
-        harness.setLibrary(player1, List.of(new MineshaftSpider()));
-        castAnotherChance();
+        harness.setLibrary(player1, List.of(creature));
+        castAnotherChanceWithoutPromptCheck();
 
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
-
-        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
-                .containsExactly("Mineshaft Spider");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getName)
                 .containsExactly("Another Chance");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test
+    @DisplayName("Resolves without returning noncreature cards or an opponent's creature cards")
     void resolvesWithoutReturningNoncreaturesOrOpponentsCreatures() {
         harness.setGraveyard(player1, List.of(new Forest()));
         harness.setGraveyard(player2, List.of(new MineshaftSpider()));
-        harness.setLibrary(player1, List.of());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         castAnotherChance();
 
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getName)
-                .containsExactlyInAnyOrder("Forest", "Another Chance");
+                .containsExactlyInAnyOrder("Forest", "Forest", "Forest", "Another Chance");
         assertThat(gd.playerGraveyards.get(player2.getId())).extracting(Card::getName)
                 .containsExactly("Mineshaft Spider");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     private void castAnotherChance() {
+        castAnotherChanceWithoutPromptCheck();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+    }
+
+    private void castAnotherChanceWithoutPromptCheck() {
         harness.setHand(player1, List.of(new AnotherChance()));
         harness.addMana(player1, ManaColor.BLACK, 3);
         harness.castAndResolveInstant(player1, 0);
-
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
     }
 }

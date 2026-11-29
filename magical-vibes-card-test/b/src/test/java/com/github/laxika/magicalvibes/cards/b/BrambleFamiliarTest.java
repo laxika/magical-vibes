@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -70,8 +71,9 @@ class BrambleFamiliarTest extends BaseCardTest {
         harness.castAdventure(player1, 0, List.of());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNotNull();
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(creature));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).cards())
+                .containsExactlyInAnyOrder(creature, enchantment, land);
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(creature);
@@ -90,7 +92,7 @@ class BrambleFamiliarTest extends BaseCardTest {
         harness.castAdventure(player1, 0, List.of());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(7);
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
     }
@@ -172,6 +174,7 @@ class BrambleFamiliarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Fetch Quest puts the only eligible milled card onto the battlefield, never an older graveyard card")
     void adventureCannotChooseAnOlderGraveyardCardOrDeclineAnEligibleMilledCard() {
         Card oldCreature = new BrambleFamiliar();
         Card land = new Forest();
@@ -183,12 +186,7 @@ class BrambleFamiliarTest extends BaseCardTest {
         harness.castAdventure(player1, 0, List.of());
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 0))
-                .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
-                .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(land));
-
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertOnBattlefield(player1, "Forest");
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(oldCreature);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -209,7 +207,6 @@ class BrambleFamiliarTest extends BaseCardTest {
 
         harness.castAdventure(player1, 0, List.of());
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(eighth);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(6);
@@ -227,7 +224,6 @@ class BrambleFamiliarTest extends BaseCardTest {
 
         harness.castAdventure(player1, 0, List.of());
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
         harness.handlePermanentChosen(player1, chosen.getId());
@@ -267,7 +263,7 @@ class BrambleFamiliarTest extends BaseCardTest {
         harness.castAdventure(player1, 0, List.of());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castFromExile(player1, card.getId());

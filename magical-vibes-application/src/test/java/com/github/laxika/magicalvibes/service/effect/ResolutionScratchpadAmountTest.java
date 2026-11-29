@@ -309,6 +309,45 @@ class ResolutionScratchpadAmountTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    @DisplayName("A mill step counts the milled cards matching a filter, in a graveyard or exiled instead")
+    void millStepCountsMatchingCardsInEitherPublicZone() {
+        Card inGraveyard = new Card();
+        Card exiledInstead = new Card();
+        entry.recordStep(StepKind.MILL, StepOutcome.ofObjects(List.of(inGraveyard.getId(), exiledInstead.getId()),
+                List.of(controllerId, controllerId)));
+        CardTypePredicate isCreature = new CardTypePredicate(CardType.CREATURE);
+        when(gameQueryService.findCardById(gd, inGraveyard.getId())).thenReturn(inGraveyard);
+        when(gameQueryService.findCardById(gd, exiledInstead.getId())).thenReturn(exiledInstead);
+        when(predicateEvaluationService.matchesCardPredicate(any(Card.class), eq(isCreature), any(), eq(gd), any()))
+                .thenReturn(true);
+
+        assertThat(evaluate(AmountThisWay.milledCards(isCreature))).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A mill step's put-into-a-graveyard count leaves out a milled card a replacement exiled instead")
+    void millStepIntoGraveyardCountsOnlyGraveyardCards() {
+        Card inGraveyard = new Card();
+        Card exiledInstead = new Card();
+        entry.recordStep(StepKind.MILL, StepOutcome.ofObjects(List.of(inGraveyard.getId(), exiledInstead.getId()),
+                List.of(controllerId, controllerId)));
+        CardTypePredicate isCreature = new CardTypePredicate(CardType.CREATURE);
+        when(gameQueryService.findCardInGraveyardById(gd, inGraveyard.getId())).thenReturn(inGraveyard);
+        when(predicateEvaluationService.matchesCardPredicate(any(Card.class), eq(isCreature), any(), eq(gd), any()))
+                .thenReturn(true);
+
+        assertThat(evaluate(AmountThisWay.milledIntoGraveyard(isCreature))).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Only a mill step counts the cards it put into a graveyard")
+    void inGraveyardCountOfAnotherStepIsRefused() {
+        assertThatThrownBy(() -> new AmountThisWay(StepKind.DISCARD, AmountThisWay.Stat.IN_GRAVEYARD, null, false,
+                false, false, new CardTypePredicate(CardType.LAND)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     private StepOutcome discarded(Card card) {
         return new StepOutcome(1, List.of(card.getId()), List.of(controllerId), List.of(), List.of(), List.of(), 0,
                 java.util.Map.of(controllerId, 1));

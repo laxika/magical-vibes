@@ -290,6 +290,10 @@ public class SubjectResolutionService {
                     .filter(located -> located.zone() == Zone.GRAVEYARD
                             && entry.getControllerId().equals(located.ownerId()))
                     .toList();
+            case CardSubject.InAGraveyard inAGraveyard -> locatedCards(gameData, entry, effect, inAGraveyard.cards())
+                    .stream()
+                    .filter(located -> located.zone() == Zone.GRAVEYARD)
+                    .toList();
             case CardSubject.OwnedBy owned -> {
                 List<UUID> owners = players(gameData, entry, effect, owned.owners());
                 yield locatedCards(gameData, entry, effect, owned.cards()).stream()

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.p.PhyrexianWalker;
 import com.github.laxika.magicalvibes.cards.t.TheWaterCrystal;
@@ -16,7 +17,7 @@ import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({SongOfBlood.class, PhyrexianWalker.class, TheWaterCrystal.class})
+@CardUsed({SongOfBlood.class, PhyrexianWalker.class, TheWaterCrystal.class, LeylineOfTheVoid.class})
 class SongOfBloodTest extends BaseCardTest {
 
     @Test
@@ -254,5 +255,21 @@ class SongOfBloodTest extends BaseCardTest {
         return IntStream.range(0, count)
                 .mapToObj(ignored -> (Card) new PhyrexianWalker())
                 .toList();
+    }
+
+    @Test
+    @DisplayName("A creature card a replacement exiled instead of putting it into the graveyard adds no boost")
+    void creatureExiledByAReplacementAddsNoBoost() {
+        harness.addToBattlefield(player2, new LeylineOfTheVoid());
+        harness.setLibrary(player1, List.of(
+                new PhyrexianWalker(), new SongOfBlood(), new PhyrexianWalker(), new SongOfBlood()));
+        Permanent attacker = addCreatureReady(player1, new PhyrexianWalker());
+
+        castAndResolve();
+
+        declareAttackers(List.of(0));
+        resolveAllTriggers();
+
+        assertThat(PermanentGrants.powerBoostOf(gd, attacker)).isZero();
     }
 }

@@ -106,19 +106,22 @@ class SongOfStupefactionTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Accepting the mill with one library card mills only that card")
+    @DisplayName("With one card in the library the enter trigger can't choose to mill two (CR 701.17b)")
     void millsRemainingCardFromShortLibrary() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         FountainOfYouth remainingCard = new FountainOfYouth();
         harness.setLibrary(player1, List.of(remainingCard));
+        harness.setHand(player1, List.of(new SongOfStupefaction()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        castAndResolveAura(bears);
-        harness.handleMayAbilityChosen(player1, true);
+        harness.castEnchantment(player1, 0, bears.getId());
+        resolveAllTriggers();
 
-        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(remainingCard);
-        assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
-        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(1);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remainingCard);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
     }
 
     @Test

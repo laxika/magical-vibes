@@ -5,7 +5,9 @@ import com.github.laxika.magicalvibes.cards.d.DoomedDissenter;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GeralfsMindcrusher;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -104,31 +106,33 @@ class CrawlingInfestationTest extends BaseCardTest {
     }
 
     @Test
-    void shortLibraryMillsAvailableCreatureAndCreatesInsect() {
+    @DisplayName("A one-card library offers no mill prompt, mills nothing and creates no Insect (CR 701.17b)")
+    void shortLibraryOffersNoMillPrompt() {
         harness.addToBattlefield(player1, new CrawlingInfestation());
-        harness.setLibrary(player1, List.of(new DoomedDissenter()));
+        Card creature = new DoomedDissenter();
+        harness.setLibrary(player1, List.of(creature));
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
-        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        harness.assertInGraveyard(player1, "Doomed Dissenter");
-        assertThat(countPermanents(player1, "Insect")).isEqualTo(1);
-        assertThat(countPermanents(player1, "Zombie")).isZero();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(countPermanents(player1, "Insect")).isZero();
     }
 
     @Test
-    void emptyLibraryDoesNotCreateInsect() {
+    @DisplayName("With an empty library, the upkeep trigger offers no mill prompt and creates no Insect (CR 701.17b)")
+    void emptyLibraryOffersNoMillPrompt() {
         harness.addToBattlefield(player1, new CrawlingInfestation());
         harness.setLibrary(player1, List.of());
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(countPermanents(player1, "Insect")).isZero();
     }

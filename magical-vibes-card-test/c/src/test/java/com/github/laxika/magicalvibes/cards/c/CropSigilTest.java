@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.h.HolyDay;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -110,14 +111,15 @@ class CropSigilTest extends BaseCardTest {
     }
 
     @Test
-    void mayMillFromEmptyLibrary() {
+    @DisplayName("With an empty library, the upkeep trigger offers no mill prompt (CR 701.17b)")
+    void emptyLibraryOffersNoMillPrompt() {
         addCropSigil();
         harness.setLibrary(player1, List.of());
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         harness.assertOnBattlefield(player1, "Crop Sigil");

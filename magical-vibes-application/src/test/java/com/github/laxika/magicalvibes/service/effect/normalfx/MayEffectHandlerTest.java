@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.MayChoicePlayer;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -45,6 +46,31 @@ class MayEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
 
         assertThat(gd.pendingMayAbilities.getFirst().controllerId()).isEqualTo(player2Id);
         assertThat(entry.getControllerId()).isEqualTo(player1Id);
+    }
+
+    @Test
+    @DisplayName("Asks nothing for \"you may mill\" more cards than the library holds (CR 701.17b)")
+    void skipsMillOfMoreCardsThanTheLibraryHolds() {
+        MayEffect mayEffect = new MayEffect(new MillEffect(3, Subjects.you()), "Mill three cards?");
+        StackEntry entry = createEntry(createCard("World Shaper"), player1Id, List.of(mayEffect));
+        gd.playerDecks.put(player1Id, new java.util.ArrayList<>(List.of(createCard("A"), createCard("B"))));
+
+        resolveEffect(gd, entry, mayEffect);
+
+        assertThat(gd.pendingMayAbilities).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Asks for \"you may mill\" when the library holds that many cards")
+    void asksForMillTheLibraryCanCover() {
+        MayEffect mayEffect = new MayEffect(new MillEffect(3, Subjects.you()), "Mill three cards?");
+        StackEntry entry = createEntry(createCard("World Shaper"), player1Id, List.of(mayEffect));
+        gd.playerDecks.put(player1Id, new java.util.ArrayList<>(
+                List.of(createCard("A"), createCard("B"), createCard("C"))));
+
+        resolveEffect(gd, entry, mayEffect);
+
+        assertThat(gd.pendingMayAbilities).hasSize(1);
     }
 
     @Test

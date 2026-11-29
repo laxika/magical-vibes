@@ -11042,8 +11042,6 @@ public class GameData {
                 this.graveyardTargetOperation.asEntersOpponentExileToGraveyard;
         copy.graveyardTargetOperation.milledCreatureExile =
                 this.graveyardTargetOperation.milledCreatureExile;
-        copy.graveyardTargetOperation.milledSagaAndLandReturn =
-                this.graveyardTargetOperation.milledSagaAndLandReturn;
 
         // --- CloneOperationState ---
         copy.cloneOperation.card = this.cloneOperation.card;

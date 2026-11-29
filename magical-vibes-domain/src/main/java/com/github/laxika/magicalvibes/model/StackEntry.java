@@ -750,11 +750,13 @@ public class StackEntry {
     /**
      * Gives this entry, a delayed triggered ability, what the step it was made after did
      * ({@link DelayedReferents#stepResults()}): "those cards" are that step's cards, each only in the stay it was bound
-     * to, and "those tokens" the permanents it created (CR 603.7c).
+     * to, "those tokens" the permanents it created and "those creatures" the permanents it put onto the battlefield
+     * (CR 603.7c).
      */
     public void readStepResults(ResolutionResults results) {
         resolutionResults = results;
         createdPermanentIds.addAll(results.outcome(StepKind.CREATE_TOKEN).objectIds());
+        returnedPermanentIds.addAll(results.outcome(StepKind.RETURN).objectIds());
     }
 
     /** Records what a player picked in the step being resolved, for the next step to act on. */

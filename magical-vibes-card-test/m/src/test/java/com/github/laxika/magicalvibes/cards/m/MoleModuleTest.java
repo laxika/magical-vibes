@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -29,6 +30,7 @@ class MoleModuleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage mills four and the controller may put a milled permanent card onto the battlefield")
     void combatDamageMillsFourAndMayPutPermanentOntoBattlefield() {
         Permanent mole = addAttackingMoleModule();
         Card permanent = new GrizzlyBears();
@@ -37,12 +39,9 @@ class MoleModuleTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIndices()).hasSize(1);
-
-        harness.handleGraveyardCardChosen(player1, choice.validIndices().getFirst());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).cards())
+                .containsExactly(permanent);
+        harness.handleMultipleCardsChosen(player1, List.of(permanent.getId()));
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
@@ -51,6 +50,7 @@ class MoleModuleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The controller may decline to put the milled permanent card onto the battlefield")
     void mayDeclinePuttingMilledPermanentOntoBattlefield() {
         addAttackingMoleModule();
         Card permanent = new GrizzlyBears();
@@ -58,13 +58,14 @@ class MoleModuleTest extends BaseCardTest {
 
         resolveCombat();
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(permanent);
     }
 
     @Test
+    @DisplayName("Only permanent cards milled this way are offered, not older graveyard cards")
     void onlyPermanentsFromThisMillCanBeChosen() {
         addAttackingMoleModule();
         Card oldPermanent = new GrizzlyBears();
@@ -75,11 +76,9 @@ class MoleModuleTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIndices()).containsExactly(1);
-        harness.handleGraveyardCardChosen(player1, 1);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).cards())
+                .containsExactly(milledPermanent);
+        harness.handleMultipleCardsChosen(player1, List.of(milledPermanent.getId()));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(oldPermanent)
                 .doesNotContain(milledPermanent);
@@ -89,6 +88,7 @@ class MoleModuleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A short library is milled entirely and its permanent card may still be put onto the battlefield")
     void millsAllAvailableCardsWhenLibraryHasFewerThanFour() {
         addAttackingMoleModule();
         Card permanent = new GrizzlyBears();
@@ -98,11 +98,9 @@ class MoleModuleTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIndices()).hasSize(1);
-        harness.handleGraveyardCardChosen(player1, choice.validIndices().getFirst());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).cards())
+                .containsExactly(permanent);
+        harness.handleMultipleCardsChosen(player1, List.of(permanent.getId()));
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();

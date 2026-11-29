@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.b.BywayCourier;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -123,19 +125,20 @@ class CrawlingSensationTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A library with only one land mills that card and creates a token")
-    void upkeepWithOneCardMillsAvailableCard() {
+    @DisplayName("A library with only one land offers no mill prompt, mills nothing and creates no token (CR 701.17b)")
+    void upkeepWithOneCardOffersNoMillPrompt() {
         harness.addToBattlefield(player1, new CrawlingSensation());
-        harness.setLibrary(player1, List.of(new Forest()));
+        Card land = new Forest();
+        harness.setLibrary(player1, List.of(land));
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
-        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(1);
-        assertThat(countInsectTokens(player1)).isEqualTo(1);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(countInsectTokens(player1)).isZero();
     }
 
     @Test
@@ -158,16 +161,16 @@ class CrawlingSensationTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Accepting the upkeep trigger with an empty library creates no token")
-    void emptyLibraryCreatesNoToken() {
+    @DisplayName("With an empty library, the upkeep trigger offers no mill prompt and creates no token (CR 701.17b)")
+    void emptyLibraryOffersNoMillPrompt() {
         harness.addToBattlefield(player1, new CrawlingSensation());
         harness.setLibrary(player1, List.of());
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(countInsectTokens(player1)).isZero();
     }

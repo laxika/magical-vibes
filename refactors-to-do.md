@@ -20,7 +20,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `python3 -I scripts/effect-inventory.py` the inventory.
 
 **Problem.** 582 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
-each waiting for a missing part; 32 more are `fold-ready` (re-triage R1 found their block gone); and 28 step-10 leftovers
+each waiting for a missing part; 9 more are `fold-ready` (re-triage R1 found their block gone); and 28 step-10 leftovers
 stay on their own records. One line each: the class or card, what it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
 
 **Why it matters.** Each is a record a new card can't reuse and a handler that copies rules knowledge the shared pieces already
@@ -77,58 +77,26 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Demonic Hordes' `OpponentChoosesPermanentToSacrificeEffect` and Infernal Denizen's `OpponentMayGainControlOfCreatureYouControlEffect` were `blocked-other` on the old forced-cost fallback list; both are now ordinary steps of their resolution (U4a), so their folds (`ChoosePlayerEffect` + `ChoosePermanentsEffect.chosenBy(playersThisWay(CHOOSE))` + the verb) are open for a fold run. Sure of the code.
 - Eye for an Eye, Harm's Way, Jade Monolith, Shaman en-Kor, General's Regalia, Nova Pentacle: their chosen-source handlers now ask `DamageSourceChoiceSupport.choosable` (rules-fixes DM-3); fold them onto `ChooseDamageSourceEffect` plus a step that reads the choice.
 
-#### Fold-ready after the step-model re-triage (R1, 2026-11-29) (32)
+#### Fold-ready after the step-model re-triage (R1, 2026-11-29) (9)
 
 Their `blocked-step-model` verdicts were written at cleanup steps 4e to 5f (2026-11-19), a day before step 7 made discard,
 sacrifice, mill, counters and tap valid earlier steps; step 8 never wrote a later row for them. Re-triage R1 read each
 record, handler and card again (ledger step `entry 16 R1`): 92 composed then and 9 moved to their real cause below;
 fold run F1 folded the sacrifice family (ledger step `entry 16 F1`), F2 the discard-hand and discard-any-number
-fusions (ledger step `entry 16 F2`), F3 the remaining discard fusions (ledger step `entry 16 F3`). Each line is its ledger note: the
+fusions (ledger step `entry 16 F2`), F3 the remaining discard fusions (ledger step `entry 16 F3`), F4 the mill
+fusions (ledger step `entry 16 F4`). Each line is its ledger note: the
 composition, then any gap; `entry-16-retriage.md` has the Java per card, the Oracle text and the rulings. Fold them family by family (discard, sacrifice, mill, the `…ThenEffect` wrappers), building the
 gaps a family needs first.
 
 Gaps the folds need (each checked in code by R1):
 
-- Filtered counts over card steps: `AmountThisWay`'s constructor rejects a card filter on a MILL count, though
-  `AmountEvaluationService` already counts by filter (F3 allowed it on DISCARD: `AmountThisWay.discardedCards`). Needed:
-  milled cards matching a filter, with a graveyard-only form for "put into a graveyard this way" (Song of Blood, Liliana's
-  Indignation, Dread Summons, Coerced Confession, Patient Rebuilding; the mill finds a replacement-exiled card too, CR 701.17c).
-- One card each: `CastCardsWithoutPayingManaCostEffectHandler` throws when the named cards are split
-  between graveyard and exile (Jace's Mindseeker after a mill replacement); surveil records no step, so Starving Revenant's
-  "cards put on top" comes only through `ScryInteractionHandler.setDirectSurveilEventValue`, keyed to `SurveilThenEffect`
-  (the other 8 `SurveilThenEffect` users fold as is); `CardMaxManaValueXPredicate` reads a split card's combined mana value,
-  not the cast half's (Summons of Saruman, CR 709.3a); Stitcher Geralf: `cardsThisWay(MILL)` also names replacement-exiled
-  cards for its graveyard exile, and `AmountThisWay.exiledPower()` reads the power as it was in the graveyard, where CR 608.2h
-  takes it in exile (only a characteristic-defining power differs).
+- One card: surveil records no step, so Starving Revenant's "cards put on top" comes only through
+  `ScryInteractionHandler.setDirectSurveilEventValue`, keyed to `SurveilThenEffect` (the other 8 `SurveilThenEffect`
+  users fold as is).
 
 Bugs today's fused handlers have that the compositions fix (say so in the fold's findings, add a test for each):
-Summons of Saruman offers every eligible spell, not one; Ark of Hunger and Tablet of Discovery let only the top milled card
-be played; Cyber-Controller, Saruman of Many Colors, Dread Summons and Stitcher Geralf act player by player, not
-choose-then-act (CR 101.4); Frogantua, Random Encounter and The Grand Evolution miss replacement-exiled milled cards;
-Dyadrine sets counter counts directly; Xira registers its death watch only if the counter was placed.
-- `MillActivePlayerAndCreateTokensByManaValueEffect`: Infernal Genesis: MillEffect(1, activePlayer()) + Minion CreateTokenEffect.withAmount(AmountThisWay.milledManaValue()).forController(activePlayer()); MILL recorded by MillEffectHandler l.91, exiled (Leyline) card still counted per CR 701.17c as today
-- `MillAndRegisterDelayedAttackerBoostEffect`: Song of Blood: MillEffect(4, you()), NoteAmountEffect(creature cards milled), RegisterGlobalTriggeredAbilityEffect(TriggeredAbility(creatureAttacks(), BoostEffect.target(AmountThisWay.noted(), Fixed(0)))); gap: AmountThisWay ctor l.133-135 rejects MILL+AMOUNT+cardFilter (evaluator already counts it) - add milledCards(filter), graveyard-only for 'put into your graveyard'
-- `MillAndTransformIfTypesEffect`: Aberrant Researcher: MillEffect(1, you()) + ConditionalEffect(HappenedThisWay.toACard(MILL, instant-or-sorcery), new TransformSelfEffect()); toACard judges the milled card in graveyard or exile, matching the replacement ruling; no gap
-- `MillControllerAndCreateTokensByMilledCardTypeEffect`: Old Rutstein: MillEffect(1, you()), ConditionalEffect(toACard(MILL, land), Treasure), ConditionalEffect(toACard(MILL, creature), Insect), ConditionalEffect(toACard(MILL, noncreature-nonland), Blood); token steps don't replace MILL so all three read it; same as today; no gap
-- `MillControllerAndCreateTokensForMilledCreaturesEffect`: Necron Monolith: MillEffect(3, you()) + Necron Warrior CreateTokenEffect.withAmount(AmountThisWay.milledCards(creature)); gap: same AmountThisWay ctor relaxation (l.133-135) + milledCards(CardPredicate) factory as Song of Blood
-- `MillControllerAndMayCastMilledSpellEffect`: Summons of Saruman: MillEffect(XValue, you()) + CastCardFromGraveyardEffect.of(cardsThisWay(MILL, instant|sorcery & CardMaxManaValueXPredicate)).withoutPayingItsManaCost(); fixes today's bug (each castable offered separately, Oracle says one spell; choice group withdraws the rest); gap: CardMaxManaValueXPredicate uses combined split MV, not the cast half (CR 709.3a)
-- `MillControllerAndMayPlayFromGraveyardThisTurnEffect`: Ark of Hunger, Tablet of Discovery: MillEffect(1, you()) + AllowCastTargetCardFromGraveyardThisTurnEffect.of(cardsThisWay(MILL), false) (grants GraveyardCardPlayGrant, lands too); fixes today's bug: only the top card gets the grant though the Ark ruling says every card milled (Bruvac) may be played; minor: no grant for a milled card exiled by replacement (same as today)
-- `MillControllerAndMayPutMilledLandsOntoBattlefieldEffect`: Rampant Frogantua: MayEffect(MillEffect(EventValue, you())), ChooseCardEffect.upTo(cardsThisWay(MILL, land), MAX, ...), PutCardsOntoBattlefieldEffect(cardsThisWay(CHOOSE)).enteringTapped().underControlOf(you()); replaces a rerun-after-change handler; may now be only on the mill as Oracle reads; no gap
-- `MillControllerAndMayPutMilledSagaAndLandOntoBattlefieldEffect`: Eivor: MillEffect(EventValue, you()), ChooseCardEffect.upToOneOfEach(cardsThisWay(MILL), Each(Saga), Each(land)), PutCardsOntoBattlefieldEffect(cardsThisWay(CHOOSE)).underControlOf(you()); replaces bespoke two-category rerun state (milledSagaAndLandReturn); no gap
-- `MillControllerAndPutMilledCardOntoBattlefieldEffect`: Fetch Quest: MillEffect(7, you()), ChooseCardEffect.oneOf(cardsThisWay(MILL, creature|enchantment|land), ...), PutCardsOntoBattlefieldEffect(cardsThisWay(CHOOSE)).underControlOf(you()); Mole Module: MillEffect(4) + ChooseCardEffect.upTo(cardsThisWay(MILL, CardIsPermanentPredicate), 1, ...) + same put; no gap
-- `MillControllerAndPutMilledCreatureOntoBattlefieldEffect`: Bind to Life: MillEffect(7, you()), ChooseCardEffect.oneOf(cardsThisWay(MILL, creature), ...), PutCardsOntoBattlefieldEffect(cardsThisWay(CHOOSE)).underControlOf(you()); same behaviour incl. exiled milled cards (CR 701.17c); no gap
-- `MillControllerAndTemporarilyReanimateMilledCreaturesEffect`: Random Encounter: MillEffect(4, you()), PutCardsOntoBattlefieldEffect(cardsThisWay(MILL, creature)).underControlOf(you()), GrantKeywordEffect(HASTE, thisWay(RETURN), UNTIL_END_OF_TURN), RegisterDelayedStepTriggerEffect.aboutPutOntoBattlefield(endStep(ANY), new ReturnToHandEffect(triggeringAll())); also finds exiled milled creatures (CR 701.17c); no gap
-- `MillControllerThenIfConditionEffect`: Sigil of Myrkul: MillEffect(1, you()) + ConditionalEffect(new HappenedThisWay(MILL), ConditionalEffect(GraveyardCardThreshold(4, creature), QueueReflexiveAbilityEffect(ConditionalEffect(threshold, <counter+deathtouch>)))); same as today (when-you-do then intervening if); no gap
-- `MillControllerThenIfMilledEffect`: MillEffect(n, you()) + ConditionalEffect(toACard(MILL, f), X) for Saprazzan Breaker, Renegade Reaper, Loafing Giant, Liliana UbD; Lorehold adds NotCondition branch; Wick's Patrol atLeast(MILL,3)+QueueReflexive; Gorging Vulture, Dune Chanter, Liliana's Indignation need AmountThisWay.milledCards(filter) (ctor l.133-135; Indignation graveyard-only)
-- `MillEachOpponentAndPutMilledCreaturesFaceDownAsCybermenEffect`: The Cyber-Controller: MillEffect(XValue, eachOpponent()) + PutCardsOntoBattlefieldEffect(cardsThisWay(MILL, creature)).underControlOf(you()).faceDown(2, 2, {ARTIFACT, CREATURE}, {CYBERMAN}); the opponents now mill as one event (CR 101.4) instead of one after another; no gap
-- `MillEachOpponentThenIfMilledEffect`: Saruman of Many Colors: MillEffect(2, eachOpponent()) + ConditionalEffect(new HappenedThisWay(MILL), QueueReflexiveAbilityEffect(<exile+copy sequence>)); MillEffect leaves eventValue (spell MV) alone; opponents mill as one event (CR 101.4); no gap
-- `MillEachPlayerAndCreateTokensForMilledCreaturesEffect`: Dread Summons = MillEffect(XValue, eachPlayer()) + CreateTokenEffect(tapped Zombie).withAmount(AmountThisWay.milledIntoGraveyard(creature card)); gap: AmountThisWay ctor (AmountThisWay.java:134) rejects MILL+AMOUNT+cardFilter, add factory and count only cards now in a graveyard (ruling); MillEffect mills all at once (more correct)
-- `MillEachPlayerAndExileUpToTwoCreaturesCreateTokenWithTotalPowerEffect`: Stitcher Geralf = MillEffect(3, eachPlayer()) + ChooseCardEffect.upTo(cardsThisWay(MILL, creature), 2, ..) + ExileGraveyardCardsEffect.cards(cardsThisWay(CHOOSE)) + Zombie token P/T AmountThisWay.exiledPower(); gaps: cardsThisWay(MILL) also names cards a replacement exiled (need graveyard-only), exiledPower reads graveyard LKI not in-exile (608.2h)
-- `MillTargetPlayerAndBoostSelfByManaValueEffect`: Mindshrieker = MillEffect(1, targetPlayer()) + BoostEffect.self(AmountThisWay.milledManaValue(), AmountThisWay.milledManaValue()); no gap (MillEffect records MILL, never prompts; milledManaValue counts public-zone cards, CR 701.17c)
-- `MillTargetPlayerAndDrawIfTypeMilledEffect`: Anowon = MillEffect(new EventValue(), targetPlayer()) + ConditionalEffect(HappenedThisWay.toACard(MILL, CardTypePredicate(CREATURE)), new DrawCardEffect()); no gap; MillEffect's spec is benign where the fused one is harmful (AI hint only)
-- `MillTargetPlayerAndDrawPerTypeMilledEffect`: Coerced Confession / Patient Rebuilding = MillEffect(4|3, targetPlayer()) + DrawCardEffect(AmountThisWay.milledIntoGraveyard(CardTypePredicate(CREATURE|LAND))); gap: same new MILL count-by-card-filter amount as Dread Summons (AmountThisWay.java:134, AmountEvaluationService.java:1214), graveyard-only
-- `MillTargetPlayerAndMayCastMilledSpellEffect`: Jace's Mindseeker = MillEffect(5, targetPlayer()) + CastCardsWithoutPayingManaCostEffect.upTo(1, cardsThisWay(MILL, instantOrSorcery())); gap: handler throws when the named cards are split between graveyard and exile (CastCardsWithoutPayingManaCostEffectHandler.java:70); ruling allows casting from exile
-- `MillTargetPlayerAndMayCastSpellFromGraveyardEffect`: Sorcerous Squall = MillEffect(9, targetPlayer()) + CastCardFromGraveyardEffect.of(cardsInGraveyards(targetPlayerDeclaredElsewhere(), instantOrSorcery())).withoutPayingItsManaCost().exilingInsteadOfGraveyard(); no gap
+The Grand Evolution misses replacement-exiled milled cards; Dyadrine sets counter counts directly; Xira registers its death
+watch only if the counter was placed.
 - `PutCounterOnSelfThenCastTargetInstantOrSorceryFromGraveyardEffect`: Wishing Well = PutCountersEffect.onSelf(COIN) + ConditionalEffect(new HappenedThisWay(PUT_COUNTERS), new QueueReflexiveAbilityEffect(new CastTargetInstantOrSorceryFromGraveyardEffect(CONTROLLERS_GRAVEYARD, true, true, CardManaValueEqualsSourceCountersPredicate(COIN)))); no gap (Dimension X Pizzasaur pattern)
 - `PutCounterOnSelfThenDrawAndLoseLifePerCounterEffect`: Savanti Romero = PutCountersEffect.onSelf(PLUS_ONE_PLUS_ONE) + DrawCardEffect(new TotalCountersOnSource()) + LoseLifeEffect(new TotalCountersOnSource(), you()); no gap (both handlers fall back to the source snapshot); NoteAmountEffect not usable as is: no snapshot fallback
 - `PutCounterOnSelfThenDrawPerCounterEffect`: Mind Unbound = PutCountersEffect.onSelf(LORE) + DrawCardEffect(new CountersOnSource(LORE)); no gap; the record Javadoc's reason (separate stack entries) is stale

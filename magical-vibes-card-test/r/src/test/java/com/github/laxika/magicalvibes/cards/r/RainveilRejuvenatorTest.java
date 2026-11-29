@@ -62,6 +62,7 @@ class RainveilRejuvenatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With one card in the library the enter trigger can't choose to mill three (CR 701.17b)")
     void millsOnlyAvailableCardsFromShortLibrary() {
         var remaining = new RainveilRejuvenator();
         harness.setLibrary(player1, List.of(remaining));
@@ -69,10 +70,10 @@ class RainveilRejuvenatorTest extends BaseCardTest {
         harness.castFromHand(player1, new RainveilRejuvenator(), "{3}{G}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(remaining);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(opponentLibrarySize);
     }
 

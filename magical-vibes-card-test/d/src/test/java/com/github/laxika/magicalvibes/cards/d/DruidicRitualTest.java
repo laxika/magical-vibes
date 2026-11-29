@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -84,13 +85,14 @@ class DruidicRitualTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the mill still lets only a creature card be returned")
     void decliningMillStillAllowsReturningOnlyCreature() {
         Card creature = new Owlbear();
         Card land = new Forest();
         Card libraryCard = new DruidicRitual();
         Card spell = new DruidicRitual();
         harness.setGraveyard(player1, List.of(creature, land));
-        harness.setLibrary(player1, List.of(libraryCard));
+        harness.setLibrary(player1, List.of(libraryCard, new Forest(), new Forest()));
 
         harness.castFromHand(player1, spell, "{2}{G}");
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
@@ -101,6 +103,6 @@ class DruidicRitualTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyInAnyOrder(land, spell);
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(3).contains(libraryCard);
     }
 }

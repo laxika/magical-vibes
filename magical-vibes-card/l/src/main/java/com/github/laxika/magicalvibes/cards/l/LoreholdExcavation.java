@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.effect.MillEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -10,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.MillControllerThenIfMilledEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -25,11 +29,11 @@ public class LoreholdExcavation extends Card {
     public LoreholdExcavation() {
         // At the beginning of your end step, mill a card. If a land card was milled this way,
         // you gain 1 life. Otherwise, this enchantment deals 1 damage to each opponent.
-        addTrigger(Triggers.endStep(ActivePlayer.YOU), new MillControllerThenIfMilledEffect(
-                1,
-                new CardTypePredicate(CardType.LAND),
-                new GainLifeEffect(1),
-                DealDamageEffect.to(Subjects.eachOpponent(), 1)));
+        HappenedThisWay landMilled = HappenedThisWay.toACard(StepKind.MILL, new CardTypePredicate(CardType.LAND));
+        addTrigger(Triggers.endStep(ActivePlayer.YOU),
+                new MillEffect(1, Subjects.you()),
+                new ConditionalEffect(landMilled, new GainLifeEffect(1)),
+                new ConditionalEffect(new NotCondition(landMilled), DealDamageEffect.to(Subjects.eachOpponent(), 1)));
 
         // {5}, Exile a creature card from your graveyard: Create a tapped 3/2 red and white Spirit
         // creature token.

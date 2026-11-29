@@ -87,7 +87,7 @@ class WaterWeirdTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("An empty library still allows choosing the otherwise mill branch")
+    @DisplayName("With an empty library the otherwise branch can't choose to mill (CR 701.17b)")
     void emptyLibraryAllowsOptionalMill() {
         Permanent weird = addAttackingWaterWeird();
         harness.setLibrary(player1, List.of());
@@ -96,9 +96,7 @@ class WaterWeirdTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(weird.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player1, true);
-        resolveAllTriggers();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();

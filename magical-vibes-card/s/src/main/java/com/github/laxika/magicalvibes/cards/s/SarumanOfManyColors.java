@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.MillEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.Card;
@@ -7,7 +10,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.MillEachOpponentThenIfMilledEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -33,8 +35,8 @@ public class SarumanOfManyColors extends Card {
         addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(),
                 UnlessPaysEffect.counterUnlessDiscards(noncreatureSpell, "enchantment, instant, or sorcery"));
         addTrigger(Triggers.youCastSpell().nthThisTurn(2),
-                new MillEachOpponentThenIfMilledEffect(
-                        2,
+                new MillEffect(2, Subjects.eachOpponent()),
+                new ConditionalEffect(HappenedThisWay.atLeast(StepKind.MILL, 1),
                         new QueueReflexiveAbilityEffect(SequenceEffect.of(
                                 ExileGraveyardCardsEffect.oneTargetFromOpponentGraveyard(new CardAllOfPredicate(
                                         List.of(noncreatureSpell, new CardManaValueAtMostEventValuePredicate()))),

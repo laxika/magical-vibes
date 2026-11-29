@@ -1959,6 +1959,27 @@ class SubjectResolutionServiceTest extends BaseCardTest {
     class CardSubjects {
 
         @Test
+        @DisplayName("inAGraveyard names the milled cards in any graveyard, not one a replacement exiled instead")
+        void milledCardsInAGraveyard() {
+            Card ownMilled = new GrizzlyBears();
+            Card opponentMilled = new HillGiant();
+            Card exiledInstead = new GrizzlyBears();
+            harness.setGraveyard(player1, List.of(ownMilled));
+            harness.setGraveyard(player2, List.of(opponentMilled));
+            gd.addToExile(player2.getId(), exiledInstead);
+            StackEntry entry = entry(player1, null, null);
+            entry.recordStep(StepKind.MILL, StepOutcome.ofObjects(
+                    List.of(ownMilled.getId(), opponentMilled.getId(), exiledInstead.getId()),
+                    List.of(player1.getId(), player2.getId(), player2.getId())));
+
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.cardsThisWay(StepKind.MILL)))
+                    .containsExactlyInAnyOrder(ownMilled, opponentMilled, exiledInstead);
+            assertThat(subjects.cards(gd, entry, EFFECT,
+                    Subjects.inAGraveyard(Subjects.cardsThisWay(StepKind.MILL))))
+                    .containsExactlyInAnyOrder(ownMilled, opponentMilled);
+        }
+
+        @Test
         @DisplayName("A filter over the cards an exile step exiled face down sees no characteristics")
         void faceDownExiledCardMatchesNoFilter() {
             Card bears = new GrizzlyBears();

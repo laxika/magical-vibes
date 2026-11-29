@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
@@ -175,5 +176,29 @@ class SummonsOfSarumanTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Angelic Chorus");
         harness.assertOnBattlefield(player2, "Fountain of Youth");
+    }
+
+    @Test
+    @CardUsed(RestInPeace.class)
+    @DisplayName("A milled spell a replacement exiled instead can be cast from exile (CR 701.17c)")
+    void castsMilledSpellExiledByAReplacement() {
+        harness.addToBattlefield(player2, new RestInPeace());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Shock shock = new Shock();
+        harness.setLibrary(player1, List.of(shock));
+        harness.setHand(player1, List.of(new SummonsOfSaruman()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castAndResolveSorcery(player1, 0, 1);
+
+        assertThat(gd.findExiledCard(shock.getId())).isNotNull();
+        harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
+        assertThat(gd.findExiledCard(target.getCard().getId())).isNotNull();
     }
 }

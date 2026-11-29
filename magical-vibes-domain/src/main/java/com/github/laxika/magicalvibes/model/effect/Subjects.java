@@ -537,6 +537,11 @@ public final class Subjects {
         return new CardSubject.InYourGraveyard(cards);
     }
 
+    /** "[Cards] put into graveyards this way": those of {@code cards} in a graveyard, whoever's it is. */
+    public static CardSubject inAGraveyard(CardSubject cards) {
+        return new CardSubject.InAGraveyard(cards);
+    }
+
     /** "Target face-up exiled card", "target exiled card with warp": a card in exile the effect targets. */
     public static CardSubject targetExiledCard(CardPredicate filter) {
         return new CardSubject.TargetExiledCard(filter, false,

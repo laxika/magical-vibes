@@ -68,7 +68,7 @@ class WorldShaperTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Accepting the attack trigger with fewer than three cards mills the whole library")
+    @DisplayName("With fewer than three cards in the library the attack trigger can't choose to mill (CR 701.17b)")
     void attackMillsRemainingCardsFromShortLibrary() {
         Card forest = new Forest();
         Card nonland = new JunglebornPioneer();
@@ -77,10 +77,10 @@ class WorldShaperTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyInAnyOrder(forest, nonland);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest, nonland);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }
 
     @Test

@@ -109,8 +109,9 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 - A choice with one possible answer is made unasked; a permanent that can't be chosen is neither offered, counted nor drawn at random
   (CR 608.2d); the shared prompts (`PlayerInputService.beginAnyTargetChoice`, `beginMultiPermanentOrPlayerChoice` and the others) drop
   it. A `MayEffect` whose leading step can do nothing isn't asked (a `source()` counter step whose source is gone or can't have the
-  counters, a `controllerOf(...)` sacrifice its chooser can't make, a search its searcher can't make; CR 608.2d); gone with no else
-  effect, a source counter `MayEffect` still asks (Kresh).
+  counters, a `controllerOf(...)` sacrifice its chooser can't make, a search its searcher can't make; CR 608.2d), nor a "you may mill
+  N" with fewer than N cards in the controller's library (CR 701.17b); gone with no else effect, a source counter `MayEffect` still
+  asks (Kresh).
 - What a put step moves enters through the entry batch: as-enters, copy and Aura host choices are asked (`handleCreatureEnteredBattlefield`),
   and a card that can't enter stays where it is (CR 101.2, 303.4f, 303.4g); an instant or sorcery card is never put onto the
   battlefield face up (CR 400.4a).
@@ -337,6 +338,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   (`FlipUntilLoseEffect`), PAY_ENERGY, PAY_LIFE, and MANIFEST (manifest dread, `CloakTopCardOfControllerLibraryEffect`). `ProliferateEffect`
   is a PUT_COUNTERS step; `HappenedThisWay.toAPlayer(kind, PlayerRelation)`; `AmountThisWay.milledManaValue()` (CR 701.17c),
   `chosenManaValue()`, `revealedCards(filter)`, `revealedManaValue()`.
+- MILL finds each milled card in the public zone it went to, exile under a replacement included (CR 701.17c): "for each creature
+  card milled this way" is `AmountThisWay.milledCards(filter)`, "put into a [your] graveyard this way" `milledIntoGraveyard(filter)`
+  (`Stat.IN_GRAVEYARD`, only those now in a graveyard), and the cards themselves `cardsThisWay(MILL, filter)`, narrowed to those in a
+  graveyard by `Subjects.inAGraveyard(...)`. `MillEffect` over several players mills them as one event (CR 101.4).
 - DISCARD is counted per player (`StepOutcome.amountByPlayer`): `DiscardHandEffect` and `DiscardAnyNumberEffect` (`upTo(n)`,
   `matching(filter, label)`, `by(player)` / `upTo(amount, player)` for one other discarding player; its number is chosen by a rerun
   before any change) are earlier steps; "then draws that many" for each
@@ -398,7 +403,9 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   (`.fromAmongTop(n)`, `.by(seeker)`), `SeekCardsToHandEffect.alsoSought`; `LookAtTopCardsAndMayCastEffect` (`lookAt`, `reveal`, records
   REVEAL; split cards by half, CR 709.3a; CR 603.2h), `LookAtTopCardMayRevealMatchingToHandEffect`,
   `LookAtTopCardMayPutMatchingOntoBattlefieldEffect`, `LookAtTopCardsOfTargetLibraryEffect.lookingAt`, `LibrarySelectionFollowUp.inResolution`.
-- Casting now: `CastCardsWithoutPayingManaCostEffect` (`anyNumber`, `upTo`, `withTotalManaValueAtMost`; one ordered choice, CR 608.2g),
+- Casting now: `CastCardsWithoutPayingManaCostEffect` (`anyNumber`, `upTo`, `withTotalManaValueAtMost`; one ordered choice, CR 608.2g;
+  with graveyard cards among those named, one spell at a time over graveyard and exile in one choice group, a total limit only on
+  `upTo(1)`: "a spell with mana value X or less from among them", the split half judged as cast, CR 709.3a),
   `CastCardFromGraveyardEffect.of(CardSubject)` (`.ifCast`), `CastCardWithoutPayingManaCostIfAbleEffect`,
   `MayCastAnySpellFromHandWithoutPayingManaCostEffect` (`anyNumber`, `upTo`, `orElse`), `MayCastDiscardedCardWithoutPayingManaCostEffect.castBy`,
   `CopyImprintedCardAndMayCastCopyEffect.of(cards)` (`.castingUpTo`, `.castingAnyNumber`), `ExileTopCardsAndMayCastSpellsEffect`

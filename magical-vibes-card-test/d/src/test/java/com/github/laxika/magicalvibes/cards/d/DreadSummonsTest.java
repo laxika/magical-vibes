@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.s.ScreechingScorchbeast;
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.ForbiddenCrypt;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -15,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({DreadSummons.class, Forest.class, ForbiddenCrypt.class, GrizzlyBears.class})
+@CardUsed({DreadSummons.class, Forest.class, ForbiddenCrypt.class, GrizzlyBears.class, ScreechingScorchbeast.class, Shock.class})
 class DreadSummonsTest extends BaseCardTest {
 
     @Test
@@ -121,5 +124,25 @@ class DreadSummonsTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().isToken()
                         && permanent.getCard().getName().equals("Zombie"))
                 .toList();
+    }
+
+    @Test
+    @DisplayName("Every player mills at once, so a one-or-more mill trigger sees one event")
+    void everyPlayerMillsAsOneEvent() {
+        harness.addToBattlefield(player1, new ScreechingScorchbeast());
+        harness.setLibrary(player1, List.of(new Shock()));
+        harness.setLibrary(player2, List.of(new Shock()));
+
+        castDreadSummons(1);
+        resolveAllTriggers();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        // One mill event of two nonland cards: "that many" is two. Player by player, the once-each-turn trigger
+        // would have made one token from the first player's mill.
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().getName().equals("Zombie Mutant"))
+                .hasSize(2);
     }
 }

@@ -1,9 +1,13 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.effect.MillEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.MillTargetPlayerAndDrawPerTypeMilledEffect;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -21,6 +25,7 @@ public class PatientRebuilding extends Card {
                 "Target must be an opponent"
         ))
                 .addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                        new MillTargetPlayerAndDrawPerTypeMilledEffect(3, CardType.LAND));
+                        new MillEffect(3, Subjects.targetPlayer()),
+                        new DrawCardEffect(AmountThisWay.milledIntoGraveyard(new CardTypePredicate(CardType.LAND))));
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.cards.s.SanctifierEnVec;
 import com.github.laxika.magicalvibes.cards.a.AltarsReap;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -157,6 +158,7 @@ class JacesMindseekerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the first offered spell still lets the other milled spell be cast")
     void decliningFirstSpellAllowsCastingSecondSpell() {
         CounselOfTheSoratami first = new CounselOfTheSoratami();
         CounselOfTheSoratami second = new CounselOfTheSoratami();
@@ -166,24 +168,29 @@ class JacesMindseekerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.playerGraveyards.get(player2.getId())).contains(first).doesNotContain(second);
-        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(second.getId()));
+        Card cast = gd.stack.stream().map(entry -> entry.getCard())
+                .filter(card -> card.getId().equals(first.getId()) || card.getId().equals(second.getId()))
+                .findFirst().orElseThrow();
+        Card declined = cast.getId().equals(first.getId()) ? second : first;
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(declined).doesNotContain(cast);
         harness.passBothPriorities();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test
     @CardUsed(RestInPeace.class)
+    @DisplayName("A milled spell Rest in Peace exiled instead can be cast from exile")
     void canCastMilledSpellExiledByRestInPeace() {
         harness.addToBattlefield(player1, new RestInPeace());
-        harness.setLibrary(player2, topFive(new CounselOfTheSoratami()));
+        Card counsel = new CounselOfTheSoratami();
+        harness.setLibrary(player2, topFive(counsel));
 
         castMindseekerTargetingOpponent();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         int handBefore = gd.playerHands.get(player1.getId()).size();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(counsel.getId()));
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 2);
     }
@@ -205,5 +212,49 @@ class JacesMindseekerTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 2);
+    }
+
+    @Test
+    @CardUsed(SanctifierEnVec.class)
+    @DisplayName("When a replacement exiles only some milled cards, a spell may be cast from among both zones")
+    void castsFromAmongMilledCardsSplitBetweenGraveyardAndExile() {
+        harness.addToBattlefield(player1, new SanctifierEnVec());
+        CounselOfTheSoratami counsel = new CounselOfTheSoratami();
+        Shock shock = new Shock();
+        harness.setLibrary(player2, topFive(counsel, shock));
+
+        castMindseekerTargetingOpponent();
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(counsel);
+        assertThat(gd.findExiledCard(shock.getId())).isNotNull();
+        assertThat(gd.pendingMayAbilities).extracting(ability -> ability.sourceCard().getId())
+                .contains(shock.getId());
+        int lifeBefore = gd.getLife(player2.getId());
+
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 2);
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(counsel);
+        assertThat(gd.pendingMayAbilities).isEmpty();
+    }
+
+    @Test
+    @CardUsed(SanctifierEnVec.class)
+    @DisplayName("Casting the graveyard spell withdraws the offer of the exiled one")
+    void castingOneSpellWithdrawsTheExiledOffer() {
+        harness.addToBattlefield(player1, new SanctifierEnVec());
+        CounselOfTheSoratami counsel = new CounselOfTheSoratami();
+        Shock shock = new Shock();
+        harness.setLibrary(player2, topFive(counsel, shock));
+
+        castMindseekerTargetingOpponent();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.pendingMayAbilities).isEmpty();
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(counsel.getId()));
+        assertThat(gd.findExiledCard(shock.getId())).isNotNull();
     }
 }

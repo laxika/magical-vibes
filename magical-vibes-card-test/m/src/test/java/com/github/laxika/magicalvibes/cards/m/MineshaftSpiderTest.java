@@ -85,34 +85,32 @@ class MineshaftSpiderTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("With one card left, mills that card")
-    void millsOnlyRemainingCard() {
+    @DisplayName("With one card left, offers no mill prompt and mills nothing (CR 701.17b)")
+    void oneCardLeftOffersNoMillPrompt() {
         Card remaining = new Forest();
         harness.setLibrary(player1, List.of(remaining));
         harness.setGraveyard(player1, List.of());
         setupAndCast();
 
         resolveAllTriggers();
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(remaining);
-        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }
 
     @Test
-    @DisplayName("Accepting mill with an empty library finishes without moving cards")
-    void emptyLibraryFinishesResolution() {
+    @DisplayName("With an empty library, offers no mill prompt and moves no cards (CR 701.17b)")
+    void emptyLibraryOffersNoMillPrompt() {
         harness.setLibrary(player1, List.of());
         harness.setGraveyard(player1, List.of());
         setupAndCast();
 
         resolveAllTriggers();
-        harness.handleMayAbilityChosen(player1, true);
 
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
-        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     @Test

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -38,17 +39,19 @@ class ReturnOfTheMoleManTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the landfall mill leaves the library unchanged")
     void decliningLandfallMillLeavesLibraryUnchanged() {
         harness.addToBattlefield(player1, new ReturnOfTheMoleMan());
         Card card = new GrizzlyBears();
-        harness.setLibrary(player1, List.of(card));
+        Card other = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(card, other));
         harness.setHand(player1, List.of(new Forest()));
 
         harness.playLand(player1, 0);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(card);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(card, other);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }
 
@@ -131,6 +134,7 @@ class ReturnOfTheMoleManTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With one card in the library the landfall trigger can't choose to mill two (CR 701.17b)")
     void landfallMillsAvailableCardWhenLibraryHasOnlyOne() {
         harness.addToBattlefield(player1, new ReturnOfTheMoleMan());
         Card card = new GrizzlyBears();
@@ -139,10 +143,10 @@ class ReturnOfTheMoleManTest extends BaseCardTest {
 
         harness.playLand(player1, 0);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(card);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(card);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }
 
     private void createSingleMoloid() {

@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.effect.MillEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -12,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.AllowCastMatchingCardsFromGra
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.MillControllerThenIfMilledEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -30,12 +33,12 @@ public class LilianaUntouchedByDeath extends Card {
         // loses 2 life and you gain 2 life.
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new MillControllerThenIfMilledEffect(
-                        3,
-                        new CardSubtypePredicate(CardSubtype.ZOMBIE),
-                        new SequenceEffect(List.of(
-                                new LoseLifeEffect(2, Subjects.eachOpponent()),
-                                new GainLifeEffect(2))))),
+                List.of(new MillEffect(3, Subjects.you()),
+                        new ConditionalEffect(
+                                HappenedThisWay.toACard(StepKind.MILL, new CardSubtypePredicate(CardSubtype.ZOMBIE)),
+                                SequenceEffect.of(
+                                        new LoseLifeEffect(2, Subjects.eachOpponent()),
+                                        new GainLifeEffect(2)))),
                 "+1: Mill three cards. If at least one Zombie card is milled this way, "
                         + "each opponent loses 2 life and you gain 2 life."
         ));

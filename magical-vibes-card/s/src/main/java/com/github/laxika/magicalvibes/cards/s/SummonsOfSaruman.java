@@ -8,7 +8,11 @@ import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.AmassGoblinsEffect;
-import com.github.laxika.magicalvibes.model.effect.MillControllerAndMayCastMilledSpellEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.MillEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 
 import java.util.List;
 
@@ -19,7 +23,10 @@ public class SummonsOfSaruman extends Card {
 
     public SummonsOfSaruman() {
         addSpellEffect(new AmassGoblinsEffect(new XValue(), CardSubtype.ORC));
-        addSpellEffect(new MillControllerAndMayCastMilledSpellEffect(new XValue()));
+        addSpellEffect(new MillEffect(new XValue(), Subjects.you()));
+        addSpellEffect(CastCardsWithoutPayingManaCostEffect.upTo(1,
+                        Subjects.cardsThisWay(StepKind.MILL, CardPredicateUtils.instantOrSorcery()))
+                .withTotalManaValueAtMost(new XValue()));
         addCastingOption(new FlashbackCast(List.of(
                 new ManaCastingCost("{3}{U}{R}"),
                 new ExileXCardsFromGraveyardCastingCost(null, null))));

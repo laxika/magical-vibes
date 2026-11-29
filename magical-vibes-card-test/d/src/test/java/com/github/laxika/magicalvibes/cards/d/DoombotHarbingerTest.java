@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -87,32 +88,37 @@ class DoombotHarbingerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the enter trigger mills nothing")
     void mayDeclineToMill() {
-        Card card = new Forest();
-        harness.setLibrary(player1, List.of(card));
+        List<Card> library = List.of(new Forest(), new Forest(), new Forest(), new Forest());
+        harness.setLibrary(player1, library);
         harness.castFromHand(player1, new DoombotHarbinger(), "{2}{B}");
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(card);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactlyElementsOf(library);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }
 
     @Test
-    void millsOnlyAvailableCardsFromItsControllersLibrary() {
+    @DisplayName("Mills the top four cards of only its controller's library")
+    void millsTopFourCardsOfOnlyItsControllersLibrary() {
         Card first = new Forest();
         Card second = new Forest();
+        Card third = new Forest();
+        Card fourth = new Forest();
+        Card fifth = new Forest();
         Card opposingCard = new Forest();
-        harness.setLibrary(player1, List.of(first, second));
+        harness.setLibrary(player1, List.of(first, second, third, fourth, fifth));
         harness.setLibrary(player2, List.of(opposingCard));
         harness.castFromHand(player1, new DoombotHarbinger(), "{2}{B}");
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first, second);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(fifth);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first, second, third, fourth);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opposingCard);
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
     }
@@ -166,13 +172,14 @@ class DoombotHarbingerTest extends BaseCardTest {
     }
 
     @Test
-    void acceptingMillWithAnEmptyLibraryDoesNothing() {
+    @DisplayName("With an empty library, the enter trigger offers no mill prompt (CR 701.17b)")
+    void emptyLibraryOffersNoMillPrompt() {
         harness.setLibrary(player1, List.of());
         harness.castFromHand(player1, new DoombotHarbinger(), "{2}{B}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         harness.assertOnBattlefield(player1, "Doombot Harbinger");

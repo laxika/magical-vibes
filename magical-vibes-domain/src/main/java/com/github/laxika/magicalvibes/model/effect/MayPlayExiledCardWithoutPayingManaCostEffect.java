@@ -15,14 +15,33 @@ package com.github.laxika.magicalvibes.model.effect;
  * <p>{@code returnSourceToHand} makes the permanent that offered the cast return to its owner's hand
  * as part of the same resolution once the spell is cast ("If you do, return this Vehicle to its
  * owner's hand", Smuggler's Buggy).</p>
+ *
+ * <p>{@code choiceGroupId} and {@code nextOffers} are engine-built by {@code CastCardsWithoutPayingManaCostEffect}
+ * when the cards it casts from are split between exile and a graveyard: the exiled offers share one choice group with
+ * the graveyard ones ({@code CastCardFromGraveyardEffect.choiceGroupId}), so accepting any offer withdraws the rest,
+ * and {@code nextOffers} is the next round, made once this cast begins (CR 608.2g).</p>
  */
 public record MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, boolean grantHaste,
                                                            boolean returnSourceToHand,
-                                                           Integer maxManaValue) implements CardEffect {
+                                                           Integer maxManaValue, java.util.UUID choiceGroupId,
+                                                           CardEffect nextOffers) implements CardEffect {
+
+    public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, boolean grantHaste,
+                                                        boolean returnSourceToHand, Integer maxManaValue) {
+        this(exclusive, grantHaste, returnSourceToHand, maxManaValue, null, null);
+    }
 
     public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, boolean grantHaste,
                                                         boolean returnSourceToHand) {
         this(exclusive, grantHaste, returnSourceToHand, null);
+    }
+
+    /** Engine-built: one offer of {@code groupId}'s, followed once its cast begins by {@code offers}. */
+    public static MayPlayExiledCardWithoutPayingManaCostEffect inChoiceGroup(java.util.UUID groupId,
+                                                                             Integer maxManaValue,
+                                                                             CardEffect offers) {
+        return new MayPlayExiledCardWithoutPayingManaCostEffect(false, false, false, maxManaValue,
+                java.util.Objects.requireNonNull(groupId, "groupId"), offers);
     }
 
     public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, boolean grantHaste) {

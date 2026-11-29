@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.b.BruvacTheGrandiloquent;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.e.EagerGlyphmage;
 import com.github.laxika.magicalvibes.cards.l.LavaAxe;
@@ -17,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({TabletOfDiscovery.class, Shock.class, Mountain.class, LavaAxe.class, EagerGlyphmage.class})
+@CardUsed({TabletOfDiscovery.class, Shock.class, Mountain.class, LavaAxe.class, EagerGlyphmage.class, BruvacTheGrandiloquent.class})
 class TabletOfDiscoveryTest extends BaseCardTest {
 
     @Test
@@ -157,5 +158,27 @@ class TabletOfDiscoveryTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castArtifact(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Tablet of Discovery");
+    }
+
+    @Test
+    @DisplayName("Every card the enter trigger mills may be played this turn, not only the top one")
+    void everyMilledCardMayBePlayed() {
+        harness.addToBattlefield(player2, new BruvacTheGrandiloquent());
+        Card shock = new Shock();
+        Card mountain = new Mountain();
+        harness.setLibrary(player1, List.of(shock, mountain));
+
+        harness.setHand(player1, List.of(new TabletOfDiscovery()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castArtifact(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock, mountain);
+        assertThat(graveyardPlayPermissionsByCard())
+                .containsEntry(shock.getId(), player1.getId())
+                .containsEntry(mountain.getId(), player1.getId());
     }
 }

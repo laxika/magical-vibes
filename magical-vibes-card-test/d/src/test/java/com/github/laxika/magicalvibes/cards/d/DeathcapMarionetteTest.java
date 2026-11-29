@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -35,22 +36,22 @@ class DeathcapMarionetteTest extends BaseCardTest {
     }
 
     @Test
-    void acceptingTriggerWithOneCardMillsTheRemainingCard() {
+    @DisplayName("With one card left, the enter trigger offers no mill prompt and mills nothing (CR 701.17b)")
+    void oneCardLeftOffersNoMillPrompt() {
         Forest remaining = new Forest();
-        castDeathcapMarionette(List.of(remaining));
+        castDeathcapMarionetteAndResolveTriggers(List.of(remaining));
 
-        harness.handleMayAbilityChosen(player1, true);
-
-        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(remaining);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }
 
     @Test
-    void acceptingTriggerWithEmptyLibraryDoesNothing() {
-        castDeathcapMarionette(List.of());
+    @DisplayName("With an empty library, the enter trigger offers no mill prompt and resolves (CR 701.17b)")
+    void emptyLibraryOffersNoMillPrompt() {
+        castDeathcapMarionetteAndResolveTriggers(List.of());
 
-        harness.handleMayAbilityChosen(player1, true);
-
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
@@ -79,6 +80,12 @@ class DeathcapMarionetteTest extends BaseCardTest {
     }
 
     private void castDeathcapMarionette(List<Forest> library) {
+        castDeathcapMarionetteAndResolveTriggers(library);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+    }
+
+    private void castDeathcapMarionetteAndResolveTriggers(List<Forest> library) {
         harness.setLibrary(player1, library);
         harness.setHand(player1, List.of(new DeathcapMarionette()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -86,7 +93,5 @@ class DeathcapMarionetteTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
     }
 }

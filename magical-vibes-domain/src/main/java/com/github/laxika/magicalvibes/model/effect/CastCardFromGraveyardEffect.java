@@ -39,6 +39,9 @@ import java.util.UUID;
  * @param nextOffers                    engine-built: the next round of an "any number" choice, made as part of
  *                                      the resolving ability once this cast begins, so the caster casts the spells
  *                                      in the order of their choice (CR 608.2g)
+ * @param maxSpellManaValue             engine-built: "a spell with mana value N or less", the most the spell's mana
+ *                                      value may be as it is cast, a split card judged by the half cast (CR 709.3a);
+ *                                      {@code null} for no limit
  */
 public record CastCardFromGraveyardEffect(
         CardPredicate filter,
@@ -50,7 +53,8 @@ public record CastCardFromGraveyardEffect(
         boolean anyManaType,
         CardSubject cards,
         UUID choiceGroupId,
-        CardEffect nextOffers
+        CardEffect nextOffers,
+        Integer maxSpellManaValue
 ) implements CardEffect {
 
     public CastCardFromGraveyardEffect(
@@ -62,7 +66,7 @@ public record CastCardFromGraveyardEffect(
             CardEffect afterSuccessfulCastEffect,
             boolean anyManaType) {
         this(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure, withoutPayingManaCost,
-                afterSuccessfulCastEffect, anyManaType, null, null, null);
+                afterSuccessfulCastEffect, anyManaType, null, null, null, null);
     }
 
     public CastCardFromGraveyardEffect(
@@ -109,50 +113,59 @@ public record CastCardFromGraveyardEffect(
         GraveyardSearchScope scope = cards instanceof CardSubject.TargetCard target
                 ? target.scope() : GraveyardSearchScope.ALL_GRAVEYARDS;
         return new CastCardFromGraveyardEffect(new CardNotPredicate(new CardTypePredicate(CardType.LAND)), scope,
-                new CardAnyOfPredicate(List.of()), false, false, null, false, cards, null, null);
+                new CardAnyOfPredicate(List.of()), false, false, null, false, cards, null, null, null);
     }
 
     /** "… without paying its mana cost." */
     public CastCardFromGraveyardEffect withoutPayingItsManaCost() {
         return new CastCardFromGraveyardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure, true,
-                afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers);
+                afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue);
     }
 
     /** "… and mana of any type can be spent to cast that spell." */
     public CastCardFromGraveyardEffect spendingManaOfAnyType() {
         return new CastCardFromGraveyardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
-                withoutPayingManaCost, afterSuccessfulCastEffect, true, cards, choiceGroupId, nextOffers);
+                withoutPayingManaCost, afterSuccessfulCastEffect, true, cards, choiceGroupId, nextOffers, maxSpellManaValue);
     }
 
     /** "If that spell would be put into your graveyard, exile it instead." */
     public CastCardFromGraveyardEffect exilingInsteadOfGraveyard() {
         return new CastCardFromGraveyardEffect(filter, scope, new CardTruePredicate(), allowAdventure,
-                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers);
+                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue);
     }
 
     /** An adventurer card may also be cast as its Adventure (CR 716.3a). */
     public CastCardFromGraveyardEffect allowingAdventure() {
         return new CastCardFromGraveyardEffect(filter, scope, exileInsteadOfGraveyardFilter, true,
-                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers);
+                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue);
     }
 
     /** "If you do, {@code effect}": resolved as part of this ability once the spell is cast. */
     public CastCardFromGraveyardEffect ifCast(CardEffect effect) {
         return new CastCardFromGraveyardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, Objects.requireNonNull(effect, "effect"), anyManaType, cards, choiceGroupId,
-                nextOffers);
+                nextOffers, maxSpellManaValue);
     }
 
     /** Engine-built: this offer one of {@code groupId}'s, of which accepting one withdraws the others. */
     public CastCardFromGraveyardEffect inChoiceGroup(UUID groupId) {
         return new CastCardFromGraveyardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
-                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, groupId, nextOffers);
+                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, groupId, nextOffers, maxSpellManaValue);
+    }
+
+    /**
+     * Engine-built: this offer cast only as a spell with mana value {@code limit} or less, a split card's half judged
+     * alone (CR 709.3a).
+     */
+    public CastCardFromGraveyardEffect castingSpellWithManaValueAtMost(int limit) {
+        return new CastCardFromGraveyardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
+                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, limit);
     }
 
     /** Engine-built: this offer followed, once its cast begins, by {@code offers} (CR 608.2g). */
     public CastCardFromGraveyardEffect thenOffering(CardEffect offers) {
         return new CastCardFromGraveyardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
-                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, offers);
+                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, offers, maxSpellManaValue);
     }
 
     @Override

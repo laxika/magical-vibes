@@ -98,17 +98,17 @@ class CircleOfTheLandDruidTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("ETB mills all remaining cards when fewer than four remain")
-    void millsShortLibrary() {
+    @DisplayName("ETB offers no mill prompt and mills nothing when fewer than four cards remain (CR 701.17b)")
+    void shortLibraryOffersNoMillPrompt() {
         List<Card> library = List.of(new Forest(), new CircleOfTheLandDruid());
         harness.setLibrary(player1, library);
 
         harness.enterBattlefieldAndReturn(player1, new CircleOfTheLandDruid());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(library);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactlyElementsOf(library);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }
 
     @Test

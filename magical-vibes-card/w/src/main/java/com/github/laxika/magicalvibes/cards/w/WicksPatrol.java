@@ -1,12 +1,17 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.model.effect.MillEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.GreatestManaValueAmongCardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.MillControllerThenIfMilledEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -27,10 +32,11 @@ public class WicksPatrol extends Card {
         var greatestManaValue = new GreatestManaValueAmongCardsInGraveyard(
                 new CardTruePredicate(), CountScope.CONTROLLER);
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                MillControllerThenIfMilledEffect.whenAllCardsMilled(3,
-                        BoostEffect.target(
+                new MillEffect(3, Subjects.you()),
+                new ConditionalEffect(HappenedThisWay.atLeast(StepKind.MILL, 3),
+                        new QueueReflexiveAbilityEffect(BoostEffect.target(
                                 new Scaled(greatestManaValue, -1),
                                 new Scaled(greatestManaValue, -1),
-                                opponentCreature)));
+                                opponentCreature))));
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.d.DrownyardExplorers;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -16,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("Liliana's Indignation")
-@CardUsed({LilianasIndignation.class, DrownyardExplorers.class, Forest.class})
+@CardUsed({LilianasIndignation.class, DrownyardExplorers.class, Forest.class, LeylineOfTheVoid.class})
 class LilianasIndignationTest extends BaseCardTest {
 
     @Test
@@ -134,5 +135,24 @@ class LilianasIndignationTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.getLife(player1.getId())).isEqualTo(controllerLifeBefore - 4);
         assertThat(gd.getLife(player2.getId())).isEqualTo(opponentLifeBefore);
+    }
+
+    @Test
+    @DisplayName("A creature card a replacement exiled instead of putting it into the graveyard doesn't count")
+    void creatureExiledByAReplacementDoesNotCount() {
+        harness.addToBattlefield(player2, new LeylineOfTheVoid());
+        harness.setLibrary(player1, List.of(new DrownyardExplorers(), new Forest()));
+        harness.setHand(player1, List.of(new LilianasIndignation()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        int targetLifeBefore = gd.getLife(player2.getId());
+        harness.castSorcery(player1, 0, 2, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.getLife(player2.getId())).isEqualTo(targetLifeBefore);
     }
 }

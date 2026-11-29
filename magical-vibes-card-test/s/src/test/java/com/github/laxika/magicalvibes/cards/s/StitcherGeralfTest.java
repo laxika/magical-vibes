@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.s.ScreechingScorchbeast;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -20,8 +22,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({StitcherGeralf.class, AirElemental.class, Forest.class, GrizzlyBears.class,
-        RestInPeace.class, Shock.class, Mortivore.class})
+@CardUsed({StitcherGeralf.class, AirElemental.class, Forest.class, GrizzlyBears.class, RestInPeace.class, Shock.class, Mortivore.class, ScreechingScorchbeast.class})
 class StitcherGeralfTest extends BaseCardTest {
 
     @Test
@@ -161,7 +162,7 @@ class StitcherGeralfTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("ability-defined power is evaluated in exile after the chosen creature leaves the graveyard")
+    @DisplayName("an ability-defined power is the exiled card's as it last existed in the graveyard")
     void usesCharacteristicDefinedPowerOfExiledCreature() {
         Card mortivore = new Mortivore();
         Card airElemental = new AirElemental();
@@ -174,9 +175,11 @@ class StitcherGeralfTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(mortivore);
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(airElemental, grizzlyBears);
+        // As with Ritual of the Returned's ruling, the exiled card's power is read as it last existed in the
+        // graveyard (CR 608.2h): Mortivore counted three creature cards there.
         Permanent token = findPermanent(player1, "Zombie");
-        assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(2);
-        assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(2);
+        assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(3);
     }
 
     @Test
@@ -211,5 +214,24 @@ class StitcherGeralfTest extends BaseCardTest {
         int stitcherIndex = gd.playerBattlefields.get(player1.getId()).indexOf(stitcher);
         harness.activateAbility(player1, stitcherIndex, 0, null, null);
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("Every player mills at once, so a one-or-more mill trigger sees one event")
+    void everyPlayerMillsAsOneEvent() {
+        harness.addToBattlefield(player1, new ScreechingScorchbeast());
+        harness.setLibrary(player1, List.of(new Shock(), new Shock(), new Shock()));
+        harness.setLibrary(player2, List.of(new Shock(), new Shock(), new Shock()));
+
+        addAndActivateStitcher();
+        resolveAllTriggers();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        // One mill event of six nonland cards; player by player, the once-each-turn trigger would have made three.
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().getName().equals("Zombie Mutant"))
+                .hasSize(6);
     }
 }

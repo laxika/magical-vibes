@@ -5,13 +5,16 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -50,6 +53,7 @@ public class MayPlayExiledCardWithoutPayingManaCostHandler implements MayEffectH
                 // withdraw the siblings; only a single spell may be cast (Shell of the Last Kappa).
                 gameData.pendingMayAbilities.removeIf(pending -> pending != ability && isExclusive(pending));
             }
+            withdrawChoiceGroupAndQueueNextOffers(gameData, ability);
             boolean grantHaste = ability.effects().stream()
                     .filter(MayPlayExiledCardWithoutPayingManaCostEffect.class::isInstance)
                     .map(MayPlayExiledCardWithoutPayingManaCostEffect.class::cast)
@@ -75,6 +79,31 @@ public class MayPlayExiledCardWithoutPayingManaCostHandler implements MayEffectH
             log.info("Game {} - {} declines to play exiled {}", gameData.id,
                     player.getUsername(), ability.sourceCard().getName());
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        }
+    }
+
+    /**
+     * An offer of a cast-from-among-them round split between exile and a graveyard: accepting it withdraws the round's
+     * other offers, the graveyard ones included, and makes the next round part of the resolution once this cast
+     * begins (CR 608.2g).
+     */
+    private void withdrawChoiceGroupAndQueueNextOffers(GameData gameData, PendingMayAbility ability) {
+        MayPlayExiledCardWithoutPayingManaCostEffect offer = ability.effects().stream()
+                .filter(MayPlayExiledCardWithoutPayingManaCostEffect.class::isInstance)
+                .map(MayPlayExiledCardWithoutPayingManaCostEffect.class::cast)
+                .filter(effect -> effect.choiceGroupId() != null)
+                .findFirst().orElse(null);
+        if (offer == null) {
+            return;
+        }
+        gameData.pendingMayAbilities.removeIf(pending -> pending.effects().stream()
+                .anyMatch(effect -> effect instanceof CastCardFromGraveyardEffect graveyardOffer
+                        && offer.choiceGroupId().equals(graveyardOffer.choiceGroupId())
+                        || effect instanceof MayPlayExiledCardWithoutPayingManaCostEffect exiledOffer
+                        && offer.choiceGroupId().equals(exiledOffer.choiceGroupId())));
+        StackEntry resolving = gameData.pendingEffectResolutionEntry;
+        if (offer.nextOffers() != null && resolving != null) {
+            resolving.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, List.of(offer.nextOffers()));
         }
     }
 
