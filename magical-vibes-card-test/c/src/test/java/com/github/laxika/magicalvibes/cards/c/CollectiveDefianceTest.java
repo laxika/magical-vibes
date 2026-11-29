@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GarrukRelentless;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.t.TamiyoCollectorOfTales;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -156,6 +158,26 @@ class CollectiveDefianceTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
         assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getId)
                 .containsExactly(discarded.getId(), spell.getId());
+    }
+
+    @Test
+    @CardUsed({TamiyoCollectorOfTales.class})
+    @DisplayName("Wheel mode leaves the hand of a player its opponents' spells can't make discard, and draws nothing")
+    void wheelModeRespectsDiscardProtection() {
+        harness.addToBattlefieldAndReturn(player2, new TamiyoCollectorOfTales())
+                .setCounterCount(CounterType.LOYALTY, 4);
+        harness.setHand(player2, new ArrayList<>(List.of(new Shock(), new Shock())));
+        int libraryBefore = gd.playerDecks.get(player2.getId()).size();
+        harness.setHand(player1, List.of(new CollectiveDefiance()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castModalSorceryWithModes(player1, 0, 1, 3, new int[]{0}, List.of(player2.getId()), null);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
+        assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(libraryBefore);
     }
 
     @Test

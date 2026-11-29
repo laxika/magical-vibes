@@ -8,7 +8,8 @@ package com.github.laxika.magicalvibes.model;
  * <p>What each kind records ({@link StepOutcome#amount()} / {@link StepOutcome#objectIds()} /
  * {@link StepOutcome#playerIds()}):</p>
  * <ul>
- *   <li>{@link #DRAW}, {@link #DISCARD}, {@link #MILL}: the number of cards, those cards, the players they belonged to;</li>
+ *   <li>{@link #DRAW}, {@link #DISCARD}, {@link #MILL}: the number of cards, those cards, the players they belonged to
+ *       (a discard step also how many each player discarded, {@link StepOutcome#amountByPlayer()});</li>
  *   <li>{@link #EXILE}, {@link #DESTROY}, {@link #SACRIFICE}: the number of permanents, the permanents by their id as
  *       the step acted on them (a sacrifice made outside a departure, as by {@code MakeAnExampleEffect}: the card's
  *       id), their controllers as the step acted on them (CR 608.2h); a sacrifice step's and a batch destroy's
@@ -122,7 +123,8 @@ package com.github.laxika.magicalvibes.model;
  * is answered), seek cards ({@code SeekLibraryEffect}, {@code SeekCardsToHandEffect}), conjure cards ({@code ConjureCardsEffect}), put exiled cards into a graveyard, note a number, destroy, copy, create a token (also attached to a permanent, {@code CreateTokenAttachedToTargetEffect}, whose choice among triggering creatures adds the token as it is answered), manifest ({@code ManifestDreadEffect}: as its choice is answered), mill and exile the
  * source and return it transformed ({@code ExileSelfAndReturnTransformedEffect}), transform the source
  * ({@code TransformSelfEffect}) (never prompt, or
- * rerun before any change); the self sacrifice ({@code departAsStep}), discard and
+ * rerun before any change); the self sacrifice ({@code departAsStep}), discard (a hand too, {@code DiscardHandEffect};
+ * any number, {@code DiscardAnyNumberEffect}, whose number is chosen by a rerun before any change) and
  * gain control ({@code GainControlOfTargetEffect}, never prompting), sacrifice (their prompts add to the result as they are answered, through {@code GameData.discarded} and
  * {@code DestructionSupport.sacrificeTogether}), the chosen return to hand
  * ({@code ReturnPermanentControlledByPlayerToHandEffect}: its {@code BounceCreature} choice adds the returned

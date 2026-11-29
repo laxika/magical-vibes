@@ -1202,7 +1202,8 @@ public class AmountEvaluationService {
      * destroy step didn't destroy reads every departure of that step, a permanent still on the battlefield as it is
      * now; it reads nothing unless the departures are that step's (the permanents among them that were destroyed are
      * its outcome's). A count of exiled cards matching a card filter judges each card as it is now; a mill step's mana value
-     * totals the cards it recorded, found in the public zone they went to (CR 701.17c).
+     * totals the cards it recorded, found in the public zone they went to (CR 701.17c). A step counted per player (a
+     * payment, a shuffle, a discard) reads the amount's controller's part, or the greatest part any player has.
      */
     private int amountThisWay(GameData gameData, AmountContext ctx, AmountThisWay thisWay) {
         StackEntry entry = ctx.stackEntry();
@@ -1229,6 +1230,10 @@ public class AmountEvaluationService {
         if (thisWay.stat() == AmountThisWay.Stat.FROM_HAND) {
             return results.outcome(StepKind.EXILE).fromHand();
         }
+        if (thisWay.stat() == AmountThisWay.Stat.MOST_BY_A_PLAYER) {
+            return results.outcome(thisWay.kind()).amountByPlayer().values().stream()
+                    .mapToInt(Integer::intValue).max().orElse(0);
+        }
         if (!thisWay.manaColors().isEmpty()) {
             return results.outcome(StepKind.PAY_MANA).manaOf(thisWay.manaColors());
         }
@@ -1237,7 +1242,8 @@ public class AmountEvaluationService {
             return results.outcome(thisWay.kind()).amount();
         }
         if (thisWay.kind() == StepKind.PAY_MANA || thisWay.kind() == StepKind.PAY_ENERGY
-                || thisWay.kind() == StepKind.PAY_LIFE || thisWay.kind() == StepKind.SHUFFLE_INTO_LIBRARY) {
+                || thisWay.kind() == StepKind.PAY_LIFE || thisWay.kind() == StepKind.SHUFFLE_INTO_LIBRARY
+                || thisWay.kind() == StepKind.DISCARD) {
             return ctx.controllerId() == null ? 0
                     : results.outcome(thisWay.kind()).amountByPlayer().getOrDefault(ctx.controllerId(), 0);
         }
@@ -1295,7 +1301,7 @@ public class AmountEvaluationService {
                 case POWER -> result.lastKnownPower();
                 case TOUGHNESS -> result.lastKnownToughness();
                 case MANA_VALUE -> result.lastKnownManaValue();
-                case STILL_EXILED, FROM_HAND -> 0;
+                case STILL_EXILED, FROM_HAND, MOST_BY_A_PLAYER -> 0;
             };
             total = SaturatingMath.add(total, value == null ? 0 : value);
         }
@@ -1364,7 +1370,7 @@ public class AmountEvaluationService {
                 case TOUGHNESS -> gameQueryService.getEffectiveCardToughness(gameData, card);
                 case MANA_VALUE -> card.getManaValue();
                 case AMOUNT -> 1;
-                case DIED, STILL_EXILED, FROM_HAND -> 0;
+                case DIED, STILL_EXILED, FROM_HAND, MOST_BY_A_PLAYER -> 0;
             };
             total = SaturatingMath.add(total, value == null ? 0 : value);
         }
@@ -1386,7 +1392,7 @@ public class AmountEvaluationService {
                     case POWER -> recorded.power();
                     case TOUGHNESS -> recorded.toughness();
                     case MANA_VALUE -> recorded.manaValue();
-                    case AMOUNT, DIED, STILL_EXILED, FROM_HAND -> 0;
+                    case AMOUNT, DIED, STILL_EXILED, FROM_HAND, MOST_BY_A_PLAYER -> 0;
                 };
             } else if (entry.getLastKnownPermanentPowers().containsKey(id)) {
                 Card lastKnown = entry.lastKnownPermanentCard(id);
@@ -1394,7 +1400,7 @@ public class AmountEvaluationService {
                     case POWER -> entry.getLastKnownPermanentPowers().get(id);
                     case TOUGHNESS -> entry.getLastKnownPermanentToughnesses().get(id);
                     case MANA_VALUE -> lastKnown == null ? null : lastKnown.getManaValue();
-                    case AMOUNT, DIED, STILL_EXILED, FROM_HAND -> 0;
+                    case AMOUNT, DIED, STILL_EXILED, FROM_HAND, MOST_BY_A_PLAYER -> 0;
                 };
             } else {
                 Card card = gameQueryService.findCardById(gameData, id);
@@ -1402,7 +1408,7 @@ public class AmountEvaluationService {
                     case POWER -> gameQueryService.getEffectiveCardPower(gameData, card);
                     case TOUGHNESS -> gameQueryService.getEffectiveCardToughness(gameData, card);
                     case MANA_VALUE -> card.getManaValue();
-                    case AMOUNT, DIED, STILL_EXILED, FROM_HAND -> 0;
+                    case AMOUNT, DIED, STILL_EXILED, FROM_HAND, MOST_BY_A_PLAYER -> 0;
                 };
             }
             total = SaturatingMath.add(total, value == null ? 0 : value);

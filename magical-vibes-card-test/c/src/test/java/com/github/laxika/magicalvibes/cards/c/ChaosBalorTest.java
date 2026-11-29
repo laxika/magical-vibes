@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.ShivanHellkite;
+import com.github.laxika.magicalvibes.cards.v.VexyrIchTekiksHeir;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -28,6 +29,7 @@ class ChaosBalorTest extends BaseCardTest {
             "Chaos Balor deals 2 damage to each creature target player controls. Those creatures perpetually get +2/+0.";
 
     @Test
+    @DisplayName("The discard and damage modes act on their two different target players")
     void discardAndDamageModesTargetDifferentPlayers() {
         Card discarded = new Forest();
         Card sought = new GrizzlyBears();
@@ -48,6 +50,7 @@ class ChaosBalorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The creature mode deals damage to those creatures and perpetually boosts them")
     void creatureModeDealsDamageAndPerpetuallyBoostsThoseCreatures() {
         Permanent creature = addCreatureReady(player2, new ShivanHellkite());
 
@@ -63,6 +66,7 @@ class ChaosBalorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The death trigger offers the same two-mode choice")
     void deathTriggerUsesTheSameTwoModeChoice() {
         ChaosBalor card = new ChaosBalor();
         card.setToughness(1);
@@ -75,6 +79,7 @@ class ChaosBalorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two modes cannot target the same player")
     void twoModesCannotTargetTheSamePlayer() {
         attackWithBalor();
         chooseModes(DISCARD_MODE, DAMAGE_AND_TREASURE_MODE);
@@ -85,6 +90,7 @@ class ChaosBalorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The death trigger resolves its damage and creature modes without the source on the battlefield")
     void deathTriggerResolvesDamageAndCreatureModesWithoutTheSourceOnBattlefield() {
         Permanent creature = addCreatureReady(player2, new ShivanHellkite());
         Permanent balor = addCreatureReady(player1, new ChaosBalor());
@@ -106,6 +112,7 @@ class ChaosBalorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The seek takes only the nonland cards there are and leaves the lands in order")
     void seekTakesOnlyAvailableNonlandsAndLeavesLandsInOrder() {
         Card firstDiscarded = new Forest();
         Card secondDiscarded = new Forest();
@@ -127,6 +134,7 @@ class ChaosBalorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A lethally damaged creature keeps its perpetual boost in the graveyard and when returned")
     void lethallyDamagedCreatureKeepsPerpetualBoostInGraveyardAndWhenReturned() {
         addCreatureReady(player2, new GrizzlyBears());
 
@@ -149,6 +157,25 @@ class ChaosBalorTest extends BaseCardTest {
         harness.handleListChoice(player1, second);
     }
 
+    @Test
+    @CardUsed({VexyrIchTekiksHeir.class})
+    @DisplayName("The discard mode's seek is a seek: it triggers the seeker's \"whenever you seek\" abilities")
+    void discardModeSeekTriggersSeekAbilities() {
+        harness.setHand(player1, List.of(new Forest()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+
+        attackWithBalor();
+        harness.addToBattlefield(player1, new VexyrIchTekiksHeir());
+        chooseModes(DISCARD_MODE, DAMAGE_AND_TREASURE_MODE);
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertInHand(player1, "Grizzly Bears");
+        assertThat(findPermanents(player1, "Phyrexian Golem")).hasSize(1);
+    }
+
     private void attackWithBalor() {
         addCreatureReady(player1, new ChaosBalor());
         declareAttackers(List.of(0));
@@ -168,6 +195,6 @@ class ChaosBalorTest extends BaseCardTest {
 
         harness.assertInHand(player1, "Grizzly Bears");
         assertThat(gd.gameLog).noneMatch(line -> line.plainText().contains("Grizzly Bears"));
-        assertThat(gd.gameLog).anyMatch(line -> line.plainText().equals("Chaos Balor seeks a card into hand."));
+        assertThat(gd.gameLog).anyMatch(line -> line.plainText().equals("Alice seeks 1 card."));
     }
 }

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
-import com.github.laxika.magicalvibes.model.effect.DiscardOwnHandThenDrawEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -12,6 +11,9 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardHandEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 
 import java.util.List;
 
@@ -24,6 +26,6 @@ public class VaultguardTrooper extends Card {
                         new ControlsPermanentCount(2, new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),
                                 new PermanentIsTappedPredicate())))),
-                new MayEffect(new DiscardOwnHandThenDrawEffect(new Fixed(2)), "Discard your hand and draw two cards?"));
+                new MayEffect(SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(new Fixed(2))), "Discard your hand and draw two cards?"));
     }
 }

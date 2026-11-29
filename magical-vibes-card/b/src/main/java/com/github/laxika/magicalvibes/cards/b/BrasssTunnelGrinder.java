@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.DescendedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardUpToThenDrawThatManyEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
@@ -16,6 +15,12 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardAnyNumberEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.Sum;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 
 @CardRegistration(set = "LCI", collectorNumber = "135")
 @CardRegistration(set = "LCI", collectorNumber = "373")
@@ -25,7 +30,7 @@ public class BrasssTunnelGrinder extends Card {
         setBackFaceCard(new TecutlanTheSearingRift());
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new DiscardUpToThenDrawThatManyEffect(DiscardUpToThenDrawThatManyEffect.ANY_NUMBER, 1));
+                SequenceEffect.of(new DiscardAnyNumberEffect(), new DrawCardEffect(new Sum(new AmountThisWay(StepKind.DISCARD), new Fixed(1)))));
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(new DescendedThisTurn()),
                 SequenceEffect.of(

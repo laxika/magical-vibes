@@ -240,13 +240,6 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                 null, null, null, null, null, permanentId, amount, null, 0, false);
     }
 
-    /** Put counters on a permanent and draw cards after a filtered discard completes. */
-    public static DiscardFollowUp plusOnePlusOneCountersAndDraw(UUID permanentId, int counterAmount,
-                                                                  int drawCount) {
-        return new DiscardFollowUp(drawCount, null, List.of(), null, 0, 0, List.of(),
-                null, null, null, null, null, permanentId, counterAmount, null, 0, false);
-    }
-
     public static DiscardFollowUp eachPlayer(List<UUID> remainingChoosers, UUID controllerId, int amount) {
         return new DiscardFollowUp(0, null, remainingChoosers, controllerId, amount, 0, List.of(),
                 null, null, null, null, null, null, 0, null, 0, false);
@@ -390,22 +383,6 @@ public record DiscardFollowUp(int rummageDrawCount, UUID untapPermanentId,
                 thenEffectAlternateCardType, thenEffectAlternate,
                 targetOpponentsDiscardThenDraw, sourcePermanentId,
                 sourcePermanentSnapshot, eventValue, discardedCardSelectionControllerId, discardedCardIds, resolveThenDuringSameResolution, pendingSpellCast,
-                thenEffectTriggeringPlayerId);
-    }
-
-    /** The same reflexive discard follow-up with a fixed draw count performed first. */
-    public DiscardFollowUp withRummageDrawCount(int drawCount) {
-        return new DiscardFollowUp(drawCount, untapPermanentId, remainingEachPlayerDiscards,
-                eachPlayerControllerId, eachPlayerAmount, graveyardReturnCount, eachPlayerAmounts,
-                thenEffectSourceCard, thenEffect,
-                thenEffectCondition, enteringPermanent, enteringControllerId,
-                plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount,
-                thenEffectTargetId, eachPlayerNoDiscardCount,
-                thenEffectUsesDiscardedManaValue, rummageDrawPlayerId,
-                thenEffectAlternateCardType, thenEffectAlternate,
-                targetOpponentsDiscardThenDraw, thenEffectSourcePermanentId,
-                thenEffectSourcePermanentSnapshot, thenEffectEventValue,
-                discardedCardSelectionControllerId, discardedCardIds, resolveThenDuringSameResolution, pendingSpellCast,
                 thenEffectTriggeringPlayerId);
     }
 

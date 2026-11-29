@@ -1038,8 +1038,6 @@ public class GameData {
     public int pendingDiscardToLibraryCardIndex = -1;
     public Boolean pendingDiscardToLibraryDecision;
     public final GraveyardTargetOperationState graveyardTargetOperation = new GraveyardTargetOperationState();
-    public final QueenKaylaBinKroogOperationState queenKaylaBinKroogOperation =
-            new QueenKaylaBinKroogOperationState();
     public final CloneOperationState cloneOperation = new CloneOperationState();
     /** Batch whose native as-entry choices must finish before any of its cards change zones. */
     public PermanentChoiceContext.AuraEntryBatchChoice pendingBattlefieldEntryBatch;
@@ -6967,13 +6965,15 @@ public class GameData {
 
     /**
      * Adds a discard to the {@link StepKind#DISCARD} step result of the resolution it happens in (the resolving entry,
-     * else the one parked on its discard prompt), once a discard step of that resolution has begun.
+     * else the one parked on its discard prompt), once a discard step of that resolution has begun, as one card of
+     * {@code playerId}'s ({@link StepOutcome#amountByPlayer()}: "then draws that many cards" for each player).
      */
     private void addToDiscardStep(UUID playerId, Card card) {
         StackEntry stepEntry = resolvingEntry != null ? resolvingEntry : pendingEffectResolutionEntry;
         if (stepEntry != null && card != null
                 && stepEntry.getResolutionResults().outcomes().containsKey(StepKind.DISCARD)) {
-            stepEntry.addToStep(StepKind.DISCARD, StepOutcome.ofObjects(List.of(card.getId()), List.of(playerId)));
+            stepEntry.addToStep(StepKind.DISCARD, new StepOutcome(1, List.of(card.getId()), List.of(playerId), List.of(),
+                    List.of(), List.of(), 0, Map.of(playerId, 1)));
         }
     }
 
@@ -11077,16 +11077,6 @@ public class GameData {
                 this.graveyardTargetOperation.milledCreatureExile;
         copy.graveyardTargetOperation.milledSagaAndLandReturn =
                 this.graveyardTargetOperation.milledSagaAndLandReturn;
-
-        copy.queenKaylaBinKroogOperation.active = this.queenKaylaBinKroogOperation.active;
-        copy.queenKaylaBinKroogOperation.controllerId = this.queenKaylaBinKroogOperation.controllerId;
-        copy.queenKaylaBinKroogOperation.discardedCardIds.addAll(
-                this.queenKaylaBinKroogOperation.discardedCardIds);
-        copy.queenKaylaBinKroogOperation.chosenCardIds.addAll(this.queenKaylaBinKroogOperation.chosenCardIds);
-        copy.queenKaylaBinKroogOperation.nextManaValue = this.queenKaylaBinKroogOperation.nextManaValue;
-        copy.queenKaylaBinKroogOperation.awaitingChoice = this.queenKaylaBinKroogOperation.awaitingChoice;
-        copy.queenKaylaBinKroogOperation.choiceMade = this.queenKaylaBinKroogOperation.choiceMade;
-        copy.queenKaylaBinKroogOperation.chosenCardId = this.queenKaylaBinKroogOperation.chosenCardId;
 
         // --- CloneOperationState ---
         copy.cloneOperation.card = this.cloneOperation.card;

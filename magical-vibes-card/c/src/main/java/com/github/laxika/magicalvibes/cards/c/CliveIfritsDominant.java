@@ -7,11 +7,13 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.ColorManaSymbolsAmongControlledPermanents;
-import com.github.laxika.magicalvibes.model.effect.DiscardOwnHandThenDrawEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfAndReturnTransformedEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardHandEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 
 import java.util.List;
 
@@ -26,8 +28,8 @@ public class CliveIfritsDominant extends Card {
         setBackFaceCard(new IfritWardenOfInferno());
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                new DiscardOwnHandThenDrawEffect(
-                        new ColorManaSymbolsAmongControlledPermanents(ManaColor.RED)),
+                SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(
+                        new ColorManaSymbolsAmongControlledPermanents(ManaColor.RED))),
                 "Discard your hand and draw cards equal to your devotion to red?"));
 
         addActivatedAbility(new ActivatedAbility(

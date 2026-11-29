@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.rules.LibraryEvent;import com.github
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandEffect;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import java.util.List;
@@ -139,5 +141,24 @@ class DiscardHandEffectHandlerTest extends AbstractPlayerInteractionHandlerTest 
         assertThat(discardCount).isZero();
         assertThat(gd.playerHands.get(player2Id)).containsExactly(handCard);
         verify(graveyardService, never()).discardCard(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("Opens its own discard step, counting the hand it discarded for its player")
+    void opensItsOwnDiscardStep() {
+        Card card = createCard("Tolarian Winds");
+        Card handCard1 = createCard("Mountain");
+        Card handCard2 = createCard("Forest");
+        gd.playerHands.get(player1Id).addAll(List.of(handCard1, handCard2));
+        StackEntry entry = createEntry(card, player1Id, List.of(new DiscardHandEffect()));
+        entry.recordStep(StepKind.DISCARD, StepOutcome.ofObjects(List.of(createCard("Swamp").getId()),
+                List.of(player2Id)));
+        gd.resolvingEntry = entry;
+
+        resolveEffect(gd, entry, new DiscardHandEffect());
+
+        StepOutcome discarded = entry.getResolutionResults().outcome(StepKind.DISCARD);
+        assertThat(discarded.objectIds()).containsExactly(handCard1.getId(), handCard2.getId());
+        assertThat(discarded.amountByPlayer()).containsExactly(java.util.Map.entry(player1Id, 2));
     }
 }

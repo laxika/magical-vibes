@@ -28,8 +28,9 @@ import java.util.UUID;
  *                       empty for every other object and step
  * @param fromHand       how many of the cards an exile step exiled came from a hand ("for each card exiled from their
  *                       hand this way"); 0 for every other step
- * @param amountByPlayer how much of the amount is each player's, for a payment or shuffle-into-library step ("the
- *                       amount of mana they paid this way"); empty for every other step
+ * @param amountByPlayer how much of the amount is each player's, for a payment, shuffle-into-library or discard step
+ *                       ("the amount of mana they paid this way", "then draws that many cards" after "each player
+ *                       discards their hand"); empty for every other step
  * @param votes          for a vote step, each vote in the order it was cast, who cast it and for what (CR 701.38a);
  *                       empty for every other step
  * @param manaByColor    for a mana payment step, how much of the mana paid was of each type ("for each {B} or {R}

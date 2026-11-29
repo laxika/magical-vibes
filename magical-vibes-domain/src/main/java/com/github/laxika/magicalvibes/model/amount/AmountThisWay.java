@@ -58,7 +58,10 @@ import java.util.Set;
  * cards revealed this way", {@link Stat#POWER} and {@link Stat#TOUGHNESS} "that card's power" and toughness (a
  * {@code cardFilter} counts only the matching cards: "that card" after a reveal until one), each card as it is now, and {@code yours} only those from the amount's controller's library
  * ("each player ... loses life equal to that card's mana value", Duskmantle Seer). Over a payment step {@code yours} is
- * what the amount's controller paid ("the amount of mana they paid this way", Liege of the Hollows).
+ * what the amount's controller paid ("the amount of mana they paid this way", Liege of the Hollows), over a discard
+ * step how many cards they discarded ("each player discards their hand, then draws that many cards", evaluated for
+ * each player), and {@link Stat#MOST_BY_A_PLAYER} over either the most any one player has ("the greatest number of
+ * cards a player discarded this way", Windfall).
  *
  * <p>{@code includesUnremoved} ({@link #includingUnremoved()}) widens a count over a destroy step that records its
  * departures to every permanent its instruction applied to, those that weren't destroyed (indestructible, regenerated,
@@ -98,7 +101,12 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
         /** How many of the cards the step exiled are still exiled, in the same stay (CR 400.7). */
         STILL_EXILED,
         /** How many of the cards the step exiled came from a hand. */
-        FROM_HAND
+        FROM_HAND,
+        /**
+         * The greatest part of the step's amount any one player has ({@code StepOutcome.amountByPlayer()}): "the
+         * greatest number of cards a player discarded this way".
+         */
+        MOST_BY_A_PLAYER
     }
 
     public AmountThisWay {
@@ -120,12 +128,18 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
             throw new IllegalArgumentException(
                     "Only a sacrifice or destroy step records what it removed and whether it died: " + kind);
         }
-        boolean perPlayer = kind == StepKind.REVEAL || kind == StepKind.PAY_MANA || kind == StepKind.PAY_ENERGY
-                || kind == StepKind.PAY_LIFE || kind == StepKind.SHUFFLE_INTO_LIBRARY;
+        boolean byPlayer = kind == StepKind.PAY_MANA || kind == StepKind.PAY_ENERGY || kind == StepKind.PAY_LIFE
+                || kind == StepKind.SHUFFLE_INTO_LIBRARY || kind == StepKind.DISCARD;
+        boolean perPlayer = kind == StepKind.REVEAL || byPlayer;
+        if (stat == Stat.MOST_BY_A_PLAYER && (!byPlayer || yours || filter != null || cardFilter != null
+                || !manaColors.isEmpty())) {
+            throw new IllegalArgumentException("Only a step counted per player has a greatest part: " + kind);
+        }
         if (yours && !removal && !perPlayer && (kind != StepKind.EXILE || cardFilter != null
                 || stat == Stat.STILL_EXILED || stat == Stat.FROM_HAND)) {
             throw new IllegalArgumentException(
-                    "Only a removal step records whose what it removed was: " + kind + " " + stat);
+                    "Only a removal, reveal, payment, shuffle or discard step records whose what it acted on was: "
+                            + kind + " " + stat);
         }
         if (includesUnremoved && (kind != StepKind.DESTROY || stat == Stat.DIED)) {
             throw new IllegalArgumentException(
@@ -247,6 +261,22 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
     /** "For each of those cards that are still exiled": the exile step's cards that haven't left exile since. */
     public static AmountThisWay stillExiled() {
         return new AmountThisWay(StepKind.EXILE, Stat.STILL_EXILED);
+    }
+
+    /**
+     * "Then draws cards equal to the greatest number of cards a player discarded this way" (Windfall): the most any
+     * one player discarded in the most recent discard step.
+     */
+    public static AmountThisWay greatestDiscardedByAPlayer() {
+        return new AmountThisWay(StepKind.DISCARD, Stat.MOST_BY_A_PLAYER);
+    }
+
+    /**
+     * "Then draws that many cards" after "each player discards their hand" (Incendiary Command, Dark Deal): how many
+     * cards the amount's controller discarded in the most recent discard step.
+     */
+    public static AmountThisWay discardedByYou() {
+        return new AmountThisWay(StepKind.DISCARD).controlledByYou();
     }
 
     /** "For each card exiled from their hand this way": the exile step's cards that came from a hand. */

@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class QueenKaylaBinKroogTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Discards, draws that many and returns one chosen artifact or creature card at each of mana values one to three")
     void discardsDrawsAndReturnsOneEligibleCardAtEachManaValue() {
         Card manaValueOneCreature = new LlanowarElves();
         Card manaValueTwoCreature = new GrizzlyBears();
@@ -62,6 +64,7 @@ class QueenKaylaBinKroogTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Every choice is made before the chosen cards return together")
     void waitsForAllChoicesBeforeReturningCards() {
         Card frontliner = new YotianFrontliner();
         Card mine = new MineWorker();
@@ -88,6 +91,7 @@ class QueenKaylaBinKroogTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A mana value may be declined and another still chosen")
     void mayDeclineOneManaValueAndStillChooseAnother() {
         Card frontliner = new YotianFrontliner();
         Card mine = new MineWorker();
@@ -98,7 +102,7 @@ class QueenKaylaBinKroogTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
         choose(player1, mine);
 
         harness.assertInGraveyard(player1, "Yotian Frontliner");
@@ -108,6 +112,7 @@ class QueenKaylaBinKroogTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Offers only cards discarded this way and returns one per mana value")
     void onlyOffersCardsDiscardedThisWayAndReturnsOnePerManaValue() {
         Card oldCard = new YotianFrontliner();
         Card first = new YotianFrontliner();
@@ -120,8 +125,8 @@ class QueenKaylaBinKroogTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class).cardPool())
-                .containsExactly(first, second);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactly(first.getId(), second.getId());
         choose(player1, second);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(oldCard, first);
@@ -131,6 +136,7 @@ class QueenKaylaBinKroogTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty hand draws nothing and returns no older graveyard card")
     void emptyHandDoesNotDrawOrReturnAnOldGraveyardCard() {
         addCreatureReady(player1, new QueenKaylaBinKroog());
         harness.setHand(player1, List.of());
@@ -149,6 +155,7 @@ class QueenKaylaBinKroogTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be activated outside a main phase")
     void cannotActivateOutsideAMainPhase() {
         addCreatureReady(player1, new QueenKaylaBinKroog());
         harness.addMana(player1, ManaColor.COLORLESS, 4);
@@ -160,6 +167,7 @@ class QueenKaylaBinKroogTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Alms Collector replaces the whole draw instruction")
     void almsCollectorReplacesTheWholeDrawInstruction() {
         addCreatureReady(player1, new QueenKaylaBinKroog());
         harness.addToBattlefield(player2, new AlmsCollector());
@@ -178,6 +186,7 @@ class QueenKaylaBinKroogTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Offers dredge for the draw before the cards to return are chosen")
     void offersDredgeBeforeChoosingCardsToReturn() {
         Card imp = new StinkweedImp();
         addCreatureReady(player1, new QueenKaylaBinKroog());
@@ -202,12 +211,8 @@ class QueenKaylaBinKroogTest extends BaseCardTest {
     }
 
     private void choose(com.github.laxika.magicalvibes.model.Player player, Card card) {
-        PendingInteraction.GraveyardChoice choice = gd.interaction.activeInteraction(
-                PendingInteraction.GraveyardChoice.class);
-        int index = java.util.stream.IntStream.range(0, choice.cardPool().size())
-                .filter(i -> choice.cardPool().get(i).getId().equals(card.getId()))
-                .findFirst()
-                .orElseThrow();
-        harness.handleGraveyardCardChosen(player, index);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .contains(card.getId());
+        harness.handleMultipleCardsChosen(player, List.of(card.getId()));
     }
 }

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.DiscardOwnHandThenDrawEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.EquipEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -24,6 +23,8 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardHandEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 
 import java.util.List;
 
@@ -36,7 +37,7 @@ public class OgreHeadHelm extends Card {
                 Subjects.source(), Duration.WHILE_ATTACHED));
         addTrigger(Triggers.dealsCombatDamageToPlayer(), new MayEffect(
                 SequenceEffect.of(new SacrificeSelfEffect(Subjects.triggeringOrSource()),
-                        new ConditionalEffect(HappenedThisWay.sacrificed(), new DiscardOwnHandThenDrawEffect(new Fixed(3)))),
+                        new ConditionalEffect(HappenedThisWay.sacrificed(), SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(new Fixed(3))))),
                 "You may sacrifice it. If you do, discard your hand, then draw three cards."));
 
         var reconfigureTarget = TargetPredicates.permanents(new PermanentAllOfPredicate(List.of(

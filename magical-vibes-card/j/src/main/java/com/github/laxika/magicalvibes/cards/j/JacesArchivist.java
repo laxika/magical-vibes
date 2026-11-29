@@ -3,7 +3,10 @@ package com.github.laxika.magicalvibes.cards.j;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerDiscardsHandThenDrawsGreatestDiscardedEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardHandEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 import java.util.List;
 
@@ -17,7 +20,8 @@ public class JacesArchivist extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{U}",
-                List.of(new EachPlayerDiscardsHandThenDrawsGreatestDiscardedEffect()),
+                List.of(new DiscardHandEffect(Subjects.eachPlayer()),
+                        new DrawCardEffect(AmountThisWay.greatestDiscardedByAPlayer(), Subjects.eachPlayer())),
                 "{U}, {T}: Each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way."
         ));
     }

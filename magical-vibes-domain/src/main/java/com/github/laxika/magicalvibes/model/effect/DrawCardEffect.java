@@ -4,12 +4,10 @@ import com.github.laxika.magicalvibes.model.amount.CardsDiscardedByTargetPlayerT
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
-import com.github.laxika.magicalvibes.model.amount.DistinctCountersOnSource;
+import com.github.laxika.magicalvibes.model.amount.DamageDealtToTargetPlayerThisTurn;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.amount.SourcePower;
-import com.github.laxika.magicalvibes.model.amount.SourceToughness;
 
 import java.util.Objects;
 
@@ -116,14 +114,15 @@ public record DrawCardEffect(DynamicAmount amount, DynamicAmount castTimeXValue,
     @Override
     public TargetSpec targetSpec() {
         // A controller draw needs a player target only for a target-relative amount (e.g. Dream Salvage draws equal to
-        // the number of cards target opponent discarded this turn; Recurring Insight draws equal to the number of cards
+        // the number of cards target opponent discarded this turn; Knollspine Dragon equal to the damage dealt to target
+        // opponent this turn; Recurring Insight draws equal to the number of cards
         // in target opponent's hand).
         boolean declares = player.declaresTarget() || player instanceof PlayerSubject.You && isTargetRelative();
         return declares ? TargetSpec.benign(TargetPredicates.player()) : TargetSpec.NONE;
     }
 
     private boolean isTargetRelative() {
-        if (amount instanceof CardsDiscardedByTargetPlayerThisTurn) {
+        if (amount instanceof CardsDiscardedByTargetPlayerThisTurn || amount instanceof DamageDealtToTargetPlayerThisTurn) {
             return true;
         }
         if (amount instanceof CardsInHand count && count.scope() == CountScope.TARGET_PLAYER) {

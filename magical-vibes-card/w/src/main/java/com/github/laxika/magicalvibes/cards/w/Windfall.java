@@ -2,7 +2,10 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerDiscardsHandThenDrawsGreatestDiscardedEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardHandEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "USG", collectorNumber = "111")
 @CardRegistration(set = "BRB", collectorNumber = "99")
@@ -23,6 +26,7 @@ import com.github.laxika.magicalvibes.model.effect.EachPlayerDiscardsHandThenDra
 public class Windfall extends Card {
 
     public Windfall() {
-        addSpellEffect(new EachPlayerDiscardsHandThenDrawsGreatestDiscardedEffect());
+        addSpellEffect(new DiscardHandEffect(Subjects.eachPlayer()));
+        addSpellEffect(new DrawCardEffect(AmountThisWay.greatestDiscardedByAPlayer(), Subjects.eachPlayer()));
     }
 }

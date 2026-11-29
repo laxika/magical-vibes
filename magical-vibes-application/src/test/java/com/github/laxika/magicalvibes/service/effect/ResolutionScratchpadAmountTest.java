@@ -225,4 +225,39 @@ class ResolutionScratchpadAmountTest {
 
         assertThat(evaluate(amount)).isEqualTo(2);
     }
+
+    @Test
+    @DisplayName("After a discard step each player's count is what they discarded, and the greatest is the most any one did")
+    void discardStepIsCountedPerPlayer() {
+        UUID opponentId = UUID.randomUUID();
+        entry.recordStep(StepKind.DISCARD, StepOutcome.NONE);
+        entry.addToStep(StepKind.DISCARD, discardedBy(controllerId));
+        entry.addToStep(StepKind.DISCARD, discardedBy(opponentId));
+        entry.addToStep(StepKind.DISCARD, discardedBy(opponentId));
+        entry.addToStep(StepKind.DISCARD, discardedBy(opponentId));
+
+        assertThat(evaluate(new AmountThisWay(StepKind.DISCARD))).isEqualTo(4);
+        assertThat(evaluate(AmountThisWay.discardedByYou())).isEqualTo(1);
+        assertThat(amountEvaluationService.evaluate(gd, AmountThisWay.discardedByYou(),
+                AmountContext.forStackEntry(entry, null).withControllerId(opponentId))).isEqualTo(3);
+        assertThat(evaluate(AmountThisWay.greatestDiscardedByAPlayer())).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("No discard step reads zero as the greatest number a player discarded")
+    void greatestDiscardedWithoutAStepIsZero() {
+        assertThat(evaluate(AmountThisWay.greatestDiscardedByAPlayer())).isZero();
+    }
+
+    @Test
+    @DisplayName("Only a step counted per player has a greatest part")
+    void greatestOfAStepNotCountedPerPlayerIsRefused() {
+        assertThatThrownBy(() -> new AmountThisWay(StepKind.DRAW, AmountThisWay.Stat.MOST_BY_A_PLAYER))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private StepOutcome discardedBy(UUID playerId) {
+        return new StepOutcome(1, List.of(UUID.randomUUID()), List.of(playerId), List.of(), List.of(), List.of(), 0,
+                java.util.Map.of(playerId, 1));
+    }
 }

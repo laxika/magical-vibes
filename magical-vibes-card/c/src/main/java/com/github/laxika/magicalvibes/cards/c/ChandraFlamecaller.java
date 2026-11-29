@@ -10,8 +10,12 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardOwnHandThenDrawThatManyEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardHandEffect;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.Sum;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 
 import java.util.List;
 import java.util.Set;
@@ -34,7 +38,8 @@ public class ChandraFlamecaller extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 0,
-                List.of(new DiscardOwnHandThenDrawThatManyEffect(), new DrawCardEffect(1)),
+                List.of(new DiscardHandEffect(),
+                        new DrawCardEffect(new Sum(new AmountThisWay(StepKind.DISCARD), new Fixed(1)))),
                 "0: Discard all the cards in your hand, then draw that many cards plus one."
         ));
 

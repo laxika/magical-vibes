@@ -9,7 +9,11 @@ import com.github.laxika.magicalvibes.model.effect.AwardRestrictedManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
 import com.github.laxika.magicalvibes.model.effect.EmblemGrantsFlashbackEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
-import com.github.laxika.magicalvibes.model.effect.DiscardUpToThenDrawThatManyEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardAnyNumberEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.StepKind;
 
 import java.util.List;
 import java.util.Set;
@@ -30,7 +34,7 @@ public class JayaBallard extends Card {
         // +1: Discard up to three cards, then draw that many cards.
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new DiscardUpToThenDrawThatManyEffect(3)),
+                List.of(SequenceEffect.of(DiscardAnyNumberEffect.upTo(3), new DrawCardEffect(new AmountThisWay(StepKind.DISCARD)))),
                 "+1: Discard up to three cards, then draw that many cards."
         ));
 

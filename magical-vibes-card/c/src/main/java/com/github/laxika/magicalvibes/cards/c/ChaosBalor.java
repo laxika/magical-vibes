@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageToTargetPlayerControlsCreaturesThenPerpetuallyBoostEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerDiscardsHandThenSeeksEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -18,6 +17,12 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.model.effect.DiscardHandEffect;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.SeekLibraryEffect;
+import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 
 import java.util.List;
 
@@ -32,7 +37,10 @@ public class ChaosBalor extends Card {
         ChooseOneEffect modes = new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Target player discards all the cards in their hand, then seeks that many nonland cards.",
-                        new TargetPlayerDiscardsHandThenSeeksEffect(nonlandCard), playerTarget),
+                        List.of(new DiscardHandEffect(Subjects.targetPlayer()),
+                                new SeekLibraryEffect(new AmountThisWay(StepKind.DISCARD), nonlandCard,
+                                        LibrarySearchDestination.HAND).by(Subjects.targetPlayerDeclaredElsewhere())),
+                        playerTarget),
                 new ChooseOneEffect.ChooseOneOption(
                         "Chaos Balor deals 2 damage to target player and they create two Treasure tokens.",
                         List.of(

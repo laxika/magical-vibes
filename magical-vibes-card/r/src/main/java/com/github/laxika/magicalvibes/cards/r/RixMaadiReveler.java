@@ -9,12 +9,12 @@ import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardOwnHandThenDrawEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.model.effect.DiscardHandEffect;
 
 @CardRegistration(set = "RNA", collectorNumber = "109")
 public class RixMaadiReveler extends Card {
@@ -25,7 +25,7 @@ public class RixMaadiReveler extends Card {
         // When this creature enters, discard a card, then draw a card. If its spectacle cost was
         // paid, instead discard your hand, then draw three cards.
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ConditionalEffect(
-                new CastForSpectacleCost(), new DiscardOwnHandThenDrawEffect(new Fixed(3))),
+                new CastForSpectacleCost(), SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(new Fixed(3)))),
                 new ConditionalEffect(
                 new NotCondition(new CastForSpectacleCost()),
                 SequenceEffect.of(new DiscardEffect(1, Subjects.you()), new DrawCardEffect(1))));

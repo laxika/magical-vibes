@@ -8,9 +8,17 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerChoosesOneEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerDiscardsHandThenDrawsThatManyEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardHandEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.Max;
+import com.github.laxika.magicalvibes.model.amount.Sum;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+
 import java.util.List;
 
 @CardRegistration(set = "WHO", collectorNumber = "161")
@@ -28,7 +36,11 @@ public class SycoraxCommander extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TargetPlayerChoosesOneEffect.villainousChoiceFacedBy(Subjects.eachOpponent(), List.of(
                         new ChooseOneEffect.ChooseOneOption(DISCARD_OPTION,
-                                new TargetPlayerDiscardsHandThenDrawsThatManyEffect(1)),
+                                SequenceEffect.of(
+                                        new DiscardHandEffect(Subjects.targetPlayerDeclaredElsewhere()),
+                                        new DrawCardEffect(new Max(new Fixed(0),
+                                                new Sum(new AmountThisWay(StepKind.DISCARD), new Fixed(-1))),
+                                                Subjects.targetPlayerDeclaredElsewhere()))),
                         new ChooseOneEffect.ChooseOneOption(DAMAGE_OPTION,
                                 DealDamageEffect.to(Subjects.targetPlayerDeclaredElsewhere(),
                                         new CardsInHand(CountScope.TARGET_PLAYER))))));

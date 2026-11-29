@@ -77,7 +77,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -85,7 +84,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -228,15 +226,6 @@ public class GraveyardChoiceHandlerService {
                 graveyardReturnSupport.resolvePreTargetedById(gameData, entry, graveyardChoice.returnEffect(),
                         entry.getControllerId(), entry.getCard().getId(), cardPool.get(cardIndex).getId());
             }
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        if (gameData.queenKaylaBinKroogOperation.awaitingChoice) {
-            gameData.queenKaylaBinKroogOperation.awaitingChoice = false;
-            gameData.queenKaylaBinKroogOperation.choiceMade = true;
-            gameData.queenKaylaBinKroogOperation.chosenCardId = cardIndex == -1
-                    ? null : cardPool.get(cardIndex).getId();
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }

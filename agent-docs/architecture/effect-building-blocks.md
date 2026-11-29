@@ -337,6 +337,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   (`FlipUntilLoseEffect`), PAY_ENERGY, PAY_LIFE, and MANIFEST (manifest dread, `CloakTopCardOfControllerLibraryEffect`). `ProliferateEffect`
   is a PUT_COUNTERS step; `HappenedThisWay.toAPlayer(kind, PlayerRelation)`; `AmountThisWay.milledManaValue()` (CR 701.17c),
   `chosenManaValue()`, `revealedCards(filter)`, `revealedManaValue()`.
+- DISCARD is counted per player (`StepOutcome.amountByPlayer`): `DiscardHandEffect` and `DiscardAnyNumberEffect` (`upTo(n)`,
+  `matching(filter, label)`; its number is chosen by a rerun before any change) are earlier steps; "then draws that many" for each
+  player is `AmountThisWay.discardedByYou()` under `DrawCardEffect.eachEvaluatedFor` / `CreateTokenEffect.forController(eachPlayer())`,
+  "the greatest number of cards a player discarded this way" `AmountThisWay.greatestDiscardedByAPlayer()` (`Stat.MOST_BY_A_PLAYER`).
 - `NoteAmountEffect` (NOTE, `AmountThisWay.noted()`); `QueueReflexiveAbilityEffect` for "when you do" (CR 603.12),
   `.withEventValue(effect, amount)` fixes the reflexive ability's X, `.aboutDeclaredTarget(effect, TargetSpec)` makes the carrying
   ability declare the target and the reflexive one target nothing ("that permanent" is `Subjects.triggering()`: Behemoth of

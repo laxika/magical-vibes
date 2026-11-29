@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.cards.b.Boomerang;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
+import com.github.laxika.magicalvibes.cards.o.ObstinateBaloth;
+import com.github.laxika.magicalvibes.cards.t.TamiyoCollectorOfTales;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -21,7 +23,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({RobberFly.class, DeadlyInsect.class, Forest.class, RishadanAirship.class,
-        JaceBeleren.class, Boomerang.class, InvasionOfZendikar.class, AwakenedSkyclave.class})
+        JaceBeleren.class, Boomerang.class, InvasionOfZendikar.class, AwakenedSkyclave.class,
+        TamiyoCollectorOfTales.class, ObstinateBaloth.class})
 class RobberFlyTest extends BaseCardTest {
 
     @Test
@@ -196,6 +199,46 @@ class RobberFlyTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(fly.getCard());
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(drawn);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(discarded);
+    }
+
+    @Test
+    @DisplayName("A defending player its opponents' abilities can't make discard keeps their hand and draws nothing")
+    void defendingPlayerProtectedFromDiscardKeepsHand() {
+        Card handCard = new Forest();
+        Card libraryCard = new DeadlyInsect();
+        harness.setHand(player2, new ArrayList<>(List.of(handCard)));
+        harness.setLibrary(player2, new ArrayList<>(List.of(libraryCard)));
+        addAttackingRobberFly();
+        addCreatureReady(player2, new RishadanAirship());
+        harness.addToBattlefieldAndReturn(player2, new TamiyoCollectorOfTales())
+                .setCounterCount(CounterType.LOYALTY, 4);
+
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(handCard);
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(libraryCard);
+        assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A discarded card that enters the battlefield instead still counts for the draw")
+    void discardedCardEnteringInsteadStillCounts() {
+        Card baloth = new ObstinateBaloth();
+        Card drawn = new DeadlyInsect();
+        harness.setHand(player2, new ArrayList<>(List.of(baloth)));
+        harness.setLibrary(player2, new ArrayList<>(List.of(drawn)));
+        addAttackingRobberFly();
+        addCreatureReady(player2, new RishadanAirship());
+
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player2, "Obstinate Baloth");
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(drawn);
+        assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
     }
 
     private Permanent addAttackingRobberFly() {

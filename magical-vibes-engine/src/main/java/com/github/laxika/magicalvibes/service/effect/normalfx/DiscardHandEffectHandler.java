@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandEffect;
@@ -29,8 +31,10 @@ import org.springframework.stereotype.Component;
  * Resolves {@link DiscardHandEffect}: each player {@link SubjectResolutionService} names discards their entire hand,
  * in APNAP order. There is no player choice, so nothing is asked before the discards (CR 101.4); every card goes to
  * the graveyard, firing discard triggers per card, except that one an opponent's spell or ability makes its owner
- * discard and that says so (Obstinate Baloth, Wilt-Leaf Liege) enters the battlefield instead. A {@code you()} discard records the number of cards discarded as
- * the entry's event value.
+ * discard and that says so (Obstinate Baloth, Wilt-Leaf Liege) enters the battlefield instead. It is a
+ * {@link StepKind#DISCARD} step: it opens the step as it begins and each card discarded adds to it, with the player
+ * who discarded it ("then draws that many cards", for each player its own count). A {@code you()} discard also records
+ * the number of cards discarded as the entry's event value.
  */
 @Slf4j
 @Component
@@ -55,6 +59,7 @@ public class DiscardHandEffectHandler implements NormalEffectHandlerBean {
         var e = (DiscardHandEffect) effect;
         String cardName = entry.getCard().getName();
         UUID controllerId = entry.getControllerId();
+        entry.recordStep(StepKind.DISCARD, StepOutcome.NONE);
 
         if (e.player() instanceof PlayerSubject.You) {
             entry.setEventValue(discardHand(gameData, controllerId, controllerId, cardName));

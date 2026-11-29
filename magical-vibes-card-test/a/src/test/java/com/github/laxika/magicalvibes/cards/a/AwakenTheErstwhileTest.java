@@ -47,6 +47,35 @@ class AwakenTheErstwhileTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Every player discards their hand before any player creates Zombies")
+    void allPlayersDiscardBeforeAnyTokensAreCreated() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new AwakenTheErstwhile(), new Mountain()));
+        harness.setHand(player2, List.of(new Forest()));
+        harness.addMana(player1, ManaColor.BLACK, 5);
+        gd.gameLog.clear();
+
+        harness.castAndResolveSorcery(player1, 0, (UUID) null);
+
+        List<String> log = gd.gameLog.stream().map(entry -> entry.plainText()).toList();
+        int lastDiscard = -1;
+        int firstZombie = Integer.MAX_VALUE;
+        for (int i = 0; i < log.size(); i++) {
+            if (log.get(i).contains("discards their hand")) {
+                lastDiscard = i;
+            }
+            if (log.get(i).contains("Zombie")) {
+                firstZombie = Math.min(firstZombie, i);
+            }
+        }
+        assertThat(lastDiscard).isNotNegative();
+        assertThat(firstZombie).isLessThan(Integer.MAX_VALUE);
+        assertThat(lastDiscard).isLessThan(firstZombie);
+    }
+
+    @Test
     @DisplayName("An empty opposing hand creates no Zombies")
     void emptyOpponentHandCreatesNoTokens() {
         harness.forceActivePlayer(player1);

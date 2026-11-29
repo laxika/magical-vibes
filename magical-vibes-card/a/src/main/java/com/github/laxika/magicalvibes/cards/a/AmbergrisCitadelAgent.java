@@ -11,14 +11,12 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CardsDiscardedOrCycledThisTurn;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
-import com.github.laxika.magicalvibes.model.effect.DiscardOwnHandThenDrawAndThenEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardOwnHandThenDrawEffect;
+import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SpecializeEffect;
@@ -35,6 +33,9 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardHandEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -46,7 +47,7 @@ public class AmbergrisCitadelAgent extends Card {
 
     public AmbergrisCitadelAgent() {
         addTrigger(Triggers.attacks(), new MayEffect(
-                new DiscardOwnHandThenDrawEffect(new Fixed(2)),
+                SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(2)),
                 "Discard your hand and draw two cards?"));
 
         addSpecializeAbility(CardColor.WHITE, CardSubtype.PLAINS);
@@ -75,10 +76,13 @@ public class AmbergrisCitadelAgent extends Card {
 
     public static CardEffect specializedAttackAbility(CardColor color) {
         int drawCount = color == CardColor.BLUE ? 3 : 2;
-        CardEffect discardAndDraw = color == CardColor.BLUE
-                ? new DiscardOwnHandThenDrawEffect(new Fixed(drawCount))
-                : new DiscardOwnHandThenDrawAndThenEffect(drawCount, specializedAttackRider(color),
-                        color == CardColor.BLACK || color == CardColor.GREEN);
+        CardEffect discardAndDraw = switch (color) {
+            case BLUE -> SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(drawCount));
+            case BLACK, GREEN -> SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(drawCount),
+                    new QueueReflexiveAbilityEffect(specializedAttackRider(color)));
+            default -> SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(drawCount),
+                    specializedAttackRider(color));
+        };
         return new MayEffect(discardAndDraw,
                 "Discard your hand and draw " + drawCount + " cards?");
     }

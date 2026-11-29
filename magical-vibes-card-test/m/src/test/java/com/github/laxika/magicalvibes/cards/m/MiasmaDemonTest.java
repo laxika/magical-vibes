@@ -49,6 +49,21 @@ class MiasmaDemonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The trigger goes on the stack without targets; the \"when you do\" ability chooses them after the discard")
+    void targetsAreChosenByTheReflexiveAbility() {
+        harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        harness.setHand(player1, List.of(new MiasmaDemon(), new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.BLACK, 6);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getLast().getTargetIds()).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
     @DisplayName("Declining the optional discard leaves creatures and cards unchanged")
     void mayDeclineDiscard() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
@@ -68,6 +83,7 @@ class MiasmaDemonTest extends BaseCardTest {
 
     @Test
     @CardUsed({MiasmaDemon.class})
+    @DisplayName("Discarding zero cards creates no reflexive ability")
     void canDiscardZeroCards() {
         MiasmaDemon retained = new MiasmaDemon();
         harness.setHand(player1, List.of(retained));
@@ -84,6 +100,7 @@ class MiasmaDemonTest extends BaseCardTest {
 
     @Test
     @CardUsed({MiasmaDemon.class})
+    @DisplayName("The reflexive ability may choose fewer targets, its own source among them")
     void canChooseFewerTargetsAndTargetItsOwnSourceWithASeparateTrigger() {
         harness.setHand(player1, List.of(new MiasmaDemon(), new MiasmaDemon()));
         harness.addToBattlefield(player1, new GrizzlyBears());
@@ -107,6 +124,7 @@ class MiasmaDemonTest extends BaseCardTest {
 
     @Test
     @CardUsed({MiasmaDemon.class})
+    @DisplayName("Cards can be discarded with no target chosen")
     void canDiscardWithoutChoosingTargets() {
         MiasmaDemon discarded = new MiasmaDemon();
         harness.setHand(player1, List.of(discarded));
@@ -126,6 +144,7 @@ class MiasmaDemonTest extends BaseCardTest {
 
     @Test
     @CardUsed({MiasmaDemon.class})
+    @DisplayName("An empty hand creates no reflexive ability")
     void emptyHandDoesNotCreateADebuffTrigger() {
         harness.setHand(player1, List.of());
         Permanent demon = harness.enterBattlefieldAndReturn(player1, new MiasmaDemon());

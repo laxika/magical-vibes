@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.effect.DiscardAnyNumberThenEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -13,6 +12,13 @@ import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardAnyNumberEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.StepKind;
 
 import java.util.List;
 
@@ -22,15 +28,16 @@ import java.util.List;
 public class LoamcrafterFaun extends Card {
 
     public LoamcrafterFaun() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                new DiscardAnyNumberThenEffect(
-                        new CardTypePredicate(CardType.LAND),
-                        new ReturnTargetCardsFromGraveyardToHandEffect(
-                                new CardAllOfPredicate(List.of(
-                                        new CardIsPermanentPredicate(),
-                                        new CardNotPredicate(new CardTypePredicate(CardType.LAND)))),
-                                new EventValue()).withDeclaredGraveyardTarget(),
-                        "land cards"),
+        addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(SequenceEffect.of(
+                        DiscardAnyNumberEffect.matching(new CardTypePredicate(CardType.LAND), "land cards"),
+                        new ConditionalEffect(new HappenedThisWay(StepKind.DISCARD),
+                                QueueReflexiveAbilityEffect.withEventValue(
+                                        new ReturnTargetCardsFromGraveyardToHandEffect(
+                                                new CardAllOfPredicate(List.of(
+                                                        new CardIsPermanentPredicate(),
+                                                        new CardNotPredicate(new CardTypePredicate(CardType.LAND)))),
+                                                new EventValue()).withDeclaredGraveyardTarget(),
+                                        new AmountThisWay(StepKind.DISCARD)))),
                 "Discard one or more land cards?"));
     }
 }

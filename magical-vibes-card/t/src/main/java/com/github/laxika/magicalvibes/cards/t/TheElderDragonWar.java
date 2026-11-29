@@ -5,16 +5,17 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardAnyNumberThenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReadAheadEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardAnyNumberEffect;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.StepKind;
 
 import java.util.List;
 import java.util.Set;
@@ -32,8 +33,8 @@ public class TheElderDragonWar extends Card {
                         2),
                 DealDamageEffect.to(Subjects.eachOpponent(), 2));
 
-        addTrigger(Triggers.chapter(2), new DiscardAnyNumberThenEffect(
-                new CardTruePredicate(), new DrawCardEffect(new EventValue()), "cards"));
+        addTrigger(Triggers.chapter(2), SequenceEffect.of(
+                new DiscardAnyNumberEffect(), new DrawCardEffect(new AmountThisWay(StepKind.DISCARD))));
 
         addTrigger(Triggers.chapter(3), new CreateTokenEffect(
                 "Dragon", 4, 4, CardColor.RED, List.of(CardSubtype.DRAGON),

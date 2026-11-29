@@ -7,13 +7,18 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardAnyNumberThenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTargetPermanentIntoLibraryNFromTopEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.model.effect.DiscardAnyNumberEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.StepKind;
 
 import java.util.List;
 
@@ -24,10 +29,11 @@ public class BorborygmosAndFblthp extends Card {
     public BorborygmosAndFblthp() {
         SequenceEffect drawAndDiscard = SequenceEffect.of(
                 new DrawCardEffect(1),
-                new DiscardAnyNumberThenEffect(
-                        new CardTypePredicate(CardType.LAND),
-                        DealDamageEffect.toTargetCreature(new Scaled(new EventValue(), 2)),
-                        "land cards"));
+                DiscardAnyNumberEffect.matching(new CardTypePredicate(CardType.LAND), "land cards"),
+                new ConditionalEffect(new HappenedThisWay(StepKind.DISCARD),
+                        QueueReflexiveAbilityEffect.withEventValue(
+                                DealDamageEffect.toTargetCreature(new Scaled(new EventValue(), 2)),
+                                new AmountThisWay(StepKind.DISCARD))));
         addTrigger(Triggers.enters(ObjectRelation.THIS), drawAndDiscard);
         addTrigger(Triggers.attacks(), drawAndDiscard);
 

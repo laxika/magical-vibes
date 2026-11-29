@@ -20,7 +20,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `python3 -I scripts/effect-inventory.py` the inventory.
 
 **Problem.** 582 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
-each waiting for a missing part; 75 more are `fold-ready` (re-triage R1 found their block gone); and 28 step-10 leftovers
+each waiting for a missing part; 59 more are `fold-ready` (re-triage R1 found their block gone); and 28 step-10 leftovers
 stay on their own records. One line each: the class or card, what it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
 
 **Why it matters.** Each is a record a new card can't reuse and a handler that copies rules knowledge the shared pieces already
@@ -77,24 +77,18 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Demonic Hordes' `OpponentChoosesPermanentToSacrificeEffect` and Infernal Denizen's `OpponentMayGainControlOfCreatureYouControlEffect` were `blocked-other` on the old forced-cost fallback list; both are now ordinary steps of their resolution (U4a), so their folds (`ChoosePlayerEffect` + `ChoosePermanentsEffect.chosenBy(playersThisWay(CHOOSE))` + the verb) are open for a fold run. Sure of the code.
 - Eye for an Eye, Harm's Way, Jade Monolith, Shaman en-Kor, General's Regalia, Nova Pentacle: their chosen-source handlers now ask `DamageSourceChoiceSupport.choosable` (rules-fixes DM-3); fold them onto `ChooseDamageSourceEffect` plus a step that reads the choice.
 
-#### Fold-ready after the step-model re-triage (R1, 2026-11-29) (75)
+#### Fold-ready after the step-model re-triage (R1, 2026-11-29) (59)
 
 Their `blocked-step-model` verdicts were written at cleanup steps 4e to 5f (2026-11-19), a day before step 7 made discard,
 sacrifice, mill, counters and tap valid earlier steps; step 8 never wrote a later row for them. Re-triage R1 read each
 record, handler and card again (ledger step `entry 16 R1`): 92 composed then and 9 moved to their real cause below;
-fold run F1 folded the sacrifice family (ledger step `entry 16 F1`). Each line is its ledger note: the
+fold run F1 folded the sacrifice family (ledger step `entry 16 F1`), F2 the discard-hand and discard-any-number
+fusions (ledger step `entry 16 F2`). Each line is its ledger note: the
 composition, then any gap; `entry-16-retriage.md` has the Java per card, the Oracle text and the rulings. Fold them family by family (discard, sacrifice, mill, the `…ThenEffect` wrappers), building the
 gaps a family needs first.
 
 Gaps the folds need (each checked in code by R1):
 
-- `DiscardHandEffectHandler` opens no DISCARD step (`entry.recordStep(StepKind.DISCARD, StepOutcome.NONE)`), so
-  `GameData.addToDiscardStep` drops its cards (or adds them to an older open DISCARD step) and "that many" reads 0. Every
-  discard-hand fold needs it.
-- `DiscardAnyNumberEffect` has no card filter and no up-to maximum, and its handler records no DISCARD step (its X choice
-  reruns before anything changes, so it is a valid earlier step once it records).
-- Per-player "that many" after a discard: `AmountThisWay` rejects `controlledByYou()` on DISCARD, and Windfall needs "the
-  greatest number a player discarded this way" (Awaken the Erstwhile, Dark Deal, Incendiary Command, the Windfall family).
 - Filtered counts over card steps: `AmountThisWay`'s constructor rejects a card filter on a MILL or DISCARD count and POWER
   over DISCARD, though `AmountEvaluationService` already counts by filter. Needed: milled cards matching a filter, with a
   graveyard-only form for "put into a graveyard this way" (Song of Blood, Liliana's Indignation, Dread Summons, Coerced
@@ -102,8 +96,7 @@ Gaps the folds need (each checked in code by R1):
   (Gerrard's Verdict), the discarded card's power (Cragganwick Cremator).
 - One card each: Kefka's `CardTypesAmongCardsDiscardedThisResolution` reads the fused handler's state, not the DISCARD step;
   `DiscardEffectHandler.readsWhetherDiscarded` ignores the condition's player (Fanatic of the Harrowing: an opponent's
-  discard would pay the "if you discarded"); `DrawCardEffect.isTargetRelative` misses `DamageDealtToTargetPlayerThisTurn`
-  (Knollspine Dragon); `AmountEvaluationService.conditionContext` lacks `ConditionContext.forStackEntry`'s discarded-card
+  discard would pay the "if you discarded"); `AmountEvaluationService.conditionContext` lacks `ConditionContext.forStackEntry`'s discarded-card
   snapshot fallback (Stormscale Anarch); `CastCardsWithoutPayingManaCostEffectHandler` throws when the named cards are split
   between graveyard and exile (Jace's Mindseeker after a mill replacement); surveil records no step, so Starving Revenant's
   "cards put on top" comes only through `ScryInteractionHandler.setDirectSurveilEventValue`, keyed to `SurveilThenEffect`
@@ -111,49 +104,33 @@ Gaps the folds need (each checked in code by R1):
   not the cast half's (Summons of Saruman, CR 709.3a); Stitcher Geralf: `cardsThisWay(MILL)` also names replacement-exiled
   cards for its graveyard exile, and `AmountThisWay.exiledPower()` reads the power as it was in the graveyard, where CR 608.2h
   takes it in exile (only a characteristic-defining power differs).
-- Pin with a test: Miasma Demon's and Loamcrafter Faun's targets move into the "when you do" reflexive ability (CR 603.12).
 
 Bugs today's fused handlers have that the compositions fix (say so in the fold's findings, add a test for each): Farid's
 "discard a card, then draw a card" doesn't draw from an empty hand; Recall returns cards one at a time, not together;
 Summons of Saruman offers every eligible spell, not one; Ark of Hunger and Tablet of Discovery let only the top milled card
 be played; Entropic Battlecruiser, Syphon Mind, Cyber-Controller, Saruman of Many Colors, Dread Summons and Stitcher Geralf
-act player by player, not choose-then-act (CR 101.4); Robber Fly and the Shocker family skip the "can't be caused to
-discard" check and discard replacements; Awaken the Erstwhile interleaves each player's discard and tokens; Liliana, Waker of
+act player by player, not choose-then-act (CR 101.4); Liliana, Waker of
 the Dead spares an opponent whose discard is prevented; Forget and Mishra's Command fix the draw count before discarding;
-Kefka counts only cards still in the graveyard; Chaos Balor's seek fires no seek event; Frogantua, Random Encounter and
+Kefka counts only cards still in the graveyard; Frogantua, Random Encounter and
 The Grand Evolution miss replacement-exiled milled cards; Dyadrine sets counter counts directly; Xira registers its death
 watch only if the counter was placed.
 "You may discard N. If you do" folds onto `UnlessPaysEffect.youMayPay` with a discard cost, not `MayEffect` + `DiscardEffect`:
 a cost can't be paid in part (CR 118.3).
-- `DefendingPlayerDiscardsHandThenDrawsThatManyEffect`: Robber Fly: DiscardHandEffect(defendingPlayer()) + DrawCardEffect(new AmountThisWay(DISCARD), defendingPlayer()); gap: DiscardHandEffectHandler.resolve (l.54) never entry.recordStep(DISCARD, NONE), so GameData.addToDiscardStep adds nothing and 'that many' reads 0; also fixes missing begin/finishDiscardEvent and Tamiyo check
 - `DiscardAndDrawCardEffect`: 'you may discard N [at random]. If you do, draw M' = UnlessPaysEffect.youMayPay(DiscardCardTypeCost(null,null,N) | DiscardRandomCardCost(1), DrawCardEffect(M)); mandatory = DiscardEffect(1,you()) + ConditionalEffect(HappenedThisWay(DISCARD), Draw(M)); thenDraw = DiscardEffect + DrawCardEffect; also rewrite LearnEffectHandler:68, drop MayEffectHandler:93; fixes Farid (BRC 13)
-- `DiscardAnyNumberThenEffect`: DiscardAnyNumberEffect(filter) + ConditionalEffect(HappenedThisWay(DISCARD), QueueReflexiveAbilityEffect.withEventValue(thenEffect, AmountThisWay(DISCARD))); Elder Dragon War: + DrawCardEffect(AmountThisWay(DISCARD)); gap: DiscardAnyNumberEffect has no card filter and its handler never calls recordStep(DISCARD, NONE) (DiscardAnyNumberEffectHandler:40/60)
 - `DiscardCardAndPutCounterOnSourceEffect`: Scarlet Spider, Kaine = UnlessPaysEffect.youMayPay(new DiscardCardTypeCost(null, null), PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)) replacing the MayEffect; no gap
 - `DiscardCardAndUntapSelfEffect`: Elaborate Firecannon = UnlessPaysEffect.youMayPay(new DiscardCardTypeCost(null, null), new UntapPermanentsEffect(Subjects.source())) replacing the MayEffect; no gap
-- `DiscardCardsAndPutCountersOnSourceEffect`: DiscardAnyNumberEffect(filter) + PutCountersEffect.onSelf(PLUS_ONE_PLUS_ONE, AmountThisWay(DISCARD) or Scaled(...,2)) [+ DrawCardEffect(AmountThisWay(DISCARD)) for Nantuko Cultivator]; gap: same as DiscardAnyNumberThenEffect (filter on DiscardAnyNumberEffect, recordStep(DISCARD) in DiscardAnyNumberEffectHandler)
-- `DiscardHandThenDrawAndReturnArtifactOrCreatureCardsEffect`: Queen Kayla = DiscardHandEffect() + DrawCardEffect(AmountThisWay(DISCARD)) + ChooseCardEffect.upToOneOfEach(cardsThisWay(DISCARD), artifact-or-creature MV 1/2/3) + PutCardsOntoBattlefieldEffect(cardsThisWay(CHOOSE)) (Gruesome Menagerie shape); gap: DiscardHandEffectHandler.resolve (line 54) never records the DISCARD step
-- `DiscardOwnHandThenDrawAndThenEffect`: Ambergris specialized faces = MayEffect(SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(n), rider)), rider wrapped in new QueueReflexiveAbilityEffect(...) for the 'When you do' black/green faces; riders read CardsDiscardedOrCycledThisTurn, not a step; no gap
-- `DiscardOwnHandThenDrawEffect`: SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(amount)) inside the existing MayEffect/ConditionalEffect; Pyretic Charge reads EventValue (still set by DiscardHandEffect you()) or AmountThisWay(DISCARD) once recorded; gap: DrawCardEffect.isTargetRelative (line 125) lacks DamageDealtToTargetPlayerThisTurn (Knollspine Dragon)
-- `DiscardOwnHandThenDrawEqualToTargetPlayerHandSizeEffect`: Borrowed Knowledge mode 1 = new DiscardHandEffect() + new DrawCardEffect(new CardsInHand(CountScope.TARGET_PLAYER)) (DrawCardEffect declares the player target for that amount); option keeps its opponent filter; no gap
-- `DiscardOwnHandThenDrawThatManyAndDealDamageEffect`: Balin = MayEffect(new DiscardHandEffect()) + DrawCardEffect(new AmountThisWay(DISCARD)) + ConditionalEffect(new ControllerHasEnduringStory(), DealDamageEffect.to(eachOpponent(), new AmountThisWay(DISCARD))); gap: DiscardHandEffectHandler never records the DISCARD step
-- `DiscardOwnHandThenDrawThatManyEffect`: new DiscardHandEffect() + new DrawCardEffect(new AmountThisWay(DISCARD)) (Chandra Flamecaller, Heartwarming Redemption: new Sum(AmountThisWay(DISCARD), new Fixed(1))); gap: DiscardHandEffectHandler.resolve (line 54) never calls entry.recordStep(DISCARD, NONE), and GameData.addToDiscardStep only adds to an open step, so it reads 0 today
-- `DiscardOwnHandThenEachOpponentSacrificesCreaturePerCardEffect`: Malfegor = new DiscardHandEffect() + new SacrificePermanentsEffect(new AmountThisWay(DISCARD), new PermanentAllOfPredicate(List.of(creature)), Subjects.eachOpponent()); gap: DiscardHandEffectHandler recordStep(DISCARD); keep the AllOf wrapper (SacrificePermanentsEffectHandler:62 single-sac branch)
 - `DiscardRandomCardDealDamageEffect`: not a discard fusion (Stormscale Anarch discards as a cost): DealDamageEffect.toAnyTarget(new FixedIfCondition(new TriggeringCardMatches(new CardIsMulticoloredPredicate()), 4, 2)); gap: AmountEvaluationService.conditionContext (line 1475) doesn't fall back to entry.getDiscardedCardSnapshot() the way ConditionContext.forStackEntry (line 622) does
 - `DiscardRandomCardDealDiscardedPowerToTargetPlayerOrPlaneswalkerEffect`: Cragganwick Cremator = new DiscardEffect(1, you(), true) + ConditionalEffect(HappenedThisWay.toACard(DISCARD, creature), DealDamageEffect.toTargetPlayerOrPlaneswalker(new AmountThisWay(DISCARD, Stat.POWER))); gap: AmountThisWay rejects POWER over DISCARD (AmountThisWay.java:117), so allow it there and evaluate it over cardsThisWay(DISCARD)
 - `DiscardThenReturnFromGraveyardToHandEffect`: Recall = new DiscardEffect(new XValue(), you()) + new ChooseCardEffect(Subjects.cardsInYourGraveyard(null), "cards", false, new AmountThisWay(DISCARD), false, List.of()) + new PutCardsIntoHandEffect(cardsThisWay(CHOOSE)) + ExileSpellEffect; no gap; fixes today's one-at-a-time returns (ruling: all chosen, then put into hand at once)
 - `DiscardTwoUnlessCardPredicateEffect`: UnlessPaysEffect.unlessYouPay(new DiscardCardTypeCost(predicate, label), new DiscardEffect(2, Subjects.you())) (CR 118.12a; couldPossiblyPay skips the question with no matching card); Steamcore Scholar, Arm-Mounted Anchor; no gap
 - `DiscardTwoUnlessCardTypeEffect`: UnlessPaysEffect.unlessYouPay(new DiscardCardTypeCost(new CardTypePredicate(..) / CardAnyOfPredicate for instant-or-sorcery, label), new DiscardEffect(2, Subjects.you())); Thirst for Meaning, Tezzeret Betrayer of Flesh, Practical Research; no gap
 - `DiscardTwoUnlessCreatureEffect`: UnlessPaysEffect.unlessYouPay(new DiscardCardTypeCost(new CardTypePredicate(CardType.CREATURE), "creature"), new DiscardEffect(2, Subjects.you())); Winternight Stories, Thirst for Identity, Teferi Akosa, Mystic Meditation; no gap
-- `DiscardUpToThenDrawThatManyEffect`: DiscardAnyNumberEffect(max) + DrawCardEffect(new AmountThisWay(DISCARD)) (+ new Sum(..., new Fixed(1)) for 'plus one'); gap: DiscardAnyNumberEffect has no up-to maximum and its handler never calls recordStep(DISCARD, NONE) (DiscardAnyNumberEffectHandler:40/60)
 - `EachOpponentDiscardsOrControllerDrawsEffect`: Aclazotz = new DiscardEffect(1, Subjects.eachOpponent()) + new DrawCardEffect(new PlayerCount(Subjects.except(Subjects.eachOpponent(), Subjects.playersThisWay(DISCARD)))); APNAP choose-then-discard already in DiscardEffectHandler.resolveEachPlayer; no gap
 - `EachOpponentDiscardsOrControllerGainsLifeEffect`: Cruel Grimnarch = new DiscardEffect(1, Subjects.eachOpponent()) + new GainLifeEffect(new Scaled(new PlayerCount(Subjects.except(Subjects.eachOpponent(), Subjects.playersThisWay(DISCARD))), 4)); no gap
 - `EachOpponentDiscardsOrLosesLifeEffect`: Entropic Battlecruiser = SequenceEffect.of(DiscardEffect(1, eachOpponent()), LoseLifeEffect(3, except(eachOpponent(), playersThisWay(DISCARD)))) (Kroxa precedent); no gap; fixes today's one-opponent-at-a-time discard (CR 101.4)
 - `EachOpponentDiscardsThenControllerDrawsEffect`: Syphon Mind = DiscardEffect(1, eachOpponent()) + DrawCardEffect(new AmountThisWay(DISCARD)); no gap; all opponents choose then discard at once (CR 101.4) instead of today's sequential discards
 - `EachOpponentDiscardsTwoUnlessNonlandEffect`: Bandit's Talent ETB = UnlessPaysEffect.eachUnless(eachOpponent(), new DiscardCardTypeCost(nonland, "a nonland card"), p -> new DiscardEffect(2, p)); no gap; deletes mayfx EachOpponentDiscardsTwoUnlessNonlandHandler; payingTogether for 3+ players is multiplayer-only
 - `EachPlayerDiscardsCreatureOrLosesLifeEffect`: Strongarm Tactics = DiscardEffect(1, eachPlayer()) + LoseLifeEffect(4, except(eachPlayer(), playersThisWay(DISCARD, CardTypePredicate(CREATURE)))); no gap; same behavior as today
-- `EachPlayerDiscardsHandThenCreatesTokensEffect`: Awaken the Erstwhile = DiscardHandEffect(eachPlayer()) + CreateTokenEffect.blackZombie(1).withAmount(new AmountThisWay(DISCARD).controlledByYou()).forController(eachPlayer()); gaps: DiscardHandEffectHandler opens no DISCARD step; DISCARD has no per-player amount (see md); fixes today's discard/create interleaving
-- `EachPlayerDiscardsHandThenDrawsGreatestDiscardedEffect`: Windfall, Whispering Madness, Jace's Archivist = DiscardHandEffect(eachPlayer()) + DrawCardEffect(<greatest per-player DISCARD amount>, eachPlayer()); gaps: DiscardHandEffectHandler opens no DISCARD step; DISCARD records no amountByPlayer; new AmountThisWay factory for the greatest amountByPlayer value
-- `EachPlayerDiscardsHandThenDrawsThatManyEffect`: Dark Deal = DiscardHandEffect(eachPlayer()) + DrawCardEffect.eachEvaluatedFor(Max(Fixed 0, Sum(AmountThisWay(DISCARD).controlledByYou(), Fixed -1)), eachPlayer()); Incendiary Command mode the same without -1; gaps: DiscardHandEffectHandler opens no DISCARD step; DISCARD has no per-player amount
 - `EachPlayerDiscardsOneThenControllerDrawsIfDiscardedEffect`: Fanatic of the Harrowing = DiscardEffect(1, eachPlayer()) + ConditionalEffect(HappenedThisWay.toAPlayer(DISCARD, SELF), DrawCardEffect(1)); gap: DiscardEffectHandler.readsWhetherDiscarded (l.97-103) ignores happened.player(), so every player's discard gets marked paid-as-cost (Library of Leng skipped)
 - `EachPlayerDiscardsOneThenDrawsForEachCardTypeEffect`: Kefka, Court Mage = DiscardEffect(1, eachPlayer()) + DrawCardEffect(card types among cardsThisWay(DISCARD)); gap: CardTypesAmongCardsDiscardedThisResolution (AmountEvaluationService l.618) reads the fused handler's state, re-point it at the DISCARD outcome's cards; today only graveyard-landed cards count
 - `EachPlayerDiscardsOrLosesLifeEffect`: Liliana, Waker of the Dead +1 = DiscardEffect(1, eachPlayer()) + LoseLifeEffect(3, except(eachOpponent(), playersThisWay(DISCARD))); no gap; matches the ruling; also fixes an opponent whose discard is prevented losing no life today
@@ -192,8 +169,6 @@ a cost can't be paid in part (CR 118.3).
 - `TapTargetThenEffect`: Spirit Flare (only user) = target(group 0).addSpellEffect(new TapPermanentsEffect(target())) + target(group 1).addSpellEffect(new ConditionalEffect(new HappenedThisWay(TAP), DealDamageEffect.bite())); no gap; wrapper can go
 - `TargetPlayerDiscardsAndDestroysCreaturesOfChosenTypeEffect`: Tsabo's Decree = ChooseCreatureTypeAtResolutionEffect + RevealCardsFromHandEffect.hand(tp) + DiscardCardsEffect(cardsInHands(tp, creature & CardHasTypeChosenThisResolution)) + DestroyTargetPermanentEffect(controlledBy(tp, creature & PermanentHasTypeChosenThisResolution), true); tp = targetPlayerDeclaredElsewhere(); no gap
 - `TargetPlayerDiscardsAnyNumberThenDrawsThatManyEffect`: Steal the Show mode = ChooseCardEffect.upTo(cardsInHands(targetPlayer(), null), CardsInHand(TARGET_PLAYER), label).by(targetPlayerDeclaredElsewhere()) + DiscardCardsEffect(cardsThisWay(CHOOSE)) + DrawCardEffect(AmountThisWay(DISCARD), targetPlayerDeclaredElsewhere()); no gap (Mind Spike precedent)
-- `TargetPlayerDiscardsHandThenDrawsThatManyEffect`: Collective Defiance mode, Shocker, Barbed Shocker = DiscardHandEffect(targetPlayer()) + DrawCardEffect(AmountThisWay(DISCARD), targetPlayerDeclaredElsewhere()); Sycorax Commander option: both on targetPlayerDeclaredElsewhere(), draw Max(0, n-1); gap: DiscardHandEffectHandler opens no DISCARD step
-- `TargetPlayerDiscardsHandThenSeeksEffect`: Chaos Balor mode = DiscardHandEffect(targetPlayer()) + new SeekLibraryEffect(new AmountThisWay(DISCARD), nonland, LibrarySearchDestination.HAND).by(targetPlayerDeclaredElsewhere()); gap: DiscardHandEffectHandler opens no DISCARD step; fixes today's seek that fires no seek event
 - `TargetPlayerDiscardsReturnSelfIfCardTypeEffect`: Psychic Miasma = DiscardEffect(1, targetPlayer()) + ConditionalEffect(HappenedThisWay.toACard(DISCARD, CardTypePredicate(LAND)), ReturnToHandEffect.selfSpell()); no gap (selfSpell pulls the card back after a prompt pause); deletes pendingReturnToHandOnDiscardType
 - `TargetPlayerDiscardsThenControllerDrawsShortfallEffect`: Skull Raid = DiscardEffect(2, targetPlayer()) + DrawCardEffect(new Max(new Fixed(0), new Sum(new Fixed(2), new Scaled(new AmountThisWay(DISCARD), -1)))); no gap
 - `TargetPlayerDiscardsThenDrawsThatManyEffect`: Forget = DiscardEffect(2, targetPlayer()) + DrawCardEffect(new AmountThisWay(DISCARD), targetPlayerDeclaredElsewhere()); no gap; draws what was really discarded (today min(2, hand size) is fixed before the discard)
@@ -281,7 +256,7 @@ over `acceptedPlayers()`).
 - `EachPlayerChoosesPartyThenSacrificesRestEffect`: a party choice per role and player, then one sacrifice batch (Stick Together).
 - `EachPlayerChoosesPermanentsThenPhaseOutRestEffect`: each player from the controller on keeps permanents, then the rest phase out together (Disciple of Caelus Nin).
 - `EachPlayerChoosesTokenEffect`: each player chooses a token, then all are created (The Pit).
-- `EachPlayerDiscardsAnyNumberThenDrawsThatManyEffect`: Flux needs each player to choose any number of their own hand cards in APNAP order, then all discard at once (CR 101.4): DiscardAnyNumberEffect is controller-only, ChooseCardEffect has one chooser; draw also needs per-player DISCARD amount (AmountThisWay(DISCARD).controlledByYou(), rejected today)
+- `EachPlayerDiscardsAnyNumberThenDrawsThatManyEffect`: Flux needs each player to choose any number of their own hand cards in APNAP order, then all discard at once (CR 101.4): DiscardAnyNumberEffect is controller-only, ChooseCardEffect has one chooser; the draw is AmountThisWay.discardedByYou() (built by fold run F2)
 - `EachPlayerDiscardsDownToFewestEffect`: per-player amount in its own APNAP loop; DiscardEffect evaluates one amount.
 - `EachPlayerDiscardsFractionOfHandRoundedDownEffect`: per-player amount in its own APNAP loop; DiscardEffect evaluates one amount.
 - `EachPlayerDiscardsFractionOfHandRoundedUpEffect`: per-player amount in its own APNAP loop; DiscardEffect evaluates one amount.
