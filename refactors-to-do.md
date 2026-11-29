@@ -9,28 +9,6 @@ Remove an entry once its refactor has landed.
 
 ---
 
-## 11. `SpellFilter.firstThisGame` is read by one matcher only
-
-**Status:** open · **Found:** 2026-11-19, closing the durations refactor
-
-**Problem.** `firstThisGame` (Chancellor of the Annex's "their first spell of the game") is judged only by the generic
-cast matcher (`SpellTriggers`, against `SpellEvent.Cast.firstSpellOfGame`); the other readers of a `SpellFilter` ignore it.
-
-**Why it matters.** A future ability using it through another family (copy, delayed or granted readers) would trigger on
-every spell.
-
-**Proposed direction.** Judge it with the filter's other fields in the one place every family calls, or reject it in
-the factories of families that don't support it.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 11: list every reader of SpellFilter and make firstThisGame judged wherever the filter is
-(or rejected where it can't be). Add a test for each family that can carry it. Don't commit until I say so.
-```
-
----
-
 ## 12. Kjeldoran Royal Guard: two redirects have no test
 
 **Status:** open · **Found:** 2026-11-19, closing the durations refactor
@@ -1374,6 +1352,34 @@ Do refactors-to-do.md entry 30: the three library-search shapes LibrarySearchSup
 search). Read AGENTS.md, agent-docs/ARCHITECTURE.md and LibrarySearchSupport's Javadoc first. Check the cards' Oracle
 and rulings with the Scryfall MCP. Start from a failing card test each (BoonweaverGiantTest, DoomsdayTest,
 ShardConvergenceTest). Run only the touched and related test classes by FQCN. Don't commit.
+```
+
+---
+
+## 31. The graveyard, hand and command-zone cast readers judge part of a `SpellFilter`
+
+**Status:** open · **Found:** 2026-11-29, closing entry 11 (`firstThisGame` is now judged by every cast reader)
+
+**Problem.** `SpellTriggers.cast` reads the caster's graveyard, hand and command-zone cast abilities with hand-rolled
+checks instead of the generic matcher (`handleGenericSpellCastTrigger`). The graveyard reader judges `spell`,
+`stackEntry`, `nthThisTurn` and `firstThisGame`; the hand and command-zone readers only `spell` and `firstThisGame`.
+Every other `SpellFilter` field (`turn`, `duringCombat`, `nthOrLaterThisTurn`, `castFrom` / `notCastFrom`, `kicker`,
+`expend`, the paid-with fields, `twoOrMoreCardTypes`, `everyPlayersSpells`, `grantedToTheSpell`) is silently ignored.
+
+**Why it matters.** A future graveyard, hand or command-zone ability built with one of those fields ("whenever you cast
+a spell during your turn, ..." on a graveyard card) would trigger on every spell. Today's cards don't use them.
+
+**Proposed direction.** Either judge those readers' filters through the generic matcher's filter checks (split them out
+of `handleGenericSpellCastTrigger` so they don't need a `SpellMatch` with a permanent), or reject a filter with a field
+the reader doesn't judge as the ability is read, as `requireOnlyInterveningIf` does for options.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 31: make SpellTriggers' graveyard, hand and command-zone cast readers judge every
+SpellFilter field the generic cast matcher does, or reject the fields they can't judge. Read AGENTS.md and
+agent-docs/ARCHITECTURE.md first. Add SpellTriggersTest cases next to the FirstSpellOfTheGame ones. Run only the touched
+and related test classes by FQCN. Don't commit.
 ```
 
 ---

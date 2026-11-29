@@ -310,5 +310,7 @@ class SpellAbilityTriggerTest {
         assertThatThrownBy(() -> Triggers.youCopySpell().nthThisTurn(1)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> Triggers.youCopySpell().castFrom(Zone.HAND))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Triggers.youCopySpell().firstThisGame())
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

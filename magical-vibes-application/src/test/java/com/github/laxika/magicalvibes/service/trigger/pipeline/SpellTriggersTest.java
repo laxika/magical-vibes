@@ -64,6 +64,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentManaValueEqualsXPred
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
+import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
+import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -459,6 +461,102 @@ class SpellTriggersTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class))
                 .isNotNull();
+    }
+
+    @Nested
+    @DisplayName("A cast trigger for the caster's first spell of the game — judged by every cast reader")
+    class FirstSpellOfTheGame {
+
+        private final DrawCardEffect draw = new DrawCardEffect(1);
+
+        /** {@code caster}'s cast of {@code spell}, on the stack: their first spell of the game when {@code first}. */
+        private SpellEvent.Cast cast(Card spell, UUID caster, boolean first) {
+            gd.stack.add(new StackEntry(StackEntryType.INSTANT_SPELL, spell, caster, spell.getName(), List.of()));
+            return new SpellEvent.Cast(spell, caster, Zone.HAND, null, false, first, 0, 0, 0, 0);
+        }
+
+        /** "Whenever you cast your first spell of the game, draw a card", functioning in {@code zones}. */
+        private TriggeredAbility firstSpellAbility(AbilityZones zones) {
+            return new TriggeredAbility(new TriggerCondition(Triggers.youCastSpell().firstThisGame(), zones), draw);
+        }
+
+        /** Casts a later spell, then the caster's first, and asserts only the first put the ability on the stack. */
+        private void triggersOnTheFirstSpellOnly(Card source) {
+            sut.trigger(gd, cast(createInstant("Later Spell"), player1Id, false));
+            assertThat(gd.stack).hasSize(1);
+
+            sut.trigger(gd, cast(createInstant("First Spell"), player1Id, true));
+            assertThat(gd.stack).hasSize(3);
+            assertThat(gd.stack.getLast().getCard()).isSameAs(source);
+            assertThat(gd.stack.getLast().getEffectsToResolve()).containsExactly(draw);
+        }
+
+        @Test
+        @DisplayName("A permanent's ability triggers on the caster's first spell of the game only")
+        void permanentAbility() {
+            Permanent perm = createPermanent("Chancellor Watcher");
+            CastAbility ability = castAbility(Triggers.opponentCastsSpell().firstThisGame(), draw);
+            everySpellMatches();
+
+            boolean later = sut.collectCastAbility(match(perm, player1Id, ability), ability,
+                    cast(createInstant("Later Spell"), player2Id, false), false);
+            boolean first = sut.collectCastAbility(match(perm, player1Id, ability), ability,
+                    cast(createInstant("First Spell"), player2Id, true), false);
+
+            assertThat(later).isFalse();
+            assertThat(first).isTrue();
+            assertThat(gd.stack).hasSize(3);
+            assertThat(gd.stack.getLast().getCard()).isSameAs(perm.getCard());
+        }
+
+        @Test
+        @DisplayName("A delayed ability triggers on the caster's first spell of the game only")
+        void delayedAbility() {
+            Card source = createCard("Chancellor of the Annex");
+            gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.forTheRestOfTheGame(player1Id,
+                    source, new TriggeredAbility(Triggers.youCastSpell().firstThisGame(), draw)));
+            when(triggerIndex.delayedAbilities(gd))
+                    .thenAnswer(invocation -> List.copyOf(gd.temporaryGlobalTriggeredAbilities));
+            everySpellMatches();
+
+            triggersOnTheFirstSpellOnly(source);
+        }
+
+        @Test
+        @DisplayName("A graveyard card's ability triggers on the caster's first spell of the game only")
+        void graveyardAbility() {
+            Card card = createCard("Graveyard Watcher");
+            gd.playerGraveyards.put(player1Id, new ArrayList<>(List.of(card)));
+            when(triggerIndex.graveyardAbilities(gd, card)).thenReturn(List.of(firstSpellAbility(AbilityZones.GRAVEYARD)));
+            lenient().when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any()))
+                    .thenReturn(true);
+
+            triggersOnTheFirstSpellOnly(card);
+        }
+
+        @Test
+        @DisplayName("A hand card's ability triggers on the caster's first spell of the game only")
+        void handAbility() {
+            Card card = createCard("Hand Watcher");
+            gd.playerHands.put(player1Id, new ArrayList<>(List.of(card)));
+            when(triggerIndex.cardAbilities(gd, card)).thenReturn(List.of(firstSpellAbility(AbilityZones.HAND)));
+            lenient().when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any()))
+                    .thenReturn(true);
+
+            triggersOnTheFirstSpellOnly(card);
+        }
+
+        @Test
+        @DisplayName("A command-zone card's ability triggers on the caster's first spell of the game only")
+        void commandZoneAbility() {
+            Card card = createCard("Command Zone Watcher");
+            gd.playerCommandZones.put(player1Id, new ArrayList<>(List.of(card)));
+            when(triggerIndex.cardAbilities(gd, card)).thenReturn(List.of(firstSpellAbility(AbilityZones.COMMAND)));
+            lenient().when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any()))
+                    .thenReturn(true);
+
+            triggersOnTheFirstSpellOnly(card);
+        }
     }
 
     @Nested

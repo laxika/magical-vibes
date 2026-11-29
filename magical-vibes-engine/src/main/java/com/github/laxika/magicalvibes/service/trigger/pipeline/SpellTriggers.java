@@ -223,6 +223,7 @@ public class SpellTriggers {
                 SpellFilter filter = watchedSpellFilter(ability, YOU_CAST, Zone.GRAVEYARD, false);
                 if (filter == null) continue;
                 requireOnlyInterveningIf(ability, card);
+                if (!isFirstThisGameIfAsked(filter, event)) continue;
                 if (!predicateEvaluationService.matchesCardPredicate(spellCard, filter.spell(), null)) continue;
                 if (filter.stackEntry() != null && (castSpellEntry == null
                         || !targetLegalityService.matchesStackEntryPredicate(gameData, castSpellEntry,
@@ -256,7 +257,8 @@ public class SpellTriggers {
                 SpellFilter filter = watchedSpellFilter(ability, YOU_CAST, Zone.HAND, false);
                 if (filter == null) continue;
                 requireOnlyInterveningIf(ability, card);
-                if (!predicateEvaluationService.matchesCardPredicate(spellCard, filter.spell(), null)) {
+                if (!isFirstThisGameIfAsked(filter, event)
+                        || !predicateEvaluationService.matchesCardPredicate(spellCard, filter.spell(), null)) {
                     continue;
                 }
                 // The intervening "if" (Covercast's mana spent) is judged by the stack door now and as it resolves,
@@ -286,7 +288,8 @@ public class SpellTriggers {
                 SpellFilter filter = watchedSpellFilter(ability, YOU_CAST, Zone.COMMAND, false);
                 if (filter == null) continue;
                 requireNoOptions(ability, card);
-                if (!predicateEvaluationService.matchesCardPredicate(spellCard, filter.spell(), null)) {
+                if (!isFirstThisGameIfAsked(filter, event)
+                        || !predicateEvaluationService.matchesCardPredicate(spellCard, filter.spell(), null)) {
                     continue;
                 }
                 triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability, card, null,
@@ -622,6 +625,15 @@ public class SpellTriggers {
         if (triggered) {
             gameLogService.append(gameData, GameLog.cardThen(card, "'s ability triggers."));
         }
+    }
+
+    /**
+     * Whether {@code cast} is the spell {@code filter} asks for if it asks for its caster's first spell of the game
+     * ({@link SpellFilter#firstThisGame}, Chancellor of the Annex), judged by every cast reader: the generic one and
+     * the graveyard, hand and command-zone ones. A copy trigger's filter can't ask it, since a copy isn't cast.
+     */
+    private static boolean isFirstThisGameIfAsked(SpellFilter filter, SpellEvent.Cast cast) {
+        return !filter.firstThisGame() || cast.firstSpellOfGame();
     }
 
     private boolean isNthMatchingSpell(GameData gameData, SpellFilter filter, UUID playerId) {
@@ -1087,7 +1099,7 @@ public class SpellTriggers {
 
     private boolean handleGenericSpellCastTrigger(SpellMatch match, CastAbility trigger,
                                                     SpellEvent.Cast spellCast) {
-        if (trigger.filter().firstThisGame() && !spellCast.firstSpellOfGame()) {
+        if (!isFirstThisGameIfAsked(trigger.filter(), spellCast)) {
             return false;
         }
         return handleGenericSpellCastTrigger(match, trigger, spellCast.spellCard(), spellCast.castingPlayerId(),
