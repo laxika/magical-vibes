@@ -1246,6 +1246,65 @@ classes by FQCN. Don't commit.
 
 ---
 
+## 33. `DiscardFollowUp` carries components nothing reads
+
+**Status:** open · **Found:** 2026-11-29, entry 16's fold runs F2 and F3
+
+**Problem.** The fold runs deleted the fused discard handlers that read several of `DiscardFollowUp`'s 29 positional
+components (`model/DiscardFollowUp.java`). Six are now never read anywhere: `untapPermanentId`, `graveyardReturnCount`,
+`plusOnePlusOneCounterPermanentId`, `plusOnePlusOneCounterAmount`, `rummageDrawPlayerId` and
+`discardedCardSelectionControllerId`. Five more have a single reader each (`eachPlayerAmount`, `eachPlayerAmounts`,
+`eachPlayerNoDiscardCount`, `thenEffectAlternate`, `thenEffectUsesDiscardedManaValue`) and may be on their way out too.
+Every factory in the record calls the canonical constructor positionally (17 calls, plus a compatibility constructor), so
+removing a component means editing each call.
+
+**Why it matters.** Each dead component is a place a future handler can write state nobody reads, and the positional
+calls make every change to the record error-prone (two adjacent `UUID`s or `int`s swap silently).
+
+**Proposed direction.** Delete the six unread components and the compatibility constructor. Check whether the five
+single-reader components still serve a live card, and fold or delete them. If the record still has more than a handful of
+components afterwards, give the factories a small builder or named factory per follow-up kind instead of positional calls.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 33: remove DiscardFollowUp's components nothing reads (untapPermanentId, graveyardReturnCount,
+plusOnePlusOneCounterPermanentId, plusOnePlusOneCounterAmount, rummageDrawPlayerId, discardedCardSelectionControllerId)
+and its compatibility constructor; re-check each component's readers with /usr/bin/grep first. For the single-reader
+components, find the card that still needs them and decide whether they stay. Read AGENTS.md and agent-docs/ARCHITECTURE.md
+first. Run the unit tests of the services that build or read DiscardFollowUp and the card tests of the discard cards that
+reach them (by FQCN). Don't commit.
+```
+
+---
+
+## 34. `agent-docs/EFFECT_MERGE_PLAN.md` mostly names classes that no longer exist
+
+**Status:** open · **Found:** 2026-11-29, entry 16's fold runs F1 to F5
+
+**Problem.** `agent-docs/EFFECT_MERGE_PLAN.md` (about 2,000 lines) is the working plan the effect cleanup started from.
+154 of the 322 effect, handler and cost class names it mentions in backticks are gone (deleted or folded by the cleanup and
+by entry 16's fold runs), and many rows describe merges that are done. Nothing links to it, but it sits in `agent-docs/`,
+where card and engine authors look for what to use.
+
+**Why it matters.** An agent grepping `agent-docs/` for a class or an Oracle shape can land on a row proposing a record
+that was deleted, or a merge that already happened in a different form, and rebuild it.
+
+**Proposed direction.** Keep only what is still open and not already tracked in entry 16 or `effect-building-blocks.md`.
+Move any still-open row there, and delete the file (git keeps its history). If some part is worth keeping as history, move
+it out of `agent-docs/` and say so at the top.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 34: retire agent-docs/EFFECT_MERGE_PLAN.md. For each row, check whether the classes it names
+still exist and whether the merge is done; move any still-open row to refactors-to-do.md entry 16 (under its cause) or to
+agent-docs/architecture/effect-building-blocks.md, then delete the file and any link to it. Read AGENTS.md first. No code
+changes. Don't commit.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 
