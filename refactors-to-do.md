@@ -21,7 +21,8 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 
 **Problem.** 586 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
-ledger steps `entry 16 F1` to `entry 16 F5`); and 28 step-10 leftovers stay on their own records. One line each: the class or card, what it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
+ledger steps `entry 16 F1` to `entry 16 F5`); 28 step-10 leftovers stay on their own records; and 16 sibling merges are left from
+the retired effect merge plan. One line each: the class or card, what it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
 
 **Why it matters.** Each is a record a new card can't reuse and a handler that copies rules knowledge the shared pieces already
 have; three or more blocked by the same cause are worth building the missing part for.
@@ -76,6 +77,57 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Transcantation (`TargetSpellBecomesCopyOfCardEffectHandler`) queues its own new-targets offer; fold it onto `MayEffect(ChooseNewTargetsForTargetSpellEffect…)` (CR 115.7d). Sure.
 - Demonic Hordes' `OpponentChoosesPermanentToSacrificeEffect` and Infernal Denizen's `OpponentMayGainControlOfCreatureYouControlEffect` were `blocked-other` on the old forced-cost fallback list; both are now ordinary steps of their resolution (U4a), so their folds (`ChoosePlayerEffect` + `ChoosePermanentsEffect.chosenBy(playersThisWay(CHOOSE))` + the verb) are open for a fold run. Sure of the code.
 - Eye for an Eye, Harm's Way, Jade Monolith, Shaman en-Kor, General's Regalia, Nova Pentacle: their chosen-source handlers now ask `DamageSourceChoiceSupport.choosable` (rules-fixes DM-3); fold them onto `ChooseDamageSourceEffect` plus a step that reads the choice.
+
+#### Sibling merges left from the effect merge plan (16)
+
+`agent-docs/EFFECT_MERGE_PLAN.md` was retired on 2026-11-29; its rows were done, done another way, moot or tracked
+above, except these. Its audit predates the effect cleanup, so check each premise against the records and handlers again; the
+plan's evidence and gotchas are in `git show de9189717c8:agent-docs/EFFECT_MERGE_PLAN.md` (the step named on each line).
+
+- `GrantEffectToTargetUntilEndOfTurnEffect` (109 cards) into `GrantEffectToTargetEffect` (any duration): the until-end-of-turn
+  record still carries `delayedTrigger` and `anyPermanent`, and the survivor's `skipIfAlreadyPresent` must be off for the
+  migrated cards. `GrantEffectToTargetUntilEndOfCombatEffect` is the same duration axis (step 19b).
+- `AwardOneManaOfEachColorAmongControlledEffect` and `AwardManaOfColorsAmongControlledEffect`: the same predicate component,
+  each color vs one chosen color. Their `ActivatedAbilityExecutionService` branches differ: only the each-color one marks
+  creature mana when the source is a creature. Decide that deliberately (step 20).
+- `GainLifeEqualToTargetCreatureStatEffect` (Predator's Rapport, Dazzling Reflection, Wall of Reverence): its ledger note says no player subject declares
+  a creature target for an amount; `SetBasePowerToughnessToAmountEffect` already declares one when its amount reads the target,
+  so `GainLifeEffect` could too. It passes a null source permanent into `AmountContext.forStackEntry` (step 20).
+- Static prevention markers `PreventAllDamageEffect`, `PreventAllCombatDamageToSelfEffect`,
+  `PreventAllCombatDamageToAndByEnchantedCreatureEffect` and `PreventAllDamageDealtByEnchantedCreatureEffect` onto
+  `PreventDamageToRecipientsEffect` (recipients, a dealt-by filter, combat scope), as Heart of Light was. They are probed by
+  class in `DamagePreventionService`, `GameQueryService` and `DamageSupport`. `PreventDamageToSelfFromCreaturesEffect` stays
+  out (step 22).
+- Exile-instead-of-graveyard statics `ExileOpponentCardsInsteadOfGraveyardEffect`, `ExilePermanentsInsteadOfGraveyardEffect`,
+  `ExileInstantSorceryCardsInsteadOfGraveyardEffect` and the two `OwnGraveyardExileReplacement` implementors: one replacement
+  shape with a player scope (owner, an opponent of the owner, any), read in one `GraveyardService` pass. This is the CR 614
+  path, so cover the evaluation order with tests. The dying card's own `ExileInsteadOfGraveyardReplacementEffect` stays out
+  (step 26).
+- `ExileTargetPermanentAndImprintEffect` and `ExileTargetPermanentAndTrackWithSourceEffect`: the link (imprint, "exiled with"
+  tracking, CR 607.2a) as a component of the exile record. Their ledger notes left that to step 9, which closed without doing
+  it. Merging makes source tracking reach the imprint cards; keep the imprint target harmful (step 27).
+- `PutTargetSpellOrPermanentIntoLibraryNFromTopEffect` (Commit // Memory) into `PutTargetPermanentIntoLibraryNFromTopEffect`: the spell
+  half is validated by a class-keyed stack check that would have to read a component (step 28).
+- `ShuffleTargetCardsFromGraveyardIntoLibraryEffect` (target player's graveyard) and
+  `ShuffleTargetCardsFromControllerGraveyardIntoLibraryEffect`: one record with the graveyard's owner as a component; they
+  implement different graveyard-choice interfaces (step 28).
+- `MillHalfLibraryEffect` onto `MillEffect`: needs a `Halved(DynamicAmount, boolean roundUp)` amount, which would also replace
+  `HalfControllerLifeRoundedUp` (step 28).
+- `MatchingCreaturesMustAttackEffect` and `MustAttackEffect`: the classes fold, but four handlers float the matching record
+  and the attack-legality scans read both (step 28).
+- `CounterSpellIfManaValueEqualsXEffect` (Hisoka, Minamo Sensei, Disrupting Shoal): `ConditionalEffect(TargetSpellMatches(...), CounterSpellEffect)`
+  as Corrupted Resolve's was; `PredicateEvaluationService` answers `StackEntryManaValueEqualsXPredicate` with `false` on that
+  path, so that comes first (step 28).
+- Blocker counts `CanBeBlockedByAtMostNCreaturesEffect`, `CantBeBlockedByFewerThanNCreaturesEffect` and
+  `EachControlledCreatureCanBeBlockedByAtMostNCreaturesEffect`: one minimum/maximum record over a subject (step 28).
+- `AdditionalCombatPhaseEffect`, `AdditionalCombatMainPhaseEffect` and `AdditionalCombatPhasesAfterMainEffect`: one extra-combat
+  record; the engine keeps its separate `GameData` counters, so the payoff is modest (step 28).
+- `GrantFlashbackToGraveyardCardsEffect` and `GrantFlashbackToTargetGraveyardCardEffect`: the mass grant skips cards with
+  their own flashback, the target grant logs a fizzle; a merge keeps both (step 28).
+- `SacrificeMultiplePermanentsCost` into `SacrificePermanentCost`: separate `ExtractedCosts` fields, accumulation in
+  `AdditionalSpellCostService`, `CostSelection` fields and payment flows; its own step (step 10).
+- `TapCreatureCost` into `TapMultiplePermanentsCost`: its own prompt and error strings, the creature check in its handler, and
+  `trackTappedCreaturePower`, read by `instanceof` in `AbilityActivationService` and only defined for one creature (step 11).
 
 #### Blocked records by cause (586)
 
@@ -1274,33 +1326,6 @@ and its compatibility constructor; re-check each component's readers with /usr/b
 components, find the card that still needs them and decide whether they stay. Read AGENTS.md and agent-docs/ARCHITECTURE.md
 first. Run the unit tests of the services that build or read DiscardFollowUp and the card tests of the discard cards that
 reach them (by FQCN). Don't commit.
-```
-
----
-
-## 34. `agent-docs/EFFECT_MERGE_PLAN.md` mostly names classes that no longer exist
-
-**Status:** open · **Found:** 2026-11-29, entry 16's fold runs F1 to F5
-
-**Problem.** `agent-docs/EFFECT_MERGE_PLAN.md` (about 2,000 lines) is the working plan the effect cleanup started from.
-154 of the 322 effect, handler and cost class names it mentions in backticks are gone (deleted or folded by the cleanup and
-by entry 16's fold runs), and many rows describe merges that are done. Nothing links to it, but it sits in `agent-docs/`,
-where card and engine authors look for what to use.
-
-**Why it matters.** An agent grepping `agent-docs/` for a class or an Oracle shape can land on a row proposing a record
-that was deleted, or a merge that already happened in a different form, and rebuild it.
-
-**Proposed direction.** Keep only what is still open and not already tracked in entry 16 or `effect-building-blocks.md`.
-Move any still-open row there, and delete the file (git keeps its history). If some part is worth keeping as history, move
-it out of `agent-docs/` and say so at the top.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 34: retire agent-docs/EFFECT_MERGE_PLAN.md. For each row, check whether the classes it names
-still exist and whether the merge is done; move any still-open row to refactors-to-do.md entry 16 (under its cause) or to
-agent-docs/architecture/effect-building-blocks.md, then delete the file and any link to it. Read AGENTS.md first. No code
-changes. Don't commit.
 ```
 
 ---
