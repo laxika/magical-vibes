@@ -36,6 +36,6 @@ public class SmogSmasher extends Card {
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withEventCondition(new MaxSpeed()),
                 new ReturnAllCardsExiledWithSourceEffect(true, null, false, Set.of(Keyword.HASTE),
-                        null, null, null, null, false, false, true));
+                        null, null, null, null, false, true));
     }
 }

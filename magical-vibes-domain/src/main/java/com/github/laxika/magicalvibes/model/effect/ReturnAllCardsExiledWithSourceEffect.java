@@ -29,8 +29,6 @@ import java.util.Set;
  * @param grantedSubtype optional subtype added to each returned permanent
  * @param enteringCounterType optional counter put on each returned permanent as it enters
  * @param enterTapped whether returned permanents enter tapped
- * @param useLinkedSource whether the cards are those exiled with the permanent the source is linked to (its
- *        {@code LinkedChoice.CREATOR} as the source last existed), not with the source itself
  * @param sacrificeAtEndStep whether returned permanents are sacrificed at the beginning of the next end step
  * @param enterFaceDown whether returned permanents enter face down as 2/2 artifact creatures;
  *                      {@code grantedSubtype}, when present, is included among their face-down subtypes
@@ -45,7 +43,7 @@ public record ReturnAllCardsExiledWithSourceEffect(boolean underControllerContro
                                                    Integer baseToughness,
                                                    CardSubtype grantedSubtype,
                                                    CounterType enteringCounterType,
-                                                   boolean enterTapped, boolean useLinkedSource,
+                                                   boolean enterTapped,
                                                    boolean sacrificeAtEndStep,
                                                    boolean enterFaceDown,
                                                    CardSubject cards) implements CardEffect {
@@ -64,31 +62,31 @@ public record ReturnAllCardsExiledWithSourceEffect(boolean underControllerContro
      */
     public static ReturnAllCardsExiledWithSourceEffect putOntoBattlefield(CardSubject cards) {
         return new ReturnAllCardsExiledWithSourceEffect(true, null, false, Set.of(), null, null, null, null,
-                false, false, false, false, Objects.requireNonNull(cards, "cards"));
+                false, false, false, Objects.requireNonNull(cards, "cards"));
     }
 
     /** "Return [those cards] to the battlefield under their owners' control": each card {@code cards} names in exile. */
     public static ReturnAllCardsExiledWithSourceEffect returnToBattlefield(CardSubject cards) {
         return new ReturnAllCardsExiledWithSourceEffect(false, null, false, Set.of(), null, null, null, null,
-                false, false, false, false, Objects.requireNonNull(cards, "cards"));
+                false, false, false, Objects.requireNonNull(cards, "cards"));
     }
 
     public ReturnAllCardsExiledWithSourceEffect() {
-        this(false, null, false, Set.of(), null, null, null, null, false, false, false, false, null);
+        this(false, null, false, Set.of(), null, null, null, null, false, false, false, null);
     }
 
     public ReturnAllCardsExiledWithSourceEffect(boolean underControllerControl) {
-        this(underControllerControl, null, false, Set.of(), null, null, null, null, false, false, false, false, null);
+        this(underControllerControl, null, false, Set.of(), null, null, null, null, false, false, false, null);
     }
 
     public ReturnAllCardsExiledWithSourceEffect(CardPredicate filter) {
-        this(false, filter, false, Set.of(), null, null, null, null, false, false, false, false, null);
+        this(false, filter, false, Set.of(), null, null, null, null, false, false, false, null);
     }
 
     public ReturnAllCardsExiledWithSourceEffect(boolean underControllerControl,
                                                 CardPredicate filter,
                                                 boolean turnFaceUp) {
-        this(underControllerControl, filter, turnFaceUp, Set.of(), null, null, null, null, false, false, false, false, null);
+        this(underControllerControl, filter, turnFaceUp, Set.of(), null, null, null, null, false, false, false, null);
     }
 
     public ReturnAllCardsExiledWithSourceEffect(boolean underControllerControl,
@@ -96,43 +94,40 @@ public record ReturnAllCardsExiledWithSourceEffect(boolean underControllerContro
                                                 boolean turnFaceUp,
                                                 Set<Keyword> grantedKeywords) {
         this(underControllerControl, filter, turnFaceUp, grantedKeywords,
-                null, null, null, null, false, false, false, false, null);
+                null, null, null, null, false, false, false, null);
     }
     public ReturnAllCardsExiledWithSourceEffect(boolean underControllerControl, CardPredicate filter,
-            boolean turnFaceUp, Set<Keyword> grantedKeywords, boolean enterTapped, boolean useLinkedSource) {
+            boolean turnFaceUp, Set<Keyword> grantedKeywords, boolean enterTapped) {
         this(underControllerControl, filter, turnFaceUp, grantedKeywords, null, null, null, null,
-                enterTapped, useLinkedSource, false, false, null);
+                enterTapped, false, false, null);
     }
 
     public ReturnAllCardsExiledWithSourceEffect(boolean underControllerControl, CardPredicate filter,
-            boolean turnFaceUp, Set<Keyword> grantedKeywords, boolean enterTapped, boolean useLinkedSource,
-            boolean sacrificeAtEndStep) {
+            boolean turnFaceUp, Set<Keyword> grantedKeywords, boolean enterTapped, boolean sacrificeAtEndStep) {
         this(underControllerControl, filter, turnFaceUp, grantedKeywords, null, null, null, null,
-                enterTapped, useLinkedSource, sacrificeAtEndStep, false, null);
+                enterTapped, sacrificeAtEndStep, false, null);
     }
 
     public ReturnAllCardsExiledWithSourceEffect(boolean underControllerControl, CardPredicate filter,
             boolean turnFaceUp, Set<Keyword> grantedKeywords, Integer basePower, Integer baseToughness,
             CardSubtype grantedSubtype, CounterType enteringCounterType) {
         this(underControllerControl, filter, turnFaceUp, grantedKeywords, basePower, baseToughness,
-                grantedSubtype, enteringCounterType, false, false, false, false, null);
+                grantedSubtype, enteringCounterType, false, false, false, null);
+    }
+
+    public ReturnAllCardsExiledWithSourceEffect(boolean underControllerControl, CardPredicate filter,
+            boolean turnFaceUp, Set<Keyword> grantedKeywords, Integer basePower, Integer baseToughness,
+            CardSubtype grantedSubtype, CounterType enteringCounterType, boolean enterTapped) {
+        this(underControllerControl, filter, turnFaceUp, grantedKeywords, basePower, baseToughness,
+                grantedSubtype, enteringCounterType, enterTapped, false, false, null);
     }
 
     public ReturnAllCardsExiledWithSourceEffect(boolean underControllerControl, CardPredicate filter,
             boolean turnFaceUp, Set<Keyword> grantedKeywords, Integer basePower, Integer baseToughness,
             CardSubtype grantedSubtype, CounterType enteringCounterType, boolean enterTapped,
-            boolean useLinkedSource) {
+            boolean sacrificeAtEndStep) {
         this(underControllerControl, filter, turnFaceUp, grantedKeywords, basePower, baseToughness,
-                grantedSubtype, enteringCounterType, enterTapped, useLinkedSource, false, false, null);
-    }
-
-    public ReturnAllCardsExiledWithSourceEffect(boolean underControllerControl, CardPredicate filter,
-            boolean turnFaceUp, Set<Keyword> grantedKeywords, Integer basePower, Integer baseToughness,
-            CardSubtype grantedSubtype, CounterType enteringCounterType, boolean enterTapped,
-            boolean useLinkedSource, boolean sacrificeAtEndStep) {
-        this(underControllerControl, filter, turnFaceUp, grantedKeywords, basePower, baseToughness,
-                grantedSubtype, enteringCounterType, enterTapped, useLinkedSource,
-                sacrificeAtEndStep, false, null);
+                grantedSubtype, enteringCounterType, enterTapped, sacrificeAtEndStep, false, null);
     }
 
     /** Returns matching source-tracked cards under your control as face-down 2/2 Cybermen. */
@@ -140,6 +135,6 @@ public record ReturnAllCardsExiledWithSourceEffect(boolean underControllerContro
             CardPredicate filter, CardSubtype subtype) {
         return new ReturnAllCardsExiledWithSourceEffect(
                 true, filter, false, Set.of(), null, null, subtype, null,
-                false, false, false, true, null);
+                false, false, true, null);
     }
 }

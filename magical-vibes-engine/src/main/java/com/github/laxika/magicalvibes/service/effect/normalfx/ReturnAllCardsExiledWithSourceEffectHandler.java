@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -91,16 +90,12 @@ public class ReturnAllCardsExiledWithSourceEffectHandler implements NormalEffect
         return named;
     }
 
-    /** The cards exiled with the source (or its linked permanent) the effect returns; {@code null} with no source. */
+    /** The cards exiled with the source the effect returns; {@code null} with no source. */
     private List<ExiledCardEntry> cardsExiledWithSource(GameData gameData, StackEntry entry,
                                                         ReturnAllCardsExiledWithSourceEffect returnEffect,
                                                         UUID excludedCardId) {
         UUID sourcePermanentId = entry.getSourcePermanentId();
-        if (returnEffect.useLinkedSource()) {
-            // The cards exiled with the permanent the source is linked to, read from the source as it last existed.
-            Permanent linkingSource = entry.getSourcePermanentSnapshot();
-            sourcePermanentId = linkingSource == null ? null : linkingSource.getLinkedChoice(LinkedChoice.CREATOR);
-        } else if (sourcePermanentId == null && entry.getCard() != null) {
+        if (sourcePermanentId == null && entry.getCard() != null) {
             sourcePermanentId = entry.getCard().getId();
         }
         if (sourcePermanentId == null) {

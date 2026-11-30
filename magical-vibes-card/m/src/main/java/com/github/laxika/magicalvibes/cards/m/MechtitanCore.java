@@ -66,7 +66,7 @@ public class MechtitanCore extends Card {
                                 true
                         ),
                         new CreateTokenAndLinkToSourceEffect(mechtitan, false,
-                                new ReturnAllCardsExiledWithSourceEffect(false, null, false, Set.of(), true, false))
+                                new ReturnAllCardsExiledWithSourceEffect(false, null, false, Set.of(), true))
                 ),
                 "{5}, Exile this Vehicle and four other artifact creatures and/or Vehicles you control: Create Mechtitan, a legendary 10/10 Construct artifact creature token with flying, vigilance, trample, lifelink, and haste that's all colors. When that token leaves the battlefield, return all cards exiled with this Vehicle except this card to the battlefield tapped under their owners' control."
         ));

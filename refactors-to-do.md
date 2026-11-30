@@ -1323,6 +1323,37 @@ Glimpse, the Unthinkable (playtest) test in GlimpseTheUnthinkablePlaytestTest. R
 Don't commit.
 ```
 
+## 42. Linked abilities gained from another object read the gainer's own choices
+
+**Status:** open · **Found:** 2026-11-30, refactors entry 20 (linked choices keyed by pair and copy scope)
+
+**Problem.** `Permanent.getLinkedChoice` keys a choice by its `LinkedChoice` pair and `Card.copyScopeId`, which separates a
+copy's abilities from the object's earlier ones (CR 707.7) but not abilities the object gained from another object. A gained
+"the chosen creature" ability reads the gainer's own choice of that pair. Read from the code, not yet pinned by a test:
+Scheming Fence that chose Dauntless Bodyguard gains "Sacrifice this: the chosen creature gains indestructible", and
+`ActivatedAbilityExecutionService` bakes the Fence's own `CHOSEN_PERMANENT` (the Bodyguard) into it.
+
+**Why it matters.** CR 607.5a: a gained ability whose linked ability wasn't gained with it, or for which no choice was made,
+refers to an undefined choice and does nothing. CR 607.5: a pair gained by one effect is linked only to each other (Quicksilver
+Elemental gaining Sisters of Stone Death's abilities). The gainers today use the `GainActivatedAbilitiesOf…` and
+`GainActivatedAndTriggeredAbilitiesOfExiledCardsEffect` records (Scheming Fence, Myr Welder, Experiment Kraj, Mairsil, Dark
+Impostor, …).
+
+**Proposed direction.** Put the grant into the key: an ability gained from another object reads and records its choices under
+the granting effect (its grant source and the object it was copied from) instead of the gainer's printed scope, so a lone
+gained reader finds nothing (CR 607.5a) and a pair gained together finds only its own choice (CR 607.5).
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 42: abilities an object gains from another object must not read the gainer's own linked
+choices (CR 607.5, 607.5a). Read AGENTS.md, agent-docs/ARCHITECTURE.md and the "linked choice" rule in
+agent-docs/architecture/effect-building-blocks.md first; verify CR numbers with get_rule. Start with a failing test (Scheming
+Fence that chose Dauntless Bodyguard sacrifices itself with the gained ability: no creature gains indestructible), then
+propose how a gained ability's choices are keyed and show me before changing the gainers. Run only the touched test classes
+by FQCN. Don't commit.
+```
+
 ---
 
 <!--
