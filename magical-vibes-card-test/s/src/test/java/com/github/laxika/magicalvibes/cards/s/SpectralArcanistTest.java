@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.cards.a.Abrade;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -187,5 +188,25 @@ class SpectralArcanistTest extends BaseCardTest {
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Shock"));
         harness.assertInGraveyard(player1, "Shock");
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @CardUsed({Abrade.class})
+    @DisplayName("A modal spell cast from a graveyard offers only the modes that have a legal target")
+    void offersOnlyModesWithALegalTarget() {
+        harness.addToBattlefieldAndReturn(player1, new LanternSpirit()).tap();
+        harness.addToBattlefieldAndReturn(player1, new LanternSpirit()).tap();
+        harness.setGraveyard(player1, List.of(new Abrade()));
+        harness.setHand(player1, List.of(new SpectralArcanist()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Abrade deals 3 damage to target creature");
     }
 }

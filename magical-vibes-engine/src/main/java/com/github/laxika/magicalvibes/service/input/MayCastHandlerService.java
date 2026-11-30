@@ -80,6 +80,8 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class MayCastHandlerService {
+    private static final String COST_INCREASE_NOT_PAYABLE = " can't be cast: its cost increase can't be paid.";
+
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport freeCastCostIncreaseSupport;
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
@@ -282,8 +284,8 @@ public class MayCastHandlerService {
      * ({@code LibraryFreeCastModeChoice}) and casts it with that mode. Its cost increases are paid now, judged for that
      * mode (CR 601.2b, 601.2f, 601.2g): a mode that needs a target defers a payment the pool can't make to its target
      * choice, the card staying on top until then; any other asks before the spell is put onto the stack
-     * ({@link PayFreeCastCostIncreaseEffect.AfterModes}), whose payment completes the mode choice again. A mode with
-     * no legal target can't be cast (CR 601.2c), and a cost increase that can't be paid leaves the card unplayed.
+     * ({@link PayFreeCastCostIncreaseEffect.AfterModes}), whose payment completes the mode choice again. A mode whose
+     * target is gone, or a cost increase that can't be paid, leaves the card unplayed (CR 601.2c, 601.2h).
      */
     public void completeLibraryFreeCastModeChoice(GameData gameData, Player player, String choice,
                                                   ChoiceContext.LibraryFreeCastModeChoice context) {
@@ -309,14 +311,13 @@ public class MayCastHandlerService {
                 card.isEnchantPlayer())) {
             List<UUID> validTargets = buildValidSpellTargets(gameData, card, spellEffects, player.getId());
             if (validTargets.isEmpty()) {
-                gameLogService.append(gameData, GameLog.cardThen(card, " has no valid targets."));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                leaveLibraryTopUnplayed(gameData, player, card, top, " has no valid targets.");
                 return;
             }
             FreeCastCostIncreaseSupport.Payment payment = freeCastCostIncreaseSupport.payOrDefer(gameData,
                     player.getId(), card, card.getId(), Zone.LIBRARY, top);
             if (payment == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
-                leaveLibraryTopUnplayed(gameData, player, card, top);
+                leaveLibraryTopUnplayed(gameData, player, card, top, COST_INCREASE_NOT_PAYABLE);
                 return;
             }
             if (payment == FreeCastCostIncreaseSupport.Payment.PAID) {
@@ -338,7 +339,7 @@ public class MayCastHandlerService {
             return;
         }
         if (payment == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
-            leaveLibraryTopUnplayed(gameData, player, card, top);
+            leaveLibraryTopUnplayed(gameData, player, card, top, COST_INCREASE_NOT_PAYABLE);
             return;
         }
         deck.removeFirst();
@@ -356,22 +357,45 @@ public class MayCastHandlerService {
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
-    /** The library's top card whose cost increase can't be paid isn't played: it goes where such a card goes. */
+    /**
+     * The library's top card that can't be cast isn't played: it goes where the effect puts a card that isn't played.
+     *
+     * @param reason why, as the log puts it after the card's name
+     */
     private void leaveLibraryTopUnplayed(GameData gameData, Player player, Card card,
-                                         PayFreeCastCostIncreaseEffect.LibraryTopCast top) {
-        gameLogService.append(gameData, GameLog.cardThen(card, " can't be cast: its cost increase can't be paid."));
+                                         PayFreeCastCostIncreaseEffect.LibraryTopCast top, String reason) {
+        gameLogService.append(gameData, GameLog.cardThen(card, reason));
         handlePlayFromLibraryOrExileChoice(gameData, player, false, top.ability(), top.notPlayedDestination(),
                 top.publiclyRevealed());
     }
 
-    /** The modes of a single-choice modal spell that may be chosen outside its owner's hand, by label. */
-    private static Map<String, Integer> castableModes(ChooseOneEffect modal) {
+    /**
+     * The modes, by label, that {@code card}, a single-choice modal spell cast from a library or a graveyard, may be
+     * cast with: not restricted to its owner's hand, and legal, a legal target existing for each target the mode
+     * requires (CR 700.2a, 601.2c).
+     */
+    private Map<String, Integer> castableModes(GameData gameData, UUID playerId, Card card, ChooseOneEffect modal) {
         Map<String, Integer> modes = new LinkedHashMap<>();
         for (int mode = 0; mode < modal.options().size(); mode++) {
-            if (modal.options().get(mode).handOnly()) continue;
+            if (modal.options().get(mode).handOnly() || !modeCanBeChosen(gameData, playerId, card, mode)) continue;
             modes.put(modal.options().get(mode).label(), mode);
         }
         return modes;
+    }
+
+    /** Whether {@code card} cast with {@code mode} is a legal choice, judged on a trial copy (CR 700.2a). */
+    private boolean modeCanBeChosen(GameData gameData, UUID playerId, Card card, int mode) {
+        Card trial = card.createRuntimeCopy();
+        List<CardEffect> effects = new ArrayList<>(trial.getCastingCostsAndSpellEffects());
+        try {
+            spellCastingService.prepareModalSpellCast(gameData, playerId, trial, effects, mode, false);
+        } catch (IllegalStateException | IllegalArgumentException illegalMode) {
+            return false;
+        }
+        return !EffectResolution.needsSpellCastTarget(effects, trial.isAuraThatRequiresAttachment(),
+                trial.isEnchantPlayer())
+                || !buildValidSpellTargets(gameData, trial, permanentSpell(trial) ? List.of() : effects, playerId)
+                .isEmpty();
     }
 
     private static ChooseOneEffect singleChoiceModal(Card card) {
@@ -492,18 +516,22 @@ public class MayCastHandlerService {
             // (completeLibraryFreeCastModeChoice); the card stays on top until then.
             ChooseOneEffect modal = singleChoiceModal(cardToPlay);
             if (modal != null) {
-                if (!freeCastCostIncreaseSupport.payableWithManaAbilities(gameData, player.getId(), cardToPlay,
-                        Zone.LIBRARY)) {
-                    leaveLibraryTopUnplayed(gameData, player, cardToPlay, new PayFreeCastCostIncreaseEffect
-                            .LibraryTopCast(ability, notPlayedDestination, publiclyRevealed));
+                PayFreeCastCostIncreaseEffect.LibraryTopCast top = new PayFreeCastCostIncreaseEffect.LibraryTopCast(
+                        ability, notPlayedDestination, publiclyRevealed);
+                Map<String, Integer> modes = castableModes(gameData, player.getId(), cardToPlay, modal);
+                if (modes.isEmpty()) {
+                    leaveLibraryTopUnplayed(gameData, player, cardToPlay, top,
+                            " has no mode that can be chosen, so it can't be cast.");
                     return;
                 }
-                Map<String, Integer> modes = castableModes(modal);
+                if (!freeCastCostIncreaseSupport.payableWithManaAbilities(gameData, player.getId(), cardToPlay,
+                        Zone.LIBRARY)) {
+                    leaveLibraryTopUnplayed(gameData, player, cardToPlay, top, COST_INCREASE_NOT_PAYABLE);
+                    return;
+                }
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                         player.getId(), null, null,
-                        new ChoiceContext.LibraryFreeCastModeChoice(cardToPlay.getId(), modes,
-                                new PayFreeCastCostIncreaseEffect.LibraryTopCast(ability, notPlayedDestination,
-                                        publiclyRevealed)),
+                        new ChoiceContext.LibraryFreeCastModeChoice(cardToPlay.getId(), modes, top),
                         new ArrayList<>(modes.keySet()), "Choose a mode for " + cardToPlay.getName() + "."));
                 return;
             }
@@ -633,7 +661,7 @@ public class MayCastHandlerService {
             return true;
         }
         if (payment == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
-            gameLogService.append(gameData, GameLog.cardThen(card, " can't be cast: its cost increase can't be paid."));
+            gameLogService.append(gameData, GameLog.cardThen(card, COST_INCREASE_NOT_PAYABLE));
             handlePlayFromLibraryOrExileChoice(gameData, player, false, ability, notPlayedDestination,
                     publiclyRevealed);
         }
@@ -1322,7 +1350,13 @@ public class MayCastHandlerService {
         int xValue = chosenX == null ? 0 : chosenX;
         ChooseOneEffect modal = castAsAdventure ? null : singleChoiceModal(spellCard);
         if (modal != null && chosenMode == null) {
-            Map<String, Integer> modes = castableModes(modal);
+            Map<String, Integer> modes = castableModes(gameData, player.getId(), spellCard, modal);
+            if (modes.isEmpty()) {
+                gameLogService.append(gameData, GameLog.cardThen(cardToCast,
+                        " has no mode that can be chosen and remains in the graveyard."));
+                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                return;
+            }
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                     player.getId(), null, null,
                     new ChoiceContext.GraveyardCastModeChoice(ability, castEffect, chosenX, modes),
@@ -1528,7 +1562,7 @@ public class MayCastHandlerService {
             return true;
         }
         if (payment == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
-            gameLogService.append(gameData, GameLog.cardThen(card, " can't be cast: its cost increase can't be paid."));
+            gameLogService.append(gameData, GameLog.cardThen(card, COST_INCREASE_NOT_PAYABLE));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
         }
         return false;

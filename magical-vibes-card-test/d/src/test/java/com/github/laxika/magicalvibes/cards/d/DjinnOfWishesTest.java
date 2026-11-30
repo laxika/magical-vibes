@@ -589,4 +589,45 @@ class DjinnOfWishesTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(charm);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(charm);
     }
+
+    @Test
+    @CardUsed({Abrade.class})
+    @DisplayName("A revealed modal spell offers only the modes that have a legal target")
+    void offersOnlyModesWithALegalTarget() {
+        addDjinnToBattlefield();
+        Card abrade = new Abrade();
+        gd.playerDecks.get(player1.getId()).addFirst(abrade);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        addDjinnMana();
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Abrade deals 3 damage to target creature");
+    }
+
+    @Test
+    @CardUsed({Abrade.class})
+    @DisplayName("A revealed modal spell with no mode that has a legal target can't be played, and is exiled")
+    void modalSpellWithoutALegalModeIsExiled() {
+        addDjinnToBattlefield();
+        Card abrade = new Abrade();
+        gd.playerDecks.get(player1.getId()).addFirst(abrade);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        addDjinnMana();
+        harness.activateAbility(player1, 0, null, null);
+        gd.playerBattlefields.get(player1.getId()).clear();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).noneMatch(se -> se.getCard().getId().equals(abrade.getId()));
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(abrade);
+        assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(abrade);
+    }
 }
