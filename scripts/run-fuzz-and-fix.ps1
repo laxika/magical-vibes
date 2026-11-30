@@ -70,6 +70,39 @@ if (-not (Get-Command $Agent -ErrorAction SilentlyContinue)) {
     exit 1
 }
 
+try {
+    $agentVersion = ((& $Agent --version) | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0) { $agentVersion = $null }
+}
+catch {
+    $agentVersion = $null
+}
+if (-not $agentVersion) { $agentVersion = "unknown" }
+
+if ($Agent -eq "claude") {
+    if ($env:CLAUDE_CODE_USE_BEDROCK -in @("1", "true")) { $agentProvider = "Amazon Bedrock" }
+    elseif ($env:CLAUDE_CODE_USE_VERTEX -in @("1", "true")) { $agentProvider = "Google Vertex AI" }
+    elseif ($env:CLAUDE_CODE_USE_FOUNDRY -in @("1", "true")) { $agentProvider = "Microsoft Foundry" }
+    else { $agentProvider = "Anthropic" }
+}
+else {
+    $agentProvider = "openai"
+    $codexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME ".codex" }
+    $codexConfigPath = Join-Path $codexHome "config.toml"
+    if (Test-Path -LiteralPath $codexConfigPath) {
+        # model_provider is a top-level key, so stop at the first table header.
+        foreach ($configLine in Get-Content -LiteralPath $codexConfigPath) {
+            if ($configLine -match '^\s*\[') { break }
+            if ($configLine -match '^\s*model_provider\s*=\s*"(?<provider>[^"]+)"') {
+                $agentProvider = $Matches['provider']
+                break
+            }
+        }
+    }
+}
+
+Write-Host "Repair agent: $agentName (provider: $agentProvider, model: $Model, effort: $Effort, CLI version: $agentVersion)"
+
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     Write-Error "The 'git' CLI was not found on PATH."
     exit 1

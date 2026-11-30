@@ -82,6 +82,31 @@ command -v "$agent" > /dev/null 2>&1 || die "The '$agent' CLI was not found on P
 command -v git > /dev/null 2>&1 || die "The 'git' CLI was not found on PATH."
 command -v python3 > /dev/null 2>&1 || die "The 'python3' interpreter was not found on PATH."
 
+agent_version="$("$agent" --version 2> /dev/null | tr -s '\r\n' ' ' | sed 's/^ *//; s/ *$//')"
+agent_version="${agent_version:-unknown}"
+
+is_enabled() {
+    [[ "${1-}" == "1" || "${1-}" == "true" ]]
+}
+
+if [[ "$agent" == "claude" ]]; then
+    if is_enabled "${CLAUDE_CODE_USE_BEDROCK-}"; then agent_provider="Amazon Bedrock"
+    elif is_enabled "${CLAUDE_CODE_USE_VERTEX-}"; then agent_provider="Google Vertex AI"
+    elif is_enabled "${CLAUDE_CODE_USE_FOUNDRY-}"; then agent_provider="Microsoft Foundry"
+    else agent_provider="Anthropic"
+    fi
+else
+    agent_provider="openai"
+    codex_config_path="${CODEX_HOME:-$HOME/.codex}/config.toml"
+    if [[ -f "$codex_config_path" ]]; then
+        # model_provider is a top-level key, so stop at the first table header.
+        configured_provider="$(sed -nE '/^[[:space:]]*\[/q; s/^[[:space:]]*model_provider[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' "$codex_config_path" | head -n 1)"
+        agent_provider="${configured_provider:-$agent_provider}"
+    fi
+fi
+
+echo "Repair agent: $agent_name (provider: $agent_provider, model: $model, effort: $effort, CLI version: $agent_version)"
+
 branch="$(git -C "$repository_root" branch --show-current)" || die "Could not determine the current Git branch."
 [[ "$branch" == "main" ]] || die "Fuzz repairs must run on main; the current branch is '$branch'."
 
