@@ -19,8 +19,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Summary Dismissal: exile every other spell still on the stack (including uncounterable ones), and
- * counter every activated/triggered ability. The resolving spell is already off the stack when this
- * runs ({@code resolveTopOfStack}), so "other" = everything remaining.
+ * counter every activated/triggered ability. The resolving spell itself is still on the stack while it
+ * resolves (CR 608.2n puts it into the graveyard only as the final part of resolution), so it is skipped here.
  */
 @Slf4j
 @Component
@@ -49,7 +49,7 @@ public class ExileOtherSpellsAndCounterAbilitiesEffectHandler implements NormalE
         List<StackEntry> remaining = new ArrayList<>(gameData.stack);
 
         for (StackEntry se : remaining) {
-            if (!gameData.stack.contains(se)) {
+            if (se == entry || !gameData.stack.contains(se)) {
                 continue;
             }
 

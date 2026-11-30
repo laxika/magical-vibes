@@ -102,6 +102,25 @@ class SummaryDismissalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not exile itself: it ends up only in its owner's graveyard")
+    void doesNotExileItself() {
+        SummaryDismissal dismissal = new SummaryDismissal();
+        LightningBolt bolt = new LightningBolt();
+        harness.setHand(player1, List.of(bolt));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passPriority(player1);
+
+        harness.castFromHand(player2, dismissal, "{2}{U}{U}");
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.exiledCards).noneMatch(e -> e.card() == dismissal);
+        assertThat(gd.exiledCards).anyMatch(e -> e.card() == bolt);
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsOnlyOnce(dismissal);
+    }
+
+    @Test
     @DisplayName("Counters triggered abilities from an uncounterable source")
     void countersTriggerFromUncounterableSource() {
         harness.addToBattlefield(player1, new NezahalPrimalTide());
