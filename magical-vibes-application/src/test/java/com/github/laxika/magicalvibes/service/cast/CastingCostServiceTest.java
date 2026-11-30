@@ -2,6 +2,10 @@ package com.github.laxika.magicalvibes.service.cast;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
+import com.github.laxika.magicalvibes.model.ManaCastingCost;
+import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -2180,6 +2184,39 @@ class CastingCostServiceTest {
 
             gd.playerGraveyards.get(player1Id).add(graveyardCard("Bolt", CardType.INSTANT));
             assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("canPayAlternateHandCast")
+    class CanPayAlternateHandCast {
+
+        private final Card card = new Card();
+        private final HandAlternativeCost printedFive = HandAlternativeCost.printed(
+                new AlternateHandCast(List.of(new ManaCastingCost("{5}"))));
+        private final HandAlternativeCost perpetualRed = HandAlternativeCost.perpetual(0, new GrantedAlternateCast(
+                new AlternateHandCast(List.of(new ManaCastingCost("{R}"))), false));
+
+        @Test
+        @DisplayName("A card can be cast for an alternative cost when any one of its alternative costs can be paid")
+        void payableWhenAnyAlternativeCostIs() {
+            when(gameQueryService.handAlternativeCosts(gd, player1Id, card, null))
+                    .thenReturn(List.of(printedFive, perpetualRed));
+            gd.playerManaPools.get(player1Id).add(ManaColor.RED);
+
+            assertThat(svc.canPayAlternateHandCast(gd, player1Id, card)).isTrue();
+            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, printedFive)).isFalse();
+            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, perpetualRed)).isTrue();
+        }
+
+        @Test
+        @DisplayName("A card can't be cast for an alternative cost when none of its alternative costs can be paid")
+        void notPayableWhenNoAlternativeCostIs() {
+            when(gameQueryService.handAlternativeCosts(gd, player1Id, card, null))
+                    .thenReturn(List.of(printedFive, perpetualRed));
+            gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 4);
+
+            assertThat(svc.canPayAlternateHandCast(gd, player1Id, card)).isFalse();
         }
     }
 }

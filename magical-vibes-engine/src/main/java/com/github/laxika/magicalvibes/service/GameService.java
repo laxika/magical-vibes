@@ -57,6 +57,7 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -1990,6 +1991,23 @@ public class GameService {
                     targetIds != null ? targetIds : List.of(),
                     spliceHandCardIndices != null ? spliceHandCardIndices : List.of(),
                     splicePermanentIds != null ? splicePermanentIds : List.of());
+        }
+    }
+
+    /**
+     * Runs {@code cast} — any hand cast call — announcing that it pays the card's alternative cost with the id
+     * {@code alternativeCostId} ({@code GameQueryService.handAlternativeCosts}): the player chooses which of the
+     * card's alternative costs to pay as the spell is cast (CR 601.2b), and only one applies (CR 118.9a).
+     */
+    public void castForAlternativeCost(GameData gameData, String alternativeCostId, Runnable cast) {
+        if (runAsActionIfNeeded(gameData, () -> castForAlternativeCost(gameData, alternativeCostId, cast))) return;
+        synchronized (gameData) {
+            if (gameData.announcedAlternativeCostId != null) {
+                throw new IllegalStateException("Already casting for an alternative cost");
+            }
+            gameData.announcedAlternativeCostId = Objects.requireNonNull(alternativeCostId, "alternativeCostId");
+            try { cast.run(); }
+            finally { gameData.announcedAlternativeCostId = null; }
         }
     }
 

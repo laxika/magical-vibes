@@ -504,6 +504,27 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps that a permanent and a spell were cast for an alternative cost the card wasn't printed with")
+    void deepCopyKeepsGrantedAlternativeCost() {
+        Permanent blitzed = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        blitzed.setAlternativeCost(AlternativeCostKind.BLITZ);
+        blitzed.setGrantedAlternativeCost(true);
+        StackEntry spell = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Spell", List.of());
+        spell.setAlternativeCost(AlternativeCostKind.BLITZ);
+        spell.setGrantedAlternativeCost(true);
+        gd.stack.add(spell);
+
+        GameData copy = gd.simulationCopy();
+
+        Permanent copiedPermanent = copy.playerBattlefields.get(player1.getId()).getFirst();
+        assertThat(copiedPermanent.isBlitzCostPaid()).isTrue();
+        assertThat(copiedPermanent.isAlternateCost()).isFalse();
+        assertThat(copy.stack.getFirst().isBlitzCostPaid()).isTrue();
+        assertThat(copy.stack.getFirst().isAlternateCost()).isFalse();
+        assertThat(new Permanent(blitzed).isGrantedAlternativeCost()).isTrue();
+    }
+
+    @Test
     @DisplayName("Deep copy keeps the opponent who chose a spell's mode")
     void deepCopyKeepsModeChooser() {
         StackEntry spell = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Spell", List.of());
@@ -708,6 +729,18 @@ class GameDataDeepCopyTest {
 
         assertThat(copy.perpetualAlternateCasts.get(card.getId())).containsExactly(evoke, red);
         assertThat(gd.perpetualAlternateCasts.get(card.getId())).containsExactly(evoke);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps the alternative cost announced for the cast in progress")
+    void deepCopyPreservesAnnouncedAlternativeCost() {
+        gd.announcedAlternativeCostId = "perpetual-1";
+
+        GameData copy = gd.simulationCopy();
+        copy.announcedAlternativeCostId = null;
+
+        assertThat(gd.simulationCopy().announcedAlternativeCostId).isEqualTo("perpetual-1");
+        assertThat(gd.announcedAlternativeCostId).isEqualTo("perpetual-1");
     }
 
     @Test

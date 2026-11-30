@@ -460,6 +460,12 @@ public class StackEntry {
     @Setter private Map<UUID, Integer> foretellTurnsTakenAtExile = Map.of();
     /** The alternative cost this spell was cast for; {@code null} when none was (CR 118.9). */
     @Setter private AlternativeCostKind alternativeCost;
+    /**
+     * Whether {@link #alternativeCost} is one the card has without having it printed (perpetual or granted by a
+     * permanent, CR 118.9): it is still that kind of cost (blitz), but not the card's own one that "if its [keyword]
+     * cost was paid" reads ({@link #isAlternateCost}).
+     */
+    @Setter private boolean grantedAlternativeCost;
     /** Mana value of the creature returned to pay this spell's web-slinging cost, when applicable. */
     @Setter private Integer webSlingingReturnedCreatureManaValue;
     /** Whether this spell was cast for its madness cost. */
@@ -1540,6 +1546,7 @@ public class StackEntry {
         this.foretellControllerTurnsAtExile = source.foretellControllerTurnsAtExile;
         this.foretellTurnsTakenAtExile = source.foretellTurnsTakenAtExile;
         this.alternativeCost = source.alternativeCost;
+        this.grantedAlternativeCost = source.grantedAlternativeCost;
         this.webSlingingReturnedCreatureManaValue = source.webSlingingReturnedCreatureManaValue;
         this.overloaded = source.overloaded;
         this.controlledMountAsCast = source.controlledMountAsCast;
@@ -1741,6 +1748,7 @@ public class StackEntry {
             this.sourcePermanentSnapshot = new Permanent(record.sourcePermanentSnapshot);
         }
         this.alternativeCost = record.alternativeCost;
+        this.grantedAlternativeCost = record.grantedAlternativeCost;
         // What was paid as the source was cast is the same for every ability of it, whatever the ability chooses.
         this.kicked |= record.kicked;
         this.spectacle |= record.spectacle;
@@ -2286,6 +2294,7 @@ public class StackEntry {
         this.sneak = false;
         this.castForForetell = false;
         this.alternativeCost = null;
+        this.grantedAlternativeCost = false;
         this.webSlingingReturnedCreatureManaValue = null;
         this.madness = false;
         this.overloaded = false;
@@ -3169,9 +3178,12 @@ public class StackEntry {
         return targetId != null || !targetIds.isEmpty() || !targetCardIds.isEmpty();
     }
 
-    /** Whether this spell was cast for an alternative cost (CR 118.9), whichever it was. */
+    /**
+     * Whether this spell was cast for one of its own alternative costs (CR 118.9), whichever it was: what "if its
+     * [keyword] cost was paid" reads. One it has without having it printed ({@link #grantedAlternativeCost}) isn't.
+     */
     public boolean isAlternateCost() {
-        return alternativeCost != null;
+        return alternativeCost != null && !grantedAlternativeCost;
     }
 
     /**

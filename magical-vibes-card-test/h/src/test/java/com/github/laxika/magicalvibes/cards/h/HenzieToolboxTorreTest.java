@@ -48,6 +48,26 @@ class HenzieToolboxTorreTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature cast for the granted blitz cost draws one card when it dies, not two")
+    void grantedBlitzDrawsOneCardOnDeath() {
+        harness.addToBattlefield(player1, new HenzieToolboxTorre());
+        harness.setHand(player1, List.of(new AirElemental()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new IvyElemental()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        resolveAllTriggers();
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Air Elemental");
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
     @DisplayName("Commander casts reduce the generic portion of blitz costs")
     void commanderCastCountReducesBlitzCost() {
         gd.recordCommanderCastFromCommandZone(player1.getId());

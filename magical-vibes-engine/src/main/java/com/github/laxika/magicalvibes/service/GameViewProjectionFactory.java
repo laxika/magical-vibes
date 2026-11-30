@@ -15,12 +15,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EffectResolution;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.ExileCast;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.FlashforwardCast;
 import com.github.laxika.magicalvibes.model.ForetellCast;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
@@ -40,6 +40,7 @@ import com.github.laxika.magicalvibes.model.effect.PlayWithHandsRevealedEffect;
 import com.github.laxika.magicalvibes.model.effect.WebSlingingEffect;
 import com.github.laxika.magicalvibes.networking.message.GameStateMessage;
 import com.github.laxika.magicalvibes.networking.message.JoinGame;
+import com.github.laxika.magicalvibes.networking.model.AlternativeCostView;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.model.DelayedTriggerPaymentView;
 import com.github.laxika.magicalvibes.networking.model.GameLogEntryView;
@@ -1265,28 +1266,32 @@ public class GameViewProjectionFactory {
     private CardView createHandCardView(GameData gameData, UUID playerId, Card card, List<CardSubtype> grantedSubtypes) {
         CardView view = withPerpetualCharacteristics(gameData, card, cardViewFactory.create(card, grantedSubtypes, List.of(),
                 gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, playerId, card)));
+        // Every alternative cost the card has, for the player to name the one they pay (CR 601.2b, 118.9a).
+        List<HandAlternativeCost> alternativeCosts =
+                gameQueryService.handAlternativeCosts(gameData, playerId, card, null);
+        if (!alternativeCosts.isEmpty()) {
+            view = view.toBuilder()
+                    .alternativeCosts(alternativeCosts.stream()
+                            .map(cost -> cardViewFactory.createAlternativeCostView(cost.id(), cost.label(), cost.cast()))
+                            .toList())
+                    .build();
+        }
         if (view.hasAlternateCastingCost()) {
             return view;
         }
-        var grantedBlitz = gameQueryService.findGrantedBlitzAlternateCast(gameData, playerId, card);
-        if (grantedBlitz.isPresent()) {
+        if (!alternativeCosts.isEmpty()) {
+            AlternativeCostView first = view.alternativeCosts().getFirst();
             return view.toBuilder()
                     .hasAlternateCastingCost(true)
-                    .alternateCostManaCost(grantedBlitz.get().getCost(ManaCastingCost.class)
-                            .map(ManaCastingCost::manaCost)
-                            .orElse(null))
-                    .build();
-        }
-        var granted = gameQueryService.findGrantedAlternateCast(gameData, playerId, card);
-        if (granted.isPresent()) {
-            var exileHandCost = granted.get().cast().getCost(ExileCardsFromHandCastingCost.class);
-            return view.toBuilder()
-                    .hasAlternateCastingCost(true)
-                    .alternateCostManaCost(granted.get().cast().getCost(ManaCastingCost.class)
-                            .map(ManaCastingCost::manaCost)
-                            .orElse(null))
-                    .alternateCostExileHandCount(exileHandCost.map(ExileCardsFromHandCastingCost::count).orElse(0))
-                    .alternateCostExileHandLabel(exileHandCost.map(ExileCardsFromHandCastingCost::label).orElse(null))
+                    .alternateCostLifePayment(first.lifePayment())
+                    .alternateCostSacrificeCount(first.sacrificeCount())
+                    .alternateCostTapCount(first.tapCount())
+                    .alternateCostReturnCount(first.returnCount())
+                    .alternateCostManaCost(first.manaCost())
+                    .alternateCostExileHandCount(first.exileHandCount())
+                    .alternateCostExileHandLabel(first.exileHandLabel())
+                    .alternateCostDiscardsHandCard(first.discardsHandCard())
+                    .alternateCostRevealsHandCard(first.revealsHandCard())
                     .build();
         }
         WebSlingingEffect webSlinging = castingCostService.findWebSlingingEffectFromBattlefield(

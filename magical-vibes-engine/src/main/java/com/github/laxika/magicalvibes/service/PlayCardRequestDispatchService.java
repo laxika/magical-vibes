@@ -53,6 +53,16 @@ public class PlayCardRequestDispatchService {
                     () -> dispatch(gameData, player, request.withoutCommandSource()));
             return;
         }
+        if (request.alternativeCostId() != null) {
+            if (Boolean.TRUE.equals(request.foretell()) || Boolean.TRUE.equals(request.fromLibraryTop())
+                    || Boolean.TRUE.equals(request.fromGraveyard()) || Boolean.TRUE.equals(request.flashback())
+                    || request.fromExileCardId() != null || Boolean.TRUE.equals(request.adventure())) {
+                throw new IllegalArgumentException("Only a cast from hand names an alternative cost");
+            }
+            gameService.castForAlternativeCost(gameData, request.alternativeCostId(),
+                    () -> dispatch(gameData, player, request.withoutAlternativeCost()));
+            return;
+        }
         if (Boolean.TRUE.equals(request.foretell())) {
             gameService.foretellCard(gameData, player, request.cardIndex());
             return;

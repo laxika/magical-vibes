@@ -31,6 +31,7 @@ import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.DamageBonusGrant;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
@@ -2045,18 +2046,42 @@ public class GameQueryService {
     }
 
     /**
-     * The alternative cost {@code card} has without having it printed: its first perpetual one
-     * ({@code GameData.perpetualAlternateCasts}: evoke, blitz or a plain "rather than pay this spell's mana cost"), else the
-     * evoke a permanent of {@code playerId}'s grants it.
+     * Every alternative cost {@code card} can be cast from {@code playerId}'s hand for (CR 118.9), each under the id a
+     * cast request names it by (CR 601.2b, 118.9a): the printed one, then the prowl and blitz its caster's permanents
+     * grant it, then its perpetual ones in grant order ({@code GameData.perpetualAlternateCasts}), then the evoke and
+     * freerunning its caster's permanents grant it. A request that names none falls back through them in this order.
+     * {@code xValue} is the X chosen for the spell, read by a blitz grant's filter (CR 202.3e), or {@code null}.
      */
-    public Optional<GrantedAlternateCast> findGrantedAlternateCast(GameData gameData, UUID playerId, Card card) {
-        List<GrantedAlternateCast> perpetual = card == null
-                ? null : gameData.perpetualAlternateCasts.get(card.getId());
-        if (perpetual != null && !perpetual.isEmpty()) {
-            return Optional.of(perpetual.getFirst());
+    public List<HandAlternativeCost> handAlternativeCosts(GameData gameData, UUID playerId, Card card,
+                                                          Integer xValue) {
+        if (card == null) {
+            return List.of();
         }
+        List<HandAlternativeCost> costs = new ArrayList<>();
+        card.getCastingOption(AlternateHandCast.class).map(HandAlternativeCost::printed).ifPresent(costs::add);
+        findGrantedProwlAlternateCast(gameData, playerId, card)
+                .map(cast -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_PROWL, cast))
+                .ifPresent(costs::add);
+        findGrantedBlitzAlternateCast(gameData, playerId, card, xValue)
+                .map(cast -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_BLITZ, cast))
+                .ifPresent(costs::add);
+        List<GrantedAlternateCast> perpetual = gameData.perpetualAlternateCasts.getOrDefault(card.getId(), List.of());
+        for (int i = 0; i < perpetual.size(); i++) {
+            costs.add(HandAlternativeCost.perpetual(i, perpetual.get(i)));
+        }
+        findGrantedEvokeAlternateCast(gameData, playerId, card)
+                .map(cast -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_EVOKE, cast))
+                .ifPresent(costs::add);
+        findGrantedFreerunningAlternateCast(gameData, playerId, card)
+                .map(cast -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_FREERUNNING, cast))
+                .ifPresent(costs::add);
+        return List.copyOf(costs);
+    }
+
+    /** The evoke a permanent of {@code playerId}'s grants {@code card}. */
+    private Optional<AlternateHandCast> findGrantedEvokeAlternateCast(GameData gameData, UUID playerId, Card card) {
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null || card == null || card.isToken()) {
+        if (battlefield == null || card.isToken()) {
             return Optional.empty();
         }
         for (Permanent permanent : battlefield) {
@@ -2069,8 +2094,7 @@ public class GameQueryService {
                 if (activeEffect instanceof EvokeGrantingEffect grant
                         && predicateEvaluationService.matchesCardPredicate(
                         card, grant.evokeGrantFilter(), null, gameData, playerId)) {
-                    return Optional.of(new GrantedAlternateCast(new AlternateHandCast(
-                            List.of(new ManaCastingCost(grant.evokeCost()))), true));
+                    return Optional.of(new AlternateHandCast(List.of(new ManaCastingCost(grant.evokeCost()))));
                 }
             }
         }

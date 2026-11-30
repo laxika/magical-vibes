@@ -247,6 +247,24 @@ export interface Card {
   /** On a playable library-top entry: the player whose library the card is on top of, sent back
    *  as {@code libraryOwnerId} so the server plays the top card of that library. */
   libraryOwnerId?: string;
+  /** On a card in the viewer's hand: every alternative cost it can be cast for (printed, perpetual,
+   *  granted by a permanent), each sent back as {@code alternativeCostId} to name the one paid. */
+  alternativeCosts?: AlternativeCostView[];
+}
+
+/** One alternative cost a hand card can be cast for, and what the player collects to pay it. */
+export interface AlternativeCostView {
+  id: string;
+  label: string;
+  manaCost: string | null;
+  lifePayment: number;
+  sacrificeCount: number;
+  tapCount: number;
+  returnCount: number;
+  exileHandCount: number;
+  exileHandLabel: string | null;
+  discardsHandCard: boolean;
+  revealsHandCard: boolean;
 }
 
 export interface ModalOptionView {

@@ -31,6 +31,9 @@ import java.util.UUID;
  * @param libraryOwnerId set on a playable library-top entry to the player whose library the card is on top of;
  *                       the client sends it back with {@code fromLibraryTop} so a player who may play from the top
  *                       of more than one library (Windriddle Palaces) plays the card they picked.
+ * @param alternativeCosts every alternative cost a card in its viewer's hand can be cast for (printed, perpetual,
+ *                         granted by a permanent), each under the id the cast request names it by; empty on every
+ *                         other view. The {@code alternateCost*} components describe one of them alone.
  */
 @Builder(toBuilder = true)
 public record CardView(
@@ -108,6 +111,7 @@ public record CardView(
         int alternateCostCollectEvidenceAmount,
         CardView prepareSpell,
         boolean castAsAdventure,
-        UUID libraryOwnerId
+        UUID libraryOwnerId,
+        List<AlternativeCostView> alternativeCosts
 ) {
 }

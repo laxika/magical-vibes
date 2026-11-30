@@ -40,6 +40,7 @@ import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 import com.github.laxika.magicalvibes.networking.model.ActivatedAbilityView;
+import com.github.laxika.magicalvibes.networking.model.AlternativeCostView;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.model.ModalOptionView;
 import java.util.EnumSet;
@@ -173,6 +174,7 @@ public class CardViewFactory {
                 .graveyardActivatedAbilities(List.of())
                 .handActivatedAbilities(List.of())
                 .exileActivatedAbilities(List.of())
+                .alternativeCosts(List.of())
                 .additionalCreatureTypeChoices(List.of())
                 .build();
     }
@@ -257,25 +259,9 @@ public class CardViewFactory {
                 .findFirst()
                 .orElse(null);
         hasAlternateCastingCost = hasAlternateCastingCost || collectEvidenceAlternativeCost != null;
-        int alternateCostLifePayment = altCastOpt.flatMap(a -> a.getCost(LifeCastingCost.class)).map(LifeCastingCost::amount).orElse(0);
-        int alternateCostSacrificeCount = altCastOpt.flatMap(a -> a.getCost(SacrificePermanentsCost.class)).map(SacrificePermanentsCost::count).orElse(0);
-        int alternateCostTapCount = altCastOpt.flatMap(a -> a.getCost(TapUntappedPermanentsCost.class)).map(TapUntappedPermanentsCost::count).orElse(0);
-        int alternateCostReturnCount = altCastOpt.flatMap(a -> a.getCost(ReturnPermanentsCost.class)).map(ReturnPermanentsCost::count).orElse(0);
-        String alternateCostManaCost = altCastOpt.flatMap(a -> a.getCost(ManaCastingCost.class)).map(ManaCastingCost::manaCost).orElse(null);
-        var exileHandCost = altCastOpt.flatMap(a -> a.getCost(ExileCardsFromHandCastingCost.class));
-        List<DiscardCardCastingCost> discardHandCosts = altCastOpt
-                .map(a -> a.getCosts(DiscardCardCastingCost.class)).orElse(List.of());
-        var revealHandCost = altCastOpt.flatMap(a -> a.getCost(RevealCardsFromHandCastingCost.class));
-        int alternateCostExileHandCount = exileHandCost.map(ExileCardsFromHandCastingCost::count)
-                .orElse(!discardHandCosts.isEmpty() ? discardHandCosts.size()
-                        : revealHandCost.isPresent() ? 1 : 0);
-        String alternateCostExileHandLabel = exileHandCost.map(ExileCardsFromHandCastingCost::label)
-                .orElseGet(() -> !discardHandCosts.isEmpty()
-                        ? String.join(" and ", discardHandCosts.stream()
-                                .map(cost -> cost.label() != null ? cost.label() : "a card").toList())
-                        : revealHandCost.map(RevealCardsFromHandCastingCost::label).orElse(null));
-        boolean alternateCostDiscardsHandCard = !discardHandCosts.isEmpty();
-        boolean alternateCostRevealsHandCard = revealHandCost.isPresent();
+        AlternativeCostView printedAlternative = altCastOpt
+                .map(option -> createAlternativeCostView(null, null, option))
+                .orElse(AlternativeCostView.NONE);
         int graveyardCastDiscardCount = card.getCastingOption(GraveyardCast.class)
                 .map(castingOption -> castingOption.getCosts(DiscardCardCastingCost.class).stream()
                         .mapToInt(DiscardCardCastingCost::count)
@@ -349,15 +335,15 @@ public class CardViewFactory {
                 card.getWatermark(),
                 hasAlternateCastingCost,
                 card.getCastingOption(BestowCast.class).isPresent(),
-                alternateCostLifePayment,
-                alternateCostSacrificeCount,
-                alternateCostTapCount,
-                alternateCostReturnCount,
-                alternateCostManaCost,
-                alternateCostExileHandCount,
-                alternateCostExileHandLabel,
-                alternateCostDiscardsHandCard,
-                alternateCostRevealsHandCard,
+                printedAlternative.lifePayment(),
+                printedAlternative.sacrificeCount(),
+                printedAlternative.tapCount(),
+                printedAlternative.returnCount(),
+                printedAlternative.manaCost(),
+                printedAlternative.exileHandCount(),
+                printedAlternative.exileHandLabel(),
+                printedAlternative.discardsHandCard(),
+                printedAlternative.revealsHandCard(),
                 graveyardCastRequiresDiscard,
                 graveyardCastDiscardCount,
                 graveyardCastExileCount,
@@ -390,7 +376,32 @@ public class CardViewFactory {
                 additionalSacrificeCreature,
                 collectEvidenceAlternativeCost != null,
                 collectEvidenceAlternativeCost != null ? collectEvidenceAlternativeCost.minimumManaValue() : 0,
-                prepareSpellView, false, null);
+                prepareSpellView, false, null, List.of());
+    }
+
+    /**
+     * What the client collects to pay {@code option}, a way to cast a card from hand rather than for its mana cost,
+     * offered under {@code id} and {@code label} (both {@code null} for the one on the card's own view).
+     */
+    public AlternativeCostView createAlternativeCostView(String id, String label, CastingOption option) {
+        var exileHandCost = option.getCost(ExileCardsFromHandCastingCost.class);
+        List<DiscardCardCastingCost> discardHandCosts = option.getCosts(DiscardCardCastingCost.class);
+        var revealHandCost = option.getCost(RevealCardsFromHandCastingCost.class);
+        int exileHandCount = exileHandCost.map(ExileCardsFromHandCastingCost::count)
+                .orElse(!discardHandCosts.isEmpty() ? discardHandCosts.size()
+                        : revealHandCost.isPresent() ? 1 : 0);
+        String exileHandLabel = exileHandCost.map(ExileCardsFromHandCastingCost::label)
+                .orElseGet(() -> !discardHandCosts.isEmpty()
+                        ? String.join(" and ", discardHandCosts.stream()
+                                .map(cost -> cost.label() != null ? cost.label() : "a card").toList())
+                        : revealHandCost.map(RevealCardsFromHandCastingCost::label).orElse(null));
+        return new AlternativeCostView(id, label,
+                option.getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost).orElse(null),
+                option.getCost(LifeCastingCost.class).map(LifeCastingCost::amount).orElse(0),
+                option.getCost(SacrificePermanentsCost.class).map(SacrificePermanentsCost::count).orElse(0),
+                option.getCost(TapUntappedPermanentsCost.class).map(TapUntappedPermanentsCost::count).orElse(0),
+                option.getCost(ReturnPermanentsCost.class).map(ReturnPermanentsCost::count).orElse(0),
+                exileHandCount, exileHandLabel, !discardHandCosts.isEmpty(), revealHandCost.isPresent());
     }
 
     /**

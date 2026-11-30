@@ -2445,6 +2445,8 @@ public class GameData {
      * {@code null}. {@code commandCastCardId} is the commander being cast from the command zone (the cast is made
      * again from there), or {@code null} for a cast from hand. {@code foreignHandOwnerId} is the player whose hand
      * the spell is cast from when that isn't the caster's own (Sen Triplets), or {@code null}.
+     * {@code alternativeCostId} is the alternative cost the cast announced ({@link #announcedAlternativeCostId}), or
+     * {@code null}.
      */
     public record SpellCastReplay(Player player, int cardIndex, Integer xValue, UUID targetId,
                                   Map<UUID, Integer> damageAssignments, java.util.List<UUID> targetIds,
@@ -2467,7 +2469,7 @@ public class GameData {
                                   boolean giftPromised, UUID chosenAdditionalCostObjectId,
                                   java.util.List<UUID> casualtyCreatureIds, UUID castCardId,
                                   UUID opponentChosenTargetPlayerId, UUID commandCastCardId,
-                                  UUID foreignHandOwnerId)
+                                  UUID foreignHandOwnerId, String alternativeCostId)
             implements DeathReplacementChoiceReplay {
 
         /** This replay, stamping {@code playerId} as the opponent who chose the spell's target player. */
@@ -2481,7 +2483,8 @@ public class GameData {
                     spliceCostPermanentIds, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex,
                     beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType,
                     waterbendPaid, payLifeForAdditionalCost, adventure, giftPromised, chosenAdditionalCostObjectId,
-                    casualtyCreatureIds, castCardId, playerId, commandCastCardId, foreignHandOwnerId);
+                    casualtyCreatureIds, castCardId, playerId, commandCastCardId, foreignHandOwnerId,
+                    alternativeCostId);
         }
     }
 
@@ -8387,6 +8390,11 @@ public class GameData {
     public UUID foreignHandPlayPlayerId;
     public UUID foreignHandOwnerId;
     /**
+     * While set, the hand cast in progress pays the alternative cost with this {@link HandAlternativeCost#id()}: the
+     * one its caster announced (CR 601.2b, 118.9a). Set only around a cast request.
+     */
+    public String announcedAlternativeCostId;
+    /**
      * The cards a hand cast or land play by {@code playerId} takes its card from: the player's command zone during
      * a commander cast, another player's hand during a foreign-hand play, otherwise the player's own hand. The hand
      * cast and land-play paths read the card through this and never through {@link #playerHands}, so one cast path
@@ -10155,6 +10163,7 @@ public class GameData {
         copy.commandCastCardId = this.commandCastCardId;
         copy.foreignHandPlayPlayerId = this.foreignHandPlayPlayerId;
         copy.foreignHandOwnerId = this.foreignHandOwnerId;
+        copy.announcedAlternativeCostId = this.announcedAlternativeCostId;
         copy.pendingCombatDamageFirstStrikePhase = this.pendingCombatDamageFirstStrikePhase;
         copy.pendingCombatDamageFirstestStrikePhase = this.pendingCombatDamageFirstestStrikePhase;
         copy.startingPlayerId = this.startingPlayerId;

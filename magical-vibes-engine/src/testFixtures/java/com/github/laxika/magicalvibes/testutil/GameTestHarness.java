@@ -1039,6 +1039,17 @@ public class GameTestHarness {
         }
     }
 
+    /**
+     * Casts the card at {@code cardIndex} of the player's hand for the alternative cost the player names as
+     * {@code alternativeCostId} ({@code GameQueryService.handAlternativeCosts}), paying the given permanent IDs.
+     */
+    public void castForAlternativeCost(Player player, int cardIndex, String alternativeCostId,
+                                       List<UUID> alternateCostPermanentIds) {
+        ensurePriority(player);
+        gameService.castForAlternativeCost(gameData, alternativeCostId,
+                () -> castWithAlternateCost(player, cardIndex, alternateCostPermanentIds));
+    }
+
     public void castCreatureWithBeholdPermanent(Player player, int cardIndex, UUID permanentId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false,

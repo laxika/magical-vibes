@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.ForetellCast;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.LifeCastingCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
@@ -2214,84 +2215,50 @@ public class CastingCostService {
     }
 
     /**
-     * Returns true if the card's {@link AlternateHandCast} casting option (e.g. Demon of Death's
-     * Gate) exists and all of its costs (life, sacrifices, taps, mana) are currently payable.
+     * Returns true if one of the card's alternative costs from hand ({@link GameQueryService#handAlternativeCosts}:
+     * printed, perpetual or granted by a permanent, e.g. Demon of Death's Gate's) can be paid in full (life,
+     * sacrifices, taps, mana), or, when it has none, its Adventure or bestow cost can.
      */
     public boolean canPayAlternateHandCast(GameData gameData, UUID playerId, Card card) {
         if (gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.WARP)) {
             return true;
         }
-        var grantedCast = gameQueryService.findGrantedAlternateCast(gameData, playerId, card);
-        if (grantedCast.isPresent()
-                && canPayAlternateHandCast(gameData, playerId, card, grantedCast.get().cast())) {
-            return true;
+        List<HandAlternativeCost> costs = gameQueryService.handAlternativeCosts(gameData, playerId, card, null);
+        if (!costs.isEmpty()) {
+            return costs.stream().anyMatch(cost -> canPayHandAlternativeCost(gameData, playerId, card, cost));
         }
-        var altCastOpt = card.getCastingOption(AlternateHandCast.class);
-        if (altCastOpt.isEmpty()) {
-            var grantedBlitz = gameQueryService.findGrantedBlitzAlternateCast(gameData, playerId, card);
-            if (grantedBlitz.isPresent()) {
-                AlternateHandCast altCast = grantedBlitz.get();
-                return altCast.getCost(ManaCastingCost.class)
-                        .map(cost -> applyColoredManaCostReductions(gameData, playerId, card,
-                                new ManaCost(cost.manaCost())).canPay(
-                                gameData.playerManaPools.get(playerId),
-                                getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz())))
-                        .orElse(false);
-            }
-            var granted = gameQueryService.findGrantedAlternateCast(gameData, playerId, card);
-            if (granted.isPresent()) {
-                return canPayAlternateHandCast(gameData, playerId, card, granted.get().cast());
-            }
-            var grantedProwl = gameQueryService.findGrantedProwlAlternateCast(gameData, playerId, card);
-            if (grantedProwl.isPresent()) {
-                AlternateHandCast altCast = grantedProwl.get();
-                if (!prowlConditionMet(gameData, playerId, altCast.prowlDamageSubtypes())) {
-                    return false;
-                }
-                return altCast.getCost(ManaCastingCost.class)
-                        .map(cost -> applyColoredManaCostReductions(gameData, playerId, card,
-                                new ManaCost(cost.manaCost())).canPay(
-                                gameData.playerManaPools.get(playerId),
-                                getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz())))
-                        .orElse(false);
-            }
-            var grantedFreerunning = gameQueryService.findGrantedFreerunningAlternateCast(gameData, playerId, card);
-            if (grantedFreerunning.isPresent()) {
-                AlternateHandCast altCast = grantedFreerunning.get();
-                if (altCast.availabilityCondition() != null
-                        && !conditionEvaluationService.isMet(gameData, altCast.availabilityCondition(),
-                        ConditionContext.forCasting(playerId))) {
-                    return false;
-                }
-                return altCast.getCost(ManaCastingCost.class)
-                        .map(cost -> applyColoredManaCostReductions(gameData, playerId, card,
-                                new ManaCost(cost.manaCost())).canPay(
-                                gameData.playerManaPools.get(playerId),
-                                getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz())))
-                        .orElse(false);
-            }
-            var adventureCast = card.getCastingOption(AdventureCast.class);
-            if (adventureCast.isPresent()) {
-                Card adventureFace = card.getBackFaceCard() != null ? card.getBackFaceCard() : card;
-                return adventureCast.get().getCost(ManaCastingCost.class)
-                        .map(cost -> applyColoredManaCostReductions(gameData, playerId, adventureFace,
-                                new ManaCost(cost.manaCost())).canPay(
-                                gameData.playerManaPools.get(playerId), getCastCostModifier(gameData, playerId, adventureFace)))
-                        .orElse(false);
-            }
-            var bestowCast = card.getCastingOption(BestowCast.class);
-            if (bestowCast.isEmpty()) return false;
-            return bestowCast.get().getCost(ManaCastingCost.class)
-                    .map(cost -> applyColoredManaCostReductions(gameData, playerId, card,
+        var adventureCast = card.getCastingOption(AdventureCast.class);
+        if (adventureCast.isPresent()) {
+            Card adventureFace = card.getBackFaceCard() != null ? card.getBackFaceCard() : card;
+            return adventureCast.get().getCost(ManaCastingCost.class)
+                    .map(cost -> applyColoredManaCostReductions(gameData, playerId, adventureFace,
                             new ManaCost(cost.manaCost())).canPay(
-                            gameData.playerManaPools.get(playerId), getCastCostModifier(gameData, playerId, card)))
+                            gameData.playerManaPools.get(playerId), getCastCostModifier(gameData, playerId, adventureFace)))
                     .orElse(false);
         }
-        return canPayAlternateHandCast(gameData, playerId, card, altCastOpt.get());
+        var bestowCast = card.getCastingOption(BestowCast.class);
+        if (bestowCast.isEmpty()) return false;
+        return bestowCast.get().getCost(ManaCastingCost.class)
+                .map(cost -> applyColoredManaCostReductions(gameData, playerId, card,
+                        new ManaCost(cost.manaCost())).canPay(
+                        gameData.playerManaPools.get(playerId), getCastCostModifier(gameData, playerId, card)))
+                .orElse(false);
     }
 
+    /**
+     * Whether {@code playerId} can pay {@code cost}, one of {@code card}'s alternative costs from hand, in full: its
+     * availability (prowl's combat damage, a condition such as freerunning's, sneak's step) and each of its parts.
+     */
+    public boolean canPayHandAlternativeCost(GameData gameData, UUID playerId, Card card, HandAlternativeCost cost) {
+        return canPayAlternateHandCast(gameData, playerId, card, cost.cast(), cost.isPrinted());
+    }
+
+    /**
+     * {@code printed} says whether {@code altCast} is the card's printed alternative cost, the one whose face-down
+     * (morph) or plot cost modifiers apply.
+     */
     private boolean canPayAlternateHandCast(GameData gameData, UUID playerId, Card card,
-                                             AlternateHandCast altCast) {
+                                             AlternateHandCast altCast, boolean printed) {
         if (altCast.sneak() && (gameData.currentStep != TurnStep.DECLARE_BLOCKERS
                 || !playerId.equals(gameData.activePlayerId))) {
             return false;
@@ -2407,7 +2374,8 @@ public class CastingCostService {
             ManaPool pool = gameData.playerManaPools.get(playerId);
             ManaCost printedAlternativeCost = new ManaCost(alternateHandCastManaCost(
                     gameData, playerId, card, altCast, manaCost.get().manaCost()));
-            ManaCost cost = card.getKeywords().contains(Keyword.PLOT)
+            boolean plot = printed && card.getKeywords().contains(Keyword.PLOT);
+            ManaCost cost = plot
                     ? printedAlternativeCost
                     : applyColoredManaCostReductions(gameData, playerId, card, printedAlternativeCost);
             if (altCast.reduceManaBySacrificedManaCost() && sacCost.isPresent() && battlefield != null
@@ -2429,9 +2397,9 @@ public class CastingCostService {
                         .max()
                         .orElse(0);
             }
-            int additionalCost = card.getMorphCost() != null
+            int additionalCost = printed && card.getMorphCost() != null
                     ? getCastCostModifierForFaceDownSpell(gameData, playerId, card)
-                    : card.getKeywords().contains(Keyword.PLOT)
+                    : plot
                     ? getPlotCostModifier(gameData, playerId, card)
                     : -emergeReduction + getAlternateHandCastCostModifier(
                             gameData, playerId, card, altCast.blitz());

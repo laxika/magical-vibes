@@ -904,42 +904,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 37. A hand cast can't name which of a card's alternative costs it pays
-
-**Status:** open · **Found:** 2026-11-29, closing entry 35 (perpetual blitz kept in `GameData.perpetualAlternateCasts`)
-
-**Problem.** A hand cast announces an alternative cost with one flag (`forceAlternateCost`), and
-`SpellCastingService` works out which cost that means. The printed `AlternateHandCast` comes first. A granted one is used
-only when the card has no printed one or the printed one's mana can't be paid. `GameQueryService.findGrantedAlternateCast`
-returns only the first entry of `perpetualAlternateCasts`. So:
-- a creature with a printed non-blitz alternative cost (prowl, emerge, spectacle, …) that perpetually gains blitz from
-  Riveteers Provocateur can be cast for its blitz cost only while its printed alternative mana can't be paid;
-- a card with two perpetual alternative costs (Veko's "rather than" and a Provocateur blitz) never offers the second;
-- `GameViewProjectionFactory.createHandCardView` shows only one alternative cost, and none granted when a printed one
-  exists.
-
-**Why it matters.** The player picks which alternative cost to pay as the spell is cast (CR 601.2b), and only one can be
-applied (CR 118.9a). The engine picks for them, based on what they can afford, and some costs the card has can never be
-chosen.
-
-**Proposed direction.** Give each alternative cost a card has (printed, perpetual, granted by a permanent) an identity the
-cast request can name. List them in one query for the view, the AI and the cast path. Pay the one named instead of
-inferring it from the flag and affordability.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 37: let a hand cast name which of the card's alternative costs it pays (printed
-AlternateHandCast, GameData.perpetualAlternateCasts entries, permanent grants) instead of SpellCastingService inferring it
-from forceAlternateCost and affordability. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then the topic file it
-names for casting and for the client view. Verify CR 601.2b and 118.9a with get_rule. Start with failing card tests:
-Riveteers Provocateur's perpetual blitz on a creature with a printed prowl or emerge cost is castable for blitz while
-the printed cost is affordable, and a Veko-returned card that also gained blitz offers both. Run only the touched test
-classes by FQCN. Don't commit.
-```
-
----
-
 ## 38. A resolving permanent spell whose entry pauses skips its after-entry bookkeeping
 
 **Status:** open · **Found:** 2026-11-30, doing entry 36 (devour and the as-enters sacrifices asked before entry)
@@ -1100,6 +1064,40 @@ agent-docs/architecture/effect-building-blocks.md first; verify CR numbers with 
 Fence that chose Dauntless Bodyguard sacrifices itself with the gained ability: no creature gains indestructible), then
 propose how a gained ability's choices are keyed and show me before changing the gainers. Run only the touched test classes
 by FQCN. Don't commit.
+```
+
+---
+
+## 43. Some alternative costs are still picked from the request's payment, not named
+
+**Status:** open · **Found:** 2026-11-30, doing entry 37 (a hand cast names which of a card's alternative costs it pays)
+
+**Problem.** A hand cast names one of the costs `GameQueryService.handAlternativeCosts` lists (printed, perpetual, the
+prowl, blitz, evoke and freerunning a permanent grants). Every other alternative route is still inferred in
+`SpellCastingService.playCardInternalImpl` from what the request carries, what the card has or what can be paid: bestow
+(`usingBestowCost`), web-slinging, Dream Halls' shared-color discard, collect evidence, a granted warp, and a
+permanent's "rather than pay the mana cost" (an ordinary cast falls back to it when the mana cost can't be paid; a
+forced cast reaches it only for a card with no printed alternative cost, `choosingBattlefieldAlternativeCost`). A forced
+cast that names nothing also still falls back by affordability (`chooseHandAlternativeCost`), for requests from tests
+and the AI.
+
+**Why it matters.** CR 601.2b and 118.9a: the player picks the one alternative cost. A card with a printed alternative
+cost whose mana cost can be paid can't be cast through Fist of Suns' or Jodah's cost, and a card with both a listed cost
+and one of these routes gets whichever the payload implies.
+
+**Proposed direction.** List these routes in `handAlternativeCosts` too (each with its own id and the payment the client
+collects), so the cast pays only the named one; then make the AI name its pick and drop the affordability fallback.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 43: add bestow, web-slinging, shared-color discard, collect evidence, granted warp and
+battlefield "rather than pay the mana cost" routes to GameQueryService.handAlternativeCosts so a hand cast names them,
+and drop the unnamed fallback in SpellCastingService.chooseHandAlternativeCost. Read AGENTS.md and
+agent-docs/ARCHITECTURE.md first, then casting-stack.md. Verify CR 601.2b and 118.9a with get_rule. Start with a failing
+card test: a card with a printed alternative cost and an affordable mana cost cast through Fist of Suns'
+{W}{U}{B}{R}{G}. Show me how each route's payment appears in AlternativeCostView before changing the client. Run only
+the touched test classes by FQCN. Don't commit.
 ```
 
 ---

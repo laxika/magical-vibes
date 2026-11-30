@@ -506,6 +506,57 @@ describe('TargetingChoiceService library-top casting', () => {
   });
 });
 
+describe('TargetingChoiceService alternative cost choice', () => {
+  const option = (id: string, label: string, manaCost: string) => ({ id, label, manaCost, lifePayment: 0,
+    sacrificeCount: 0, tapCount: 0, returnCount: 0, exileHandCount: 0, exileHandLabel: null,
+    discardsHandCard: false, revealsHandCard: false });
+
+  function handService(alternativeCosts: ReturnType<typeof option>[]) {
+    const card = { id: 'bears', name: 'Grizzly Bears', type: 'CREATURE', manaCost: '{1}{G}', keywords: [],
+      activatedAbilities: [], hasAlternateCastingCost: true, alternateCostManaCost: '{W/B}',
+      alternateCostSacrificeCount: 0, alternateCostLifePayment: 0, alternateCostTapCount: 0,
+      alternateCostReturnCount: 0, alternateCostExileHandCount: 0, alternativeCosts } as unknown as Card;
+    const sent: any[] = [];
+    const ws = { currentUser: { userId: ME }, send: (message: any) => sent.push(message) } as unknown as WebsocketService;
+    const service = new TargetingChoiceService(ws);
+    service.init(signal({ ...gameWithPriority(), hand: [card] } as unknown as Game), () => [], () => [], () => 5);
+    return { service, sent };
+  }
+
+  it('offers every alternative cost of a card that has more than one', () => {
+    const { service } = handService([option('perpetual-0', 'Alternative cost', '{W/B}'),
+      option('perpetual-1', 'Blitz', '{1}{G}')]);
+    service.playCard(0, () => true);
+    expect(service.choosingAlternateCost).toBe(true);
+    expect(service.alternativeCostOptions.map(cost => cost.label)).toEqual(['Alternative cost', 'Blitz']);
+  });
+
+  it('names the chosen alternative cost with the cast, and only with that cast', () => {
+    const { service, sent } = handService([option('perpetual-0', 'Alternative cost', '{W/B}'),
+      option('perpetual-1', 'Blitz', '{1}{G}')]);
+    service.playCard(0, () => true);
+    service.choosePayAlternativeCostOption(service.alternativeCostOptions[1]);
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, alternateCost: true,
+      alternativeCostId: 'perpetual-1' });
+
+    service.playCard(0, () => true);
+    service.choosePayAlternativeCostOption(service.alternativeCostOptions[0]);
+    expect(sent[sent.length - 1].alternativeCostId).toBe('perpetual-0');
+
+    service.startLibraryTopPlay({ id: 'top', name: 'Grizzly Bears', type: 'CREATURE', manaCost: '{1}{G}',
+      keywords: [], activatedAbilities: [] } as unknown as Card);
+    expect(sent[sent.length - 1].fromLibraryTop).toBe(true);
+    expect(sent[sent.length - 1].alternativeCostId).toBeUndefined();
+  });
+
+  it('keeps the single-cost prompt for a card with one alternative cost', () => {
+    const { service } = handService([option('printed', 'Alternative cost', '{W/B}')]);
+    service.playCard(0, () => true);
+    expect(service.choosingAlternateCost).toBe(true);
+    expect(service.alternativeCostOptions).toEqual([]);
+  });
+});
+
 describe('TargetingChoiceService delayed trigger payment', () => {
   const payment = { sourceCardId: 'fire', sourceCardName: 'Quenchable Fire', affectedId: ME,
     affectedName: 'me', manaCost: '{U}' };

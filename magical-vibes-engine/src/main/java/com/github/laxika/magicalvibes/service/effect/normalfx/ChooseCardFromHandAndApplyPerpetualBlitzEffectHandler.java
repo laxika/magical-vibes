@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -16,8 +15,8 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 /**
- * Begins the choice to perpetually grant blitz to a creature card in hand without blitz: one with no printed blitz, no
- * blitz it perpetually gained ({@code GameData.perpetualAlternateCasts}) and none a permanent grants it.
+ * Begins the choice to perpetually grant blitz to a creature card in hand without blitz: none of its alternative costs
+ * ({@code GameQueryService.handAlternativeCosts}: printed, perpetually gained or granted by a permanent) is blitz.
  */
 @Component
 @RequiredArgsConstructor
@@ -51,12 +50,7 @@ public class ChooseCardFromHandAndApplyPerpetualBlitzEffectHandler implements No
     private boolean isEligible(GameData gameData, StackEntry entry, Card card) {
         return card.hasType(CardType.CREATURE)
                 && gameData.baseManaCostOf(card) != null
-                && card.getCastingOption(AlternateHandCast.class)
-                        .map(AlternateHandCast::blitz)
-                        .orElse(false) == false
-                && gameData.perpetualAlternateCasts.getOrDefault(card.getId(), List.of()).stream()
-                        .noneMatch(granted -> granted.cast().blitz())
-                && gameQueryService.findGrantedBlitzAlternateCast(
-                        gameData, entry.getControllerId(), card).isEmpty();
+                && gameQueryService.handAlternativeCosts(gameData, entry.getControllerId(), card, null).stream()
+                        .noneMatch(cost -> cost.cast().blitz());
     }
 }

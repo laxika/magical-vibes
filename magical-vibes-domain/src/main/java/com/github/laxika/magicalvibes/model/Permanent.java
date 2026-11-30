@@ -434,6 +434,11 @@ public class Permanent {
     @Setter private boolean madness;
     /** The alternative cost this permanent was cast for; {@code null} when none was (CR 118.9). */
     @Setter private AlternativeCostKind alternativeCost;
+    /**
+     * Whether {@link #alternativeCost} is one the card had without having it printed (perpetual or granted by a
+     * permanent): still that kind of cost (blitz), but not the one "if its [keyword] cost was paid" reads.
+     */
+    @Setter private boolean grantedAlternativeCost;
     /** Effective toughness of the permanent sacrificed to pay this permanent's alternate cost. */
     @Setter private int alternateCostSacrificedToughness;
     /** Mana value of the creature returned to pay this permanent's web-slinging cost, when applicable. */
@@ -756,6 +761,7 @@ public class Permanent {
         this.castWithWarp = source.castWithWarp;
         this.madness = source.madness;
         this.alternativeCost = source.alternativeCost;
+        this.grantedAlternativeCost = source.grantedAlternativeCost;
         this.alternateCostSacrificedToughness = source.alternateCostSacrificedToughness;
         this.webSlingingReturnedCreatureManaValue = source.webSlingingReturnedCreatureManaValue;
         this.spectacle = source.spectacle;
@@ -1601,9 +1607,12 @@ public class Permanent {
                 ? Map.of() : Map.copyOf(manaSpentByColor);
     }
 
-    /** Whether this permanent was cast for an alternative cost (CR 118.9), whichever it was. */
+    /**
+     * Whether this permanent was cast for one of its own alternative costs (CR 118.9), whichever it was: what "if its
+     * [keyword] cost was paid" reads. One it had without having it printed ({@link #grantedAlternativeCost}) isn't.
+     */
     public boolean isAlternateCost() {
-        return alternativeCost != null;
+        return alternativeCost != null && !grantedAlternativeCost;
     }
 
     /**

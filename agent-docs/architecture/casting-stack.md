@@ -50,6 +50,11 @@ Permanents chosen for sacrifice costs stay on the battlefield until every cost c
 Owner: `ActivatedAbilityExecutionService.completeActivationAfterCosts`, `AbilityActivationService.sacrificeChosenCostPermanents`, `SpellCastingService.askCastCostSacrificesFirst`.
 Why: a mid-payment question cannot be undone; separate sacrifices miss each other's dies triggers.
 
+### A hand cast names the alternative cost it pays (CR 601.2b, 118.9a)
+A hand card's alternative costs (printed, perpetual, granted by a permanent) are one list of ids that the view, the AI and the cast path read; a request names one (`alternativeCostId`, announced by `GameService.castForAlternativeCost`), and an unprinted one pays none of the printed one's parts and sets none of its "if its [keyword] cost was paid" facts.
+Owner: `GameQueryService.handAlternativeCosts`, `SpellCastingService.chooseHandAlternativeCost`, `StackEntry.isAlternateCost` (`grantedAlternativeCost`).
+Why: the engine picked by affordability, so some costs a card had could never be chosen.
+
 ### "Mana of any type" pays {C}; "as though any color" doesn't (CR 118.14, 107.4c)
 A permission to spend mana on a spell carries its wording as `AnyManaSpending`; payment pays every symbol as generic for `ANY_TYPE` and converts only colored symbols for `AS_THOUGH_ANY_COLOR`; castability readers ask `ManaCost.canPayWithSpending`.
 Owner: `CastingPermissionService.anyManaSpending`, `SpellCastingService` (non-hand, exile and graveyard payments).

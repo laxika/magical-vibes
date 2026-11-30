@@ -1,7 +1,7 @@
 import { Injectable, Signal, signal } from '@angular/core';
 import {
   WebsocketService, Game, MessageType, DelayedTriggerPayment, Card, Permanent, StackEntry, ActivatedAbilityView,
-  ValidTargetsResponse, ModalOptionView
+  ValidTargetsResponse, ModalOptionView, AlternativeCostView
 } from './websocket.service';
 import { isPermanentArtifact, isPermanentCreature } from '../components/game/battlefield.utils';
 
@@ -39,6 +39,8 @@ export class TargetingChoiceService {
   reset(): void {
     this.pendingCommandCardId = null;
     this.pendingHandOwnerId = null;
+    this.pendingAlternativeCostId = null;
+    this.alternativeCostOptions = [];
     // Ability picker
     this.choosingAbility = false;
     this.abilityChoicePermanentIndex = -1;
@@ -427,6 +429,10 @@ export class TargetingChoiceService {
 
   // --- Alternate casting cost state ---
   choosingAlternateCost = false;
+  /** The card's alternative costs to choose among, when it has more than one. */
+  alternativeCostOptions: AlternativeCostView[] = [];
+  /** The id of the alternative cost chosen among {@link alternativeCostOptions}, sent with the cast. */
+  private pendingAlternativeCostId: string | null = null;
   selectingAlternateCostCreatures = false;
   alternateCostCardIndex = -1;
   alternateCostCardName = '';
@@ -683,8 +689,10 @@ export class TargetingChoiceService {
       if (!card) return;
 
       // Check for alternate casting cost — offer choice before anything else
+      this.pendingAlternativeCostId = null;
       if (card.hasAlternateCastingCost) {
         this.choosingAlternateCost = true;
+        this.alternativeCostOptions = (card.alternativeCosts?.length ?? 0) > 1 ? card.alternativeCosts! : [];
         this.alternateCostCardIndex = index;
         this.alternateCostCardName = card.name;
         this.alternateCostSacrificeCount = card.alternateCostSacrificeCount;
@@ -1569,6 +1577,10 @@ export class TargetingChoiceService {
     if (this.pendingHandOwnerId && (message.type === MessageType.PLAY_CARD || message.type === MessageType.VALID_TARGETS_REQUEST)) {
       message.handOwnerId = this.pendingHandOwnerId;
       if (message.type === MessageType.PLAY_CARD) this.pendingHandOwnerId = null;
+    }
+    if (this.pendingAlternativeCostId && message.type === MessageType.PLAY_CARD) {
+      message.alternativeCostId = this.pendingAlternativeCostId;
+      this.pendingAlternativeCostId = null;
     }
     this.websocketService.send(message);
   }
@@ -3075,6 +3087,7 @@ export class TargetingChoiceService {
 
   choosePayMana(): void {
     const savedIndex = this.alternateCostCardIndex;
+    this.pendingAlternativeCostId = null;
     this.resetAlternateCostState();
     this.continuePlayCard(savedIndex);
   }
@@ -3142,6 +3155,24 @@ export class TargetingChoiceService {
     this.additionalSacrificeSelectedId.set(null);
     this.pendingAdditionalSacrificePermanentId = null;
     this.resetAlternateCostState();
+  }
+
+  /** Pays the alternative cost {@code option}, one of several the card has, as the one named with the cast. */
+  choosePayAlternativeCostOption(option: AlternativeCostView): void {
+    this.pendingAlternativeCostId = option.id;
+    this.alternateCostSacrificeCount = option.sacrificeCount;
+    this.alternateCostLifePayment = option.lifePayment;
+    this.alternateCostTapCount = option.tapCount;
+    this.alternateCostReturnCount = option.returnCount;
+    this.alternateCostManaCost = option.manaCost ?? '';
+    this.alternateCostExileHandCount = option.exileHandCount;
+    this.alternateCostExileHandLabel = option.exileHandLabel ?? '';
+    this.alternateCostRevealsHandCard = option.revealsHandCard;
+    this.alternateCostDiscardsHandCard = option.discardsHandCard;
+    this.alternateCostRequiresTarget = false;
+    this.alternateCostCollectEvidence = false;
+    this.alternativeCostOptions = [];
+    this.choosePayAlternateCost();
   }
 
   choosePayAlternateCost(): void {
@@ -3331,11 +3362,13 @@ export class TargetingChoiceService {
   cancelAlternateCost(): void {
     this.pendingCommandCardId = null;
     this.pendingHandOwnerId = null;
+    this.pendingAlternativeCostId = null;
     this.resetAlternateCostState();
   }
 
   private resetAlternateCostState(): void {
     this.choosingAlternateCost = false;
+    this.alternativeCostOptions = [];
     this.selectingAlternateCostCreatures = false;
     this.selectingAlternateCostHandCard = false;
     this.selectingAlternateCostGraveyardCards = false;

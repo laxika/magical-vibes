@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
@@ -130,6 +132,38 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playCardWithAlternateCost(
                 eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(), eq(List.of()), isNull());
         verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A named alternative cost is announced around the cast, which is dispatched without it")
+    void namedAlternativeCostIsAnnouncedAroundTheCast() {
+        dispatchService.dispatch(gameData, player, namingAlternativeCost(2, null, true, "perpetual-1"));
+
+        ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
+        verify(gameService).castForAlternativeCost(eq(gameData), eq("perpetual-1"), cast.capture());
+        cast.getValue().run();
+        verify(gameService).playCardWithAlternateCost(
+                eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(), eq(List.of()), isNull());
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A named alternative cost is refused for a cast that isn't from hand")
+    void namedAlternativeCostIsRefusedOutsideTheHand() {
+        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player,
+                namingAlternativeCost(0, true, null, "printed")))
+                .isInstanceOf(IllegalArgumentException.class);
+        verifyNoMoreInteractions(gameService);
+    }
+
+    /** A request naming the alternative cost {@code alternativeCostId}; every other field unset. */
+    private static PlayCardRequest namingAlternativeCost(int cardIndex, Boolean fromGraveyard, Boolean alternateCost,
+                                                         String alternativeCostId) {
+        return new PlayCardRequest(cardIndex, null, null, null, null, null, fromGraveyard, null, null, null,
+                null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, alternateCost, null, null, null,
+                null, null, null, alternativeCostId);
     }
 
     @Test

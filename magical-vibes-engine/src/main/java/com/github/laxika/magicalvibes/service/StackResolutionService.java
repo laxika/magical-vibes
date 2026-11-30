@@ -414,6 +414,7 @@ public class StackResolutionService {
             perm.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, entry.getAdditionalEnterCounters());
         }
         perm.setAlternativeCost(entry.getAlternativeCost());
+        perm.setGrantedAlternativeCost(entry.isGrantedAlternativeCost());
         perm.setAlternateCostSacrificedToughness(entry.getSacrificedToughness());
         perm.setCastWithWarp(entry.isCastWithWarp());
         perm.setMadness(entry.isMadness());

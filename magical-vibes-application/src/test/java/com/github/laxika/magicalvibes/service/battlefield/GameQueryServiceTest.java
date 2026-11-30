@@ -17,6 +17,10 @@ import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
+import com.github.laxika.magicalvibes.model.ManaCastingCost;
+import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSpecificPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -4591,6 +4595,39 @@ class GameQueryServiceTest {
             assertThat(gqs.canSpendManaAsAnyColor(gd, player1Id)).isTrue();
             assertThat(gqs.canSpendManaAsAnyColor(gd, player2Id)).isFalse();
             assertThat(gqs.canSpendWhiteManaAsAnyColorWithoutRestriction(gd, player1Id)).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("handAlternativeCosts")
+    class HandAlternativeCosts {
+
+        @Test
+        @DisplayName("Lists the printed alternative cost, then the perpetual ones in grant order, each under its own id")
+        void listsPrintedThenPerpetualInGrantOrder() {
+            Card card = createCreature("Alternative", 2, 2, CardColor.RED);
+            AlternateHandCast printed = new AlternateHandCast(List.of(new ManaCastingCost("{5}")));
+            card.addCastingOption(printed);
+            GrantedAlternateCast red = new GrantedAlternateCast(
+                    new AlternateHandCast(List.of(new ManaCastingCost("{R}"))), false);
+            GrantedAlternateCast blitz = new GrantedAlternateCast(AlternateHandCast.blitz("{1}{R}"), false);
+            gd.grantPerpetualAlternateCast(card.getId(), red);
+            gd.grantPerpetualAlternateCast(card.getId(), blitz);
+
+            assertThat(gqs.handAlternativeCosts(gd, player1Id, card, null)).containsExactly(
+                    HandAlternativeCost.printed(printed),
+                    HandAlternativeCost.perpetual(0, red),
+                    HandAlternativeCost.perpetual(1, blitz));
+            assertThat(gqs.handAlternativeCosts(gd, player1Id, card, null))
+                    .extracting(HandAlternativeCost::id)
+                    .containsExactly("printed", "perpetual-0", "perpetual-1");
+        }
+
+        @Test
+        @DisplayName("A card with no alternative cost lists none")
+        void cardWithoutAlternativeCostListsNone() {
+            assertThat(gqs.handAlternativeCosts(gd, player1Id, createCreature("Plain", 2, 2, CardColor.RED), null))
+                    .isEmpty();
         }
     }
 }

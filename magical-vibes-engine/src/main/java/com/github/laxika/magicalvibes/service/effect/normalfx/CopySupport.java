@@ -413,6 +413,7 @@ public class CopySupport {
         copy.setKicked(source.isKicked());
         copy.setGiftPromised(source.isGiftPromised());
         copy.setAlternativeCost(source.getAlternativeCost());
+        copy.setGrantedAlternativeCost(source.isGrantedAlternativeCost());
         copy.setWaterbendCostPaid(source.isWaterbendCostPaid());
         copy.setCastForForetell(source.isCastForForetell());
         copy.setRepeatedAdditionalCosts(source.getRepeatedAdditionalCosts());
