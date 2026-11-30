@@ -879,7 +879,7 @@ public class LifeSupport {
     }
 
     private static boolean isShieldOf(ExiledCardEntry entry, Permanent source, UUID playerId) {
-        return source.getId().equals(entry.sourcePermanentId())
+        return entry.exiledWith(source.getId(), source.getCard())
                 && playerId.equals(entry.ownerId())
                 && entry.faceDown();
     }

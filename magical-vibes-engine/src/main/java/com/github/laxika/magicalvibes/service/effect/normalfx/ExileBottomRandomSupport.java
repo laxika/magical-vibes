@@ -28,7 +28,8 @@ public class ExileBottomRandomSupport {
     /**
      * Moves every card exiled with {@code sourcePermanentId} — except {@code exceptCardId}, which may
      * be {@code null} — to the bottom of its owner's library in a random order. Each owner's cards
-     * are shuffled independently before being appended.
+     * are shuffled independently before being appended. These are the cards the ability that called
+     * it has just exiled ("put the rest on the bottom"), not a linked ability's later reading.
      */
     public void bottomCardsExiledWithSource(GameData gameData, UUID sourcePermanentId, UUID exceptCardId) {
         List<Card> exiled = new ArrayList<>(gameData.getCardsExiledByPermanent(sourcePermanentId));

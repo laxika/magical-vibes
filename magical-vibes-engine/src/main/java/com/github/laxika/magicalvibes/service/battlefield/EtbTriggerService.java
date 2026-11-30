@@ -190,6 +190,7 @@ public class EtbTriggerService {
                 .filter(DraftCardFromSpellbookToExileEffect.class::isInstance)
                 .map(DraftCardFromSpellbookToExileEffect.class::cast)
                 .findFirst().orElse(null);
+        // A permanent that already drafted as it entered has a card exiled with it: draft once per entry.
         if (enteringPermanent != null && spellbookDraftEffect != null
                 && gameData.getCardsExiledByPermanent(enteringPermanent.getId()).isEmpty()
                 && spellbookDraft.beginDraft(gameData, controllerId, enteringPermanent.getId(), card.getName(),
@@ -312,6 +313,7 @@ public class EtbTriggerService {
                 .filter(DraftCardFromSpellbookToExileEffect.class::isInstance)
                 .map(DraftCardFromSpellbookToExileEffect.class::cast)
                 .findFirst().orElse(null);
+        // Draft once per entry, as above.
         if (enteringPermanent != null && asEntersDraft != null
                 && gameData.getCardsExiledByPermanent(enteringPermanent.getId()).isEmpty()
                 && spellbookDraft.beginDraft(gameData, controllerId, enteringPermanent.getId(), card.getName(),

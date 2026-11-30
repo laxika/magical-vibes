@@ -815,6 +815,7 @@ public class StateBasedActionService {
                 continue;
             }
 
+            // Whether the watch still has anything to act on; the ability it acts with reads its own cards.
             boolean hasLinkedCards = gameData.exiledCards.stream()
                     .anyMatch(exiled -> permanentId.equals(exiled.sourcePermanentId()));
             if ((hasLinkedCards || permanent != null)

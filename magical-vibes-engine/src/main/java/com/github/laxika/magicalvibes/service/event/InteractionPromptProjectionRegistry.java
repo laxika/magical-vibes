@@ -492,6 +492,7 @@ public class InteractionPromptProjectionRegistry {
                 gameData.peekPendingInteraction(PendingKnowledgePoolCast.class);
         UUID sourcePermanentId = pendingCast != null ? pendingCast.sourcePermanentId() : null;
         if (sourcePermanentId != null) {
+            // Shows the offered cards; the offer itself was read under the pool's copy effect.
             for (Card card : gameData.getCardsExiledByPermanent(sourcePermanentId)) {
                 if (interaction.validCardIds().contains(card.getId())) {
                     cardViews.add(exiledCardView(gameData, interaction.decidingPlayerId(), card));

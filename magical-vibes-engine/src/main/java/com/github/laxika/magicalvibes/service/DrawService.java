@@ -659,6 +659,7 @@ public class DrawService {
                 java.util.Map<String, UUID> options = new java.util.LinkedHashMap<>();
                 for (int i = 0; i < distinctPiles.size(); i++) {
                     UUID pileSourceId = distinctPiles.get(i);
+                    // Only the size shown for the choice: every card in the pile, as the zone has it.
                     int pileSize = gameData.getCardsExiledByPermanent(pileSourceId).size();
                     options.put("Pile " + (i + 1) + " (" + pileSize + (pileSize == 1 ? " card)" : " cards)"),
                             pileSourceId);

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.Card;
@@ -274,9 +275,11 @@ public class ExileAndReturnTransformedService {
                 gameData.id, originalCard.getName(), backFace.getName());
     }
 
+    /** The card types shared by the exiled cards used to craft it, the craft cost's exiles only (CR 702.167c). */
     private List<CardType> sharedCraftCardTypes(GameData gameData, UUID sourcePermanentId) {
         List<ExiledCardEntry> materials = gameData.exiledCards.stream()
-                .filter(entry -> sourcePermanentId.equals(entry.sourcePermanentId()))
+                .filter(entry -> sourcePermanentId.equals(entry.sourcePermanentId())
+                        && CardSubject.ExiledWithSource.CRAFT.equals(entry.abilityLink()))
                 .toList();
         return Arrays.stream(CardType.values())
                 .filter(type -> {

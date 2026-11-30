@@ -44,6 +44,7 @@ public class ExiledCreatureCopyChoiceInteractionHandler
         }
 
         ExiledCardEntry chosen = gameData.findExiledCard(chosenIds.getFirst());
+        // Rechecks the answer; the offered cards were read under the copy effect of the ability that asked.
         boolean sourceMatches = interaction.sourcePermanentId() == null
                 ? chosen != null && mayCopyHandlerService.isOpenCardCopyCandidate(gameData, chosenIds.getFirst())
                 : chosen != null && interaction.sourcePermanentId().equals(chosen.sourcePermanentId());

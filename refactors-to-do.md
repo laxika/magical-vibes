@@ -906,7 +906,7 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ## 22. A copied "exiled with" reader sees every exile of the copier
 
-**Status:** in progress (batches 1 to 5 of 6 done 2026-11-30) · **Found:** 2026-11-27, rules-fixes run LY-5 (entry 18, line O33);
+**Status:** in progress (batches 1 to 6 done 2026-11-30; the cast-trigger follow-up left) · **Found:** 2026-11-27, rules-fixes run LY-5 (entry 18, line O33);
 moved here 2026-11-28 by the owner
 
 **Problem.** A copied "cards exiled with this" reader (about 200 cards) reads the cards the copier exiled with its earlier
@@ -962,28 +962,30 @@ graveyard exile of a permanent still entering recorded no scope, so a Clone of S
 exiles (`ExileService.exileCardWithEntering`). Tests: Mimeoplasm can't target the copy's own exile, Valki as Gelatinous Cube,
 a Clone of Sutured Ghoul.
 
+**Done (batch 6).** Every reader left on `getCardsExiledByPermanent`, `getExiledWithPermanentEntries` or a bare source-id match
+says why it reads every exile: an "until ... leaves" return (CR 610.3), what the zone, the prompts and the face-down look access
+show (CR 406.3), the cards one resolution has just exiled (Dimensional Breach, `ExileBottomRandomSupport`), a recheck of an offer
+read under its copy effect (Knowledge Pool's, Koh's and the token copy's choices), the spellbook draft's once-per-entry guard,
+the control-loss watch's existence check, and the cast permissions' enumeration (filtered by `applies`). Two missed linked
+readers moved: Lich's Duel Mastery's shield (`LifeSupport`) reads under its source's copy effect, and the craft back face's
+shared card types read only the craft cost's exiles (CR 702.167c), not every card exiled with the permanent.
+
 **Remaining.**
-- Batch 6: classify what stays on `getCardsExiledByPermanent` / `getExiledWithPermanentEntries` with a Javadoc reason:
-  "until ... leaves" returns (CR 610.3, `PermanentRemovalService`), view and prompt projection (`GameViewProjectionFactory`,
-  `InteractionPromptProjectionRegistry`, `FaceDownVisibility`, `DrawService`'s pile sizes), AI reads, the `EtbTriggerService`
-  empty checks, the `StateBasedActionService` watch, `CreatureControlService`'s hideaway look access, craft materials
-  (`ExileAndReturnTransformedService`), what one resolution exiled (Dimensional Breach's upkeep return,
-  `ExileBottomRandomSupport`), and the continuations that recheck a scoped offer (Knowledge Pool's, Koh's and the token copy's
-  choice handlers).
+- `SpellTriggers`' "a card exiled with this" cast and land-play checks match the event's exile source id only: scoping them
+  needs the exile's copy scope on the cast and land-play events.
 
 Left after the batches: one printed card with two unrelated exile/reader pairs still needs an explicit `abilityLink`.
-`SpellTriggers`' "a card exiled with this" cast and land-play checks match the event's exile source id only: scoping them needs
-the exile's copy scope on the cast and land-play events.
 `Permanent.lastChosenExiledCard` (Koh) is a linked choice outside entry 20's store; the scoped static check keeps a copy from
 using an old choice.
 
 **Prompt to continue it:**
 
 ```
-Do refactors-to-do.md entry 22, the next open batch. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the exile copy-scope entry
-in agent-docs/architecture/effect-building-blocks.md, then GameData.getCardsExiledWith and ExiledCardEntry. Start with a failing
-test of a copied reader in that family, move its readers to getCardsExiledWith with the reading ability's card (the stack
-entry's card at resolution, the permanent's card for a static), and run only the touched test classes by FQCN. Don't commit.
+Do refactors-to-do.md entry 22's remaining item: carry the exile's copy scope on the cast and land-play events and make
+SpellTriggers' "a card exiled with this" checks read it. Read AGENTS.md, agent-docs/ARCHITECTURE.md, the exile copy-scope entry
+in agent-docs/architecture/effect-building-blocks.md and agent-docs/architecture/triggers.md (grep it). Start with a failing
+test of a copied "whenever you cast a spell exiled with this" reader, and run only the touched test classes by FQCN. Don't
+commit.
 ```
 
 ## 25. Library free casts of modal spells ask for their cost increases before the mode

@@ -53,6 +53,7 @@ public class KohExiledCreatureChoiceInteractionHandler
 
         Permanent source = gameQueryService.findPermanentById(gameData, interaction.sourcePermanentId());
         ExiledCardEntry chosen = gameData.findExiledCard(chosenIds.getFirst());
+        // Rechecks the answer; the offered cards were read under the copy effect of the ability that asked.
         if (source == null || chosen == null
                 || !interaction.sourcePermanentId().equals(chosen.sourcePermanentId())
                 || chosen.faceDown() || !chosen.card().hasType(CardType.CREATURE)) {

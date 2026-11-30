@@ -8878,9 +8878,11 @@ public class GameData {
     }
 
     /**
-     * Every card exiled with the permanent {@code sourcePermanentId}, whichever of its abilities exiled it. For what
-     * isn't a linked ability's reading: an "until ... leaves the battlefield" return (CR 610.3) or what the zone shows.
-     * A linked "cards exiled with this" reader uses {@link #getCardsExiledWith}. Never null.
+     * Every card exiled with the permanent {@code sourcePermanentId}, whichever of its abilities exiled it. Only for what
+     * isn't a linked ability's reading: an "until ... leaves the battlefield" return (CR 610.3), what the zone and prompts
+     * show, the cards one resolution has just exiled, a recheck of a choice offered from a scoped list, or a guard on
+     * whether anything is exiled with it. A linked "cards exiled with this" reader uses {@link #getCardsExiledWith}.
+     * Never null.
      */
     public List<Card> getCardsExiledByPermanent(UUID sourcePermanentId) {
         if (sourcePermanentId == null) return new ArrayList<>();
@@ -9249,8 +9251,10 @@ public class GameData {
 
     /**
      * Exile entries displayed tucked under the given permanent: its imprinted card (if still in
-     * exile) plus all entries tracked with the permanent as source. An imprinted card that is
-     * also source-tracked (e.g. Ixalan's Binding records both) appears only once.
+     * exile) plus all entries tracked with the permanent as source, whichever copy effect's ability
+     * exiled them. An imprinted card that is also source-tracked (e.g. Ixalan's Binding records both)
+     * appears only once. A linked reader uses {@link #getExiledWithEntries(UUID, Card)}, or filters
+     * these by its copy effect as the cast permissions do.
      */
     public List<ExiledCardEntry> getExiledWithPermanentEntries(UUID permanentId, UUID permanentCardId) {
         return exiledWithEntries(permanentId, permanentCardId, false, null);

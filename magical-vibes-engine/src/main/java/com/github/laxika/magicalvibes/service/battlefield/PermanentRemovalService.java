@@ -3561,6 +3561,7 @@ public class PermanentRemovalService {
             List<com.github.laxika.magicalvibes.model.BattlefieldEntryCard> cards = new ArrayList<>();
             for (PendingExileReturn pending : pendingReturns) {
                 ExiledCardEntry exiled = gameData.findExiledCard(pending.card().getId());
+                // An "until ... leaves" return (CR 610.3): whatever copy effect the leaving permanent has now.
                 if (exiled == null || !removedPermanent.getId().equals(exiled.sourcePermanentId())) continue;
                 cards.add(new com.github.laxika.magicalvibes.model.BattlefieldEntryCard(
                         pending.controllerId(), exiled.ownerId(), pending.card(), Zone.EXILE, null)

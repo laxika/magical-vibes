@@ -280,6 +280,7 @@ public class CreatureControlService {
                         .ExileOneFromTopCardsFaceDownWithSourceEffect exile && exile.hideaway());
         if (!permanent.isFaceDown() && !gameQueryService.hasLostAllAbilities(gameData, permanent)
                 && retainsFaceDownExileAccess) {
+            // Who may look at a face-down card exiled with it (CR 406.3): information, not a linked reading.
             for (var exiled : gameData.getExiledWithPermanentEntries(permanent.getId(), permanent.getCard().getId())) {
                 if (!exiled.faceDown()) continue;
                 gameData.grantExileLookPermission(exiled.card().getId(), current);

@@ -128,6 +128,7 @@ public final class FaceDownVisibility {
         }
         for (UUID controllerId : gameData.orderedPlayerIds) {
             for (Permanent permanent : gameData.playerBattlefields.getOrDefault(controllerId, List.of())) {
+                // Who may look at it (CR 406.3): the permanent it is exiled with, as it is now.
                 if (permanent.getId().equals(exiled.sourcePermanentId())
                         || gameData.imprintedCards.get(permanent.getCard().getId()) == exiled.card()) {
                     return exileViewers(gameData, permanent, controllerId, exiled);

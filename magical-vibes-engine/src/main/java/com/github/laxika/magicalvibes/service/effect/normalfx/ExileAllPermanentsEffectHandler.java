@@ -159,6 +159,7 @@ public class ExileAllPermanentsEffectHandler implements NormalEffectHandlerBean 
      * exiled (CR 603.7b).
      */
     private void registerUpkeepReturn(GameData gameData, StackEntry entry, UUID sourcePermanentId) {
+        // The cards this resolution has just exiled with the spell, not a linked ability's reading.
         List<UUID> exiledIds = gameData.getCardsExiledByPermanent(sourcePermanentId).stream()
                 .filter(card -> !card.isToken()).map(Card::getId).toList();
         if (exiledIds.isEmpty()) {

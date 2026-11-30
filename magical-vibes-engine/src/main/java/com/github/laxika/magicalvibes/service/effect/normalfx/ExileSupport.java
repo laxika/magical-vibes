@@ -329,6 +329,7 @@ public class ExileSupport {
         UUID chosenCardId = cardIds.getFirst();
 
         // Find the chosen card in the KP pool
+        // Rechecks the answer against the pool; the offer was read under the pool's copy effect.
         List<Card> pool = gameData.getCardsExiledByPermanent(kpPermanentId);
         if (pool.isEmpty()) {
             log.warn("Game {} - Knowledge Pool pool not found for permanent {}", gameData.id, kpPermanentId);
