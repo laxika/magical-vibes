@@ -88,6 +88,11 @@ A replacement that didn't apply becomes an option once another adds a token it a
 Owner: `TokenAdditionReplacements`, `TokenCreationReplacements`, `TokenCreationReplacementSupport`.
 Why: Worldwalker Helm adds a Map once the event creates an artifact token.
 
+### First-token-creation replacements are offered where a token copy is created
+Every token-copy creation offers its creating player's Esix, Mirrormind Crown or Moonlit Meditation first, parks the built event and finishes it on the answer; creations the effect goes on to make wait behind it. Substitutes are created on the resolving entry without a second offer.
+Owner: `TokenCopySupport` (`answerFirstCreationReplacement`), `EsixTokenReplacementSupport` (`parkCreation`).
+Why: re-running the creating effect would repeat what it did before creating (an exile, a destruction, a random pick).
+
 ### Replaced and added tokens keep the creating effect's instructions
 In a token-copy event, substitutes and added tokens get the effect's riders, attack target and per-card instructions, but not the copy exception or copy rider.
 Owner: `TokenCopySupport` (`createCopiesAfterReplacementOrder`), `TokenCopyBatch`.

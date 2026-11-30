@@ -140,6 +140,26 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps a token-copy creation waiting for a replacement answer and those deferred behind it")
+    void deepCopyKeepsParkedAndDeferredTokenCopyCreations() {
+        var creation = com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent.copies(player1.getId(), 1,
+                new GrizzlyBears(), null, true, null, null);
+        var parked = new com.github.laxika.magicalvibes.model.ParkedTokenCopyCreation(
+                new com.github.laxika.magicalvibes.model.PendingTokenCreationReplacement(
+                        UUID.randomUUID(), 1, 0, 0, true, player1.getId()),
+                null, creation);
+        gd.parkedTokenCopyCreation = parked;
+        gd.deferredTokenCopyCreations.add(creation);
+
+        GameData copy = gd.simulationCopy();
+        copy.deferredTokenCopyCreations.clear();
+
+        assertThat(copy.parkedTokenCopyCreation).isEqualTo(parked);
+        assertThat(gd.deferredTokenCopyCreations).containsExactly(creation);
+        assertThat(gd.simulationCopy().deferredTokenCopyCreations).containsExactly(creation);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps the cards waiting to be arranged in a graveyard, independently")
     void deepCopyKeepsSimultaneousGraveyardArrivals() {
         var arrival = new com.github.laxika.magicalvibes.model.SimultaneousGraveyardArrival(

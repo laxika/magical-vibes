@@ -64,6 +64,9 @@ public class MayAbilityHandlerService {
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.UnlessPaysEffectHandler unlessPaysEffectHandler;
 
+    @Autowired @Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.TokenCopySupport tokenCopySupport;
+
 
     public MayAbilityHandlerService(InputCompletionService inputCompletionService,
                                     MayCastHandlerService mayCastHandlerService,
@@ -134,6 +137,11 @@ public class MayAbilityHandlerService {
 
         PendingMayAbility ability = gameData.pendingMayAbilities.removeFirst();
         gameData.interaction.clearAwaitingInput();
+
+        if (gameData.parkedTokenCopyCreation != null && ability.equals(gameData.parkedTokenCopyCreation.offer())) {
+            answerParkedTokenCreation(gameData, player, accepted, ability);
+            return;
+        }
 
         if (ability.effects().stream().anyMatch(PlayCardFromHandByWordOfCommandEffect.class::isInstance)) {
             mayCastHandlerService.handleWordOfCommandPlay(gameData, player, accepted, ability);
@@ -212,6 +220,24 @@ public class MayAbilityHandlerService {
             return;
         }
         resolveAcceptedInAskingResolution(gameData, player, ability);
+    }
+
+    /**
+     * The answer to a first-token-creation replacement (Esix, Mirrormind Crown, Moonlit Meditation) offered as a
+     * token-copy creation was about to happen: the parked creation is finished, or replaced, with it.
+     */
+    private void answerParkedTokenCreation(GameData gameData, Player player, boolean accepted,
+                                           PendingMayAbility ability) {
+        if (accepted) {
+            gameLogService.append(gameData, GameLog.textCardText(
+                    player.getUsername() + " accepts — ", ability.sourceCard(), "."));
+        } else {
+            gameLogService.append(gameData, GameLog.playerDeclinesAbility(player.getUsername(), ability.sourceCard()));
+        }
+        tokenCopySupport.answerFirstCreationReplacement(gameData, accepted);
+        if (!gameData.interaction.isAwaitingInput()) {
+            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        }
     }
 
     /**

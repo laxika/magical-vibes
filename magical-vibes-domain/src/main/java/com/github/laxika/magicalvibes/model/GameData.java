@@ -3254,6 +3254,18 @@ public class GameData {
     public final Set<UUID> tokenCreationReplacementUsedThisTurn = ConcurrentHashMap.newKeySet();
     /** Token creation event paused for a once-per-turn replacement choice. */
     public PendingTokenCreationReplacement pendingTokenCreationReplacement;
+    /**
+     * The token-copy creation waiting for the answer to a first-token-creation replacement offered as it was about to
+     * happen, or {@code null}. Unlike {@link #pendingTokenCreationReplacement}, the creating effect is not resolved
+     * again: the answer finishes the creation.
+     */
+    public ParkedTokenCopyCreation parkedTokenCopyCreation;
+    /**
+     * The token-copy creations the creating effect went on to make while {@link #parkedTokenCopyCreation} waited, in
+     * order. They happen after it, once its answer has been carried out.
+     */
+    public final List<com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent> deferredTokenCopyCreations =
+            Collections.synchronizedList(new ArrayList<>());
 
 
     /** Permanents (by UUID) exerted this turn, as an attack choice or an activation cost — "if this
@@ -10816,6 +10828,8 @@ public class GameData {
                 copy.bendingTypesCompletedThisTurn.put(k, new java.util.HashSet<>(v)));
         copy.tokenCreationReplacementUsedThisTurn.addAll(this.tokenCreationReplacementUsedThisTurn);
         copy.pendingTokenCreationReplacement = this.pendingTokenCreationReplacement;
+        copy.parkedTokenCopyCreation = this.parkedTokenCopyCreation;
+        copy.deferredTokenCopyCreations.addAll(this.deferredTokenCopyCreations);
         copy.simultaneousDyingCreatures.putAll(this.simultaneousDyingCreatures);
         copy.simultaneousDyingControllers.putAll(this.simultaneousDyingControllers);
         copy.simultaneousDyingPermanents.putAll(this.simultaneousDyingPermanents);

@@ -215,21 +215,16 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
      * The tokens a "create ... instead" replacement (Esix, Mirrormind Crown, Moonlit Meditation) creates in place of
      * {@code entry}'s: {@code tokenControllerId} creates {@code amount} copies of {@code copied} with the replaced
      * creation's {@code instructions} (tapped and attacking, entering with counters, exiled or sacrificed later,
-     * linked to the source), which still apply to the tokens created instead. Offers no replacement of its own.
+     * linked to the source), which still apply to the tokens created instead. They are created by {@code entry}
+     * whoever creates them, so its source and controller keep the instructions (a delayed exile is controlled by the
+     * creating ability's controller, CR 603.7e). Offers no replacement of its own.
      */
     public void createSubstitutes(GameData gameData, StackEntry entry, Permanent copied, int amount,
                                   UUID tokenControllerId, SubstituteTokenInstructions instructions) {
         Permanent sourcePermanent = entry.getSourcePermanentId() == null
                 ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        if (tokenControllerId.equals(entry.getControllerId())) {
-            tokenCopySupport.createSubstituteTokenCopies(gameData, entry, copySourceFor(copied), amount,
-                    sourcePermanent, tokenControllerId, instructions);
-            return;
-        }
-        StackEntry copyEntry = new StackEntry(entry.getCard(), tokenControllerId);
-        tokenCopySupport.createSubstituteTokenCopies(gameData, copyEntry, copySourceFor(copied), amount,
+        tokenCopySupport.createSubstituteTokenCopies(gameData, entry, copySourceFor(copied), amount,
                 sourcePermanent, tokenControllerId, instructions);
-        entry.getCreatedPermanentIds().addAll(copyEntry.getCreatedPermanentIds());
     }
 
     /**
@@ -248,6 +243,8 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
             return replaceFirstTokenCreation(gameData, entry, copyCount, entry.getControllerId(), instructions);
         }
         if (copyEffect.createForTargetController() || copyEffect.tokenController() != null) {
+            // Another player may create these copies: the replacements of whoever does are offered to them as the
+            // creation happens (TokenCopySupport).
             return false;
         }
         // A copy of a permanent that left is made from its last known information (Red Sun's Twilight's destroyed

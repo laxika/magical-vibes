@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ParkedTokenCopyCreation;
+import com.github.laxika.magicalvibes.model.PendingTokenCreationReplacement;
 import com.github.laxika.magicalvibes.model.AbilityEffects;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -24,6 +26,7 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfChosenCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -74,6 +77,9 @@ public class TokenCopySupport {
     private final com.github.laxika.magicalvibes.service.aura.AuraAttachmentService auraAttachmentService;
     private final ObjectProvider<AnimationSupport> animationSupport;
     private final ObjectProvider<ReplacementOrderService> replacementOrderService;
+    private final EsixTokenReplacementSupport esixTokenReplacementSupport;
+    private final ObjectProvider<CreateTokenCopyOfChosenCreatureEffectHandler> chosenCreatureCopyHandler;
+    private final ObjectProvider<CreateTokenCopyOfTargetPermanentEffectHandler> targetCopyHandler;
 
     public List<UUID> createTokenCopies(GameData gameData, StackEntry entry, List<Card> sourceCards,
                                         Permanent sourcePermanent,
@@ -203,9 +209,9 @@ public class TokenCopySupport {
             sourceCards = copiedCards;
         }
         createOrderedTokenCopies(gameData, entry, sourceCards, sourcePermanent, tokenControllerId, effect, null,
-                attackTargets, null, null, null,
-                attackTargets == null && effect.tappedAndAttacking() && effect.chooseAttackTarget(),
-                instructions.afterEntry());
+                attackTargets, null, instructions.tokenRider(), instructions.instructionRider(),
+                attackTargets == null && effect.tappedAndAttacking() && instructions.chooseAttackTargets(),
+                instructions.afterEntry(), false);
     }
 
     /**
@@ -420,11 +426,29 @@ public class TokenCopySupport {
                 null, null, false, null);
     }
 
+    private List<UUID> createOrderedTokenCopies(GameData gameData, StackEntry entry, List<Card> sourceCards,
+                                                Permanent sourcePermanent, UUID tokenControllerId,
+                                                CreateTokenCopyOfTargetPermanentEffect effect,
+                                                Consumer<Card> copyException, Map<Card, UUID> attackTargets,
+                                                BiConsumer<Card, Permanent> copyRider,
+                                                Consumer<Permanent> tokenRider,
+                                                BiConsumer<Card, Permanent> instructionRider,
+                                                boolean chooseAttackTargets,
+                                                BiConsumer<GameData, List<Permanent>> afterEntry) {
+        return createOrderedTokenCopies(gameData, entry, sourceCards, sourcePermanent, tokenControllerId, effect,
+                copyException, attackTargets, copyRider, tokenRider, instructionRider, chooseAttackTargets, afterEntry,
+                true);
+    }
+
     /**
      * Creates a copy of each of {@code sourceCards} as one token creation event whose count replacements and
      * additions the creating player orders (CR 616.1). The copies of the first card are the event's own tokens and
-     * the copies of every other card a copy group, so a doubler doubles each card's copies. The creation may pause
-     * for that choice and then continue through {@link #createCopiesAfterReplacementOrder}; the ids are only
+     * the copies of every other card a copy group, so a doubler doubles each card's copies. With
+     * {@code offerFirstCreationReplacements}, the creating player is first offered their "the first time you would
+     * create one or more tokens" replacement (Esix, Fractal Bloom; Mirrormind Crown, Moonlit Meditation), which
+     * applies to any token (Esix ruling), and the creation waits for the answer; the tokens such a replacement creates
+     * instead are created without it. The creation may pause for either choice and then continue through
+     * {@link #answerFirstCreationReplacement} or {@link #createCopiesAfterReplacementOrder}; the ids are only
      * returned when it doesn't.
      */
     private List<UUID> createOrderedTokenCopies(GameData gameData, StackEntry entry, List<Card> sourceCards,
@@ -435,7 +459,8 @@ public class TokenCopySupport {
                                                 Consumer<Permanent> tokenRider,
                                                 BiConsumer<Card, Permanent> instructionRider,
                                                 boolean chooseAttackTargets,
-                                                BiConsumer<GameData, List<Permanent>> afterEntry) {
+                                                BiConsumer<GameData, List<Permanent>> afterEntry,
+                                                boolean offerFirstCreationReplacements) {
         List<Card> distinctCards = new ArrayList<>();
         List<Integer> counts = new ArrayList<>();
         for (Card sourceCard : sourceCards) {
@@ -468,11 +493,87 @@ public class TokenCopySupport {
                 new TokenCopyBatch(entry, sourcePermanent, effect, copyException, attackTargets, copyRider,
                         tokenRider, instructionRider, chooseAttackTargets, afterEntry))
                 .withAddedTokens(copyGroups);
+        if (offerFirstCreationReplacements && waitsForFirstCreationReplacement(gameData, event)) {
+            return List.of();
+        }
+        return createAfterReplacementOrder(gameData, event);
+    }
+
+    /** Has the creating player order the replacements of {@code event} (CR 616.1) and creates its tokens once done. */
+    private List<UUID> createAfterReplacementOrder(GameData gameData, TokenCreationEvent event) {
         var outcome = replacementOrderService.getObject().run(gameData, event);
         if (outcome instanceof ReplacementOrderService.Outcome.Completed<TokenCreationEvent> completed) {
             return createCopiesAfterReplacementOrder(gameData, completed.event());
         }
         return List.of();
+    }
+
+    /**
+     * Whether {@code event} waits: behind a creation already waiting for a first-token-creation answer, which happens
+     * first, or for its creating player's answer to such a replacement, offered now.
+     */
+    private boolean waitsForFirstCreationReplacement(GameData gameData, TokenCreationEvent event) {
+        if (gameData.parkedTokenCopyCreation != null) {
+            gameData.deferredTokenCopyCreations.add(event);
+            return true;
+        }
+        int amount = event.tokenCount() + event.addedTokens().stream()
+                .mapToInt(TokenCreationEvent.TokenGroup::count).sum();
+        return esixTokenReplacementSupport.parkCreation(gameData, event.controllerId(), amount, event);
+    }
+
+    /**
+     * Carries out the answer to the first-token-creation replacement offered for the parked token-copy creation.
+     * Accepted, its creating player creates the replacement's tokens instead (Esix's after they choose the creature)
+     * with the creation's instructions: its riders, its follow-up and what its tapped and attacking tokens attack, but
+     * not its copy exceptions (CR 707.9); a token-specific instruction is given no copied card, as for a token a
+     * replacement adds. Declined, the creation goes on, and another such replacement of that player's may still be
+     * offered for it.
+     */
+    public void answerFirstCreationReplacement(GameData gameData, boolean accepted) {
+        ParkedTokenCopyCreation parked = gameData.parkedTokenCopyCreation;
+        if (parked == null) {
+            throw new IllegalStateException("No token creation waits for a replacement answer");
+        }
+        gameData.parkedTokenCopyCreation = null;
+        TokenCreationEvent creation = parked.creation();
+        if (!accepted) {
+            if (!waitsForFirstCreationReplacement(gameData, creation)) {
+                createAfterReplacementOrder(gameData, creation);
+            }
+            return;
+        }
+        TokenCopyBatch batch = creation.copyBatch();
+        UUID attackTargetId = batch.attackTargetOf(creation.copyOf());
+        SubstituteTokenInstructions instructions = new SubstituteTokenInstructions(batch.effect(), attackTargetId,
+                batch.afterEntry(), batch.tokenRider(), batch.instructionRider(),
+                attackTargetId == null && batch.chooseAttackTargets());
+        PendingTokenCreationReplacement replacement = parked.replacement();
+        if (replacement.copyChosenCreature()) {
+            chosenCreatureCopyHandler.getObject().resolveFor(gameData, batch.entry(),
+                    new CreateTokenCopyOfChosenCreatureEffect(replacement.amount(),
+                            replacement.replacementPermanentId()),
+                    replacement.creatorId(), instructions);
+        } else {
+            targetCopyHandler.getObject().createCopiesOfHost(gameData, batch.entry(),
+                    replacement.replacementPermanentId(), replacement.amount(), replacement.creatorId(),
+                    instructions);
+        }
+    }
+
+    /**
+     * Makes the token-copy creations deferred behind a creation that waited for a first-token-creation answer, in
+     * order, once that creation is done and nothing else is waiting; each is offered its creating player's
+     * replacement in turn, and stops the rest while it waits for the answer.
+     */
+    public void createDeferredTokenCopies(GameData gameData) {
+        while (gameData.parkedTokenCopyCreation == null && !gameData.deferredTokenCopyCreations.isEmpty()
+                && gameData.pendingMayAbilities.isEmpty() && !gameData.interaction.isAwaitingInput()) {
+            TokenCreationEvent creation = gameData.deferredTokenCopyCreations.removeFirst();
+            if (!waitsForFirstCreationReplacement(gameData, creation)) {
+                createAfterReplacementOrder(gameData, creation);
+            }
+        }
     }
 
     /**

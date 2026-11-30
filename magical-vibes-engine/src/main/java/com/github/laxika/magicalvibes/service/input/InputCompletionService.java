@@ -100,6 +100,9 @@ public class InputCompletionService {
     @Autowired
     @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport copySupport;
+    @Autowired
+    @Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.TokenCopySupport tokenCopySupport;
 
     /**
      * Process the next pending may ability (if any). If the queue is drained and
@@ -217,6 +220,12 @@ public class InputCompletionService {
             if (commanderZoneMoves != null && commanderZoneMoves.beginPending(gameData)) return;
             if (gameData.status == GameStatus.FINISHED) return;
             if (gameData.interaction.isAwaitingInput()) return;
+        }
+        if (tokenCopySupport != null && !gameData.deferredTokenCopyCreations.isEmpty()) {
+            // Token copies the resolving effect went on to create while an earlier creation waited for a
+            // first-token-creation answer are created once it is done, before the resolution goes on.
+            tokenCopySupport.createDeferredTokenCopies(gameData);
+            if (gameData.status == GameStatus.FINISHED || gameData.interaction.isAwaitingInput()) return;
         }
         playerInputService.processNextMayAbility(gameData);
         if (!gameData.pendingReplacementEvents.isEmpty() && gameData.pendingMayAbilities.isEmpty()

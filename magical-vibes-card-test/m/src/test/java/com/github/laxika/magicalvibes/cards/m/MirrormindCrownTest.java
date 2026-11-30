@@ -2,7 +2,17 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.a.AshlingRekindled;
 import com.github.laxika.magicalvibes.cards.a.AshlingRimebound;
+import com.github.laxika.magicalvibes.cards.b.BaskingRootwalla;
 import com.github.laxika.magicalvibes.cards.c.ChitinousGraspling;
+import com.github.laxika.magicalvibes.cards.c.CleaverSkaab;
+import com.github.laxika.magicalvibes.cards.d.DruidsDeliverance;
+import com.github.laxika.magicalvibes.cards.d.DualNature;
+import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.n.NemesisTrap;
+import com.github.laxika.magicalvibes.cards.p.ParallelEvolution;
+import com.github.laxika.magicalvibes.cards.s.SawInHalf;
+import com.github.laxika.magicalvibes.cards.s.ScatheZombies;
+import com.github.laxika.magicalvibes.cards.s.SkywingAven;
 import com.github.laxika.magicalvibes.cards.c.ClachanFestival;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JadeMage;
@@ -11,12 +21,14 @@ import com.github.laxika.magicalvibes.cards.s.SplinterTwin;
 import com.github.laxika.magicalvibes.cards.s.SporecapSpider;
 import com.github.laxika.magicalvibes.cards.s.SyggsCommand;
 import com.github.laxika.magicalvibes.cards.w.WoodlandChampion;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -31,7 +43,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({MirrormindCrown.class, GrizzlyBears.class, JadeMage.class, ChitinousGraspling.class,
         ClachanFestival.class, MutableExplorer.class, RecklessRansacking.class, SyggsCommand.class,
         WoodlandChampion.class, AshlingRekindled.class, AshlingRimebound.class, SporecapSpider.class,
-        SplinterTwin.class})
+        SplinterTwin.class, DruidsDeliverance.class, CleaverSkaab.class, ScatheZombies.class, NemesisTrap.class,
+        SawInHalf.class, HillGiant.class, ParallelEvolution.class, BaskingRootwalla.class, SkywingAven.class,
+        DualNature.class})
 class MirrormindCrownTest extends BaseCardTest {
 
     @Test
@@ -463,6 +477,171 @@ class MirrormindCrownTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(token).contains(bears, spider);
+    }
+
+    @Test
+    @DisplayName("Populate's copy may be replaced by copies of the equipped creature")
+    void replacesPopulateCopy() {
+        equipCrown(player1, new GrizzlyBears());
+        addToken(player1, new BaskingRootwalla());
+        harness.setHand(player1, List.of(new DruidsDeliverance()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        harness.castAndResolveInstant(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(tokens(player1, "Grizzly Bears")).hasSize(1);
+        assertThat(tokens(player1, "Basking Rootwalla")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Declining the replacement of populate's copy copies the chosen token")
+    void declinedPopulateCopiesTheToken() {
+        equipCrown(player1, new GrizzlyBears());
+        addToken(player1, new BaskingRootwalla());
+        harness.setHand(player1, List.of(new DruidsDeliverance()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        harness.castAndResolveInstant(player1, 0);
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(tokens(player1, "Basking Rootwalla")).hasSize(2);
+        assertThat(tokens(player1, "Grizzly Bears")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Copies of the sacrificed creature may be replaced by as many copies of the equipped creature")
+    void replacesCopiesOfSacrificedCreature() {
+        equipCrown(player1, new GrizzlyBears());
+        Permanent skaab = addCreatureReady(player1, new CleaverSkaab());
+        harness.addToBattlefield(player1, new ScatheZombies());
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(skaab), null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(tokens(player1, "Grizzly Bears")).hasSize(2);
+        assertThat(tokens(player1, "Scathe Zombies")).isEmpty();
+        harness.assertInGraveyard(player1, "Scathe Zombies");
+    }
+
+    @Test
+    @DisplayName("Nemesis Trap exiles its target once and the replacing copy is exiled at the next end step")
+    void replacesNemesisTrapCopyKeepingItsEndStepExile() {
+        equipCrown(player1, new GrizzlyBears());
+        Permanent attacker = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        attacker.setAttacking(true);
+        attacker.setAttackTarget(player1.getId());
+        harness.setHand(player1, List.of(new NemesisTrap()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.castInstant(player1, 0, attacker.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(attacker);
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
+                .filteredOn(card -> card.getName().equals("Hill Giant"))
+                .hasSize(1);
+        assertThat(tokens(player1, "Hill Giant")).isEmpty();
+        assertThat(tokens(player1, "Grizzly Bears")).hasSize(1);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.passUntil(TurnStep.END_STEP);
+        harness.passBothPriorities();
+
+        assertThat(tokens(player1, "Grizzly Bears")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The player who creates Saw in Half's copies is offered their Crown, and its copies keep their size")
+    void offersCrownToThePlayerCreatingSawInHalfCopies() {
+        equipCrown(player2, new GrizzlyBears());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        harness.setHand(player1, List.of(new SawInHalf()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castAndResolveInstant(player1, 0, target.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.handleMayAbilityChosen(player2, true);
+
+        harness.assertInGraveyard(player2, "Hill Giant");
+        assertThat(tokens(player2, "Hill Giant")).isEmpty();
+        assertThat(tokens(player2, "Grizzly Bears")).hasSize(2).allSatisfy(token -> {
+            assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(2);
+            assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(2);
+        });
+    }
+
+    @Test
+    @DisplayName("Each player creating Parallel Evolution's copies is offered their Crown in turn")
+    void offersEachCreatorOfParallelEvolutionCopiesTheirCrown() {
+        equipCrown(player1, new GrizzlyBears());
+        equipCrown(player2, new HillGiant());
+        addToken(player1, new BaskingRootwalla());
+        addToken(player2, new SkywingAven());
+
+        harness.castFromHand(player1, new ParallelEvolution(), "{3}{G}{G}");
+        harness.passBothPriorities();
+        Player firstAsked = askedPlayer();
+        harness.handleMayAbilityChosen(firstAsked, true);
+        Player secondAsked = askedPlayer();
+        assertThat(secondAsked).isNotEqualTo(firstAsked);
+        harness.handleMayAbilityChosen(secondAsked, true);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(tokens(player1, "Basking Rootwalla")).hasSize(1);
+        assertThat(tokens(player1, "Grizzly Bears")).hasSize(1);
+        assertThat(tokens(player2, "Skywing Aven")).hasSize(1);
+        assertThat(tokens(player2, "Hill Giant")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("An opponent's copy made by Dual Nature may be replaced, and the replacing copy is still Dual Nature's")
+    void replacingCopyForAnotherPlayerStaysLinkedToTheSource() {
+        Permanent dualNature = harness.addToBattlefieldAndReturn(player1, new DualNature());
+        equipCrown(player2, new GrizzlyBears());
+
+        harness.enterBattlefieldAndReturn(player2, new HillGiant());
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.handleMayAbilityChosen(player2, true);
+        Permanent token = tokens(player2, "Grizzly Bears").getFirst();
+        assertThat(tokens(player2, "Hill Giant")).isEmpty();
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, dualNature));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(token);
+    }
+
+    private void equipCrown(Player player, Card creature) {
+        Permanent equipped = harness.addToBattlefieldAndReturn(player, creature);
+        Permanent crown = harness.addToBattlefieldAndReturn(player, new MirrormindCrown());
+        crown.setAttachedTo(equipped.getId());
+    }
+
+    private void addToken(Player player, Card card) {
+        card.setToken(true);
+        harness.addToBattlefield(player, card);
+    }
+
+    private List<Permanent> tokens(Player player, String name) {
+        return findPermanents(player, name).stream().filter(permanent -> permanent.getCard().isToken()).toList();
+    }
+
+    private Player askedPlayer() {
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        return gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId()
+                .equals(player1.getId()) ? player1 : player2;
     }
 
     private Permanent setupCrownAndFestival() {

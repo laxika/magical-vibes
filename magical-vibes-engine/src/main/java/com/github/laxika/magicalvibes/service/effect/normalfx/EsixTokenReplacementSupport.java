@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ParkedTokenCopyCreation;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PendingTokenCreationReplacement;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -9,6 +10,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.EsixFractalBloomEffect;
 import com.github.laxika.magicalvibes.model.effect.FirstTokenCreationCopiesAttachedPermanentEffect;
+import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import lombok.RequiredArgsConstructor;
@@ -43,16 +45,10 @@ public class EsixTokenReplacementSupport {
         if (esix == null) {
             return false;
         }
-        gameData.tokenCreationReplacementUsedThisTurn.add(esix.getId());
-        gameData.pendingTokenCreationReplacement = new PendingTokenCreationReplacement(
-                esix.getId(), amount, power, toughness, true, controllerId);
+        gameData.pendingTokenCreationReplacement = esixReplacement(gameData, esix, controllerId, amount, power,
+                toughness);
         gameData.resolvingMayEffectFromStack = true;
-        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                esix.getCard(),
-                controllerId,
-                List.of(new CreateTokenCopyOfChosenCreatureEffect(amount, esix.getId())),
-                FaceDownVisibility.publicName(gameData, esix)
-                        + " — You may instead choose a creature other than Esix and create that many tokens that are copies of it."));
+        gameData.pendingMayAbilities.addFirst(esixQuestion(gameData, esix, controllerId, amount));
         return true;
     }
 
@@ -77,19 +73,81 @@ public class EsixTokenReplacementSupport {
         if (source == null) {
             return false;
         }
-        Permanent attached = gameQueryService.findPermanentById(gameData, source.getAttachedTo());
-        gameData.tokenCreationReplacementUsedThisTurn.add(source.getId());
-        gameData.pendingTokenCreationReplacement = new PendingTokenCreationReplacement(
-                source.getId(), amount, power, toughness, false, controllerId);
+        gameData.pendingTokenCreationReplacement = attachedCopyReplacement(gameData, source, controllerId, amount,
+                power, toughness);
         gameData.resolvingMayEffectFromStack = true;
-        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
+        gameData.pendingMayAbilities.addFirst(attachedCopyQuestion(gameData, source, controllerId, amount));
+        return true;
+    }
+
+    /**
+     * Offers {@code creatorId}'s first-token-creation replacement for {@code creation}, a token-copy creation of
+     * {@code amount} tokens about to happen: one of their Auras or Equipment with
+     * {@link FirstTokenCreationCopiesAttachedPermanentEffect}, else an unused Esix. The creation is parked in
+     * {@code parkedTokenCopyCreation} with the question, which is asked next; its answer finishes the creation instead
+     * of resolving the creating effect again.
+     *
+     * @return {@code true} when a replacement was offered and the creation must wait for the answer
+     */
+    public boolean parkCreation(GameData gameData, UUID creatorId, int amount, TokenCreationEvent creation) {
+        PendingTokenCreationReplacement replacement;
+        PendingMayAbility question;
+        Permanent attachedCopy = availableAttachedCopy(gameData, creatorId);
+        if (attachedCopy != null) {
+            replacement = attachedCopyReplacement(gameData, attachedCopy, creatorId, amount, 0, 0);
+            question = attachedCopyQuestion(gameData, attachedCopy, creatorId, amount);
+        } else {
+            Permanent esix = availableEsix(gameData, creatorId);
+            if (esix == null) {
+                return false;
+            }
+            replacement = esixReplacement(gameData, esix, creatorId, amount, 0, 0);
+            question = esixQuestion(gameData, esix, creatorId, amount);
+        }
+        gameData.parkedTokenCopyCreation = new ParkedTokenCopyCreation(replacement, question, creation);
+        gameData.pendingMayAbilities.addFirst(question);
+        return true;
+    }
+
+    private static PendingTokenCreationReplacement esixReplacement(GameData gameData, Permanent esix, UUID controllerId,
+                                                                   int amount, int power, int toughness) {
+        return markUsed(gameData, esix, new PendingTokenCreationReplacement(
+                esix.getId(), amount, power, toughness, true, controllerId));
+    }
+
+    private static PendingMayAbility esixQuestion(GameData gameData, Permanent esix, UUID controllerId, int amount) {
+        return new PendingMayAbility(
+                esix.getCard(),
+                controllerId,
+                List.of(new CreateTokenCopyOfChosenCreatureEffect(amount, esix.getId())),
+                FaceDownVisibility.publicName(gameData, esix)
+                        + " — You may instead choose a creature other than Esix and create that many tokens that are copies of it.");
+    }
+
+    private static PendingTokenCreationReplacement attachedCopyReplacement(GameData gameData, Permanent source,
+                                                                           UUID controllerId, int amount, int power,
+                                                                           int toughness) {
+        return markUsed(gameData, source, new PendingTokenCreationReplacement(
+                source.getId(), amount, power, toughness, false, controllerId));
+    }
+
+    private PendingMayAbility attachedCopyQuestion(GameData gameData, Permanent source, UUID controllerId,
+                                                   int amount) {
+        Permanent attached = gameQueryService.findPermanentById(gameData, source.getAttachedTo());
+        return new PendingMayAbility(
                 source.getCard(),
                 controllerId,
                 List.of(new CreateTokenCopyOfTargetPermanentEffect(new Fixed(amount)).ofNamed(attached.getId())),
                 FaceDownVisibility.publicName(gameData, source)
                         + " — You may instead create that many tokens that are copies of "
-                        + FaceDownVisibility.publicName(gameData, attached) + "."));
-        return true;
+                        + FaceDownVisibility.publicName(gameData, attached) + ".");
+    }
+
+    /** The replacement is offered once each turn, whatever the answer: its source is marked used this turn. */
+    private static PendingTokenCreationReplacement markUsed(GameData gameData, Permanent source,
+                                                            PendingTokenCreationReplacement replacement) {
+        gameData.tokenCreationReplacementUsedThisTurn.add(source.getId());
+        return replacement;
     }
 
     private Permanent availableAttachedCopy(GameData gameData, UUID controllerId) {

@@ -1,12 +1,15 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.cards.a.AmphinMutineer;
 import com.github.laxika.magicalvibes.cards.g.GlimpseTheUnthinkablePlaytest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JadeMage;
 import com.github.laxika.magicalvibes.cards.s.SpittingImage;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({EsixFractalBloom.class, GrizzlyBears.class, JadeMage.class, SpittingImage.class, GlimpseTheUnthinkablePlaytest.class})
+@CardUsed({EsixFractalBloom.class, GrizzlyBears.class, JadeMage.class, SpittingImage.class, GlimpseTheUnthinkablePlaytest.class,
+        AmphinMutineer.class})
 class EsixFractalBloomTest extends BaseCardTest {
 
     @Test
@@ -61,6 +65,35 @@ class EsixFractalBloomTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard().getName().equals("Saproling"))
                 .hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Encore's copy may be replaced, and the replacing copy gains haste and is sacrificed at the next end step")
+    void replacesEncoreCopyKeepingItsInstructions() {
+        harness.addToBattlefield(player1, new EsixFractalBloom());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setGraveyard(player1, List.of(new AmphinMutineer()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.activateGraveyardAbility(player1, 0);
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        assertThat(findPermanents(player1, "Amphin Mutineer")).isEmpty();
+        Permanent token = findPermanent(player1, "Grizzly Bears");
+        assertThat(token.getCard().isToken()).isTrue();
+        assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isTrue();
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.passUntil(player1, TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Grizzly Bears")).isEmpty();
     }
 
     private void addJadeMageMana() {
