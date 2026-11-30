@@ -1458,6 +1458,77 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
     }
 
+    /**
+     * Has {@code controller} take control of {@code controlled}'s next turn through a real
+     * Mindslaver activation and stops in that turn's precombat main phase, where the controlled
+     * player holds priority with an empty stack. The controlled player is then given a land and a
+     * castable Grizzly Bears in hand plus two untapped Forests.
+     */
+    private void mindslaveredMainPhase(Player controller, Player controlled) {
+        Set<TurnStep> mainPhaseStops = Set.of(TurnStep.PRECOMBAT_MAIN, TurnStep.POSTCOMBAT_MAIN);
+        for (Player player : List.of(controller, controlled)) {
+            gd.playerAutoStopSteps.put(player.getId(), ConcurrentHashMap.newKeySet());
+            gd.playerAutoStopSteps.get(player.getId()).addAll(mainPhaseStops);
+        }
+
+        harness.forceActivePlayer(controller);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addToBattlefield(controller, new Mindslaver());
+        harness.addMana(controller, ManaColor.COLORLESS, 4);
+        harness.activateAbility(controller, 0, null, controlled.getId());
+        harness.passBothPriorities();
+
+        harness.forceStep(TurnStep.CLEANUP);
+        harness.passBothPriorities();
+        assertThat(gd.activePlayerId).isEqualTo(controlled.getId());
+        assertThat(gd.mindControlledPlayerId()).isEqualTo(controlled.getId());
+        assertThat(gd.mindControllerPlayerId()).isEqualTo(controller.getId());
+
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        gd.status = GameStatus.RUNNING;
+        gd.interaction.clearAwaitingInput();
+        gd.stack.clear();
+        harness.setHand(controlled, List.of(new Forest(), new GrizzlyBears()));
+        for (int i = 0; i < 2; i++) {
+            Permanent forest = new Permanent(new Forest());
+            forest.setSummoningSick(false);
+            gd.playerBattlefields.get(controlled.getId()).add(forest);
+        }
+        assertThat(gd.currentPriorityPlayerId()).isEqualTo(controlled.getId());
+    }
+
+    private void assertControlledPlayerMadeNoPlay(Player controlled) {
+        assertThat(gd.playerHands.get(controlled.getId())).extracting(Card::getName)
+                .containsExactlyInAnyOrder("Forest", "Grizzly Bears");
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(controlled.getId())).noneMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @DisplayName("Medium AI whose turn another player controls neither plays, taps mana nor passes for itself")
+    void controlledSeatMakesNoDecisionOnItsControlledTurn() {
+        mindslaveredMainPhase(human, aiPlayer);
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertControlledPlayerMadeNoPlay(aiPlayer);
+        assertThat(gd.priorityPassedBy).isEmpty();
+        assertThat(gd.currentPriorityPlayerId()).isEqualTo(aiPlayer.getId());
+    }
+
+    @Test
+    @DisplayName("Medium AI controlling another player's turn passes that player's priority for them")
+    void controllerPassesPriorityForControlledPlayer() {
+        mindslaveredMainPhase(aiPlayer, human);
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertControlledPlayerMadeNoPlay(human);
+        assertThat(gd.priorityPassedBy).containsExactly(human.getId());
+        assertThat(gd.currentPriorityPlayerId()).isEqualTo(aiPlayer.getId());
+    }
+
     // ===== Must-attack =====
 
     @Test

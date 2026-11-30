@@ -58,6 +58,7 @@ import com.github.laxika.magicalvibes.cards.k.KjeldoranRoyalGuard;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.l.Lure;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.m.Mindslaver;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.o.OrcishConscripts;
 import com.github.laxika.magicalvibes.cards.o.Okk;
@@ -149,6 +150,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -3555,6 +3557,106 @@ class EasyAiDecisionEngineTest {
             assertThat(target.getMarkedDamage()).isEqualTo(3);
             assertThat(testGd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNull();
             assertThat(testGd.playerManaPools.get(aiTestPlayer.getId()).getTotal()).isZero();
+        }
+    }
+
+    @Nested
+    @DisplayName("Mindslaver-controlled turn")
+    class MindslaveredTurnTests {
+
+        private GameTestHarness testHarness;
+        private Player human;
+        private Player aiTestPlayer;
+        private GameData testGd;
+        private EasyAiDecisionEngine easyAi;
+
+        @BeforeEach
+        void setUpHarness() {
+            testHarness = new GameTestHarness();
+            human = testHarness.getPlayer1();
+            aiTestPlayer = testHarness.getPlayer2();
+            testGd = testHarness.getGameData();
+            testHarness.skipMulligan();
+            testHarness.clearMessages();
+
+            FakeConnection aiConn = new FakeConnection("ai-easy-mindslaver-test");
+            testHarness.getSessionManager().registerPlayer(aiConn, aiTestPlayer.getId(), "Bob");
+            easyAi = new EasyAiDecisionEngine(testGd.id, aiTestPlayer, testHarness.getGameRegistry(),
+                    testHarness.getGameService(), testHarness.getGameQueryService(),
+                    testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(), testHarness.getGameActionAvailabilityService(),
+                    testHarness.getCastingCostService(), testHarness.getCastingPermissionService(),
+                    testHarness.getTargetValidationService(), testHarness.getTargetLegalityService());
+        }
+
+        /**
+         * Has {@code controller} take control of {@code controlled}'s next turn through a real
+         * Mindslaver activation and stops in that turn's precombat main phase, where the controlled
+         * player holds priority with an empty stack. The controlled player is then given a land and
+         * a castable Grizzly Bears in hand plus two untapped Forests.
+         */
+        private void mindslaveredMainPhase(Player controller, Player controlled) {
+            Set<TurnStep> mainPhaseStops = Set.of(TurnStep.PRECOMBAT_MAIN, TurnStep.POSTCOMBAT_MAIN);
+            for (Player player : List.of(controller, controlled)) {
+                testGd.playerAutoStopSteps.put(player.getId(), ConcurrentHashMap.newKeySet());
+                testGd.playerAutoStopSteps.get(player.getId()).addAll(mainPhaseStops);
+            }
+
+            testHarness.forceActivePlayer(controller);
+            testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            testHarness.addToBattlefield(controller, new Mindslaver());
+            testHarness.addMana(controller, ManaColor.COLORLESS, 4);
+            testHarness.activateAbility(controller, 0, null, controlled.getId());
+            testHarness.passBothPriorities();
+
+            testHarness.forceStep(TurnStep.CLEANUP);
+            testHarness.passBothPriorities();
+            assertThat(testGd.activePlayerId).isEqualTo(controlled.getId());
+            assertThat(testGd.mindControlledPlayerId()).isEqualTo(controlled.getId());
+            assertThat(testGd.mindControllerPlayerId()).isEqualTo(controller.getId());
+
+            testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            testHarness.clearPriorityPassed();
+            testGd.status = GameStatus.RUNNING;
+            testGd.interaction.clearAwaitingInput();
+            testGd.stack.clear();
+            testHarness.setHand(controlled, List.of(new Forest(), new GrizzlyBears()));
+            for (int i = 0; i < 2; i++) {
+                Permanent forest = new Permanent(new Forest());
+                forest.setSummoningSick(false);
+                testGd.playerBattlefields.get(controlled.getId()).add(forest);
+            }
+            assertThat(testGd.currentPriorityPlayerId()).isEqualTo(controlled.getId());
+        }
+
+        private void assertControlledPlayerMadeNoPlay(Player controlled) {
+            assertThat(testGd.playerHands.get(controlled.getId())).extracting(Card::getName)
+                    .containsExactlyInAnyOrder("Forest", "Grizzly Bears");
+            assertThat(testGd.stack).isEmpty();
+            assertThat(testGd.playerBattlefields.get(controlled.getId())).noneMatch(Permanent::isTapped);
+        }
+
+        @Test
+        @DisplayName("Easy AI whose turn another player controls neither plays, taps mana nor passes for itself")
+        void controlledSeatMakesNoDecisionOnItsControlledTurn() {
+            mindslaveredMainPhase(human, aiTestPlayer);
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertControlledPlayerMadeNoPlay(aiTestPlayer);
+            assertThat(testGd.priorityPassedBy).isEmpty();
+            assertThat(testGd.currentPriorityPlayerId()).isEqualTo(aiTestPlayer.getId());
+        }
+
+        @Test
+        @DisplayName("Easy AI controlling another player's turn passes that player's priority for them")
+        void controllerPassesPriorityForControlledPlayer() {
+            mindslaveredMainPhase(aiTestPlayer, human);
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertControlledPlayerMadeNoPlay(human);
+            assertThat(testGd.priorityPassedBy).containsExactly(human.getId());
+            assertThat(testGd.currentPriorityPlayerId()).isEqualTo(aiTestPlayer.getId());
         }
     }
 

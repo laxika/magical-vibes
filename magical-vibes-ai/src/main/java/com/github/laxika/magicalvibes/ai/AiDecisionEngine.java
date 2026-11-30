@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.ai;
 import com.github.laxika.magicalvibes.model.effect.EachOpponentCreatureBlocksThisTurnIfAbleEffect;
 
 import com.github.laxika.magicalvibes.model.Ability;
+import com.github.laxika.magicalvibes.networking.message.PassPriorityRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -223,6 +224,7 @@ public abstract class AiDecisionEngine {
 
         switch (kind) {
             case GAME_STATE -> {
+                if (passPriorityForControlledPlayer(gameData)) return;
                 if (!tryPayDelayedTriggerCosts(gameData) && !tryCastCommander(gameData)
                         && !tryPlayFromOpponentHand(gameData)) handleGameState(gameData);
             }
@@ -808,17 +810,58 @@ public abstract class AiDecisionEngine {
 
     // ===== Utility =====
 
+    /**
+     * Whether this AI seat may act on its priority now. A seat whose turn another player controls
+     * never may: that player makes all of its decisions, including what it plays (CR 724.5), and
+     * the engine rejects the controlled seat's own casts.
+     */
     protected boolean hasPriority(GameData gameData) {
         if (gameData.status != GameStatus.RUNNING) {
             return false;
         }
         synchronized (gameData) {
-            if (gameData.interaction.isAwaitingInput()) {
+            if (gameData.interaction.isAwaitingInput() || isControlledByAnotherPlayer(gameData)) {
                 return false;
             }
             UUID priorityHolder = getPriorityPlayerId(gameData);
             return priorityHolder != null && priorityHolder.equals(aiPlayer.getId());
         }
+    }
+
+    private boolean isControlledByAnotherPlayer(GameData gameData) {
+        UUID controllerId = gameData.mindControllerPlayerId();
+        return controllerId != null && !controllerId.equals(aiPlayer.getId())
+                && aiPlayer.getId().equals(gameData.mindControlledPlayerId());
+    }
+
+    /**
+     * Makes the controlled player's priority decision when this AI seat controls that player
+     * (CR 724.5). The controlled seat cannot act for itself, so without this answer nobody would.
+     * The AI passes: playing the controlled player's cards would need every cast, target and mana
+     * choice made from that player's zones, which the decision code here does not model. The
+     * engine translates the controller's pass into the controlled player's
+     * ({@code GameService.resolveActingPlayer}).
+     *
+     * @return true when the controlled player held priority and this AI passed it
+     */
+    private boolean passPriorityForControlledPlayer(GameData gameData) {
+        if (gameData.status != GameStatus.RUNNING) {
+            return false;
+        }
+        UUID controlledId;
+        synchronized (gameData) {
+            controlledId = gameData.mindControlledPlayerId();
+            if (controlledId == null || controlledId.equals(aiPlayer.getId())
+                    || !aiPlayer.getId().equals(gameData.mindControllerPlayerId())
+                    || gameData.interaction.isAwaitingInput()
+                    || !controlledId.equals(getPriorityPlayerId(gameData))) {
+                return false;
+            }
+        }
+        log.info("AI: Passing priority for the controlled player {} in game {}",
+                gameData.playerIdToName.get(controlledId), gameId);
+        send(() -> gameActions.handlePassPriority(new PassPriorityRequest()));
+        return true;
     }
 
     protected UUID getPriorityPlayerId(GameData gameData) {
