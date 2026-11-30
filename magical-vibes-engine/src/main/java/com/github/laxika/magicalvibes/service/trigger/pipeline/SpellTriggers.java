@@ -79,6 +79,7 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityS
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -1103,7 +1104,7 @@ public class SpellTriggers {
             return false;
         }
         return handleGenericSpellCastTrigger(match, trigger, spellCast.spellCard(), spellCast.castingPlayerId(),
-                spellCast.exiledSourcePermanentId(), spellCast.castZone());
+                spellCast.exiledSourcePermanentId(), spellCast.exiledCopyScopeId(), spellCast.castZone());
     }
 
     /**
@@ -1130,7 +1131,8 @@ public class SpellTriggers {
 
     private boolean handleGenericSpellCastTrigger(SpellMatch match, CastAbility trigger,
                                                     Card spellCard, UUID castingPlayerId,
-                                                    UUID exiledSourcePermanentId, Zone castZone) {
+                                                    UUID exiledSourcePermanentId, UUID exiledCopyScopeId,
+                                                    Zone castZone) {
         // An ability the source gives the spell ("spells you cast … have cascade, cascade") is the spell's: the spell is
         // its source (CR 113.7) and each instance triggers separately (CR 702.85c). One a resolution gave the next such
         // spell ("the next creature spell you cast this turn has cascade") is used up by the spell it applied to.
@@ -1141,7 +1143,7 @@ public class SpellTriggers {
             for (EffectRegistration cascade : trigger.ability().effects()) {
                 queued |= handleGenericSpellCastTrigger(spellSourced,
                         CastAbility.of(trigger.ability().withEffects(List.of(cascade)), trigger.filter()),
-                        spellCard, castingPlayerId, exiledSourcePermanentId, castZone);
+                        spellCard, castingPlayerId, exiledSourcePermanentId, exiledCopyScopeId, castZone);
             }
             TemporaryGlobalTriggeredAbility nextSpellGrant = match.delayed();
             if (queued && nextSpellGrant != null && nextSpellGrant.triggersOnce()) {
@@ -1260,7 +1262,7 @@ public class SpellTriggers {
             // Evaluated from the trigger source's controller, so "you"/"you control" in the predicate
             // means the ability's controller — not the caster (Reparations, an opponent-cast trigger).
             if (!matchesCastSpellPredicate(match, spellEntry, trigger.filter().stackEntry(),
-                    exiledSourcePermanentId)) return false;
+                    exiledSourcePermanentId, exiledCopyScopeId)) return false;
         }
 
         // A permanent target restricted by "that spell's mana value" (Skyfire Kirin) is chosen as the ability goes on
@@ -1397,13 +1399,16 @@ public class SpellTriggers {
     }
 
     private boolean matchesCastSpellPredicate(SpellMatch match, StackEntry spellEntry,
-                                               StackEntryPredicate predicate, UUID exiledSourcePermanentId) {
+                                               StackEntryPredicate predicate, UUID exiledSourcePermanentId,
+                                               UUID exiledCopyScopeId) {
         // "A card exiled with this": the card was cast from exile while exiled with the ability's source, the
         // permanent, the face-up plane (The Matrix of Time) or the permanent that registered the ability (Apple of
-        // Eden, Isu Relic), which the cast event names since the card has left exile.
+        // Eden, Isu Relic), which the cast event names since the card has left exile; by an ability of the copy effect
+        // supplying the triggered ability, so a copy doesn't trigger on what it exiled before (CR 607.1, 707.7).
         if (predicate instanceof StackEntryIsCardExiledWithSourcePredicate) {
             UUID sourceId = match.exiledWithSourceId();
-            return sourceId != null && sourceId.equals(exiledSourcePermanentId);
+            return sourceId != null && sourceId.equals(exiledSourcePermanentId)
+                    && Objects.equals(match.exiledWithCopyScopeId(), exiledCopyScopeId);
         }
         if (predicate instanceof StackEntryCouldTargetAnotherPermanentPredicate couldTarget) {
             return couldTargetAnotherPermanent(match, spellEntry, couldTarget);
@@ -1415,7 +1420,7 @@ public class SpellTriggers {
         }
         if (predicate instanceof StackEntryAllOfPredicate allOf) {
             return allOf.predicates().stream().allMatch(nested ->
-                    matchesCastSpellPredicate(match, spellEntry, nested, exiledSourcePermanentId));
+                    matchesCastSpellPredicate(match, spellEntry, nested, exiledSourcePermanentId, exiledCopyScopeId));
         }
         if (match.permanent() == null && match.delayed() != null && match.delayed().sourcePermanentId() != null) {
             // A delayed ability's "this creature" is its source (CR 603.7e): the permanent, or its last known information
@@ -1566,7 +1571,8 @@ public class SpellTriggers {
         // the permanent that registered the ability, which the land-play event names since the land has left exile.
         if (trigger.exiledWithSource()) {
             UUID sourceId = match.exiledWithSourceId();
-            if (sourceId == null || !sourceId.equals(landPlayed.exiledSourcePermanentId())) {
+            if (sourceId == null || !sourceId.equals(landPlayed.exiledSourcePermanentId())
+                    || !Objects.equals(match.exiledWithCopyScopeId(), landPlayed.exiledCopyScopeId())) {
                 return false;
             }
         }
@@ -2044,6 +2050,18 @@ public class SpellTriggers {
             return permanent != null ? permanent.getId()
                     : sourcePlanarObject != null ? sourcePlanarObject.getId()
                     : delayed != null ? delayed.sourcePermanentId() : null;
+        }
+
+        /**
+         * The copy effect whose exiles "a card exiled with this" means: the one supplying the permanent's abilities now,
+         * else the one that supplied the ability that created the delayed ability (its source card); {@code null} for a
+         * plane or for an object that is no copy (CR 607.1, 707.7).
+         */
+        UUID exiledWithCopyScopeId() {
+            Card readingCard = permanent != null ? permanent.getCard()
+                    : sourcePlanarObject != null ? null
+                    : delayed != null ? delayed.sourceCard() : null;
+            return readingCard == null ? null : readingCard.getCopyScopeId();
         }
     }
 }

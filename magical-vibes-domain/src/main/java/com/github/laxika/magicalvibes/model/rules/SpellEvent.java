@@ -40,15 +40,26 @@ public sealed interface SpellEvent extends RulesEvent {
      *                                copy that spell" was spent to cast it (Primal Wellspring, Pyromancer's Goggles)
      * @param spellOrAbilityManaCopies how much mana with "when that mana is spent to cast a spell or activate an
      *                                ability, copy that spell or ability" was spent to cast it (Sunken Palace)
+     * @param exiledCopyScopeId       for a card cast from exile, the copy effect whose ability exiled it with
+     *                                {@code exiledSourcePermanentId} ({@code ExiledCardEntry.copyScopeId}), so only that
+     *                                copy effect's "a card exiled with this" abilities trigger (CR 607.1, 707.7)
      */
     record Cast(Card spellCard, UUID castingPlayerId, Zone castZone, UUID exiledSourcePermanentId,
                 boolean castFaceDown, boolean firstSpellOfGame, int conspireCopies, int casualtyCopies,
-                int instantOrSorceryManaCopies, int spellOrAbilityManaCopies)
+                int instantOrSorceryManaCopies, int spellOrAbilityManaCopies, UUID exiledCopyScopeId)
             implements SpellEvent {
 
         public Cast {
             Objects.requireNonNull(spellCard, "spellCard");
             Objects.requireNonNull(castingPlayerId, "castingPlayerId");
+        }
+
+        /** A spell cast from no copy effect's exile. */
+        public Cast(Card spellCard, UUID castingPlayerId, Zone castZone, UUID exiledSourcePermanentId,
+                    boolean castFaceDown, boolean firstSpellOfGame, int conspireCopies, int casualtyCopies,
+                    int instantOrSorceryManaCopies, int spellOrAbilityManaCopies) {
+            this(spellCard, castingPlayerId, castZone, exiledSourcePermanentId, castFaceDown, firstSpellOfGame,
+                    conspireCopies, casualtyCopies, instantOrSorceryManaCopies, spellOrAbilityManaCopies, null);
         }
 
         /** A spell cast face up, of no first spell of the game, with no copy cost paid and no copying mana spent. */
@@ -117,9 +128,15 @@ public sealed interface SpellEvent extends RulesEvent {
      * @param landCard                the land's card
      * @param playZone                the zone it was played from
      * @param exiledSourcePermanentId for a land played from exile, the permanent it was exiled with, or {@code null}
+     * @param exiledCopyScopeId       for a land played from exile, the copy effect whose ability exiled it with
+     *                                {@code exiledSourcePermanentId} (CR 607.1, 707.7)
      */
-    record LandPlayed(UUID playingPlayerId, Card landCard, Zone playZone, UUID exiledSourcePermanentId)
-            implements SpellEvent {
+    record LandPlayed(UUID playingPlayerId, Card landCard, Zone playZone, UUID exiledSourcePermanentId,
+                      UUID exiledCopyScopeId) implements SpellEvent {
+
+        public LandPlayed(UUID playingPlayerId, Card landCard, Zone playZone, UUID exiledSourcePermanentId) {
+            this(playingPlayerId, landCard, playZone, exiledSourcePermanentId, null);
+        }
 
         @Override
         public LandPlayed deepCopy() {

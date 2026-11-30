@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -78,21 +79,25 @@ public class SpellEvents {
         cast(gameData, spellCard, castingPlayerId, castZone, null);
     }
 
-    /** {@code spellCard} became cast from {@code castZone}, from among the cards exiled with a permanent. */
+    /**
+     * {@code spellCard} became cast from {@code castZone}, from among the cards exiled with a permanent: {@code
+     * exiledFrom} is its exile entry as it left exile, or {@code null}.
+     */
     public void cast(GameData gameData, Card spellCard, UUID castingPlayerId, Zone castZone,
-                     UUID exiledSourcePermanentId) {
-        cast(gameData, spellCard, castingPlayerId, castZone, exiledSourcePermanentId, false);
+                     ExiledCardEntry exiledFrom) {
+        cast(gameData, spellCard, castingPlayerId, castZone, exiledFrom, false);
     }
 
     /**
      * {@code spellCard} became cast (CR 601.2i) by {@code castingPlayerId} from {@code castZone} ({@code
-     * exiledSourcePermanentId} the permanent it was exiled with, if any), face down when {@code castFaceDown}. The cast
+     * exiledFrom} its exile entry as it left exile, naming the permanent and copy effect it was exiled with, if any),
+     * face down when {@code castFaceDown}. The cast
      * is recorded first (the turn's casts by zone), so the abilities the event triggers see it among the turn's
      * spells, and the effects that last until such a spell is cast end as the event is matched; the records of its payment are cleared once they
      * have triggered.
      */
     public void cast(GameData gameData, Card spellCard, UUID castingPlayerId, Zone castZone,
-                     UUID exiledSourcePermanentId, boolean castFaceDown) {
+                     ExiledCardEntry exiledFrom, boolean castFaceDown) {
         applyNextSpellRiders(gameData, spellCard, castingPlayerId, castFaceDown);
         emitSpellCastCue(gameData, spellCard);
         gameData.initializeCardIntensity(spellCard);
@@ -159,10 +164,11 @@ public class SpellEvents {
         }
         boolean onStack = spellEntry != null;
 
-        SpellEvent.Cast castEvent = new SpellEvent.Cast(spellCard, castingPlayerId, castZone, exiledSourcePermanentId,
+        SpellEvent.Cast castEvent = new SpellEvent.Cast(spellCard, castingPlayerId, castZone,
+                exiledFrom == null ? null : exiledFrom.sourcePermanentId(),
                 castFaceDown, firstSpellOfGame, onStack && conspireCopies != null ? conspireCopies : 0,
                 onStack && casualtyCopies != null ? casualtyCopies : 0, onStack ? instantOrSorceryManaCopies : 0,
-                onStack ? spellOrAbilityManaCopies : 0);
+                onStack ? spellOrAbilityManaCopies : 0, exiledFrom == null ? null : exiledFrom.copyScopeId());
         gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(castEvent));
 
         gameData.clearSpellCastManaSpent(spellCard.getId());

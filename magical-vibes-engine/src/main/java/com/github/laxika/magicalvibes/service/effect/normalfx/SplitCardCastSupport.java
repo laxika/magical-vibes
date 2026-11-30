@@ -670,10 +670,8 @@ public class SplitCardCastSupport {
         log.info("Game {} - {} casts {} from {}{}", gameData.id, playerName, card.getName(),
                 cast.sourceZone(), costPhrase);
 
-        UUID exiledSourcePermanentId = exiledEntry == null || exileCast == null || exileCast.copy()
-                ? null : exiledEntry.sourcePermanentId();
         spellEvents.cast(gameData, card, controllerId, cast.sourceZone(),
-                exiledSourcePermanentId);
+                exileCast == null || exileCast.copy() ? null : exiledEntry);
         if (!targets.isEmpty()) {
             targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
         }

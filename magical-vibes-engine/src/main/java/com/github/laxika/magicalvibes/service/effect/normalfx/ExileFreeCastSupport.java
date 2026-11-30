@@ -389,7 +389,7 @@ public class ExileFreeCastSupport {
         log.info("Game {} - {} plays {} from exile without paying mana", gameData.id, playerName, card.getName());
 
         spellEvents.cast(
-                gameData, card, playerId, Zone.EXILE, exiledEntry.sourcePermanentId());
+                gameData, card, playerId, Zone.EXILE, exiledEntry);
         if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 

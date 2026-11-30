@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.EffectResolution;
+import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -508,7 +509,7 @@ public class PermanentChoiceSpellHandlerService {
             log.info("Game {} - {} cast-from-exile targets {}", gameData.id, ect.cardToCast().getName(), targetName);
 
             spellEvents.cast(
-                    gameData, ect.cardToCast(), ect.controllerId(), Zone.EXILE, ect.sourcePermanentId());
+                    gameData, ect.cardToCast(), ect.controllerId(), Zone.EXILE, exiledFrom(exiledEntry, ect));
             targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
             if (ect.copy() && spellweaverVoluteSupport.handleSuccessfulCopyCast(
                     gameData, ect.cardToCast().getId())) {
@@ -700,7 +701,7 @@ public class PermanentChoiceSpellHandlerService {
         log.info("Game {} - {} multi-target cast-from-exile targets {}", gameData.id, card.getName(), targetNames);
 
         spellEvents.cast(
-                gameData, card, ect.controllerId(), Zone.EXILE, ect.sourcePermanentId());
+                gameData, card, ect.controllerId(), Zone.EXILE, exiledFrom(exiledEntry, ect));
         targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
         if (ect.copy() && spellweaverVoluteSupport.handleSuccessfulCopyCast(gameData, card.getId())) {
             return;
@@ -1163,5 +1164,17 @@ public class PermanentChoiceSpellHandlerService {
         if (graveyardCard != null) return graveyardCard.getName();
 
         return targetId.toString();
+    }
+
+    /**
+     * The exile the cast card came from, as its cast event names it: its entry as it left exile, else the permanent
+     * the cast names with no copy effect.
+     */
+    private static ExiledCardEntry exiledFrom(ExiledCardEntry exiledEntry,
+                                              PermanentChoiceContext.ExileCastSpellTarget ect) {
+        if (exiledEntry != null || ect.sourcePermanentId() == null) {
+            return exiledEntry;
+        }
+        return new ExiledCardEntry(ect.cardToCast(), null, ect.sourcePermanentId());
     }
 }

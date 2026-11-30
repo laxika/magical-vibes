@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.cards.r.RonaDiscipleOfGix;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.t.TibaltCosmicImpostor;
 import com.github.laxika.magicalvibes.cards.v.VeteranSurvivor;
+import com.github.laxika.magicalvibes.cards.v.VoltaicVisionary;
 import com.github.laxika.magicalvibes.cards.v.VoidMaw;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Emblem;
@@ -42,7 +43,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({ValkiGodOfLies.class, TibaltCosmicImpostor.class, Forest.class, GrizzlyBears.class, MaskedVandal.class,
         MyrWelder.class, RonaDiscipleOfGix.class, DeathMaskDuplicant.class, SerraAngel.class,
         CircuDimirLobotomist.class, MirrorGolem.class, CemeteryProwler.class, KohTheFaceStealer.class,
-        ProdigalPyromancer.class, LumberingBattlement.class, VeteranSurvivor.class, VoidMaw.class, GelatinousCube.class})
+        ProdigalPyromancer.class, LumberingBattlement.class, VeteranSurvivor.class, VoidMaw.class, GelatinousCube.class,
+        VoltaicVisionary.class})
 class ValkiGodOfLiesTest extends BaseCardTest {
 
     @Test
@@ -340,6 +342,27 @@ class ValkiGodOfLiesTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, 2, bears.getId(), Zone.EXILE))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.findExiledCard(bears.getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("As a copy of Voltaic Visionary, casting a card Valki's own ability exiled doesn't trigger it")
+    void copyOfVoltaicVisionaryDoesNotTriggerOnValkisOwnExile() {
+        Permanent valki = harness.addToBattlefieldAndReturn(player1, new ValkiGodOfLies());
+        VoltaicVisionary visionary = new VoltaicVisionary();
+        gd.addToExile(player2.getId(), visionary, valki.getId());
+        GrizzlyBears bears = new GrizzlyBears();
+        gd.addToExile(player2.getId(), bears, valki.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, 0, 0, 2, null);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(visionary.getId()));
+        assertThat(valki.getCard().getName()).isEqualTo("Voltaic Visionary");
+
+        gd.grantExilePlayPermission(bears.getId(), player1.getId(), com.github.laxika.magicalvibes.model.effect.Duration.UNTIL_END_OF_TURN);
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castFromExile(player1, bears.getId());
+
+        assertThat(gd.stack).hasSize(1);
     }
 
     @Test

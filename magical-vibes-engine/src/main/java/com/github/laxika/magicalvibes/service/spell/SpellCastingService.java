@@ -12028,7 +12028,7 @@ public class SpellCastingService {
         }
         if (!gameData.interaction.isAwaitingInput()) {
             ActionEvents.landPlayed(
-                    gameData, player.getId(), landFace, Zone.EXILE, exiledEntry.sourcePermanentId());
+                    gameData, player.getId(), landFace, Zone.EXILE, exiledEntry);
         }
         return true;
     }
@@ -12629,7 +12629,7 @@ public class SpellCastingService {
             }
             if (!gameData.interaction.isAwaitingInput()) {
                 ActionEvents.landPlayed(gameData, playerId, landFace,
-                        sourceZone, copy || exiledEntry == null ? null : exiledEntry.sourcePermanentId());
+                        sourceZone, copy ? null : exiledEntry);
                 turnProgressionService.resolveAutoPass(gameData);
             }
             return;
@@ -12985,7 +12985,7 @@ public class SpellCastingService {
         queueDiscordCopyAbility(gameData, playerId, exileCardId);
 
         spellEvents.cast(gameData, card, playerId, sourceZone,
-                copy || exiledEntry == null ? null : exiledEntry.sourcePermanentId());
+                copy ? null : exiledEntry);
         targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
         gameData.putSpellCastCostTriggersOnStack();
         mutationCoordinator.invalidateAllPlayerViews(gameData);

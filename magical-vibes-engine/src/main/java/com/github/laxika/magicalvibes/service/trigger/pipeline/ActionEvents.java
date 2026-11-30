@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.effect.RegisterNextSchemeSetInMotion
 import com.github.laxika.magicalvibes.model.BendingType;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -361,13 +362,15 @@ public final class ActionEvents {
         landPlayed(gameData, playingPlayerId, landCard, playZone, null);
     }
 
+    /** As {@link #landPlayed(GameData, UUID, Card)}, from {@code playZone}; {@code exiledFrom} its exile entry, if any. */
     public static void landPlayed(GameData gameData, UUID playingPlayerId, Card landCard,
-                                                 Zone playZone, UUID exiledSourcePermanentId) {
+                                                 Zone playZone, ExiledCardEntry exiledFrom) {
         if (playZone != Zone.HAND) {
             gameData.playersWhoPlayedOrCastFromOutsideHandThisTurn.add(playingPlayerId);
         }
         SpellEvent.LandPlayed event = new SpellEvent.LandPlayed(playingPlayerId, landCard, playZone,
-                exiledSourcePermanentId);
+                exiledFrom == null ? null : exiledFrom.sourcePermanentId(),
+                exiledFrom == null ? null : exiledFrom.copyScopeId());
         gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(event));
     }
 }

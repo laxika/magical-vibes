@@ -906,7 +906,7 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ## 22. A copied "exiled with" reader sees every exile of the copier
 
-**Status:** in progress (batches 1 to 6 done 2026-11-30; the cast-trigger follow-up left) · **Found:** 2026-11-27, rules-fixes run LY-5 (entry 18, line O33);
+**Status:** done 2026-11-30 · **Found:** 2026-11-27, rules-fixes run LY-5 (entry 18, line O33);
 moved here 2026-11-28 by the owner
 
 **Problem.** A copied "cards exiled with this" reader (about 200 cards) reads the cards the copier exiled with its earlier
@@ -970,23 +970,14 @@ the control-loss watch's existence check, and the cast permissions' enumeration 
 readers moved: Lich's Duel Mastery's shield (`LifeSupport`) reads under its source's copy effect, and the craft back face's
 shared card types read only the craft cost's exiles (CR 702.167c), not every card exiled with the permanent.
 
-**Remaining.**
-- `SpellTriggers`' "a card exiled with this" cast and land-play checks match the event's exile source id only: scoping them
-  needs the exile's copy scope on the cast and land-play events.
+**Done (cast triggers).** `SpellEvent.Cast` and `SpellEvent.LandPlayed` carry the exile's copy scope
+(`exiledCopyScopeId`, from the `ExiledCardEntry` the emitters now pass as the card leaves exile), and `SpellTriggers`' "a card
+exiled with this" checks compare it with the copy effect of the trigger's permanent, or of the card that made the delayed
+ability. Test: Valki as Voltaic Visionary doesn't transform from casting a card Valki's own ability exiled.
 
-Left after the batches: one printed card with two unrelated exile/reader pairs still needs an explicit `abilityLink`.
+Left: one printed card with two unrelated exile/reader pairs still needs an explicit `abilityLink`.
 `Permanent.lastChosenExiledCard` (Koh) is a linked choice outside entry 20's store; the scoped static check keeps a copy from
 using an old choice.
-
-**Prompt to continue it:**
-
-```
-Do refactors-to-do.md entry 22's remaining item: carry the exile's copy scope on the cast and land-play events and make
-SpellTriggers' "a card exiled with this" checks read it. Read AGENTS.md, agent-docs/ARCHITECTURE.md, the exile copy-scope entry
-in agent-docs/architecture/effect-building-blocks.md and agent-docs/architecture/triggers.md (grep it). Start with a failing
-test of a copied "whenever you cast a spell exiled with this" reader, and run only the touched test classes by FQCN. Don't
-commit.
-```
 
 ## 25. Library free casts of modal spells ask for their cost increases before the mode
 
