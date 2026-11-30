@@ -68,11 +68,14 @@ class Vault101BirthdayPartyTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(equipment.getId()));
 
         // "If an Equipment is put onto the battlefield this way, you may attach it" is asked as the chapter ability
-        // goes on resolving: nothing is put on the stack for it.
+        // goes on resolving: nothing is put on the stack for it. The only stack object is the chapter ability itself,
+        // which stays there until it finishes resolving (CR 608.2n).
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        assertThat(gd.stack).isEmpty();
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Vault 101: Birthday Party"));
         harness.handleMayAbilityChosen(player1, true);
 
+        assertThat(gd.stack).isEmpty();
         assertThat(findPermanent(player1, "Pip-Boy 3000").getAttachedTo()).isEqualTo(creature.getId());
     }
 
