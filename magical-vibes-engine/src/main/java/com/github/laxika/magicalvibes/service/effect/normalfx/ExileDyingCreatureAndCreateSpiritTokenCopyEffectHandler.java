@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentCopierService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -81,7 +82,7 @@ public class ExileDyingCreatureAndCreateSpiritTokenCopyEffectHandler implements 
                 entry.getControllerId(), copyOptions,
                 tokenCard -> tokenCard.addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
                         new ReturnLinkedCardToOwnerGraveyardEffect()),
-                token -> token.setChosenPermanentId(linkedCardId));
+                token -> token.setLinkedChoice(LinkedChoice.EXILED_CARD, linkedCardId));
 
         log.info("Game {} - {} creates a Spirit token copy of {}",
                 gameData.id, entry.getCard().getName(), copySource.getName());

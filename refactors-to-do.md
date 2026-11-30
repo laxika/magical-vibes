@@ -906,7 +906,7 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ## 20. Linked "chosen" values live on one permanent field
 
-**Status:** in progress (batches 1 and 2 of 4 done 2026-11-30) · **Found:** 2026-11-27, rules-fixes run TK-2 (entry 18, line T1); moved
+**Status:** in progress (batches 1 to 3 of 4 done 2026-11-30) · **Found:** 2026-11-27, rules-fixes run TK-2 (entry 18, line T1); moved
 here 2026-11-28 by the owner
 
 **Problem.** `Permanent.chosenPermanentId` is one slot shared by every linked pair on the object, and it outlives a copy effect,
@@ -925,9 +925,11 @@ battlefield with this Aura") is `PUT_ONTO_BATTLEFIELD` too, in the two reanimati
 `AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler` and `SacrificeEnchantedCreatureOnLeaveEffectHandler`. No effect in
 the engine turns one of those Auras into a copy of another linked card, so the move is pinned by the cards' existing tests.
 
+**Done (batch 3).** Hofri Ghostforge's Spirits keep the card Hofri exiled as `EXILED_CARD`; a Clone of a Spirit has the
+ability and returns nothing (`HofriGhostforgeTest`, Hofri's ruling). `ReturnAllCardsExiledWithSourceEffect.useLinkedSource`
+(no card uses it since Mechtitan Core moved to delayed triggers) reads `CREATOR`; it could be deleted.
+
 **Remaining.** Still on `chosenPermanentId` (17 writes and 25 reads at the start, 23 engine files):
-- Batch 3, the exiled-card link of Hofri Ghostforge's tokens (`ExileDyingCreatureAndCreateSpiritTokenCopyEffectHandler`,
-  `ReturnLinkedCardToOwnerGraveyardEffectHandler`) and `ReturnAllCardsExiledWithSourceEffect.useLinkedSource` (no card uses it).
 - Batch 4, values that aren't linked choices: the creature tapped or land untapped to pay one activation (Impelled Giant;
   Benthic Explorers, Crackleburr, Halo Fountain: `AbilityActivationService`, `ActivatedAbilityExecutionService`,
   `AwardManaOfTypeLandsCouldProduceEffectHandler`) move onto the activation, Upgrade's covered artifact (`UpgradeSupport`,
@@ -938,11 +940,12 @@ the engine turns one of those Auras into a copy of another linked card, so the m
 **Prompt to continue it:**
 
 ```
-Continue refactors-to-do.md entry 20 with batch 3: move Hofri Ghostforge's exiled-card link and
-ReturnAllCardsExiledWithSourceEffect.useLinkedSource from Permanent.chosenPermanentId onto
-Permanent.setLinkedChoice/getLinkedChoice. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the "linked choice" rule in
-agent-docs/architecture/effect-building-blocks.md first; verify CR numbers with get_rule. Start with a failing test where one
-exists (a token copy of a Hofri Spirit returns nothing). Run only the touched test classes by FQCN. Don't commit.
+Finish refactors-to-do.md entry 20 with batch 4: move the per-activation cost values (Impelled Giant's tapped creature;
+Benthic Explorers, Crackleburr, Halo Fountain's untapped land) off Permanent.chosenPermanentId onto the activation, move
+Upgrade's covered artifact, then delete Permanent.chosenPermanentId (field, copy-constructor line, LayerSystemService
+fingerprint line) and remove the entry. Read AGENTS.md and agent-docs/ARCHITECTURE.md first; verify CR numbers with get_rule.
+Start with a failing test where one exists (an ability activated twice keeps each activation's own tapped creature). Run
+only the touched test classes by FQCN. Don't commit.
 ```
 
 ## 22. A copied "exiled with" reader sees every exile of the copier

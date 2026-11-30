@@ -157,6 +157,31 @@ class HofriGhostforgeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Clone entering as a copy of a Spirit has its ability but returns no card when it leaves")
+    void cloneOfSpiritReturnsNothing() {
+        harness.addToBattlefield(player1, new HofriGhostforge());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        destroyWithShock(findPermanent(player1, "Grizzly Bears"));
+        harness.passBothPriorities();
+        Permanent spirit = findPermanent(player1, "Grizzly Bears");
+
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, spirit.getId());
+        Permanent clone = findPermanents(player1, "Grizzly Bears").stream()
+                .filter(permanent -> !permanent.getCard().isToken()).findFirst().orElseThrow();
+
+        harness.inMutationScope(() ->
+                harness.getPermanentRemovalService().removePermanentToHand(gd, clone));
+        assertThat(gd.stack).hasSize(1);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gd.exiledCards).anyMatch(exiled -> exiled.card().getName().equals("Grizzly Bears"));
+    }
+
+    @Test
     @CardUsed({QueenAllenalOfRuadach.class, ParallelLives.class})
     @DisplayName("The controller is asked to order Queen Allenal and Parallel Lives for the Spirit copy")
     void controllerIsAskedToOrderTokenReplacements() {

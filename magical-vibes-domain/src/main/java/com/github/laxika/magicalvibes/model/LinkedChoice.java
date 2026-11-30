@@ -22,5 +22,11 @@ public enum LinkedChoice {
      * The permanent whose ability created this token ({@code CreateTokenAndLinkToSourceEffect}), which a token linked
      * to it refers to in "when this leaves the battlefield, sacrifice [that permanent]".
      */
-    CREATOR
+    CREATOR,
+    /**
+     * The card exiled by the ability that created this token and gave it "when this leaves the battlefield, return the
+     * exiled card to its owner's graveyard" (Hofri Ghostforge's Spirits): a card id. A copy of the token has the
+     * ability but no such card (Hofri Ghostforge's rulings).
+     */
+    EXILED_CARD
 }

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -30,7 +31,7 @@ public class ReturnLinkedCardToOwnerGraveyardEffectHandler implements NormalEffe
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         // The leaving token's link, as the token last existed on the battlefield.
         UUID linkedCardId = entry.getSourcePermanentSnapshot() == null
-                ? null : entry.getSourcePermanentSnapshot().getChosenPermanentId();
+                ? null : entry.getSourcePermanentSnapshot().getLinkedChoice(LinkedChoice.EXILED_CARD);
         if (linkedCardId == null) {
             return;
         }
