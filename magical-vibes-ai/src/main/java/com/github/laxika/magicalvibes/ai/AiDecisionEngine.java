@@ -2490,10 +2490,11 @@ public abstract class AiDecisionEngine {
             return false;
         }
         ManaCost cost = effectiveManaCost(gameData, card, manaCost);
-        int effectiveXValue = cost.hasX() ? (xValue != null ? xValue : 1) : 0;
-        int costModifier = xValue == null
+        Integer paidX = paidXValue(card, xValue);
+        int effectiveXValue = cost.hasX() ? (paidX != null ? paidX : 1) : 0;
+        int costModifier = paidX == null
                 ? castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card)
-                : castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card, xValue);
+                : castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card, paidX);
         costModifier += targetingTax;
         return canPayManaCostWithDelve(gameData, card, cost, virtualPool,
                 cost.hasX() ? effectiveXValue : null, costModifier);
@@ -2593,12 +2594,13 @@ public abstract class AiDecisionEngine {
             int targetReduction = castingCostService.computeTargetBasedCostReduction(
                     gameData, aiPlayer.getId(), card, costReductionTargetIds);
             ManaCost validationCost = effectiveManaCost(gameData, card, selectedModeManaCost);
-            int costModifier = xValue == null
+            Integer paidX = paidXValue(card, xValue);
+            int costModifier = paidX == null
                     ? castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card)
-                    : castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card, xValue);
+                    : castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card, paidX);
             costModifier += targetingTax - targetReduction;
             return canPayManaCostWithDelve(
-                    gameData, card, validationCost, virtualPool, xValue, costModifier);
+                    gameData, card, validationCost, virtualPool, paidX, costModifier);
         }
 
         boolean hasTargetBasedCostReduction = castingCostService.hasTargetBasedCastCostReduction(card);
@@ -2615,11 +2617,12 @@ public abstract class AiDecisionEngine {
         }
 
         ManaCost validationCost = effectiveManaCost(gameData, card, gameData.baseManaCostOf(card));
-        int costModifier = xValue == null
+        Integer paidX = paidXValue(card, xValue);
+        int costModifier = paidX == null
                 ? castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card)
-                : castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card, xValue);
+                : castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card, paidX);
         return canPayManaCostWithDelve(
-                gameData, card, validationCost, virtualPool, xValue,
+                gameData, card, validationCost, virtualPool, paidX,
                 costModifier + targetingTax - targetReduction);
     }
 
@@ -3472,10 +3475,11 @@ public abstract class AiDecisionEngine {
         }
 
         ManaCost cost = effectiveManaCost(gameData, card, manaCost);
-        int effectiveXValue = cost.hasX() ? (xValue != null ? xValue : 0) : 0;
-        int costModifier = xValue == null
+        Integer paidX = paidXValue(card, xValue);
+        int effectiveXValue = cost.hasX() ? (paidX != null ? paidX : 0) : 0;
+        int costModifier = paidX == null
                 ? castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card)
-                : castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card, xValue);
+                : castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card, paidX);
         costModifier += targetingTax;
         ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
         int maximumDelveReduction = castingCostService.maximumDelveReduction(
@@ -3527,6 +3531,16 @@ public abstract class AiDecisionEngine {
             }
         }
         return null;
+    }
+
+    /**
+     * The X a cast pays mana for. A caster's-modal spell's play request carries its mode selection
+     * in the {@code xValue} slot and the engine announces X = 0 for it, so a mode encoding (which is
+     * negative for "choose one or more" and multi-mode selections) must never be paid as X — paying
+     * it would under-tap an {X} modal spell such as Drown in Dreams and get the cast refused.
+     */
+    protected Integer paidXValue(Card card, Integer xValue) {
+        return xValue != null && findChooseOneEffect(card) != null ? Integer.valueOf(0) : xValue;
     }
 
     /** Returns a selected modal option's own total cost, or null for ordinary modals. */
@@ -4005,7 +4019,8 @@ public abstract class AiDecisionEngine {
                                 + gameQueryService.getEffectiveToughness(gameData, permanent)))
                 .toList();
         boolean sacrificeAllowed = gameQueryService.canSacrificeCreaturesForCosts(gameData);
-        int effectiveXValue = xValue != null ? xValue : 0;
+        Integer paidX = paidXValue(card, xValue);
+        int effectiveXValue = paidX != null ? paidX : 0;
         for (int count = 0; count <= creatures.size(); count++) {
             int reduction = count * reductionEffect.reductionPerCreature();
             int remainingModifier = costModifier - reduction;
@@ -4099,6 +4114,7 @@ public abstract class AiDecisionEngine {
             return false;
         }
         ManaCost cost = effectiveManaCost(gameData, card, manaCost);
+        Integer paidX = paidXValue(card, xValue);
         int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card)
                 + targetingTax - delveReduction - costReduction;
         if (card.isRequiresBasicLandMana()) {
@@ -4117,12 +4133,12 @@ public abstract class AiDecisionEngine {
                 }
             }
             int additionalGenericCost = costModifier
-                    + (cost.hasX() && xValue != null ? xValue : 0);
+                    + (cost.hasX() && paidX != null ? paidX : 0);
             return manaManager.canPayCostWithConvoke(gameData, aiPlayer.getId(), cost,
                     additionalGenericCost, excludedPermanentIds, convokeContributions);
         }
-        if (cost.hasX() && xValue != null) {
-            return manaManager.canPayXCost(gameData, aiPlayer.getId(), card, cost, xValue,
+        if (cost.hasX() && paidX != null) {
+            return manaManager.canPayXCost(gameData, aiPlayer.getId(), card, cost, paidX,
                     costModifier, excludedPermanentIds);
         }
         return manaManager.canPayCost(gameData, aiPlayer.getId(), cost, costModifier,
@@ -4154,9 +4170,10 @@ public abstract class AiDecisionEngine {
             return paymentOpenedDecisionWindow(gameData, stackSizeBeforePayment);
         }
 
-        if (cost.hasX() && xValue != null) {
+        Integer paidX = paidXValue(card, xValue);
+        if (cost.hasX() && paidX != null) {
             manaManager.tapLandsForXSpellExcluding(gameData, aiPlayer.getId(), card, cost,
-                    xValue, costModifier, tap, excludedPermanentIds);
+                    paidX, costModifier, tap, excludedPermanentIds);
         } else {
             manaManager.tapLandsForCostExcluding(gameData, aiPlayer.getId(), cost,
                     costModifier, tap, false, excludedPermanentIds);
@@ -4198,8 +4215,9 @@ public abstract class AiDecisionEngine {
         int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card)
                 + targetingTax;
         ManaCost cost = effectiveManaCost(gameData, card, manaCost);
+        Integer paidX = paidXValue(card, xValue);
         int additionalGenericCost = costModifier
-                + (cost.hasX() && xValue != null ? xValue : 0) - delveReduction;
+                + (cost.hasX() && paidX != null ? paidX : 0) - delveReduction;
         List<ManaColor> contributions = new ArrayList<>();
         if (cost.canPayWithConvoke(pool, additionalGenericCost, contributions)) {
             return List.of();

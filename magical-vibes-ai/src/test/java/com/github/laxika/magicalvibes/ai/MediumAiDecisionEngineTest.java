@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.condition.ControlledCommanderAsCast;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -264,6 +266,22 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(clearcutter.getId());
         assertThat(clearcutter.isTapped()).isFalse();
         assertThat(plains).allMatch(Permanent::isTapped);
+    }
+
+    /**
+     * An {X} "choose one or more" spell whose X is never announced: its play request carries the
+     * mode selection (a negative encoding) where X would go, and the engine casts it with X = 0.
+     */
+    private Card xCostChooseOneOrMoreSpell() {
+        Card card = new Card();
+        card.setName("X cost choose one or more");
+        card.setType(CardType.SORCERY);
+        card.setManaCost("{X}{2}{U}");
+        card.addSpellEffect(ChooseOneEffect.oneOrMoreWhen(List.of(
+                new ChooseOneEffect.ChooseOneOption("Draw a card", new DrawCardEffect(1)),
+                new ChooseOneEffect.ChooseOneOption("Gain 2 life", new GainLifeEffect(2))
+        ), new ControlledCommanderAsCast()));
+        return card;
     }
 
     private Card fixedCountRepeatableModalSpell() {
@@ -2088,6 +2106,23 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Cryptic Command");
         assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(target.getId());
+    }
+
+    @Test
+    @DisplayName("Medium AI pays the whole cost of an {X} choose-one-or-more spell, not the mode encoding as X")
+    void paysFullCostOfXCostChooseOneOrMoreSpell() {
+        giveAiPriority();
+        giveAiIslands(4);
+        Card spell = xCostChooseOneOrMoreSpell();
+        harness.setHand(aiPlayer, List.of(spell));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(spell.getId()));
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).filteredOn(Permanent::isTapped).hasSize(3);
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(aiPlayer.getId())).hasSize(1);
     }
 
     @Test

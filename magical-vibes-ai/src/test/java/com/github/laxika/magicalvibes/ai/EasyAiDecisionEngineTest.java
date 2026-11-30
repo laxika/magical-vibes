@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.condition.ControlledCommanderAsCast;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
@@ -552,6 +554,22 @@ class EasyAiDecisionEngineTest {
             }
         }
 
+        /**
+         * An {X} "choose one or more" spell whose X is never announced: its play request carries the
+         * mode selection (a negative encoding) where X would go, and the engine casts it with X = 0.
+         */
+        private Card xCostChooseOneOrMoreSpell() {
+            Card card = new Card();
+            card.setName("X cost choose one or more");
+            card.setType(CardType.SORCERY);
+            card.setManaCost("{X}{2}{U}");
+            card.addSpellEffect(ChooseOneEffect.oneOrMoreWhen(List.of(
+                    new ChooseOneEffect.ChooseOneOption("Draw a card", new DrawCardEffect(1)),
+                    new ChooseOneEffect.ChooseOneOption("Gain 2 life", new GainLifeEffect(2))
+            ), new ControlledCommanderAsCast()));
+            return card;
+        }
+
         private Card fixedCountRepeatableModalSpell() {
             Card card = new Card();
             card.setName("Repeatable modal draw");
@@ -563,6 +581,24 @@ class EasyAiDecisionEngineTest {
                     new ChooseOneEffect.ChooseOneOption("Draw third", new DrawCardEffect(1))
             ), 3));
             return card;
+        }
+
+        @Test
+        @DisplayName("Easy AI pays the whole cost of an {X} choose-one-or-more spell, not the mode encoding as X")
+        void paysFullCostOfXCostChooseOneOrMoreSpell() {
+            giveAiPriority();
+            giveManaSources(Island::new, 4);
+            Card spell = xCostChooseOneOrMoreSpell();
+            testHarness.setHand(aiTestPlayer, List.of(spell));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(spell.getId()));
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId()))
+                    .filteredOn(Permanent::isTapped).hasSize(3);
+            testHarness.passBothPriorities();
+            assertThat(testGd.playerHands.get(aiTestPlayer.getId())).hasSize(1);
         }
 
         @Test

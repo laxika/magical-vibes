@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.d.DrownInDreams;
 import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.cards.a.AwesomePresence;
@@ -3036,6 +3037,39 @@ class RandomAiDecisionEngineTest {
                         .forEach(permanent -> permanentIds.add(permanent.getId()));
                 assertThat(entry.getTargetId()).isIn(permanentIds);
             });
+        } finally {
+            watcher.uninstall();
+        }
+    }
+
+    @Test
+    @DisplayName("Pays Drown in Dreams' full cost instead of treating its mode encoding as X")
+    @CardUsed({DrownInDreams.class, Island.class})
+    void paysFullCostOfXCostModalSpell() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(aiPlayer, new Island());
+        }
+        DrownInDreams drownInDreams = new DrownInDreams();
+        harness.setHand(aiPlayer, List.of(drownInDreams));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.UPKEEP);
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            assertThat(gameData.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(drownInDreams.getId()));
+            assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
+                    .filteredOn(Permanent::isTapped)
+                    .hasSize(3);
         } finally {
             watcher.uninstall();
         }
