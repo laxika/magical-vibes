@@ -39,6 +39,7 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.h.Hipparion;
 import com.github.laxika.magicalvibes.cards.h.HollowWarrior;
 import com.github.laxika.magicalvibes.cards.h.HowlingMine;
+import com.github.laxika.magicalvibes.cards.i.Indicate;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.i.IslandSanctuary;
 import com.github.laxika.magicalvibes.cards.b.BerserkersOfBloodRidge;
@@ -127,6 +128,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -3000,6 +3002,43 @@ class RandomAiDecisionEngineTest {
         assertThat(support.isAttackedThisTurn()).isTrue();
         assertThat(warrior.isAttackedThisTurn()).isFalse();
         assertThat(gameData.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
+    }
+
+    @Test
+    @DisplayName("Casts an effectless spell that only declares a target with a legal target")
+    void castsEffectlessTargetedSpellWithATarget() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player opponent = harness.getPlayer1();
+        Player aiPlayer = harness.getPlayer2();
+
+        Permanent bears = harness.addToBattlefieldAndReturn(opponent, new GrizzlyBears());
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(aiPlayer, new Island());
+        }
+        Indicate indicate = new Indicate();
+        harness.setHand(aiPlayer, List.of(indicate));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            assertThat(gameData.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(indicate);
+                List<UUID> permanentIds = new ArrayList<>(List.of(bears.getId()));
+                gameData.playerBattlefields.get(aiPlayer.getId())
+                        .forEach(permanent -> permanentIds.add(permanent.getId()));
+                assertThat(entry.getTargetId()).isIn(permanentIds);
+            });
+        } finally {
+            watcher.uninstall();
+        }
     }
 
     private RandomAiDecisionEngine createAlwaysActivateEngine(

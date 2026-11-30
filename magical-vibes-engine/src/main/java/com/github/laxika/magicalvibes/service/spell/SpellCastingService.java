@@ -4655,14 +4655,9 @@ public class SpellCastingService {
                 && !(castTimeTargetFilter instanceof GraveyardCardPredicateTargetFilter);
         // An instant or sorcery that declares a required target but has no effect to carry it
         // ("Target permanent.", Indicate) still has to be cast with that target (CR 601.2c).
-        TargetFilter effectlessTargetFilter = card.getTargetFilter(kicked);
         boolean effectlessSpellWithRequiredTarget = !wasModal
-                && (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))
-                && targetingSpellEffects.stream().allMatch(CostEffect.class::isInstance)
-                && card.getMinTargets() > 0
-                && effectlessTargetFilter != null
-                && !(effectlessTargetFilter instanceof StackEntryPredicateTargetFilter)
-                && !(effectlessTargetFilter instanceof GraveyardCardPredicateTargetFilter);
+                && EffectResolution.isEffectlessSpellWithRequiredTarget(
+                card, targetingSpellEffects, card.getTargetFilter(kicked));
         boolean unwrappedNeedsTarget = EffectResolution.needsSpellCastTarget(
                 targetingSpellEffects, card.isAuraThatRequiresAttachment(), card.isEnchantPlayer())
                 || modalHasBattlefieldOrPlayerTarget || effectlessSpellWithRequiredTarget;

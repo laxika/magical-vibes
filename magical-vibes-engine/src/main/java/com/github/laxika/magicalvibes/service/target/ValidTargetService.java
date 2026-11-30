@@ -225,6 +225,20 @@ public class ValidTargetService {
                     card.isAuraThatRequiresAttachment(), card.isEnchantPlayer());
         }
 
+        // An effectless spell ("Target permanent.", Indicate) targets only through its declared
+        // target group, so the effect-derived target types above miss what it can target.
+        TargetFilter declaredTargetFilter = card.getTargetFilter(Boolean.TRUE.equals(kicked));
+        if (modeSelection == null
+                && EffectResolution.isEffectlessSpellWithRequiredTarget(card, spellEffects, declaredTargetFilter)) {
+            allowedTargets = new java.util.HashSet<>(allowedTargets);
+            if (TargetLegalityService.targetFilterAllowsPermanent(declaredTargetFilter)) {
+                allowedTargets.add(TargetType.PERMANENT);
+            }
+            if (TargetLegalityService.targetFilterAllowsPlayer(declaredTargetFilter)) {
+                allowedTargets.add(TargetType.PLAYER);
+            }
+        }
+
         List<UUID> validPermanentIds = new ArrayList<>();
         List<UUID> validPlayerIds = new ArrayList<>();
         List<UUID> validGraveyardCardIds = new ArrayList<>();

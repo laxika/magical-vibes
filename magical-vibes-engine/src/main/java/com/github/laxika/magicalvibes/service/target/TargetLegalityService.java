@@ -1613,12 +1613,12 @@ public class TargetLegalityService {
         return Optional.empty();
     }
 
-    private static boolean targetFilterAllowsPlayer(TargetFilter targetFilter) {
+    static boolean targetFilterAllowsPlayer(TargetFilter targetFilter) {
         return targetFilter instanceof AnyTargetPredicateTargetFilter
                 || targetFilter instanceof PlayerPredicateTargetFilter;
     }
 
-    private static boolean targetFilterAllowsPermanent(TargetFilter targetFilter) {
+    static boolean targetFilterAllowsPermanent(TargetFilter targetFilter) {
         return targetFilter instanceof AnyTargetPredicateTargetFilter
                 || targetFilter instanceof ControlledPermanentPredicateTargetFilter
                 || targetFilter instanceof OwnedPermanentPredicateTargetFilter

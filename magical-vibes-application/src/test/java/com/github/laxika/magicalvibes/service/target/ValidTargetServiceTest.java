@@ -41,6 +41,7 @@ import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetF
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerDamagedBySourceThisTurnPredicate;
@@ -512,6 +513,38 @@ class ValidTargetServiceTest {
 
             assertThat(response.validPermanentIds()).containsExactly(creature.getId());
             assertThat(response.validPlayerIds()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("an effectless spell offers every permanent its declared permanent target allows")
+        void effectlessSpellOffersPermanentsFromItsDeclaredTarget() {
+            Card spell = createCard();
+            spell.target(new PermanentPredicateTargetFilter(
+                    new PermanentTruePredicate(), "Target must be a permanent"));
+            Permanent ownPermanent = addPermanentToBattlefield(player1Id, createCreatureCard());
+            Permanent opponentPermanent = addPermanentToBattlefield(player2Id, createCreatureCard());
+
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
+                    gameData, spell, player1Id, List.of());
+
+            assertThat(response.validPermanentIds())
+                    .containsExactlyInAnyOrder(ownPermanent.getId(), opponentPermanent.getId());
+            assertThat(response.validPlayerIds()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("an effectless spell with a declared player target offers players only")
+        void effectlessSpellOffersPlayersFromItsDeclaredTarget() {
+            Card spell = createCard();
+            spell.target(new PlayerPredicateTargetFilter(
+                    new PlayerRelationPredicate(PlayerRelation.ANY), "Target must be a player"));
+            addPermanentToBattlefield(player2Id, createCreatureCard());
+
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
+                    gameData, spell, player1Id, List.of());
+
+            assertThat(response.validPermanentIds()).isEmpty();
+            assertThat(response.validPlayerIds()).containsExactlyInAnyOrder(player1Id, player2Id);
         }
 
         @Test

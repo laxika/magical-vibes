@@ -52,9 +52,12 @@ import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.TeamworkCostPaid;
+import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
+import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.ArrayList;
@@ -483,7 +486,28 @@ public final class EffectResolution {
     public static boolean needsTarget(Card card) {
         return needsTarget(
                 card.getCastingCostsAndSpellEffects(), List.of(),
-                card.isAuraThatRequiresAttachment(), card.isEnchantPlayer());
+                card.isAuraThatRequiresAttachment(), card.isEnchantPlayer())
+                || isEffectlessSpellWithRequiredTarget(card, card.getCastingCostsAndSpellEffects(),
+                card.getTargetFilter());
+    }
+
+    /**
+     * True for an instant or sorcery that declares a required permanent or player target but has no
+     * effect to carry it ("Target permanent.", Indicate). The target comes only from the card's target
+     * group, so the effect-based checks miss it, yet the spell must still be cast with that target
+     * (CR 601.2c).
+     *
+     * @param spellEffects the spell effects the cast resolves with, including casting costs
+     * @param targetFilter the filter of the target group the cast uses
+     */
+    public static boolean isEffectlessSpellWithRequiredTarget(Card card, List<CardEffect> spellEffects,
+                                                               TargetFilter targetFilter) {
+        return (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))
+                && spellEffects.stream().allMatch(CostEffect.class::isInstance)
+                && card.getMinTargets() > 0
+                && targetFilter != null
+                && !(targetFilter instanceof StackEntryPredicateTargetFilter)
+                && !(targetFilter instanceof GraveyardCardPredicateTargetFilter);
     }
 
     /**
