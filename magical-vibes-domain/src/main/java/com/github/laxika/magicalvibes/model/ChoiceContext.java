@@ -16,6 +16,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -344,10 +345,16 @@ public sealed interface ChoiceContext {
         }
     }
 
-    /** Chooses the mode of a modal spell cast from the top of a library during resolution (Galvanoth). */
-    record LibraryFreeCastModeChoice(UUID cardId, Map<String, Integer> modes) implements ChoiceContext {
+    /**
+     * Chooses the mode of a modal spell played from the top of a library without paying its mana cost (Djinn of
+     * Wishes). The card stays on top until its cost increases are paid, after the mode and its targets
+     * (CR 601.2b, 601.2c, 601.2g); {@code cast} is the play, answered as declined when they aren't.
+     */
+    record LibraryFreeCastModeChoice(UUID cardId, Map<String, Integer> modes,
+                                     PayFreeCastCostIncreaseEffect.LibraryTopCast cast) implements ChoiceContext {
         public LibraryFreeCastModeChoice {
             modes = Map.copyOf(modes);
+            Objects.requireNonNull(cast, "cast");
         }
     }
 
@@ -2563,15 +2570,18 @@ public sealed interface ChoiceContext {
     /**
      * The mode choice of a modal spell being cast by an effect (a free cast). {@code sourceZone} is the zone the card
      * is cast from, carried here until the spell is put onto the stack, whose entry and cast triggers then use it.
+     * {@code freeCast} is the free cast whose cost increases are paid once the mode and its targets are chosen
+     * (CR 601.2b, 601.2c, 601.2g), answered as declined when they aren't; null for a cast whose mana cost is paid.
      */
     record LibraryCastModeChoice(Card cardToCast, UUID controllerId, ChooseOneEffect effect,
                                  StackEntryType spellType, List<Integer> modeIndices,
-                                 Integer discoverValue, Zone sourceZone) implements ChoiceContext {
+                                 Integer discoverValue, Zone sourceZone,
+                                 PayFreeCastCostIncreaseEffect.PausedCast freeCast) implements ChoiceContext {
 
         public LibraryCastModeChoice(Card cardToCast, UUID controllerId, ChooseOneEffect effect,
                                      StackEntryType spellType, List<Integer> modeIndices,
                                      Integer discoverValue) {
-            this(cardToCast, controllerId, effect, spellType, modeIndices, discoverValue, Zone.LIBRARY);
+            this(cardToCast, controllerId, effect, spellType, modeIndices, discoverValue, Zone.LIBRARY, null);
         }
 
         public LibraryCastModeChoice {

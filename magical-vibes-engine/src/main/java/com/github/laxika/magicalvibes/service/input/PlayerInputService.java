@@ -1236,8 +1236,20 @@ public class PlayerInputService {
     public void beginLibraryCastModeChoice(GameData gameData, UUID controllerId, Card cardToCast,
             com.github.laxika.magicalvibes.model.effect.ChooseOneEffect effect, StackEntryType spellType,
             List<Integer> modeIndices, Integer discoverValue, Zone sourceZone) {
+        beginLibraryCastModeChoice(gameData, controllerId, cardToCast, effect, spellType, modeIndices,
+                discoverValue, sourceZone, null);
+    }
+
+    /**
+     * Asks for the mode of a spell cast by an effect; {@code freeCast} is the free cast whose cost increases are paid
+     * once the mode is chosen, or null when the spell's mana cost is paid ({@link ChoiceContext.LibraryCastModeChoice}).
+     */
+    public void beginLibraryCastModeChoice(GameData gameData, UUID controllerId, Card cardToCast,
+            com.github.laxika.magicalvibes.model.effect.ChooseOneEffect effect, StackEntryType spellType,
+            List<Integer> modeIndices, Integer discoverValue, Zone sourceZone,
+            com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect.PausedCast freeCast) {
         ChoiceContext.LibraryCastModeChoice ctx = new ChoiceContext.LibraryCastModeChoice(
-                cardToCast, controllerId, effect, spellType, modeIndices, discoverValue, sourceZone);
+                cardToCast, controllerId, effect, spellType, modeIndices, discoverValue, sourceZone, freeCast);
         List<String> optionLabels = effect.options().stream()
                 .map(com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption::label)
                 .toList();

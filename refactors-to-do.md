@@ -904,43 +904,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 25. Library free casts of modal spells ask for their cost increases before the mode
-
-**Status:** open · **Found:** 2026-11-28, entry 18 line P12 (the free casts now ask for their cost-increase mana after their
-targets, `FreeCastCostIncreaseSupport.payOrDefer` / `askAfterTargets`)
-
-**Problem.** Two free-cast flows still ask for a spell's cost-increase mana (the `PayFreeCastCostIncreaseEffect` question, during
-which mana abilities may be activated) before the choices that come first in casting:
-- a single-choice modal spell found by a library search (`LibraryChoiceHandlerService.castCardWithoutPaying`, then
-  `handleLibraryCastModeChoice`) or played from the top of a library (`MayCastHandlerService.payLibraryTopCostIncreases`, then
-  `completeLibraryFreeCastModeChoice`) is asked before its mode is chosen, so before that mode's targets;
-- Invasion of Alara's cast-one-put-other (`PausedCast.CastOneOtherToHand`) is asked before any card moves, so before the chosen
-  card's targets.
-
-CR 601.2b and 601.2c put the mode and targets before the mana abilities and payment (CR 601.2g, 601.2h). It shows only when a
-mana ability activated while the question is asked removes the only target of a mode (or of the Invasion card), which keeps the
-spell from being cast instead of letting it be cast and fizzle (CR 608.2b).
-
-**Why it matters.** Rules accuracy (AGENTS.md). No test shows it; the queue, exile, hand, revealed-card, library-search,
-library-top and graveyard flows already ask after targets, and the queue after modes.
-
-**Proposed direction.** Defer the payment through the mode choice as the targeted flows do: `payOrDefer` for a modal spell, the
-mode-choice completion re-keying the deferral to the face it casts (a modal double-faced card's back face), the target choice
-asking as now, and an untargeted mode asking before its stack entry with a new `PausedCast` that completes the mode choice again.
-Invasion of Alara needs the other card moved to the hand only after the cast, or put back when the payment is declined (the
-card's ruling lets its caster choose the card for the hand when nothing is cast).
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 25: make the library-search and library-top free casts of single-choice modal spells, and Invasion
-of Alara's cast-one-put-other, ask for their cost-increase mana after the mode and targets are chosen (CR 601.2b, 601.2c,
-601.2g). Read AGENTS.md, agent-docs/ARCHITECTURE.md and FreeCastCostIncreaseSupport (payOrDefer, askAfterTargets) first; the
-queue's QueueEntryCast is the modal pattern. Confirm each with a failing test (Thalia on the battlefield, a modal spell with a
-targeted mode, the target sacrificed for mana while the payment is asked). Run only the touched test classes by FQCN. Don't
-commit.
-```
-
 ## 26. Most token-copy creations aren't offered the first-token-creation replacements
 
 **Status:** open · **Found:** 2026-11-28, entry 18 line L2 (the substitutes of Esix, Mirrormind Crown and Moonlit Meditation keep

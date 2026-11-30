@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.mayfx;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
@@ -27,7 +28,8 @@ import java.util.UUID;
  * Answers the cost-increase payment question of a free cast ({@link PayFreeCastCostIncreaseEffect}). The caster has
  * activated the mana abilities they chose while it was asked (CR 601.2g); accepted with enough mana in the pool, the
  * paused flow goes on and pays from it, otherwise the card is not cast. A payment asked after the spell's targets were
- * chosen ({@link PayFreeCastCostIncreaseEffect.AfterTargets}) is paid here and completes the target choice again.
+ * chosen ({@link PayFreeCastCostIncreaseEffect.AfterTargets}) is paid here and completes the target choice again; one
+ * asked after its mode was chosen ({@link PayFreeCastCostIncreaseEffect.AfterModes}) completes the mode choice again.
  */
 @Component
 public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
@@ -92,6 +94,8 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
         switch (paused) {
             case PayFreeCastCostIncreaseEffect.AfterTargets afterTargets -> resumeAfterTargets(gameData, player,
                     ability, payment, afterTargets, paid);
+            case PayFreeCastCostIncreaseEffect.AfterModes afterModes -> resumeAfterModes(gameData, player, ability,
+                    payment, afterModes, paid);
             case PayFreeCastCostIncreaseEffect.QueueEntryCast queued -> exileFreeCastQueueSupport
                     .resumePreparedCastAfterCostIncreaseDecision(gameData, queued, payment.zone(), paid);
             case PayFreeCastCostIncreaseEffect.ExileCast exile -> exileFreeCastSupport.resumeAfterCostIncreaseDecision(
@@ -118,6 +122,30 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
                     .resumeGraveyardCastAfterCostIncreaseDecision(gameData, player, graveyard, paid);
             case PayFreeCastCostIncreaseEffect.CastOneOtherToHand castOne -> libraryChoiceHandlerService
                     .resumeCastOneAfterCostIncreaseDecision(gameData, player, castOne, paid);
+        }
+    }
+
+    /**
+     * Paid, the mode choice is completed again with the mode chosen, which pays the cost increases from the pool and
+     * casts the spell (CR 601.2g, 601.2h). Declined, the cast flow it came from is answered as declined, the card still
+     * where that flow left it.
+     */
+    private void resumeAfterModes(GameData gameData, Player player, PendingMayAbility ability,
+                                  PayFreeCastCostIncreaseEffect payment,
+                                  PayFreeCastCostIncreaseEffect.AfterModes afterModes, boolean paid) {
+        if (!paid) {
+            if (afterModes.modeChoice() instanceof ChoiceContext.LibraryCastModeChoice choice) {
+                gameData.spellsGrantedHasteOnEntry.remove(choice.cardToCast().getId());
+            }
+            resume(gameData, player, ability, payment, afterModes.origin(), false);
+            return;
+        }
+        switch (afterModes.modeChoice()) {
+            case ChoiceContext.LibraryCastModeChoice choice -> libraryChoiceHandlerService
+                    .handleLibraryCastModeChoice(gameData, player, afterModes.chosenLabel(), choice, true);
+            case ChoiceContext.LibraryFreeCastModeChoice choice -> mayCastHandlerService
+                    .completeLibraryFreeCastModeChoice(gameData, player, afterModes.chosenLabel(), choice);
+            default -> throw new IllegalStateException("Not a free-cast mode choice: " + afterModes.modeChoice());
         }
     }
 

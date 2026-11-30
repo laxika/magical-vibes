@@ -1,14 +1,17 @@
 package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.cards.a.AwakenTheMaelstrom;
+import com.github.laxika.magicalvibes.cards.b.BloodPet;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -110,6 +113,62 @@ class InvasionOfAlaraTest extends BaseCardTest {
         assertThat(gd.exiledCards).extracting(entry -> entry.card()).contains(counsel);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(counsel);
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == counsel);
+    }
+
+    @Test
+    @CardUsed({Shock.class, BloodPet.class})
+    @DisplayName("A targeted chosen card chooses its target before its cost increase is asked, and the other card goes to hand only once it is cast")
+    void targetIsChosenBeforeTheCostIncrease() {
+        Shock shock = new Shock();
+        GrizzlyBears bears = new GrizzlyBears();
+        Plains land = new Plains();
+        setLibrary(List.of(land, shock, bears));
+        castInvasion();
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Permanent bloodPet = harness.addToBattlefieldAndReturn(player1, new BloodPet());
+        Permanent plains = harness.addToBattlefieldAndReturn(player1, new Plains());
+
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, bloodPet.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(bears);
+        gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(bloodPet), 0, null,
+                null, null);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack.getLast().getCard()).isSameAs(shock);
+        assertThat(gd.stack.getLast().getTargetId()).isEqualTo(bloodPet.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(plains.isTapped()).isFalse();
+        assertThat(gd.playerHands.get(player1.getId())).contains(bears);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
+        assertThat(gd.exiledCards).isEmpty();
+    }
+
+    @Test
+    @CardUsed({Shock.class})
+    @DisplayName("Declining the cost increase after the target is chosen lets the caster choose the hand card; the other stays exiled")
+    void decliningAfterTheTargetLeavesTheHandChoice() {
+        Shock shock = new Shock();
+        GrizzlyBears bears = new GrizzlyBears();
+        setLibrary(List.of(shock, bears));
+        castInvasion();
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.addToBattlefield(player1, new Plains());
+
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(1));
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(bears);
+        assertThat(gd.exiledCards).extracting(entry -> entry.card()).contains(shock);
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard() == shock);
+        harness.assertLife(player2, 20);
     }
 
     private void castInvasion() {

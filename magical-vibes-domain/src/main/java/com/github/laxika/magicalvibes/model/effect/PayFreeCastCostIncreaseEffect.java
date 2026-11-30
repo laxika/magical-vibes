@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.FreeCastKickerOffer;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -30,7 +31,7 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
     /** The cast flow the payment paused. */
     public sealed interface PausedCast permits ExileCast, QueueCast, HandCast, LibraryCast, RevealedCast, SplitCast,
             LibraryTopCast, GraveyardSpellCast, GraveyardCardCast, GraveyardPlay, CastOneOtherToHand, AfterTargets,
-            QueueEntryCast {
+            AfterModes, QueueEntryCast {
     }
 
     /**
@@ -64,6 +65,25 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
             Objects.requireNonNull(origin, "origin");
             Objects.requireNonNull(targetChoice, "targetChoice");
             Objects.requireNonNull(chosenId, "chosenId");
+        }
+    }
+
+    /**
+     * A modal free cast paused on its cost-increase payment after its mode was chosen, the mode needing no target: the
+     * mode is chosen before the total cost is determined and its mana paid (CR 601.2b, 601.2f, 601.2g). Paid,
+     * {@code modeChoice} is completed again with {@code chosenLabel}, paying from the pool; declined, {@code origin} is
+     * answered as declined. A mode that needs a target defers its payment to the target choice instead
+     * ({@link Deferred}).
+     *
+     * @param origin      the cast flow the mode choice belongs to
+     * @param modeChoice  the completed mode choice
+     * @param chosenLabel the mode chosen
+     */
+    public record AfterModes(PausedCast origin, ChoiceContext modeChoice, String chosenLabel) implements PausedCast {
+        public AfterModes {
+            Objects.requireNonNull(origin, "origin");
+            Objects.requireNonNull(modeChoice, "modeChoice");
+            Objects.requireNonNull(chosenLabel, "chosenLabel");
         }
     }
 
@@ -227,19 +247,27 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
     }
 
     /**
-     * "You may cast one of them without paying its mana cost. Put the other into your hand" (Invasion of Alara), asked
-     * before any of the exiled cards moves: paid, the chosen card is cast and the other goes to the hand; otherwise
-     * the caster chooses the card for the hand and the uncast one stays in exile (the card's ruling).
+     * "You may cast one of them without paying its mana cost. Put the other into your hand" (Invasion of Alara): the
+     * chosen card is cast from exile, and nothing moves until its cost increases are paid, after its mode and targets
+     * (CR 601.2b, 601.2c, 601.2g). Paid, the chosen card leaves exile as it is cast and the other goes to the hand;
+     * otherwise the caster chooses the card for the hand and the uncast one stays in exile (the card's ruling).
      *
+     * @param playerId    the caster, whose hand and library the cards go to
      * @param searchCards the cards that may be cast or put into the hand
      * @param sourceCards every card the effect exiled
      * @param cardIndex   the index in {@code searchCards} of the card being cast
      */
-    public record CastOneOtherToHand(List<Card> searchCards, List<Card> sourceCards, int cardIndex)
+    public record CastOneOtherToHand(UUID playerId, List<Card> searchCards, List<Card> sourceCards, int cardIndex)
             implements PausedCast {
         public CastOneOtherToHand {
+            Objects.requireNonNull(playerId, "playerId");
             searchCards = List.copyOf(searchCards);
             sourceCards = List.copyOf(sourceCards);
+        }
+
+        /** The card being cast. */
+        public Card chosenCard() {
+            return searchCards.get(cardIndex);
         }
     }
 

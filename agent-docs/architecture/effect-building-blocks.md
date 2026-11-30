@@ -130,7 +130,9 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   spell's payment comes after its targets (CR 601.2c, 601.2g): its flow calls `payOrDefer` instead, leaves the card in its zone,
   and the target choice's completion (`PermanentChoiceSpellHandlerService`) calls `askAfterTargets` before anything else; the
   paid answer (`PausedCast.AfterTargets`) moves the card out of its zone and completes the choice again without rechecking the
-  target. The free-cast queue asks a modal spell's payment after its modes (`QueueEntryCast`).
+  target. A modal spell's payment comes after its mode (CR 601.2b): the mode choice's completion pays, judged for the face the
+  mode casts, deferring to the target choice for a targeted mode and otherwise asking with `PausedCast.AfterModes`, whose paid
+  answer completes the mode choice again (the free-cast queue: `QueueEntryCast`).
 - "Until [source] leaves the battlefield" is `UNTIL_SOURCE_LEAVES`, and a control effect with it (or "until you lose control")
   holds while its source is phased out (`DurationClock.holds`; CR 702.26d); a resolution's "for as long as that Aura is attached"
   is `WHILE_REMAINS_ATTACHED` (CR 702.26f).

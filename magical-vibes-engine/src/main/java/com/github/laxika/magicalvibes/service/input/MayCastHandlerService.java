@@ -277,24 +277,91 @@ public class MayCastHandlerService {
         }
     }
 
-    /** Completes a library free cast's mode choice ({@code LibraryFreeCastModeChoice}) and casts the spell. */
+    /**
+     * Completes the mode choice of the library's top card being played without paying its mana cost
+     * ({@code LibraryFreeCastModeChoice}) and casts it with that mode. Its cost increases are paid now, judged for that
+     * mode (CR 601.2b, 601.2f, 601.2g): a mode that needs a target defers a payment the pool can't make to its target
+     * choice, the card staying on top until then; any other asks before the spell is put onto the stack
+     * ({@link PayFreeCastCostIncreaseEffect.AfterModes}), whose payment completes the mode choice again. A mode with
+     * no legal target can't be cast (CR 601.2c), and a cost increase that can't be paid leaves the card unplayed.
+     */
     public void completeLibraryFreeCastModeChoice(GameData gameData, Player player, String choice,
                                                   ChoiceContext.LibraryFreeCastModeChoice context) {
         Integer mode = context.modes().get(choice);
         if (mode == null) throw new IllegalStateException("Invalid mode choice");
         gameData.interaction.clearAwaitingInput();
-        List<Card> deck = gameData.playerDecks.get(player.getId());
+        PayFreeCastCostIncreaseEffect.LibraryTopCast top = context.cast();
+        UUID libraryOwnerId = libraryOwnerId(top.ability(), player.getId());
+        List<Card> deck = gameData.playerDecks.get(libraryOwnerId);
         if (deck.isEmpty() || !deck.getFirst().getId().equals(context.cardId())) {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
-        Card card = deck.removeFirst().createRuntimeCopy();
+        Card card = deck.getFirst().createRuntimeCopy();
         List<CardEffect> chosenEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
         spellCastingService.prepareModalSpellCast(gameData, player.getId(), card, chosenEffects, mode, false);
-        if (castFromLibraryWithoutPaying(gameData, player, card, chosenEffects)) {
+        List<CardEffect> spellEffects = permanentSpell(card) ? List.of() : chosenEffects;
+        String playerName = player.getUsername();
+        StackEntryType spellType = mapCardTypeToSpellType(card);
+
+        // The mode's effects replace the modal in chosenEffects, not on the card (prepareModalSpellCast).
+        if (EffectResolution.needsSpellCastTarget(chosenEffects, card.isAuraThatRequiresAttachment(),
+                card.isEnchantPlayer())) {
+            List<UUID> validTargets = buildValidSpellTargets(gameData, card, spellEffects, player.getId());
+            if (validTargets.isEmpty()) {
+                gameLogService.append(gameData, GameLog.cardThen(card, " has no valid targets."));
+                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                return;
+            }
+            FreeCastCostIncreaseSupport.Payment payment = freeCastCostIncreaseSupport.payOrDefer(gameData,
+                    player.getId(), card, card.getId(), Zone.LIBRARY, top);
+            if (payment == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
+                leaveLibraryTopUnplayed(gameData, player, card, top);
+                return;
+            }
+            if (payment == FreeCastCostIncreaseSupport.Payment.PAID) {
+                deck.removeFirst();
+            }
+            gameData.interaction.setPermanentChoiceContext(
+                    new PermanentChoiceContext.LibraryCastSpellTarget(card, player.getId(), spellEffects, spellType));
+            playerInputService.beginPermanentChoice(gameData, player.getId(), validTargets,
+                    "Choose a target for " + card.getName() + ".");
+            gameLogService.append(gameData, GameLog.textCardText(playerName + " casts ", card,
+                    " without paying its mana cost — choosing target."));
+            log.info("Game {} - {} casts {} from library, choosing target", gameData.id, playerName, card.getName());
             return;
         }
+
+        FreeCastCostIncreaseSupport.Payment payment = freeCastCostIncreaseSupport.payOrAsk(gameData, player.getId(),
+                card, card.getId(), Zone.LIBRARY, new PayFreeCastCostIncreaseEffect.AfterModes(top, context, choice));
+        if (payment == FreeCastCostIncreaseSupport.Payment.ASKED) {
+            return;
+        }
+        if (payment == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
+            leaveLibraryTopUnplayed(gameData, player, card, top);
+            return;
+        }
+        deck.removeFirst();
+        StackEntry freeCast = new StackEntry(spellType, card, player.getId(), card.getName(),
+                spellEffects, 0, (UUID) null, null);
+        freeCast.setSourceZone(Zone.LIBRARY);
+        freeCast.setOwnerIdOverride(libraryOwnerId);
+        gameData.stack.add(freeCast);
+        gameData.recordSpellCast(player.getId(), card);
+        gameData.priorityPassedBy.clear();
+        gameLogService.append(gameData, GameLog.textCardText(playerName + " casts ", card,
+                " without paying its mana cost."));
+        log.info("Game {} - {} casts {} from library without paying mana", gameData.id, playerName, card.getName());
+        spellEvents.cast(gameData, card, player.getId(), false);
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+    }
+
+    /** The library's top card whose cost increase can't be paid isn't played: it goes where such a card goes. */
+    private void leaveLibraryTopUnplayed(GameData gameData, Player player, Card card,
+                                         PayFreeCastCostIncreaseEffect.LibraryTopCast top) {
+        gameLogService.append(gameData, GameLog.cardThen(card, " can't be cast: its cost increase can't be paid."));
+        handlePlayFromLibraryOrExileChoice(gameData, player, false, top.ability(), top.notPlayedDestination(),
+                top.publiclyRevealed());
     }
 
     /** The modes of a single-choice modal spell that may be chosen outside its owner's hand, by label. */
@@ -314,59 +381,14 @@ public class MayCastHandlerService {
                 .findFirst().orElse(null);
     }
 
-    /**
-     * Casts {@code cardToCast}, already removed from the top of its library, without paying its mana
-     * cost. Returns {@code true} when the cast is waiting for a target choice.
-     */
-    private boolean castFromLibraryWithoutPaying(GameData gameData, Player player, Card cardToCast,
-                                                 List<CardEffect> chosenEffects) {
-        String playerName = player.getUsername();
-        List<Card> deck = gameData.playerDecks.get(player.getId());
-        StackEntryType spellType = mapCardTypeToSpellType(cardToCast);
-        boolean isPermanentSpell = cardToCast.hasType(CardType.CREATURE)
-                || cardToCast.hasType(CardType.ARTIFACT)
-                || cardToCast.hasType(CardType.ENCHANTMENT)
-                || cardToCast.hasType(CardType.PLANESWALKER)
-                || cardToCast.hasType(CardType.BATTLE);
-        List<CardEffect> spellEffects = isPermanentSpell
-                ? List.of()
-                : chosenEffects != null ? chosenEffects
-                : new ArrayList<>(cardToCast.getCastingCostsAndSpellEffects());
-
-        if (EffectResolution.needsTarget(cardToCast) || EffectResolution.needsSpellTarget(cardToCast)) {
-            // Targeted spell — need to choose target before putting on stack
-            List<UUID> validTargets = buildValidSpellTargets(gameData, cardToCast, spellEffects, player.getId());
-
-            if (validTargets.isEmpty()) {
-                // No valid targets — spell can't be cast, put card back on top of library
-                deck.addFirst(cardToCast);
-                gameLogService.append(gameData, GameLog.cardThen(cardToCast, " has no valid targets."));
-                log.info("Game {} - {} cast-from-library has no valid targets", gameData.id, cardToCast.getName());
-                return false;
-            }
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.LibraryCastSpellTarget(cardToCast, player.getId(), spellEffects, spellType));
-            playerInputService.beginPermanentChoice(gameData, player.getId(), validTargets,
-                    "Choose a target for " + cardToCast.getName() + ".");
-            gameLogService.append(gameData, GameLog.textCardText(playerName + " casts " , cardToCast, " without paying its mana cost — choosing target."));
-            log.info("Game {} - {} casts {} from library, choosing target", gameData.id, playerName, cardToCast.getName());
-            return true;
-        }
-
-        // Non-targeted spell — put directly on stack
-        gameData.stack.add(new StackEntry(
-                spellType, cardToCast, player.getId(), cardToCast.getName(),
-                spellEffects, 0, (UUID) null, null
-        ));
-
-        gameData.recordSpellCast(player.getId(), cardToCast);
-        gameData.priorityPassedBy.clear();
-
-        gameLogService.append(gameData, GameLog.textCardText(playerName + " casts " , cardToCast, " without paying its mana cost."));
-        log.info("Game {} - {} casts {} from library without paying mana", gameData.id, playerName, cardToCast.getName());
-
-        spellEvents.cast(gameData, cardToCast, player.getId(), false);
-        return false;
+    /** Whose library the "you may play it" question's card is on top of: the effect's library owner, else the caster. */
+    private static UUID libraryOwnerId(PendingMayAbility ability, UUID casterId) {
+        return ability.effects().stream()
+                .filter(e -> e instanceof RevealTopCardMayPlayFreeEffect)
+                .map(e -> ((RevealTopCardMayPlayFreeEffect) e).libraryOwnerId())
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(casterId);
     }
 
     /**
@@ -405,12 +427,7 @@ public class MayCastHandlerService {
                                                      boolean publiclyRevealed) {
         Card cardToPlay = ability.sourceCard();
         String playerName = player.getUsername();
-        UUID libraryOwnerId = ability.effects().stream()
-                .filter(e -> e instanceof RevealTopCardMayPlayFreeEffect)
-                .map(e -> ((RevealTopCardMayPlayFreeEffect) e).libraryOwnerId())
-                .filter(Objects::nonNull)
-                .findFirst()
-                .orElse(player.getId());
+        UUID libraryOwnerId = libraryOwnerId(ability, player.getId());
         List<Card> deck = gameData.playerDecks.get(libraryOwnerId);
 
         if (!accepted) {
@@ -471,22 +488,27 @@ public class MayCastHandlerService {
                     notPlayedDestination, publiclyRevealed);
             return;
         } else {
-            if (!payLibraryTopCostIncreases(gameData, player, cardToPlay, ability, notPlayedDestination,
-                    publiclyRevealed)) {
-                return;
-            }
-            // CR 601.2b: a modal spell's mode is chosen as it is cast, before it can be responded to.
+            // CR 601.2b: a modal spell's mode is chosen as it is cast, before its cost increases are paid
+            // (completeLibraryFreeCastModeChoice); the card stays on top until then.
             ChooseOneEffect modal = singleChoiceModal(cardToPlay);
             if (modal != null) {
-                Map<String, Integer> modes = new LinkedHashMap<>();
-                for (int mode = 0; mode < modal.options().size(); mode++) {
-                    if (modal.options().get(mode).handOnly()) continue;
-                    modes.put(modal.options().get(mode).label(), mode);
+                if (!freeCastCostIncreaseSupport.payableWithManaAbilities(gameData, player.getId(), cardToPlay,
+                        Zone.LIBRARY)) {
+                    leaveLibraryTopUnplayed(gameData, player, cardToPlay, new PayFreeCastCostIncreaseEffect
+                            .LibraryTopCast(ability, notPlayedDestination, publiclyRevealed));
+                    return;
                 }
+                Map<String, Integer> modes = castableModes(modal);
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                         player.getId(), null, null,
-                        new ChoiceContext.LibraryFreeCastModeChoice(cardToPlay.getId(), modes),
+                        new ChoiceContext.LibraryFreeCastModeChoice(cardToPlay.getId(), modes,
+                                new PayFreeCastCostIncreaseEffect.LibraryTopCast(ability, notPlayedDestination,
+                                        publiclyRevealed)),
                         new ArrayList<>(modes.keySet()), "Choose a mode for " + cardToPlay.getName() + "."));
+                return;
+            }
+            if (!payLibraryTopCostIncreases(gameData, player, cardToPlay, ability, notPlayedDestination,
+                    publiclyRevealed)) {
                 return;
             }
 
@@ -594,8 +616,7 @@ public class MayCastHandlerService {
      */
     private boolean payLibraryTopCostIncreases(GameData gameData, Player player, Card card, PendingMayAbility ability,
                                                LookDestination notPlayedDestination, boolean publiclyRevealed) {
-        boolean targeted = singleChoiceModal(card) == null
-                && (EffectResolution.needsTarget(card) || EffectResolution.needsSpellTarget(card));
+        boolean targeted = EffectResolution.needsTarget(card) || EffectResolution.needsSpellTarget(card);
         if (targeted && buildValidSpellTargets(gameData, card, permanentSpell(card) ? List.of()
                 : new ArrayList<>(card.getCastingCostsAndSpellEffects()), player.getId()).isEmpty()) {
             return true;

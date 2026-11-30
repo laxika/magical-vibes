@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.a.Abrade;
+import com.github.laxika.magicalvibes.cards.b.BloodPet;
+import com.github.laxika.magicalvibes.cards.i.IzzetCharm;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HaakonStromgaldScourge;
@@ -497,5 +500,93 @@ class DjinnOfWishesTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(shock);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(shock);
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, BloodPet.class, Abrade.class, Mountain.class})
+    @DisplayName("A revealed modal spell chooses its mode and target before its cost increase is asked, and a mana ability removing the target doesn't stop the cast")
+    void modalSpellChoosesModeAndTargetBeforeTheCostIncrease() {
+        addDjinnToBattlefield();
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Permanent bloodPet = harness.addToBattlefieldAndReturn(player1, new BloodPet());
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Card abrade = new Abrade();
+        gd.playerDecks.get(player1.getId()).addFirst(abrade);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        addDjinnMana();
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, "Abrade deals 3 damage to target creature");
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, bloodPet.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(abrade);
+        gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(bloodPet), 0, null,
+                null, null);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(abrade.getId());
+        assertThat(gd.stack.getLast().getTargetId()).isEqualTo(bloodPet.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(mountain.isTapped()).isFalse();
+        assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(abrade);
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Mountain.class, IzzetCharm.class})
+    @DisplayName("A revealed modal spell's untargeted mode is chosen before its cost increase is asked")
+    void untargetedModeIsChosenBeforeTheCostIncrease() {
+        addDjinnToBattlefield();
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Card charm = new IzzetCharm();
+        gd.playerDecks.get(player1.getId()).addFirst(charm);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        addDjinnMana();
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, "Draw two cards, then discard two cards");
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(charm);
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(charm.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(charm);
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Mountain.class, IzzetCharm.class})
+    @DisplayName("Declining the cost increase after choosing a mode leaves the spell unplayed, and it is exiled")
+    void decliningAfterTheModeExilesTheCard() {
+        addDjinnToBattlefield();
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.addToBattlefield(player1, new Mountain());
+        Card charm = new IzzetCharm();
+        gd.playerDecks.get(player1.getId()).addFirst(charm);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        addDjinnMana();
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Draw two cards, then discard two cards");
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).noneMatch(se -> se.getCard().getId().equals(charm.getId()));
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(charm);
+        assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(charm);
     }
 }

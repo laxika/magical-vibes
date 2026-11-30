@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.a.Abrade;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.b.BloodPet;
@@ -9,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.Fling;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.IzzetCharm;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Memnite;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
@@ -624,6 +626,84 @@ class SunbirdsInvocationTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).contains(shock);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, BloodPet.class, Abrade.class, Mountain.class})
+    @DisplayName("A modal spell chooses its mode and target before its cost increase is asked, and a mana ability removing the target doesn't stop the cast")
+    void modalSpellChoosesModeAndTargetBeforeTheCostIncrease() {
+        setupSunbirdsOnBattlefield();
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Permanent bloodPet = harness.addToBattlefieldAndReturn(player1, new BloodPet());
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Abrade abrade = new Abrade();
+        harness.setLibrary(player1, List.of(abrade, new Forest(), new Plains()));
+
+        castGrizzlyBears();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, "Abrade deals 3 damage to target creature");
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, bloodPet.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(bloodPet), 0, null,
+                null, null);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(abrade.getId());
+        assertThat(gd.stack.getLast().getTargetId()).isEqualTo(bloodPet.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(mountain.isTapped()).isFalse();
+        assertThat(gd.playerDecks.get(player1.getId())).noneMatch(card -> card.getId().equals(abrade.getId()));
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, IzzetCharm.class})
+    @DisplayName("A modal spell's untargeted mode is chosen before its cost increase is asked")
+    void untargetedModeIsChosenBeforeTheCostIncrease() {
+        setupSunbirdsOnBattlefield();
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        IzzetCharm charm = new IzzetCharm();
+        harness.setLibrary(player1, List.of(charm, new Forest(), new Plains()));
+
+        castGrizzlyBears();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, "Draw two cards, then discard two cards");
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(charm.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.gameLog).filteredOn(line -> line.plainText().contains("chooses")
+                && line.plainText().contains("Draw two cards")).hasSize(1);
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, IzzetCharm.class})
+    @DisplayName("Declining the cost increase after choosing a mode leaves the spell uncast, on the bottom")
+    void decliningAfterTheModeBottomsTheSpell() {
+        setupSunbirdsOnBattlefield();
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.addToBattlefield(player1, new Mountain());
+        IzzetCharm charm = new IzzetCharm();
+        harness.setLibrary(player1, List.of(charm, new Forest(), new Plains()));
+
+        castGrizzlyBears();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleListChoice(player1, "Draw two cards, then discard two cards");
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).noneMatch(se -> se.getCard().getId().equals(charm.getId()));
+        assertThat(gd.playerDecks.get(player1.getId())).contains(charm);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     private void castGrizzlyBears() {

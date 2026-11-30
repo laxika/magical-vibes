@@ -504,7 +504,7 @@ public class LibraryChoiceHandlerService
 
             if (destination == LibrarySearchDestination.CAST_ONE_AND_PUT_OTHER_INTO_HAND) {
                 handleCastOneAndPutOtherIntoHandChoice(
-                        gameData, player, cardIndex, searchCards, sourceCards, deck);
+                        gameData, player, cardIndex, searchCards, sourceCards);
                 return;
             }
 
@@ -5046,13 +5046,11 @@ public class LibraryChoiceHandlerService
     }
 
     /**
-     * Aladdin's Lamp — the player has chosen which looked-at card to keep. Put the chosen card back
-     * on top of the library and the rest on the bottom in a random order, then draw a card (the kept
-     * one, now on top). The final draw is a real draw event, routed through {@code resolveDrawCard}.
+     * Invasion of Alara's "you may cast one of those two cards without paying its mana cost. Put one of them into your
+     * hand": {@code cardIndex} is the card to cast, or -1 to cast none, after which the caster chooses the hand card.
      */
     private void handleCastOneAndPutOtherIntoHandChoice(GameData gameData, Player player, int cardIndex,
-                                                         List<Card> searchCards, List<Card> sourceCards,
-                                                         List<Card> deck) {
+                                                         List<Card> searchCards, List<Card> sourceCards) {
         if (cardIndex == -1) {
             beginPutOneIntoHandChoice(gameData, searchCards, sourceCards, player.getId());
             return;
@@ -5065,42 +5063,42 @@ public class LibraryChoiceHandlerService
             beginPutOneIntoHandChoice(gameData, searchCards, sourceCards, player.getId());
             return;
         }
-        // A cost increase the pool can't pay is asked about before any card moves, so a cast that isn't paid for
-        // leaves the caster the choice of the card for the hand (CR 601.2f, 601.2g; Invasion of Alara's ruling).
-        if (!spellCastingService.canPayFreeCastCostIncreases(gameData, player.getId(), chosenCard, Zone.EXILE)) {
-            FreeCastCostIncreaseSupport.Payment payment = freeCastCostIncreaseSupport.payOrAsk(gameData,
-                    player.getId(), chosenCard, chosenCard.getId(), Zone.EXILE,
-                    new PayFreeCastCostIncreaseEffect.CastOneOtherToHand(searchCards, sourceCards, cardIndex));
-            if (payment == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
-                beginPutOneIntoHandChoice(gameData, searchCards, sourceCards, player.getId());
-            }
-            if (payment != FreeCastCostIncreaseSupport.Payment.PAID) {
-                return;
-            }
-        }
+        // The chosen card is cast from exile and nothing moves until its cost increases are paid, after its mode and
+        // targets (CR 601.2b, 601.2c, 601.2g; moveCastOneCards), so a cast that isn't paid for leaves the caster the
+        // choice of the card for the hand (Invasion of Alara's ruling).
+        castCardWithoutPaying(gameData, player, chosenCard, null, false, false, Zone.EXILE, Integer.MAX_VALUE,
+                Set.of(), new PayFreeCastCostIncreaseEffect.CastOneOtherToHand(player.getId(), searchCards,
+                        sourceCards, cardIndex));
+    }
 
-        Card handCard = searchCards.stream()
+    /**
+     * The chosen card of a {@link PayFreeCastCostIncreaseEffect.CastOneOtherToHand} cast is being cast, its cost
+     * increases paid: it leaves exile, the other card goes to the caster's hand and the rest of the exiled cards to the
+     * bottom of their library in a random order.
+     */
+    public void moveCastOneCards(GameData gameData, PayFreeCastCostIncreaseEffect.CastOneOtherToHand cast) {
+        Card chosenCard = cast.chosenCard();
+        Card handCard = cast.searchCards().stream()
                 .filter(card -> !card.getId().equals(chosenCard.getId()))
                 .findFirst().orElse(null);
-        sourceCards.removeIf(card -> card.getId().equals(chosenCard.getId())
+        List<Card> rest = new ArrayList<>(cast.sourceCards());
+        rest.removeIf(card -> card.getId().equals(chosenCard.getId())
                 || handCard != null && card.getId().equals(handCard.getId()));
         gameData.removeFromExile(chosenCard.getId());
         if (handCard != null) {
             gameData.removeFromExile(handCard.getId());
-            gameData.addCardToHand(player.getId(), handCard);
+            gameData.addCardToHand(cast.playerId(), handCard);
         }
-        putExiledCardsOnBottom(gameData, deck, sourceCards);
-
+        putExiledCardsOnBottom(gameData, gameData.playerDecks.get(cast.playerId()), rest);
         if (handCard != null) {
             gameLogService.append(gameData, GameLog.cardThen(handCard,
-                    " is put into " + player.getUsername() + "'s hand."));
+                    " is put into " + gameData.playerIdToName.get(cast.playerId()) + "'s hand."));
         }
-        castCardWithoutPaying(gameData, player, chosenCard, IfNotCast.LIBRARY_BOTTOM, player.getId());
     }
 
     /**
-     * Answers the cost-increase question {@link #handleCastOneAndPutOtherIntoHandChoice} asked before any card moved:
-     * paid, the chosen card is cast (from the pool) and the other goes to the hand; otherwise the caster chooses the
+     * Answers the cost-increase question of a {@link PayFreeCastCostIncreaseEffect.CastOneOtherToHand} cast asked
+     * before the cast moved any card: paid, the chosen card is cast (from the pool); otherwise the caster chooses the
      * card for the hand.
      */
     public void resumeCastOneAfterCostIncreaseDecision(GameData gameData, Player player,
@@ -5109,8 +5107,7 @@ public class LibraryChoiceHandlerService
         List<Card> searchCards = new ArrayList<>(cast.searchCards());
         List<Card> sourceCards = new ArrayList<>(cast.sourceCards());
         if (paid) {
-            handleCastOneAndPutOtherIntoHandChoice(gameData, player, cast.cardIndex(), searchCards, sourceCards,
-                    gameData.playerDecks.get(player.getId()));
+            handleCastOneAndPutOtherIntoHandChoice(gameData, player, cast.cardIndex(), searchCards, sourceCards);
             return;
         }
         beginPutOneIntoHandChoice(gameData, searchCards, sourceCards, player.getId());
@@ -5192,6 +5189,11 @@ public class LibraryChoiceHandlerService
         }
     }
 
+    /**
+     * Aladdin's Lamp — the player has chosen which looked-at card to keep. Put the chosen card back
+     * on top of the library and the rest on the bottom in a random order, then draw a card (the kept
+     * one, now on top). The final draw is a real draw event, routed through {@code resolveDrawCard}.
+     */
     private void handleDrawChosenRestToBottomRandom(GameData gameData, int cardIndex,
                                                     List<Card> searchCards, List<Card> sourceCards,
                                                     List<Card> deck, UUID deckOwnerId) {
@@ -5391,6 +5393,21 @@ public class LibraryChoiceHandlerService
 
     public void handleLibraryCastModeChoice(GameData gameData, Player player, String chosenLabel,
                                             ChoiceContext.LibraryCastModeChoice ctx) {
+        handleLibraryCastModeChoice(gameData, player, chosenLabel, ctx, false);
+    }
+
+    /**
+     * Completes a free cast's mode choice and casts the spell with that mode. A free cast's cost increases are paid now
+     * (CR 601.2b, 601.2f, 601.2g), judged for the face the mode casts: a mode that needs a target defers a payment the
+     * pool can't make to its target choice ({@link FreeCastCostIncreaseSupport#payOrDefer}); any other asks before the
+     * spell is put onto the stack ({@link PayFreeCastCostIncreaseEffect.AfterModes}), whose payment completes the mode
+     * choice again with {@code afterPayment} set.
+     *
+     * @param afterPayment whether the mode choice is completed again after its cost-increase payment, so the mode
+     *                     isn't logged twice
+     */
+    public void handleLibraryCastModeChoice(GameData gameData, Player player, String chosenLabel,
+                                            ChoiceContext.LibraryCastModeChoice ctx, boolean afterPayment) {
         int selectedOptionIndex = -1;
         for (int i = 0; i < ctx.effect().options().size(); i++) {
             if (ctx.effect().options().get(i).label().equals(chosenLabel)) {
@@ -5417,9 +5434,12 @@ public class LibraryChoiceHandlerService
         }
         gameData.interaction.clearAwaitingInput();
 
-        gameLogService.append(gameData, GameLog.textCardText(
-                player.getUsername() + " chooses \"" + chosenLabel + "\" for ", card, "."));
+        if (!afterPayment) {
+            gameLogService.append(gameData, GameLog.textCardText(
+                    player.getUsername() + " chooses \"" + chosenLabel + "\" for ", card, "."));
+        }
 
+        PayFreeCastCostIncreaseEffect.PausedCast freeCast = ctx.freeCast();
         boolean needsTarget = EffectResolution.needsSpellCastTarget(
                 spellEffects, card.isAuraThatRequiresAttachment(), card.isEnchantPlayer());
         if (needsTarget) {
@@ -5428,6 +5448,11 @@ public class LibraryChoiceHandlerService
             if (validTargets.isEmpty()) {
                 throw new IllegalStateException("No legal target remains for " + card.getName()
                         + " after choosing a mode");
+            }
+            if (freeCast != null && !payFreeCastCostIncreases(gameData, player, ctx, card, freeCast,
+                    freeCastCostIncreaseSupport.payOrDefer(gameData, ctx.controllerId(), card, card.getId(),
+                            ctx.sourceZone(), freeCast))) {
+                return;
             }
 
             gameData.interaction.setPermanentChoiceContext(
@@ -5441,6 +5466,12 @@ public class LibraryChoiceHandlerService
                     " without paying its mana cost — choosing target."));
             log.info("Game {} - {} casts {} without paying mana after choosing mode, choosing target",
                     gameData.id, player.getUsername(), card.getName());
+            return;
+        }
+
+        if (freeCast != null && !payFreeCastCostIncreases(gameData, player, ctx, card, freeCast,
+                freeCastCostIncreaseSupport.payOrAsk(gameData, ctx.controllerId(), card, card.getId(),
+                        ctx.sourceZone(), new PayFreeCastCostIncreaseEffect.AfterModes(freeCast, ctx, chosenLabel)))) {
             return;
         }
 
@@ -5677,32 +5708,45 @@ public class LibraryChoiceHandlerService
                                        Integer discoverValue, boolean grantHaste,
                                        boolean sacrificeAtEndStep, Zone sourceZone, int spellManaValueLimit,
                                        IfNotCast ifNotCast, UUID ifNotCastZoneOwnerId, Set<SpellFace> faces) {
+        castCardWithoutPaying(gameData, player, chosenCard, discoverValue, grantHaste, sacrificeAtEndStep, sourceZone,
+                spellManaValueLimit, faces, new PayFreeCastCostIncreaseEffect.LibraryCast(ifNotCastZoneOwnerId,
+                        discoverValue, grantHaste, sacrificeAtEndStep, spellManaValueLimit, ifNotCast)
+                        .castAs(chosenCard, faces));
+    }
+
+    /**
+     * As above, for the cast flow {@code origin}: a {@link PayFreeCastCostIncreaseEffect.LibraryCast}, or Invasion of
+     * Alara's {@link PayFreeCastCostIncreaseEffect.CastOneOtherToHand}, which is answered as declined when the cost
+     * increases aren't paid.
+     */
+    private void castCardWithoutPaying(GameData gameData, Player player, Card chosenCard,
+                                       Integer discoverValue, boolean grantHaste,
+                                       boolean sacrificeAtEndStep, Zone sourceZone, int spellManaValueLimit,
+                                       Set<SpellFace> faces, PayFreeCastCostIncreaseEffect.PausedCast origin) {
         boolean asAdventure = isAdventurer(chosenCard) && faces.equals(Set.of(SpellFace.ADVENTURE));
         Card face = asAdventure ? adventureFace(chosenCard) : chosenCard;
         // Its total cost is its cost increases (CR 601.2f), paid once nothing else can stop the cast, from the pool or
         // after a question during which mana abilities may be activated (CR 601.2g). A targeted spell's are paid
         // after its targets are chosen (CR 601.2c): when the pool can't pay them, the target choice asks, and the card
-        // stays where it is until then.
-        PayFreeCastCostIncreaseEffect.LibraryCast libraryCast = new PayFreeCastCostIncreaseEffect.LibraryCast(
-                ifNotCastZoneOwnerId, discoverValue, grantHaste, sacrificeAtEndStep, spellManaValueLimit,
-                ifNotCast).castAs(chosenCard, faces);
-        boolean paysAfterTargets = legalModalOptions(gameData, face, player.getId(), spellManaValueLimit, faces,
-                sourceZone) == null && (EffectResolution.needsTarget(face) || EffectResolution.needsSpellTarget(face));
-        FreeCastCostIncreaseSupport.Payment payment = paysAfterTargets
-                ? freeCastCostIncreaseSupport.payOrDefer(gameData, player.getId(), face, chosenCard.getId(),
-                sourceZone, libraryCast)
-                : freeCastCostIncreaseSupport.payOrAsk(gameData, player.getId(), face, chosenCard.getId(),
-                sourceZone, libraryCast);
-        if (payment == FreeCastCostIncreaseSupport.Payment.ASKED) {
-            return;
-        }
-        if (payment == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
-            abandonForUnpaidCostIncrease(gameData, player, chosenCard, discoverValue, ifNotCast,
-                    ifNotCastZoneOwnerId);
-            return;
-        }
-        if (sourceZone == Zone.EXILE && payment == FreeCastCostIncreaseSupport.Payment.PAID) {
-            gameData.removeFromExile(chosenCard.getId());
+        // stays where it is until then. A modal spell's are paid after its mode is chosen (CR 601.2b), by the mode
+        // choice's completion, judged for the face that mode casts.
+        if (legalModalOptions(gameData, face, player.getId(), spellManaValueLimit, faces, sourceZone) == null) {
+            FreeCastCostIncreaseSupport.Payment payment =
+                    EffectResolution.needsTarget(face) || EffectResolution.needsSpellTarget(face)
+                            ? freeCastCostIncreaseSupport.payOrDefer(gameData, player.getId(), face,
+                            chosenCard.getId(), sourceZone, origin)
+                            : freeCastCostIncreaseSupport.payOrAsk(gameData, player.getId(), face,
+                            chosenCard.getId(), sourceZone, origin);
+            if (payment == FreeCastCostIncreaseSupport.Payment.ASKED) {
+                return;
+            }
+            if (payment == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
+                abandonUnpaidFreeCast(gameData, player, chosenCard, origin);
+                return;
+            }
+            if (sourceZone == Zone.EXILE && payment == FreeCastCostIncreaseSupport.Payment.PAID) {
+                freeCastCostIncreaseSupport.leaveZone(gameData, chosenCard.getId(), sourceZone, origin);
+            }
         }
         UUID playerId = player.getId();
         String playerName = player.getUsername();
@@ -5724,7 +5768,7 @@ public class LibraryChoiceHandlerService
         if (modalOptions != null) {
             Card runtimeCard = castCard.createRuntimeCopy();
             playerInputService.beginLibraryCastModeChoice(gameData, playerId, runtimeCard,
-                    modalOptions.effect(), spellType, modalOptions.modeIndices(), discoverValue, sourceZone);
+                    modalOptions.effect(), spellType, modalOptions.modeIndices(), discoverValue, sourceZone, origin);
             gameLogService.append(gameData, GameLog.textCardText(playerName + " casts ", runtimeCard,
                     " without paying its mana cost — choosing mode."));
             log.info("Game {} - {} casts {} without paying mana, choosing mode",
@@ -5807,6 +5851,51 @@ public class LibraryChoiceHandlerService
         }
         abandonForUnpaidCostIncrease(gameData, player, physicalCard, cast.discoverValue(), cast.ifNotCast(),
                 cast.ownerId());
+    }
+
+    /**
+     * Settles a mode-chosen free cast's cost-increase {@code payment} for {@code card}, the face its mode casts:
+     * returns whether the cast goes on now (paid, the card leaving exile; or deferred to the target choice). Asked,
+     * the question's answer goes on; unpayable, the cast is abandoned.
+     */
+    private boolean payFreeCastCostIncreases(GameData gameData, Player player, ChoiceContext.LibraryCastModeChoice ctx,
+                                             Card card, PayFreeCastCostIncreaseEffect.PausedCast freeCast,
+                                             FreeCastCostIncreaseSupport.Payment payment) {
+        return switch (payment) {
+            case ASKED -> false;
+            case UNPAYABLE -> {
+                gameData.spellsGrantedHasteOnEntry.remove(ctx.cardToCast().getId());
+                abandonUnpaidFreeCast(gameData, player, card, freeCast);
+                yield false;
+            }
+            case PAID -> {
+                if (ctx.sourceZone() == Zone.EXILE) {
+                    freeCastCostIncreaseSupport.leaveZone(gameData, ctx.cardToCast().getId(), Zone.EXILE, freeCast);
+                }
+                yield true;
+            }
+            case DEFERRED -> true;
+        };
+    }
+
+    /**
+     * A free cast whose cost increases can't be paid isn't made: a search cast's card goes where it said a card it
+     * doesn't cast goes; Invasion of Alara's caster chooses the card for the hand.
+     */
+    private void abandonUnpaidFreeCast(GameData gameData, Player player, Card card,
+                                       PayFreeCastCostIncreaseEffect.PausedCast origin) {
+        switch (origin) {
+            case PayFreeCastCostIncreaseEffect.LibraryCast library -> abandonForUnpaidCostIncrease(gameData, player,
+                    library.physicalCard() != null ? library.physicalCard() : card, library.discoverValue(),
+                    library.ifNotCast(), library.ownerId());
+            case PayFreeCastCostIncreaseEffect.CastOneOtherToHand castOne -> {
+                gameLogService.append(gameData, GameLog.cardThen(castOne.chosenCard(),
+                        " can't be cast: its cost increase can't be paid."));
+                beginPutOneIntoHandChoice(gameData, new ArrayList<>(castOne.searchCards()),
+                        new ArrayList<>(castOne.sourceCards()), castOne.playerId());
+            }
+            default -> throw new IllegalStateException("Not a library free cast: " + origin);
+        }
     }
 
     private void abandonForUnpaidCostIncrease(GameData gameData, Player player, Card card, Integer discoverValue,
