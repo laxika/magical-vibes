@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveLinkedPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
@@ -31,7 +32,7 @@ public class DiabolicServitude extends Card {
                 .targetGraveyard(true)
                 .linkToSource(true)
                 .build());
-        addTrigger(Triggers.creatureDies(new PermanentIsChosenPermanentPredicate(), ObjectRelation.ANY),
+        addTrigger(Triggers.creatureDies(new PermanentIsChosenPermanentPredicate(LinkedChoice.PUT_ONTO_BATTLEFIELD), ObjectRelation.ANY),
                 SequenceEffect.of(
                         ExileGraveyardCardsEffect.cards(Subjects.triggeringCards()),
                         ReturnToHandEffect.self()));

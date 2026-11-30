@@ -1,9 +1,15 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.b.BalothGorger;
+import com.github.laxika.magicalvibes.cards.c.Clone;
+import com.github.laxika.magicalvibes.cards.c.Cytoshape;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.ShinryuTranscendentRival;
+import com.github.laxika.magicalvibes.cards.z.ZenosYaeGalvus;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.SylvanAwakening;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -21,7 +27,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({DauntlessBodyguard.class, BalothGorger.class, Plains.class, SylvanAwakening.class, GlimpseTheUnthinkablePlaytest.class})
+@CardUsed({DauntlessBodyguard.class, BalothGorger.class, Plains.class, SylvanAwakening.class, GlimpseTheUnthinkablePlaytest.class,
+        Clone.class, Cytoshape.class, GrizzlyBears.class, ZenosYaeGalvus.class, ShinryuTranscendentRival.class})
 class DauntlessBodyguardTest extends BaseCardTest {
 
     @Test
@@ -38,7 +45,7 @@ class DauntlessBodyguardTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Choosing a creature stores chosenPermanentId on the bodyguard")
+    @DisplayName("Choosing a creature keeps it as the bodyguard's chosen creature")
     void choosingCreatureStoresId() {
         Permanent bears = addCreatureReady(player1, new BalothGorger());
         harness.setHand(player1, List.of(new DauntlessBodyguard()));
@@ -50,7 +57,7 @@ class DauntlessBodyguardTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, bears.getId());
 
         Permanent bodyguard = findPermanent(player1, "Dauntless Bodyguard");
-        assertThat(bodyguard.getChosenPermanentId()).isEqualTo(bears.getId());
+        assertThat(bodyguard.getLinkedChoice(LinkedChoice.CHOSEN_PERMANENT)).isEqualTo(bears.getId());
     }
 
     @Test
@@ -79,7 +86,7 @@ class DauntlessBodyguardTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class) != null).isFalse();
         Permanent bodyguard = findPermanent(player1, "Dauntless Bodyguard");
         assertThat(bodyguard).isNotNull();
-        assertThat(bodyguard.getChosenPermanentId()).isNull();
+        assertThat(bodyguard.getLinkedChoice(LinkedChoice.CHOSEN_PERMANENT)).isNull();
     }
 
     @Test
@@ -87,7 +94,7 @@ class DauntlessBodyguardTest extends BaseCardTest {
     void sacrificeGrantsIndestructibleToChosenCreature() {
         Permanent bears = addCreatureReady(player1, new BalothGorger());
         Permanent bodyguard = addCreatureReady(player1, new DauntlessBodyguard());
-        bodyguard.setChosenPermanentId(bears.getId());
+        bodyguard.setLinkedChoice(LinkedChoice.CHOSEN_PERMANENT, bears.getId());
 
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
@@ -102,7 +109,6 @@ class DauntlessBodyguardTest extends BaseCardTest {
     void sacrificeDoesNothingWhenNoCreatureChosen() {
         Permanent bears = addCreatureReady(player1, new BalothGorger());
         addCreatureReady(player1, new DauntlessBodyguard());
-        // chosenPermanentId is null (no creature chosen)
 
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
@@ -116,7 +122,7 @@ class DauntlessBodyguardTest extends BaseCardTest {
     void sacrificeDoesNothingWhenChosenCreatureGone() {
         Permanent bears = addCreatureReady(player1, new BalothGorger());
         Permanent bodyguard = addCreatureReady(player1, new DauntlessBodyguard());
-        bodyguard.setChosenPermanentId(bears.getId());
+        bodyguard.setLinkedChoice(LinkedChoice.CHOSEN_PERMANENT, bears.getId());
 
         // Remove the chosen creature before activating
         gd.playerBattlefields.get(player1.getId()).remove(bears);
@@ -143,7 +149,7 @@ class DauntlessBodyguardTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, bears.getId());
 
         Permanent bodyguard = findPermanent(player1, "Dauntless Bodyguard");
-        assertThat(bodyguard.getChosenPermanentId()).isEqualTo(bears.getId());
+        assertThat(bodyguard.getLinkedChoice(LinkedChoice.CHOSEN_PERMANENT)).isEqualTo(bears.getId());
 
         // Sacrifice bodyguard
         bodyguard.setSummoningSick(false);
@@ -244,6 +250,78 @@ class DauntlessBodyguardTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
-        assertThat(findPermanent(player1, "Dauntless Bodyguard").getChosenPermanentId()).isNull();
+        assertThat(findPermanent(player1, "Dauntless Bodyguard").getLinkedChoice(LinkedChoice.CHOSEN_PERMANENT)).isNull();
+    }
+
+    @Test
+    @DisplayName("A Dauntless Bodyguard that becomes a copy of another protects neither one's chosen creature (CR 707.7)")
+    void copyOfAnotherBodyguardProtectsNoCreature() {
+        Permanent firstChosen = addCreatureReady(player1, new BalothGorger());
+        Permanent secondChosen = addCreatureReady(player1, new BalothGorger());
+        Permanent copier = castBodyguardChoosing(firstChosen);
+        Permanent copied = castBodyguardChoosing(secondChosen);
+
+        castCytoshape(copier, copied);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(copier), null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, firstChosen, Keyword.INDESTRUCTIBLE)).isFalse();
+        assertThat(gqs.hasKeyword(gd, secondChosen, Keyword.INDESTRUCTIBLE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Zenos yae Galvus that becomes a copy of Dauntless Bodyguard doesn't protect the creature Zenos chose (CR 707.7)")
+    void zenosCopyingBodyguardDoesNotProtectZenosChoice() {
+        Permanent zenosChoice = addCreatureReady(player2, new GrizzlyBears());
+        harness.castFromHand(player1, new ZenosYaeGalvus(), "{3}{B}{B}");
+        resolveAllTriggers();
+        Permanent zenos = findPermanent(player1, "Zenos yae Galvus");
+        Permanent bodyguard = addCreatureReady(player1, new DauntlessBodyguard());
+
+        castCytoshape(zenos, bodyguard);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(zenos), null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, zenosChoice, Keyword.INDESTRUCTIBLE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A Clone entering as a copy of Dauntless Bodyguard protects the creature the Clone chose")
+    void cloneCopyProtectsItsOwnChoice() {
+        Permanent originalChoice = addCreatureReady(player1, new BalothGorger());
+        Permanent cloneChoice = addCreatureReady(player1, new BalothGorger());
+        Permanent bodyguard = castBodyguardChoosing(originalChoice);
+
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bodyguard.getId());
+        harness.handlePermanentChosen(player1, cloneChoice.getId());
+        Permanent clone = gd.playerBattlefields.get(player1.getId()).getLast();
+        assertThat(clone.getOriginalCard().getName()).isEqualTo("Clone");
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(clone), null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, cloneChoice, Keyword.INDESTRUCTIBLE)).isTrue();
+        assertThat(gqs.hasKeyword(gd, originalChoice, Keyword.INDESTRUCTIBLE)).isFalse();
+    }
+
+    private Permanent castBodyguardChoosing(Permanent chosen) {
+        harness.castFromHand(player1, new DauntlessBodyguard(), "{W}");
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, chosen.getId());
+        List<Permanent> battlefield = gd.playerBattlefields.get(player1.getId());
+        return battlefield.getLast();
+    }
+
+    private void castCytoshape(Permanent target, Permanent copySource) {
+        harness.setHand(player1, List.of(new Cytoshape()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, target.getId());
+        harness.handlePermanentChosen(player1, copySource.getId());
+        assertThat(target.getCard().getName()).isEqualTo("Dauntless Bodyguard");
     }
 }

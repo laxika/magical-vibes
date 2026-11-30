@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnStepSupport;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
@@ -1906,7 +1907,7 @@ public class PermanentChoiceBattlefieldHandlerService {
             throw new IllegalStateException("Chosen creature no longer exists");
         }
 
-        entering.setChosenPermanentId(chosenCreatureId);
+        entering.setLinkedChoice(LinkedChoice.CHOSEN_PERMANENT, chosenCreatureId);
         if (entering.getCard().getStaticEffects().stream().anyMatch(
                 com.github.laxika.magicalvibes.model.effect.ExchangeTextBoxesEffect.class::isInstance)) {
             gameData.pendingMayAbilities.add(new com.github.laxika.magicalvibes.model.PendingMayAbility(
@@ -1946,7 +1947,7 @@ public class PermanentChoiceBattlefieldHandlerService {
             throw new IllegalStateException("Chosen permanent no longer exists");
         }
 
-        entering.setChosenPermanentId(chosenPermanentId);
+        entering.setLinkedChoice(LinkedChoice.CHOSEN_PERMANENT, chosenPermanentId);
         gameLogService.append(gameData, GameLog.cardTextCard(entering.getCard(), " chooses ", chosen.getCard(), "."));
         log.info("Game {} - {} chooses {}", gameData.id,
                 entering.getCard().getName(), chosen.getCard().getName());
@@ -2125,7 +2126,7 @@ public class PermanentChoiceBattlefieldHandlerService {
             throw new IllegalStateException("Chosen permanent is not a nonland permanent");
         }
 
-        entering.setChosenPermanentId(chosenPermanentId);
+        entering.setLinkedChoice(LinkedChoice.CHOSEN_PERMANENT, chosenPermanentId);
         gameLogService.append(gameData, GameLog.cardTextCard(entering.getCard(), " chooses ", chosen.getCard(), "."));
         log.info("Game {} - {} chooses {}", gameData.id,
                 entering.getCard().getName(), chosen.getCard().getName());

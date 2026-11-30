@@ -341,10 +341,10 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         gameLogService.append(gameData, log.text(".").build());
         entry.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(
                 chosen.stream().map(Permanent::getId).toList(), controllers));
-        if (choose.oneForEach() == null && choose.forEachVote() == null && new Fixed(1).equals(choose.maximum())) {
+        if (choose.keptAs() != null) {
             Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
             if (source != null) {
-                source.setChosenPermanentId(chosen.getFirst().getId());
+                source.setLinkedChoice(choose.keptAs(), chosen.getFirst().getId());
             }
         }
     }

@@ -5,7 +5,7 @@ import java.util.Objects;
 /**
  * "As this enters, choose another creature you control", "choose a permanent you don't control" (CR 614.1c): as the
  * permanent enters, its controller chooses among the permanents {@code candidates} names, and it keeps the choice as
- * its chosen permanent ({@code PermanentIsChosenPermanentPredicate}). With none to choose it enters without one.
+ * its {@code LinkedChoice.CHOSEN_PERMANENT} ({@code PermanentIsChosenPermanentPredicate}). With none to choose it enters without one.
  *
  * @param candidates among which permanents, read as a static ability of the entering permanent reads it
  * @param label      what is chosen, for the prompt ("another creature you control")

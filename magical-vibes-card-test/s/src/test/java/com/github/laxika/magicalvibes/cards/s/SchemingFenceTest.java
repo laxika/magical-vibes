@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.d.DragonMantle;
 import com.github.laxika.magicalvibes.cards.w.WitnessProtection;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -65,14 +66,14 @@ class SchemingFenceTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player1.getId());
         harness.passBothPriorities();
 
-        assertThat(fence.getChosenPermanentId()).isNull();
+        assertThat(fence.getLinkedChoice(LinkedChoice.CHOSEN_PERMANENT)).isNull();
     }
 
     @Test
     void entersWithoutChoosingWhenThereAreNoOtherPermanents() {
         Permanent fence = castFence();
 
-        assertThat(fence.getChosenPermanentId()).isNull();
+        assertThat(fence.getLinkedChoice(LinkedChoice.CHOSEN_PERMANENT)).isNull();
         assertThat(gd.stack).isEmpty();
     }
 

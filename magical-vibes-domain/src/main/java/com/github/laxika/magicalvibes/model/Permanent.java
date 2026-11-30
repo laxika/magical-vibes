@@ -239,6 +239,12 @@ public class Permanent {
     private final Set<Integer> unlockedRoomDoors = new HashSet<>();
     @Setter private ManaValueParity chosenManaValueParity;
     @Setter private UUID chosenPermanentId;
+    /**
+     * What this permanent's linked abilities chose, by pair and by the copy effect supplying those abilities; read
+     * with {@link #getLinkedChoice(LinkedChoice)}.
+     */
+    @Getter(AccessLevel.NONE)
+    private final Map<LinkedChoiceKey, UUID> linkedChoices = new HashMap<>();
     /** Player targeted by a linked enter-the-battlefield ability. */
     @Setter private UUID rememberedTargetPlayerId;
     /** Players chosen by an as-enters ability that remembers more than one player. */
@@ -681,6 +687,7 @@ public class Permanent {
         this.unlockedRoomDoors.addAll(source.unlockedRoomDoors);
         this.chosenManaValueParity = source.chosenManaValueParity;
         this.chosenPermanentId = source.chosenPermanentId;
+        this.linkedChoices.putAll(source.linkedChoices);
         this.rememberedTargetPlayerId = source.rememberedTargetPlayerId;
         this.rememberedTargetPlayerIds.addAll(source.rememberedTargetPlayerIds);
         this.chosenPlayerIds.addAll(source.chosenPlayerIds);
@@ -792,6 +799,35 @@ public class Permanent {
 
     public Card getOriginalCard() {
         return originalCard;
+    }
+
+    /**
+     * The permanent (or card) the {@code link} pair of this permanent's abilities chose, or {@code null} when it chose
+     * none. Only a choice made while the same copy effect supplied this permanent's abilities counts (CR 607.1, 707.7):
+     * once this permanent becomes a copy, the choices its earlier abilities made aren't the copy's, and they count again
+     * when the copy effect ends.
+     */
+    public UUID getLinkedChoice(LinkedChoice link) {
+        return linkedChoices.get(new LinkedChoiceKey(card.getCopyScopeId(), link));
+    }
+
+    /** Records what the {@code link} pair of this permanent's current abilities chose; {@code null} forgets it. */
+    public void setLinkedChoice(LinkedChoice link, UUID chosenId) {
+        LinkedChoiceKey key = new LinkedChoiceKey(card.getCopyScopeId(), link);
+        if (chosenId == null) {
+            linkedChoices.remove(key);
+        } else {
+            linkedChoices.put(key, chosenId);
+        }
+    }
+
+    /** A hash of every linked choice this permanent keeps, for state fingerprints. */
+    public int linkedChoicesHash() {
+        return linkedChoices.hashCode();
+    }
+
+    /** A linked choice's pair and the copy effect its abilities came from ({@code null} for none). */
+    private record LinkedChoiceKey(UUID copyScopeId, LinkedChoice link) {
     }
 
     public void recordMutation() {

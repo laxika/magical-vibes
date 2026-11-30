@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.AbilityEffects;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
@@ -97,7 +98,7 @@ public class CreateTokenAndLinkToSourceEffectHandler implements NormalEffectHand
         for (UUID createdId : createdIds) {
             Permanent tokenPermanent = gameQueryService.findPermanentById(gameData, createdId);
             if (tokenPermanent != null) {
-                tokenPermanent.setChosenPermanentId(source.getId());
+                tokenPermanent.setLinkedChoice(LinkedChoice.CREATOR, source.getId());
             }
         }
     }

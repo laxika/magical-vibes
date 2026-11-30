@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentActions;
 import com.github.laxika.magicalvibes.service.cast.PerpetualCardCastCostSupport;
@@ -504,6 +505,22 @@ class GameDataDeepCopyTest {
 
         assertThat(copyPerm.getControllerUpkeepsSinceControlled()).isEqualTo(2);
         assertThat(origPerm.getControllerUpkeepsSinceControlled()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps a permanent's linked choices, and the copy's changes stay its own")
+    void deepCopyPreservesLinkedChoicesIndependently() {
+        Permanent origPerm = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        UUID chosenId = UUID.randomUUID();
+        origPerm.setLinkedChoice(LinkedChoice.CHOSEN_PERMANENT, chosenId);
+
+        GameData copy = gd.simulationCopy();
+        Permanent copyPerm = copy.playerBattlefields.get(player1.getId()).getFirst();
+        assertThat(copyPerm.getLinkedChoice(LinkedChoice.CHOSEN_PERMANENT)).isEqualTo(chosenId);
+        copyPerm.setLinkedChoice(LinkedChoice.CHOSEN_PERMANENT, null);
+
+        assertThat(copyPerm.getLinkedChoice(LinkedChoice.CHOSEN_PERMANENT)).isNull();
+        assertThat(origPerm.getLinkedChoice(LinkedChoice.CHOSEN_PERMANENT)).isEqualTo(chosenId);
     }
 
     @Test

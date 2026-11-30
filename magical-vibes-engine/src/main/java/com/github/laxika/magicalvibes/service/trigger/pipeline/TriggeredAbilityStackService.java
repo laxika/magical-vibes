@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
@@ -1630,9 +1631,9 @@ public class TriggeredAbilityStackService extends StackDoor {
         if (effects.size() == 1 && effects.getFirst().effect() instanceof RemoveLinkedPermanentEffect remove
                 && remove.mode() == RemoveLinkedPermanentEffect.Mode.SACRIFICE_PARTNER
                 && candidate.sourcePermanent() != null
-                && candidate.sourcePermanent().getChosenPermanentId() != null) {
+                && candidate.sourcePermanent().getLinkedChoice(LinkedChoice.CREATOR) != null) {
             UUID partnerControllerId = gameQueryService.findPermanentController(gameData,
-                    candidate.sourcePermanent().getChosenPermanentId());
+                    candidate.sourcePermanent().getLinkedChoice(LinkedChoice.CREATOR));
             if (partnerControllerId != null) {
                 return partnerControllerId;
             }

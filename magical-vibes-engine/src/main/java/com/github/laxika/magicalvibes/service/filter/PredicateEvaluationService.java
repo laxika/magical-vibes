@@ -2724,7 +2724,7 @@ public class PredicateEvaluationService {
                     && filterContext.sourcePermanentId() != null
                     && gameData.sourceCreatedTokens.getOrDefault(filterContext.sourcePermanentId(), java.util.Set.of())
                     .contains(permanent.getId());
-            case PermanentIsChosenPermanentPredicate ignored -> {
+            case PermanentIsChosenPermanentPredicate chosen -> {
                 Permanent sourcePermanent = filterContext == null ? null : filterContext.sourcePermanentSnapshot();
                 if (gameData != null && filterContext != null && filterContext.sourcePermanentId() != null) {
                     sourcePermanent = gameQueryService.findPermanentById(gameData, filterContext.sourcePermanentId());
@@ -2732,8 +2732,8 @@ public class PredicateEvaluationService {
                 if (sourcePermanent == null && gameData != null && sourceCardId != null) {
                     sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
                 }
-                yield sourcePermanent != null && sourcePermanent.getChosenPermanentId() != null
-                        && sourcePermanent.getChosenPermanentId().equals(permanent.getId());
+                yield sourcePermanent != null
+                        && permanent.getId().equals(sourcePermanent.getLinkedChoice(chosen.link()));
             }
             case PermanentIsSourceCardPredicate ignored -> filterContext.sourcePermanentId() != null
                     ? permanent.getId().equals(filterContext.sourcePermanentId())
@@ -4136,13 +4136,12 @@ public class PredicateEvaluationService {
                     && context.sourcePermanentId() != null
                     && context.gameData().sourceCreatedTokens
                     .getOrDefault(context.sourcePermanentId(), java.util.Set.of()).contains(permanent.getId());
-            case PermanentIsChosenPermanentPredicate ignored -> {
+            case PermanentIsChosenPermanentPredicate chosen -> {
                 Permanent source = context == null ? null : context.sourcePermanentSnapshot();
                 if (context != null && context.gameData() != null && context.sourcePermanentId() != null) {
                     source = gameQueryService.findPermanentById(context.gameData(), context.sourcePermanentId());
                 }
-                yield source != null && source.getChosenPermanentId() != null
-                        && source.getChosenPermanentId().equals(permanent.getId());
+                yield source != null && permanent.getId().equals(source.getLinkedChoice(chosen.link()));
             }
             case PermanentSharesColorWithEquippedCreaturePredicate ignored -> {
                 // Recursion-safe: both colour sets come from the in-flight layer state (or the

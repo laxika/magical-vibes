@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.z;
 
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
@@ -25,7 +26,7 @@ public class ZenosYaeGalvus extends Card {
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 ChoosePermanentsEffect.exactly(1, Subjects.creaturesYourOpponentsControl(),
-                        "a creature an opponent controls"),
+                        "a creature an opponent controls").keptAs(LinkedChoice.CHOSEN_PERMANENT),
                 BoostEffect.each(
                         Subjects.except(Subjects.otherCreatures(), Subjects.thisWay(StepKind.CHOOSE)), -2, -2));
         addTrigger(Triggers.leavesBattlefield(new PermanentIsChosenPermanentPredicate(),

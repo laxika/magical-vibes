@@ -1105,6 +1105,7 @@ public class LayerSystemService {
         h = mix(h, chosenModeByPlayerSum);
         h = mix(h, p.getChosenModeByPlayer().size());
         h = mix(h, p.getChosenPermanentId() == null ? 0 : p.getChosenPermanentId().hashCode());
+        h = mix(h, p.linkedChoicesHash());
         h = mix(h, p.getRememberedTargetPlayerId() == null ? 0 : p.getRememberedTargetPlayerId().hashCode());
         h = mix(h, p.getLastChosenExiledCard() == null
                 ? 0 : System.identityHashCode(p.getLastChosenExiledCard()));

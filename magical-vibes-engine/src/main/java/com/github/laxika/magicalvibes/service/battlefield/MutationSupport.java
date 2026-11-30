@@ -138,6 +138,8 @@ public class MutationSupport {
         Card top = onTop ? mutating : existing;
         Card underlying = onTop ? existing : mutating;
         Card merged = top.createRuntimeCopy();
+        // The merged permanent is the same object, so its abilities keep the choices they made (CR 731.2c).
+        merged.setCopyScopeId(existing.getCopyScopeId());
         merged.setCastTimeTargetFilter(null);
         var keywords = new HashSet<Keyword>(top.getKeywords());
         keywords.addAll(underlying.getKeywords());

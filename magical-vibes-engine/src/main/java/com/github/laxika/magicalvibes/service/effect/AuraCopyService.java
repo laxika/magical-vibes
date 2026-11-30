@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOnEnterEffect;
@@ -86,12 +87,13 @@ public class AuraCopyService {
     public void applyChosenCreatureCopy(GameData gameData, Permanent aura) {
         boolean isCopyAura = aura.getCard().getStaticEffects().stream()
                 .anyMatch(EnchantedCreatureIsCopyOfChosenCreatureEffect.class::isInstance);
-        if (!isCopyAura || !aura.isAttached() || aura.getChosenPermanentId() == null) {
+        UUID chosenId = aura.getLinkedChoice(LinkedChoice.CHOSEN_PERMANENT);
+        if (!isCopyAura || !aura.isAttached() || chosenId == null) {
             return;
         }
 
         Permanent enchanted = gameQueryService.findPermanentById(gameData, aura.getAttachedTo());
-        Permanent chosen = gameQueryService.findPermanentById(gameData, aura.getChosenPermanentId());
+        Permanent chosen = gameQueryService.findPermanentById(gameData, chosenId);
         if (enchanted == null || chosen == null) {
             return;
         }

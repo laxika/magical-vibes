@@ -171,6 +171,12 @@ public class Card {
      * snapshot; a copy of this card made with a new identity doesn't keep it.
      */
     private Card splitWholeCard;
+    /**
+     * The copy effect whose copiable values this card carries (CR 707.2): a fresh id for each card a copy effect
+     * builds, kept by its runtime copies; {@code null} for a card that is no copy. A permanent keeps its linked choices
+     * under it, so abilities it gets by becoming a copy are linked only to each other (CR 707.7).
+     */
+    private UUID copyScopeId;
 
     private Set<CardType> additionalTypes = Set.of();
     private Set<CardSupertype> supertypes = Set.of();
@@ -444,6 +450,7 @@ public class Card {
         this.splitHalves = source.splitHalves;
         // A fresh-identity copy is a different object, so it can't be restored to this physical card.
         this.splitWholeCard = id.equals(source.id) ? source.splitWholeCard : null;
+        this.copyScopeId = source.copyScopeId;
         this.additionalTypes = source.additionalTypes;
         this.supertypes = source.supertypes;
         this.subtypes = source.subtypes;
@@ -769,6 +776,7 @@ public class Card {
     public void setSetCode(String setCode) { assertMutable(); this.setCode = setCode; }
     public void setCollectorNumber(String collectorNumber) { assertMutable(); this.collectorNumber = collectorNumber; }
     public void setToken(boolean token) { assertMutable(); this.token = token; }
+    public void setCopyScopeId(UUID copyScopeId) { assertMutable(); this.copyScopeId = copyScopeId; }
     public void setCombinedManaValue(Integer combinedManaValue) { assertMutable(); this.combinedManaValue = combinedManaValue; }
     public void setSplitHalves(List<OracleData> splitHalves) { assertMutable(); this.splitHalves = List.copyOf(splitHalves); }
     public void setBedtimeStory(boolean bedtimeStory) { assertMutable(); this.bedtimeStory = bedtimeStory; }

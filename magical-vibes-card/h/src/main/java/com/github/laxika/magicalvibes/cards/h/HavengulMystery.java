@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsChosenPermanentPredicate;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -29,7 +30,7 @@ public class HavengulMystery extends Card {
 
         // When the creature put onto the battlefield with Havengul Mystery leaves the battlefield,
         // transform Havengul Mystery.
-        addTrigger(Triggers.leavesBattlefield(new PermanentIsChosenPermanentPredicate(),
+        addTrigger(Triggers.leavesBattlefield(new PermanentIsChosenPermanentPredicate(LinkedChoice.PUT_ONTO_BATTLEFIELD),
                         ObjectRelation.ANOTHER),
                 new TransformSelfEffect());
 

@@ -211,6 +211,8 @@ public class PermanentCopierService {
         clonePerm.setFullTextCopyBaseCard(null);
         clonePerm.setFullTextCopySourceCard(null);
         Card copy = new Card();
+        // CR 707.7: the abilities this copy gets are linked only to each other, never to a choice made before.
+        copy.setCopyScopeId(copy.getId());
         copy.setName(target.getName());
         copy.setType(target.getType());
         copy.setAdditionalTypes(target.getAdditionalTypes());

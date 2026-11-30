@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.battlefield;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.condition.SourceWasCastWithEscape;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentOnEnterEffect;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -213,7 +214,7 @@ public class AsEntersInteractionService {
 
         boolean exchangesTextOnEntry = card.getStaticEffects().stream()
                 .anyMatch(com.github.laxika.magicalvibes.model.effect.ExchangeTextBoxesEffect.class::isInstance);
-        if (exchangesTextOnEntry && enteringPermanent.getChosenPermanentId() == null) {
+        if (exchangesTextOnEntry && enteringPermanent.getLinkedChoice(LinkedChoice.CHOSEN_PERMANENT) == null) {
             List<UUID> choices = gameData.playerBattlefields.values().stream().flatMap(List::stream)
                     .filter(p -> p != enteringPermanent && gameQueryService.isCreature(gameData, p))
                     .filter(p -> !gameQueryService.cantBeChosen(gameData, p))

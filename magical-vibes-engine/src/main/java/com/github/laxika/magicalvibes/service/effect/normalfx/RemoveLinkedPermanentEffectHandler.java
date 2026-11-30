@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -45,11 +46,12 @@ public class RemoveLinkedPermanentEffectHandler implements NormalEffectHandlerBe
         // battlefield).
         Permanent source = entry.getSourcePermanentId() == null ? null
                 : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        UUID linkedId = source != null ? source.getChosenPermanentId()
+        LinkedChoice link = e.mode().link();
+        UUID linkedId = source != null ? source.getLinkedChoice(link)
                 : entry.getSourcePermanentSnapshot() == null ? null
-                : entry.getSourcePermanentSnapshot().getChosenPermanentId();
-        if (source != null && linkedId != null && linkedId.equals(source.getChosenPermanentId())) {
-            source.setChosenPermanentId(null);
+                : entry.getSourcePermanentSnapshot().getLinkedChoice(link);
+        if (source != null && linkedId != null) {
+            source.setLinkedChoice(link, null);
         }
 
         Permanent linked = linkedId == null ? null : gameQueryService.findPermanentById(gameData, linkedId);
@@ -62,16 +64,6 @@ public class RemoveLinkedPermanentEffectHandler implements NormalEffectHandlerBe
         if (e.mode() == RemoveLinkedPermanentEffect.Mode.SACRIFICE
                 && !entry.getControllerId().equals(gameQueryService.findPermanentController(gameData, linked.getId()))) {
             return;
-        }
-
-        // Break the mutual bond before removal so the linked permanent's own leaves-battlefield trigger
-        // becomes a no-op (avoids the reciprocal exile <-> sacrifice bouncing back). A sacrificed partner's
-        // link points at the permanent that has already left, so breaking it while its departure waits for
-        // an answer can't lose a trigger. A one-way link (Tyrannical Pitlord) has no reciprocal trigger, and
-        // the linked permanent may itself be a Pitlord whose own chosen creature must still be sacrificed
-        // when it leaves.
-        if (e.mode() != RemoveLinkedPermanentEffect.Mode.SACRIFICE) {
-            linked.setChosenPermanentId(null);
         }
 
         String name = linked.getCard().getName();

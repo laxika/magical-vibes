@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
@@ -1339,7 +1340,8 @@ public class ActivatedAbilityExecutionService {
                         grantSourceId == null ? null
                                 : gameQueryService.findPermanentController(gameData, grantSourceId)));
             } else if (effect instanceof GrantKeywordToChosenCreatureUntilEndOfTurnEffect gk) {
-                snapshotEffects.add(new GrantKeywordToChosenCreatureUntilEndOfTurnEffect(gk.keyword(), permanent.getChosenPermanentId()));
+                snapshotEffects.add(new GrantKeywordToChosenCreatureUntilEndOfTurnEffect(gk.keyword(),
+                        permanent.getLinkedChoice(LinkedChoice.CHOSEN_PERMANENT)));
             } else if (effect instanceof DealDamageEffect damage
                     && damage.damage() instanceof CountersOnGrantingPermanent counters) {
                 // Archery Training: the granted "{T}: … deals X damage … where X is the number of

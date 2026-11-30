@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.DelayedReferents;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
@@ -679,7 +680,7 @@ public class GraveyardReturnSupport {
         if (effect.linkToSource() && entry.getSourcePermanentId() != null) {
             Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
             if (source != null) {
-                source.setChosenPermanentId(entered.getId());
+                source.setLinkedChoice(LinkedChoice.PUT_ONTO_BATTLEFIELD, entered.getId());
             }
         }
     }

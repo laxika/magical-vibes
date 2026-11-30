@@ -6,9 +6,9 @@ import java.util.UUID;
 
 /**
  * Grants a keyword to the creature that was chosen when the source permanent entered
- * the battlefield (via {@code chosenPermanentId}). The {@code chosenCreatureId} is
+ * the battlefield (its {@code LinkedChoice.CHOSEN_PERMANENT}). The {@code chosenCreatureId} is
  * {@code null} in the card definition and baked in during effect snapshotting from
- * the source permanent's {@code chosenPermanentId}. A resolution-time choice may instead be
+ * the source permanent's {@code LinkedChoice.CHOSEN_PERMANENT}. A resolution-time choice may instead be
  * carried by the resolving stack entry.
  *
  * <p>When {@code requiresChosenCreature} is set, the grant never falls back to the controller's only

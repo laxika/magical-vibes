@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -711,7 +712,7 @@ class TriggeredAbilityStackServiceTest {
         Card token = createCreature("Token Copy", 2, 2);
         Permanent tokenPermanent = new Permanent(token);
         UUID enchantmentId = UUID.randomUUID();
-        tokenPermanent.setChosenPermanentId(enchantmentId);
+        tokenPermanent.setLinkedChoice(LinkedChoice.CREATOR, enchantmentId);
         when(gameQueryService.findPermanentController(gd, enchantmentId)).thenReturn(PLAYER2_ID);
         var effect = new RemoveLinkedPermanentEffect(RemoveLinkedPermanentEffect.Mode.SACRIFICE_PARTNER);
 
@@ -719,7 +720,8 @@ class TriggeredAbilityStackServiceTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(PLAYER2_ID);
-        assertThat(gd.stack.getFirst().getSourcePermanentSnapshot().getChosenPermanentId()).isEqualTo(enchantmentId);
+        assertThat(gd.stack.getFirst().getSourcePermanentSnapshot().getLinkedChoice(LinkedChoice.CREATOR))
+                .isEqualTo(enchantmentId);
     }
 
     /** A blocker's ability handed to the stack door, with the attacker it blocked as "that creature". */

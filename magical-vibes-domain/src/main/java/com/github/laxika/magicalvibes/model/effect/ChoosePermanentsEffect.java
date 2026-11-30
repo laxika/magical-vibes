@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 
@@ -26,8 +27,8 @@ import java.util.Objects;
  * were cast.
  *
  * <p>A CHOOSE step that pauses at its end on the choice: {@code Subjects.thisWay(StepKind.CHOOSE)} is what was chosen,
- * for the steps after it. A source that chose one permanent also keeps it as its chosen permanent ("when the chosen
- * creature leaves the battlefield").
+ * for the steps after it. A source whose choice is {@link #keptAs} a linked choice also keeps the one it chose
+ * ("when the chosen creature leaves the battlefield").
  *
  * @param candidates among which permanents; nothing here is targeted
  * @param minimum    how many must be chosen, as far as there are that many
@@ -49,12 +50,14 @@ import java.util.Objects;
  * @param sacrificing "[the chooser] sacrifices one of them", "you may sacrifice one of them": only the candidates
  *                   the chooser could sacrifice, those they control that can be sacrificed (CR 608.2d, 701.21a);
  *                   the sacrifice is the following step over {@code Subjects.thisWay(StepKind.CHOOSE)}
+ * @param keptAs     the source permanent's linked choice the one chosen permanent is kept as, for the source's
+ *                   ability linked to this one (CR 607.2d); {@code null} when the source keeps nothing
  */
 public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount minimum, DynamicAmount maximum,
                                      Different different, String label, PlayerSubject oneForEach,
                                      boolean random, PlayerSubject chooser, ForEachVote forEachVote,
                                      PermanentSubject attachableTo, PermanentSubject hostFor,
-                                     boolean triggeringSpellCouldTarget, boolean sacrificing)
+                                     boolean triggeringSpellCouldTarget, boolean sacrificing, LinkedChoice keptAs)
         implements CardEffect {
 
     /**
@@ -126,12 +129,16 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
                 || (hostFor != null && hostFor.declaresTarget() && !(hostFor instanceof PermanentSubject.Target))) {
             throw new IllegalArgumentException("An attach restriction names its permanents without targeting them");
         }
+        if (keptAs != null && (oneForEach != null || forEachVote != null || !new Fixed(1).equals(maximum))) {
+            throw new IllegalArgumentException("Only one choice of one permanent is kept by the source: " + keptAs);
+        }
     }
 
     public ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount minimum, DynamicAmount maximum,
                                   Different different, String label, PlayerSubject oneForEach,
                                   boolean random, PlayerSubject chooser) {
-        this(candidates, minimum, maximum, different, label, oneForEach, random, chooser, null, null, null, false, false);
+        this(candidates, minimum, maximum, different, label, oneForEach, random, chooser, null, null, null, false, false,
+                null);
     }
 
     /** "Target opponent chooses …" declares that player target; the candidates never declare one. */
@@ -178,7 +185,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     public static ChoosePermanentsEffect forEachVote(String option, PermanentSubject candidates, VoterRelation relation,
                                                      boolean byVoter, String label) {
         return new ChoosePermanentsEffect(candidates, new Fixed(1), new Fixed(1), null, label, null, false, null,
-                new ForEachVote(option, relation, byVoter), null, null, false, false);
+                new ForEachVote(option, relation, byVoter), null, null, false, false, null);
     }
 
     /** "[Count] of [candidates] chosen at random." */
@@ -206,14 +213,14 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     public ChoosePermanentsEffect withDifferent(Different quality) {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, quality,
                 label + " with different " + quality.plural(), oneForEach, random, chooser, forEachVote,
-                attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing);
+                attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, keptAs);
     }
 
     /** The same choice made by {@code player} ("target opponent chooses a creature they control"). */
     public ChoosePermanentsEffect chosenBy(PlayerSubject player) {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random,
                 Objects.requireNonNull(player, "player"), forEachVote, attachableTo, hostFor,
-                triggeringSpellCouldTarget, sacrificing);
+                triggeringSpellCouldTarget, sacrificing, keptAs);
     }
 
     /**
@@ -223,7 +230,8 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
      */
     public ChoosePermanentsEffect thatCanBeAttachedTo(PermanentSubject host) {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
-                forEachVote, Objects.requireNonNull(host, "host"), hostFor, triggeringSpellCouldTarget, sacrificing);
+                forEachVote, Objects.requireNonNull(host, "host"), hostFor, triggeringSpellCouldTarget, sacrificing,
+                keptAs);
     }
 
     /**
@@ -234,7 +242,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     public ChoosePermanentsEffect thatCanHost(PermanentSubject attachments) {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, Objects.requireNonNull(attachments, "attachments"),
-                triggeringSpellCouldTarget, sacrificing);
+                triggeringSpellCouldTarget, sacrificing, keptAs);
     }
 
     /**
@@ -244,7 +252,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
      */
     public ChoosePermanentsEffect thatTheTriggeringSpellCouldTarget() {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
-                forEachVote, attachableTo, hostFor, true, sacrificing);
+                forEachVote, attachableTo, hostFor, true, sacrificing, keptAs);
     }
 
     /**
@@ -256,7 +264,18 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
      */
     public ChoosePermanentsEffect toSacrifice() {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
-                forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, true);
+                forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, true, keptAs);
+    }
+
+    /**
+     * The same choice of one permanent, which the source permanent keeps as its {@code link} linked choice for the
+     * ability linked to this one ("When Zenos enters, choose a creature an opponent controls" and "when the chosen
+     * creature leaves the battlefield", CR 607.2d).
+     */
+    public ChoosePermanentsEffect keptAs(LinkedChoice link) {
+        return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
+                forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing,
+                Objects.requireNonNull(link, "link"));
     }
 
     /** Who makes the choice. */
