@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.ai.interaction;
 import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -155,6 +156,33 @@ class MultiGraveyardChoiceAiStrategyTest {
                 aiPlayerId, List.of(cheap, expensive), 1, "Choose a card.", 1), context());
 
         assertChosen(cheap.getId());
+    }
+
+    @Test
+    @DisplayName("Takes at most one card from each graveyard when its source allows one per graveyard")
+    void takesAtMostOneCardFromEachGraveyard() throws Exception {
+        UUID opponentId = UUID.randomUUID();
+        Card ownFirst = new Card();
+        Card ownSecond = new Card();
+        Card opponentFirst = new Card();
+        Card opponentSecond = new Card();
+        Card source = new Card();
+        source.setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
+        gameData.graveyardTargetOperation.card = source;
+        gameData.graveyardTargetOperation.effects = new ArrayList<>();
+        when(gameQueryService.findGraveyardOwnerById(any(), any()))
+                .thenAnswer(invocation -> {
+                    UUID cardId = invocation.getArgument(1);
+                    return ownFirst.getId().equals(cardId) || ownSecond.getId().equals(cardId)
+                            ? aiPlayerId : opponentId;
+                });
+
+        strategy.answer(new PendingInteraction.MultiGraveyardChoice(
+                        aiPlayerId, List.of(ownFirst, ownSecond, opponentFirst, opponentSecond), 4,
+                        "Choose up to one target creature card in each graveyard."),
+                context());
+
+        assertChosen(ownFirst.getId(), opponentFirst.getId());
     }
 
     private void resolvingCardChoiceOf(UUID controllerId) {

@@ -33,6 +33,9 @@ import java.util.UUID;
  * Choices with overlapping target filters use a maximum one-to-one card/filter assignment.
  * When the choice must come from a single graveyard ("... from a single graveyard", Scarab Feast)
  * the AI confines its picks to one graveyard — the one holding the most selectable cards.
+ * When the source allows at most one card per graveyard ("up to one target creature card from each
+ * graveyard", Afterlife from the Loam; Mysterious Stranger's "for each graveyard"), the AI takes at most
+ * one card from each graveyard, as the engine rejects any other selection.
  */
 @Slf4j
 class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.MultiGraveyardChoice> {
@@ -55,6 +58,9 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
 
         if (ctx.gameData().graveyardTargetOperation.singleGraveyard) {
             validIds = confineToSingleGraveyard(validIds, ctx);
+        }
+        if (allowsAtMostOnePerGraveyard(ctx.gameData())) {
+            validIds = firstCardOfEachGraveyard(validIds, ctx);
         }
 
         List<UUID> chosen = chooseCards(validIds, interaction, ctx);
@@ -302,6 +308,29 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
                 .map(BattlefieldAndGraveyardCardChoosingEffect.class::cast)
                 .findFirst()
                 .orElse(null);
+    }
+
+    private boolean allowsAtMostOnePerGraveyard(GameData gameData) {
+        Card sourceCard = gameData.graveyardTargetOperation.card;
+        if (sourceCard == null) {
+            return false;
+        }
+        MultiTargetConstraint constraint = sourceCard.getMultiTargetConstraint();
+        return constraint == MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER
+                || constraint == MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE;
+    }
+
+    /** Keep only the first offered card of each graveyard. */
+    private List<UUID> firstCardOfEachGraveyard(List<UUID> validIds, AiInteractionContext ctx) {
+        Set<UUID> graveyardOwners = new HashSet<>();
+        List<UUID> kept = new ArrayList<>();
+        for (UUID cardId : validIds) {
+            UUID owner = ctx.gameQueryService().findGraveyardOwnerById(ctx.gameData(), cardId);
+            if (owner == null || graveyardOwners.add(owner)) {
+                kept.add(cardId);
+            }
+        }
+        return kept;
     }
 
     /** Keep only the cards belonging to whichever graveyard holds the most selectable cards. */

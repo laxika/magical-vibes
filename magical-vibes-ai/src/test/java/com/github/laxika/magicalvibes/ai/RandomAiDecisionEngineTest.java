@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.d.DrownInDreams;
 import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.cards.a.AwesomePresence;
+import com.github.laxika.magicalvibes.cards.a.AfterlifeFromTheLoam;
 import com.github.laxika.magicalvibes.cards.a.AlphaAuthority;
 import com.github.laxika.magicalvibes.cards.a.AbandonHope;
 import com.github.laxika.magicalvibes.cards.a.AladdinsRing;
@@ -2253,6 +2254,62 @@ class RandomAiDecisionEngineTest {
                 .orElseThrow();
         assertThat(stackEntry.getTargetCardIds())
                 .containsExactly(firstInstant.getId(), sorcery.getId());
+        assertThat(gameData.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Targets at most one creature card in each graveyard for Afterlife from the Loam")
+    void targetsAtMostOneCardPerGraveyardForAfterlifeFromTheLoam() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player opponent = harness.getPlayer1();
+        Player aiPlayer = harness.getPlayer2();
+        GrizzlyBears ownFirst = new GrizzlyBears();
+        HillGiant ownSecond = new HillGiant();
+        GrizzlyBears opponentFirst = new GrizzlyBears();
+        HillGiant opponentSecond = new HillGiant();
+        AfterlifeFromTheLoam spell = new AfterlifeFromTheLoam();
+
+        harness.setGraveyard(aiPlayer, List.of(ownFirst, ownSecond));
+        harness.setGraveyard(opponent, List.of(opponentFirst, opponentSecond));
+        harness.setHand(aiPlayer, List.of(spell));
+        harness.addMana(aiPlayer, ManaColor.BLACK, 8);
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createEngine(harness, aiPlayer, new Random() {
+            @Override
+            public boolean nextBoolean() {
+                return false;
+            }
+
+            @Override
+            public int nextInt(int bound) {
+                return 0;
+            }
+        });
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(gameData.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class))
+                    .isNotNull();
+
+            engine.handleEvent(AiDecisionKind.INTERACTION);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        StackEntry stackEntry = gameData.stack.stream()
+                .filter(entry -> entry.getCard() == spell)
+                .findFirst()
+                .orElseThrow();
+        assertThat(stackEntry.getTargetCardIds())
+                .containsExactlyInAnyOrder(ownFirst.getId(), opponentFirst.getId());
         assertThat(gameData.interaction.isAwaitingInput()).isFalse();
     }
 
