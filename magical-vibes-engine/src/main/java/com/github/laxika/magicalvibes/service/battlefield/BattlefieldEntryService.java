@@ -335,19 +335,6 @@ public class BattlefieldEntryService {
                 targetIds, repeatedAdditionalCosts, convokeCreatureIds);
     }
 
-    public void applyAsEntersExileCounters(
-            GameData gameData, UUID controllerId, UUID enteringPermanentId,
-            int exiledCount, int countersPerCard) {
-        interactionService.applyAsEntersExileCounters(
-                gameData, controllerId, enteringPermanentId, exiledCount, countersPerCard);
-    }
-
-    public void applyAsEntersPlusOnePlusOneCounters(
-            GameData gameData, UUID controllerId, UUID enteringPermanentId, int count) {
-        interactionService.applyAsEntersPlusOnePlusOneCounters(
-                gameData, controllerId, enteringPermanentId, count);
-    }
-
     public void applyAsEntersChosenCounterType(
             GameData gameData, UUID controllerId, UUID enteringPermanentId,
             CounterType counterType, int count) {

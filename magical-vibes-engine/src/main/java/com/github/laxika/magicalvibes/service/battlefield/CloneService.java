@@ -605,9 +605,8 @@ public class CloneService {
                     applyEmbalmExceptionToCopy(perm.getCard(), embalmColorOverride, embalmAddedSubtype, embalmRemoveManaCost);
                 }
                 // Altered Ego: "except it enters with X additional +1/+1 counters" — only when copying.
-                // Applied before battlefield entry so ETB triggers / SBAs see the counters. Must be
-                // done here (not via EnterWithCountersEffect) because the copy overwrites the card's
-                // effects before putPermanentOntoBattlefield runs applyEnterWithCounters.
+                // Instructed here (not via EnterWithCountersEffect) because the copy overwrites the card's
+                // effects before the placement gathers its entry counters.
                 if (creatureOnlyCharacteristicsApply) {
                     applyAdditionalPlusOnePlusOneCounters(gameData, controllerId, perm,
                             additionalPlusOnePlusOneCounters, xValue);
@@ -626,7 +625,7 @@ public class CloneService {
                 if (shieldCounterIfControllerControlsCopiedPermanent
                         && targetPerm != null
                         && controllerId.equals(gameQueryService.findPermanentController(gameData, targetPerm.getId()))) {
-                    applyAdditionalShieldCounter(gameData, controllerId, perm);
+                    applyAdditionalShieldCounter(perm);
                 }
                 if (entersTapped) {
                     perm.tap();
@@ -789,30 +788,23 @@ public class CloneService {
         return ability;
     }
 
+    /**
+     * Instructs the entering copy to enter with {@code amount} additional +1/+1 counters ("except it enters with X
+     * additional +1/+1 counters", Altered Ego). {@code BattlefieldPlacementService} puts them with its other entry
+     * counters as one event (CR 122.6), so each counter replacement applies to them once.
+     */
     private void applyAdditionalPlusOnePlusOneCounters(GameData gameData, UUID controllerId, Permanent perm,
                                                        DynamicAmount amount, int xValue) {
         if (amount == null) return;
-        if (gameQueryService.cantHaveCountersForController(gameData, perm, controllerId)) return;
         int count = amountEvaluationService.evaluate(gameData, amount,
                 new AmountContext(controllerId, perm, null, xValue, 0));
         if (count > 0) {
-            count = gameQueryService.doublePlusOnePlusOneCounters(gameData, perm, controllerId, count);
-            if (count > 0) {
-                perm.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                        perm.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + count);
-                log.info("Game {} - {} enters as copy with {} additional +1/+1 counter(s)",
-                        gameData.id, perm.getCard().getName(), count);
-            }
+            perm.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, count);
         }
     }
 
-    private void applyAdditionalShieldCounter(GameData gameData, UUID controllerId, Permanent perm) {
-        if (gameQueryService.cantHaveCountersForController(gameData, perm, controllerId)) return;
-        int count = gameQueryService.replaceCounters(gameData, perm, controllerId, CounterType.SHIELD, 1);
-        if (count > 0) {
-            perm.setCounterCount(CounterType.SHIELD,
-                    perm.getCounterCount(CounterType.SHIELD) + count);
-        }
+    private void applyAdditionalShieldCounter(Permanent perm) {
+        perm.enterWithCounters(CounterType.SHIELD, 1);
     }
 
     private void applyAdditionalCopyCharacteristics(Card copy, Set<CardSupertype> additionalSupertypes,
@@ -886,16 +878,10 @@ public class CloneService {
                     new Fixed(1), 0);
         }
         if (perm.getCard().hasType(CardType.PLANESWALKER)) {
-            applyAdditionalLoyaltyCounter(gameData, controllerId, perm);
+            // Its starting loyalty is its printed loyalty plus one, instructed in place of the printed one.
+            int printedLoyalty = perm.getCard().getLoyalty() != null ? perm.getCard().getLoyalty() : 0;
+            perm.enterWithCounters(CounterType.LOYALTY, printedLoyalty + 1);
         }
-    }
-
-    private void applyAdditionalLoyaltyCounter(GameData gameData, UUID controllerId, Permanent perm) {
-        if (gameQueryService.cantHaveCountersForController(gameData, perm, controllerId)) return;
-        int printedLoyalty = perm.getCard().getLoyalty() != null ? perm.getCard().getLoyalty() : 0;
-        int count = gameQueryService.replaceCounters(gameData, perm, controllerId,
-                CounterType.LOYALTY, printedLoyalty + 1);
-        perm.setCounterCount(CounterType.LOYALTY, count);
     }
 
     private void applyAdditionalSupertypes(Card copy, Set<CardSupertype> additionalSupertypes) {

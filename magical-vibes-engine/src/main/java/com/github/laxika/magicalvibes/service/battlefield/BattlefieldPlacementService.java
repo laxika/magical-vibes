@@ -126,13 +126,15 @@ import java.util.stream.Collectors;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
+import com.github.laxika.magicalvibes.model.effect.AsEntersGraveyardExileEffect;
 
 /**
  * Puts one permanent onto the battlefield, behind the {@code BattlefieldEntryService} facade.
  *
  * <p>{@link #place} first offers every choice that is made before the permanent enters (CR 614.12a): the "enter
  * as a copy" choice an entry wasn't offered yet ({@code CloneService.beginEntryCopyChoice}), amplify, unleash,
- * riot, as-enters discards and the creature's position. Each pauses the {@link BattlefieldEntryRequest} and the
+ * riot, as-enters discards, devour, the as-enters sacrifices, counter removals and graveyard exiles
+ * ({@link PreEntryChoiceSupport}) and the creature's position. Each pauses the {@link BattlefieldEntryRequest} and the
  * answer resumes it, so the entry keeps its spell metadata and its triggers are collected after it.
  *
  * <p>Permanents of one simultaneous batch are placed one at a time. The caller takes
@@ -154,6 +156,8 @@ public class BattlefieldPlacementService {
 
     @Autowired @Lazy
     private AsEntersDiscardSupport asEntersDiscardSupport;
+    @Autowired @Lazy
+    private PreEntryChoiceSupport preEntryChoiceSupport;
 
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
@@ -295,6 +299,7 @@ public class BattlefieldPlacementService {
         if (beginRiotChoices(gameData, request)) return;
         if (asEntersDiscardSupport.begin(gameData, request)) return;
         if (loseLifeAsEntersHandler != null && loseLifeAsEntersHandler.askBeforeEntering(gameData, request)) return;
+        if (preEntryChoiceSupport.begin(gameData, request)) return;
         if (creaturePositioningSupport != null && creaturePositioningSupport.beginEntryChoice(gameData, request)) return;
         UUID controllerId = request.controllerId();
         Permanent permanent = request.permanent();
@@ -731,7 +736,7 @@ public class BattlefieldPlacementService {
         if (!applyRequiredGraveyardExileReplacement(gameData, controllerId, request.permanent(), request.xValue())
                 || !applyEntryCostReplacement(gameData, controllerId, request.permanent())) return true;
         request.permanent().setEntryCostResolved(true);
-        if (request.permanent().getChosenTappedEntryState() != null) return beginNativeDevourChoice(gameData, request);
+        if (request.permanent().getChosenTappedEntryState() != null) return beginNativeSacrificeChoices(gameData, request);
         Permanent preview = new Permanent(request.permanent());
         preview.enterUntapped();
         applyPerpetualEnterTapped(gameData, preview);
@@ -750,46 +755,17 @@ public class BattlefieldPlacementService {
                             + " enters tapped or untapped."));
             return true;
         }
-        return beginNativeDevourChoice(gameData, request);
+        return beginNativeSacrificeChoices(gameData, request);
     }
 
-    private boolean beginNativeDevourChoice(GameData gameData, BattlefieldEntryRequest request) {
-        Permanent entering = request.permanent();
+    private boolean beginNativeSacrificeChoices(GameData gameData, BattlefieldEntryRequest request) {
         if (asEntersDiscardSupport.begin(gameData, request)) {
             return true;
         }
-        if (entering.isNativeDevourResolved()) {
-            return creaturePositioningSupport != null && creaturePositioningSupport.beginEntryChoice(gameData, request);
+        if (preEntryChoiceSupport.begin(gameData, request)) {
+            return true;
         }
-        // CR 702.82a: each devour instance (printed, then granted) is its own replacement effect with
-        // its own sacrifice choice; instances already answered are tracked on the entering permanent.
-        var devourInstances = new ArrayList<com.github.laxika.magicalvibes.model.effect.DevourEffect>();
-        entering.getCard().getStaticEffects().stream()
-                .filter(com.github.laxika.magicalvibes.model.effect.DevourEffect.class::isInstance)
-                .map(com.github.laxika.magicalvibes.model.effect.DevourEffect.class::cast)
-                .findFirst().ifPresent(devourInstances::add);
-        if (entering.getGrantedDevour() > 0) {
-            devourInstances.add(new com.github.laxika.magicalvibes.model.effect.DevourEffect(entering.getGrantedDevour()));
-        }
-        var devour = entering.getDevourInstancesResolved() < devourInstances.size()
-                ? devourInstances.get(entering.getDevourInstancesResolved()) : null;
-        if (devour == null || entering.isFaceDown()) {
-            return creaturePositioningSupport != null && creaturePositioningSupport.beginEntryChoice(gameData, request);
-        }
-        List<UUID> candidates = gameData.playerBattlefields.getOrDefault(request.controllerId(), List.of()).stream()
-                .filter(permanent -> gameQueryService.isCreature(gameData, permanent)
-                        && !gameQueryService.cantBeChosenToSacrifice(gameData, permanent))
-                .map(Permanent::getId).toList();
-        if (candidates.isEmpty()) {
-            entering.setNativeDevourResolved(true);
-            return creaturePositioningSupport != null && creaturePositioningSupport.beginEntryChoice(gameData, request);
-        }
-        playerInputService.beginMultiPermanentChoice(gameData, request.controllerId(), candidates, candidates.size(),
-                new com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext.DevourSacrifice(
-                        entering.getId(), devour.multiplier(), request.controllerId(), entering.getCard(),
-                        null, false, 0, false),
-                FaceDownVisibility.publicName(gameData, entering) + " — Devour: sacrifice any number of creatures.");
-        return true;
+        return creaturePositioningSupport != null && creaturePositioningSupport.beginEntryChoice(gameData, request);
     }
 
     private void applyRandomNumberChoiceOnEnter(Permanent permanent) {
@@ -1805,7 +1781,8 @@ public class BattlefieldPlacementService {
                 .filter(ExileXCreatureCardsFromGraveyardOnEnterWithCountersEffect.class::isInstance)
                 .map(ExileXCreatureCardsFromGraveyardOnEnterWithCountersEffect.class::cast)
                 .findFirst().orElse(null);
-        if (effect == null || xValue <= 0) {
+        if (effect == null || xValue <= 0 || permanent.isEntryChoiceAnswered(AsEntersGraveyardExileEffect.class)) {
+            // Once its exile choice is answered the cards are exiled, so it could.
             return true;
         }
 

@@ -2763,6 +2763,16 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                 drain.abilityIndices(), drain.remainingLandIds(), drain.delayedColorless()),
                         options, prompt, disabledOptions);
             }
+            if (context instanceof ChoiceContext.AsEntersCounterTypeChoice counterType
+                    && counterType.entryRequest() != null) {
+                return new ColorChoice(playerId, permanentId, etbTargetId, new ChoiceContext.AsEntersCounterTypeChoice(
+                        counterType.permanentId(), counterType.controllerId(), counterType.card(),
+                        counterType.targetId(), counterType.wasCastFromHand(), counterType.etbMode(),
+                        counterType.xValue(), counterType.kicked(), counterType.targetIds(),
+                        counterType.exiledCardCount(), counterType.counterTypes(),
+                        counterType.requireDifferentCounterTypes(), counterType.entryRequest().deepCopy()),
+                        options, prompt, disabledOptions);
+            }
             if (context instanceof ChoiceContext.TappedEntryStateChoice tapped) {
                 return new ColorChoice(playerId, permanentId, etbTargetId,
                         new ChoiceContext.TappedEntryStateChoice(tapped.request().deepCopy()),

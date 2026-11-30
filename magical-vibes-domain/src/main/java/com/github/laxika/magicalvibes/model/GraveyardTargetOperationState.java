@@ -252,29 +252,30 @@ public class GraveyardTargetOperationState {
     public MilledCreatureExileContext milledCreatureExile;
 
     /**
-     * The entry context needed to resume {@code BattlefieldEntryService.processCreatureETBEffects}
-     * after an as-enters graveyard exile choice.
+     * An as-enters graveyard exile choice asked before the permanent enters: the paused {@code entryRequest}, the
+     * +1/+1 counters it enters with per exiled card, and the counter types its controller chooses among for each
+     * exiled card.
      */
-    public record AsEntersGraveyardExileContext(UUID enteringPermanentId, UUID controllerId, Card card,
-                                                UUID targetId, boolean wasCastFromHand, int etbMode,
-                                                int xValue, boolean kicked, List<UUID> targetIds,
+    public record AsEntersGraveyardExileContext(BattlefieldEntryRequest entryRequest, UUID controllerId,
                                                 int countersPerCard, List<CounterType> counterTypes) {
-        public AsEntersGraveyardExileContext(UUID enteringPermanentId, UUID controllerId, Card card,
-                                             UUID targetId, boolean wasCastFromHand, int etbMode,
-                                             int xValue, boolean kicked, List<UUID> targetIds,
-                                             int countersPerCard) {
-            this(enteringPermanentId, controllerId, card, targetId, wasCastFromHand, etbMode,
-                    xValue, kicked, targetIds, countersPerCard, List.of());
+        public AsEntersGraveyardExileContext {
+            counterTypes = List.copyOf(counterTypes);
+        }
+
+        public AsEntersGraveyardExileContext deepCopy() {
+            return new AsEntersGraveyardExileContext(entryRequest.deepCopy(), controllerId, countersPerCard,
+                    counterTypes);
         }
     }
 
-    /** Entry context needed to resume Ulamog's Despoiler after its exile choice. */
-    public record AsEntersOpponentExileToGraveyardContext(UUID enteringPermanentId, UUID controllerId,
-                                                           Card card, UUID targetId, boolean wasCastFromHand,
-                                                           int etbMode, int xValue, boolean kicked,
-                                                           List<UUID> targetIds, int counterCount) {
-        public AsEntersOpponentExileToGraveyardContext {
-            targetIds = targetIds == null ? List.of() : List.copyOf(targetIds);
+    /**
+     * Ulamog's Despoiler's as-enters exile choice asked before it enters: the paused {@code entryRequest} and the
+     * +1/+1 counters it enters with if two cards are put into graveyards.
+     */
+    public record AsEntersOpponentExileToGraveyardContext(BattlefieldEntryRequest entryRequest, UUID controllerId,
+                                                           int counterCount) {
+        public AsEntersOpponentExileToGraveyardContext deepCopy() {
+            return new AsEntersOpponentExileToGraveyardContext(entryRequest.deepCopy(), controllerId, counterCount);
         }
     }
 

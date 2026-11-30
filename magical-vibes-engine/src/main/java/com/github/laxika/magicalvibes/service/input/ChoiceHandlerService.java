@@ -148,6 +148,8 @@ public class ChoiceHandlerService {
     @Autowired @Lazy
     private PermanentChoiceSpellHandlerService permanentChoiceSpellHandlerService;
     @Autowired @Lazy
+    private com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport preEntryChoiceSupport;
+    @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService
             triggeredAbilityStackService;
     @Autowired @Lazy
@@ -5311,8 +5313,13 @@ public class ChoiceHandlerService {
                 .orElseThrow(() -> new IllegalArgumentException("Invalid counter type choice: " + choice));
 
         gameData.interaction.clearAwaitingInput();
-        battlefieldEntryService.applyAsEntersChosenCounterType(gameData, ctx.controllerId(),
-                ctx.permanentId(), counterType, 1);
+        if (ctx.entryRequest() != null) {
+            // Asked before it enters: the placement puts the chosen counters with its other entry counters.
+            ctx.entryRequest().permanent().enterWithCounters(counterType, 1);
+        } else {
+            battlefieldEntryService.applyAsEntersChosenCounterType(gameData, ctx.controllerId(),
+                    ctx.permanentId(), counterType, 1);
+        }
         gameLogService.append(gameData, GameLog.textCardText(
                 player.getUsername() + " chooses a " + choice + " counter for ", ctx.card(), "."));
 
@@ -5323,12 +5330,11 @@ public class ChoiceHandlerService {
                         .filter(type -> type != counterType)
                         .toList();
             }
-            playerInputService.beginAsEntersCounterTypeChoice(gameData,
-                    new ChoiceContext.AsEntersCounterTypeChoice(
-                            ctx.permanentId(), ctx.controllerId(), ctx.card(), ctx.targetId(),
-                            ctx.wasCastFromHand(), ctx.etbMode(), ctx.xValue(), ctx.kicked(),
-                            ctx.targetIds(), ctx.exiledCardCount() - 1, remainingCounterTypes,
-                            ctx.requireDifferentCounterTypes()));
+            playerInputService.beginAsEntersCounterTypeChoice(gameData, ctx.next(remainingCounterTypes));
+            return;
+        }
+        if (ctx.entryRequest() != null) {
+            preEntryChoiceSupport.resumeEntry(gameData, ctx.entryRequest());
             return;
         }
 

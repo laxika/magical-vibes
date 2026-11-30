@@ -97,6 +97,9 @@ public class GraveyardChoiceHandlerService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService resolutionCostPaymentService;
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport preEntryChoiceSupport;
     private final PredicateEvaluationService predicateEvaluationService;
     private final BattlefieldEntryService battlefieldEntryService;
     private final com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
@@ -826,18 +829,7 @@ public class GraveyardChoiceHandlerService {
                 gameLogService.append(gameData, GameLog.textCardText(
                         player.getUsername() + " puts ", exiled.card(), " from exile into its owner's graveyard."));
             }
-            if (!selected.isEmpty()) {
-                battlefieldEntryService.applyAsEntersPlusOnePlusOneCounters(gameData,
-                        opponentExileContext.controllerId(), opponentExileContext.enteringPermanentId(),
-                        opponentExileContext.counterCount());
-            }
-            battlefieldEntryService.processCreatureETBEffects(gameData, opponentExileContext.controllerId(),
-                    opponentExileContext.card(), opponentExileContext.targetId(),
-                    opponentExileContext.wasCastFromHand(), opponentExileContext.etbMode(),
-                    opponentExileContext.xValue(), opponentExileContext.kicked(), opponentExileContext.targetIds());
-            if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-            }
+            preEntryChoiceSupport.completeOpponentExile(gameData, opponentExileContext, !selected.isEmpty());
             return;
         }
 
@@ -1371,8 +1363,8 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
-        // As-enters graveyard exile: exile the chosen cards tracked with the entering permanent,
-        // then resume the entry so its ETB triggers fire with the exiled cards already recorded.
+        // As-enters graveyard exile, asked before the permanent enters: exile the chosen cards tracked with it, then
+        // resume its entry so it enters with its counters and its ETB triggers see the exiled cards.
         if (gameData.graveyardTargetOperation.asEntersExile != null) {
             var context = gameData.graveyardTargetOperation.asEntersExile;
             gameData.graveyardTargetOperation.asEntersExile = null;
@@ -1386,24 +1378,13 @@ public class GraveyardChoiceHandlerService {
                         continue;
                     }
                     permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, cardId);
-                    exileService.exileCard(gameData, ownerId, card, context.enteringPermanentId());
+                    exileService.exileCard(gameData, ownerId, card, context.entryRequest().permanent().getId());
                     exiledCount++;
                     gameLogService.append(gameData, GameLog.textCardText(
                         player.getUsername() + " exiles ", card, " from a graveyard."));
                 }
             }
-            battlefieldEntryService.applyAsEntersExileCounters(gameData, context.controllerId(),
-                    context.enteringPermanentId(), exiledCount, context.countersPerCard());
-            if (!context.counterTypes().isEmpty() && exiledCount > 0) {
-                playerInputService.beginAsEntersCounterTypeChoice(gameData, context, exiledCount);
-                return;
-            }
-            battlefieldEntryService.processCreatureETBEffects(gameData, context.controllerId(), context.card(),
-                    context.targetId(), context.wasCastFromHand(), context.etbMode(), context.xValue(),
-                    context.kicked(), context.targetIds());
-            if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-            }
+            preEntryChoiceSupport.completeGraveyardExile(gameData, context, exiledCount);
             return;
         }
 

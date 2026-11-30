@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -25,25 +26,29 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DermotaxiTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Exiles a creature card chosen from any graveyard before it enters")
     void entersChoosingACreatureFromAnyGraveyard() {
         Card land = new Forest();
         Card creature = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(land));
         harness.setGraveyard(player2, List.of(creature));
 
-        Permanent taxi = castTaxi();
+        castTaxi();
 
         PendingInteraction.MultiGraveyardChoice choice = gd.interaction
                 .activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactly(creature.getId());
+        assertThat(findPermanents(player1, "Dermotaxi")).isEmpty();
 
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
+        Permanent taxi = taxi();
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(creature);
         assertThat(gd.getCardsExiledByPermanent(taxi.getId())).containsExactly(creature);
     }
 
     @Test
+    @DisplayName("Becomes a copy of the imprinted creature that is still an artifact Vehicle until end of turn")
     void copiesTheImprintedCreatureAsAnArtifactVehicleUntilEndOfTurn() {
         Permanent taxi = enterTaxiWithCreature(new GrizzlyBears());
         Permanent firstCreature = addCreatureReady(player1, new GrizzlyBears());
@@ -68,23 +73,27 @@ class DermotaxiTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can exile a creature card from its controller's own graveyard")
     void canImprintFromItsControllersGraveyard() {
         Card creature = new MarbleGargoyle();
         harness.setGraveyard(player1, List.of(creature));
-        Permanent taxi = castTaxi();
+        castTaxi();
 
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
+        Permanent taxi = taxi();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.getCardsExiledByPermanent(taxi.getId())).containsExactly(creature);
         assertThat(gd.stack).isEmpty();
     }
 
     @Test
+    @DisplayName("Activating without an imprinted creature only pays the cost")
     void activationWithoutAnImprintedCreatureDoesNothingButPaysTheCost() {
         harness.setGraveyard(player1, List.of());
         harness.setGraveyard(player2, List.of());
-        Permanent taxi = castTaxi();
+        castTaxi();
+        Permanent taxi = taxi();
         Permanent first = harness.addToBattlefieldAndReturn(player1, new MarbleGargoyle());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new MarbleGargoyle());
 
@@ -97,6 +106,7 @@ class DermotaxiTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Summoning-sick creatures can pay the cost and the copy's abilities work")
     void summoningSickCreaturesCanPayTheCostAndCopiedAbilitiesWork() {
         Permanent taxi = enterTaxiWithCreature(new MarbleGargoyle());
         Permanent first = harness.addToBattlefieldAndReturn(player1, new MarbleGargoyle());
@@ -116,6 +126,7 @@ class DermotaxiTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cards exiled by the copy's own abilities don't replace the imprinted card")
     void cardsExiledByCopiedAbilitiesCannotReplaceTheImprintedCard() {
         Permanent taxi = enterTaxiWithCreature(new RonaDiscipleOfGix());
         Permanent first = addCreatureReady(player1, new MarbleGargoyle());
@@ -146,18 +157,20 @@ class DermotaxiTest extends BaseCardTest {
 
     private Permanent enterTaxiWithCreature(Card creature) {
         harness.setGraveyard(player2, List.of(creature));
-        Permanent taxi = castTaxi();
+        castTaxi();
         PendingInteraction.MultiGraveyardChoice choice = gd.interaction
                 .activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactly(creature.getId());
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
-        return taxi;
+        return taxi();
     }
 
-    private Permanent castTaxi() {
-        Card taxiCard = new Dermotaxi();
-        harness.castFromHand(player1, taxiCard, "{2}");
+    private void castTaxi() {
+        harness.castFromHand(player1, new Dermotaxi(), "{2}");
         harness.passBothPriorities();
+    }
+
+    private Permanent taxi() {
         return findPermanent(player1, "Dermotaxi");
     }
 

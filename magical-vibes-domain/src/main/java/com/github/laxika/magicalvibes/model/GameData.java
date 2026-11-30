@@ -2525,7 +2525,7 @@ public class GameData {
 
     /**
      * {@code replay} for a simulation copy: a prepared free cast's spell, which its completion changes as it pays the
-     * cost, is copied; every other replay is plain data and is shared.
+     * cost, and an as-enters sacrifice's entering permanent are copied; every other replay is plain data and is shared.
      */
     private static DeathReplacementChoiceReplay copyDeathReplacementChoiceReplay(DeathReplacementChoiceReplay replay) {
         if (replay instanceof FreeCastLifeCostReplay lifeCostReplay) {
@@ -2546,6 +2546,12 @@ public class GameData {
                     choice.validIds(), choice.validPlayerIds(), choice.validCardIds(), choice.maxCount(),
                     new MultiPermanentChoiceContext.FreeCastTapCost(new StackEntry(cost.entry()),
                             cost.requiredCount()), choice.prompt()), multiReplay.permanentIds());
+        }
+        if (replay instanceof MultiPermanentChoiceReplay multiReplay) {
+            PendingInteraction.MultiPermanentChoice choice = InteractionState.copyMultiPermanentChoice(
+                    multiReplay.choice());
+            return choice == multiReplay.choice() ? replay
+                    : new MultiPermanentChoiceReplay(choice, multiReplay.permanentIds());
         }
         return replay;
     }
@@ -11060,7 +11066,10 @@ public class GameData {
         copy.graveyardTargetOperation.dawnbreakReclaimerChosenOwnCardId =
                 this.graveyardTargetOperation.dawnbreakReclaimerChosenOwnCardId;
         copy.graveyardTargetOperation.asEntersOpponentExileToGraveyard =
-                this.graveyardTargetOperation.asEntersOpponentExileToGraveyard;
+                this.graveyardTargetOperation.asEntersOpponentExileToGraveyard == null ? null
+                        : this.graveyardTargetOperation.asEntersOpponentExileToGraveyard.deepCopy();
+        copy.graveyardTargetOperation.asEntersExile = this.graveyardTargetOperation.asEntersExile == null ? null
+                : this.graveyardTargetOperation.asEntersExile.deepCopy();
         copy.graveyardTargetOperation.milledCreatureExile =
                 this.graveyardTargetOperation.milledCreatureExile;
 

@@ -21,6 +21,25 @@ import java.util.UUID;
  */
 public sealed interface MultiPermanentChoiceContext {
 
+    /**
+     * {@code context} for a simulation copy: an as-enters choice's entering permanent, which its answer changes, is
+     * copied with its paused entry; every other context is plain data and is shared.
+     */
+    static MultiPermanentChoiceContext copyForSimulation(MultiPermanentChoiceContext context) {
+        return switch (context) {
+            case DevourSacrifice devour -> new DevourSacrifice(devour.multiplier(), devour.controllerId(),
+                    devour.entryRequest().deepCopy());
+            case SacrificeAsEntersForCounters sacrifice -> new SacrificeAsEntersForCounters(sacrifice.effect(),
+                    sacrifice.controllerId(), sacrifice.entryRequest().deepCopy());
+            case RemoveAllCountersAsEntersForCounters removal -> new RemoveAllCountersAsEntersForCounters(
+                    removal.effect(), removal.controllerId(), removal.entryRequest().deepCopy());
+            case SacrificePermanentsToEnter sacrifice -> new SacrificePermanentsToEnter(sacrifice.controllerId(),
+                    new Permanent(sacrifice.enteringPermanent()), sacrifice.requiredCount());
+            case null, default -> context;
+        };
+    }
+
+
     /** Selects an optional group of player targets without reserving the controller as a decline sentinel. */
     record EtbPlayerTargetGroup(PermanentChoiceContext.ETBTokenMultiTargetTrigger pending)
             implements MultiPermanentChoiceContext {}
@@ -741,36 +760,35 @@ public sealed interface MultiPermanentChoiceContext {
     }
 
     /**
-     * Devour (CR 702.82): the entering creature's controller chose which of their other creatures to
-     * sacrifice as it enters. The chosen creatures are sacrificed, the entering permanent receives
-     * {@code multiplier} times that many +1/+1 counters and records the devoured count, then the
-     * creature's ETB triggers proceed. Carries the entry context needed to resume
-     * {@code processCreatureETBEffects} for the discard trigger.
+     * Devour (CR 702.82a): before the creature enters, its controller chose which of their creatures to sacrifice for
+     * one of its devour instances. The chosen creatures are sacrificed, the entering permanent records them and is
+     * instructed to enter with {@code multiplier} times that many +1/+1 counters, then the paused
+     * {@code entryRequest} resumes.
      */
-    record DevourSacrifice(UUID enteringPermanentId, DynamicAmount multiplier, UUID controllerId, Card card,
-                           UUID targetId, boolean wasCastFromHand, int etbMode, boolean kicked)
+    record DevourSacrifice(DynamicAmount multiplier, UUID controllerId, BattlefieldEntryRequest entryRequest)
             implements MultiPermanentChoiceContext {
     }
 
     /**
-     * "As this permanent enters, sacrifice any number of [permanents]" ({@code effect}): the entering permanent's
-     * controller chose which of their matching permanents to sacrifice as it enters. The chosen permanents are
-     * sacrificed together, the entering permanent gets the effect's payoff (counters, total P/T or P/T equal to the
-     * count), then its ETB triggers proceed. Carries the entry context needed to resume
-     * {@code processCreatureETBEffects}.
+     * "As this permanent enters, sacrifice any number of [permanents]" ({@code effect}): before it enters, its
+     * controller chose which of their matching permanents to sacrifice. They are sacrificed together, the entering
+     * permanent gets the effect's payoff (counters it is instructed to enter with, total P/T or P/T equal to the
+     * count), then the paused {@code entryRequest} resumes.
      */
-    record SacrificeAsEntersForCounters(UUID enteringPermanentId,
-                                        com.github.laxika.magicalvibes.model.effect.SacrificePermanentsAsEntersForCountersEffect effect,
-                                        UUID controllerId, Card card, UUID targetId,
-                                        boolean wasCastFromHand, int etbMode, boolean kicked)
+    record SacrificeAsEntersForCounters(
+            com.github.laxika.magicalvibes.model.effect.SacrificePermanentsAsEntersForCountersEffect effect,
+            UUID controllerId, BattlefieldEntryRequest entryRequest)
             implements MultiPermanentChoiceContext {
     }
 
-    /** The controller chose any number of matching permanents whose counters are removed as this permanent enters. */
-    record RemoveAllCountersAsEntersForCounters(UUID enteringPermanentId,
-                                                com.github.laxika.magicalvibes.model.effect.RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect effect,
-                                                UUID controllerId, Card card, UUID targetId,
-                                                boolean wasCastFromHand, int etbMode, boolean kicked)
+    /**
+     * Before the permanent enters, its controller chose any number of matching permanents whose counters are
+     * removed; the entering permanent is instructed to enter with counters for them and the paused
+     * {@code entryRequest} resumes.
+     */
+    record RemoveAllCountersAsEntersForCounters(
+            com.github.laxika.magicalvibes.model.effect.RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect effect,
+            UUID controllerId, BattlefieldEntryRequest entryRequest)
             implements MultiPermanentChoiceContext {
     }
 

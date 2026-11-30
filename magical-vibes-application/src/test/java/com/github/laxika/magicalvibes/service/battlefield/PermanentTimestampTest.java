@@ -59,6 +59,7 @@ class PermanentTimestampTest {
     @Mock private UnattachTriggerSupport unattachTriggerSupport;
     @Mock private DurationClock durationClock;
     @Mock private AsEntersDiscardSupport asEntersDiscardSupport;
+    @Mock private PreEntryChoiceSupport preEntryChoiceSupport;
     @Mock private com.github.laxika.magicalvibes.service.aura.AuraAttachmentService auraAttachmentService;
     @Mock private CreatureControlService creatureControlService;
 
@@ -78,6 +79,8 @@ class PermanentTimestampTest {
                 permanentRemovalService, becomeDayAsEntersEffectHandler);
         org.springframework.test.util.ReflectionTestUtils.setField(
                 placementService, "asEntersDiscardSupport", asEntersDiscardSupport);
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                placementService, "preEntryChoiceSupport", preEntryChoiceSupport);
         battlefieldEntryService = new BattlefieldEntryService(
                 placementService, asEntersInteractionService, etbTriggerService);
         equipSupport = new EquipSupport(gameQueryService, gameLogService, permanentRemovalService,

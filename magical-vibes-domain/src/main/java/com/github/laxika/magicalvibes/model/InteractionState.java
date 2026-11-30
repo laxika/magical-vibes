@@ -106,12 +106,8 @@ public class InteractionState {
             copy.activeInteraction = new PendingInteraction.PermanentChoice(choice.playerId(),
                     choice.validPermanentIds(), choice.validPlayerIds(), context, choice.prompt());
         }
-        if (activeInteraction instanceof PendingInteraction.MultiPermanentChoice choice
-                && choice.context() instanceof MultiPermanentChoiceContext.SacrificePermanentsToEnter sacrifice) {
-            copy.activeInteraction = new PendingInteraction.MultiPermanentChoice(choice.playerId(), choice.validIds(),
-                    choice.validPlayerIds(), choice.validCardIds(), choice.maxCount(),
-                    new MultiPermanentChoiceContext.SacrificePermanentsToEnter(sacrifice.controllerId(),
-                            new Permanent(sacrifice.enteringPermanent()), sacrifice.requiredCount()), choice.prompt());
+        if (activeInteraction instanceof PendingInteraction.MultiPermanentChoice choice) {
+            copy.activeInteraction = copyMultiPermanentChoice(choice);
         }
         copy.pendingAuraCard = this.pendingAuraCard;
         copy.pendingAuraOriginalCard = this.pendingAuraOriginalCard;
@@ -123,6 +119,15 @@ public class InteractionState {
         copy.pendingEquipmentAttachEquipmentId = this.pendingEquipmentAttachEquipmentId;
         copy.pendingEquipmentAttachTargetId = this.pendingEquipmentAttachTargetId;
         return copy;
+    }
+
+    /** {@code choice} for a simulation copy, with its context copied as {@link MultiPermanentChoiceContext#copyForSimulation}. */
+    public static PendingInteraction.MultiPermanentChoice copyMultiPermanentChoice(
+            PendingInteraction.MultiPermanentChoice choice) {
+        MultiPermanentChoiceContext context = MultiPermanentChoiceContext.copyForSimulation(choice.context());
+        return context == choice.context() ? choice : new PendingInteraction.MultiPermanentChoice(choice.playerId(),
+                choice.validIds(), choice.validPlayerIds(), choice.validCardIds(), choice.maxCount(), context,
+                choice.prompt());
     }
 
     private static PermanentChoiceContext copyPermanentChoiceContext(PermanentChoiceContext context) {

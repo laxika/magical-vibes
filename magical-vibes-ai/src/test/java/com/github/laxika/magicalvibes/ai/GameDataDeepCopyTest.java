@@ -26,6 +26,9 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
@@ -996,6 +999,27 @@ class GameDataDeepCopyTest {
 
         assertThat(entering.takeInstructedEntryCounters()).containsExactly(Map.entry(CounterType.PLUS_ONE_PLUS_ONE, 2));
         assertThat(copied.takeInstructedEntryCounters()).containsExactly(Map.entry(CounterType.PLUS_ONE_PLUS_ONE, 3));
+    }
+
+    @Test
+    @DisplayName("Deep copy gives an open devour choice its own entering permanent")
+    void deepCopyCopiesDevourChoiceEnteringPermanent() {
+        Permanent entering = new Permanent(new GrizzlyBears());
+        BattlefieldEntryRequest request = new BattlefieldEntryRequest(player1.getId(), entering, Set.of(), List.of(),
+                0, false, List.of());
+        gd.interaction.beginInteraction(new PendingInteraction.MultiPermanentChoice(player1.getId(), List.of(),
+                List.of(), List.of(), 0, new MultiPermanentChoiceContext.DevourSacrifice(new Fixed(1),
+                        player1.getId(), request), "Devour"));
+
+        GameData copy = gd.simulationCopy();
+        var copiedContext = (MultiPermanentChoiceContext.DevourSacrifice)
+                copy.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).context();
+        copiedContext.entryRequest().permanent().enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        copiedContext.entryRequest().permanent().setDevourInstancesResolved(1);
+
+        assertThat(copiedContext.entryRequest().permanent().getId()).isEqualTo(entering.getId());
+        assertThat(entering.takeInstructedEntryCounters()).isEmpty();
+        assertThat(entering.getDevourInstancesResolved()).isZero();
     }
 
     @Test

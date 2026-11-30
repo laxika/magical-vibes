@@ -1,0 +1,487 @@
+package com.github.laxika.magicalvibes.service.battlefield;
+
+import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
+import com.github.laxika.magicalvibes.model.effect.AsEntersGraveyardExileEffect;
+import com.github.laxika.magicalvibes.model.effect.AsEntersOpponentExileToGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileUpToXCreatureCardsFromGraveyardOnEnterWithCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileXCreatureCardsFromGraveyardOnEnterWithCountersEffect;
+import com.github.laxika.magicalvibes.service.effect.normalfx.PutTwoOpponentOwnedExiledCardsIntoGraveyardEffectHandler;
+import com.github.laxika.magicalvibes.model.DepartureResult;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.DevourEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsAsEntersForCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.FilterContext;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.effect.AmountContext;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.input.InputCompletionService;
+import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.function.Predicate;
+
+/**
+ * The as-enters choices that sacrifice permanents or remove their counters for the entering permanent: devour
+ * (CR 702.82a), "as this enters, sacrifice any number of [permanents]" ({@link
+ * SacrificePermanentsAsEntersForCountersEffect}) and "as this enters, remove all counters from any number of
+ * [permanents]" ({@link RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect}).
+ *
+ * <p>They are replacement effects that modify how the permanent enters (CR 614.1c), so {@link #begin} asks them
+ * while it is still outside the battlefield and pauses its {@link BattlefieldEntryRequest}. Each answer instructs
+ * the permanent with the counters it gets ({@link Permanent#enterWithCounters}) and resumes the request:
+ * {@code BattlefieldPlacementService} puts those counters with its other entry counters as one event (CR 122.6),
+ * so each counter replacement applies to them once. Only permanents already on the battlefield can be chosen.
+ */
+@Component
+@RequiredArgsConstructor
+public class PreEntryChoiceSupport {
+
+    private final GameQueryService gameQueryService;
+    private final PlayerInputService playerInputService;
+    private final PredicateEvaluationService predicateEvaluationService;
+    private final AmountEvaluationService amountEvaluationService;
+    private final DestructionSupport destructionSupport;
+    private final PermanentRemovalService permanentRemovalService;
+    private final PermanentCounterSupport permanentCounterSupport;
+    private final GameLogService gameLogService;
+
+    @Autowired @Lazy
+    private BattlefieldPlacementService battlefieldPlacementService;
+    @Autowired @Lazy
+    private BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
+    @Autowired @Lazy
+    private AsEntersInteractionService asEntersInteractionService;
+    @Autowired @Lazy
+    private InputCompletionService inputCompletionService;
+
+    /**
+     * Asks the next unanswered sacrifice or counter-removal choice of the entering {@code request} permanent.
+     *
+     * @return {@code true} if a choice was begun and the entry must wait for its answer
+     */
+    public boolean begin(GameData gameData, BattlefieldEntryRequest request) {
+        Permanent entering = request.permanent();
+        if (entering.isFaceDown()) {
+            return false;
+        }
+        UUID controllerId = battlefieldPlacementService.resolveEnteringController(
+                gameData, request.controllerId(), entering);
+        boolean printedAbilitiesApply = !gameQueryService.hasLostPrintedAbilitiesAsEntering(
+                gameData, controllerId, entering);
+        return beginDevourChoice(gameData, request, controllerId, printedAbilitiesApply)
+                || printedAbilitiesApply && beginSacrificeChoice(gameData, request, controllerId)
+                || printedAbilitiesApply && beginCounterRemovalChoice(gameData, request, controllerId)
+                || printedAbilitiesApply && beginOpponentExileChoice(gameData, request, controllerId)
+                || printedAbilitiesApply && beginGraveyardExileChoice(gameData, request, controllerId);
+    }
+
+    /**
+     * Each devour instance (printed, then granted) is its own replacement effect with its own sacrifice choice
+     * (CR 702.82a); the instances already answered are counted on the entering permanent.
+     */
+    private boolean beginDevourChoice(GameData gameData, BattlefieldEntryRequest request, UUID controllerId,
+                                      boolean printedAbilitiesApply) {
+        Permanent entering = request.permanent();
+        List<DevourEffect> instances = devourInstances(entering, printedAbilitiesApply);
+        while (entering.getDevourInstancesResolved() < instances.size()) {
+            DevourEffect devour = instances.get(entering.getDevourInstancesResolved());
+            List<UUID> candidates = candidates(gameData, request, controllerId,
+                    permanent -> gameQueryService.isCreature(gameData, permanent));
+            if (candidates.isEmpty()) {
+                entering.setDevourInstancesResolved(entering.getDevourInstancesResolved() + 1);
+                continue;
+            }
+            playerInputService.beginMultiPermanentChoice(gameData, controllerId, candidates, candidates.size(),
+                    new MultiPermanentChoiceContext.DevourSacrifice(devour.multiplier(), controllerId,
+                            request.withControllerId(controllerId)),
+                    FaceDownVisibility.publicName(gameData, entering)
+                            + " — Devour: sacrifice any number of creatures.");
+            return true;
+        }
+        return false;
+    }
+
+    private static List<DevourEffect> devourInstances(Permanent entering, boolean printedAbilitiesApply) {
+        List<DevourEffect> instances = new ArrayList<>();
+        if (printedAbilitiesApply) {
+            entering.getCard().getStaticEffects().stream()
+                    .filter(DevourEffect.class::isInstance)
+                    .map(DevourEffect.class::cast)
+                    .findFirst().ifPresent(instances::add);
+        }
+        if (entering.getGrantedDevour() > 0) {
+            instances.add(new DevourEffect(entering.getGrantedDevour()));
+        }
+        return instances;
+    }
+
+    private boolean beginSacrificeChoice(GameData gameData, BattlefieldEntryRequest request, UUID controllerId) {
+        Permanent entering = request.permanent();
+        if (entering.isEntryChoiceAnswered(SacrificePermanentsAsEntersForCountersEffect.class)) {
+            return false;
+        }
+        SacrificePermanentsAsEntersForCountersEffect effect = entering.getCard().getStaticEffects().stream()
+                .filter(SacrificePermanentsAsEntersForCountersEffect.class::isInstance)
+                .map(SacrificePermanentsAsEntersForCountersEffect.class::cast)
+                .findFirst().orElse(null);
+        if (effect == null) {
+            return false;
+        }
+        FilterContext filterContext = FilterContext.of(gameData)
+                .withSourceCardId(entering.getCard().getId())
+                .withSourceControllerId(controllerId);
+        List<UUID> candidates = candidates(gameData, request, controllerId, permanent ->
+                predicateEvaluationService.matchesPermanentPredicate(permanent, effect.filter(), filterContext));
+        if (candidates.isEmpty()) {
+            // Nothing to sacrifice: it enters with no counters, or keeps its printed 0/0.
+            entering.answerEntryChoice(SacrificePermanentsAsEntersForCountersEffect.class);
+            return false;
+        }
+        playerInputService.beginMultiPermanentChoice(gameData, controllerId, candidates, candidates.size(),
+                new MultiPermanentChoiceContext.SacrificeAsEntersForCounters(effect, controllerId,
+                        request.withControllerId(controllerId)),
+                FaceDownVisibility.publicName(gameData, entering) + " — sacrifice any number of permanents.");
+        return true;
+    }
+
+    private boolean beginCounterRemovalChoice(GameData gameData, BattlefieldEntryRequest request,
+                                              UUID controllerId) {
+        Permanent entering = request.permanent();
+        if (entering.isEntryChoiceAnswered(RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect.class)) {
+            return false;
+        }
+        RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect effect =
+                entering.getCard().getStaticEffects().stream()
+                        .filter(RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect.class::isInstance)
+                        .map(RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect.class::cast)
+                        .findFirst().orElse(null);
+        if (effect == null) {
+            return false;
+        }
+        FilterContext filterContext = FilterContext.of(gameData)
+                .withSourceCardId(entering.getCard().getId())
+                .withSourceControllerId(controllerId);
+        List<UUID> eligible = gameData.playerBattlefields.values().stream()
+                .flatMap(List::stream)
+                .filter(permanent -> isOnBattlefieldBeforeEntry(request, permanent))
+                .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
+                        permanent, effect.filter(), filterContext))
+                .map(Permanent::getId)
+                .toList();
+        if (eligible.isEmpty()) {
+            entering.answerEntryChoice(RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect.class);
+            return false;
+        }
+        playerInputService.beginMultiPermanentChoice(gameData, controllerId, new ArrayList<>(eligible),
+                eligible.size(), new MultiPermanentChoiceContext.RemoveAllCountersAsEntersForCounters(effect,
+                        controllerId, request.withControllerId(controllerId)),
+                FaceDownVisibility.publicName(gameData, entering)
+                        + " — choose any number of artifacts, creatures, and enchantments.");
+        return true;
+    }
+
+    /**
+     * "As this enters, you may put two cards your opponents own from exile into their owners' graveyards. If you do,
+     * it enters with N +1/+1 counters" (Ulamog's Despoiler), offered when two such cards are in exile.
+     */
+    private boolean beginOpponentExileChoice(GameData gameData, BattlefieldEntryRequest request, UUID controllerId) {
+        Permanent entering = request.permanent();
+        if (entering.isEntryChoiceAnswered(AsEntersOpponentExileToGraveyardEffect.class)) {
+            return false;
+        }
+        AsEntersOpponentExileToGraveyardEffect effect = entering.getCard().getStaticEffects().stream()
+                .filter(AsEntersOpponentExileToGraveyardEffect.class::isInstance)
+                .map(AsEntersOpponentExileToGraveyardEffect.class::cast)
+                .findFirst().orElse(null);
+        if (effect == null) {
+            return false;
+        }
+        List<Card> offered = PutTwoOpponentOwnedExiledCardsIntoGraveyardEffectHandler
+                .twoCardOffer(gameData, controllerId).stream()
+                .map(cardId -> gameData.findExiledCard(cardId).card())
+                .toList();
+        if (offered.size() < 2) {
+            entering.answerEntryChoice(AsEntersOpponentExileToGraveyardEffect.class);
+            return false;
+        }
+        gameData.graveyardTargetOperation.asEntersOpponentExileToGraveyard =
+                new GraveyardTargetOperationState.AsEntersOpponentExileToGraveyardContext(
+                        request.withControllerId(controllerId), controllerId, effect.counterCount());
+        playerInputService.beginMultiGraveyardChoice(gameData, controllerId, new ArrayList<>(offered), 2, 0,
+                entering.getCard().getName()
+                        + " — Put two opponent-owned cards from exile into their owners' graveyards?");
+        return true;
+    }
+
+    /**
+     * "As this enters, exile [cards] from a graveyard": up to X creature cards for counters (Mimeoplasm, Revered
+     * One), exactly X with a counter choice for each (Frankenstein's Monster, whose "if you can't" the placement
+     * applies when too few are there), or matching cards tracked with it ({@link AsEntersGraveyardExileEffect}).
+     * The entering card itself isn't offered: it may still be in a graveyard while a batch chooses.
+     */
+    private boolean beginGraveyardExileChoice(GameData gameData, BattlefieldEntryRequest request, UUID controllerId) {
+        Permanent entering = request.permanent();
+        if (entering.isEntryChoiceAnswered(AsEntersGraveyardExileEffect.class)) {
+            return false;
+        }
+        Card card = entering.getCard();
+        ExileUpToXCreatureCardsFromGraveyardOnEnterWithCountersEffect limited = firstStaticEffect(card,
+                ExileUpToXCreatureCardsFromGraveyardOnEnterWithCountersEffect.class);
+        ExileXCreatureCardsFromGraveyardOnEnterWithCountersEffect required = firstStaticEffect(card,
+                ExileXCreatureCardsFromGraveyardOnEnterWithCountersEffect.class);
+        AsEntersGraveyardExileEffect filtered = firstStaticEffect(card, AsEntersGraveyardExileEffect.class);
+        if (limited == null && required == null && filtered == null) {
+            return false;
+        }
+        int xValue = request.xValue();
+        List<UUID> graveyardOwners = filtered == null ? List.of(controllerId)
+                : filtered.graveyardScope().graveyardOwners(gameData.orderedPlayerIds, controllerId);
+        List<Card> graveyardCards = graveyardOwners.stream()
+                .flatMap(playerId -> gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream())
+                .filter(graveyardCard -> !graveyardCard.getId().equals(card.getId())
+                        && !graveyardCard.getId().equals(entering.getOriginalCard().getId()))
+                .filter(graveyardCard -> filtered == null ? graveyardCard.hasType(CardType.CREATURE)
+                        : predicateEvaluationService.matchesCardPredicate(
+                        graveyardCard, filtered.filter(), card.getId(), gameData))
+                .toList();
+        int maxExiledCards;
+        int minExiledCards;
+        if (filtered != null) {
+            maxExiledCards = Math.min(Math.max(filtered.maximumCards(), 0), graveyardCards.size());
+            minExiledCards = Math.min(Math.max(filtered.minimumCards(), 0), maxExiledCards);
+        } else {
+            maxExiledCards = Math.min(Math.max(xValue, 0), graveyardCards.size());
+            minExiledCards = required == null ? 0 : maxExiledCards;
+        }
+        if (graveyardCards.isEmpty() || maxExiledCards <= 0 || required != null && graveyardCards.size() < xValue) {
+            if (required == null) {
+                entering.answerEntryChoice(AsEntersGraveyardExileEffect.class);
+            }
+            return false;
+        }
+        gameData.graveyardTargetOperation.asEntersExile = new GraveyardTargetOperationState.AsEntersGraveyardExileContext(
+                request.withControllerId(controllerId), controllerId,
+                limited == null ? 0 : limited.countersPerCard(),
+                required == null ? List.of() : required.counterTypes());
+        String graveyardDescription = filtered != null
+                && filtered.graveyardScope() != GraveyardSearchScope.CONTROLLERS_GRAVEYARD
+                ? "a graveyard" : "your graveyard";
+        playerInputService.beginMultiGraveyardChoice(gameData, controllerId, new ArrayList<>(graveyardCards),
+                maxExiledCards, minExiledCards, filtered != null
+                        ? card.getName() + " — Exile a matching card from " + graveyardDescription + "."
+                        : limited == null
+                        ? card.getName() + " — Exile " + xValue + " creature cards from your graveyard."
+                        : card.getName() + " — Exile up to " + xValue + " creature cards from your graveyard.");
+        return true;
+    }
+
+    private static <T> T firstStaticEffect(Card card, Class<T> type) {
+        return card.getStaticEffects().stream().filter(type::isInstance).map(type::cast).findFirst().orElse(null);
+    }
+
+    /**
+     * Finishes an as-enters graveyard exile once the chosen cards are exiled: the entering permanent is instructed to
+     * enter with its counters for them, and either its counter choices begin or its entry resumes.
+     */
+    public void completeGraveyardExile(GameData gameData,
+                                       GraveyardTargetOperationState.AsEntersGraveyardExileContext context,
+                                       int exiledCount) {
+        BattlefieldEntryRequest request = context.entryRequest();
+        Permanent entering = request.permanent();
+        entering.answerEntryChoice(AsEntersGraveyardExileEffect.class);
+        entering.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, exiledCount * context.countersPerCard());
+        if (!context.counterTypes().isEmpty() && exiledCount > 0) {
+            playerInputService.beginAsEntersCounterTypeChoice(gameData,
+                    ChoiceContext.AsEntersCounterTypeChoice.beforeEntry(request, context.controllerId(), exiledCount,
+                            context.counterTypes()));
+            return;
+        }
+        resumeEntry(gameData, request);
+    }
+
+    /**
+     * Finishes Ulamog's Despoiler's choice once the chosen cards are in their owners' graveyards: with two put there
+     * it is instructed to enter with its counters, then its entry resumes.
+     */
+    public void completeOpponentExile(GameData gameData,
+                                      GraveyardTargetOperationState.AsEntersOpponentExileToGraveyardContext context,
+                                      boolean cardsMoved) {
+        BattlefieldEntryRequest request = context.entryRequest();
+        Permanent entering = request.permanent();
+        entering.answerEntryChoice(AsEntersOpponentExileToGraveyardEffect.class);
+        if (cardsMoved) {
+            entering.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, context.counterCount());
+        }
+        resumeEntry(gameData, request);
+    }
+
+    /** The controller's permanents matching {@code filter} that were on the battlefield before this entry. */
+    private List<UUID> candidates(GameData gameData, BattlefieldEntryRequest request, UUID controllerId,
+                                  Predicate<Permanent> filter) {
+        return gameData.playerBattlefields.getOrDefault(controllerId, List.of()).stream()
+                .filter(permanent -> isOnBattlefieldBeforeEntry(request, permanent))
+                .filter(filter)
+                .filter(permanent -> !gameQueryService.cantBeChosenToSacrifice(gameData, permanent))
+                .map(Permanent::getId)
+                .toList();
+    }
+
+    /** Permanents entering together with this one weren't on the battlefield yet (CR 614.12). */
+    private static boolean isOnBattlefieldBeforeEntry(BattlefieldEntryRequest request, Permanent permanent) {
+        return permanent != request.permanent()
+                && request.simultaneouslyEntered().stream().noneMatch(member -> member.getId().equals(permanent.getId()));
+    }
+
+    /**
+     * Sacrifices the creatures chosen for one devour instance, records them on the entering permanent and instructs
+     * it to enter with the multiplier times that many +1/+1 counters, then resumes the entry. Nothing is recorded
+     * before the sacrifice: a CR 616.1 death replacement question stops this completion, which then runs again.
+     */
+    public void completeDevour(GameData gameData, List<UUID> permanentIds,
+                               MultiPermanentChoiceContext.DevourSacrifice context) {
+        BattlefieldEntryRequest request = context.entryRequest();
+        Permanent entering = request.permanent();
+        List<Card> devouredSnapshots = new ArrayList<>();
+        for (UUID permanentId : permanentIds) {
+            Permanent devoured = gameQueryService.findPermanentById(gameData, permanentId);
+            if (devoured != null) {
+                Card snapshot = devoured.getCard().createRuntimeCopyWithNewId();
+                snapshot.setSubtypes(new ArrayList<>(gameQueryService.effectiveCreatureSubtypes(gameData, devoured)));
+                devouredSnapshots.add(snapshot);
+            }
+        }
+        destructionSupport.performSimultaneousSacrifice(gameData, permanentIds);
+        permanentRemovalService.removeOrphanedAuras(gameData);
+        devouredSnapshots.forEach(entering::recordDevouredCreature);
+        if (!devouredSnapshots.isEmpty()) {
+            int multiplier = amountEvaluationService.evaluate(gameData, context.multiplier(),
+                    new AmountContext(context.controllerId(), entering, null, 0, 0));
+            entering.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, multiplier * devouredSnapshots.size());
+            gameLogService.append(gameData, GameLog.cardThen(entering.getCard(), " devours "
+                    + devouredSnapshots.size() + " creature" + (devouredSnapshots.size() == 1 ? "" : "s") + "."));
+        }
+        entering.setDevourInstancesResolved(entering.getDevourInstancesResolved() + 1);
+        resumeEntry(gameData, request);
+    }
+
+    /**
+     * Sacrifices the chosen permanents together, then gives the entering permanent the payoff for what was actually
+     * sacrificed, the creatures' power and toughness read as they last existed on the battlefield (CR 608.2h), and
+     * resumes the entry.
+     */
+    public void completeSacrifice(GameData gameData, UUID playerId, List<UUID> permanentIds,
+                                  MultiPermanentChoiceContext.SacrificeAsEntersForCounters context) {
+        BattlefieldEntryRequest request = context.entryRequest();
+        Permanent entering = request.permanent();
+        SacrificePermanentsAsEntersForCountersEffect effect = context.effect();
+        List<Permanent> chosen = permanentIds.stream()
+                .map(id -> gameQueryService.findPermanentById(gameData, id))
+                .filter(Objects::nonNull)
+                .toList();
+        List<DepartureResult> sacrificed = destructionSupport.sacrificeTogether(gameData, chosen, playerId).results()
+                .stream()
+                .filter(DepartureResult::sacrificed)
+                .toList();
+        permanentRemovalService.removeOrphanedAuras(gameData);
+        String name = entering.getCard().getName();
+        switch (effect.payoff()) {
+            case COUNTERS -> entering.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE,
+                    effect.countersPerPermanent() * sacrificed.size());
+            case BASE_POWER_TOUGHNESS_TOTAL -> {
+                int totalPower = sacrificed.stream()
+                        .mapToInt(result -> result.lastKnownPower() == null ? 0 : result.lastKnownPower())
+                        .sum();
+                int totalToughness = sacrificed.stream()
+                        .mapToInt(result -> result.lastKnownToughness() == null ? 0 : result.lastKnownToughness())
+                        .sum();
+                gameData.addEffectOnPermanent(name, entering.getId(), context.controllerId(),
+                        new SetBasePowerToughnessEffect(totalPower, totalToughness, Subjects.target(),
+                                Duration.PERMANENT),
+                        entering.getId(), Duration.PERMANENT);
+                gameLogService.append(gameData, GameLog.cardThen(entering.getCard(),
+                        " becomes " + totalPower + "/" + totalToughness + "."));
+            }
+            case POWER_TOUGHNESS_EQUAL_TO_COUNT -> {
+                // A characteristic-defining ability (CR 604.3, layer 7a), so any layer 7b setter wins;
+                // timestamp 0 orders this entry before every real 7b effect.
+                int count = sacrificed.size();
+                gameData.putFloatingEffect(FloatingContinuousEffect.onPermanent(name, entering.getId(),
+                        context.controllerId(), new SetBasePowerToughnessEffect(count, count, Subjects.target(),
+                                Duration.PERMANENT), entering.getId(), Duration.PERMANENT));
+                gameLogService.append(gameData, GameLog.cardThen(entering.getCard(),
+                        " becomes " + count + "/" + count + "."));
+            }
+        }
+        entering.answerEntryChoice(SacrificePermanentsAsEntersForCountersEffect.class);
+        resumeEntry(gameData, request);
+    }
+
+    /**
+     * Removes every counter from each chosen permanent that still matches, instructs the entering permanent to enter
+     * with the multiplier times that many counters, then resumes the entry.
+     */
+    public void completeCounterRemoval(GameData gameData, List<UUID> permanentIds,
+                                       MultiPermanentChoiceContext.RemoveAllCountersAsEntersForCounters context) {
+        BattlefieldEntryRequest request = context.entryRequest();
+        Permanent entering = request.permanent();
+        FilterContext filterContext = FilterContext.of(gameData)
+                .withSourceCardId(entering.getCard().getId())
+                .withSourceControllerId(context.controllerId());
+        int removed = 0;
+        for (UUID permanentId : permanentIds) {
+            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
+            if (permanent == null || permanent == entering
+                    || !predicateEvaluationService.matchesPermanentPredicate(
+                    permanent, context.effect().filter(), filterContext)) {
+                continue;
+            }
+            removed += permanentCounterSupport.removeAllCounters(gameData, permanent, context.controllerId());
+        }
+        entering.enterWithCounters(context.effect().counterType(), removed * context.effect().multiplier());
+        entering.answerEntryChoice(RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect.class);
+        resumeEntry(gameData, request);
+    }
+
+    /** Resumes the paused entry: rejoins its native batch, or places it alone and runs its entry choices. */
+    public void resumeEntry(GameData gameData, BattlefieldEntryRequest request) {
+        if (!battlefieldEntryBatchSupport.completeNativeChoice(gameData, request)) {
+            battlefieldPlacementService.place(gameData, request);
+            Permanent entering = request.permanent();
+            var spell = request.sourceStackEntry();
+            asEntersInteractionService.handleCreatureEnteredBattlefield(gameData, request.controllerId(),
+                    entering.getCard(), spell == null ? null : spell.getTargetId(),
+                    entering.getCastFromZone() == Zone.HAND, request.xValue(), request.xValue(), request.kicked(),
+                    spell == null ? List.of() : spell.getTargetIds(), request.repeatedAdditionalCosts(),
+                    spell == null ? List.of() : spell.getConvokeCreatureIds());
+        }
+        if (!gameData.interaction.isAwaitingInput()) {
+            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        }
+    }
+}

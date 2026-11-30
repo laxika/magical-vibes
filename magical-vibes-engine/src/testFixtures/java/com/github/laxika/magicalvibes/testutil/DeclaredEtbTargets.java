@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.testutil;
 
+import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EffectResolution;
@@ -458,7 +459,26 @@ final class DeclaredEtbTargets {
                 && entry.getCard().getId().equals(cardId))
                 || gameData.playerBattlefields.values().stream().flatMap(List::stream)
                 .anyMatch(permanent -> permanent.getCard().getId().equals(cardId)
-                        || permanent.getOriginalCard().getId().equals(cardId));
+                        || permanent.getOriginalCard().getId().equals(cardId))
+                || isEnteringAfterOpenChoice(cardId);
+    }
+
+    /**
+     * Whether the card's entry is paused for the open as-enters sacrifice choice (devour), between the stack and the
+     * battlefield; its declared targets answer its entry abilities once it enters.
+     */
+    private boolean isEnteringAfterOpenChoice(UUID cardId) {
+        if (!(gameData.interaction.activeInteraction() instanceof PendingInteraction.MultiPermanentChoice choice)) {
+            return false;
+        }
+        BattlefieldEntryRequest request = switch (choice.context()) {
+            case MultiPermanentChoiceContext.DevourSacrifice devour -> devour.entryRequest();
+            case MultiPermanentChoiceContext.SacrificeAsEntersForCounters sacrifice -> sacrifice.entryRequest();
+            case MultiPermanentChoiceContext.RemoveAllCountersAsEntersForCounters removal -> removal.entryRequest();
+            case null, default -> null;
+        };
+        return request != null && (request.permanent().getCard().getId().equals(cardId)
+                || request.permanent().getOriginalCard().getId().equals(cardId));
     }
 
     private static boolean auraWithEtbTargetGroup(Card card) {

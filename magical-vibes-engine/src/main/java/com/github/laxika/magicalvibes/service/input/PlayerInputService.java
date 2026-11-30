@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -714,16 +713,6 @@ public class PlayerInputService {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiGraveyardChoice(
                 playerId, new ArrayList<>(cards), maxCount, prompt, minCount,
                 null, null, maximumTotalPower));
-    }
-
-    public void beginAsEntersCounterTypeChoice(GameData gameData,
-                                                GraveyardTargetOperationState.AsEntersGraveyardExileContext context,
-                                                int exiledCardCount) {
-        ChoiceContext.AsEntersCounterTypeChoice choiceContext = new ChoiceContext.AsEntersCounterTypeChoice(
-                context.enteringPermanentId(), context.controllerId(), context.card(), context.targetId(),
-                context.wasCastFromHand(), context.etbMode(), context.xValue(), context.kicked(),
-                context.targetIds(), exiledCardCount, context.counterTypes());
-        beginAsEntersCounterTypeChoice(gameData, choiceContext);
     }
 
     public void beginAsEntersCounterTypeChoice(GameData gameData,

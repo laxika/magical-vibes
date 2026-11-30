@@ -1232,47 +1232,6 @@ and related test classes by FQCN. Don't commit.
 
 ---
 
-## 36. Devour, as-enters sacrifices and enter-as-copy counters are put outside the entry event
-
-**Status:** open · **Found:** 2026-11-29, closing entry 32 (entry counters routed through the placement's one event)
-
-**Problem.** `BattlefieldPlacementService.place` puts every counter a permanent is instructed to enter with
-(`Permanent.enterWithCounters`) together with its other entry counters as one event. Some "enters with" counters are
-still put on the permanent apart from that event, each with its own counter replacements:
-- Devour, "sacrifice any number as it enters" and "remove counters as it enters" for counters
-  (`MultiPermanentChoiceHandlerService`: the devour completion, `putAsEntersCounters`,
-  `handleRemoveAllCountersAsEntersForCounters`) and `AsEntersInteractionService.applyAsEntersPlusOnePlusOneCounters`
-  run once the permanent is already on the battlefield, outside the native batch path.
-- `CloneService`'s enter-as-copy extras (`applyAdditionalPlusOnePlusOneCounters` for Altered Ego,
-  `applyTypeAppropriateCounters` for Spark Double, `applyAdditionalShieldCounter`) set their counters on the entering
-  copy directly.
-- `GraveyardReturnSupport.applyBattlefieldReturnRiders` puts a `ReturnCardFromGraveyardEffect`'s "returns with a
-  counter" counters (mannequin, `enterWithCounter(s)`, the +1/+1 and exiled-cost counters) once the permanent is on the
-  battlefield, as ordinary placements.
-
-**Why it matters.** A devouring creature entering under Grumgully, the Generous with Hardened Scales gets Scales' extra
-counter twice; Spark Double copying a creature under Grumgully does too. Counters put after the permanent is on the
-battlefield also skip the "counters put" events the placement reports for its entry counters.
-
-**Proposed direction.** Have the clone extras instruct the entering copy (`enterWithCounters`) where they run before
-the counter step, so `place` adds them. For devour and the as-enters choices, answer the choice before the counter
-step (as the native batch path does) and add the result to `EntryCounters`.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 36: route the devour / as-enters sacrifice and remove-counters counters and CloneService's
-enter-as-copy extra counters through BattlefieldPlacementService's EntryCounters (Permanent.enterWithCounters). Read
-AGENTS.md and agent-docs/ARCHITECTURE.md first, then agent-docs/architecture/entry.md. Start with failing Hardened Scales
-+ Grumgully, the Generous card tests for a devour creature and for Spark Double copying a creature. Run only the touched
-test classes by FQCN. Don't commit.
-```
-
----
-
-<!--
-Template — copy everything between the lines, give it the next number, and append above.
-
 ## 37. A hand cast can't name which of a card's alternative costs it pays
 
 **Status:** open · **Found:** 2026-11-29, closing entry 35 (perpetual blitz kept in `GameData.perpetualAlternateCasts`)
@@ -1308,6 +1267,103 @@ classes by FQCN. Don't commit.
 ```
 
 ---
+
+## 38. A resolving permanent spell whose entry pauses skips its after-entry bookkeeping
+
+**Status:** open · **Found:** 2026-11-30, doing entry 36 (devour and the as-enters sacrifices asked before entry)
+
+**Problem.** `StackResolutionService` puts a resolving permanent spell onto the battlefield and then, only if the
+permanent is already there (`findPermanentById(...) == null` returns early), does the rest of its entry: the
+non-owner control tracking (`keepWithNonOwnerController`), suspend haste, dash's return, escape's exiled-card link,
+sneak attack state, warp's exile, beheld returns, the evoke / prowl / madness / spectacle flags, the "enters the
+battlefield" log, the carried sacrificed card and gift on its entry triggers. An entry paused by a choice made before
+it enters (CR 614.12a: riot, unleash, amplify, as-enters discards, life loss, positioning, and now devour, the
+as-enters sacrifices, counter removals and graveyard/exile moves in `PreEntryChoiceSupport`) resumes through
+`place` + `handleCreatureEnteredBattlefield` and never runs those steps.
+
+**Why it matters.** A riot or devour creature cast with dash isn't returned at end of turn; an evoked or
+escaped one loses its flag; casting an opponent's devour creature doesn't track it as stolen; the resolution logs no
+entry.
+
+**Proposed direction.** Move the after-entry steps into one continuation keyed on the spell's `StackEntry` that the
+placement runs when the request's `sourceStackEntry` permanent finishes entering (directly or after a pause), so every
+resumption gets them once.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 38: run a resolving permanent spell's after-entry bookkeeping (StackResolutionService's
+steps after putResolvedPermanentOntoBattlefield) also when its entry paused for a pre-entry choice and resumed. Read
+AGENTS.md and agent-docs/ARCHITECTURE.md first, then agent-docs/architecture/entry.md and casting-stack.md. Start with
+failing card tests: a riot creature cast with dash returns to hand at end step, and a devour creature that devoured
+logs its entry. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 39. Post-entry as-enters counter choices still put their counters as separate events
+
+**Status:** open · **Found:** 2026-11-30, doing entry 36
+
+**Problem.** Some as-enters choices are still asked after the permanent is on the battlefield and put their counters
+there, apart from the placement's one entry event: `ChooseCounterTypeOnEnterEffect` (escape's "with your choice of"
+counters; `AsEntersInteractionService` → `applyAsEntersChosenCounterType`, one placement per counter), tribute
+(`TributeHandler`), `MayReturnPermanentToHandAndEnterWithCountersEffect` and the subtype-dependent counters of
+`BattlefieldPlacementService.applyDeferredEnterWithCounters`.
+
+**Why it matters.** Each is its own counter event, so Hardened Scales adds again and another source's entry counter
+(Grumgully, the Generous) is a separate event; the choice is also made after the permanent entered rather than before
+(CR 614.12a).
+
+**Proposed direction.** Ask them in `PreEntryChoiceSupport` before the permanent enters, as entry 36 did for devour and
+the graveyard exiles (`ChoiceContext.AsEntersCounterTypeChoice.beforeEntry` already instructs the entering permanent),
+and instruct the counters with `Permanent.enterWithCounters`.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 39: ask the remaining post-entry counter choices (ChooseCounterTypeOnEnterEffect, tribute,
+MayReturnPermanentToHandAndEnterWithCountersEffect, subtype-dependent entry counters) before the permanent enters via
+PreEntryChoiceSupport and instruct their counters. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
+agent-docs/architecture/entry.md. Start with failing Hardened Scales + Grumgully, the Generous card tests for a tribute
+creature whose opponent pays tribute. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 40. A graveyard return's "put N counters on it" is put as an entry counter
+
+**Status:** open · **Found:** 2026-11-30, doing entry 36 (graveyard return riders instructed before entry)
+
+**Problem.** `ReturnCardFromGraveyardEffect` can't tell "returns with / enters with N counters" (an entry counter,
+CR 614.1c, 122.6) from "Return it. Put N counters on it" (a separate event after the return). `GraveyardReturnSupport`
+instructs the +1/+1 rider before entry (`instructReturnCounters`) for both, so Miraculous Recovery (VIS 13, "Put a
++1/+1 counter on it"), Defy Death (AVR 16), Fearsome Awakening (FRF 69), Kardur's Vicious Return chapter III
+(KHM 217), Okiba Salvage (NEO 118, when its condition already holds) and Call a Surprise Witness (MKM 6, flying
+counter) put their counters as part of the entry event. Soul Exchange's +2/+2 counter is already a separate event.
+
+**Why it matters.** Miraculous Recovery returning a non-Human creature under Grumgully, the Generous and Hardened
+Scales should give four counters (entry 1 + 1, then put 1 + 1); the engine gives three. Entry triggers also see the
+counters too early.
+
+**Proposed direction.** Split the "put" wording out of the record: the "put" cards resolve a `PutCountersEffect` on the
+returned permanent as a step after the return (compose with `SequenceEffect`), and only "returns/enters with" riders stay
+on `ReturnCardFromGraveyardEffect` and are instructed before entry.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 40: make the graveyard returns worded "Return ... Put N counters on it" put their counters
+as a separate event after the return instead of instructing them as entry counters. Read AGENTS.md and
+agent-docs/ARCHITECTURE.md first, then agent-docs/architecture/entry.md. Check each card's Oracle text with the Scryfall
+MCP. Start with a failing card test: Miraculous Recovery returning a non-Human creature under Grumgully, the Generous
+and Hardened Scales gives four +1/+1 counters. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+<!--
+Template — copy everything between the lines, give it the next number, and append above.
 
 ## N. <Short title>
 

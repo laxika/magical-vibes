@@ -35,8 +35,8 @@ import java.util.UUID;
  * "As this permanent enters, discard any number of [matching] cards" replacement choices
  * ({@link DiscardCreatureCardsAsEntersForKeywordCountersEffect}). The choices are made while the
  * permanent is still outside the battlefield: first how many cards to discard, then which ones. The
- * permanent then enters with a keyword counter for each listed keyword found on a discarded card,
- * before any of its enter-the-battlefield abilities are collected.
+ * permanent is then instructed to enter with a keyword counter for each listed keyword found on a discarded card
+ * ({@link Permanent#enterWithCounters}), which the placement puts with its other entry counters.
  */
 @Slf4j
 @Component
@@ -133,10 +133,9 @@ public class AsEntersDiscardSupport {
                 }
             }
         }
+        // Instructed, so the placement puts them with its other entry counters as one event (CR 122.6).
+        counters.forEach(counterType -> entering.enterWithCounters(counterType, 1));
         if (!gameQueryService.cantHaveCounters(gameData, entering)) {
-            for (CounterType counterType : counters) {
-                entering.setCounterCount(counterType, entering.getCounterCount(counterType) + 1);
-            }
             if (!counters.isEmpty()) {
                 gameLogService.append(gameData, GameLog.cardThen(entering.getCard(),
                         " enters with " + counters.size() + " keyword counter"

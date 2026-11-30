@@ -3,8 +3,13 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.cards.g.GrumgullyTheGenerous;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.CorpsejackMenace;
+import com.github.laxika.magicalvibes.cards.g.GorgerWurm;
+import com.github.laxika.magicalvibes.cards.m.MimeoplasmReveredOne;
 import com.github.laxika.magicalvibes.cards.p.Pentavus;
+import com.github.laxika.magicalvibes.cards.p.PhoenixChick;
+import com.github.laxika.magicalvibes.cards.s.ShimatsuTheBloodcloaked;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SparkDouble;
 import com.github.laxika.magicalvibes.cards.s.StranglerootGeist;
 import com.github.laxika.magicalvibes.cards.t.TenaciousPup;
 import com.github.laxika.magicalvibes.cards.t.TimberlandGuide;
@@ -12,6 +17,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -22,7 +28,9 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({HardenedScales.class, GrizzlyBears.class, TimberlandGuide.class, Pentavus.class,
-        CorpsejackMenace.class, StranglerootGeist.class, Shock.class, TenaciousPup.class, GrumgullyTheGenerous.class})
+        CorpsejackMenace.class, StranglerootGeist.class, Shock.class, TenaciousPup.class, GrumgullyTheGenerous.class,
+        GorgerWurm.class, SparkDouble.class, ShimatsuTheBloodcloaked.class, MimeoplasmReveredOne.class,
+        PhoenixChick.class})
 class HardenedScalesTest extends BaseCardTest {
 
     @Test
@@ -269,6 +277,116 @@ class HardenedScalesTest extends BaseCardTest {
 
         assertThat(findPermanent(player1, "Strangleroot Geist").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
                 .isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("adds one counter to a devouring creature that also gets another source's counter")
+    void addsOneToDevourCountersWithAnotherSourcesCounter() {
+        harness.addToBattlefield(player1, new GrumgullyTheGenerous());
+        harness.addToBattlefield(player1, new HardenedScales());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+        harness.castFromHand(player1, new GorgerWurm(), "{3}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
+
+        assertThat(findPermanent(player1, "Gorger Wurm").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("offers the replacement order once for a devouring creature's counters")
+    void offersOrderOnceForDevourCounters() {
+        harness.addToBattlefield(player1, new CorpsejackMenace());
+        harness.addToBattlefield(player1, new HardenedScales());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+        harness.castFromHand(player1, new GorgerWurm(), "{3}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
+        chooseReplacement("Hardened Scales");
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(findPermanent(player1, "Gorger Wurm").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("adds one counter to a Spark Double copy that also gets another source's counter")
+    void addsOneToSparkDoubleCopyWithAnotherSourcesCounter() {
+        harness.addToBattlefield(player1, new GrumgullyTheGenerous());
+        harness.addToBattlefield(player1, new HardenedScales());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        SparkDouble sparkDouble = new SparkDouble();
+
+        harness.castFromHand(player1, sparkDouble, "{3}{U}");
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        Permanent copy = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getOriginalCard().getId().equals(sparkDouble.getId()))
+                .findFirst().orElseThrow();
+        assertThat(copy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("adds one counter to a creature entering with counters for what it sacrificed and another source's counter")
+    void addsOneToAsEntersSacrificeCountersWithAnotherSourcesCounter() {
+        harness.addToBattlefield(player1, new GrumgullyTheGenerous());
+        harness.addToBattlefield(player1, new HardenedScales());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+        harness.castFromHand(player1, new ShimatsuTheBloodcloaked(), "{3}{R}");
+        harness.passBothPriorities();
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
+
+        assertThat(findPermanent(player1, "Shimatsu the Bloodcloaked").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("adds one counter to a creature entering with counters for the cards it exiled and another source's counter")
+    void addsOneToAsEntersExileCountersWithAnotherSourcesCounter() {
+        harness.addToBattlefield(player1, new GrumgullyTheGenerous());
+        harness.addToBattlefield(player1, new HardenedScales());
+        GrizzlyBears exiled = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(exiled));
+        harness.setHand(player1, List.of(new MimeoplasmReveredOne()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castAndResolveSorcery(player1, 0, 1);
+        harness.handleMultipleCardsChosen(player1, List.of(exiled.getId()));
+
+        assertThat(findPermanent(player1, "Mimeoplasm, Revered One").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("adds one counter to a creature returned from the graveyard with a counter and another source's counter")
+    void addsOneToGraveyardReturnCounterWithAnotherSourcesCounter() {
+        harness.addToBattlefield(player1, new GrumgullyTheGenerous());
+        harness.addToBattlefield(player1, new HardenedScales());
+        addCreatureReady(player1, new PhoenixChick());
+        addCreatureReady(player1, new PhoenixChick());
+        addCreatureReady(player1, new PhoenixChick());
+        PhoenixChick chick = new PhoenixChick();
+        harness.setGraveyard(player1, List.of(chick));
+        giveManaSource(player1);
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        declareAttackers(List.of(2, 3, 4));
+        harness.passBothPriorities();
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
+                () -> harness.handleMayAbilityChosen(player1, true));
+
+        Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().getId().equals(chick.getId()))
+                .findFirst().orElseThrow();
+        assertThat(returned.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
     }
 
     private void castPentavusWithScalesAndCorpsejack() {

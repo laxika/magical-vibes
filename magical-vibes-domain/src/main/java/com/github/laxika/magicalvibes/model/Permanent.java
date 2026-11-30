@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -74,12 +75,13 @@ public class Permanent {
     @Setter private Integer chosenCreaturePosition;
     /** Whether a control change still requires the controller to position this creature. */
     @Setter private boolean creaturePositionPending;
-    /** Whether the native simultaneous-entry devour choice has already finished. */
-    @Setter private boolean nativeDevourResolved;
     /** Devour instances (printed, then granted) already answered while this permanent was entering (CR 702.82a). */
     @Getter @Setter private int devourInstancesResolved;
     /** Whether this entry's "as enters, discard cards" replacement choice has already been answered. */
     @Setter private boolean asEntersDiscardResolved;
+    /** The as-enters replacement choices, named by their effect's type, this entry answered before it entered. */
+    @Getter(AccessLevel.NONE)
+    private final Set<Class<? extends CardEffect>> answeredEntryChoices = new HashSet<>();
     /** Whether this entry's "enter as a copy" replacement choice has already been offered and answered. */
     @Setter private boolean copyEntryResolved;
     /** Counter placements on this entering permanent whose replacement order its controller must choose (CR 616.1). */
@@ -615,9 +617,9 @@ public class Permanent {
         this.chosenEnterAsCopySourceId = source.chosenEnterAsCopySourceId;
         this.chosenCreaturePosition = source.chosenCreaturePosition;
         this.creaturePositionPending = source.creaturePositionPending;
-        this.nativeDevourResolved = source.nativeDevourResolved;
         this.devourInstancesResolved = source.devourInstancesResolved;
         this.asEntersDiscardResolved = source.asEntersDiscardResolved;
+        this.answeredEntryChoices.addAll(source.answeredEntryChoices);
         this.copyEntryResolved = source.copyEntryResolved;
         this.pendingEntryCounterPlacements.addAll(source.pendingEntryCounterPlacements);
         this.instructedEntryCounters.putAll(source.instructedEntryCounters);
@@ -1171,6 +1173,16 @@ public class Permanent {
                     "Counter type " + counterType + " is not a concrete permanent counter");
         }
         instructedEntryCounters.merge(counterType, Math.max(0, count), SaturatingMath::add);
+    }
+
+    /** Whether this entry already answered the as-enters choice of the {@code choice} effect type. */
+    public boolean isEntryChoiceAnswered(Class<? extends CardEffect> choice) {
+        return answeredEntryChoices.contains(choice);
+    }
+
+    /** Records that this entry answered the as-enters choice of the {@code choice} effect type, so it isn't asked again. */
+    public void answerEntryChoice(Class<? extends CardEffect> choice) {
+        answeredEntryChoices.add(choice);
     }
 
     /** The counters {@link #enterWithCounters} instructed this permanent to enter with, which this forgets. */

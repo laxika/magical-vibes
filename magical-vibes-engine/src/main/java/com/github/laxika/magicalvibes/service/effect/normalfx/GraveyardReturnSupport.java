@@ -366,39 +366,29 @@ public class GraveyardReturnSupport {
         // judged against effects such as Hushbringer's).
         boolean returningToBattlefield = effect.destination() == GraveyardChoiceDestination.BATTLEFIELD;
         Permanent returnedPermanent = null;
-        boolean entersWithPlusOneCounters;
-        boolean hasteOrExileEntry;
-        boolean entersWithEffectCounters;
+        boolean plusOneCountersAsEntering = false;
         if (returningToBattlefield) {
             graveyardService.beginGraveyardLeaveBatch(gameData);
         }
         try {
             permanentRemovalService.removeCardFromGraveyardById(gameData, targetCard.getId());
 
-            // Unconditional "+1/+1 counters" are put on the card as it enters, so entry triggers see them.
-            entersWithPlusOneCounters = entersWithPlusOneCounters(gameData, targetCard, targetOwnerId, effect)
-                    || entersWithConditionalPlusOneCounters(gameData, entry, destinationPlayerId, effect);
-            hasteOrExileEntry = effect.grantHaste() || effect.exileAtEndStep()
-                    || effect.exileAtYourNextEndStep() || effect.sacrificeAtEndStep();
-            // The haste/exile entry path doesn't place counters, so the riders below still do.
-            entersWithEffectCounters = !entersWithPlusOneCounters && !hasteOrExileEntry
-                    && effect.enterWithCounter() != null && effect.enterWithCounterCount() > 0;
             if (effect.destination() == GraveyardChoiceDestination.BATTLEFIELD) {
+                plusOneCountersAsEntering = entersWithPlusOneCounters(
+                        gameData, targetCard, targetOwnerId, destinationPlayerId, effect, entry);
+                boolean plusOneAsEntering = plusOneCountersAsEntering;
                 if (effect.grantHaste() || effect.exileAtEndStep() || effect.exileAtYourNextEndStep()
                         || effect.sacrificeAtEndStep()) {
                     returnedPermanent = putCardOntoBattlefieldWithHasteAndExile(gameData, destinationPlayerId, targetCard,
                             effect.grantHaste(), effect.exileAtEndStep(), effect.sacrificeAtEndStep(),
                             effect.exileIfLeavesBattlefield(), effect.enterTapped(), effect.enterAttacking(),
-                            effect.exileAtYourNextEndStep(), losesAllAbilitiesBeforeEntering(effect), entry.getCard());
+                            effect.exileAtYourNextEndStep(), losesAllAbilitiesBeforeEntering(effect), entry.getCard(),
+                            null, false, permanent -> instructReturnCounters(permanent, effect, plusOneAsEntering));
                     limitHasteToThisTurn(gameData, effect, returnedPermanent);
                 } else {
                     returnedPermanent = putCardOntoBattlefield(gameData, destinationPlayerId, targetCard,
                             effect.grantColor(), effect.grantSubtype(), effect.enterTapped(), effect.enterAttacking(),
-                            entersWithEffectCounters ? effect.enterWithCounter()
-                                    : entersWithPlusOneCounters ? CounterType.PLUS_ONE_PLUS_ONE : null,
-                            effect.grantIndestructible(), losesAllAbilitiesBeforeEntering(effect),
-                            entersWithEffectCounters ? effect.enterWithCounterCount()
-                                    : entersWithPlusOneCounters ? effect.plusOneCounterCount() : 0,
+                            null, effect.grantIndestructible(), losesAllAbilitiesBeforeEntering(effect), 0,
                             permanent -> {
                                 permanent.setEnteredFromGraveyardOwnerId(targetOwnerId);
                                 if (effect.battlefieldEffectGrants() != null) {
@@ -424,6 +414,7 @@ public class GraveyardReturnSupport {
                                                 permanent.getId(), Duration.PERMANENT);
                                     }
                                 }
+                                instructReturnCounters(permanent, effect, plusOneAsEntering);
                             });
                 }
             } else {
@@ -452,8 +443,7 @@ public class GraveyardReturnSupport {
                 returnedPermanent.setAttackTarget(attackTargetId);
             }
             applyBattlefieldReturnRiders(gameData, destinationPlayerId, targetCard, effect, entry, targetOwnerId,
-                    entersWithPlusOneCounters && returnedPermanent != null,
-                    entersWithEffectCounters && returnedPermanent != null);
+                    plusOneCountersAsEntering);
             trackAndLinkReanimatedPermanent(gameData, entry, effect, destinationPlayerId, targetCard, targetOwnerId);
             if (returnedPermanent != null
                     && effect.createTokensIfSubtype() != null
@@ -687,64 +677,29 @@ public class GraveyardReturnSupport {
     }
 
     /**
-     * Applies optional battlefield-entry riders from a {@link ReturnCardFromGraveyardEffect}
-     * (mannequin counter, generic enter-with counter, exile-if-leaves replacement, exile-if-dying replacement, granted cumulative
-     * upkeep, +1/+1 counters — unconditional when both {@code plusOneCountersIfSubtype} and
-     * {@code plusOneCountersIfCondition} are null, else gated by whichever is set).
+     * Applies the riders of a {@link ReturnCardFromGraveyardEffect} that act on the returned permanent once it is
+     * on the battlefield (the mannequin grant, exile-if-leaves and exile-if-dying replacements, unearth, keyword,
+     * subtype, cumulative upkeep, on-death and perpetual grants, and Soul Exchange's "put a +2/+2 counter on that
+     * creature", a separate event after the return). The counters it returns with are instructed before it enters
+     * ({@link #instructReturnCounters}); +1/+1 counters it didn't enter with ({@code plusOneCountersInstructed}
+     * false) whose gates hold once it is on the battlefield are put on it here, as a separate event.
      */
     private void applyBattlefieldReturnRiders(GameData gameData, UUID controllerId, Card card,
-                                              ReturnCardFromGraveyardEffect effect) {
-        applyBattlefieldReturnRiders(gameData, controllerId, card, effect, null, controllerId);
-    }
-
-    private void applyBattlefieldReturnRiders(GameData gameData, UUID controllerId, Card card,
                                               ReturnCardFromGraveyardEffect effect, StackEntry entry,
-                                              UUID cardOwnerId) {
-        applyBattlefieldReturnRiders(gameData, controllerId, card, effect, entry, cardOwnerId, false);
-    }
-
-    private void applyBattlefieldReturnRiders(GameData gameData, UUID controllerId, Card card,
-                                              ReturnCardFromGraveyardEffect effect, StackEntry entry,
-                                              UUID cardOwnerId, boolean plusOneCountersAlreadyPlaced) {
-        applyBattlefieldReturnRiders(gameData, controllerId, card, effect, entry, cardOwnerId,
-                plusOneCountersAlreadyPlaced, false);
-    }
-
-    private void applyBattlefieldReturnRiders(GameData gameData, UUID controllerId, Card card,
-                                              ReturnCardFromGraveyardEffect effect, StackEntry entry,
-                                              UUID cardOwnerId, boolean plusOneCountersAlreadyPlaced,
-                                              boolean enterWithCounterAlreadyPlaced) {
-        boolean exiledCostSubtypeMatches = effect.plusOneCountersIfExiledCostCardHasSubtype() != null
-                && entry != null
-                && entry.getExiledCostCardSnapshot() != null
-                && entry.getExiledCostCardSnapshot().getSubtypes() != null
-                && entry.getExiledCostCardSnapshot().getSubtypes()
-                .contains(effect.plusOneCountersIfExiledCostCardHasSubtype());
-        boolean plusOneCounters = !plusOneCountersAlreadyPlaced && effect.plusOneCounterCount() > 0
+                                              UUID cardOwnerId, boolean plusOneCountersInstructed) {
+        boolean plusOneCountersAfterEntry = !plusOneCountersInstructed && effect.plusOneCounterCount() > 0
                 && (effect.plusOneCountersIfExiledCostCardHasSubtype() == null
-                || exiledCostSubtypeMatches)
-                && (effect.plusOneCountersIfCardType() == null
-                || effect.plusOneCountersIfCardType() == CardType.CREATURE
-                || card.hasType(effect.plusOneCountersIfCardType()))
-                && (effect.plusOneCountersIfCondition() == null
-                || conditionEvaluationService.isMet(gameData, effect.plusOneCountersIfCondition(),
-                entry == null
-                        ? ConditionContext.forCasting(controllerId)
-                        : ConditionContext.forStackEntry(entry)));
-        boolean exiledCostCounter = exiledCostSubtypeMatches
-                && effect.counterIfExiledCostCardHasSubtype() != null
-                && effect.counterCountIfExiledCostCardHasSubtype() > 0;
-        boolean enterWithCounter = !enterWithCounterAlreadyPlaced
-                && effect.enterWithCounter() != null && effect.enterWithCounterCount() > 0;
-        boolean enterWithCounters = effect.enterWithCounters() != null && !effect.enterWithCounters().isEmpty();
+                || exiledCostCardHasSubtype(entry, effect.plusOneCountersIfExiledCostCardHasSubtype()))
+                && plusOneConditionMet(gameData, controllerId, effect, entry);
+        boolean exiledCostCounter = effect.counterIfExiledCostCardHasSubtype() != null
+                && effect.counterCountIfExiledCostCardHasSubtype() > 0
+                && exiledCostCardHasSubtype(entry, effect.plusOneCountersIfExiledCostCardHasSubtype());
         if (!effect.enterWithMannequinCounter()
-                && !enterWithCounter
-                && !enterWithCounters
                 && !effect.exileIfLeavesBattlefield()
                 && !effect.exileIfDying()
                 && !effect.unearth()
-                && !plusOneCounters
                 && !exiledCostCounter
+                && !plusOneCountersAfterEntry
                 && (effect.grantKeywords() == null || effect.grantKeywords().isEmpty())
                 && !effect.grantHasteUntilNextTurn()
                 && (effect.grantSubtypes() == null || effect.grantSubtypes().isEmpty())
@@ -772,24 +727,7 @@ public class GraveyardReturnSupport {
                 continue;
             }
             if (effect.enterWithMannequinCounter()) {
-                permanentCounterSupport.placeCounterOnPermanentForPlayer(gameData, entry, p,
-                        CounterType.MANNEQUIN, 1, entry == null ? controllerId : entry.getControllerId());
                 p.setMannequinGrantActive(true);
-            }
-            if (enterWithCounter) {
-                permanentCounterSupport.placeCounterOnPermanentForPlayer(gameData, entry, p,
-                        effect.enterWithCounter(), effect.enterWithCounterCount(),
-                        entry == null ? controllerId : entry.getControllerId());
-            }
-            if (enterWithCounters) {
-                for (CounterType counterType : effect.enterWithCounters()) {
-                    int placed = gameQueryService.replaceCounters(
-                            gameData, p, controllerId, counterType, 1, entry == null ? controllerId : entry.getControllerId());
-                    if (placed > 0) {
-                        p.setCounterCount(counterType, p.getCounterCount(counterType) + placed);
-                        p.setCounterTimestamp(counterType, gameData.nextTimestamp());
-                    }
-                }
             }
             if (effect.exileIfLeavesBattlefield()) {
                 p.setExileIfLeavesBattlefield(true);
@@ -837,17 +775,14 @@ public class GraveyardReturnSupport {
                             new GrantSubtypeEffect(subtype, Subjects.target()), p.getId(), Duration.PERMANENT);
                 }
             }
-            if (plusOneCounters) {
-                boolean cardTypeMatches = effect.plusOneCountersIfCardType() == null
-                        || (effect.plusOneCountersIfCardType() == CardType.CREATURE
-                        ? gameQueryService.isCreature(gameData, p)
-                        : p.getCard().hasType(effect.plusOneCountersIfCardType()));
-                boolean subtypeMatches = effect.plusOneCountersIfSubtype() == null
-                        || gameQueryService.hasEffectiveSubtype(gameData, p, effect.plusOneCountersIfSubtype());
-                if (cardTypeMatches && subtypeMatches) {
-                    permanentCounterSupport.applyPlusOnePlusOneCounters(
-                            gameData, null, p, effect.plusOneCounterCount());
-                }
+            if (plusOneCountersAfterEntry
+                    && (effect.plusOneCountersIfCardType() == null
+                    || (effect.plusOneCountersIfCardType() == CardType.CREATURE
+                    ? gameQueryService.isCreature(gameData, p)
+                    : p.getCard().hasType(effect.plusOneCountersIfCardType())))
+                    && (effect.plusOneCountersIfSubtype() == null
+                    || gameQueryService.hasEffectiveSubtype(gameData, p, effect.plusOneCountersIfSubtype()))) {
+                permanentCounterSupport.applyPlusOnePlusOneCounters(gameData, null, p, effect.plusOneCounterCount());
             }
             if (exiledCostCounter) {
                 permanentCounterSupport.placeCounterOnPermanent(gameData, entry, p,
@@ -931,60 +866,63 @@ public class GraveyardReturnSupport {
     }
 
     /**
-     * Whether the returning card enters with its +1/+1 counters, so entry triggers see them. A
-     * subtype-gated rider ("if a Hero enters this way, it enters with ... counters") applies on
-     * entry whenever the card has that subtype, changeling included.
+     * Instructs {@code permanent}, before it enters, to enter with every counter {@code effect} returns it with: its
+     * mannequin counter, {@code enterWithCounter}, one of each {@code enterWithCounters}, and its +1/+1 counters when
+     * {@code entersWithPlusOneCounters} ({@link #entersWithPlusOneCounters}). They join the other counters it enters
+     * with as one event (CR 122.6), so each kind's counter replacements apply once.
      */
-    private boolean entersWithPlusOneCounters(GameData gameData, Card card, UUID cardOwnerId,
-                                              ReturnCardFromGraveyardEffect effect) {
-        if (effect.plusOneCountersIfSubtype() != null) {
-            return effect.plusOneCounterCount() > 0
-                    && effect.plusOneCountersIfCardType() == null
-                    && effect.plusOneCountersIfCondition() == null
-                    && effect.plusOneCountersIfExiledCostCardHasSubtype() == null
-                    && !(effect.grantHaste() || effect.exileAtEndStep() || effect.exileAtYourNextEndStep()
-                    || effect.sacrificeAtEndStep())
-                    && gameQueryService.cardHasSubtype(
-                    card, effect.plusOneCountersIfSubtype(), gameData, cardOwnerId);
+    private static void instructReturnCounters(Permanent permanent, ReturnCardFromGraveyardEffect effect,
+                                               boolean entersWithPlusOneCounters) {
+        if (effect.enterWithMannequinCounter()) {
+            permanent.enterWithCounters(CounterType.MANNEQUIN, 1);
         }
-        if (effect.plusOneCountersIfCardType() != null) {
-            return effect.plusOneCounterCount() > 0
-                    && effect.plusOneCountersIfCondition() == null
-                    && effect.plusOneCountersIfExiledCostCardHasSubtype() == null
-                    && !(effect.grantHaste() || effect.exileAtEndStep() || effect.exileAtYourNextEndStep()
-                    || effect.sacrificeAtEndStep())
-                    && card.hasType(effect.plusOneCountersIfCardType());
+        if (effect.enterWithCounter() != null && effect.enterWithCounterCount() > 0) {
+            permanent.enterWithCounters(effect.enterWithCounter(), effect.enterWithCounterCount());
         }
-        return entersWithUnconditionalPlusOneCounters(effect);
+        if (effect.enterWithCounters() != null) {
+            for (CounterType counterType : effect.enterWithCounters()) {
+                permanent.enterWithCounters(counterType, 1);
+            }
+        }
+        if (entersWithPlusOneCounters) {
+            permanent.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, effect.plusOneCounterCount());
+        }
     }
 
     /**
-     * Whether a conditional {@code plusOneCountersIfCondition} is met as the card enters, so the
-     * counters are placed before entry triggers check power (e.g. Necromantic Summons' spell mastery).
+     * Whether the returning {@code card} enters with {@code effect}'s +1/+1 counters, judged before it enters: it has
+     * the gating card type and subtype (perpetual and all-zone type changes included, so Conspiracy's replaced types
+     * don't count), the exiled cost card has the gating subtype, and the condition is met. A card that misses only
+     * because of what the return itself changes (a subtype granted on the battlefield, Okiba Salvage's returned
+     * Vehicle supplying the artifact) gets the counters after it enters ({@link #applyBattlefieldReturnRiders}).
      */
-    private boolean entersWithConditionalPlusOneCounters(GameData gameData, StackEntry entry, UUID controllerId,
-                                                         ReturnCardFromGraveyardEffect effect) {
+    private boolean entersWithPlusOneCounters(GameData gameData, Card card, UUID cardOwnerId, UUID controllerId,
+                                              ReturnCardFromGraveyardEffect effect, StackEntry entry) {
         return effect.plusOneCounterCount() > 0
-                && effect.plusOneCountersIfCondition() != null
-                && effect.plusOneCountersIfSubtype() == null
-                && effect.plusOneCountersIfCardType() == null
-                && effect.plusOneCountersIfExiledCostCardHasSubtype() == null
-                && !(effect.grantHaste() || effect.exileAtEndStep() || effect.exileAtYourNextEndStep()
-                || effect.sacrificeAtEndStep())
-                && conditionEvaluationService.isMet(gameData, effect.plusOneCountersIfCondition(),
-                entry == null
-                        ? ConditionContext.forCasting(controllerId)
-                        : ConditionContext.forStackEntry(entry));
+                && (effect.plusOneCountersIfExiledCostCardHasSubtype() == null
+                || exiledCostCardHasSubtype(entry, effect.plusOneCountersIfExiledCostCardHasSubtype()))
+                && (effect.plusOneCountersIfCardType() == null
+                || gameQueryService.cardHasType(card, effect.plusOneCountersIfCardType(), gameData, cardOwnerId))
+                && (effect.plusOneCountersIfSubtype() == null
+                || gameQueryService.cardHasSubtype(card, effect.plusOneCountersIfSubtype(), gameData, cardOwnerId))
+                && plusOneConditionMet(gameData, controllerId, effect, entry);
     }
 
-    private boolean entersWithUnconditionalPlusOneCounters(ReturnCardFromGraveyardEffect effect) {
-        return effect.plusOneCounterCount() > 0
-                && effect.plusOneCountersIfSubtype() == null
-                && effect.plusOneCountersIfCardType() == null
-                && effect.plusOneCountersIfCondition() == null
-                && effect.plusOneCountersIfExiledCostCardHasSubtype() == null
-                && !(effect.grantHaste() || effect.exileAtEndStep() || effect.exileAtYourNextEndStep()
-                || effect.sacrificeAtEndStep());
+    /** Whether {@code effect}'s {@code plusOneCountersIfCondition}, if any, is met now for {@code controllerId}. */
+    private boolean plusOneConditionMet(GameData gameData, UUID controllerId, ReturnCardFromGraveyardEffect effect,
+                                        StackEntry entry) {
+        return effect.plusOneCountersIfCondition() == null
+                || conditionEvaluationService.isMet(gameData, effect.plusOneCountersIfCondition(),
+                entry == null ? ConditionContext.forCasting(controllerId) : ConditionContext.forStackEntry(entry));
+    }
+
+    /** Whether the card exiled to pay {@code entry}'s additional cost had {@code subtype} (Soul Exchange's Thrull). */
+    private static boolean exiledCostCardHasSubtype(StackEntry entry, CardSubtype subtype) {
+        return subtype != null
+                && entry != null
+                && entry.getExiledCostCardSnapshot() != null
+                && entry.getExiledCostCardSnapshot().getSubtypes() != null
+                && entry.getExiledCostCardSnapshot().getSubtypes().contains(subtype);
     }
 
     /**
@@ -1156,11 +1094,15 @@ public class GraveyardReturnSupport {
                     graveyardService.notifyCardsLeftGraveyard(gameData, controllerId, card);
                     keepOwnAbilityBoundToMovedSource(gameData, entry, card);
                     if (toBattlefield) {
+                        boolean plusOneCountersAsEntering = entersWithPlusOneCounters(
+                                gameData, card, controllerId, controllerId, effect, entry);
                         Permanent returnedPermanent = putCardOntoBattlefield(gameData, controllerId, card,
                                 effect.grantColor(), effect.grantSubtype(), effect.enterTapped(), false,
                                 null, false, losesAllAbilitiesBeforeEntering(effect), 0,
-                                permanent -> { }, deferredEtbs);
-                        applyBattlefieldReturnRiders(gameData, controllerId, card, effect, entry, controllerId);
+                                permanent -> instructReturnCounters(permanent, effect, plusOneCountersAsEntering),
+                                deferredEtbs);
+                        applyBattlefieldReturnRiders(gameData, controllerId, card, effect, entry, controllerId,
+                                plusOneCountersAsEntering);
                         collectNextUpkeepExile(effect, controllerId, returnedPermanent, exileAtNextUpkeep);
                     } else {
                         permanentRemovalService.addCardToHandFromGraveyard(
@@ -1253,23 +1195,24 @@ public class GraveyardReturnSupport {
                         gameData.playerDecks.get(targetPlayerId).addLast(card);
                     } else {
                         Permanent returnedPermanent;
-                        boolean entersWithPlusOneCounters = entersWithPlusOneCounters(
-                                gameData, card, gyEntry.getKey(), effect);
+                        UUID graveyardOwnerId = gyEntry.getKey();
+                        boolean plusOneCountersAsEntering = entersWithPlusOneCounters(
+                                gameData, card, graveyardOwnerId, targetPlayerId, effect, entry);
+                        Consumer<Permanent> instructCounters = permanent ->
+                                instructReturnCounters(permanent, effect, plusOneCountersAsEntering);
                         if (effect.grantHaste() || effect.exileAtEndStep() || effect.exileAtYourNextEndStep()
                                 || effect.sacrificeAtEndStep()) {
                             returnedPermanent = putCardOntoBattlefieldWithHasteAndExile(gameData, targetPlayerId, card,
                                     effect.grantHaste(), effect.exileAtEndStep(), effect.sacrificeAtEndStep(),
                                     effect.exileIfLeavesBattlefield(), effect.enterTapped(), effect.enterAttacking(),
-                                    effect.exileAtYourNextEndStep(), losesAllAbilitiesBeforeEntering(effect), entry.getCard(), deferredEtbs);
+                                    effect.exileAtYourNextEndStep(), losesAllAbilitiesBeforeEntering(effect), entry.getCard(),
+                                    deferredEtbs, false, instructCounters);
                             limitHasteToThisTurn(gameData, effect, returnedPermanent);
                         } else {
                             returnedPermanent = putCardOntoBattlefield(gameData, targetPlayerId, card,
                                     effect.grantColor(), effect.grantSubtype(), effect.enterTapped(),
-                                    effect.enterAttacking(),
-                                    entersWithPlusOneCounters ? CounterType.PLUS_ONE_PLUS_ONE : null, false,
-                                    losesAllAbilitiesBeforeEntering(effect),
-                                    entersWithPlusOneCounters ? effect.plusOneCounterCount() : 0,
-                                    permanent -> { }, deferredEtbs);
+                                    effect.enterAttacking(), null, false,
+                                    losesAllAbilitiesBeforeEntering(effect), 0, instructCounters, deferredEtbs);
                         }
                         if (returnedPermanent == null && !gyEntry.getKey().equals(targetPlayerId)) {
                             List<Card> blockedIn = gameData.playerGraveyards.get(targetPlayerId);
@@ -1279,7 +1222,7 @@ public class GraveyardReturnSupport {
                             }
                         }
                         applyBattlefieldReturnRiders(gameData, targetPlayerId, card, effect, entry,
-                                gyEntry.getKey(), entersWithPlusOneCounters);
+                                graveyardOwnerId, plusOneCountersAsEntering);
                         collectNextUpkeepExile(effect, targetPlayerId, returnedPermanent, exileAtNextUpkeep);
                         if (returnedPermanent != null && effect.enterAttacking()) {
                             makeChosenPermanentAttackingEffectHandler.resolve(gameData, entry,
@@ -1402,6 +1345,10 @@ public class GraveyardReturnSupport {
                             || effect.underOwnersControl()) ? graveyardOwnerId : controllerId;
                     if (toBattlefield) {
                         Permanent returnedPermanent;
+                        boolean plusOneCountersAsEntering = entersWithPlusOneCounters(
+                                gameData, card, graveyardOwnerId, targetPlayerId, effect, entry);
+                        Consumer<Permanent> instructCounters = permanent ->
+                                instructReturnCounters(permanent, effect, plusOneCountersAsEntering);
                         if (effect.grantHaste() || effect.exileAtEndStep() || effect.exileAtYourNextEndStep()
                                 || effect.sacrificeAtEndStep() || effect.sacrificeAtYourNextEndStep()) {
                             returnedPermanent = putCardOntoBattlefieldWithHasteAndExile(
@@ -1409,13 +1356,13 @@ public class GraveyardReturnSupport {
                                     effect.sacrificeAtEndStep(), effect.exileIfLeavesBattlefield(),
                                     effect.enterTapped(), effect.enterAttacking(), effect.exileAtYourNextEndStep(),
                                     losesAllAbilitiesBeforeEntering(effect), entry.getCard(), null,
-                                    effect.sacrificeAtYourNextEndStep());
+                                    effect.sacrificeAtYourNextEndStep(), instructCounters);
                             limitHasteToThisTurn(gameData, effect, returnedPermanent);
                         } else {
                             returnedPermanent = putCardOntoBattlefield(
                                     gameData, targetPlayerId, card, effect.grantColor(), effect.grantSubtype(),
                                     effect.enterTapped(), effect.enterAttacking(), null, false,
-                                    losesAllAbilitiesBeforeEntering(effect), 0, permanent -> { }, deferredEtbs);
+                                    losesAllAbilitiesBeforeEntering(effect), 0, instructCounters, deferredEtbs);
                         }
                         if (returnedPermanent == null) {
                             List<Card> blockedIn = gameData.playerGraveyards.get(targetPlayerId);
@@ -1427,7 +1374,7 @@ public class GraveyardReturnSupport {
                             }
                         }
                         applyBattlefieldReturnRiders(
-                                gameData, targetPlayerId, card, effect, entry, graveyardOwnerId);
+                                gameData, targetPlayerId, card, effect, entry, graveyardOwnerId, plusOneCountersAsEntering);
                         collectNextUpkeepExile(effect, targetPlayerId, returnedPermanent, exileAtNextUpkeep);
                     } else {
                         permanentRemovalService.addCardToHandFromGraveyard(
@@ -1795,18 +1742,24 @@ public class GraveyardReturnSupport {
                     graveyardService.notifyCardLeftGraveyard(gameData, controllerId, randomCard);
                 }
                 if (toBattlefield) {
+                    boolean plusOneCountersAsEntering = entersWithPlusOneCounters(
+                            gameData, randomCard, controllerId, controllerId, effect, null);
+                    Consumer<Permanent> instructCounters = permanent ->
+                            instructReturnCounters(permanent, effect, plusOneCountersAsEntering);
                     if (effect.grantHaste() || effect.exileAtEndStep() || effect.exileAtYourNextEndStep()
                             || effect.sacrificeAtEndStep()) {
                         putCardOntoBattlefieldWithHasteAndExile(gameData, controllerId, randomCard,
                                 effect.grantHaste(), effect.exileAtEndStep(), effect.sacrificeAtEndStep(),
                                 effect.exileIfLeavesBattlefield(), effect.enterTapped(), effect.enterAttacking(),
-                                effect.exileAtYourNextEndStep(), losesAllAbilitiesBeforeEntering(effect), entry.getCard());
+                                effect.exileAtYourNextEndStep(), losesAllAbilitiesBeforeEntering(effect), entry.getCard(),
+                                null, false, instructCounters);
                     } else {
                         putCardOntoBattlefield(gameData, controllerId, randomCard,
                                 effect.grantColor(), effect.grantSubtype(), effect.enterTapped(), effect.enterAttacking(),
-                                null, false, losesAllAbilitiesBeforeEntering(effect));
+                                null, false, losesAllAbilitiesBeforeEntering(effect), 0, instructCounters);
                     }
-                    applyBattlefieldReturnRiders(gameData, controllerId, randomCard, effect, null, controllerId);
+                    applyBattlefieldReturnRiders(gameData, controllerId, randomCard, effect, null, controllerId,
+                            plusOneCountersAsEntering);
                 } else if (effect.battlefieldIfCreatureElseExile()) {
                     exileService.exileCard(gameData, controllerId, randomCard);
                 } else {
@@ -2780,6 +2733,26 @@ public class GraveyardReturnSupport {
                                                               Card delayedTriggerSource,
                                                               List<ReturnedPermanent> deferredEtbs,
                                                               boolean sacrificeAtYourNextEndStep) {
+        return putCardOntoBattlefieldWithHasteAndExile(gameData, controllerId, card, grantHaste, exileAtEndStep,
+                sacrificeAtEndStep, exileIfLeavesBattlefield, enterTapped, enterAttacking, exileAtYourNextEndStep,
+                losesAllAbilities, delayedTriggerSource, deferredEtbs, sacrificeAtYourNextEndStep, permanent -> { });
+    }
+
+    /**
+     * {@code beforeEntry} prepares the permanent before it is put onto the battlefield, such as instructing it to
+     * enter with a return's counters ({@link Permanent#enterWithCounters}).
+     */
+    private Permanent putCardOntoBattlefieldWithHasteAndExile(GameData gameData, UUID controllerId, Card card,
+                                                              boolean grantHaste, boolean exileAtEndStep,
+                                                              boolean sacrificeAtEndStep,
+                                                              boolean exileIfLeavesBattlefield,
+                                                              boolean enterTapped, boolean enterAttacking,
+                                                              boolean exileAtYourNextEndStep,
+                                                              boolean losesAllAbilities,
+                                                              Card delayedTriggerSource,
+                                                              List<ReturnedPermanent> deferredEtbs,
+                                                              boolean sacrificeAtYourNextEndStep,
+                                                              Consumer<Permanent> beforeEntry) {
         // A card is only ever in its owner's graveyard (CR 400.3).
         UUID graveyardOwnerId = card.getOwnerId() != null ? card.getOwnerId() : controllerId;
         // Grafdigger's Cage etc.: creature cards in graveyards can't enter the battlefield.
@@ -2809,6 +2782,7 @@ public class GraveyardReturnSupport {
         }
         permanent.setEnteredFromZone(Zone.GRAVEYARD);
         permanent.setEnteredFromGraveyardOwnerId(graveyardOwnerId);
+        beforeEntry.accept(permanent);
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent, enterTappedTypes,
                 enteredBatchMates(deferredEtbs));
         if (enterTapped) {

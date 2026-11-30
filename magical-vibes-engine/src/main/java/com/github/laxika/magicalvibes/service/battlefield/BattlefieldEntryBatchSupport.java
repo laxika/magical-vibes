@@ -224,18 +224,6 @@ public class BattlefieldEntryBatchSupport {
         return request != null && completeNativeChoice(gameData, request.withPermanent(permanent, List.of()));
     }
 
-    /** Resumes the native entry choices after the devour replacement choice has finished. */
-    public void completeNativeDevourChoice(GameData gameData, Permanent permanent) {
-        permanent.setDevourInstancesResolved(permanent.getDevourInstancesResolved() + 1);
-        int instances = (permanent.getCard().getStaticEffects().stream()
-                .anyMatch(com.github.laxika.magicalvibes.model.effect.DevourEffect.class::isInstance) ? 1 : 0)
-                + (permanent.getGrantedDevour() > 0 ? 1 : 0);
-        if (permanent.getDevourInstancesResolved() >= instances) {
-            permanent.setNativeDevourResolved(true);
-        }
-        completeNativeChoice(gameData, permanent);
-    }
-
     /** Removes a declined entry from its original zone before its replacement destination is applied. */
     public void removeRejectedCardFromOrigin(GameData gameData, Permanent permanent) {
         var batch = gameData.pendingBattlefieldEntryBatch;

@@ -1703,18 +1703,48 @@ public sealed interface ChoiceContext {
                                       boolean wasCastFromHand, int etbMode,
                                       boolean kicked) implements ChoiceContext {}
 
-    /** The controller chooses counter types for a creature's as-enters replacement. */
+    /**
+     * The controller chooses counter types for a creature's as-enters replacement, {@code exiledCardCount} more times.
+     * A choice asked before the permanent enters carries its paused {@code entryRequest}: each answer instructs the
+     * permanent to enter with that counter, and the last resumes the entry. Without one the permanent is already on
+     * the battlefield and each answer puts the counter on it.
+     */
     record AsEntersCounterTypeChoice(UUID permanentId, UUID controllerId, Card card, UUID targetId,
                                      boolean wasCastFromHand, int etbMode, int xValue, boolean kicked,
                                      List<UUID> targetIds, int exiledCardCount,
                                      List<CounterType> counterTypes,
-                                     boolean requireDifferentCounterTypes) implements ChoiceContext {
+                                     boolean requireDifferentCounterTypes,
+                                     BattlefieldEntryRequest entryRequest) implements ChoiceContext {
         public AsEntersCounterTypeChoice(UUID permanentId, UUID controllerId, Card card, UUID targetId,
                                          boolean wasCastFromHand, int etbMode, int xValue, boolean kicked,
                                          List<UUID> targetIds, int exiledCardCount,
                                          List<CounterType> counterTypes) {
             this(permanentId, controllerId, card, targetId, wasCastFromHand, etbMode, xValue, kicked,
                     targetIds, exiledCardCount, counterTypes, false);
+        }
+
+        public AsEntersCounterTypeChoice(UUID permanentId, UUID controllerId, Card card, UUID targetId,
+                                         boolean wasCastFromHand, int etbMode, int xValue, boolean kicked,
+                                         List<UUID> targetIds, int exiledCardCount,
+                                         List<CounterType> counterTypes, boolean requireDifferentCounterTypes) {
+            this(permanentId, controllerId, card, targetId, wasCastFromHand, etbMode, xValue, kicked,
+                    targetIds, exiledCardCount, counterTypes, requireDifferentCounterTypes, null);
+        }
+
+        /** A choice asked before {@code entryRequest}'s permanent enters. */
+        public static AsEntersCounterTypeChoice beforeEntry(BattlefieldEntryRequest entryRequest, UUID controllerId,
+                                                            int choicesLeft, List<CounterType> counterTypes) {
+            Permanent entering = entryRequest.permanent();
+            return new AsEntersCounterTypeChoice(entering.getId(), controllerId, entering.getCard(), null, false, 0,
+                    entryRequest.xValue(), entryRequest.kicked(), List.of(), choicesLeft, counterTypes, false,
+                    entryRequest);
+        }
+
+        /** The next of this choice's answers, offering {@code counterTypes}. */
+        public AsEntersCounterTypeChoice next(List<CounterType> counterTypes) {
+            return new AsEntersCounterTypeChoice(permanentId, controllerId, card, targetId, wasCastFromHand, etbMode,
+                    xValue, kicked, targetIds, exiledCardCount - 1, counterTypes, requireDifferentCounterTypes,
+                    entryRequest);
         }
 
         public AsEntersCounterTypeChoice {

@@ -57,9 +57,9 @@ Owner: `LibraryChoiceHandlerService.resumeLibraryRevealRemainder`.
 Why: the copy choice is made as the card enters, before the rest moves.
 
 ### As-enters choices pause the request (CR 614.12a)
-Riot, unleash, amplify and positioning are answered before physical placement; the paused `BattlefieldEntryRequest` resumes with its spell metadata. Positioning comes after devour.
-Owner: `BattlefieldPlacementService.place`, `CreaturePositioningSupport`.
-Why: the permanent enters with its counters, haste and slot already set.
+Riot, unleash, amplify, as-enters discards, devour, as-enters sacrifices, counter removals and graveyard/exile moves (`PreEntryChoiceSupport`), then positioning, are answered before physical placement; the paused `BattlefieldEntryRequest` resumes with its spell metadata, and a counter answer instructs the permanent (`enterWithCounters`). Only permanents already on the battlefield can be chosen.
+Owner: `BattlefieldPlacementService.place`, `PreEntryChoiceSupport`, `CreaturePositioningSupport`.
+Why: the permanent enters with its counters, haste and slot already set, as one counter event.
 
 ### "Return it and it's a [type]" applies as it enters (CR 611.2e)
 A return that says the permanent "is" or "has" a characteristic sets it before the permanent enters (pre-entry `battlefieldEffectGrants`, `withEntryAnimation`), so enter-tapped replacements and enter triggers see it; "becomes" applies after it is on the battlefield.

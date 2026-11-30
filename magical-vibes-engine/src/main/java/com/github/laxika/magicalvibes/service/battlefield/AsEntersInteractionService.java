@@ -2,18 +2,11 @@ package com.github.laxika.magicalvibes.service.battlefield;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.condition.SourceWasCastWithEscape;
-import com.github.laxika.magicalvibes.model.effect.AsEntersGraveyardExileEffect;
-import com.github.laxika.magicalvibes.model.effect.AsEntersOpponentExileToGraveyardEffect;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PutTwoOpponentOwnedExiledCardsIntoGraveyardEffectHandler;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileXCreatureCardsFromGraveyardOnEnterWithCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileUpToXCreatureCardsFromGraveyardOnEnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -38,9 +31,6 @@ import com.github.laxika.magicalvibes.model.effect.MayReturnPermanentToHandAndEn
 import com.github.laxika.magicalvibes.model.effect.NumberChoiceEffect;
 import com.github.laxika.magicalvibes.model.effect.PayAnyAmountOfLifeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.PutPhylacteryCounterOnTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.DevourEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsAsEntersForCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.TurnOtherNontokenCreaturesFaceDownOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.TributeEffect;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
@@ -636,71 +626,6 @@ public class AsEntersInteractionService {
             }
         }
 
-        // Devour (CR 702.82a): "As this creature enters, you may sacrifice any number of creatures.
-        // It enters with N times that many +1/+1 counters on it." As-enters replacement, resolved
-        // before ETB triggers. Prompt the controller to sacrifice any of their other creatures.
-        List<Permanent> enteringBattlefieldForDevour = gameData.playerBattlefields.get(controllerId);
-        Permanent devourEnteringPermanent = enteringBattlefieldForDevour.get(enteringBattlefieldForDevour.size() - 1);
-        // CR 702.82a: each devour instance (printed, then granted) is a separate replacement effect with
-        // its own sacrifice choice; the entering permanent counts the instances already answered.
-        List<DevourEffect> devourInstances = new ArrayList<>();
-        card.getStaticEffects().stream()
-                .filter(e -> e instanceof DevourEffect)
-                .map(e -> (DevourEffect) e)
-                .findFirst().ifPresent(devourInstances::add);
-        if (devourEnteringPermanent.getGrantedDevour() > 0) {
-            devourInstances.add(new DevourEffect(devourEnteringPermanent.getGrantedDevour()));
-        }
-        DevourEffect devour = devourEnteringPermanent.getDevourInstancesResolved() < devourInstances.size()
-                ? devourInstances.get(devourEnteringPermanent.getDevourInstancesResolved()) : null;
-        if (devour != null) {
-            List<UUID> sacrificeable = enteringBattlefieldForDevour.stream()
-                    .filter(p -> p != devourEnteringPermanent && gameQueryService.isCreature(gameData, p))
-                    .filter(p -> !gameQueryService.cantBeChosenToSacrifice(gameData, p))
-                    .map(Permanent::getId)
-                    .toList();
-            if (!sacrificeable.isEmpty()) {
-                playerInputService.beginMultiPermanentChoice(gameData, controllerId,
-                        new ArrayList<>(sacrificeable), sacrificeable.size(),
-                        new MultiPermanentChoiceContext.DevourSacrifice(devourEnteringPermanent.getId(), devour.multiplier(),
-                                controllerId, card, targetId, wasCastFromHand, etbMode, kicked),
-                        card.getName() + " — Devour: sacrifice any number of creatures.");
-                return;
-            }
-            // No other creatures — devours nothing; ETB triggers proceed with 0 devoured creatures.
-        }
-
-        // "As this creature enters, sacrifice any number of [permanents]" and what that gives it: counters
-        // (Shimatsu the Bloodcloaked), the total P/T (Dracoplasm) or P/T equal to the count (Wood Elemental)
-        // (CR 614.1c). Resolved before ETB triggers; the entering permanent itself isn't offered.
-        SacrificePermanentsAsEntersForCountersEffect sacForCounters =
-                card.getStaticEffects().stream()
-                        .filter(e -> e instanceof SacrificePermanentsAsEntersForCountersEffect)
-                        .map(e -> (SacrificePermanentsAsEntersForCountersEffect) e)
-                        .findFirst().orElse(null);
-        if (sacForCounters != null) {
-            Permanent justEntered = enteringPermanent;
-            FilterContext filterContext = FilterContext.of(gameData)
-                    .withSourceCardId(card.getId())
-                    .withSourceControllerId(controllerId);
-            List<UUID> sacrificeable = gameData.playerBattlefields.get(controllerId).stream()
-                    .filter(p -> p != justEntered)
-                    .filter(p -> predicateEvaluationService.matchesPermanentPredicate(
-                            p, sacForCounters.filter(), filterContext))
-                    .filter(p -> !gameQueryService.cantBeChosenToSacrifice(gameData, p))
-                    .map(Permanent::getId)
-                    .toList();
-            if (!sacrificeable.isEmpty()) {
-                playerInputService.beginMultiPermanentChoice(gameData, controllerId,
-                        new ArrayList<>(sacrificeable), sacrificeable.size(),
-                        new MultiPermanentChoiceContext.SacrificeAsEntersForCounters(justEntered.getId(),
-                                sacForCounters, controllerId, card, targetId, wasCastFromHand, etbMode, kicked),
-                        card.getName() + " — sacrifice any number of permanents.");
-                return;
-            }
-            // Nothing to sacrifice: it enters with no counters, or keeps its printed 0/0; ETB triggers proceed.
-        }
-
         // "As this creature enters, pay any amount of life" (Minion of the Wastes). The payment is a
         // choice made during entry, before ETB triggers; the amount is stored on the permanent so a
         // characteristic-defining power/toughness can read it back.
@@ -742,150 +667,8 @@ public class AsEntersInteractionService {
             return;
         }
 
-        AsEntersOpponentExileToGraveyardEffect opponentExileToGraveyard =
-                card.getStaticEffects().stream()
-                        .filter(AsEntersOpponentExileToGraveyardEffect.class::isInstance)
-                        .map(AsEntersOpponentExileToGraveyardEffect.class::cast)
-                        .findFirst().orElse(null);
-        if (opponentExileToGraveyard != null) {
-            List<Card> eligibleCards = PutTwoOpponentOwnedExiledCardsIntoGraveyardEffectHandler
-                    .twoCardOffer(gameData, controllerId).stream()
-                    .map(cardId -> gameData.findExiledCard(cardId).card())
-                    .toList();
-            if (eligibleCards.size() >= 2) {
-                Permanent justEntered = enteringPermanent;
-                gameData.graveyardTargetOperation.asEntersOpponentExileToGraveyard =
-                        new GraveyardTargetOperationState.AsEntersOpponentExileToGraveyardContext(
-                                justEntered.getId(), controllerId, card, targetId, wasCastFromHand, etbMode,
-                                xValue, kicked, targetIds, opponentExileToGraveyard.counterCount());
-                playerInputService.beginMultiGraveyardChoice(gameData, controllerId,
-                        new ArrayList<>(eligibleCards), 2, 0,
-                        card.getName() + " — Put two opponent-owned cards from exile into their owners' graveyards?");
-                return;
-            }
-        }
-
-        RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect removeCountersForCounters =
-                card.getStaticEffects().stream()
-                        .filter(e -> e instanceof RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect)
-                        .map(RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect.class::cast)
-                        .findFirst().orElse(null);
-        if (removeCountersForCounters != null) {
-            Permanent justEntered = enteringPermanent;
-            FilterContext filterContext = FilterContext.of(gameData)
-                    .withSourceCardId(card.getId())
-                    .withSourceControllerId(controllerId);
-            // Permanents entering with it weren't on the battlefield yet (CR 614.1c).
-            List<UUID> eligible = gameData.playerBattlefields.values().stream()
-                    .flatMap(List::stream)
-                    .filter(p -> p != justEntered)
-                    .filter(p -> !gameData.permanentsEnteringSimultaneously.contains(p.getId()))
-                    .filter(p -> predicateEvaluationService.matchesPermanentPredicate(
-                            p, removeCountersForCounters.filter(), filterContext))
-                    .map(Permanent::getId)
-                    .toList();
-            if (!eligible.isEmpty()) {
-                playerInputService.beginMultiPermanentChoice(gameData, controllerId,
-                        new ArrayList<>(eligible), eligible.size(),
-                        new MultiPermanentChoiceContext.RemoveAllCountersAsEntersForCounters(
-                                justEntered.getId(), removeCountersForCounters, controllerId, card,
-                                targetId, wasCastFromHand, etbMode, kicked),
-                        card.getName() + " — choose any number of artifacts, creatures, and enchantments.");
-                return;
-            }
-        }
-
-        // As-enters graveyard exiles are tracked with the entering permanent so its continuous
-        // effects can derive values from the exiled cards.
-        ExileUpToXCreatureCardsFromGraveyardOnEnterWithCountersEffect limitedGraveyardExile =
-                card.getStaticEffects().stream()
-                        .filter(ExileUpToXCreatureCardsFromGraveyardOnEnterWithCountersEffect.class::isInstance)
-                        .map(ExileUpToXCreatureCardsFromGraveyardOnEnterWithCountersEffect.class::cast)
-                        .findFirst().orElse(null);
-        ExileXCreatureCardsFromGraveyardOnEnterWithCountersEffect requiredGraveyardExile =
-                card.getStaticEffects().stream()
-                        .filter(ExileXCreatureCardsFromGraveyardOnEnterWithCountersEffect.class::isInstance)
-                        .map(ExileXCreatureCardsFromGraveyardOnEnterWithCountersEffect.class::cast)
-                        .findFirst().orElse(null);
-        AsEntersGraveyardExileEffect filteredGraveyardExile =
-                card.getStaticEffects().stream()
-                        .filter(AsEntersGraveyardExileEffect.class::isInstance)
-                        .map(AsEntersGraveyardExileEffect.class::cast)
-                        .findFirst().orElse(null);
-        boolean needsGraveyardExile = requiredGraveyardExile != null
-                || limitedGraveyardExile != null
-                || filteredGraveyardExile != null;
-        if (needsGraveyardExile) {
-            List<UUID> graveyardOwners = filteredGraveyardExile == null
-                    ? List.of(controllerId)
-                    : filteredGraveyardExile.graveyardScope()
-                    .graveyardOwners(gameData.orderedPlayerIds, controllerId);
-            List<Card> graveyardCards = graveyardOwners.stream()
-                    .flatMap(playerId -> gameData.playerGraveyards
-                            .getOrDefault(playerId, List.of()).stream())
-                    .filter(c -> filteredGraveyardExile == null
-                            ? c.hasType(CardType.CREATURE)
-                            : predicateEvaluationService.matchesCardPredicate(
-                            c, filteredGraveyardExile.filter(), card.getId(), gameData))
-                    .toList();
-            int maxExiledCards;
-            int minExiledCards;
-            if (filteredGraveyardExile != null) {
-                maxExiledCards = Math.min(Math.max(filteredGraveyardExile.maximumCards(), 0), graveyardCards.size());
-                minExiledCards = Math.min(Math.max(filteredGraveyardExile.minimumCards(), 0), maxExiledCards);
-            } else {
-                maxExiledCards = limitedGraveyardExile == null && requiredGraveyardExile == null
-                        ? graveyardCards.size()
-                        : Math.min(Math.max(xValue, 0), graveyardCards.size());
-                minExiledCards = requiredGraveyardExile == null ? 0 : maxExiledCards;
-            }
-            if (!graveyardCards.isEmpty() && maxExiledCards > 0) {
-                Permanent justEntered = enteringPermanent;
-                gameData.graveyardTargetOperation.asEntersExile =
-                        new GraveyardTargetOperationState.AsEntersGraveyardExileContext(
-                                justEntered.getId(), controllerId, card, targetId, wasCastFromHand, etbMode,
-                                xValue, kicked, targetIds,
-                                limitedGraveyardExile == null ? 0 : limitedGraveyardExile.countersPerCard(),
-                                requiredGraveyardExile == null ? List.of() : requiredGraveyardExile.counterTypes());
-                String graveyardDescription = filteredGraveyardExile != null
-                        && filteredGraveyardExile.graveyardScope() != GraveyardSearchScope.CONTROLLERS_GRAVEYARD
-                        ? "a graveyard" : "your graveyard";
-                playerInputService.beginMultiGraveyardChoice(gameData, controllerId,
-                        new ArrayList<>(graveyardCards), maxExiledCards, minExiledCards,
-                        filteredGraveyardExile != null
-                                ? card.getName() + " — Exile a matching card from " + graveyardDescription + "."
-                                : limitedGraveyardExile == null
-                                ? card.getName() + " — Exile any number of creature cards from your graveyard."
-                                : card.getName() + " — Exile up to " + xValue
-                                + " creature cards from your graveyard.");
-                return;
-            }
-        }
-
         etbTriggerService.processCreatureETBEffects(gameData, controllerId, card, targetId, wasCastFromHand,
                 etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts, convokeCreatureIds);
-    }
-
-    public void applyAsEntersExileCounters(GameData gameData, UUID controllerId, UUID enteringPermanentId,
-                                           int exiledCardCount, int countersPerCard) {
-        applyAsEntersPlusOnePlusOneCounters(gameData, controllerId, enteringPermanentId,
-                exiledCardCount * countersPerCard);
-    }
-
-    public void applyAsEntersPlusOnePlusOneCounters(GameData gameData, UUID controllerId,
-                                                     UUID enteringPermanentId, int count) {
-        Permanent permanent = gameQueryService.findPermanentById(gameData, enteringPermanentId);
-        if (permanent == null || count <= 0
-                || gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) {
-            return;
-        }
-        count = gameQueryService.doublePlusOnePlusOneCounters(gameData, permanent, controllerId, count);
-        if (count > 0) {
-            permanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                    permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + count);
-            log.info("Game {} - {} enters with {} +1/+1 counter(s) from exiled creature cards",
-                    gameData.id, permanent.getCard().getName(), count);
-        }
     }
 
     public void applyAsEntersChosenCounterType(GameData gameData, UUID controllerId,

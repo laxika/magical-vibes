@@ -64,8 +64,6 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsAsEntersForCountersEffect;
 
 /**
  * Handles multi-permanent choice inputs where the player selects
@@ -81,7 +79,7 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsAsEntersFo
 public class MultiPermanentChoiceHandlerService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
+    private com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport preEntryChoiceSupport;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport exileFreeCastQueueSupport;
@@ -525,12 +523,12 @@ public class MultiPermanentChoiceHandlerService {
         }
         if (context instanceof MultiPermanentChoiceContext.SacrificeAsEntersForCounters enterCtx) {
             FilterContext filterContext = FilterContext.of(gameData)
-                    .withSourceCardId(enterCtx.card().getId())
+                    .withSourceCardId(enterCtx.entryRequest().permanent().getCard().getId())
                     .withSourceControllerId(enterCtx.controllerId());
             if (permanentIds.stream().anyMatch(id -> {
                 Permanent permanent = gameQueryService.findPermanentById(gameData, id);
                 return permanent == null
-                        || id.equals(enterCtx.enteringPermanentId())
+                        || id.equals(enterCtx.entryRequest().permanent().getId())
                         || !playerId.equals(gameQueryService.findPermanentController(gameData, id))
                         || !predicateEvaluationService.matchesPermanentPredicate(
                         permanent, enterCtx.effect().filter(), filterContext);
@@ -838,7 +836,7 @@ public class MultiPermanentChoiceHandlerService {
         } else if (context instanceof MultiPermanentChoiceContext.EachPlayerChoosesCreaturePutsVowCounterChoice ctx) {
             handleVowCounterCreatureChoice(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.RemoveAllCountersAsEntersForCounters ctx) {
-            handleRemoveAllCountersAsEntersForCounters(gameData, playerId, permanentIds, ctx);
+            preEntryChoiceSupport.completeCounterRemoval(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.PayManaPerCreatureUntap ctx) {
             handlePayManaPerCreatureUntap(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.CopySpellForEachOtherCreatureWithMana ctx) {
@@ -1651,11 +1649,11 @@ public class MultiPermanentChoiceHandlerService {
                 return;
             }
             case MultiPermanentChoiceContext.DevourSacrifice ctx -> {
-                handleDevourSacrifice(gameData, playerId, permanentIds, ctx);
+                preEntryChoiceSupport.completeDevour(gameData, permanentIds, ctx);
                 return;
             }
             case MultiPermanentChoiceContext.SacrificeAsEntersForCounters ctx -> {
-                handleSacrificeAsEntersForCounters(gameData, playerId, permanentIds, ctx);
+                preEntryChoiceSupport.completeSacrifice(gameData, playerId, permanentIds, ctx);
                 return;
             }
             case MultiPermanentChoiceContext.SacrificePermanentsToEnter ctx -> {
@@ -2283,202 +2281,6 @@ public class MultiPermanentChoiceHandlerService {
         }
 
         inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private void handleDevourSacrifice(GameData gameData, UUID playerId, List<UUID> permanentIds,
-                                       MultiPermanentChoiceContext.DevourSacrifice context) {
-        Permanent entering = gameQueryService.findPermanentById(gameData, context.enteringPermanentId());
-        var nativeRequest = gameData.pendingBattlefieldEntryRequests.values().stream()
-                .filter(request -> request.permanent().getId().equals(context.enteringPermanentId()))
-                .findFirst().orElse(null);
-        if (entering == null && nativeRequest != null) entering = nativeRequest.permanent();
-
-        int devoured = 0;
-        List<Card> devouredSnapshots = new ArrayList<>();
-        for (UUID permId : permanentIds) {
-            Permanent perm = gameQueryService.findPermanentById(gameData, permId);
-            if (perm != null) {
-                Card devouredSnapshot = perm.getCard().createRuntimeCopyWithNewId();
-                devouredSnapshot.setSubtypes(new ArrayList<>(
-                        gameQueryService.effectiveCreatureSubtypes(gameData, perm)));
-                devouredSnapshots.add(devouredSnapshot);
-                devoured++;
-            }
-        }
-        // Recorded only once the sacrifice is done: a CR 616.1 question stops this completion before it, and the
-        // completion is then run again.
-        destructionSupport.performSimultaneousSacrifice(gameData, permanentIds);
-        permanentRemovalService.removeOrphanedAuras(gameData);
-        if (entering != null) {
-            devouredSnapshots.forEach(entering::recordDevouredCreature);
-        }
-
-        if (entering != null && devoured > 0) {
-            if (!gameQueryService.cantHaveCounters(gameData, entering)) {
-                int multiplier = amountEvaluationService.evaluate(gameData, context.multiplier(),
-                        new AmountContext(playerId, entering, null, 0, 0));
-                int added = multiplier * devoured;
-                added = gameQueryService.doublePlusOnePlusOneCounters(gameData, entering, playerId, added);
-                entering.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                        entering.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + added);
-                permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnCreature(
-                        gameData, entering, playerId);
-                permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
-                        gameData, entering, context.controllerId(), added);
-                gameLogService.append(gameData, GameLog.cardThen(context.card(),
-                        " devours " + devoured + " creature" + (devoured == 1 ? "" : "s")
-                                + " and enters with " + added + " +1/+1 counter" + (added == 1 ? "" : "s") + "."));
-            }
-        }
-
-        if (nativeRequest != null && gameData.pendingBattlefieldEntryBatch != null) {
-            battlefieldEntryBatchSupport.completeNativeDevourChoice(gameData, entering);
-            if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-            }
-            return;
-        }
-
-        if (entering != null) {
-            entering.setDevourInstancesResolved(entering.getDevourInstancesResolved() + 1);
-            // CR 702.82a: a granted devour is a separate instance from a printed one; ask for its
-            // sacrifice before the entry continues.
-            int devourInstances = (context.card().getStaticEffects().stream()
-                    .anyMatch(com.github.laxika.magicalvibes.model.effect.DevourEffect.class::isInstance) ? 1 : 0)
-                    + (entering.getGrantedDevour() > 0 ? 1 : 0);
-            if (entering.getDevourInstancesResolved() < devourInstances) {
-                battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, context.controllerId(),
-                        context.card(), context.targetId(), context.wasCastFromHand(), context.etbMode(),
-                        context.kicked());
-                return;
-            }
-        }
-        // Resume the entry: run ETB triggers now that the devour counters/count are set.
-        battlefieldEntryService.processCreatureETBEffects(gameData, context.controllerId(), context.card(),
-                context.targetId(), context.wasCastFromHand(), context.etbMode(), context.kicked());
-
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        }
-    }
-
-    /**
-     * "As this permanent enters, sacrifice any number of [permanents]": the chosen permanents are sacrificed together,
-     * then the entering permanent gets the payoff from what was actually sacrificed, the creatures' power and toughness
-     * read as they last existed on the battlefield (CR 608.2h), before its ETB triggers proceed.
-     */
-    private void handleSacrificeAsEntersForCounters(GameData gameData, UUID playerId, List<UUID> permanentIds,
-                                                    MultiPermanentChoiceContext.SacrificeAsEntersForCounters context) {
-        Permanent entering = gameQueryService.findPermanentById(gameData, context.enteringPermanentId());
-        SacrificePermanentsAsEntersForCountersEffect effect = context.effect();
-
-        List<Permanent> chosen = permanentIds.stream()
-                .map(id -> gameQueryService.findPermanentById(gameData, id))
-                .filter(java.util.Objects::nonNull)
-                .toList();
-        List<DepartureResult> sacrificed = destructionSupport.sacrificeTogether(gameData, chosen, playerId).results()
-                .stream()
-                .filter(DepartureResult::sacrificed)
-                .toList();
-        permanentRemovalService.removeOrphanedAuras(gameData);
-
-        if (entering != null) {
-            switch (effect.payoff()) {
-                case COUNTERS -> putAsEntersCounters(gameData, playerId, context, entering,
-                        effect.countersPerPermanent() * sacrificed.size());
-                case BASE_POWER_TOUGHNESS_TOTAL -> {
-                    int totalPower = sacrificed.stream()
-                            .mapToInt(result -> result.lastKnownPower() == null ? 0 : result.lastKnownPower())
-                            .sum();
-                    int totalToughness = sacrificed.stream()
-                            .mapToInt(result -> result.lastKnownToughness() == null ? 0 : result.lastKnownToughness())
-                            .sum();
-                    gameData.addEffectOnPermanent(context.card().getName(), entering.getId(), context.controllerId(),
-                            new SetBasePowerToughnessEffect(totalPower, totalToughness, Subjects.target(),
-                                    Duration.PERMANENT),
-                            entering.getId(), Duration.PERMANENT);
-                    gameLogService.append(gameData, GameLog.cardThen(context.card(),
-                            " becomes " + totalPower + "/" + totalToughness + "."));
-                }
-                case POWER_TOUGHNESS_EQUAL_TO_COUNT -> {
-                    // A characteristic-defining ability (CR 604.3, layer 7a), so any layer 7b setter wins;
-                    // timestamp 0 orders this entry before every real 7b effect.
-                    int count = sacrificed.size();
-                    gameData.putFloatingEffect(FloatingContinuousEffect.onPermanent(context.card().getName(),
-                            entering.getId(), context.controllerId(), new SetBasePowerToughnessEffect(count, count,
-                                    Subjects.target(), Duration.PERMANENT), entering.getId(), Duration.PERMANENT));
-                    gameLogService.append(gameData, GameLog.cardThen(context.card(),
-                            " becomes " + count + "/" + count + "."));
-                }
-            }
-        }
-
-        // Resume the entry: run ETB triggers now that the counters or P/T are set.
-        battlefieldEntryService.processCreatureETBEffects(gameData, context.controllerId(), context.card(),
-                context.targetId(), context.wasCastFromHand(), context.etbMode(), context.kicked());
-
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        }
-    }
-
-    private void putAsEntersCounters(GameData gameData, UUID playerId,
-                                     MultiPermanentChoiceContext.SacrificeAsEntersForCounters context,
-                                     Permanent entering, int counters) {
-        if (counters <= 0 || gameQueryService.cantHaveCounters(gameData, entering)) {
-            return;
-        }
-        int added = gameQueryService.doublePlusOnePlusOneCounters(gameData, entering, playerId, counters);
-        entering.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                entering.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + added);
-        permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnCreature(gameData, entering, playerId);
-        permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
-                gameData, entering, context.controllerId(), added);
-        gameLogService.append(gameData, GameLog.cardThen(context.card(),
-                " enters with " + added + " +1/+1 counter" + (added == 1 ? "" : "s") + "."));
-    }
-
-    private void handleRemoveAllCountersAsEntersForCounters(
-            GameData gameData, UUID playerId, List<UUID> permanentIds,
-            MultiPermanentChoiceContext.RemoveAllCountersAsEntersForCounters context) {
-        Permanent entering = gameQueryService.findPermanentById(gameData, context.enteringPermanentId());
-        int removed = 0;
-        FilterContext filterContext = FilterContext.of(gameData)
-                .withSourceCardId(context.card().getId())
-                .withSourceControllerId(context.controllerId());
-        for (UUID permanentId : permanentIds) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-            if (permanent == null || permanent == entering
-                    || !predicateEvaluationService.matchesPermanentPredicate(
-                    permanent, context.effect().filter(), filterContext)) {
-                continue;
-            }
-            removed += permanentCounterSupport.removeAllCounters(gameData, permanent, context.controllerId());
-        }
-
-        if (entering != null && removed > 0) {
-            int requested = removed * context.effect().multiplier();
-            int added = context.effect().counterType() == CounterType.PLUS_ONE_PLUS_ONE
-                    ? gameQueryService.doublePlusOnePlusOneCounters(gameData, entering, playerId, requested)
-                    : gameQueryService.replaceCounters(gameData, entering, playerId,
-                    context.effect().counterType(), requested);
-            if (added > 0) {
-                entering.setCounterCount(context.effect().counterType(),
-                        entering.getCounterCount(context.effect().counterType()) + added);
-                if (context.effect().counterType() == CounterType.PLUS_ONE_PLUS_ONE) {
-                    permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnCreature(
-                            gameData, entering, playerId);
-                    permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
-                            gameData, entering, context.controllerId(), added);
-                }
-            }
-        }
-
-        battlefieldEntryService.processCreatureETBEffects(gameData, context.controllerId(), context.card(),
-                context.targetId(), context.wasCastFromHand(), context.etbMode(), context.kicked());
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        }
     }
 
     private void handleSacrificePermanentsToEnter(GameData gameData, UUID playerId, List<UUID> permanentIds,
