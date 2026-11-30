@@ -1226,4 +1226,54 @@ class CastingPermissionServiceTest {
             assertThat(svc.canSpendManaAsAnyColorToCastFromBattlefield(gd, player1Id, spell)).isFalse();
         }
     }
+
+    @Nested
+    @DisplayName("hasSufficientCountersAmongControlledCreatures")
+    class HasSufficientCountersAmongControlledCreatures {
+
+        @Test
+        @DisplayName("Sums the removable counters of the creatures the player controls")
+        void sumsRemovableCountersOfControlledCreatures() {
+            Permanent first = new Permanent(new Card());
+            Permanent second = new Permanent(new Card());
+            gd.playerBattlefields.get(player1Id).addAll(List.of(first, second));
+            when(gameQueryService.isCreature(gd, first)).thenReturn(true);
+            when(gameQueryService.isCreature(gd, second)).thenReturn(true);
+            when(gameQueryService.removableCounterTotal(gd, first)).thenReturn(1);
+            when(gameQueryService.removableCounterTotal(gd, second)).thenReturn(2);
+
+            assertThat(svc.hasSufficientCountersAmongControlledCreatures(gd, player1Id, 3)).isTrue();
+            assertThat(svc.hasSufficientCountersAmongControlledCreatures(gd, player1Id, 4)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Doesn't count counters that can't be removed, such as a locked stun counter")
+        void ignoresCountersThatCantBeRemoved() {
+            Permanent stunned = new Permanent(new Card());
+            stunned.setCounterCount(CounterType.STUN, 2);
+            gd.playerBattlefields.get(player1Id).add(stunned);
+            when(gameQueryService.isCreature(gd, stunned)).thenReturn(true);
+            when(gameQueryService.removableCounterTotal(gd, stunned)).thenReturn(0);
+
+            assertThat(svc.hasSufficientCountersAmongControlledCreatures(gd, player1Id, 1)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Doesn't count the counters of a noncreature permanent")
+        void ignoresNoncreaturePermanents() {
+            Permanent artifact = new Permanent(new Card());
+            artifact.setCounterCount(CounterType.CHARGE, 3);
+            gd.playerBattlefields.get(player1Id).add(artifact);
+            when(gameQueryService.isCreature(gd, artifact)).thenReturn(false);
+
+            assertThat(svc.hasSufficientCountersAmongControlledCreatures(gd, player1Id, 1)).isFalse();
+            verify(gameQueryService, never()).removableCounterTotal(gd, artifact);
+        }
+
+        @Test
+        @DisplayName("A cost of no counters is always payable")
+        void zeroRequiredIsAlwaysPayable() {
+            assertThat(svc.hasSufficientCountersAmongControlledCreatures(gd, player1Id, 0)).isTrue();
+        }
+    }
 }

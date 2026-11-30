@@ -1,15 +1,18 @@
 package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.c.ChiseiHeartOfOceans;
+import com.github.laxika.magicalvibes.cards.c.CivicGardener;
 import com.github.laxika.magicalvibes.cards.d.DazzlingTheaterPropRoom;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LochMare;
 import com.github.laxika.magicalvibes.cards.m.MoxiteRefinery;
 import com.github.laxika.magicalvibes.cards.n.NestingGrounds;
+import com.github.laxika.magicalvibes.cards.q.QuilledGreatwurm;
 import com.github.laxika.magicalvibes.cards.r.RenderInert;
 import com.github.laxika.magicalvibes.cards.s.SoulDiviner;
 import com.github.laxika.magicalvibes.cards.v.VampireHexmage;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -20,14 +23,17 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({FearOfSleepParalysis.class, DazzlingTheaterPropRoom.class, GloriousAnthem.class, GrizzlyBears.class,
         VampireHexmage.class, NestingGrounds.class, ChiseiHeartOfOceans.class, SoulDiviner.class, LochMare.class,
-        MoxiteRefinery.class, RenderInert.class})
+        MoxiteRefinery.class, RenderInert.class, FalcoSparaPactweaver.class, CivicGardener.class,
+        QuilledGreatwurm.class})
 class FearOfSleepParalysisTest extends BaseCardTest {
 
     @Test
@@ -249,6 +255,84 @@ class FearOfSleepParalysisTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(bears.getCounterCount(CounterType.STUN)).isEqualTo(2);
         harness.assertInHand(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A locked stun counter can't pay Falco Spara's \"remove a counter from a creature you control\" cast cost")
+    void lockedStunCounterCantPayALibraryTopCastCounterCost() {
+        harness.addToBattlefield(player1, new FearOfSleepParalysis());
+        harness.enterBattlefieldAndReturn(player2, new FalcoSparaPactweaver());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        bears.setCounterCount(CounterType.STUN, 1);
+        Card spell = new CivicGardener();
+        harness.setLibrary(player2, List.of(spell));
+        preparePlayer2MainPhase();
+        harness.addMana(player2, ManaColor.GREEN, 2);
+
+        assertThatThrownBy(() -> harness.castFromLibraryTop(player2, List.of(bears.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(bears.getCounterCount(CounterType.STUN)).isEqualTo(1);
+        assertThat(gd.playerDecks.get(player2.getId()).getFirst()).isSameAs(spell);
+    }
+
+    @Test
+    @DisplayName("Falco Spara's cast cost removes the other kind without offering the locked stun counter")
+    void libraryTopCastCounterCostSkipsTheLockedStunCounter() {
+        harness.addToBattlefield(player1, new FearOfSleepParalysis());
+        harness.addToBattlefield(player2, new FalcoSparaPactweaver());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        bears.setCounterCount(CounterType.STUN, 1);
+        bears.setCounterCount(CounterType.TIME, 1);
+        harness.setLibrary(player2, List.of(new CivicGardener()));
+        preparePlayer2MainPhase();
+        harness.addMana(player2, ManaColor.GREEN, 2);
+
+        harness.castFromLibraryTop(player2, List.of(bears.getId()));
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(bears.getCounterCount(CounterType.TIME)).isZero();
+        assertThat(bears.getCounterCount(CounterType.STUN)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Locked stun counters can't pay Quilled Greatwurm's graveyard cast cost")
+    void lockedStunCountersCantPayAGraveyardCastCounterCost() {
+        harness.addToBattlefield(player1, new FearOfSleepParalysis());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        bears.setCounterCount(CounterType.STUN, 6);
+        harness.setGraveyard(player2, List.of(new QuilledGreatwurm()));
+        preparePlayer2MainPhase();
+        harness.addMana(player2, ManaColor.GREEN, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 4);
+
+        assertThatThrownBy(() -> harness.castFromGraveyardWithCounterCost(player2, 0, sixTimes(bears)))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(bears.getCounterCount(CounterType.STUN)).isEqualTo(6);
+        harness.assertInGraveyard(player2, "Quilled Greatwurm");
+    }
+
+    @Test
+    @DisplayName("Quilled Greatwurm's graveyard cast cost removes other counters, never the locked stun counter")
+    void graveyardCastCounterCostSkipsTheLockedStunCounter() {
+        harness.addToBattlefield(player1, new FearOfSleepParalysis());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        bears.setCounterCount(CounterType.STUN, 1);
+        bears.setCounterCount(CounterType.TIME, 6);
+        harness.setGraveyard(player2, List.of(new QuilledGreatwurm()));
+        preparePlayer2MainPhase();
+        harness.addMana(player2, ManaColor.GREEN, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 4);
+
+        harness.castFromGraveyardWithCounterCost(player2, 0, sixTimes(bears));
+
+        assertThat(bears.getCounterCount(CounterType.TIME)).isZero();
+        assertThat(bears.getCounterCount(CounterType.STUN)).isEqualTo(1);
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    private static List<UUID> sixTimes(Permanent permanent) {
+        return Collections.nCopies(6, permanent.getId());
     }
 
     private void preparePlayer2MainPhase() {

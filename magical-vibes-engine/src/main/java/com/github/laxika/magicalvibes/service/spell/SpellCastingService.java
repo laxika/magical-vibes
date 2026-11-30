@@ -226,7 +226,6 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -244,6 +243,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
@@ -635,11 +635,14 @@ public class SpellCastingService {
         paidFrom.forEach(gameData::reportCountersRemoved);
     }
 
+    /**
+     * Removes one counter for a spell-casting counter cost: of {@code counterType}, of the first removable kind for a
+     * null kind ({@link GameQueryService#removableCounterKinds}: never a stun counter an opponent's Fear of Sleep
+     * Paralysis keeps on it, CR 118.3), or a -1/-1 then a +1/+1 counter for {@link CounterType#ANY}.
+     */
     private void removeOneCounter(GameData gameData, Permanent permanent, CounterType counterType) {
         if (counterType == null) {
-            CounterType actualType = Arrays.stream(CounterType.values())
-                    .filter(type -> type != CounterType.ANY && type != CounterType.SILVER
-                            && permanent.getCounterCount(type) > 0)
+            CounterType actualType = gameQueryService.removableCounterKinds(gameData, permanent, 1).stream()
                     .findFirst()
                     .orElseThrow(() -> new IllegalStateException("Permanent has no counters to remove"));
             removeOneCounter(gameData, permanent, actualType);
@@ -13244,7 +13247,7 @@ public class SpellCastingService {
                 throw new IllegalStateException("Each counter must be removed from a creature you control");
             }
             selectedCounts.merge(permanentId, 1, Integer::sum);
-            if (countAnyCounters(permanent) < selectedCounts.get(permanentId)) {
+            if (gameQueryService.removableCounterTotal(gameData, permanent) < selectedCounts.get(permanentId)) {
                 throw new IllegalStateException("Not enough counters on " + FaceDownVisibility.publicName(gameData, permanent));
             }
         }
@@ -13267,7 +13270,7 @@ public class SpellCastingService {
                 removeAnyCounter(gameData, permanent);
             } else {
                 CounterType counterType = chosenTypes.get(index);
-                if (permanent.getCounterCount(counterType) <= 0) {
+                if (gameQueryService.removableCounterCount(gameData, permanent, counterType) <= 0) {
                     throw new IllegalStateException("Selected counter is no longer available");
                 }
                 permanent.setCounterCount(counterType, permanent.getCounterCount(counterType) - 1);
@@ -13300,7 +13303,8 @@ public class SpellCastingService {
      * permanent (a permanent named twice gives two counters), extended with every kind that is the only one left on
      * its permanent; {@code promptPermanent} is the next permanent whose kind the caster must choose (CR 601.2h: the
      * caster pays the cost, so the caster picks which counter), with {@code options} its kinds, or null once every
-     * kind is known.
+     * kind is known. Only removable counters count ({@link GameQueryService#removableCounterCount}): a stun counter
+     * an opponent's Fear of Sleep Paralysis keeps on the permanent can't pay the cost (CR 118.3).
      */
     private record CounterKindStep(List<CounterType> chosen, Permanent promptPermanent, List<String> options) {
     }
@@ -13316,7 +13320,7 @@ public class SpellCastingService {
             int selected = selectedByType.computeIfAbsent(permanentId, ignored -> new HashMap<>())
                     .merge(type, 1, Integer::sum);
             if (permanent == null || type == CounterType.ANY || type == CounterType.SILVER
-                    || permanent.getCounterCount(type) < selected) {
+                    || gameQueryService.removableCounterCount(gameData, permanent, type) < selected) {
                 throw new IllegalStateException("Selected counters are no longer available");
             }
         }
@@ -13325,10 +13329,8 @@ public class SpellCastingService {
             UUID permanentId = counterPermanentIds.get(index);
             Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
             Map<CounterType, Integer> available = new java.util.LinkedHashMap<>();
-            for (CounterType type : CounterType.values()) {
-                if (type != CounterType.ANY && type != CounterType.SILVER && permanent.getCounterCount(type) > 0) {
-                    available.put(type, permanent.getCounterCount(type));
-                }
+            for (CounterType type : gameQueryService.removableCounterKinds(gameData, permanent, 1)) {
+                available.put(type, gameQueryService.removableCounterCount(gameData, permanent, type));
             }
             for (int previous = 0; previous < index; previous++) {
                 if (counterPermanentIds.get(previous).equals(permanentId)) {
@@ -13376,42 +13378,21 @@ public class SpellCastingService {
                 cast.chosenTypes(), null);
     }
 
-    private int countAnyCounters(Permanent permanent) {
-        int count = 0;
-        for (CounterType counterType : CounterType.values()) {
-            if (counterType != CounterType.ANY && counterType != CounterType.SILVER) {
-                count += permanent.getCounterCount(counterType);
-            }
-        }
-        return count;
-    }
-
+    /**
+     * Removes one removable counter ({@link GameQueryService#removableCounterKinds}: never a stun counter an
+     * opponent's Fear of Sleep Paralysis keeps on it, CR 118.3), a -1/-1 then a +1/+1 counter before any other kind.
+     */
     private void removeAnyCounter(GameData gameData, Permanent permanent) {
-        CounterType[] preferredTypes = {
-                CounterType.MINUS_ONE_MINUS_ONE,
-                CounterType.PLUS_ONE_PLUS_ONE
-        };
-        for (CounterType counterType : preferredTypes) {
-            if (permanent.getCounterCount(counterType) > 0) {
-                permanent.setCounterCount(counterType, permanent.getCounterCount(counterType) - 1);
-                if (counterType == CounterType.OIL) {
-                    gameData.recordOilCounterRemoved(permanent, 1);
-                }
-                return;
-            }
+        List<CounterType> removable = gameQueryService.removableCounterKinds(gameData, permanent, 1);
+        CounterType counterType = Stream.of(CounterType.MINUS_ONE_MINUS_ONE, CounterType.PLUS_ONE_PLUS_ONE)
+                .filter(removable::contains)
+                .findFirst()
+                .orElseGet(() -> removable.stream().findFirst()
+                        .orElseThrow(() -> new IllegalStateException("No counter to remove")));
+        permanent.setCounterCount(counterType, permanent.getCounterCount(counterType) - 1);
+        if (counterType == CounterType.OIL) {
+            gameData.recordOilCounterRemoved(permanent, 1);
         }
-        for (CounterType counterType : CounterType.values()) {
-            if (counterType == CounterType.ANY || counterType == CounterType.SILVER
-                    || permanent.getCounterCount(counterType) <= 0) {
-                continue;
-            }
-            permanent.setCounterCount(counterType, permanent.getCounterCount(counterType) - 1);
-            if (counterType == CounterType.OIL) {
-                gameData.recordOilCounterRemoved(permanent, 1);
-            }
-            return;
-        }
-        throw new IllegalStateException("No counter to remove");
     }
 
     public void playCardFromLibraryTop(GameData gameData, Player player, Integer xValue, UUID targetId) {

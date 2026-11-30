@@ -3221,6 +3221,11 @@ public class CastingPermissionService {
         return OptionalInt.empty();
     }
 
+    /**
+     * Whether the creatures {@code playerId} controls have {@code required} counters among them that a "remove a
+     * counter from a creature you control" cast cost can take: none of the stun counters an opponent's Fear of Sleep
+     * Paralysis keeps on them ({@link GameQueryService#removableCounterTotal}, CR 118.3).
+     */
     public boolean hasSufficientCountersAmongControlledCreatures(GameData gameData, UUID playerId, int required) {
         if (required <= 0) return true;
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
@@ -3228,11 +3233,8 @@ public class CastingPermissionService {
         int available = 0;
         for (Permanent permanent : battlefield) {
             if (!gameQueryService.isCreature(gameData, permanent)) continue;
-            for (CounterType counterType : CounterType.values()) {
-                if (counterType == CounterType.ANY || counterType == CounterType.SILVER) continue;
-                available += permanent.getCounterCount(counterType);
-                if (available >= required) return true;
-            }
+            available += gameQueryService.removableCounterTotal(gameData, permanent);
+            if (available >= required) return true;
         }
         return false;
     }

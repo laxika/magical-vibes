@@ -1837,6 +1837,112 @@ class SpellCastingServiceTest {
         }
     }
 
+    @Nested
+    @DisplayName("Spell-casting counter costs")
+    class SpellCastingCounterCosts {
+
+        private Permanent creature;
+
+        @BeforeEach
+        void addCreatureWithLockedStunCounter() {
+            lenient().when(castingPermissionService.isSpellCastingAllowed(any(), any(), any())).thenReturn(true);
+            creature = new Permanent(createCreature("Counter Holder", "{1}{G}"));
+            creature.setCounterCount(CounterType.STUN, 1);
+            gd.playerBattlefields.get(player1Id).add(creature);
+            lenient().when(gameQueryService.findPermanentById(gd, creature.getId())).thenReturn(creature);
+            lenient().when(gameQueryService.findPermanentController(gd, creature.getId())).thenReturn(player1Id);
+            lenient().when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
+        }
+
+        /** Lets the creature's time counters, not its stun counter, be removed. */
+        private void onlyTimeCountersRemovable(int timeCounters) {
+            creature.setCounterCount(CounterType.TIME, timeCounters);
+            lenient().when(gameQueryService.removableCounterTotal(gd, creature)).thenReturn(timeCounters);
+            lenient().when(gameQueryService.removableCounterKinds(gd, creature, 1))
+                    .thenReturn(timeCounters > 0 ? List.of(CounterType.TIME) : List.of());
+            lenient().when(gameQueryService.removableCounterCount(gd, creature, CounterType.TIME))
+                    .thenReturn(timeCounters);
+        }
+
+        private Card exileCardWithCounterCost() {
+            Card card = createCreature("Exiled Bear", "{G}");
+            gd.addToExile(player1Id, card);
+            when(castingPermissionService.findAdditionalCounterCostFromSource(gd, player1Id, card.getId()))
+                    .thenReturn(java.util.OptionalInt.of(1));
+            addMana(player1Id, ManaColor.GREEN, 1);
+            return card;
+        }
+
+        private Card graveyardCardWithAnyKindCounterCost() {
+            Card card = createCreature("Graveyard Wurm", "{G}");
+            card.addCastingOption(new com.github.laxika.magicalvibes.model.GraveyardCast(List.of(
+                    com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreaturesCastingCost.anyKind(1))));
+            gd.playerGraveyards.get(player1Id).add(card);
+            when(castingPermissionService.isGraveyardCastAvailable(eq(gd), eq(player1Id), eq(card), any()))
+                    .thenReturn(true);
+            addMana(player1Id, ManaColor.GREEN, 1);
+            return card;
+        }
+
+        @Test
+        @DisplayName("An exile cast's counter cost can't be paid with a counter that can't be removed")
+        void exileCastCounterCostRejectsUnremovableCounter() {
+            onlyTimeCountersRemovable(0);
+            Card card = exileCardWithCounterCost();
+
+            assertThatThrownBy(() -> svc.playCardFromExile(gd, player1, card.getId(), 0, null,
+                    List.of(creature.getId())))
+                    .isInstanceOf(IllegalStateException.class);
+
+            assertThat(creature.getCounterCount(CounterType.STUN)).isEqualTo(1);
+            assertThat(gd.getPlayerExiledCards(player1Id)).contains(card);
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("An exile cast's counter cost removes the only removable kind without asking which")
+        void exileCastCounterCostRemovesOnlyRemovableKind() {
+            onlyTimeCountersRemovable(1);
+            Card card = exileCardWithCounterCost();
+
+            svc.playCardFromExile(gd, player1, card.getId(), 0, null, List.of(creature.getId()));
+
+            assertThat(gd.interaction.activeInteraction()).isNull();
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(card));
+            assertThat(creature.getCounterCount(CounterType.TIME)).isZero();
+            assertThat(creature.getCounterCount(CounterType.STUN)).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("A graveyard cast's any-kind counter cost can't be paid with a counter that can't be removed")
+        void graveyardCastCounterCostRejectsUnremovableCounter() {
+            onlyTimeCountersRemovable(0);
+            Card card = graveyardCardWithAnyKindCounterCost();
+
+            assertThatThrownBy(() -> svc.playFlashbackSpell(gd, player1, 0, null, null, List.of(), null, null,
+                    List.of(), null, null, List.of(creature.getId()), Map.of()))
+                    .isInstanceOf(IllegalStateException.class);
+
+            assertThat(creature.getCounterCount(CounterType.STUN)).isEqualTo(1);
+            assertThat(gd.playerGraveyards.get(player1Id)).contains(card);
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A graveyard cast's any-kind counter cost removes a removable counter, never the stun counter")
+        void graveyardCastCounterCostRemovesOnlyRemovableKind() {
+            onlyTimeCountersRemovable(1);
+            Card card = graveyardCardWithAnyKindCounterCost();
+
+            svc.playFlashbackSpell(gd, player1, 0, null, null, List.of(), null, null,
+                    List.of(), null, null, List.of(creature.getId()), Map.of());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(card));
+            assertThat(creature.getCounterCount(CounterType.TIME)).isZero();
+            assertThat(creature.getCounterCount(CounterType.STUN)).isEqualTo(1);
+        }
+    }
+
     /** The rules events the game emitted so far, in order. */
     private static List<RulesEvent> rulesEvents(GameData gameData) {
         return gameData.rulesEvents.pending().stream().flatMap(batch -> batch.events().stream()).toList();

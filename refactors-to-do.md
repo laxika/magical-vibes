@@ -904,36 +904,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 29. Spell-casting counter costs can be paid with a stun counter Fear of Sleep Paralysis locks
-
-**Status:** open · **Found:** 2026-11-28, fixing entry 18 line O13
-
-**Problem.** `GameQueryService.removableCounterCount` / `removableCounterKinds` / `removableCounterTotal` leave out the stun
-counters an opponent's Fear of Sleep Paralysis keeps on a permanent (`stunCountersLocked`), and the activated-ability, resolution
-and effect removals read them since O13. The spell-casting counter costs don't: `SpellCastingService.removeOneCounter` (its
-`null` kind takes the first kind present), `removeAnyCounter`, `countAnyCounters` and `payExileCounterCost`, and the availability
-checks in `CastingCostService` and `AdditionalSpellCostService` behind them (`RemoveCountersFromControlledCreaturesCastingCost`,
-`RemoveCountersForCostReductionEffect`, the flashback and exile-cast counter costs) count and remove counters with
-`getCounterCount`/`setCounterCount`. Unverified: confirm with a failing test first.
-
-**Why it matters.** A locked stun counter can't be removed (Fear of Sleep Paralysis rulings), so a cost that needs it can't be
-paid with it (CR 118.3); a payment that removes it breaks the lock.
-
-**Proposed direction.** Count and pick the kinds of those costs through `GameQueryService.removableCounterCount` /
-`removableCounterKinds`, as `RemoveCounterFromPermanentCostHandler` does.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 29: make the spell-casting counter costs in SpellCastingService, CastingCostService and
-AdditionalSpellCostService read GameQueryService.removableCounterCount/removableCounterKinds so a stun counter an opponent's Fear
-of Sleep Paralysis locks can't pay them (CR 118.3). Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Start from a failing
-FearOfSleepParalysisTest case (e.g. a spell cast by removing a counter from a creature you control, as Falco Spara, Pactweaver
-allows). Run only the touched and related test classes by FQCN. Don't commit.
-```
-
----
-
 ## 30. Library searches the choke point can't express yet
 
 **Status:** open · **Found:** 2026-11-29, while routing every library search through `LibrarySearchSupport.beginSearch`

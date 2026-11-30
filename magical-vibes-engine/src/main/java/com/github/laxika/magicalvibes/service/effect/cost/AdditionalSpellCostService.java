@@ -197,7 +197,7 @@ public class AdditionalSpellCostService {
         }
         int counterCount = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                 .filter(permanent -> gameQueryService.isCreature(gameData, permanent))
-                .mapToInt(permanent -> counterCount(permanent, effect.counterType()))
+                .mapToInt(permanent -> removableCostCounters(gameData, permanent, effect.counterType()))
                 .sum();
         return counterCount * effect.reductionPerCounter();
     }
@@ -223,7 +223,7 @@ public class AdditionalSpellCostService {
                     || !gameQueryService.isCreature(gameData, permanent)) {
                 throw new IllegalStateException("Counters must be removed from creatures you control");
             }
-            if (counterCount(permanent, effect.counterType()) < selected.getValue()) {
+            if (removableCostCounters(gameData, permanent, effect.counterType()) < selected.getValue()) {
                 throw new IllegalStateException("Creature does not have enough counters to reduce "
                         + card.getName() + "'s cost");
             }
@@ -1977,10 +1977,7 @@ public class AdditionalSpellCostService {
                     || !gameQueryService.isCreature(gameData, permanent)) {
                 throw new IllegalStateException("Counters must be removed from creatures you control");
             }
-            int available = cost.counterType() == null
-                    ? permanent.getTotalCounterCount()
-                    : counterCount(permanent, cost.counterType());
-            if (available < selected.getValue()) {
+            if (removableCostCounters(gameData, permanent, cost.counterType()) < selected.getValue()) {
                 throw new IllegalStateException("Creature does not have enough counters to pay "
                         + card.getName() + "'s cost");
             }
@@ -2024,30 +2021,28 @@ public class AdditionalSpellCostService {
                             .withSourceControllerId(player.getId()))) {
                 throw new IllegalStateException("Permanent does not match the counter cost restriction");
             }
-            if (counterCountForVariableCost(permanent, cost.counterType()) < selected.getValue()) {
+            if (removableCostCounters(gameData, permanent, cost.counterType()) < selected.getValue()) {
                 throw new IllegalStateException("Permanent does not have enough counters to pay "
                         + card.getName() + "'s cost");
             }
         }
     }
 
-    private int counterCountForVariableCost(Permanent permanent, CounterType counterType) {
-        if (counterType == CounterType.ANY) {
-            return permanent.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)
-                    + permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE);
+    /**
+     * How many counters a spell-casting "remove counters" cost can take from {@code permanent}: of any kind for a null
+     * {@code counterType}, -1/-1 and +1/+1 counters for {@link CounterType#ANY}, else of that kind. A stun counter an
+     * opponent's Fear of Sleep Paralysis keeps on it never counts ({@link GameQueryService#removableCounterCount}):
+     * the cost can't be paid with it (CR 118.3).
+     */
+    public int removableCostCounters(GameData gameData, Permanent permanent, CounterType counterType) {
+        if (counterType == null) {
+            return gameQueryService.removableCounterTotal(gameData, permanent);
         }
-        return permanent.getCounterCount(counterType);
-    }
-
-    private int counterCount(Permanent permanent, CounterType counterType) {
-        return switch (counterType) {
-            case PLUS_ONE_PLUS_ONE -> permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE);
-            case MINUS_ONE_MINUS_ONE -> permanent.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE);
-            case CHARGE -> permanent.getCounterCount(CounterType.CHARGE);
-            case ANY -> permanent.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)
-                    + permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE);
-            default -> 0;
-        };
+        if (counterType == CounterType.ANY) {
+            return gameQueryService.removableCounterCount(gameData, permanent, CounterType.MINUS_ONE_MINUS_ONE)
+                    + gameQueryService.removableCounterCount(gameData, permanent, CounterType.PLUS_ONE_PLUS_ONE);
+        }
+        return gameQueryService.removableCounterCount(gameData, permanent, counterType);
     }
 
     /**

@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreaturesCastingCost;
 import com.github.laxika.magicalvibes.model.RemoveXCountersFromControlledPermanentsCastingCost;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -2973,10 +2972,8 @@ public class CastingCostService {
                 .filter(permanent -> cost.permanentPredicate() == null
                         || predicateEvaluationService.matchesPermanentPredicate(permanent, cost.permanentPredicate(),
                         FilterContext.of(gameData).withSourceControllerId(playerId)))
-                .mapToInt(permanent -> cost.counterType() == CounterType.ANY
-                        ? permanent.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)
-                        + permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)
-                        : permanent.getCounterCount(cost.counterType()))
+                .mapToInt(permanent -> additionalSpellCostService.removableCostCounters(
+                        gameData, permanent, cost.counterType()))
                 .sum();
     }
 
@@ -3175,14 +3172,7 @@ public class CastingCostService {
                                       RemoveCountersFromControlledCreaturesCastingCost cost) {
         return gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                 .filter(p -> gameQueryService.isCreature(gameData, p))
-                .mapToInt(p -> cost.counterType() == null ? p.getTotalCounterCount() : switch (cost.counterType()) {
-                    case PLUS_ONE_PLUS_ONE -> p.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE);
-                    case MINUS_ONE_MINUS_ONE -> p.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE);
-                    case CHARGE -> p.getCounterCount(CounterType.CHARGE);
-                    case ANY -> p.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)
-                            + p.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE);
-                    default -> 0;
-                })
+                .mapToInt(p -> additionalSpellCostService.removableCostCounters(gameData, p, cost.counterType()))
                 .sum();
     }
 
