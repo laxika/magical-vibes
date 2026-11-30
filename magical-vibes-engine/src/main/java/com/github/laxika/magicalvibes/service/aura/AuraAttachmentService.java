@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.aura;
 
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
@@ -319,7 +320,7 @@ public class AuraAttachmentService {
     }
 
     private boolean enchantsCardInZone(Permanent aura, TargetPredicate.Kind kind) {
-        return aura.getChosenPermanentId() == null && aura.getCard().getCastingCostsAndSpellEffects().stream()
+        return aura.getLinkedChoice(LinkedChoice.PUT_ONTO_BATTLEFIELD) == null && aura.getCard().getCastingCostsAndSpellEffects().stream()
                 .anyMatch(effect -> effect.targetSpec().admits(kind));
     }
 
@@ -485,10 +486,12 @@ public class AuraAttachmentService {
         Permanent sourceAura = gameData.playerBattlefields.values().stream().flatMap(List::stream)
                 .filter(permanent -> permanent.getCard().getId().equals(auraCard.getId()))
                 .findFirst().orElse(null);
-        if (sourceAura != null && sourceAura.getChosenPermanentId() != null
+        UUID returnedCreatureId = sourceAura == null ? null
+                : sourceAura.getLinkedChoice(LinkedChoice.PUT_ONTO_BATTLEFIELD);
+        if (returnedCreatureId != null
                 && auraCard.getOwnEntryEffects().stream()
                 .anyMatch(com.github.laxika.magicalvibes.model.effect.ReanimateEnchantedCreatureCardEffect.class::isInstance)
-                && !sourceAura.getChosenPermanentId().equals(host.getId())) {
+                && !returnedCreatureId.equals(host.getId())) {
             return false;
         }
         if (!auraCard.isAura()

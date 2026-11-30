@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import java.util.UUID;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.service.effect.AsksDeathReplacementsFirst;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -33,10 +34,11 @@ public class SacrificeEnchantedCreatureOnLeaveEffectHandler implements NormalEff
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         // "That creature": the creature the Aura was attached to as it last existed on the battlefield, else the
-        // reanimated creature an Aura that could not attach chose.
+        // creature an Aura that could not attach put onto the battlefield (CR 607.2c).
         Permanent aura = entry.getSourcePermanentSnapshot();
         UUID enchantedPermanentId = aura == null ? null
-                : aura.getAttachedTo() != null ? aura.getAttachedTo() : aura.getChosenPermanentId();
+                : aura.getAttachedTo() != null ? aura.getAttachedTo()
+                : aura.getLinkedChoice(LinkedChoice.PUT_ONTO_BATTLEFIELD);
         if (enchantedPermanentId == null) {
             return;
         }

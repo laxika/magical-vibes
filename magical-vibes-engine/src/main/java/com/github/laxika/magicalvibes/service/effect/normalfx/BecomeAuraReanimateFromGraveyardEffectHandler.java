@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.BecomeAuraReanimateFromGraveyardEffect;
@@ -88,13 +89,13 @@ public class BecomeAuraReanimateFromGraveyardEffectHandler implements NormalEffe
                 gameData, source.getCard(), entry.getControllerId(), creature)) {
             // The creature stays in play; the unattached source is swept to the graveyard by SBAs, and its
             // leaves-the-battlefield ability then makes the creature's controller sacrifice it.
-            source.setChosenPermanentId(creature.getId());
+            source.setLinkedChoice(LinkedChoice.PUT_ONTO_BATTLEFIELD, creature.getId());
             return;
         }
 
         durationClock.sourceUnattached(gameData, source.getId());
         source.setAttachedTo(creature.getId());
-        source.setChosenPermanentId(creature.getId());
+        source.setLinkedChoice(LinkedChoice.PUT_ONTO_BATTLEFIELD, creature.getId());
         source.setTimestamp(gameData.nextTimestamp());
 
         gameLogService.append(gameData, GameLog.builder()

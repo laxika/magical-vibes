@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.rules.AttachmentEvent;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -127,7 +128,7 @@ public class AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler implement
         boolean enchantsOnlyReanimatedCreature = aura.getCard().getOwnEntryEffects().stream()
                 .anyMatch(BecomeAuraReanimateFromGraveyardEffect.class::isInstance);
         return !enchantsOnlyReanimatedCreature
-                || candidate.getId().equals(aura.getChosenPermanentId());
+                || candidate.getId().equals(aura.getLinkedChoice(LinkedChoice.PUT_ONTO_BATTLEFIELD));
     }
 
     private void attach(GameData gameData, Permanent aura, Permanent target) {

@@ -906,7 +906,7 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ## 20. Linked "chosen" values live on one permanent field
 
-**Status:** in progress (batch 1 of 4 done 2026-11-30) · **Found:** 2026-11-27, rules-fixes run TK-2 (entry 18, line T1); moved
+**Status:** in progress (batches 1 and 2 of 4 done 2026-11-30) · **Found:** 2026-11-27, rules-fixes run TK-2 (entry 18, line T1); moved
 here 2026-11-28 by the owner
 
 **Problem.** `Permanent.chosenPermanentId` is one slot shared by every linked pair on the object, and it outlives a copy effect,
@@ -920,11 +920,12 @@ exchange), `PUT_ONTO_BATTLEFIELD` (`GraveyardReturnSupport.linkToSource`, Diabol
 (linked tokens, `RemoveLinkedPermanentEffect`, `TriggeredAbilityStackService`, `ExileTokensCreatedWithSource`). Pinned by the
 copy tests in `DauntlessBodyguardTest` and `ZenosYaeGalvusTest`.
 
+**Done (batch 2).** The Aura reanimation link (Animate Dead, Dance of the Dead, Necromancy: "enchant creature put onto the
+battlefield with this Aura") is `PUT_ONTO_BATTLEFIELD` too, in the two reanimating handlers, `AuraAttachmentService`,
+`AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler` and `SacrificeEnchantedCreatureOnLeaveEffectHandler`. No effect in
+the engine turns one of those Auras into a copy of another linked card, so the move is pinned by the cards' existing tests.
+
 **Remaining.** Still on `chosenPermanentId` (17 writes and 25 reads at the start, 23 engine files):
-- Batch 2, the Aura reanimation link (Animate Dead, Dance of the Dead, Necromancy): `BecomeAuraReanimateFromGraveyardEffectHandler`,
-  `ReanimateEnchantedCreatureCardEffectHandler`, `AuraAttachmentService` (`enchantsCardInZone`, `canEnchant`),
-  `AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler`, `SacrificeEnchantedCreatureOnLeaveEffectHandler`; a new
-  `LinkedChoice` pair, with a test that a copy of one of them has no link.
 - Batch 3, the exiled-card link of Hofri Ghostforge's tokens (`ExileDyingCreatureAndCreateSpiritTokenCopyEffectHandler`,
   `ReturnLinkedCardToOwnerGraveyardEffectHandler`) and `ReturnAllCardsExiledWithSourceEffect.useLinkedSource` (no card uses it).
 - Batch 4, values that aren't linked choices: the creature tapped or land untapped to pay one activation (Impelled Giant;
@@ -937,11 +938,11 @@ copy tests in `DauntlessBodyguardTest` and `ZenosYaeGalvusTest`.
 **Prompt to continue it:**
 
 ```
-Continue refactors-to-do.md entry 20 with batch 2: move the Aura reanimation link (Animate Dead, Dance of the Dead, Necromancy)
-from Permanent.chosenPermanentId onto Permanent.setLinkedChoice/getLinkedChoice with a new LinkedChoice pair. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md and the "linked choice" rule in agent-docs/architecture/effect-building-blocks.md first; verify
-CR numbers with get_rule. Start with a failing test that a permanent which becomes a copy of one of those Auras has no link.
-Run only the touched test classes by FQCN. Don't commit.
+Continue refactors-to-do.md entry 20 with batch 3: move Hofri Ghostforge's exiled-card link and
+ReturnAllCardsExiledWithSourceEffect.useLinkedSource from Permanent.chosenPermanentId onto
+Permanent.setLinkedChoice/getLinkedChoice. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the "linked choice" rule in
+agent-docs/architecture/effect-building-blocks.md first; verify CR numbers with get_rule. Start with a failing test where one
+exists (a token copy of a Hofri Spirit returns nothing). Run only the touched test classes by FQCN. Don't commit.
 ```
 
 ## 22. A copied "exiled with" reader sees every exile of the copier
