@@ -107,7 +107,6 @@ public class BattlefieldEntryBatchSupport {
         if (!aura.isEnchantPlayer()) {
             gameData.forEachPermanent((ownerId, permanent) -> {
                 if (!gameQueryService.cantBeEnchantedByOtherAuras(gameData, permanent)
-                        && !gameQueryService.cantBeChosen(gameData, permanent)
                         && auraAttachmentService.canEnchant(gameData, aura, controllerId, permanent)) {
                     permanentIds.add(permanent.getId());
                 }
@@ -125,8 +124,16 @@ public class BattlefieldEntryBatchSupport {
         gameData.interaction.setPendingAuraCard(aura);
         gameData.interaction.setPendingAuraOwnerId(controllerId);
         gameData.interaction.setPendingAuraEntryReplacement(entryReplacement);
-        playerInputService.beginAnyTargetChoice(gameData, controllerId, permanentIds, playerIds,
-                "Choose what " + aura.getName() + " enchants as it enters.");
+        // What the Aura enchants is chosen by the game rule (CR 303.4f), not by the effect.
+        if (playerIds.isEmpty()) {
+            playerInputService.beginRulePermanentChoice(gameData, controllerId, permanentIds,
+                    gameData.interaction.permanentChoiceContext(),
+                    "Choose what " + aura.getName() + " enchants as it enters.");
+        } else {
+            playerInputService.beginRuleAnyTargetChoice(gameData, controllerId, permanentIds, playerIds,
+                    gameData.interaction.permanentChoiceContext(),
+                    "Choose what " + aura.getName() + " enchants as it enters.");
+        }
         return true;
     }
 
@@ -176,8 +183,10 @@ public class BattlefieldEntryBatchSupport {
             List<UUID> hosts = new ArrayList<>();
             if (!enteringCard.isEnchantPlayer()) {
                 gameData.forEachPermanent((controllerId, permanent) -> {
+                    // Only a host choice the effect makes leaves out what can't be chosen; the rule's choice
+                    // (CR 303.4f) doesn't.
                     if (!gameQueryService.cantBeEnchantedByOtherAuras(gameData, permanent)
-                            && !gameQueryService.cantBeChosen(gameData, permanent)
+                            && (candidate.hosts() == null || !gameQueryService.cantBeChosen(gameData, permanent))
                             && auraAttachmentService.canEnchant(gameData, enteringCard, candidate.controllerId(), permanent)) {
                         hosts.add(permanent.getId());
                     }
@@ -195,6 +204,11 @@ public class BattlefieldEntryBatchSupport {
             if (hosts.isEmpty()) continue;
             if (hosts.size() == 1) {
                 ready.add(candidate.withAttachment(hosts.getFirst()));
+            } else if (candidate.hosts() == null) {
+                playerInputService.beginRulePermanentChoice(gameData, candidate.controllerId(), hosts,
+                        new PermanentChoiceContext.AuraEntryBatchChoice(remaining.subList(i, remaining.size()), ready, false, libraryRemainders),
+                        "Choose what " + enteringCard.getName() + " will enchant.");
+                return;
             } else {
                 playerInputService.beginPermanentChoice(gameData, candidate.controllerId(), hosts,
                         new PermanentChoiceContext.AuraEntryBatchChoice(remaining.subList(i, remaining.size()), ready, false, libraryRemainders),

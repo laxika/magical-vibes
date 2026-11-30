@@ -88,7 +88,8 @@ public class ChooseCounterTypeOnControlledCreatureThenPutOnOtherCreaturesEffectH
     private List<Permanent> counteredCreatures(GameData gameData, UUID controllerId) {
         List<Permanent> candidates = new ArrayList<>();
         for (Permanent permanent : gameData.playerBattlefields.getOrDefault(controllerId, List.of())) {
-            if (gameQueryService.isCreature(gameData, permanent) && !counterTypesOn(permanent).isEmpty()) {
+            if (gameQueryService.isCreature(gameData, permanent) && !counterTypesOn(permanent).isEmpty()
+                    && !gameQueryService.cantBeChosen(gameData, permanent)) {
                 candidates.add(permanent);
             }
         }

@@ -67,11 +67,14 @@ public class EachPlayerSacrificesFractionRoundedUpEffectHandler implements Norma
             }
 
             int count = (matching.size() + e.divisor() - 1) / e.divisor();
-            if (matching.size() <= count) {
-                matching.stream().map(Permanent::getId).forEach(autoSacrificeIds::add);
+            List<UUID> sacrificable = matching.stream()
+                    .filter(p -> !gameQueryService.cantBeChosenToSacrifice(gameData, p, e.filter()))
+                    .map(Permanent::getId)
+                    .toList();
+            if (sacrificable.size() <= count) {
+                autoSacrificeIds.addAll(sacrificable);
             } else {
-                List<UUID> matchingIds = matching.stream().map(Permanent::getId).toList();
-                choosers.add(new PendingForcedSacrifice(playerId, count, matchingIds));
+                choosers.add(new PendingForcedSacrifice(playerId, count, sacrificable));
             }
         }
 

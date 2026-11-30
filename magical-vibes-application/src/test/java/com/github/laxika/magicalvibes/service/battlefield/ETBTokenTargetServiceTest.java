@@ -88,6 +88,8 @@ class ETBTokenTargetServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(gameQueryService.choosablePermanentIds(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any())).thenCallRealMethod();
         service = new ETBTokenTargetService(gameQueryService, new PredicateEvaluationService(gameQueryService),
                 gameLogService, playerInputService, targetLegalityService);
 

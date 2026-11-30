@@ -69,6 +69,7 @@ public class AttachAllAurasToAnotherPermanentEffectHandler implements NormalEffe
             if (p.getId().equals(target.getId())) return;
             UUID pController = gameQueryService.findPermanentController(gameData, p.getId());
             if (targetControllerId == null || !targetControllerId.equals(pController)) return;
+            if (gameQueryService.cantBeChosen(gameData, p)) return;
             for (Permanent aura : auras) {
                 if (!canEnchant(gameData, aura, p)) return;
             }

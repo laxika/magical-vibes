@@ -447,7 +447,8 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
     private void beginControllersPermanentsChoice(
             GameData gameData, StackEntry entry, FlickerEffect effect, int remainingIterations) {
         UUID controllerId = entry.getControllerId();
-        List<UUID> validIds = subjectResolutionService.permanentIds(gameData, entry, effect, effect.subject());
+        List<UUID> validIds = gameQueryService.choosablePermanentIds(gameData,
+                subjectResolutionService.permanentIds(gameData, entry, effect, effect.subject()));
         if (validIds.isEmpty()) return;
         playerInputService.beginMultiPermanentChoice(gameData, controllerId, validIds, validIds.size(),
                 new MultiPermanentChoiceContext.FlickerAnyNumber(entry, effect, remainingIterations),

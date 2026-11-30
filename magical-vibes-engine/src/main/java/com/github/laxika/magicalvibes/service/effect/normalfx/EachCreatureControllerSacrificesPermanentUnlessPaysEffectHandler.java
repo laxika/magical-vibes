@@ -114,7 +114,9 @@ public class EachCreatureControllerSacrificesPermanentUnlessPaysEffectHandler
                 return;
             }
 
-            playerInputService.beginMultiPermanentChoice(gameData, playerId, creatureIds, creatureIds.size(),
+            // Which creatures to pay for is a "for each creature ... unless" decision, not a choice among
+            // permanents, so a creature that can't be chosen can still be paid for.
+            playerInputService.beginRuleMultiPermanentChoice(gameData, playerId, creatureIds, creatureIds.size(),
                     new MultiPermanentChoiceContext.FadeAwayKeep(playerId, creatureIds, remaining,
                             accumulatedKeepIds, accumulatedSacrificeIds, sourceControllerId,
                             sourceName, manaCost),
@@ -136,7 +138,9 @@ public class EachCreatureControllerSacrificesPermanentUnlessPaysEffectHandler
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         if (battlefield != null) {
             for (Permanent permanent : battlefield) {
-                validIds.add(permanent.getId());
+                if (!gameQueryService.cantBeChosenToSacrifice(gameData, permanent)) {
+                    validIds.add(permanent.getId());
+                }
             }
         }
 

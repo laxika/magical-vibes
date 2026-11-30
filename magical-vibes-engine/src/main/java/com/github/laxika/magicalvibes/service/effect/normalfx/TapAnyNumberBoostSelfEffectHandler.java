@@ -44,7 +44,8 @@ public class TapAnyNumberBoostSelfEffectHandler implements NormalEffectHandlerBe
             for (Permanent permanent : battlefield) {
                 if (!permanent.isTapped()
                         && predicateEvaluationService.matchesPermanentPredicate(
-                                gameData, permanent, e.permanentFilter())) {
+                                gameData, permanent, e.permanentFilter())
+                        && !gameQueryService.cantBeChosen(gameData, permanent)) {
                     eligibleIds.add(permanent.getId());
                 }
             }

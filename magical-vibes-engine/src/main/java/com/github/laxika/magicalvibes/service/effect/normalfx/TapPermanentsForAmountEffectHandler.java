@@ -69,7 +69,8 @@ public class TapPermanentsForAmountEffectHandler implements NormalEffectHandlerB
         List<Permanent> candidates = new ArrayList<>();
         for (Permanent permanent : battlefield) {
             if (!permanent.isTapped()
-                    && predicateEvaluationService.matchesPermanentPredicate(permanent, tapEffect.filter(), filterContext)) {
+                    && predicateEvaluationService.matchesPermanentPredicate(permanent, tapEffect.filter(), filterContext)
+                    && !gameQueryService.cantBeChosen(gameData, permanent)) {
                 candidates.add(permanent);
             }
         }

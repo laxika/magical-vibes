@@ -106,7 +106,9 @@ public class KillingWaveEffectHandler implements NormalEffectHandlerBean, AsksDe
 
             List<UUID> rest = List.copyOf(remaining);
             appendAll(gameData, logs);
-            playerInputService.beginMultiPermanentChoice(gameData, playerId, creatureIds, maxKeep,
+            // "For each creature ... unless" asks nothing to be chosen, so a creature that can't be chosen can
+            // still be kept.
+            playerInputService.beginRuleMultiPermanentChoice(gameData, playerId, creatureIds, maxKeep,
                     new MultiPermanentChoiceContext.KillingWaveKeep(
                             playerId, xValue, sourceName, rest, List.copyOf(accumulatedKeepIds),
                             sourceControllerId),

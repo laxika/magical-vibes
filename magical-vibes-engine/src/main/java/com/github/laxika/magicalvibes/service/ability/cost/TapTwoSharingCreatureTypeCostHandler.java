@@ -86,6 +86,9 @@ public class TapTwoSharingCreatureTypeCostHandler implements PermanentChoiceCost
         if (!gameQueryService.isCreature(gameData, chosen)) {
             throw new IllegalStateException("Must tap a creature");
         }
+        if (gameQueryService.cantBeChosen(gameData, chosen)) {
+            throw new IllegalStateException("That creature can't be chosen");
+        }
         if (alreadyChosen.isEmpty()) {
             boolean pairExists = untappedCreatures(gameData, player.getId()).stream()
                     .anyMatch(o -> o != chosen && gameQueryService.shareCreatureType(gameData, chosen, o));
@@ -117,6 +120,7 @@ public class TapTwoSharingCreatureTypeCostHandler implements PermanentChoiceCost
                 .filter(p -> !p.isTapped())
                 .filter(p -> !p.isTapRestrictedUnlessAttacking())
                 .filter(p -> gameQueryService.isCreature(gameData, p))
+                .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                 .toList();
     }
 }

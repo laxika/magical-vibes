@@ -154,7 +154,8 @@ public class ChooseAttackTargetsForCreatedTokensEffectHandler implements NormalE
             }
             gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.TokenAttackTargetChoice(
                     controllerId, tokenIds.subList(i, tokenIds.size())));
-            playerInputService.beginAnyTargetChoice(gameData, controllerId, permanentTargetIds, opponentIds,
+            playerInputService.beginRuleAnyTargetChoice(gameData, controllerId, permanentTargetIds, opponentIds,
+                    gameData.interaction.permanentChoiceContext(),
                     "Choose the player, planeswalker, or battle for " + FaceDownVisibility.publicName(gameData, token)
                             + " to attack.");
             return true;

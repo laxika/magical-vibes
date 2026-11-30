@@ -74,6 +74,7 @@ public class ExileSelfAndSaddledCreatureEffectHandler implements NormalEffectHan
                 .stream()
                 .map(id -> gameQueryService.findPermanentById(gameData, id))
                 .filter(permanent -> permanent != null && gameQueryService.isCreature(gameData, permanent))
+                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                 .map(Permanent::getId)
                 .toList();
     }

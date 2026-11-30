@@ -419,7 +419,8 @@ public class PermanentChoiceTriggerHandlerService {
                         : !p.getCard().hasType(CardType.LAND)
                                 && gameQueryService.getPermanentManaValue(gameData, p) <= ownManaValue)
                         && targetLegalityService.checkTriggeredPermanentTargetableReason(
-                                gameData, p, pmot.sourceCard(), pmot.controllerId()).isEmpty()) {
+                                gameData, p, pmot.sourceCard(), pmot.controllerId()).isEmpty()
+                        && !gameQueryService.cantBeChosen(gameData, p)) {
                     validOpponentTargets.add(p.getId());
                 }
             }

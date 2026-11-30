@@ -122,7 +122,8 @@ public class DestroyUpToOneNonbasicLandPerPlayerThenSearchEffectHandler
         }
         return battlefield.stream()
                 .filter(permanent -> gameQueryService.isLand(gameData, permanent)
-                        && !gameQueryService.hasEffectiveSupertype(gameData, permanent, CardSupertype.BASIC))
+                        && !gameQueryService.hasEffectiveSupertype(gameData, permanent, CardSupertype.BASIC)
+                        && !gameQueryService.cantBeChosen(gameData, permanent))
                 .map(Permanent::getId)
                 .toList();
     }

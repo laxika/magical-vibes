@@ -50,7 +50,8 @@ public class GrantKeywordToChosenCreatureUntilEndOfTurnEffectHandler implements 
             List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(entry.getControllerId(), List.of());
             List<UUID> eligibleIds = new ArrayList<>();
             for (Permanent permanent : battlefield) {
-                if (gameQueryService.isCreature(gameData, permanent)) {
+                if (gameQueryService.isCreature(gameData, permanent)
+                        && !gameQueryService.cantBeChosen(gameData, permanent)) {
                     eligibleIds.add(permanent.getId());
                 }
             }

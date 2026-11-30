@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPlayerToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -37,6 +38,7 @@ import org.springframework.stereotype.Component;
 public class ReturnPermanentControlledByPlayerToHandEffectHandler implements NormalEffectHandlerBean {
 
     private final GameLogService gameLogService;
+    private final GameQueryService gameQueryService;
     private final PlayerInputService playerInputService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final SubjectResolutionService subjectResolutionService;
@@ -59,11 +61,11 @@ public class ReturnPermanentControlledByPlayerToHandEffectHandler implements Nor
             return;
         }
 
-        List<UUID> choices = e.candidates() != null
+        List<UUID> choices = gameQueryService.choosablePermanentIds(gameData, e.candidates() != null
                 ? subjectResolutionService.permanents(gameData, entry, e, e.candidates()).stream()
                 .map(Permanent::getId)
                 .toList()
-                : matchingPermanentsOf(gameData, entry, e, playerId);
+                : matchingPermanentsOf(gameData, entry, e, playerId));
 
         if (choices.isEmpty()) {
             String playerName = gameData.playerIdToName.get(playerId);

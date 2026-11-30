@@ -13,12 +13,14 @@ import com.github.laxika.magicalvibes.cards.d.DiabolicEdict;
 import com.github.laxika.magicalvibes.cards.d.DivineReckoning;
 import com.github.laxika.magicalvibes.cards.d.Duneblast;
 import com.github.laxika.magicalvibes.cards.e.Expropriate;
+import com.github.laxika.magicalvibes.cards.f.FinalShowdown;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HatchetBully;
 import com.github.laxika.magicalvibes.cards.h.HighPerfectMorcant;
 import com.github.laxika.magicalvibes.cards.h.HumbleDefector;
 import com.github.laxika.magicalvibes.cards.i.ImperialEdict;
 import com.github.laxika.magicalvibes.cards.i.InnocentBlood;
+import com.github.laxika.magicalvibes.cards.k.KillingWave;
 import com.github.laxika.magicalvibes.cards.n.Nevermore;
 import com.github.laxika.magicalvibes.cards.n.NulltreadGargantuan;
 import com.github.laxika.magicalvibes.cards.p.PathOfPeace;
@@ -41,6 +43,7 @@ import com.github.laxika.magicalvibes.cards.w.WildUnraveling;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -70,7 +73,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         Shock.class, ScarscaleRitual.class, SoulImmolation.class, GristleGlutton.class, HatchetBully.class,
         WildUnraveling.class, ThelonsChant.class, Swamp.class, CouncilsJudgment.class, TrapTheTrespassers.class,
         HumbleDefector.class, Vault11VotersDilemma.class, Expropriate.class, RedHerringPlaytest.class,
-        PatternMatcher.class})
+        PatternMatcher.class, FinalShowdown.class, KillingWave.class})
 class GlimpseTheUnthinkablePlaytestTest extends BaseCardTest {
 
     @Test
@@ -808,6 +811,67 @@ class GlimpseTheUnthinkablePlaytestTest extends BaseCardTest {
         List<Card> offered = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards();
         assertThat(offered).extracting(Card::getName)
                 .containsExactlyInAnyOrder("Glimpse, the Unthinkable", "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Final Showdown's \"choose a creature you control\" can't choose Glimpse when it is the only creature")
+    void finalShowdownCannotChooseGlimpseAsOnlyCreature() {
+        Permanent glimpse = harness.addToBattlefieldAndReturn(player1, new GlimpseTheUnthinkablePlaytest());
+
+        castFinalShowdownChooseCreatureMode();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gqs.hasKeyword(gd, glimpse, Keyword.INDESTRUCTIBLE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Final Showdown chooses the other creature without a prompt when Glimpse is the alternative")
+    void finalShowdownChoosesOtherCreatureAutomatically() {
+        Permanent glimpse = harness.addToBattlefieldAndReturn(player1, new GlimpseTheUnthinkablePlaytest());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+        castFinalShowdownChooseCreatureMode();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.INDESTRUCTIBLE)).isTrue();
+        assertThat(gqs.hasKeyword(gd, glimpse, Keyword.INDESTRUCTIBLE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("The legend rule, a game rule, still lets its controller choose which of two Glimpses to keep")
+    void legendRuleCanChooseGlimpse() {
+        Permanent kept = harness.addToBattlefieldAndReturn(player1, new GlimpseTheUnthinkablePlaytest());
+        Permanent other = harness.addToBattlefieldAndReturn(player1, new GlimpseTheUnthinkablePlaytest());
+
+        harness.runStateBasedActions();
+        harness.handlePermanentChosen(player1, kept.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(kept);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(other.getCard());
+    }
+
+    @Test
+    @DisplayName("Killing Wave lets its controller pay life for Glimpse, since paying for each creature isn't choosing it")
+    void killingWaveCanPayForGlimpse() {
+        Permanent glimpse = harness.addToBattlefieldAndReturn(player1, new GlimpseTheUnthinkablePlaytest());
+        harness.setLife(player1, 20);
+        harness.setHand(player1, List.of(new KillingWave()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castAndResolveSorcery(player1, 0, 2);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .containsExactly(glimpse.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(glimpse.getId()));
+
+        harness.assertOnBattlefield(player1, "Glimpse, the Unthinkable");
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(18);
+    }
+
+    private void castFinalShowdownChooseCreatureMode() {
+        harness.setHand(player1, List.of(new FinalShowdown()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castModalInstantWithModes(player1, 0, 1, 3, new int[]{1}, List.of());
+        harness.passBothPriorities();
     }
 
     private void castPatternMatcher() {

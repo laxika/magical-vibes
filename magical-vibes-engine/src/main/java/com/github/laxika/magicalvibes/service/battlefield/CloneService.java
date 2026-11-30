@@ -675,8 +675,7 @@ public class CloneService {
         if (perm.getCard().isAura() && !perm.isAttached()) {
             List<UUID> hosts = new ArrayList<>();
             gameData.forEachPermanent((ignored, permanent) -> {
-                if (auraAttachmentService.canEnchant(gameData, perm.getCard(), controllerId, permanent)
-                        && !gameQueryService.cantBeChosen(gameData, permanent)) {
+                if (auraAttachmentService.canEnchant(gameData, perm.getCard(), controllerId, permanent)) {
                     hosts.add(permanent.getId());
                 }
             });
@@ -691,7 +690,8 @@ public class CloneService {
                 gameData.interaction.setPendingAuraCard(perm.getCard());
                 gameData.interaction.setPendingAuraOriginalCard(perm.getOriginalCard());
                 gameData.interaction.setPendingAuraOwnerId(controllerId);
-                playerInputService.beginPermanentChoice(gameData, controllerId, hosts,
+                playerInputService.beginRulePermanentChoice(gameData, controllerId, hosts,
+                        gameData.interaction.permanentChoiceContext(),
                         "Choose what the copied Aura will enchant.");
                 return;
             }

@@ -46,7 +46,6 @@ public class AuspiciousStarrixSupport {
 
             List<UUID> validPermanentIds = existingPermanents.stream()
                     .filter(permanent -> auraAttachmentService.canEnchant(gameData, card, controllerId, permanent))
-                    .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                     .map(Permanent::getId)
                     .toList();
             List<UUID> validPlayerIds = gameData.orderedPlayerIds.stream()
@@ -107,8 +106,14 @@ public class AuspiciousStarrixSupport {
         operation.activeAuraChoice = request;
         gameData.interaction.setPendingAuraCard(request.auraCard());
         gameData.interaction.setPendingAuraOwnerId(request.controllerId());
-        playerInputService.beginAnyTargetChoice(gameData, request.controllerId(),
-                request.validPermanentIds(), request.validPlayerIds(),
+        if (request.validPlayerIds().isEmpty()) {
+            playerInputService.beginRulePermanentChoice(gameData, request.controllerId(),
+                    request.validPermanentIds(), gameData.interaction.permanentChoiceContext(),
+                    "Choose a permanent or player for " + request.auraCard().getName() + " to enchant.");
+            return;
+        }
+        playerInputService.beginRuleAnyTargetChoice(gameData, request.controllerId(),
+                request.validPermanentIds(), request.validPlayerIds(), gameData.interaction.permanentChoiceContext(),
                 "Choose a permanent or player for " + request.auraCard().getName() + " to enchant.");
     }
 

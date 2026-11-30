@@ -501,13 +501,52 @@ public class PlayerInputService {
                 exileSourceIfDeclinedId, returnSourceToHandId));
     }
 
+    /**
+     * The prompts below drop the permanents that can't be chosen
+     * ({@link com.github.laxika.magicalvibes.service.battlefield.GameQueryService#choosablePermanentIds}) as a
+     * backstop; a caller that counts or auto-picks before prompting filters its own list the same way.
+     */
     private List<UUID> choosablePermanentIds(GameData gameData, List<UUID> permanentIds) {
-        return permanentIds.stream()
-                .filter(id -> {
-                    Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-                    return permanent == null || !gameQueryService.cantBeChosen(gameData, permanent);
-                })
-                .toList();
+        return gameQueryService.choosablePermanentIds(gameData, permanentIds);
+    }
+
+    /**
+     * Opens a permanent choice that a game rule makes, not a spell or ability (the legend rule,
+     * CR 704.5j), so a permanent that "can't be chosen" is still offered.
+     */
+    public void beginRulePermanentChoice(GameData gameData, UUID playerId, List<UUID> validIds,
+                                         PermanentChoiceContext context, String prompt) {
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.PermanentChoice(
+                playerId, new ArrayList<>(validIds), List.of(), context, prompt));
+
+        String playerName = gameData.playerIdToName.get(playerId);
+        log.info("Game {} - Awaiting {} to choose a permanent", gameData.id, playerName);
+    }
+
+    /**
+     * As {@link #beginAnyTargetChoice}, for a choice a game rule makes (what an Aura put onto the battlefield
+     * enchants, CR 303.4f; what a creature put onto the battlefield attacking attacks, CR 508.4), so a
+     * permanent that "can't be chosen" is still offered.
+     */
+    public void beginRuleAnyTargetChoice(GameData gameData, UUID playerId, List<UUID> validPermanentIds,
+                                         List<UUID> validPlayerIds, PermanentChoiceContext context, String prompt) {
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.PermanentChoice(
+                playerId, new ArrayList<>(validPermanentIds), new ArrayList<>(validPlayerIds), context, prompt));
+
+        String playerName = gameData.playerIdToName.get(playerId);
+        log.info("Game {} - Awaiting {} to choose any target", gameData.id, playerName);
+    }
+
+    /**
+     * As {@link #beginMultiPermanentChoice(GameData, UUID, List, int, MultiPermanentChoiceContext, String)}, for
+     * a selection that isn't a spell or ability choosing among permanents, so a permanent that "can't be
+     * chosen" is still offered: an order a rule leaves to a player (CR 401.4), a separation into piles, or a
+     * "for each permanent ... unless" decision.
+     */
+    public void beginRuleMultiPermanentChoice(GameData gameData, UUID playerId, List<UUID> validIds, int maxCount,
+                                              MultiPermanentChoiceContext context, String prompt) {
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiPermanentChoice(
+                playerId, new ArrayList<>(validIds), List.of(), List.of(), maxCount, context, prompt));
     }
 
     public void beginPermanentChoice(GameData gameData, UUID playerId, List<UUID> validIds, String prompt) {

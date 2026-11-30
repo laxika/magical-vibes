@@ -83,7 +83,7 @@ public class DrawDiscardAndConniveEffectHandler implements NormalEffectHandlerBe
                     .filter(id -> gameQueryService.findPermanentById(gameData, id) != null)
                     .toList();
             if (live.size() > 1) {
-                playerInputService.beginPermanentChoice(gameData, playerId, live,
+                playerInputService.beginRulePermanentChoice(gameData, playerId, live,
                         new PermanentChoiceContext.ConniveOrderChoice(entry, List.copyOf(conniverIds),
                                 connive.amount()),
                         "Choose the next creature to connive.");

@@ -111,6 +111,9 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
                                                   CreateTokenAttachedToTargetEffect e) {
         List<UUID> candidates = triggeringCandidates(gameData, entry, e);
         if (candidates.size() > 1) {
+            candidates = gameQueryService.choosablePermanentIds(gameData, candidates);
+        }
+        if (candidates.size() > 1) {
             gameData.interaction.setPermanentChoiceContext(
                     new PermanentChoiceContext.CreateTokenAttachedToOneOfTriggeringPermanents(e));
             playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), candidates,

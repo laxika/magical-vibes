@@ -95,7 +95,8 @@ public class ChooseCounterTypeOnControlledPermanentThenPutOnTargetPermanentEffec
     private List<Permanent> counteredPermanents(GameData gameData, UUID controllerId) {
         List<Permanent> candidates = new ArrayList<>();
         for (Permanent permanent : gameData.playerBattlefields.getOrDefault(controllerId, List.of())) {
-            if (!PermanentCounterSupport.counterKindsOn(permanent).isEmpty()) {
+            if (!PermanentCounterSupport.counterKindsOn(permanent).isEmpty()
+                    && !gameQueryService.cantBeChosen(gameData, permanent)) {
                 candidates.add(permanent);
             }
         }

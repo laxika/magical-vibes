@@ -662,11 +662,14 @@ public class StepTriggerService {
                     List<PendingExileReturn> remaining = pendingReturns.subList(i + 1, pendingReturns.size());
                     gameData.interaction.setPermanentChoiceContext(
                             new PermanentChoiceContext.ExileReturnAttackTarget(pending, remaining));
-                    playerInputService.beginAnyTargetChoice(
+                    // What a creature put onto the battlefield attacking attacks is a game rule's choice
+                    // (CR 508.4), so a planeswalker that can't be chosen is still offered.
+                    playerInputService.beginRuleAnyTargetChoice(
                             gameData,
                             pending.controllerId(),
                             validTargets.stream().filter(id -> !gameData.playerIds.contains(id)).toList(),
                             validTargets.stream().filter(gameData.playerIds::contains).toList(),
+                            gameData.interaction.permanentChoiceContext(),
                             "Choose an opponent or opposing planeswalker for " + pending.card().getName()
                                     + " to attack.");
                     return;
@@ -705,8 +708,7 @@ public class StepTriggerService {
     private void beginAuraReturnChoice(GameData gameData, Card auraCard, UUID ownerId) {
         List<UUID> permanentTargets = new ArrayList<>();
         gameData.forEachPermanent((ignored, candidate) -> {
-            if (auraAttachmentService.canEnchant(gameData, auraCard, ownerId, candidate)
-                    && !gameQueryService.cantBeChosen(gameData, candidate)) {
+            if (auraAttachmentService.canEnchant(gameData, auraCard, ownerId, candidate)) {
                 permanentTargets.add(candidate.getId());
             }
         });
@@ -725,10 +727,12 @@ public class StepTriggerService {
         }
         gameData.interaction.setPendingAuraCard(auraCard);
         if (playerTargets.isEmpty()) {
-            playerInputService.beginPermanentChoice(gameData, ownerId, permanentTargets,
+            playerInputService.beginRulePermanentChoice(gameData, ownerId, permanentTargets,
+                    gameData.interaction.permanentChoiceContext(),
                     "Choose a permanent for " + auraCard.getName() + " to enchant.");
         } else {
-            playerInputService.beginAnyTargetChoice(gameData, ownerId, permanentTargets, playerTargets,
+            playerInputService.beginRuleAnyTargetChoice(gameData, ownerId, permanentTargets, playerTargets,
+                    gameData.interaction.permanentChoiceContext(),
                     "Choose a permanent or player for " + auraCard.getName() + " to enchant.");
         }
     }

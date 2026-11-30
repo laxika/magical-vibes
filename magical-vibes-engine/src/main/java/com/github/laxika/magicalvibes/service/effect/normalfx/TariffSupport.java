@@ -93,6 +93,15 @@ public class TariffSupport {
             List<Permanent> tied = creatures.stream()
                     .filter(p -> gameQueryService.getPermanentManaValue(gameData, p) == maxManaValue)
                     .toList();
+            if (tied.size() > 1) {
+                // Only the tie-break is a choice: a lone creature with the greatest mana value is "the creature".
+                List<Permanent> choosable = tied.stream()
+                        .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
+                        .toList();
+                if (!choosable.isEmpty()) {
+                    tied = choosable;
+                }
+            }
 
             if (tied.size() > 1) {
                 gameData.interaction.setPermanentChoiceContext(

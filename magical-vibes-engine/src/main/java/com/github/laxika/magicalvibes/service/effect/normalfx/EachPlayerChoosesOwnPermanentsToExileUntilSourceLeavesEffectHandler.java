@@ -95,7 +95,8 @@ public class EachPlayerChoosesOwnPermanentsToExileUntilSourceLeavesEffectHandler
                 .withSourceControllerId(sourceControllerId);
         List<UUID> candidateIds = new ArrayList<>();
         for (Permanent permanent : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
-            if (predicateEvaluationService.matchesPermanentPredicate(permanent, filter, filterContext)) {
+            if (predicateEvaluationService.matchesPermanentPredicate(permanent, filter, filterContext)
+                    && !gameQueryService.cantBeChosen(gameData, permanent)) {
                 candidateIds.add(permanent.getId());
             }
         }

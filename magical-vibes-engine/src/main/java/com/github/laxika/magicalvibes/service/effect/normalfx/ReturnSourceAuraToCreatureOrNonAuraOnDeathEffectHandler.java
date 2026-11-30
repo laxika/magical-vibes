@@ -89,7 +89,8 @@ public class ReturnSourceAuraToCreatureOrNonAuraOnDeathEffectHandler implements 
             }
             for (Permanent permanent : battlefield) {
                 if (gameQueryService.isCreature(gameData, permanent)
-                        && auraAttachmentService.canEnchant(gameData, auraCard, auraControllerId, permanent)) {
+                        && auraAttachmentService.canEnchant(gameData, auraCard, auraControllerId, permanent)
+                        && !gameQueryService.cantBeChosen(gameData, permanent)) {
                     validTargetIds.add(permanent.getId());
                 }
             }

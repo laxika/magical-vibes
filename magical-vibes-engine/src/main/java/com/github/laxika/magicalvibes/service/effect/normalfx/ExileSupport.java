@@ -401,7 +401,8 @@ public class ExileSupport {
 
         // If the spell needs a target, set up target selection
         if (EffectResolution.needsTarget(chosenCard) || EffectResolution.needsSpellTarget(spellEffects)) {
-            List<UUID> validTargets = exileCastTargetSupport.flatSingleTargetCandidates(gameData, chosenCard, playerId);
+            List<UUID> validTargets = gameQueryService.choosablePermanentIds(gameData,
+                    exileCastTargetSupport.flatSingleTargetCandidates(gameData, chosenCard, playerId));
 
             if (validTargets.isEmpty()) {
                 // It was never cast, and nothing in the oracle text moves it elsewhere: it stays

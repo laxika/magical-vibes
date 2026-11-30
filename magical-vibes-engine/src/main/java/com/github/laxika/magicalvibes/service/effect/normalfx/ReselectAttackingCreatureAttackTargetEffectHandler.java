@@ -68,11 +68,14 @@ public class ReselectAttackingCreatureAttackTargetEffectHandler implements Norma
 
         gameData.interaction.setPermanentChoiceContext(
                 new PermanentChoiceContext.ReselectAttackingCreatureTarget(attacker.getId()));
-        playerInputService.beginAnyTargetChoice(
+        // "Reselect which player or permanent it's attacking" redoes the attack declaration rather than asking to
+        // "choose" among permanents, so a permanent that can't be chosen is still offered.
+        playerInputService.beginRuleAnyTargetChoice(
                 gameData,
                 entry.getControllerId(),
                 validPermanentIds,
                 validPlayerIds,
+                gameData.interaction.permanentChoiceContext(),
                 "Choose the player or permanent for the attacking creature to attack.");
     }
 }

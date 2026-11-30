@@ -133,8 +133,9 @@ public class BendOrBreakEffectHandler implements NormalEffectHandlerBean, Contin
         }
 
         PendingBendOrBreak.PlayerPiles current = currentPlayer(state);
-        playerInputService.beginMultiPermanentChoice(gameData, current.playerId(), current.landIds(),
-                current.landIds().size(), "Separate your nontoken lands into two piles. "
+        // Separating into piles chooses no permanent, so one that can't be chosen still goes into a pile.
+        playerInputService.beginRuleMultiPermanentChoice(gameData, current.playerId(), current.landIds(),
+                current.landIds().size(), null, "Separate your nontoken lands into two piles. "
                         + "Select lands for Pile 1 (unselected lands form Pile 2).");
     }
 

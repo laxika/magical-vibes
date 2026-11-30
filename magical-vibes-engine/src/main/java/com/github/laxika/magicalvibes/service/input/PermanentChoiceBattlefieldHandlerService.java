@@ -459,8 +459,9 @@ public class PermanentChoiceBattlefieldHandlerService {
             return;
         }
 
-        List<UUID> legalEquipmentIds = attachOneOfEquipmentToSamuraiSupport.legalEquipmentIds(
-                gameData, samurai, context.equipmentPermanentIds());
+        List<UUID> legalEquipmentIds = gameQueryService.choosablePermanentIds(gameData,
+                attachOneOfEquipmentToSamuraiSupport.legalEquipmentIds(gameData, samurai,
+                        context.equipmentPermanentIds()));
         if (legalEquipmentIds.isEmpty()) {
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
         } else if (legalEquipmentIds.size() == 1) {

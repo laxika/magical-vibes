@@ -61,8 +61,7 @@ public class ReturnSourceAsAuraEffectHandler implements NormalEffectHandlerBean 
         List<Permanent> controlledPermanents = gameData.playerBattlefields.get(controllerId);
         if (controlledPermanents != null) {
             for (Permanent permanent : controlledPermanents) {
-                if (auraAttachmentService.canEnchant(gameData, auraCard, controllerId, permanent)
-                        && !gameQueryService.cantBeChosen(gameData, permanent)) {
+                if (auraAttachmentService.canEnchant(gameData, auraCard, controllerId, permanent)) {
                     validTargetIds.add(permanent.getId());
                 }
             }
@@ -83,7 +82,10 @@ public class ReturnSourceAsAuraEffectHandler implements NormalEffectHandlerBean 
         gameData.interaction.setPendingAuraCard(auraCard);
         gameData.interaction.setPendingAuraOriginalCard(sourceCard);
         gameData.interaction.setPendingAuraOwnerId(controllerId);
-        playerInputService.beginPermanentChoice(gameData, controllerId, validTargetIds,
+        // The effect doesn't say what it enchants, so that is a game rule's choice (CR 303.4f): a permanent that
+        // can't be chosen is still offered.
+        playerInputService.beginRulePermanentChoice(gameData, controllerId, validTargetIds,
+                gameData.interaction.permanentChoiceContext(),
                 "Choose a permanent to attach " + auraCard.getName() + " to.");
     }
 

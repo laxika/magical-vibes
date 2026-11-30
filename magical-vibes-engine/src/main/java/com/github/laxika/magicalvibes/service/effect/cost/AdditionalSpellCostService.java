@@ -845,7 +845,7 @@ public class AdditionalSpellCostService {
                 }
             }
             case ExileCreatureCost ignored -> {
-                if (battlefield.stream().noneMatch(p -> gameQueryService.isCreature(gameData, p))) return false;
+                if (battlefield.stream().noneMatch(p -> isChoosableCreature(gameData, p))) return false;
             }
             case PayManaCost cost -> {
                 ManaPool pool = gameData.playerManaPools.get(playerId);
@@ -857,11 +857,12 @@ public class AdditionalSpellCostService {
                 }
             }
             case ReturnCreatureToHandCost ignored -> {
-                if (battlefield.stream().noneMatch(p -> gameQueryService.isCreature(gameData, p))) return false;
+                if (battlefield.stream().noneMatch(p -> isChoosableCreature(gameData, p))) return false;
             }
             case ReturnPermanentToHandCost cost -> {
                 if (battlefield.stream().noneMatch(p ->
-                        predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))) {
+                        predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter())
+                                && !gameQueryService.cantBeChosen(gameData, p))) {
                     return false;
                 }
             }
@@ -902,6 +903,7 @@ public class AdditionalSpellCostService {
                 long matching = battlefield.stream()
                         .filter(p -> !p.isTapped())
                         .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
+                        .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                         .count();
                 if (matching < required) return false;
             }
@@ -916,6 +918,7 @@ public class AdditionalSpellCostService {
                         .filter(p -> !p.isTapped())
                         .filter(p -> gameQueryService.isArtifact(gameData, p)
                                 || gameQueryService.isCreature(gameData, p))
+                        .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                         .count();
                 int availableMana = gameData.playerManaPools.getOrDefault(playerId, new ManaPool()).getTotalAllMana();
                 if (availableMana + Math.min(amount, (int) matching) < amount) return false;
@@ -1229,7 +1232,7 @@ public class AdditionalSpellCostService {
         }
         if (costs.exileCreatureCost() != null) {
             validateSinglePermanentCost(gameData, player, card, selection.sacrificePermanentId(),
-                    "a creature", p -> gameQueryService.isCreature(gameData, p));
+                    "a creature", p -> isChoosableCreature(gameData, p));
         }
         if (costs.sacrificeMultiplePermanentsCost() != null) {
             validateMultipleSacrificeCost(gameData, player, card, costs.sacrificeMultiplePermanentsCost(),
@@ -2276,6 +2279,9 @@ public class AdditionalSpellCostService {
             if (!predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, cost.filter())) {
                 throw new IllegalStateException("Permanent does not match the tap cost of " + card.getName());
             }
+            if (gameQueryService.cantBeChosen(gameData, permanent)) {
+                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, permanent) + " can't be chosen");
+            }
             chosen.add(permanent);
         }
         return chosen;
@@ -2357,6 +2363,9 @@ public class AdditionalSpellCostService {
             if (!gameQueryService.isArtifact(gameData, permanent)
                     && !gameQueryService.isCreature(gameData, permanent)) {
                 throw new IllegalStateException("Waterbend can tap only artifacts or creatures");
+            }
+            if (gameQueryService.cantBeChosen(gameData, permanent)) {
+                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, permanent) + " can't be chosen");
             }
             chosen.add(permanent);
         }
@@ -2462,6 +2471,9 @@ public class AdditionalSpellCostService {
         if (!gameQueryService.isCreature(gameData, toReturn)) {
             throw new IllegalStateException("Return target must be a creature");
         }
+        if (gameQueryService.cantBeChosen(gameData, toReturn)) {
+            throw new IllegalStateException(FaceDownVisibility.publicName(gameData, toReturn) + " can't be chosen");
+        }
         return toReturn;
     }
 
@@ -2484,6 +2496,9 @@ public class AdditionalSpellCostService {
         }
         if (!predicateEvaluationService.matchesPermanentPredicate(gameData, toReturn, cost.filter())) {
             throw new IllegalStateException("Return target does not match the return cost");
+        }
+        if (gameQueryService.cantBeChosen(gameData, toReturn)) {
+            throw new IllegalStateException(FaceDownVisibility.publicName(gameData, toReturn) + " can't be chosen");
         }
         return toReturn;
     }

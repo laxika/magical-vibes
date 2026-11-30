@@ -55,7 +55,8 @@ public class SacrificePermanentAndReturnTargetCardsFromGraveyardEffectHandler
         if (battlefield != null) {
             for (Permanent permanent : battlefield) {
                 if (predicateEvaluationService.matchesPermanentPredicate(
-                        permanent, e.sacrificeFilter(), filterContext)) {
+                        permanent, e.sacrificeFilter(), filterContext)
+                        && !gameQueryService.cantBeChosenToSacrifice(gameData, permanent, e.sacrificeFilter())) {
                     validIds.add(permanent.getId());
                 }
             }

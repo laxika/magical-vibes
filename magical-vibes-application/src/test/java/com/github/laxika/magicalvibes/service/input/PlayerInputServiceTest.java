@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -97,6 +98,8 @@ class PlayerInputServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(gameQueryService.choosablePermanentIds(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any())).thenCallRealMethod();
         InteractionHandlerRegistry registry = new InteractionHandlerRegistry(() -> mock(
                 com.github.laxika.magicalvibes.service.event.GameMutationCoordinator.class));
         registry.register(new MayAbilityChoiceInteractionHandler(
@@ -419,6 +422,57 @@ class PlayerInputServiceTest {
                     gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
             assertThat(choice.validIds()).containsExactly(choosable.getId());
             assertThat(choice.validPlayerIds()).containsExactly(PLAYER2_ID);
+        }
+    }
+
+    @Nested
+    @DisplayName("Game-rule choices")
+    class RuleChoices {
+
+        @Test
+        @DisplayName("A rule permanent choice offers every permanent, without asking whether it can be chosen")
+        void rulePermanentChoiceOffersEveryPermanent() {
+            UUID first = UUID.randomUUID();
+            UUID second = UUID.randomUUID();
+
+            svc.beginRulePermanentChoice(gd, PLAYER1_ID, List.of(first, second),
+                    new PermanentChoiceContext.LegendRule("Glimpse, the Unthinkable", List.of(first, second)),
+                    "Choose one to keep.");
+
+            PendingInteraction.PermanentChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+            assertThat(choice.validIds()).containsExactlyInAnyOrder(first, second);
+            assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.LegendRule.class);
+            org.mockito.Mockito.verify(gameQueryService, org.mockito.Mockito.never()).cantBeChosen(any(), any());
+        }
+
+        @Test
+        @DisplayName("A rule any-target choice offers every permanent and player")
+        void ruleAnyTargetChoiceOffersEveryPermanentAndPlayer() {
+            UUID permanentId = UUID.randomUUID();
+
+            svc.beginRuleAnyTargetChoice(gd, PLAYER1_ID, List.of(permanentId), List.of(PLAYER2_ID), null,
+                    "Choose what it enchants.");
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                    .containsExactlyInAnyOrder(permanentId, PLAYER2_ID);
+            org.mockito.Mockito.verify(gameQueryService, org.mockito.Mockito.never()).cantBeChosen(any(), any());
+        }
+
+        @Test
+        @DisplayName("A rule multi-permanent choice offers every permanent")
+        void ruleMultiPermanentChoiceOffersEveryPermanent() {
+            UUID first = UUID.randomUUID();
+            UUID second = UUID.randomUUID();
+
+            svc.beginRuleMultiPermanentChoice(gd, PLAYER1_ID, List.of(first, second), 2, null,
+                    "Separate them into two piles.");
+
+            PendingInteraction.MultiPermanentChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+            assertThat(choice.validIds()).containsExactly(first, second);
+            assertThat(choice.maxCount()).isEqualTo(2);
+            org.mockito.Mockito.verify(gameQueryService, org.mockito.Mockito.never()).cantBeChosen(any(), any());
         }
     }
 

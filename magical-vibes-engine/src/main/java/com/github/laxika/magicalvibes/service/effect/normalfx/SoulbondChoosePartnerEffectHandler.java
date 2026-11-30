@@ -43,7 +43,8 @@ public class SoulbondChoosePartnerEffectHandler implements NormalEffectHandlerBe
             return;
         }
 
-        List<UUID> validIds = soulbondSupport.collectUnpairedPartnerIds(gameData, source, controllerId);
+        List<UUID> validIds = gameQueryService.choosablePermanentIds(gameData,
+                soulbondSupport.collectUnpairedPartnerIds(gameData, source, controllerId));
         if (validIds.isEmpty()) {
             return;
         }

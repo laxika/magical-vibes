@@ -1740,7 +1740,8 @@ public class LibraryChoiceHandlerService
                 // A creature the Equipment can't be attached to (protection from artifacts) isn't offered.
                 if (gameQueryService.isCreature(gameData, p)
                         && !gameQueryService.cantBeEquipped(gameData, p)
-                        && !gameQueryService.hasProtectionFromSource(gameData, p, equipment)) {
+                        && !gameQueryService.hasProtectionFromSource(gameData, p, equipment)
+                        && !gameQueryService.cantBeChosen(gameData, p)) {
                     creatureIds.add(p.getId());
                 }
             }
@@ -2425,6 +2426,7 @@ public class LibraryChoiceHandlerService
         return gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                 .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
                         gameData, permanent, new PermanentIsUnblockedAttackingPredicate()))
+                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                 .map(Permanent::getId)
                 .toList();
     }
@@ -2444,6 +2446,7 @@ public class LibraryChoiceHandlerService
             List<UUID> attackers = gameData.playerBattlefields.getOrDefault(player.getId(), List.of()).stream()
                     .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
                             gameData, permanent, new PermanentIsUnblockedAttackingPredicate()))
+                    .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                     .map(Permanent::getId)
                     .toList();
             if (!attackers.isEmpty()) {
@@ -5272,7 +5275,7 @@ public class LibraryChoiceHandlerService
             }
         }
 
-        return validTargets;
+        return gameQueryService.choosablePermanentIds(gameData, validTargets);
     }
 
     /**
@@ -5305,7 +5308,7 @@ public class LibraryChoiceHandlerService
             }
         }
 
-        return validTargets;
+        return gameQueryService.choosablePermanentIds(gameData, validTargets);
     }
 
     private ChooseOneEffect spellModal(Card card) {

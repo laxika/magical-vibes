@@ -8426,6 +8426,7 @@ public class SpellCastingService {
         gameData.playerBattlefields.getOrDefault(entry.getControllerId(), List.of()).stream()
                 .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(gameData, permanent,
                         new com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate(cost.subtype())))
+                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                 .map(Permanent::getId).forEach(candidates::add);
         gameData.playerHands.getOrDefault(entry.getControllerId(), List.of()).stream()
                 .filter(card -> predicateEvaluationService.matchesCardPredicate(card,

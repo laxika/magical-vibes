@@ -146,7 +146,8 @@ public class CopySpellForEachOtherCreatureWithManaEffectHandler implements Norma
             if (permanent.getId().equals(originalTargetId)
                     || !gameQueryService.isCreature(gameData, permanent)
                     || !validTargetService.canPermanentBeTargetedBySpell(
-                    gameData, permanent, spellCard, castingPlayerId, xValue)) {
+                    gameData, permanent, spellCard, castingPlayerId, xValue)
+                    || gameQueryService.cantBeChosen(gameData, permanent)) {
                 return;
             }
             eligibleTargets.add(permanent);

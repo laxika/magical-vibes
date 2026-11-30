@@ -133,7 +133,7 @@ public class AttachCurseToOpponentAndDrawEffectHandler implements NormalEffectHa
         List<Permanent> result = new ArrayList<>();
         for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
             for (Permanent permanent : battlefield) {
-                if (isCurseAttachedTo(permanent, playerId)) {
+                if (isCurseAttachedTo(permanent, playerId) && !gameQueryService.cantBeChosen(gameData, permanent)) {
                     result.add(permanent);
                 }
             }

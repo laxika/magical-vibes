@@ -59,6 +59,7 @@ public class DealDamageToTargetCreatureDamagedPlayerControlsEffectHandler
                 ? List.of()
                 : defenderBattlefield.stream()
                         .filter(permanent -> gameQueryService.isCreature(gameData, permanent))
+                        .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                         .map(Permanent::getId)
                         .toList();
 

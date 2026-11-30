@@ -98,8 +98,8 @@ class SacrificePermanentThenEffectHandlerTest extends AbstractPlayerInteractionH
 
         resolveEffect(gd, entry, effect);
 
-        verify(playerInputService).beginPermanentChoice(eq(gd), eq(player1Id),
-                eq(List.of(granting.getId())), any());
+        verify(playerInputService).beginRulePermanentChoice(eq(gd), eq(player1Id),
+                eq(List.of(granting.getId())), any(), any());
     }
 
     @Test

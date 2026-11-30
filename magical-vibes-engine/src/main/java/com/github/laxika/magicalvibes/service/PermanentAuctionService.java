@@ -150,7 +150,8 @@ public class PermanentAuctionService {
                     gameData.pendingAuctionNext = next;
                     gameData.interaction.setPermanentChoiceContext(
                             new PermanentChoiceContext.PermanentAuctionAuraHost(chooserId, chosenId));
-                    playerInputService.beginPermanentChoice(gameData, chooserId, hosts,
+                    playerInputService.beginRulePermanentChoice(gameData, chooserId, hosts,
+                            gameData.interaction.permanentChoiceContext(),
                             "Choose a permanent to enchant with " + chosen.getName() + ".");
                     return;
                 }

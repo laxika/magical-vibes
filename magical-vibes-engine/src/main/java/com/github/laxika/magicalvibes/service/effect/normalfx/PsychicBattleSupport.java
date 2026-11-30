@@ -88,7 +88,7 @@ public class PsychicBattleSupport {
                 valid.add(candidate);
             }
         }
-        return valid;
+        return gameQueryService.choosablePermanentIds(gameData, valid);
     }
 
     public boolean queueNextChoice(GameData gameData, Card sourceCard, UUID controllerId,

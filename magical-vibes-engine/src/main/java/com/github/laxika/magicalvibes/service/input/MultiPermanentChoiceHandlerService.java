@@ -1197,7 +1197,9 @@ public class MultiPermanentChoiceHandlerService {
             MultiPermanentChoiceContext.PutAttackingCreaturesOnLibrary nextContext =
                     new MultiPermanentChoiceContext.PutAttackingCreaturesOnLibrary(laterCreatureIds,
                             topIds, bottomIds, sourceCardName);
-            playerInputService.beginMultiPermanentChoice(gameData, ownerId, ownerCreatureIds,
+            // "Their choice of the top or bottom" picks a position, not a permanent, so one that can't be chosen
+            // still goes into the library.
+            playerInputService.beginRuleMultiPermanentChoice(gameData, ownerId, ownerCreatureIds,
                     ownerCreatureIds.size(), nextContext,
                     sourceCardName + " — Choose attacking creatures to put on top of their owners' libraries. "
                             + "The rest go on the bottom.");
@@ -1971,8 +1973,9 @@ public class MultiPermanentChoiceHandlerService {
 
         int remainingCount = context.remainingCount() - 1;
         if (remainingCount > 0) {
-            List<UUID> candidates = permanentCounterSupport.opponentCreaturesThatCanReceiveCounter(
-                    gameData, context.placingPlayerId(), context.counterType());
+            List<UUID> candidates = gameQueryService.choosablePermanentIds(gameData,
+                    permanentCounterSupport.opponentCreaturesThatCanReceiveCounter(
+                            gameData, context.placingPlayerId(), context.counterType()));
             if (!candidates.isEmpty()) {
                 playerInputService.beginMultiPermanentChoice(gameData, context.placingPlayerId(), candidates, 1,
                         new MultiPermanentChoiceContext.OpponentCreatureCounterPlacement(

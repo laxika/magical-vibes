@@ -50,12 +50,13 @@ public class BoostEquippedCreatureUntilEndOfTurnEffectHandler implements NormalE
         Permanent equippedCreature = subjectResolutionService.permanent(gameData, entry, effect, Subjects.attached());
 
         List<UUID> candidateIds = new ArrayList<>();
-        if (equippedCreature != null) {
+        if (equippedCreature != null && !gameQueryService.cantBeChosen(gameData, equippedCreature)) {
             candidateIds.add(equippedCreature.getId());
         }
         for (Permanent permanent : gameData.playerBattlefields.getOrDefault(entry.getControllerId(), List.of())) {
             if (!candidateIds.contains(permanent.getId())
                     && gameQueryService.isCreature(gameData, permanent)
+                    && !gameQueryService.cantBeChosen(gameData, permanent)
                     && predicateEvaluationService.matchesPermanentPredicate(
                     gameData, permanent, e.orControlledCreatureMatching())) {
                 candidateIds.add(permanent.getId());

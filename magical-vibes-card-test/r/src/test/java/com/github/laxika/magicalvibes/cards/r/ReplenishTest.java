@@ -168,15 +168,17 @@ class ReplenishTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("An Aura returned without targeting can't enchant a permanent that can't be chosen")
-    void auraHostMustBeChoosable() {
-        harness.addToBattlefield(player1, new GlimpseTheUnthinkablePlaytest());
+    @DisplayName("An Aura returned without targeting can enchant a permanent that can't be chosen, a game-rule choice")
+    void auraCanEnchantUnchoosablePermanent() {
+        Permanent glimpse = harness.addToBattlefieldAndReturn(player1, new GlimpseTheUnthinkablePlaytest());
         Card aura = new PatternOfRebirth();
         harness.setGraveyard(player1, List.of(aura));
 
         castReplenish();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.playerGraveyards.get(player1.getId())).contains(aura);
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard().getId().equals(aura.getId())
+                        && glimpse.getId().equals(permanent.getAttachedTo()));
     }
 }

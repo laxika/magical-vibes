@@ -61,9 +61,28 @@ public class EachPlayerSacrificesDownToCountEffectHandler implements NormalEffec
             }
             if (toSacrifice >= matching.size()) {
                 matching.stream().map(Permanent::getId).forEach(autoSacrificeIds::add);
+            } else if (downTo.choosesKept()) {
+                List<Permanent> keepable = matching.stream()
+                        .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
+                        .toList();
+                if (keepable.size() <= downTo.count()) {
+                    matching.stream().filter(permanent -> !keepable.contains(permanent))
+                            .map(Permanent::getId).forEach(autoSacrificeIds::add);
+                } else {
+                    choosers.add(new PendingForcedSacrifice(playerId, downTo.count(),
+                            matching.stream().map(Permanent::getId).toList()));
+                }
             } else {
-                choosers.add(new PendingForcedSacrifice(playerId, downTo.choosesKept() ? downTo.count() : toSacrifice,
-                        matching.stream().map(Permanent::getId).toList()));
+                List<UUID> sacrificeable = matching.stream()
+                        .filter(permanent -> !gameQueryService.cantBeChosenToSacrifice(
+                                gameData, permanent, downTo.filter()))
+                        .map(Permanent::getId)
+                        .toList();
+                if (toSacrifice >= sacrificeable.size()) {
+                    autoSacrificeIds.addAll(sacrificeable);
+                } else {
+                    choosers.add(new PendingForcedSacrifice(playerId, toSacrifice, sacrificeable));
+                }
             }
         }
 

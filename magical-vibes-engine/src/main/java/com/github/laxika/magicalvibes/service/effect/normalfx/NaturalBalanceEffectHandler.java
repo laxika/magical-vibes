@@ -19,9 +19,10 @@ import org.springframework.stereotype.Component;
 /**
  * Resolves {@link NaturalBalanceEffect}. Land counts are read once, up front, so the two halves are
  * over disjoint player sets: players with six or more lands sacrifice down to five (they choose
- * which of their lands to sacrifice), players with four or fewer may search for up to five minus
- * their land count basic land cards. Both halves are queued in APNAP order (CR 101.4) and run
- * through {@link BasicLandSearchQueueSupport}, searches first.
+ * which of their lands to sacrifice; a land that can't be chosen can't be kept, so it is always
+ * sacrificed), players with four or fewer may search for up to five minus their land count basic
+ * land cards. Both halves are queued in APNAP order (CR 101.4) and run through
+ * {@link BasicLandSearchQueueSupport}, searches first.
  */
 @Component
 @RequiredArgsConstructor
@@ -43,6 +44,7 @@ public class NaturalBalanceEffectHandler implements NormalEffectHandlerBean {
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         List<LibrarySearchFollowUp.BasicLandsPick> searchers = new ArrayList<>();
         List<PendingForcedSacrifice> sacrificers = new ArrayList<>();
+        List<UUID> unkeepableLandIds = new ArrayList<>();
 
         for (UUID playerId : basicLandSearchQueueSupport.apnapOrder(gameData)) {
             List<Permanent> lands = lands(gameData, playerId);
@@ -51,8 +53,16 @@ public class NaturalBalanceEffectHandler implements NormalEffectHandlerBean {
                         gameData, playerId, entry.getControllerId())) {
                     continue;
                 }
-                List<UUID> landIds = lands.stream().map(Permanent::getId).toList();
-                sacrificers.add(new PendingForcedSacrifice(playerId, lands.size() - TARGET_LANDS, landIds));
+                List<UUID> keepableIds = lands.stream()
+                        .filter(land -> !gameQueryService.cantBeChosen(gameData, land))
+                        .map(Permanent::getId)
+                        .toList();
+                lands.stream().map(Permanent::getId).filter(id -> !keepableIds.contains(id))
+                        .forEach(unkeepableLandIds::add);
+                if (keepableIds.size() > TARGET_LANDS) {
+                    sacrificers.add(new PendingForcedSacrifice(
+                            playerId, keepableIds.size() - TARGET_LANDS, keepableIds));
+                }
             } else if (lands.size() < TARGET_LANDS) {
                 searchers.add(new LibrarySearchFollowUp.BasicLandsPick(playerId, TARGET_LANDS - lands.size()));
             }
@@ -65,8 +75,11 @@ public class NaturalBalanceEffectHandler implements NormalEffectHandlerBean {
                 searches.basicLandSearchQueue().withOptionalSearch(true));
         if (!sacrificers.isEmpty()) {
             destructionSupport.beginNextForcedSacrificeFromQueue(
-                    gameData, sacrificers, List.of(), true, searches);
+                    gameData, sacrificers, unkeepableLandIds, true, searches);
         } else {
+            if (!unkeepableLandIds.isEmpty()) {
+                destructionSupport.performSimultaneousSacrifice(gameData, unkeepableLandIds);
+            }
             basicLandSearchQueueSupport.advance(gameData, searches);
         }
     }

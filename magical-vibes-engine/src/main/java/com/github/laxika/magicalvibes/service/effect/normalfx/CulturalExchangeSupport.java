@@ -145,7 +145,8 @@ public class CulturalExchangeSupport {
         }
         List<UUID> creatureIds = new ArrayList<>();
         for (Permanent permanent : battlefield) {
-            if (gameQueryService.isCreature(gameData, permanent)) {
+            if (gameQueryService.isCreature(gameData, permanent)
+                    && !gameQueryService.cantBeChosen(gameData, permanent)) {
                 creatureIds.add(permanent.getId());
             }
         }

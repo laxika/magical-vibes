@@ -61,7 +61,7 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
         if (oneOfSeveral) {
             List<UUID> group = triggeringPermanentIds(gameData, entry, effect);
             if (group.size() > 1) {
-                List<UUID> candidates = group.stream()
+                List<UUID> candidates = gameQueryService.choosablePermanentIds(gameData, group).stream()
                         .filter(id -> gameQueryService.findPermanentById(gameData, id) != null)
                         .toList();
                 if (candidates.size() > 1) {
@@ -158,11 +158,13 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
     }
 
     /**
-     * "That creature", or "one of them" when only one of the event's permanents is still on the battlefield: that one;
-     * with none left, the first, copied as it last existed on the battlefield (CR 608.2h).
+     * "That creature", or "one of them" when only one of the event's permanents that can be chosen is still on the
+     * battlefield: that one; with none left, the first, copied as it last existed on the battlefield (CR 608.2h).
+     * "One of them" leaves out the permanents that can't be chosen; a lone "that creature" involves no choice.
      */
     private List<UUID> triggeringPermanentToCopy(GameData gameData, StackEntry entry, CardEffect effect) {
-        List<UUID> ids = triggeringPermanentIds(gameData, entry, effect);
+        List<UUID> group = triggeringPermanentIds(gameData, entry, effect);
+        List<UUID> ids = group.size() > 1 ? gameQueryService.choosablePermanentIds(gameData, group) : group;
         return ids.stream()
                 .filter(id -> gameQueryService.findPermanentById(gameData, id) != null)
                 .findFirst()

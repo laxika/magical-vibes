@@ -1178,6 +1178,7 @@ public class CombatAttackService {
                 .filter(permanent -> !usedSupporterIds.contains(permanent.getId()))
                 .filter(permanent -> !permanent.isTapped() && !permanent.isAttacking())
                 .filter(permanent -> gameQueryService.isCreature(gameData, permanent))
+                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                 .filter(permanent -> !permanent.isSummoningSick()
                         || gameQueryService.hasKeyword(gameData, permanent, Keyword.HASTE))
                 .map(Permanent::getId)

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +33,7 @@ public class UntapPermanentsEffectHandler implements NormalEffectHandlerBean {
     private final GameLogService gameLogService;
     private final TapUntapSupport tapUntapSupport;
     private final PlayerInputService playerInputService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -79,10 +81,13 @@ public class UntapPermanentsEffectHandler implements NormalEffectHandlerBean {
      * at resolution; picking none is legal. Untapping the first N in battlefield order would deny that choice.
      */
     private void beginChoice(GameData gameData, StackEntry entry, UntapPermanentsEffect e, List<Permanent> tapped) {
-        if (tapped.isEmpty()) {
+        List<UUID> validIds = tapped.stream()
+                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
+                .map(Permanent::getId)
+                .toList();
+        if (validIds.isEmpty()) {
             return;
         }
-        List<UUID> validIds = tapped.stream().map(Permanent::getId).toList();
         int maxCount = Math.min(e.chosenCount(), validIds.size());
         playerInputService.beginMultiPermanentChoice(gameData, entry.getControllerId(), validIds, maxCount,
                 new MultiPermanentChoiceContext.UntapChosenPermanents(entry.getCard().getName()),

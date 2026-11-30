@@ -82,6 +82,7 @@ public class SuspectChosenOtherCreatureEffectHandler implements NormalEffectHand
             if (permanent != null
                     && !permanent.getId().equals(entry.getSourcePermanentId())
                     && gameQueryService.isCreature(gameData, permanent)
+                    && !gameQueryService.cantBeChosen(gameData, permanent)
                     && entry.getControllerId().equals(gameQueryService.findPermanentController(gameData, enteredId))) {
                 eligibleIds.add(enteredId);
             }

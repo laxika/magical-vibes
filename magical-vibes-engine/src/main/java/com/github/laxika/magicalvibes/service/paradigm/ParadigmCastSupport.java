@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
@@ -37,6 +38,7 @@ public class ParadigmCastSupport {
     private final InputCompletionService inputCompletionService;
     private final ExileCastTargetSupport exileCastTargetSupport;
     private final CastingPermissionService castingPermissionService;
+    private final GameQueryService gameQueryService;
 
     // @Lazy breaks cycle: ParadigmCastSupport → InputCompletionService → TurnProgressionService →
     // StepTriggerService → ParadigmService → ParadigmCastSupport.
@@ -45,13 +47,15 @@ public class ParadigmCastSupport {
                                @Lazy SpellEvents spellEvents,
                                @Lazy InputCompletionService inputCompletionService,
                                ExileCastTargetSupport exileCastTargetSupport,
-                               @Lazy CastingPermissionService castingPermissionService) {
+                               @Lazy CastingPermissionService castingPermissionService,
+                               GameQueryService gameQueryService) {
         this.gameLogService = gameLogService;
         this.playerInputService = playerInputService;
         this.spellEvents = spellEvents;
         this.inputCompletionService = inputCompletionService;
         this.exileCastTargetSupport = exileCastTargetSupport;
         this.castingPermissionService = castingPermissionService;
+        this.gameQueryService = gameQueryService;
     }
 
     public void castFromExileWithoutPaying(GameData gameData, Player player, UUID exileCardId) {
@@ -82,7 +86,8 @@ public class ParadigmCastSupport {
         String playerName = player.getUsername();
 
         if (EffectResolution.needsTarget(card)) {
-            List<UUID> firstCandidates = exileCastTargetSupport.firstSlotCandidates(gameData, card, playerId);
+            List<UUID> firstCandidates = gameQueryService.choosablePermanentIds(gameData,
+                    exileCastTargetSupport.firstSlotCandidates(gameData, card, playerId));
             boolean multiTarget = card.getMaxTargets() > 1;
             // Multi-target: require a full legal set of targets (CR 601.2c) before prompting.
             boolean hasLegalTargets = multiTarget

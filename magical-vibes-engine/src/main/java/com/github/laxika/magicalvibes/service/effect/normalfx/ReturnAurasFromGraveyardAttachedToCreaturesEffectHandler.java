@@ -122,7 +122,8 @@ public class ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler implements
             gameData.interaction.setPermanentChoiceContext(
                     new PermanentChoiceContext.AttachReturnedAuraToCreature(
                             controllerId, auraCardId, remaining, placedAuras, placedCreatures));
-            playerInputService.beginPermanentChoice(gameData, controllerId, targetIds,
+            playerInputService.beginRulePermanentChoice(gameData, controllerId, targetIds,
+                    gameData.interaction.permanentChoiceContext(),
                     "Choose a creature you control to attach " + auraCard.getName() + " to.");
             return;
         }

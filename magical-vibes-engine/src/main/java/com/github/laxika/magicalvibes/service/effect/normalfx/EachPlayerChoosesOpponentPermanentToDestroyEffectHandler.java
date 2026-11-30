@@ -102,7 +102,8 @@ public class EachPlayerChoosesOpponentPermanentToDestroyEffectHandler implements
                 continue;
             }
             for (Permanent permanent : battlefield) {
-                if (predicateEvaluationService.matchesPermanentPredicate(permanent, filter, filterContext)) {
+                if (predicateEvaluationService.matchesPermanentPredicate(permanent, filter, filterContext)
+                        && !gameQueryService.cantBeChosen(gameData, permanent)) {
                     candidateIds.add(permanent.getId());
                 }
             }

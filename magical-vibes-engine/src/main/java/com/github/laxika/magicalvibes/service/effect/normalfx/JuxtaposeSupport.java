@@ -149,7 +149,10 @@ public class JuxtaposeSupport {
         // EffectResolutionService finalize the spell.
     }
 
-    /** The permanents {@code playerId} controls of the current type that are tied for greatest mana value. */
+    /**
+     * The permanents {@code playerId} controls of the current type that are tied for greatest mana value; when
+     * more than one is tied, the tie-break is a choice, so ones that can't be chosen are left out.
+     */
     private List<Permanent> tiedForGreatest(GameData gameData, UUID playerId, boolean artifactPhase) {
         List<Permanent> matching = new ArrayList<>();
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
@@ -168,8 +171,11 @@ public class JuxtaposeSupport {
         }
         int maxManaValue = matching.stream()
                 .mapToInt(p -> gameQueryService.getPermanentManaValue(gameData, p)).max().orElse(0);
-        return matching.stream()
+        List<Permanent> tied = matching.stream()
                 .filter(p -> gameQueryService.getPermanentManaValue(gameData, p) == maxManaValue)
                 .toList();
+        return tied.size() > 1
+                ? tied.stream().filter(p -> !gameQueryService.cantBeChosen(gameData, p)).toList()
+                : tied;
     }
 }

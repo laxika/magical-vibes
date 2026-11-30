@@ -161,7 +161,8 @@ public class AttackSacrificeCostService {
         }
         int count = 0;
         for (Permanent permanent : battlefield) {
-            if (predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, filter)) {
+            if (predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, filter)
+                    && !gameQueryService.cantBeChosenToSacrifice(gameData, permanent, filter)) {
                 count++;
             }
         }
@@ -172,6 +173,7 @@ public class AttackSacrificeCostService {
         List<Permanent> candidates = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                 .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
                         gameData, permanent, filter))
+                .filter(permanent -> !gameQueryService.cantBeChosenToSacrifice(gameData, permanent, filter))
                 .toList();
         if (candidates.size() > count) {
             playerInputService.beginMultiPermanentChoice(gameData, playerId,

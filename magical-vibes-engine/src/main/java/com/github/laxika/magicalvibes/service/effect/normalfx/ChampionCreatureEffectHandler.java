@@ -94,7 +94,8 @@ public class ChampionCreatureEffectHandler implements NormalEffectHandlerBean {
             return validIds;
         }
         for (Permanent p : battlefield) {
-            if (isValidChampionTarget(gameData, sourcePermanent, p, championedSubtypes)) {
+            if (isValidChampionTarget(gameData, sourcePermanent, p, championedSubtypes)
+                    && !gameQueryService.cantBeChosen(gameData, p)) {
                 validIds.add(p.getId());
             }
         }

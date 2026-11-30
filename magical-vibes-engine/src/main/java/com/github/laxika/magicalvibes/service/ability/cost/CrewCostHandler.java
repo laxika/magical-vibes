@@ -78,6 +78,7 @@ public class CrewCostHandler implements PermanentChoiceCostHandler {
                 // "Other untapped creatures" excludes the source permanent.
                 .filter(p -> sourcePermanentId == null || !p.getId().equals(sourcePermanentId))
                 .filter(p -> gameQueryService.isCreature(gameData, p))
+                .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                 .filter(p -> !(isCrew())
                         || !gameQueryService.hasAuraWithEffect(gameData, p, EnchantedCreatureCantCrewEffect.class))
                 .map(Permanent::getId)
@@ -97,6 +98,9 @@ public class CrewCostHandler implements PermanentChoiceCostHandler {
         }
         if (!gameQueryService.isCreature(gameData, chosen)) {
             throw new IllegalStateException("Permanent is not a creature");
+        }
+        if (gameQueryService.cantBeChosen(gameData, chosen)) {
+            throw new IllegalStateException("That creature can't be chosen");
         }
         if (isCrew()
                 && gameQueryService.hasAuraWithEffect(gameData, chosen, EnchantedCreatureCantCrewEffect.class)) {

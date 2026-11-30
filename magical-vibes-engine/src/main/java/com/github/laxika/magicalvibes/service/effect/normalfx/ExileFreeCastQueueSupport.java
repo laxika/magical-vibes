@@ -843,7 +843,8 @@ public class ExileFreeCastQueueSupport {
             return true;
         }
         if (costs.size() == 1 && costs.getFirst() instanceof com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost) {
-            List<UUID> candidates = spellCastingService.beholdCostCandidates(gameData, entry);
+            List<UUID> candidates = gameQueryService.choosablePermanentIds(gameData,
+                    spellCastingService.beholdCostCandidates(gameData, entry));
             if (candidates.isEmpty()) throw new IllegalStateException("No object can pay the behold cost");
             gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.FreeCastBeholdCost(entry));
             playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), candidates,
@@ -873,7 +874,8 @@ public class ExileFreeCastQueueSupport {
                     .stream()
                     .filter(permanent -> !permanent.isTapped()
                             && predicateEvaluationService.matchesPermanentPredicate(
-                            gameData, permanent, tapCost.filter()))
+                            gameData, permanent, tapCost.filter())
+                            && !gameQueryService.cantBeChosen(gameData, permanent))
                     .map(com.github.laxika.magicalvibes.model.Permanent::getId).toList();
             // A spell cast without paying its mana cost announces X = 0.
             int required = tapCost.count() instanceof com.github.laxika.magicalvibes.model.amount.Fixed fixed
@@ -892,7 +894,8 @@ public class ExileFreeCastQueueSupport {
             // (Devour in Flames) still has to be paid when the spell is cast without paying its mana cost.
             List<UUID> candidates = gameData.playerBattlefields.getOrDefault(entry.getControllerId(), List.of()).stream()
                     .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                            gameData, permanent, returnCost.filter()))
+                            gameData, permanent, returnCost.filter())
+                            && !gameQueryService.cantBeChosen(gameData, permanent))
                     .map(com.github.laxika.magicalvibes.model.Permanent::getId).toList();
             if (candidates.isEmpty()) throw new IllegalStateException("Nothing can pay the return-to-hand cost");
             gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.FreeCastSacrificeCost(entry));
@@ -1022,7 +1025,7 @@ public class ExileFreeCastQueueSupport {
                         gameData, permanent, cost.consumedPermanentFilter())
                         && (cost.sacrifices()
                         ? gameQueryService.canChooseToSacrificeForCosts(gameData, permanent)
-                        : !permanent.isTapped()))
+                        : !permanent.isTapped() && !gameQueryService.cantBeChosen(gameData, permanent)))
                 .map(com.github.laxika.magicalvibes.model.Permanent::getId).toList();
     }
 

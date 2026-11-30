@@ -244,10 +244,12 @@ public class ReturnAllCardsExiledWithSourceEffectHandler implements NormalEffect
                 .filter(gameData.playerIds::contains)
                 .toList();
         if (playerTargets.isEmpty()) {
-            playerInputService.beginPermanentChoice(gameData, chooserId, permanentTargets,
+            playerInputService.beginRulePermanentChoice(gameData, chooserId, permanentTargets,
+                    gameData.interaction.permanentChoiceContext(),
                     "Choose a permanent for " + auraCard.getName() + " to enchant.");
         } else {
-            playerInputService.beginAnyTargetChoice(gameData, chooserId, permanentTargets, playerTargets,
+            playerInputService.beginRuleAnyTargetChoice(gameData, chooserId, permanentTargets, playerTargets,
+                    gameData.interaction.permanentChoiceContext(),
                     "Choose a permanent or player for " + auraCard.getName() + " to enchant.");
         }
     }
@@ -255,8 +257,7 @@ public class ReturnAllCardsExiledWithSourceEffectHandler implements NormalEffect
     List<UUID> legalAuraHosts(GameData gameData, Card auraCard, UUID auraControllerId) {
         List<UUID> hosts = new ArrayList<>();
         gameData.forEachPermanent((ignored, candidate) -> {
-            if (auraAttachmentService.canEnchant(gameData, auraCard, auraControllerId, candidate)
-                    && !gameQueryService.cantBeChosen(gameData, candidate)) {
+            if (auraAttachmentService.canEnchant(gameData, auraCard, auraControllerId, candidate)) {
                 hosts.add(candidate.getId());
             }
         });

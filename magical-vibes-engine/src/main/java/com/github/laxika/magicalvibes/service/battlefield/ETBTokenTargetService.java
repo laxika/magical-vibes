@@ -122,9 +122,10 @@ public class ETBTokenTargetService {
                         gameData, pending.effects(), pending.sourceCard().getTargetFilter(),
                         pending.controllerId(), pending.sourceCard(), TriggerTargetCollector.Options.ATTACK,
                         sourcePermanent);
-                validPermanentTargetIds.addAll(permanentTargets.validTargets().stream()
-                        .filter(id -> !gameData.playerIds.contains(id))
-                        .toList());
+                validPermanentTargetIds.addAll(gameQueryService.choosablePermanentIds(gameData,
+                        permanentTargets.validTargets().stream()
+                                .filter(id -> !gameData.playerIds.contains(id))
+                                .toList()));
             }
 
             if (validSpellCardIds.isEmpty() && validPermanentTargetIds.isEmpty()) {
@@ -393,6 +394,8 @@ public class ETBTokenTargetService {
                             && selectedManaValue + gameQueryService.getPermanentManaValue(gameData, candidate) > aggregateManaValueLimit;
                 });
             }
+
+            validPermanentTargets.retainAll(gameQueryService.choosablePermanentIds(gameData, validPermanentTargets));
 
             boolean noLegalTargets = validPlayerTargets.isEmpty()
                     && validPermanentTargets.isEmpty()

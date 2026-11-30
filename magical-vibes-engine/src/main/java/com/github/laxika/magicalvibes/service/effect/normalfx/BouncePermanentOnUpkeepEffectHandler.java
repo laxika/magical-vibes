@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.BouncePermanentOnUpkeepEffect
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import java.util.ArrayList;
@@ -24,6 +25,7 @@ public class BouncePermanentOnUpkeepEffectHandler implements NormalEffectHandler
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -50,7 +52,8 @@ public class BouncePermanentOnUpkeepEffectHandler implements NormalEffectHandler
                         bounceEffect.filters(),
                         FilterContext.of(gameData)
                                 .withSourceCardId(entry.getCard().getId())
-                                .withSourceControllerId(entry.getControllerId()))) {
+                                .withSourceControllerId(entry.getControllerId()))
+                        && !gameQueryService.cantBeChosen(gameData, p)) {
                     permanentIds.add(p.getId());
                 }
             }

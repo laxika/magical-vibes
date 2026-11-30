@@ -53,7 +53,8 @@ public class SacrificeArtifactThenDealDividedDamageEffectHandler implements Norm
         List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
         if (battlefield != null) {
             for (Permanent p : battlefield) {
-                if (gameQueryService.isArtifact(gameData, p)) {
+                if (gameQueryService.isArtifact(gameData, p)
+                        && !gameQueryService.cantBeChosenToSacrifice(gameData, p)) {
                     validArtifactIds.add(p.getId());
                 }
             }

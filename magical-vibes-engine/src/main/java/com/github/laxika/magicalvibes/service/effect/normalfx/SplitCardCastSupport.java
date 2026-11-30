@@ -494,7 +494,8 @@ public class SplitCardCastSupport {
     private List<UUID> slotCandidates(GameData gameData, Card card, List<CardEffect> spellEffects,
                                       UUID controllerId, List<UUID> chosenTargets, int modeEncoding) {
         if (!hasTargetSlots(card)) {
-            return exileCastTargetSupport.effectTargetCandidates(gameData, card, spellEffects, controllerId);
+            return gameQueryService.choosablePermanentIds(gameData,
+                    exileCastTargetSupport.effectTargetCandidates(gameData, card, spellEffects, controllerId));
         }
         if (card.getMultiTargetFilters().get(chosenTargets.size()) == null) {
             List<UUID> candidates = new ArrayList<>(
@@ -502,9 +503,10 @@ public class SplitCardCastSupport {
             if (!card.isAllowSharedTargets()) {
                 candidates.removeAll(chosenTargets);
             }
-            return candidates;
+            return gameQueryService.choosablePermanentIds(gameData, candidates);
         }
-        return exileCastTargetSupport.nextSlotCandidates(gameData, card, controllerId, chosenTargets, modeEncoding);
+        return gameQueryService.choosablePermanentIds(gameData,
+                exileCastTargetSupport.nextSlotCandidates(gameData, card, controllerId, chosenTargets, modeEncoding));
     }
 
     private void beginTargetChoice(GameData gameData, SplitCardCast.Targeting targeting, List<UUID> candidates) {

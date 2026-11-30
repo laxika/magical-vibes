@@ -38,7 +38,8 @@ public class PutCounterOnOneTargetEffectHandler implements NormalEffectHandlerBe
         List<UUID> legalTargets = targetIds.stream()
                 .filter(targetId -> {
                     Permanent target = gameQueryService.findPermanentById(gameData, targetId);
-                    return target != null && gameQueryService.isCreature(gameData, target);
+                    return target != null && gameQueryService.isCreature(gameData, target)
+                            && !gameQueryService.cantBeChosen(gameData, target);
                 })
                 .distinct()
                 .toList();

@@ -97,6 +97,8 @@ class ResolutionCostPaymentServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(gameQueryService.choosablePermanentIds(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any())).thenCallRealMethod();
         payerId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", payerId, "Payer");
         gd.playerIds.add(payerId);

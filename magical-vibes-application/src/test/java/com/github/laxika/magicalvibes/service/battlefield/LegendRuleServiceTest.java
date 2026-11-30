@@ -174,7 +174,7 @@ class LegendRuleServiceTest {
 
             assertThat(result).isFalse();
             assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
-            verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), anyString());
+            verify(playerInputService, never()).beginRulePermanentChoice(any(), any(), anyList(), any(), anyString());
         }
 
         @Test
@@ -186,7 +186,7 @@ class LegendRuleServiceTest {
 
             assertThat(result).isFalse();
             assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
-            verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), anyString());
+            verify(playerInputService, never()).beginRulePermanentChoice(any(), any(), anyList(), any(), anyString());
         }
 
         @Test
@@ -198,7 +198,7 @@ class LegendRuleServiceTest {
             boolean result = svc.checkLegendRule(gd, player1Id);
 
             assertThat(result).isFalse();
-            verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), anyString());
+            verify(playerInputService, never()).beginRulePermanentChoice(any(), any(), anyList(), any(), anyString());
         }
 
         @Test
@@ -210,7 +210,7 @@ class LegendRuleServiceTest {
             boolean result = svc.checkLegendRule(gd, player1Id);
 
             assertThat(result).isFalse();
-            verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), anyString());
+            verify(playerInputService, never()).beginRulePermanentChoice(any(), any(), anyList(), any(), anyString());
         }
 
         @Test
@@ -224,7 +224,7 @@ class LegendRuleServiceTest {
 
             assertThat(result1).isFalse();
             assertThat(result2).isFalse();
-            verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), anyString());
+            verify(playerInputService, never()).beginRulePermanentChoice(any(), any(), anyList(), any(), anyString());
         }
     }
 
@@ -245,7 +245,7 @@ class LegendRuleServiceTest {
             addPermanent(player1Id, exemptLegend());
 
             assertThat(svc.checkLegendRule(gd, player1Id)).isFalse();
-            verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), anyString());
+            verify(playerInputService, never()).beginRulePermanentChoice(any(), any(), anyList(), any(), anyString());
         }
 
         @Test
@@ -265,7 +265,7 @@ class LegendRuleServiceTest {
             addPermanent(player1Id, createLegendaryCreature("Brothers Yamazaki"));
 
             assertThat(svc.checkLegendRule(gd, player1Id)).isFalse();
-            verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), anyString());
+            verify(playerInputService, never()).beginRulePermanentChoice(any(), any(), anyList(), any(), anyString());
         }
     }
 
@@ -319,7 +319,7 @@ class LegendRuleServiceTest {
             addPermanent(player1Id, createLegendaryCreature("Test Legend"));
 
             assertThat(svc.checkLegendRule(gd, player1Id)).isFalse();
-            verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), anyString());
+            verify(playerInputService, never()).beginRulePermanentChoice(any(), any(), anyList(), any(), anyString());
         }
 
         @Test
@@ -350,7 +350,7 @@ class LegendRuleServiceTest {
             when(gameQueryService.isCreature(eq(gd), any(Permanent.class))).thenReturn(true);
 
             assertThat(svc.checkLegendRule(gd, player1Id)).isFalse();
-            verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), anyString());
+            verify(playerInputService, never()).beginRulePermanentChoice(any(), any(), anyList(), any(), anyString());
         }
     }
 
@@ -374,7 +374,7 @@ class LegendRuleServiceTest {
             addPermanent(player1Id, secondToken);
 
             assertThat(svc.checkLegendRule(gd, player1Id)).isFalse();
-            verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), anyString());
+            verify(playerInputService, never()).beginRulePermanentChoice(any(), any(), anyList(), any(), anyString());
         }
     }
 
@@ -422,17 +422,18 @@ class LegendRuleServiceTest {
         }
 
         @Test
-        @DisplayName("Calls PlayerInputService.beginPermanentChoice on violation")
+        @DisplayName("Opens the unfiltered game-rule permanent choice on violation")
         void callsPlayerInputServiceOnViolation() {
             Permanent perm1 = addPermanent(player1Id, createLegendaryCreature("Test Legend"));
             Permanent perm2 = addPermanent(player1Id, createLegendaryCreature("Test Legend"));
 
             svc.checkLegendRule(gd, player1Id);
 
-            verify(playerInputService).beginPermanentChoice(
+            verify(playerInputService).beginRulePermanentChoice(
                     eq(gd),
                     eq(player1Id),
                     eq(List.of(perm1.getId(), perm2.getId())),
+                    any(PermanentChoiceContext.LegendRule.class),
                     eq("You control multiple legendary permanents named Test Legend. Choose one to keep.")
             );
         }
@@ -459,10 +460,11 @@ class LegendRuleServiceTest {
 
             svc.checkLegendRule(gd, player1Id);
 
-            verify(playerInputService).beginPermanentChoice(
+            verify(playerInputService).beginRulePermanentChoice(
                     eq(gd),
                     eq(player1Id),
                     eq(List.of(perm1.getId(), perm2.getId())),
+                    any(PermanentChoiceContext.LegendRule.class),
                     anyString()
             );
         }
@@ -484,7 +486,7 @@ class LegendRuleServiceTest {
             assertThat(choiceName).isIn("Legend A", "Legend B");
 
             // PlayerInputService should be called exactly once (only first violation)
-            verify(playerInputService).beginPermanentChoice(any(), any(), anyList(), anyString());
+            verify(playerInputService).beginRulePermanentChoice(any(), any(), anyList(), any(), anyString());
         }
     }
 }

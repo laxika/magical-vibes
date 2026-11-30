@@ -158,8 +158,9 @@ public class RagingRiverEffectHandler implements NormalEffectHandlerBean {
                         state.groundCreatureIdsByDefendingPlayer(), pile1ByPlayer, pile2ByPlayer,
                         nextDefendingPlayerIndex, state.nextAttackerIndex());
                 gameData.queueInteraction(nextState);
-                playerInputService.beginMultiPermanentChoice(gameData, defendingPlayerId, groundCreatureIds,
-                        groundCreatureIds.size(),
+                // Separating into piles chooses no permanent, so one that can't be chosen still goes into a pile.
+                playerInputService.beginRuleMultiPermanentChoice(gameData, defendingPlayerId, groundCreatureIds,
+                        groundCreatureIds.size(), null,
                         "Separate your nonflying creatures into left and right piles. "
                                 + "Select creatures for Left (unselected form Right).");
                 return;

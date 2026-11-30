@@ -89,6 +89,7 @@ public class MultiplePermanentUntapCostHandler implements PermanentChoiceCostHan
                 .filter(p -> isUntapCandidate(p))
                 .filter(p -> !chosenSoFar.contains(p.getId()))
                 .filter(p -> !gameQueryService.cantBecomeUntapped(gameData, p))
+                .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                 .filter(p -> !cost.excludeSource() || !p.getId().equals(sourcePermanentId))
                 .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
                 .map(Permanent::getId)
@@ -143,6 +144,9 @@ public class MultiplePermanentUntapCostHandler implements PermanentChoiceCostHan
         }
         if (gameQueryService.cantBecomeUntapped(gameData, chosen)) {
             throw new IllegalStateException("Permanent can't become untapped");
+        }
+        if (gameQueryService.cantBeChosen(gameData, chosen)) {
+            throw new IllegalStateException("That permanent can't be chosen");
         }
         if (cost.excludeSource() && chosen.getId().equals(sourcePermanentId)) {
             throw new IllegalStateException("Cannot untap the source permanent for this cost");

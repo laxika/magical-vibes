@@ -43,6 +43,9 @@ public class TargetPlayerSacrificesCreatureAndPlaneswalkerEffectHandler implemen
         List<Permanent> battlefield = gameData.playerBattlefields.get(targetPlayerId);
         if (battlefield != null) {
             for (Permanent permanent : battlefield) {
+                if (gameQueryService.cantBeChosenToSacrifice(gameData, permanent)) {
+                    continue;
+                }
                 boolean creature = gameQueryService.isCreature(gameData, permanent);
                 boolean planeswalker = gameQueryService.isPlaneswalker(gameData, permanent);
                 if (creature) {

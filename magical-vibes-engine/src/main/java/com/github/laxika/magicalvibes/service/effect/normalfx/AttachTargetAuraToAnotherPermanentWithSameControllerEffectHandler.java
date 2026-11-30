@@ -115,7 +115,8 @@ public class AttachTargetAuraToAnotherPermanentWithSameControllerEffectHandler
                 return;
             }
             if (auraAttachmentService.canEnchant(gameData, aura.getCard(), auraControllerId, permanent)
-                    && !gameQueryService.hasProtectionFromSource(gameData, permanent, aura)) {
+                    && !gameQueryService.hasProtectionFromSource(gameData, permanent, aura)
+                    && !gameQueryService.cantBeChosen(gameData, permanent)) {
                 validTargetIds.add(permanent.getId());
             }
         });

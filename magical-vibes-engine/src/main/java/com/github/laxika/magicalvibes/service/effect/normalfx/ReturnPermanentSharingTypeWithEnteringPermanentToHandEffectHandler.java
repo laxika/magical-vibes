@@ -47,7 +47,8 @@ public class ReturnPermanentSharingTypeWithEnteringPermanentToHandEffectHandler
             if (battlefield != null) {
                 for (Permanent permanent : battlefield) {
                     if (!permanent.getId().equals(enteringPermanentId)
-                            && sharesPermanentType(gameData, permanent, enteringTypes)) {
+                            && sharesPermanentType(gameData, permanent, enteringTypes)
+                            && !gameQueryService.cantBeChosen(gameData, permanent)) {
                         choices.add(permanent.getId());
                     }
                 }

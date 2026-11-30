@@ -82,9 +82,10 @@ public class PreventDamageFromChosenSourceEffectHandler implements NormalEffectH
             sourceFilter = new PermanentColorInPredicate(activationColors);
         }
 
-        List<UUID> validIds = e.scope() == ChosenSourcePreventionScope.NEXT_COMBAT_DAMAGE_TO_CONTROLLER_ALL_BUT_ONE
-                ? collectValidBattlefieldSourceIds(gameData, sourceFilter)
-                : damageSourceChoiceSupport.candidates(gameData, sourceFilter, entry);
+        List<UUID> validIds = gameQueryService.choosablePermanentIds(gameData,
+                e.scope() == ChosenSourcePreventionScope.NEXT_COMBAT_DAMAGE_TO_CONTROLLER_ALL_BUT_ONE
+                        ? collectValidBattlefieldSourceIds(gameData, sourceFilter)
+                        : damageSourceChoiceSupport.candidates(gameData, sourceFilter, entry));
         if (validIds.isEmpty()) {
             preventionSupport.broadcastNoPermanentsForDamageSourceChoice(gameData);
             return;

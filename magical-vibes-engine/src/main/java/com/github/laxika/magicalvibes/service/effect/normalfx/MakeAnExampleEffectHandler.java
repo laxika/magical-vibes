@@ -164,8 +164,9 @@ public class MakeAnExampleEffectHandler implements NormalEffectHandlerBean {
                 gameData.queueInteraction(new PendingPileSeparation(
                         opponentId, progress.controllerId(), creatureIds, List.of(), Map.of(),
                         List.of(), List.of(), CardPileDisposition.MAKE_AN_EXAMPLE, true));
-                playerInputService.beginMultiPermanentChoice(gameData, opponentId, creatureIds,
-                        creatureIds.size(), "Separate your creatures into two piles. Select creatures for "
+                // Separating into piles chooses no permanent, so one that can't be chosen still goes into a pile.
+                playerInputService.beginRuleMultiPermanentChoice(gameData, opponentId, creatureIds,
+                        creatureIds.size(), null, "Separate your creatures into two piles. Select creatures for "
                                 + "Pile 1 (unselected creatures form Pile 2).");
                 return;
             }

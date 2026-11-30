@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.UntapChosenPermanentEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import java.util.ArrayList;
@@ -28,6 +29,7 @@ public class UntapChosenPermanentEffectHandler implements NormalEffectHandlerBea
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -40,8 +42,9 @@ public class UntapChosenPermanentEffectHandler implements NormalEffectHandlerBea
 
         List<UUID> validIds = new ArrayList<>();
         gameData.forEachPermanent((ownerId, perm) -> {
-            if (e.predicate() == null
-                    || predicateEvaluationService.matchesPermanentPredicate(gameData, perm, e.predicate())) {
+            if ((e.predicate() == null
+                    || predicateEvaluationService.matchesPermanentPredicate(gameData, perm, e.predicate()))
+                    && !gameQueryService.cantBeChosen(gameData, perm)) {
                 validIds.add(perm.getId());
             }
         });

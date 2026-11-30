@@ -174,9 +174,10 @@ public class RemoveCounterFromControlledPermanentsCostHandler implements Permane
     }
 
     private boolean matchesFilter(GameData gameData, Permanent permanent) {
-        return cost.permanentPredicate() == null
+        return !gameQueryService.cantBeChosen(gameData, permanent)
+                && (cost.permanentPredicate() == null
                 || predicateEvaluationService.matchesPermanentPredicate(
-                gameData, permanent, cost.permanentPredicate());
+                gameData, permanent, cost.permanentPredicate()));
     }
 
     private int totalCounters(GameData gameData, UUID playerId) {

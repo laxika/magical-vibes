@@ -274,8 +274,7 @@ public class GraveyardReturnSupport {
                     continue;
                 }
                 for (Permanent permanent : battlefield) {
-                    if (auraAttachmentService.canEnchant(gameData, targetCard, auraControllerId, permanent)
-                            && !gameQueryService.cantBeChosen(gameData, permanent)) {
+                    if (auraAttachmentService.canEnchant(gameData, targetCard, auraControllerId, permanent)) {
                         attachTargetIds.add(permanent.getId());
                     }
                 }
@@ -300,8 +299,17 @@ public class GraveyardReturnSupport {
             gameData.interaction.setPendingAuraCard(targetCard);
             gameData.interaction.setPendingAuraOwnerId(auraControllerId);
             gameData.interaction.setPendingAuraGraveyardReturn(effect);
-            playerInputService.beginAnyTargetChoice(gameData, auraControllerId, attachTargetIds, attachPlayerIds,
-                    "Choose a permanent or player for " + targetCard.getName() + " to enchant.");
+            // What an Aura put onto the battlefield this way enchants is a game rule's choice (CR 303.4f), so a
+            // permanent that can't be chosen is still offered.
+            if (attachPlayerIds.isEmpty()) {
+                playerInputService.beginRulePermanentChoice(gameData, auraControllerId, attachTargetIds,
+                        gameData.interaction.permanentChoiceContext(),
+                        "Choose a permanent or player for " + targetCard.getName() + " to enchant.");
+            } else {
+                playerInputService.beginRuleAnyTargetChoice(gameData, auraControllerId, attachTargetIds, attachPlayerIds,
+                        gameData.interaction.permanentChoiceContext(),
+                        "Choose a permanent or player for " + targetCard.getName() + " to enchant.");
+            }
             return;
         }
 
@@ -1501,8 +1509,7 @@ public class GraveyardReturnSupport {
                 List<UUID> attachments = new ArrayList<>();
                 if (card.isAura()) {
                     gameData.forEachPermanent((ignored, candidate) -> {
-                        if (auraAttachmentService.canEnchant(gameData, card, controllerId, candidate)
-                                && !gameQueryService.cantBeChosen(gameData, candidate)) {
+                        if (auraAttachmentService.canEnchant(gameData, card, controllerId, candidate)) {
                             attachments.add(candidate.getId());
                         }
                     });
@@ -1557,7 +1564,6 @@ public class GraveyardReturnSupport {
 
         gameData.forEachPermanent((ignored, candidate) -> {
             if (!predicateEvaluationService.matchesPermanentPredicate(gameData, candidate, attachmentTarget)
-                    || gameQueryService.cantBeChosen(gameData, candidate)
                     || !canEnchant(gameData, auraCard, auraControllerId, candidate)) {
                 return;
             }
@@ -1585,10 +1591,14 @@ public class GraveyardReturnSupport {
         List<UUID> permanentTargets = request.validTargetIds().stream()
                 .filter(id -> !gameData.playerIds.contains(id)).toList();
         if (playerTargets.isEmpty()) {
-            playerInputService.beginPermanentChoice(gameData, request.controllerId(), permanentTargets,
+            // What an Aura put onto the battlefield this way enchants is a game rule's choice (CR 303.4f), so a
+            // permanent that can't be chosen is still offered.
+            playerInputService.beginRulePermanentChoice(gameData, request.controllerId(), permanentTargets,
+                    gameData.interaction.permanentChoiceContext(),
                     "Choose a permanent for " + request.auraCard().getName() + " to enchant.");
         } else {
-            playerInputService.beginAnyTargetChoice(gameData, request.controllerId(), permanentTargets, playerTargets,
+            playerInputService.beginRuleAnyTargetChoice(gameData, request.controllerId(), permanentTargets, playerTargets,
+                    gameData.interaction.permanentChoiceContext(),
                     "Choose a permanent or player for " + request.auraCard().getName() + " to enchant.");
         }
     }
@@ -2454,8 +2464,7 @@ public class GraveyardReturnSupport {
     private List<UUID> findAuraAttachmentCandidates(GameData gameData, Card auraCard, UUID auraControllerId) {
         List<UUID> attachments = new ArrayList<>();
         gameData.forEachPermanent((ignored, candidate) -> {
-            if (auraAttachmentService.canEnchant(gameData, auraCard, auraControllerId, candidate)
-                    && !gameQueryService.cantBeChosen(gameData, candidate)) {
+            if (auraAttachmentService.canEnchant(gameData, auraCard, auraControllerId, candidate)) {
                 attachments.add(candidate.getId());
             }
         });

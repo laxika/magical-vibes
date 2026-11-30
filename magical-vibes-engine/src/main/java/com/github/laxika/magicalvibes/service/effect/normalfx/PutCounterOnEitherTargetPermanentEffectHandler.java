@@ -66,9 +66,9 @@ public class PutCounterOnEitherTargetPermanentEffectHandler implements NormalEff
 
     public void beginCounterPlacement(GameData gameData, StackEntry entry,
                                       List<UUID> targetIds, List<CounterType> counterTypes) {
-        List<UUID> liveTargetIds = targetIds.stream()
+        List<UUID> liveTargetIds = gameQueryService.choosablePermanentIds(gameData, targetIds.stream()
                 .filter(targetId -> gameQueryService.findPermanentById(gameData, targetId) != null)
-                .toList();
+                .toList());
         if (liveTargetIds.isEmpty() || counterTypes.isEmpty()) {
             return;
         }

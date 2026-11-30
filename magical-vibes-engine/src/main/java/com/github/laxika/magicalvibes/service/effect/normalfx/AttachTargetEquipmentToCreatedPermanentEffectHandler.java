@@ -60,7 +60,8 @@ public class AttachTargetEquipmentToCreatedPermanentEffectHandler implements Nor
                 .map(id -> gameQueryService.findPermanentById(gameData, id))
                 .filter(java.util.Objects::nonNull)
                 .filter(host -> gameQueryService.isCreature(gameData, host)
-                        && equipSupport.canAttachEquipment(gameData, equipment, host))
+                        && equipSupport.canAttachEquipment(gameData, equipment, host)
+                        && !gameQueryService.cantBeChosen(gameData, host))
                 .toList();
         if (hosts.isEmpty()) {
             return;

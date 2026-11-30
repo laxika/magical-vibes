@@ -611,7 +611,8 @@ public class PermanentCounterSupport {
     /**
      * The creatures {@code playerId}'s opponents control that a counter of {@code counterType} could be put on, every
      * opponent's in turn order: "a creature an opponent controls" is any opponent's, chosen again for each counter
-     * (Sheltering Ancient's cumulative upkeep, CR 702.24a, and its ruling).
+     * (Sheltering Ancient's cumulative upkeep, CR 702.24a, and its ruling). Creatures that can't be chosen are left
+     * out, since each counter's creature is a choice.
      */
     public List<UUID> opponentCreaturesThatCanReceiveCounter(GameData gameData, UUID playerId, CounterType counterType) {
         List<UUID> creatureIds = new ArrayList<>();
@@ -619,7 +620,8 @@ public class PermanentCounterSupport {
             if (opponentId.equals(playerId)) continue;
             for (Permanent permanent : gameData.playerBattlefields.getOrDefault(opponentId, List.of())) {
                 if (gameQueryService.isCreature(gameData, permanent)
-                        && canReceiveCounter(gameData, permanent, counterType)) {
+                        && canReceiveCounter(gameData, permanent, counterType)
+                        && !gameQueryService.cantBeChosen(gameData, permanent)) {
                     creatureIds.add(permanent.getId());
                 }
             }

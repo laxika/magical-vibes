@@ -307,8 +307,11 @@ public class RevealUntilCardPredicateRestOnBottomRandomEffectHandler
                 .toList();
 
         gameData.interaction.setPermanentChoiceContext(context);
-        playerInputService.beginAnyTargetChoice(
+        // What a creature put onto the battlefield attacking attacks is a game rule's choice (CR 508.4), so a
+        // permanent that can't be chosen is still offered.
+        playerInputService.beginRuleAnyTargetChoice(
                 gameData, context.controllerId(), validPermanentIds, validPlayerIds,
+                gameData.interaction.permanentChoiceContext(),
                 "Choose the player, planeswalker, or battle for "
                         + context.foundCard().getName() + " to attack.");
     }

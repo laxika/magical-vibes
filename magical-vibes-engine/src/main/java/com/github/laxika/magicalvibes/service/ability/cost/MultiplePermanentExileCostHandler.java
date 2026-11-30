@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 
 import java.util.List;
@@ -18,6 +19,7 @@ public class MultiplePermanentExileCostHandler implements PermanentChoiceCostHan
 
     private final ExilePermanentCost cost;
     private final PredicateEvaluationService predicateEvaluationService;
+    private final GameQueryService gameQueryService;
     private final PermanentExileAction exileAction;
     private final UUID sourcePermanentId;
     private final UUID excludedSourcePermanentId;
@@ -25,10 +27,12 @@ public class MultiplePermanentExileCostHandler implements PermanentChoiceCostHan
 
     public MultiplePermanentExileCostHandler(ExilePermanentCost cost,
                                              PredicateEvaluationService predicateEvaluationService,
+                                             GameQueryService gameQueryService,
                                              PermanentExileAction exileAction,
                                              UUID sourcePermanentId) {
         this.cost = cost;
         this.predicateEvaluationService = predicateEvaluationService;
+        this.gameQueryService = gameQueryService;
         this.exileAction = exileAction;
         this.sourcePermanentId = sourcePermanentId;
         this.excludedSourcePermanentId = cost.excludeSource() ? sourcePermanentId : null;
@@ -61,6 +65,7 @@ public class MultiplePermanentExileCostHandler implements PermanentChoiceCostHan
         return battlefield.stream()
                 .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
                 .filter(p -> excludedSourcePermanentId == null || !p.getId().equals(excludedSourcePermanentId))
+                .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                 .map(Permanent::getId)
                 .toList();
     }
@@ -73,6 +78,9 @@ public class MultiplePermanentExileCostHandler implements PermanentChoiceCostHan
         }
         if (excludedSourcePermanentId != null && chosen.getId().equals(excludedSourcePermanentId)) {
             throw new IllegalStateException("Cannot exile this permanent to its own ability");
+        }
+        if (gameQueryService.cantBeChosen(gameData, chosen)) {
+            throw new IllegalStateException("That permanent can't be chosen");
         }
         if (cost.tracksChosenPermanents() && sourcePermanentId != null) {
             recordChosenExiledCard(gameData, chosen);

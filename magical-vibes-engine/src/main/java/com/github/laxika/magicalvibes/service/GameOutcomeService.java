@@ -148,8 +148,9 @@ public class GameOutcomeService {
         if (options.size() > 1 && playerInputService != null) {
             gameData.interaction.setPermanentChoiceContext(
                     new PermanentChoiceContext.LossReplacementChoice(losingPlayerId, reason.name()));
-            playerInputService.beginPermanentChoice(gameData, losingPlayerId,
+            playerInputService.beginRulePermanentChoice(gameData, losingPlayerId,
                     options.stream().map(option -> option.source().getId()).toList(),
+                    gameData.interaction.permanentChoiceContext(),
                     "Choose which replacement effect applies to your loss of the game.");
             return true;
         }

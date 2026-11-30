@@ -59,13 +59,16 @@ public class EquipoiseSupport {
             return;
         }
 
-        if (targetMatching.size() <= excess) {
-            phaseOutPermanents(gameData, targetMatching, sourceCard);
+        List<Permanent> choosable = targetMatching.stream()
+                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
+                .toList();
+        if (choosable.size() <= excess) {
+            phaseOutPermanents(gameData, choosable, sourceCard);
             advance(gameData, sourceCard, controllerId, targetPlayerId, phase);
             return;
         }
 
-        List<UUID> validIds = targetMatching.stream().map(Permanent::getId).toList();
+        List<UUID> validIds = choosable.stream().map(Permanent::getId).toList();
         String noun = phaseNoun(phase, excess);
         playerInputService.beginMultiPermanentChoice(gameData, controllerId, validIds, excess,
                 new MultiPermanentChoiceContext.EquipoisePhaseOut(

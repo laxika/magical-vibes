@@ -14175,12 +14175,37 @@ public class GameQueryService {
         }
     }
 
-    /** Whether a static "can't be chosen" ability keeps the permanent out of every object choice. */
+    /**
+     * Whether a static "can't be chosen" ability keeps the permanent out of every choice a spell or
+     * ability asks a player to make among permanents (Glimpse, the Unthinkable). A choice a game rule
+     * makes (the legend rule, CR 704.5j; what an Aura put onto the battlefield enchants, CR 303.4f)
+     * isn't affected.
+     *
+     * <p>A caller that counts or auto-picks its candidates before prompting drops these first, with
+     * {@link #choosablePermanentIds} or this check in the predicate that builds its list, so counting,
+     * auto-picking and the prompt see the same candidates.
+     */
     public boolean cantBeChosen(GameData gameData, Permanent permanent) {
         return !permanent.isFaceDown()
                 && permanent.getCard().getStaticEffects().stream()
                 .anyMatch(com.github.laxika.magicalvibes.model.effect.CantBeChosenEffect.class::isInstance)
                 && !hasLostAllAbilities(gameData, permanent);
+    }
+
+    /**
+     * The candidates a spell or ability's choice among permanents may offer: {@code permanentIds}
+     * without the permanents that {@link #cantBeChosen can't be chosen}, in their order. An id that
+     * isn't a permanent on the battlefield (a player, a card in another zone) is kept.
+     */
+    public List<UUID> choosablePermanentIds(GameData gameData, Collection<UUID> permanentIds) {
+        List<UUID> choosable = new ArrayList<>(permanentIds.size());
+        for (UUID id : permanentIds) {
+            Permanent permanent = findPermanentById(gameData, id);
+            if (permanent == null || !cantBeChosen(gameData, permanent)) {
+                choosable.add(id);
+            }
+        }
+        return choosable;
     }
 
     /**

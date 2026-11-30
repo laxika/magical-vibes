@@ -956,31 +956,6 @@ borrowers (Myr Welder, Territory Forge, Idris, Locus) and the LY-5 Outcome in ru
 before changing readers. Start with failing tests (a copied Valki). Run only the touched test classes by FQCN. Don't commit.
 ```
 
-## 24. Prompt callers count candidates that can't be chosen
-
-**Status:** open · **Found:** 2026-11-27, rules-fixes run TR-3 (entry 18, line T5); moved here 2026-11-28 by the owner
-
-**Problem.** About 415 callers of `beginPermanentChoice`, `beginAnyTargetChoice`, `beginMultiPermanentChoice` and
-`beginMultiPermanentOrPlayerChoice` count or auto-pick their candidates before prompting, and don't drop a permanent that can't
-be chosen (`GameQueryService.cantBeChosen`). So a lone such candidate can be taken unasked, or an empty prompt opened. The prompts
-themselves have dropped them since defect run D15. Unverified by a test.
-
-**Why it matters.** Only Glimpse the Unthinkable (a playtest card) gives a permanent that ability today, so no printed card shows
-it yet. The next card that does would hit it at every caller that counts before prompting.
-
-**Proposed direction.** Filter the candidates once, at the point the callers get them (a shared candidate list that already asks
-`cantBeChosen`), then sweep the callers onto it, so counting, auto-picking and prompting see the same list.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 24: make every caller of beginPermanentChoice, beginAnyTargetChoice, beginMultiPermanentChoice and
-beginMultiPermanentOrPlayerChoice count and auto-pick only candidates that can be chosen (GameQueryService.cantBeChosen). Read
-AGENTS.md and agent-docs/ARCHITECTURE.md first and the TR-3 Outcome in rules-fixes.md (git show 75990c830da:rules-fixes.md).
-Confirm the defect with a failing test first (Glimpse the Unthinkable's ability on the only candidate). Propose the shared
-candidate list, then move the callers in batches. Run only the touched test classes by FQCN. Don't commit.
-```
-
 ## 25. Library free casts of modal spells ask for their cost increases before the mode
 
 **Status:** open · **Found:** 2026-11-28, entry 18 line P12 (the free casts now ask for their cost-increase mana after their
@@ -1333,6 +1308,45 @@ as a separate event after the return instead of instructing them as entry counte
 agent-docs/ARCHITECTURE.md first, then agent-docs/architecture/entry.md. Check each card's Oracle text with the Scryfall
 MCP. Start with a failing card test: Miraculous Recovery returning a non-Human creature under Grumgully, the Generous
 and Hardened Scales gives four +1/+1 counters. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 41. A few cost validators and hints still count permanents that can't be chosen
+
+**Status:** open · **Found:** 2026-11-30, entry 24's caller sweep
+
+**Problem.** Entry 24 made the prompt callers, the activation cost handlers, the resolution cost payments and the shared
+candidate helpers drop a permanent that can't be chosen (`GameQueryService.cantBeChosen` / `choosablePermanentIds`) before
+they count, auto-pick or prompt. These still count it:
+- `AdditionalSpellCostService`: the `BeholdAndExileCost` and `BeholdCost` cases of `satisfiableWithoutManaCost`, both
+  `validateBeholdCost` methods, `validateTapAnyNumberOfPermanentsCost`, `validateSingleTapCost`, `validateTeamworkCost`.
+- The waterbend "playable" hints: `GameActionAvailabilityService.canPayWaterbendCost`,
+  `GameViewProjectionFactory.canPayWaterbendFromExile` (the cast itself now agrees with the cost).
+- Convoke, ordinary and madness (`MayCastHandlerService` `madnessConvokeCandidates`): a lone Glimpse opens a
+  decline-only prompt instead of the cannot-pay branch.
+- `PackHuntEffectHandler` (Master of the Wild Hunt, "divided as its controller chooses among"): the `tappedHunters.size() == 1`
+  shortcut counts unfiltered.
+- `TariffSupport`: when every creature tied for the greatest mana value can't be chosen, the tie-break prompt opens empty.
+- `CreateTokenCopyOfTargetPermanentEffectHandler`, target subject: with no targets and the filtered group down to one, it
+  falls back to `targetIds()`, not the group.
+- Target choices: valid-target computation (`ValidTargetService`, `TargetLegalityService`, `TriggerTargetCollector`,
+  `ExileCastTargetSupport`) doesn't ask `cantBeChosen`; several callers filter the result themselves.
+
+**Why it matters.** Only Glimpse, the Unthinkable (a playtest card, with shroud) has the ability, so targets are moot and
+the rest only shows with Glimpse paying one of these costs. The next permanent that can't be chosen would hit them.
+
+**Proposed direction.** Filter at each helper, as entry 24 did for the cost handlers; for targets, one check next to shroud
+in the shared target legality.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 41: make the remaining cost validators, playable hints, convoke, Pack Hunt, Tariff and the
+token-copy target fallback drop permanents that can't be chosen (GameQueryService.cantBeChosen / choosablePermanentIds),
+and decide whether target legality should ask it too. Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Pin each with a
+Glimpse, the Unthinkable (playtest) test in GlimpseTheUnthinkablePlaytestTest. Run only the touched test classes by FQCN.
+Don't commit.
 ```
 
 ---

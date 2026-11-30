@@ -2068,7 +2068,8 @@ public class CardChoiceHandlerService {
         }
         gameData.interaction.setPermanentChoiceContext(
                 new PermanentChoiceContext.TokenAttackTargetChoice(controllerId, List.of(attacker.getId())));
-        playerInputService.beginAnyTargetChoice(gameData, controllerId, planeswalkerIds, List.of(defendingPlayerId),
+        playerInputService.beginRuleAnyTargetChoice(gameData, controllerId, planeswalkerIds, List.of(defendingPlayerId),
+                gameData.interaction.permanentChoiceContext(),
                 "Choose the player or planeswalker for " + FaceDownVisibility.publicName(gameData, attacker)
                         + " to attack.");
         return true;
@@ -2629,7 +2630,10 @@ public class CardChoiceHandlerService {
         });
         gameData.interaction.setPermanentChoiceContext(
                 new PermanentChoiceContext.ChosenPermanentAttackTarget(permanent.getId()));
-        playerInputService.beginAnyTargetChoice(gameData, playerId, validPermanentIds, validPlayerIds,
+        // What a creature put onto the battlefield attacking attacks is a game rule's choice (CR 508.4), so a
+        // permanent that can't be chosen is still offered.
+        playerInputService.beginRuleAnyTargetChoice(gameData, playerId, validPermanentIds, validPlayerIds,
+                gameData.interaction.permanentChoiceContext(),
                 "Choose the player, planeswalker, or battle for " + FaceDownVisibility.publicName(gameData, permanent) + " to attack.");
     }
 

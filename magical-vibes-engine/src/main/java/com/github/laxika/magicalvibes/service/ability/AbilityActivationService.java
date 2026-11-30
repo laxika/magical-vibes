@@ -4399,7 +4399,8 @@ public class AbilityActivationService {
                 .orElse(null);
         RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler timeCounterCostHandler =
                 timeCounterCost == null ? null : new RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler(
-                        gameLogService, removeTimeCounterFromExiledCardEffectHandler, permanentCounterSupport);
+                        gameLogService, removeTimeCounterFromExiledCardEffectHandler, permanentCounterSupport,
+                        gameQueryService);
 
         for (PermanentChoiceCostHandler handler : permanentChoiceCosts) {
             handler.validateCanPay(gameData, playerId);
@@ -5876,14 +5877,14 @@ public class AbilityActivationService {
         }
         if (effect instanceof SacrificeCreatureCost c) return new CreatureSacrificeCostHandler(c, gameQueryService, sacAction, sourcePermanentId);
         if (effect instanceof SacrificePermanentCost c) return new MultiplePermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction, sourcePermanentId);
-        if (effect instanceof ExilePermanentCost c) return new MultiplePermanentExileCostHandler(c, predicateEvaluationService, exileAction, sourcePermanentId);
+        if (effect instanceof ExilePermanentCost c) return new MultiplePermanentExileCostHandler(c, predicateEvaluationService, gameQueryService, exileAction, sourcePermanentId);
         if (effect instanceof SacrificeMultiplePermanentsCost c) return new MultiplePermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction);
         if (effect instanceof SacrificeDistinctNamePermanentsCost c) return new DistinctNamePermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction, chosenSoFar);
         if (effect instanceof SacrificeAllMatchingPermanentsCost c) return new AllMatchingPermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction);
         if (effect instanceof SacrificePermanentsSequenceCost c) return new SequencePermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction, chosenSoFar, sourcePermanentId);
-        if (effect instanceof ReturnMultiplePermanentsToHandCost c) return new MultiplePermanentReturnToHandCostHandler(c, predicateEvaluationService, bounceAction);
+        if (effect instanceof ReturnMultiplePermanentsToHandCost c) return new MultiplePermanentReturnToHandCostHandler(c, predicateEvaluationService, gameQueryService, bounceAction);
         if (effect instanceof TapCreatureCost c) return new TapCreatureCostHandler(c, gameQueryService, predicateEvaluationService, gameLogService, sourcePermanentId);
-        if (effect instanceof TapMultiplePermanentsCost c) return new MultiplePermanentTapCostHandler(c, tapCostSupport.requiredCount(gameData, c, sourcePermanentId, xValue), predicateEvaluationService, gameLogService, sourcePermanentId);
+        if (effect instanceof TapMultiplePermanentsCost c) return new MultiplePermanentTapCostHandler(c, tapCostSupport.requiredCount(gameData, c, sourcePermanentId, xValue), predicateEvaluationService, gameQueryService, gameLogService, sourcePermanentId);
         if (effect instanceof UntapMultiplePermanentsCost c) return new MultiplePermanentUntapCostHandler(
                 c, predicateEvaluationService, gameLogService, gameQueryService,
                 tapUntapSupportProvider.getObject(), sourcePermanentId,
@@ -6171,7 +6172,8 @@ public class AbilityActivationService {
         }
         RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler handler =
                 new RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler(
-                        gameLogService, removeTimeCounterFromExiledCardEffectHandler, permanentCounterSupport);
+                        gameLogService, removeTimeCounterFromExiledCardEffectHandler, permanentCounterSupport,
+                        gameQueryService);
         if (!handler.validCardIds(gameData, player.getId()).contains(chosenCardId)) {
             throw new IllegalStateException("Chosen permanent or suspended card is no longer valid");
         }
@@ -8092,6 +8094,7 @@ public class AbilityActivationService {
         return battlefield.stream()
                 .filter(candidate -> !candidate.getId().equals(source.getId()))
                 .filter(candidate -> gameQueryService.isArtifact(gameData, candidate))
+                .filter(candidate -> !gameQueryService.cantBeChosen(gameData, candidate))
                 .filter(candidate -> cost.filter() == null
                         || predicateEvaluationService.matchesPermanentPredicate(
                         candidate, cost.filter(), filterContext))

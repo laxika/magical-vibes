@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 
 import java.util.List;
@@ -29,16 +30,19 @@ public class MultiplePermanentTapCostHandler implements PermanentChoiceCostHandl
     private final TapMultiplePermanentsCost cost;
     private final int requiredCount;
     private final PredicateEvaluationService predicateEvaluationService;
+    private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final UUID sourcePermanentId;
 
     public MultiplePermanentTapCostHandler(TapMultiplePermanentsCost cost, int requiredCount,
                                            PredicateEvaluationService predicateEvaluationService,
+                                           GameQueryService gameQueryService,
                                            GameLogService gameLogService,
                                            UUID sourcePermanentId) {
         this.cost = cost;
         this.requiredCount = requiredCount;
         this.predicateEvaluationService = predicateEvaluationService;
+        this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;
         this.sourcePermanentId = sourcePermanentId;
     }
@@ -63,6 +67,7 @@ public class MultiplePermanentTapCostHandler implements PermanentChoiceCostHandl
                 .filter(p -> !p.isTapRestrictedUnlessAttacking())
                 .filter(p -> !cost.excludeSource() || !p.getId().equals(sourcePermanentId))
                 .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
+                .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                 .map(Permanent::getId)
                 .toList();
     }
@@ -80,6 +85,9 @@ public class MultiplePermanentTapCostHandler implements PermanentChoiceCostHandl
         }
         if (!predicateEvaluationService.matchesPermanentPredicate(gameData, chosen, cost.filter())) {
             throw new IllegalStateException("Permanent does not match the required predicate");
+        }
+        if (gameQueryService.cantBeChosen(gameData, chosen)) {
+            throw new IllegalStateException("That permanent can't be chosen");
         }
         chosen.tap();
         gameData.rulesEvents.occur(new TapEvent.BecameTapped(chosen, null, true));

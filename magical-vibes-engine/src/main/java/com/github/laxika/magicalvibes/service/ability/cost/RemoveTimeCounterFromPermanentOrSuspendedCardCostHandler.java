@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveTimeCounterFromExiledCardEffectHandler;
 
@@ -20,14 +21,17 @@ public class RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler {
     private final GameLogService gameLogService;
     private final RemoveTimeCounterFromExiledCardEffectHandler exiledCardEffectHandler;
     private final PermanentCounterSupport permanentCounterSupport;
+    private final GameQueryService gameQueryService;
 
     public RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler(
             GameLogService gameLogService,
             RemoveTimeCounterFromExiledCardEffectHandler exiledCardEffectHandler,
-            PermanentCounterSupport permanentCounterSupport) {
+            PermanentCounterSupport permanentCounterSupport,
+            GameQueryService gameQueryService) {
         this.gameLogService = gameLogService;
         this.exiledCardEffectHandler = exiledCardEffectHandler;
         this.permanentCounterSupport = permanentCounterSupport;
+        this.gameQueryService = gameQueryService;
     }
 
     public void validateCanPay(GameData gameData, UUID playerId) {
@@ -40,7 +44,7 @@ public class RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler {
     public List<UUID> validCardIds(GameData gameData, UUID playerId) {
         List<UUID> cardIds = new ArrayList<>();
         for (Permanent permanent : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
-            if (permanent.getCounterCount(CounterType.TIME) > 0) {
+            if (permanent.getCounterCount(CounterType.TIME) > 0 && !gameQueryService.cantBeChosen(gameData, permanent)) {
                 cardIds.add(permanent.getCard().getId());
             }
         }
@@ -57,7 +61,8 @@ public class RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler {
     public void validateAndPay(GameData gameData, Player player, UUID chosenCardId) {
         for (Permanent permanent : gameData.playerBattlefields.getOrDefault(player.getId(), List.of())) {
             if (permanent.getCard().getId().equals(chosenCardId)
-                    && permanent.getCounterCount(CounterType.TIME) > 0) {
+                    && permanent.getCounterCount(CounterType.TIME) > 0
+                    && !gameQueryService.cantBeChosen(gameData, permanent)) {
                 int stackSizeBefore = gameData.stack.size();
                 int previousCount = permanent.getCounterCount(CounterType.TIME);
                 permanent.setCounterCount(CounterType.TIME, previousCount - 1);

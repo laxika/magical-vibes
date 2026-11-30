@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnMultiplePermanentsToHandCost;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 
 import java.util.List;
@@ -19,18 +20,22 @@ public class MultiplePermanentReturnToHandCostHandler implements PermanentChoice
 
     private final ReturnMultiplePermanentsToHandCost cost;
     private final PredicateEvaluationService predicateEvaluationService;
+    private final GameQueryService gameQueryService;
     private final PermanentBounceAction bounceAction;
 
     /**
      * @param cost            the cost effect record specifying the count and filter predicate
      * @param predicateEvaluationService used to evaluate the permanent predicate
+     * @param gameQueryService used to leave out permanents that can't be chosen
      * @param bounceAction    callback that performs the actual return-to-hand
      */
     public MultiplePermanentReturnToHandCostHandler(ReturnMultiplePermanentsToHandCost cost,
                                                      PredicateEvaluationService predicateEvaluationService,
+                                                     GameQueryService gameQueryService,
                                                      PermanentBounceAction bounceAction) {
         this.cost = cost;
         this.predicateEvaluationService = predicateEvaluationService;
+        this.gameQueryService = gameQueryService;
         this.bounceAction = bounceAction;
     }
 
@@ -51,6 +56,7 @@ public class MultiplePermanentReturnToHandCostHandler implements PermanentChoice
         if (battlefield == null) return List.of();
         return battlefield.stream()
                 .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
+                .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                 .map(Permanent::getId)
                 .toList();
     }
@@ -59,6 +65,9 @@ public class MultiplePermanentReturnToHandCostHandler implements PermanentChoice
     public void validateAndPay(GameData gameData, Player player, Permanent chosen) {
         if (!predicateEvaluationService.matchesPermanentPredicate(gameData, chosen, cost.filter())) {
             throw new IllegalStateException("Must return a matching permanent");
+        }
+        if (gameQueryService.cantBeChosen(gameData, chosen)) {
+            throw new IllegalStateException("That permanent can't be chosen");
         }
         bounceAction.bounce(gameData, player, chosen);
     }

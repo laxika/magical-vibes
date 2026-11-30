@@ -66,6 +66,7 @@ public class MayReturnPermanentToHandAndEnterWithCountersHandler implements MayE
         gameData.forEachBattlefield((controllerId, battlefield) -> battlefield.stream()
                 .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
                         permanent, choice.filter(), filterContext))
+                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                 .map(Permanent::getId)
                 .forEach(validIds::add));
 

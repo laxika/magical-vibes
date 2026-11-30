@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.BouncePermanentOnUpkeepEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,6 +44,7 @@ class BouncePermanentOnUpkeepEffectHandlerTest {
     @Mock private PredicateEvaluationService predicateEvaluationService;
     @Mock private GameLogService gameLogService;
     @Mock private PlayerInputService playerInputService;
+    @Mock private GameQueryService gameQueryService;
     private GameData gd;
     private UUID player1Id;
     private UUID player2Id;
@@ -62,7 +64,7 @@ class BouncePermanentOnUpkeepEffectHandlerTest {
         gd.playerBattlefields.put(player1Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerBattlefields.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
         handler = new BouncePermanentOnUpkeepEffectHandler(
-                predicateEvaluationService, gameLogService, playerInputService);
+                predicateEvaluationService, gameLogService, playerInputService, gameQueryService);
     }
 
     // ===== Helper methods =====

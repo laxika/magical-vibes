@@ -30,8 +30,8 @@ public class AttachOneOfEquipmentToSamuraiEffectHandler implements NormalEffectH
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         List<UUID> equipmentPermanentIds = entry.getResolutionResults().pickedIds();
-        List<UUID> samuraiIds = support.legalSamuraiIds(
-                gameData, entry.getControllerId(), equipmentPermanentIds);
+        List<UUID> samuraiIds = gameQueryService.choosablePermanentIds(gameData, support.legalSamuraiIds(
+                gameData, entry.getControllerId(), equipmentPermanentIds));
         if (samuraiIds.isEmpty()) {
             return;
         }
@@ -56,8 +56,8 @@ public class AttachOneOfEquipmentToSamuraiEffectHandler implements NormalEffectH
             return;
         }
 
-        List<UUID> legalEquipmentIds = support.legalEquipmentIds(
-                gameData, samurai, equipmentPermanentIds);
+        List<UUID> legalEquipmentIds = gameQueryService.choosablePermanentIds(gameData, support.legalEquipmentIds(
+                gameData, samurai, equipmentPermanentIds));
         if (legalEquipmentIds.isEmpty()) {
             return;
         }

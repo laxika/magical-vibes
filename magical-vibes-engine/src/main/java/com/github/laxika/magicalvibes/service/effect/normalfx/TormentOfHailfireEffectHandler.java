@@ -412,7 +412,8 @@ public class TormentOfHailfireEffectHandler implements NormalEffectHandlerBean, 
             return List.of();
         }
         return destructionSupport.collectPermanentIds(gameData, opponentId,
-                p -> !gameData.torment.chosenSacrifices.contains(p.getId()) && (sacrificePredicate == null
+                p -> !gameData.torment.chosenSacrifices.contains(p.getId())
+                        && !gameQueryService.cantBeChosenToSacrifice(gameData, p) && (sacrificePredicate == null
                         ? !p.getCard().hasType(CardType.LAND)
                         : predicateEvaluationService.matchesPermanentPredicate(
                                 gameData, p, sacrificePredicate)));

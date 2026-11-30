@@ -812,6 +812,7 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
             UUID thatPlayer = player;
             List<UUID> planeswalkers = gameData.playerBattlefields.getOrDefault(thatPlayer, List.of()).stream()
                     .filter(permanent -> gameQueryService.isPlaneswalker(gameData, permanent))
+                    .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                     .map(Permanent::getId).toList();
             if (!planeswalkers.isEmpty()) {
                 entry.setTargetId(null);

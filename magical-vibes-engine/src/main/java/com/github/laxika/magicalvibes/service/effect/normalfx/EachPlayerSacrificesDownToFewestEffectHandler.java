@@ -24,7 +24,8 @@ import org.springframework.stereotype.Component;
  * fewest such permanents. Each player chooses which of their own matching permanents to keep and
  * sacrifices the rest. Uses the APNAP simultaneous forced-sacrifice flow (CR 101.4): the active
  * player chooses first, then each other player in turn order, then all chosen permanents are
- * sacrificed at the same time. Players already at the minimum sacrifice nothing.
+ * sacrificed at the same time. Players already at the minimum sacrifice nothing. A permanent that
+ * can't be chosen can't be kept, so it is among the rest.
  */
 @Component
 @RequiredArgsConstructor
@@ -71,8 +72,16 @@ public class EachPlayerSacrificesDownToFewestEffectHandler implements NormalEffe
             if (toSacrifice >= matching.size()) {
                 matching.stream().map(Permanent::getId).forEach(autoSacrificeIds::add);
             } else {
-                List<UUID> matchingIds = matching.stream().map(Permanent::getId).toList();
-                choosers.add(new PendingForcedSacrifice(playerId, toSacrifice, matchingIds));
+                List<UUID> keepableIds = matching.stream()
+                        .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
+                        .map(Permanent::getId)
+                        .toList();
+                matching.stream().map(Permanent::getId).filter(id -> !keepableIds.contains(id))
+                        .forEach(autoSacrificeIds::add);
+                int keepableToSacrifice = keepableIds.size() - fewest;
+                if (keepableToSacrifice > 0) {
+                    choosers.add(new PendingForcedSacrifice(playerId, keepableToSacrifice, keepableIds));
+                }
             }
         }
 

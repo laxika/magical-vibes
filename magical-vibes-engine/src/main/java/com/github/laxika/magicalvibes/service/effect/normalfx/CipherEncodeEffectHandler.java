@@ -36,7 +36,8 @@ public class CipherEncodeEffectHandler implements NormalEffectHandlerBean {
         List<Permanent> battlefield = gameData.playerBattlefields.get(entry.getControllerId());
         if (battlefield != null) {
             for (Permanent permanent : battlefield) {
-                if (gameQueryService.isCreature(gameData, permanent)) {
+                if (gameQueryService.isCreature(gameData, permanent)
+                        && !gameQueryService.cantBeChosen(gameData, permanent)) {
                     validIds.add(permanent.getId());
                 }
             }

@@ -95,7 +95,9 @@ public class EachFightsADifferentOneEffectHandler implements NormalEffectHandler
                         pickers.subList(i + 1, pickers.size()), live, fighters, opponents);
                 gameData.interaction.setPermanentChoiceContext(context);
                 Permanent asked = gameQueryService.findPermanentById(gameData, picker);
-                playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), live, context,
+                // "Fights a different one" pairs the creatures without asking to "choose" among them, so a
+                // creature that can't be chosen is still paired.
+                playerInputService.beginRulePermanentChoice(gameData, entry.getControllerId(), live, context,
                         choosingFighter
                                 ? "Choose the creature that fights " + FaceDownVisibility.publicName(gameData, asked)
                                 + "."

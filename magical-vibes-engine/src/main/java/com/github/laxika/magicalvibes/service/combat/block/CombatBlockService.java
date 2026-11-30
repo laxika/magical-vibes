@@ -264,7 +264,8 @@ public class CombatBlockService {
             List<UUID> selectable = camouflageSelectableCreatures(gameData, defenderId, creatureIds, updatedPiles);
             if (!selectable.isEmpty()) {
                 int pileNumber = updatedPiles.size() + 1;
-                playerInputService.beginMultiPermanentChoice(gameData, defenderId, selectable, selectable.size(),
+                // Separating into piles chooses no permanent, so one that can't be chosen still goes into a pile.
+                playerInputService.beginRuleMultiPermanentChoice(gameData, defenderId, selectable, selectable.size(),
                         new MultiPermanentChoiceContext.CamouflagePileChoice(
                                 defenderId, attackerIndices, creatureIds, updatedPiles, sourceCard),
                         "Camouflage: choose any number of creatures for pile " + pileNumber + ".");

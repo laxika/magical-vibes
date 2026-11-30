@@ -69,7 +69,8 @@ public class MakeChosenPermanentAttackingEffectHandler implements NormalEffectHa
                         .toList()
                 : attackTargetIds.stream()
                         .map(id -> gameQueryService.findPermanentById(gameData, id))
-                        .filter(candidate -> candidate != null && gameQueryService.isPlaneswalker(gameData, candidate))
+                        .filter(candidate -> candidate != null && gameQueryService.isPlaneswalker(gameData, candidate)
+                                && !gameQueryService.cantBeChosen(gameData, candidate))
                         .map(Permanent::getId)
                         .toList();
 
@@ -77,7 +78,8 @@ public class MakeChosenPermanentAttackingEffectHandler implements NormalEffectHa
         gameData.forEachPermanent((playerId, candidate) -> {
             if (gameQueryService.isBattle(gameData, candidate)
                     && !entry.getControllerId().equals(candidate.getProtectorPlayerId())
-                    && (requiredAttackingPlayerId == null || attackTargetIds.contains(candidate.getId()))) {
+                    && (requiredAttackingPlayerId == null || attackTargetIds.contains(candidate.getId())
+                            && !gameQueryService.cantBeChosen(gameData, candidate))) {
                 permanentTargetIds.add(candidate.getId());
             }
         });
@@ -97,12 +99,18 @@ public class MakeChosenPermanentAttackingEffectHandler implements NormalEffectHa
         gameData.interaction.setPermanentChoiceContext(
                 new PermanentChoiceContext.ChosenPermanentAttackTarget(
                         permanent.getId(), requiredAttackingPlayerId));
-        playerInputService.beginAnyTargetChoice(
-                gameData,
-                entry.getControllerId(),
-                permanentTargetIds,
-                validPlayerIds,
-                "Choose the player, planeswalker, or battle for " + FaceDownVisibility.publicName(gameData, permanent) + " to attack.");
+        String prompt = "Choose the player, planeswalker, or battle for "
+                + FaceDownVisibility.publicName(gameData, permanent) + " to attack.";
+        if (requiredAttackingPlayerId != null) {
+            // The ability itself says "choose a player or planeswalker that opponent is attacking".
+            playerInputService.beginAnyTargetChoice(
+                    gameData, entry.getControllerId(), permanentTargetIds, validPlayerIds, prompt);
+            return;
+        }
+        // What a creature put onto the battlefield attacking attacks is a game rule's choice (CR 508.4), so a
+        // planeswalker or battle that can't be chosen is still offered.
+        playerInputService.beginRuleAnyTargetChoice(gameData, entry.getControllerId(), permanentTargetIds,
+                validPlayerIds, gameData.interaction.permanentChoiceContext(), prompt);
     }
 
     private Set<UUID> currentAttackTargetIds(GameData gameData, UUID attackingPlayerId) {

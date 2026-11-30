@@ -64,12 +64,14 @@ public class EachOpponentSacrificesArtifactAndNonartifactCreatureEffectHandler
 
             List<UUID> artifactCreatureIds = battlefield.stream()
                     .filter(permanent -> gameQueryService.isCreature(gameData, permanent)
-                            && gameQueryService.isArtifact(gameData, permanent))
+                            && gameQueryService.isArtifact(gameData, permanent)
+                            && !gameQueryService.cantBeChosenToSacrifice(gameData, permanent))
                     .map(Permanent::getId)
                     .toList();
             List<UUID> nonartifactCreatureIds = battlefield.stream()
                     .filter(permanent -> gameQueryService.isCreature(gameData, permanent)
-                            && !gameQueryService.isArtifact(gameData, permanent))
+                            && !gameQueryService.isArtifact(gameData, permanent)
+                            && !gameQueryService.cantBeChosenToSacrifice(gameData, permanent))
                     .map(Permanent::getId)
                     .toList();
 

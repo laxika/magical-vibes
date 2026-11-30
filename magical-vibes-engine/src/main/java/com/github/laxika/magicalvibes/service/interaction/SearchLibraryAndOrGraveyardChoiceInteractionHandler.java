@@ -158,7 +158,6 @@ public class SearchLibraryAndOrGraveyardChoiceInteractionHandler
                             .getOrDefault(battlefieldPlayerId, List.of()).stream())
                     .filter(permanent -> auraAttachmentService.canEnchant(
                             gameData, chosen, playerId, permanent))
-                    .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                     .map(Permanent::getId)
                     .toList();
             attachPlayerIds = chosen.isEnchantPlayer()
@@ -200,8 +199,14 @@ public class SearchLibraryAndOrGraveyardChoiceInteractionHandler
             gameData.interaction.setPendingAuraCard(chosen);
             gameData.interaction.setPendingAuraOwnerId(playerId);
             gameData.interaction.clearAwaitingInput();
-            playerInputService.beginAnyTargetChoice(gameData, playerId,
-                    attachTargetIds, attachPlayerIds,
+            if (attachPlayerIds.isEmpty()) {
+                playerInputService.beginRulePermanentChoice(gameData, playerId, attachTargetIds,
+                        gameData.interaction.permanentChoiceContext(),
+                        "Choose a permanent or player for " + chosen.getName() + " to enchant.");
+                return true;
+            }
+            playerInputService.beginRuleAnyTargetChoice(gameData, playerId,
+                    attachTargetIds, attachPlayerIds, gameData.interaction.permanentChoiceContext(),
                     "Choose a permanent or player for " + chosen.getName() + " to enchant.");
             return true;
         }

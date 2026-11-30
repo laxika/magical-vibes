@@ -85,8 +85,9 @@ public class PhaseOutUpToNControlledPermanentsEffectHandler implements NormalEff
                 .withSourcePermanentId(entry.getSourcePermanentId())
                 .withSourcePermanentSnapshot(entry.getSourcePermanentSnapshot());
         for (Permanent permanent : gameData.playerBattlefields.getOrDefault(controllerId, List.of())) {
-            if (effect.filter() == null || predicateEvaluationService.matchesPermanentPredicate(
-                    permanent, effect.filter(), filterContext)) {
+            if ((effect.filter() == null || predicateEvaluationService.matchesPermanentPredicate(
+                    permanent, effect.filter(), filterContext))
+                    && !gameQueryService.cantBeChosen(gameData, permanent)) {
                 validIds.add(permanent.getId());
             }
         }

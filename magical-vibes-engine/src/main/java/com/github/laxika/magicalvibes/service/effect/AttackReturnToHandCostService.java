@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.CantAttackUnlessReturnToHandE
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -32,6 +33,7 @@ public class AttackReturnToHandCostService {
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
+    private final GameQueryService gameQueryService;
 
     public void validateReturnToHandAttackCosts(GameData gameData, UUID playerId,
                                                 List<Integer> attackerIndices) {
@@ -96,7 +98,8 @@ public class AttackReturnToHandCostService {
         }
         int count = 0;
         for (Permanent permanent : battlefield) {
-            if (predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, filter)) {
+            if (predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, filter)
+                    && !gameQueryService.cantBeChosen(gameData, permanent)) {
                 count++;
             }
         }
@@ -108,6 +111,7 @@ public class AttackReturnToHandCostService {
         List<Permanent> candidates = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                 .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
                         gameData, permanent, filter))
+                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                 .toList();
         if (candidates.size() > count) {
             playerInputService.beginMultiPermanentChoice(gameData, playerId,
@@ -125,7 +129,8 @@ public class AttackReturnToHandCostService {
             Permanent toReturn = null;
             if (battlefield != null) {
                 for (Permanent permanent : battlefield) {
-                    if (predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, filter)) {
+                    if (predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, filter)
+                            && !gameQueryService.cantBeChosen(gameData, permanent)) {
                         toReturn = permanent;
                         break;
                     }

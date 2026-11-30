@@ -113,7 +113,9 @@ public class PutMatchingPermanentsOnTopOfOwnersLibrariesEffectHandler implements
         MultiPermanentChoiceContext.PutPermanentsOnTopOfOwnersLibraries context =
                 new MultiPermanentChoiceContext.PutPermanentsOnTopOfOwnersLibraries(
                         laterPermanentIds, orderedPermanentIds, sourceName);
-        playerInputService.beginMultiPermanentChoice(gameData, ownerId, ownerPermanentIds,
+        // The owner orders the cards (CR 401.4); that isn't a choice among permanents, so one that can't be chosen
+        // is still put on top.
+        playerInputService.beginRuleMultiPermanentChoice(gameData, ownerId, ownerPermanentIds,
                 ownerPermanentIds.size(), context,
                 sourceName + " — Choose the order in which to put these permanents on top of their owners' libraries.");
     }

@@ -70,7 +70,7 @@ public class PutAttackingCreaturesOnTopOrBottomOfLibraryEffectHandler implements
         MultiPermanentChoiceContext.PutAttackingCreaturesOnLibrary context =
                 new MultiPermanentChoiceContext.PutAttackingCreaturesOnLibrary(laterCreatureIds,
                         topIds, bottomIds, sourceName);
-        playerInputService.beginMultiPermanentChoice(gameData, ownerId, ownerCreatureIds,
+        playerInputService.beginRuleMultiPermanentChoice(gameData, ownerId, ownerCreatureIds,
                 ownerCreatureIds.size(), context,
                 sourceName + " — Choose attacking creatures to put on top of their owners' libraries. "
                         + "The rest go on the bottom.");

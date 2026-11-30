@@ -70,6 +70,7 @@ public class GainControlOfTargetAuraEffectHandler implements NormalEffectHandler
                     }
                     if (!auraAttachmentService.canEnchant(gameData, aura.getCard(), casterId, p)) return;
                     if (gameQueryService.cantBeEnchantedByOtherAuras(gameData, p)) return;
+                    if (gameQueryService.cantBeChosen(gameData, p)) return;
                     validTargetIds.add(p.getId());
                 });
 

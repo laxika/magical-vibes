@@ -63,9 +63,10 @@ public class UntapPermanentsForAmountEffectHandler implements NormalEffectHandle
                 .withSourcePermanentSnapshot(entry.getSourcePermanentSnapshot());
         List<Permanent> candidates = new ArrayList<>();
         gameData.forEachPermanent((playerId, permanent) -> {
-            if (untapEffect.filter() == null
+            if ((untapEffect.filter() == null
                     || predicateEvaluationService.matchesPermanentPredicate(permanent,
-                    untapEffect.filter(), filterContext)) {
+                    untapEffect.filter(), filterContext))
+                    && !gameQueryService.cantBeChosen(gameData, permanent)) {
                 candidates.add(permanent);
             }
         });

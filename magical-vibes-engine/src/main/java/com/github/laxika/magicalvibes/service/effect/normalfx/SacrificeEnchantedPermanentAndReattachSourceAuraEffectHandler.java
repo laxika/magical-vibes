@@ -102,7 +102,8 @@ public class SacrificeEnchantedPermanentAndReattachSourceAuraEffectHandler imple
                 if (sacrificeEnchanted && p.getId().equals(enchantedPermanentId)) continue;
                 if (predicateEvaluationService.matchesPermanentPredicate(gameData, p,
                         reattachEffect.destinationFilter())
-                        && auraAttachmentService.canEnchant(gameData, aura.getCard(), entry.getControllerId(), p)) {
+                        && auraAttachmentService.canEnchant(gameData, aura.getCard(), entry.getControllerId(), p)
+                        && !gameQueryService.cantBeChosen(gameData, p)) {
                     validTargetIds.add(p.getId());
                 }
             }

@@ -68,6 +68,7 @@ public class TapCreatureCostHandler implements PermanentChoiceCostHandler {
                 .filter(p -> !p.isTapped())
                 .filter(p -> !p.isTapRestrictedUnlessAttacking())
                 .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.predicate()))
+                .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                 .map(Permanent::getId)
                 .toList();
     }
@@ -88,6 +89,9 @@ public class TapCreatureCostHandler implements PermanentChoiceCostHandler {
         }
         if (!predicateEvaluationService.matchesPermanentPredicate(gameData, chosen, cost.predicate())) {
             throw new IllegalStateException("Creature does not match the required predicate");
+        }
+        if (gameQueryService.cantBeChosen(gameData, chosen)) {
+            throw new IllegalStateException("That creature can't be chosen");
         }
         Permanent sourcePermanent = sourcePermanentId == null
                 ? null : gameQueryService.findPermanentById(gameData, sourcePermanentId);

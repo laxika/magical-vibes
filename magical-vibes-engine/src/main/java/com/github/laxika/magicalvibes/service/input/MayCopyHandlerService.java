@@ -96,6 +96,7 @@ public class MayCopyHandlerService {
                 for (Permanent p : battlefield) {
                     if (p.getCard().getId().equals(ability.sourceCard().getId())) continue;
                     if (!cloneService.isCopyableByOpenChoice(gameData, p)) continue;
+                    if (gameQueryService.cantBeChosen(gameData, p)) continue;
                     if (predicateEvaluationService.matchesPermanentPredicate(p, copyEffect.filter(), filterContext)) {
                         validIds.add(p.getId());
                     }

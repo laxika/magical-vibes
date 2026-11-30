@@ -287,7 +287,8 @@ public class AsEntersInteractionService {
 
         if (upgradeSupport != null && upgradeSupport.isUpgrade(card)) {
             Permanent justEntered = enteringPermanent;
-            List<UUID> validIds = upgradeSupport.validArtifactIds(gameData, controllerId, justEntered);
+            List<UUID> validIds = gameQueryService.choosablePermanentIds(gameData,
+                    upgradeSupport.validArtifactIds(gameData, controllerId, justEntered));
             if (validIds.isEmpty()) {
                 if (permanentRemovalService == null
                         || !permanentRemovalService.exileInsteadOfEntering(gameData, justEntered)) {

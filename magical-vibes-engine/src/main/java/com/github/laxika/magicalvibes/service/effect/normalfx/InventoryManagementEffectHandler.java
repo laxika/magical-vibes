@@ -138,6 +138,7 @@ public class InventoryManagementEffectHandler implements NormalEffectHandlerBean
         List<UUID> ids = new ArrayList<>();
         for (Permanent creature : gameData.playerBattlefields.getOrDefault(controllerId, List.of())) {
             if (!gameQueryService.isCreature(gameData, creature)
+                    || gameQueryService.cantBeChosen(gameData, creature)
                     || !canAttach(gameData, attachment, creature, controllerId)) {
                 continue;
             }

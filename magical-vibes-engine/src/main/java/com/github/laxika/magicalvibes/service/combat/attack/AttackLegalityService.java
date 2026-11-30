@@ -686,7 +686,8 @@ public class AttackLegalityService {
         }
         int count = 0;
         for (Permanent permanent : battlefield) {
-            if (predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, filter)) {
+            if (predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, filter)
+                    && !gameQueryService.cantBeChosenToSacrifice(gameData, permanent, filter)) {
                 count++;
             }
         }

@@ -389,6 +389,7 @@ public class DestructionSupport {
         }
         List<Permanent> matching = battlefield.stream()
                 .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, filter))
+                .filter(p -> !gameQueryService.cantBeChosenToSacrifice(gameData, p, filter))
                 .toList();
         if (matching.size() <= count) {
             performSimultaneousSacrifice(gameData, matching.stream().map(Permanent::getId).toList());
@@ -413,6 +414,7 @@ public class DestructionSupport {
         }
         List<Permanent> matching = battlefield.stream()
                 .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, filter))
+                .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                 .toList();
         if (matching.size() <= count) {
             List<Card> bouncedCards = new ArrayList<>();
@@ -449,6 +451,7 @@ public class DestructionSupport {
         List<Permanent> matching = battlefield == null ? List.of() : battlefield.stream()
                 .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, filter))
                 .filter(p -> !gameQueryService.hasKeyword(gameData, p, Keyword.INDESTRUCTIBLE))
+                .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                 .toList();
 
         if (matching.isEmpty()) {

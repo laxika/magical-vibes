@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PayManaPerTappedCreatureToUntapEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -36,6 +37,7 @@ public class PayManaPerTappedCreatureToUntapEffectHandler implements NormalEffec
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final PotentialManaService potentialManaService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -55,7 +57,8 @@ public class PayManaPerTappedCreatureToUntapEffectHandler implements NormalEffec
         if (battlefield != null) {
             for (Permanent perm : battlefield) {
                 if (perm.isTapped()
-                        && predicateEvaluationService.matchesPermanentPredicate(gameData, perm, e.creatureFilter())) {
+                        && predicateEvaluationService.matchesPermanentPredicate(gameData, perm, e.creatureFilter())
+                        && !gameQueryService.cantBeChosen(gameData, perm)) {
                     tappedMatchingIds.add(perm.getId());
                 }
             }

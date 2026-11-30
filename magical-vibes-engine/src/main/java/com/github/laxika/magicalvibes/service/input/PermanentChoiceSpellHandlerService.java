@@ -564,7 +564,8 @@ public class PermanentChoiceSpellHandlerService {
 
         int totalSlots = card.getMaxTargets();
         if (chosen.size() < totalSlots) {
-            List<UUID> nextCandidates = exileCastTargetSupport.nextSlotCandidates(gameData, card, ect.controllerId(), chosen);
+            List<UUID> nextCandidates = gameQueryService.choosablePermanentIds(gameData,
+                    exileCastTargetSupport.nextSlotCandidates(gameData, card, ect.controllerId(), chosen));
             if (nextCandidates.isEmpty() && chosen.size() < card.getMinTargets()) {
                 // The full target set was pre-validated before prompting, so this only happens if a
                 // remaining slot's targets vanished mid-selection. The spell can't be legally cast:

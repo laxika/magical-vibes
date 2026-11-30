@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTetraviteTokensToPutCountersOnSelfEffect;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +27,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ExileTetraviteTokensToPutCountersOnSelfEffectHandler implements NormalEffectHandlerBean {
 
+    private final GameQueryService gameQueryService;
     private final PlayerInputService playerInputService;
 
     @Override
@@ -49,7 +51,7 @@ public class ExileTetraviteTokensToPutCountersOnSelfEffectHandler implements Nor
                 continue;
             }
             for (Permanent perm : battlefield) {
-                if (created.contains(perm.getId())) {
+                if (created.contains(perm.getId()) && !gameQueryService.cantBeChosen(gameData, perm)) {
                     eligible.add(perm.getId());
                 }
             }

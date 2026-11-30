@@ -63,7 +63,8 @@ public class UnattachEquipmentFromSourceCostHandler implements PermanentChoiceCo
         for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
             for (Permanent permanent : battlefield) {
                 if (GameQueryService.permanentHasSubtype(permanent, CardSubtype.EQUIPMENT)
-                        && source.getId().equals(permanent.getAttachedTo())) {
+                        && source.getId().equals(permanent.getAttachedTo())
+                        && !gameQueryService.cantBeChosen(gameData, permanent)) {
                     validIds.add(permanent.getId());
                 }
             }
@@ -80,6 +81,9 @@ public class UnattachEquipmentFromSourceCostHandler implements PermanentChoiceCo
                 || source == null
                 || !source.getId().equals(chosen.getAttachedTo())) {
             throw new IllegalStateException("Choose an Equipment attached to the source");
+        }
+        if (gameQueryService.cantBeChosen(gameData, chosen)) {
+            throw new IllegalStateException("That Equipment can't be chosen");
         }
 
         UUID oldAttachedTo = chosen.getAttachedTo();

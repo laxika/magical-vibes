@@ -88,7 +88,8 @@ public class PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler
             Permanent equipment = gameQueryService.findPermanentById(gameData, equipmentId);
             if (equipment != null
                     && equipment.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT)
-                    && equipSupport.canAttachEquipment(gameData, equipment, target)) {
+                    && equipSupport.canAttachEquipment(gameData, equipment, target)
+                    && !gameQueryService.cantBeChosen(gameData, equipment)) {
                 legalIds.add(equipmentId);
             }
         }

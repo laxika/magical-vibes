@@ -159,7 +159,8 @@ public class RaidingPartyEffectHandler implements NormalEffectHandlerBean {
         for (Permanent permanent : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
             if (!permanent.isTapped()
                     && gameQueryService.isCreature(gameData, permanent)
-                    && gameQueryService.hasColor(gameData, permanent, CardColor.WHITE)) {
+                    && gameQueryService.hasColor(gameData, permanent, CardColor.WHITE)
+                    && !gameQueryService.cantBeChosen(gameData, permanent)) {
                 result.add(permanent.getId());
             }
         }
@@ -170,7 +171,7 @@ public class RaidingPartyEffectHandler implements NormalEffectHandlerBean {
         List<UUID> result = new ArrayList<>();
         gameData.forEachBattlefield((playerId, battlefield) -> {
             for (Permanent permanent : battlefield) {
-                if (isPlains(gameData, permanent)) {
+                if (isPlains(gameData, permanent) && !gameQueryService.cantBeChosen(gameData, permanent)) {
                     result.add(permanent.getId());
                 }
             }

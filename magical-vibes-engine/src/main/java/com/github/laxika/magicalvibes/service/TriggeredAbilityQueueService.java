@@ -288,6 +288,7 @@ public class TriggeredAbilityQueueService {
                                 pending.sourceCard(), pending.effects(),
                                 com.github.laxika.magicalvibes.model.filter.TargetFilters.permanent(),
                                 permanent, pending.controllerId()))
+                        .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                         .map(Permanent::getId).toList();
                 gameData.pollPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
                 // "Up to that many": the damage dealt, the choice's event value.
@@ -344,7 +345,8 @@ public class TriggeredAbilityQueueService {
                     pending.eventValue());
             boolean optionalTarget = isOptionalSingleTarget(pending.sourceCard(), pending.effects());
             TargetGroup targetGroup = targetGroupForTriggeredEffects(pending.sourceCard(), pending.effects());
-            List<UUID> candidateTargets = new ArrayList<>(result.validTargets());
+            List<UUID> candidateTargets = new ArrayList<>(
+                    gameQueryService.choosablePermanentIds(gameData, result.validTargets()));
             // A player filter of the ability ("target opponent previously dealt damage by it") judges the players.
             if (abilityTargetFilter instanceof com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter
                     || abilityTargetFilter instanceof com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter) {
@@ -491,8 +493,9 @@ public class TriggeredAbilityQueueService {
                     null,
                     pending.enteringPermanentId());
             boolean optionalTarget = hasOptionalSingleTarget(pending.sourceCard(), pending.effects());
+            List<UUID> validTargets = gameQueryService.choosablePermanentIds(gameData, result.validTargets());
 
-            if (result.validTargets().isEmpty()) {
+            if (validTargets.isEmpty()) {
                 gameData.pollPendingInteraction(PermanentChoiceContext.EntersTriggerTarget.class);
                 if (optionalTarget) {
                     // The chosen mode's "up to one" target with none to choose: the ability the stack door parked for
@@ -526,10 +529,10 @@ public class TriggeredAbilityQueueService {
                                             : optionalTarget ? "target permanent or yourself to decline" : "target permanent";
             gameData.pollPendingInteraction(PermanentChoiceContext.EntersTriggerTarget.class);
             gameData.interaction.setPermanentChoiceContext(pending);
-            List<UUID> validPlayerTargets = result.validTargets().stream()
+            List<UUID> validPlayerTargets = validTargets.stream()
                     .filter(gameData.playerIds::contains)
                     .toList();
-            List<UUID> validPermanentTargets = result.validTargets().stream()
+            List<UUID> validPermanentTargets = validTargets.stream()
                     .filter(id -> !gameData.playerIds.contains(id))
                     .toList();
             if (optionalTarget || result.canTargetPlayers()) {
@@ -935,7 +938,8 @@ public class TriggeredAbilityQueueService {
             }
 
             // Collect valid permanent targets, applying any saga target filter
-            List<UUID> validPermanentTargets = collectSagaChapterTargets(gameData, pending);
+            List<UUID> validPermanentTargets = gameQueryService.choosablePermanentIds(gameData,
+                    collectSagaChapterTargets(gameData, pending));
 
             gameData.pollPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class);
 
@@ -1103,7 +1107,8 @@ public class TriggeredAbilityQueueService {
             }
 
             SagaChapterTargetGroup group = pending.targetGroups().get(groupIndex);
-            List<UUID> validTargets = collectSagaChapterTargetGroup(gameData, pending, group);
+            List<UUID> validTargets = gameQueryService.choosablePermanentIds(gameData,
+                    collectSagaChapterTargetGroup(gameData, pending, group));
             if (validTargets.isEmpty()) {
                 gameData.pollPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class);
                 if (group.minTargets() > 0) {

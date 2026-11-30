@@ -53,8 +53,9 @@ public class LegendRuleService {
         if (violation == null) {
             return false;
         }
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.LegendRule(violation.getKey(), violation.getValue()));
-        playerInputService.beginPermanentChoice(gameData, controllerId, violation.getValue(),
+        var context = new PermanentChoiceContext.LegendRule(violation.getKey(), violation.getValue());
+        gameData.interaction.setPermanentChoiceContext(context);
+        playerInputService.beginRulePermanentChoice(gameData, controllerId, violation.getValue(), context,
                 "You control multiple legendary permanents named " + violation.getKey() + ". Choose one to keep.");
         return true;
     }

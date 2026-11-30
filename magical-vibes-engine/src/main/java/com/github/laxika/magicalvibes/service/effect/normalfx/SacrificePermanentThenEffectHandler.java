@@ -67,7 +67,10 @@ public class SacrificePermanentThenEffectHandler implements NormalEffectHandlerB
                         || e.excludeGrantingPermanent() && p.getId().equals(grantingPermanentId)) {
                     continue;
                 }
-                if (!gameQueryService.cantBeChosenToSacrifice(gameData, p, e.filter())
+                boolean excluded = e.onlyGrantingPermanent()
+                        ? gameQueryService.cantBeSacrificed(gameData, p)
+                        : gameQueryService.cantBeChosenToSacrifice(gameData, p, e.filter());
+                if (!excluded
                         && predicateEvaluationService.matchesPermanentPredicate(p, e.filter(), filterContext)) {
                     validIds.add(p.getId());
                 }
@@ -85,11 +88,15 @@ public class SacrificePermanentThenEffectHandler implements NormalEffectHandlerB
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.SacrificePermanentThen(
-                        controllerId, entry.getCard(), e.thenEffect(), entry.getSourcePermanentId(), e.reflexive()));
-        playerInputService.beginPermanentChoice(gameData, controllerId, validIds,
-                entry.getCard().getName() + " — Choose " + e.permanentDescription() + " to sacrifice.");
+        var sacrificeContext = new PermanentChoiceContext.SacrificePermanentThen(
+                controllerId, entry.getCard(), e.thenEffect(), entry.getSourcePermanentId(), e.reflexive());
+        String prompt = entry.getCard().getName() + " — Choose " + e.permanentDescription() + " to sacrifice.";
+        gameData.interaction.setPermanentChoiceContext(sacrificeContext);
+        if (e.onlyGrantingPermanent()) {
+            playerInputService.beginRulePermanentChoice(gameData, controllerId, validIds, sacrificeContext, prompt);
+        } else {
+            playerInputService.beginPermanentChoice(gameData, controllerId, validIds, prompt);
+        }
 
         String logEntry = playerName + " is choosing " + e.permanentDescription() + " to sacrifice.";
         gameLogService.append(gameData, GameLog.text(logEntry));

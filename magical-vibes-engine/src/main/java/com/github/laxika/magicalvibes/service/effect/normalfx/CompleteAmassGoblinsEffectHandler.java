@@ -50,7 +50,8 @@ public class CompleteAmassGoblinsEffectHandler implements NormalEffectHandlerBea
                 .withSourceControllerId(amass.playerId());
         List<UUID> armyIds = new ArrayList<>();
         for (Permanent permanent : gameData.playerBattlefields.getOrDefault(amass.playerId(), List.of())) {
-            if (predicateEvaluationService.matchesPermanentPredicate(permanent, army, filterContext)) {
+            if (predicateEvaluationService.matchesPermanentPredicate(permanent, army, filterContext)
+                    && !gameQueryService.cantBeChosen(gameData, permanent)) {
                 armyIds.add(permanent.getId());
             }
         }

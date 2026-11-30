@@ -55,7 +55,8 @@ public class ExileAnyNumberOfPermanentsUntilSourceLeavesEffectHandler implements
         List<UUID> eligibleIds = new ArrayList<>();
         gameData.forEachBattlefield((playerId, battlefield) -> {
             for (Permanent permanent : battlefield) {
-                if (predicateEvaluationService.matchesPermanentPredicate(permanent, exile.filter(), filterContext)) {
+                if (predicateEvaluationService.matchesPermanentPredicate(permanent, exile.filter(), filterContext)
+                        && !gameQueryService.cantBeChosen(gameData, permanent)) {
                     eligibleIds.add(permanent.getId());
                 }
             }

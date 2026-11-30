@@ -64,9 +64,11 @@ public class AttachMatchingEquipmentToCreatedPermanentEffectHandler implements N
 
         var attachmentEffect = (AttachMatchingEquipmentToCreatedPermanentEffect) effect;
         if (attachmentEffect.chooseCreatedPermanent() && !equipmentPermanents.isEmpty()) {
+            boolean severalCreated = entry.getCreatedPermanentIds().size() > 1;
             var hosts = entry.getCreatedPermanentIds().stream()
                     .map(id -> gameQueryService.findPermanentById(gameData, id))
                     .filter(permanent -> permanent != null && gameQueryService.isCreature(gameData, permanent))
+                    .filter(permanent -> !severalCreated || !gameQueryService.cantBeChosen(gameData, permanent))
                     .filter(permanent -> equipmentPermanents.stream().anyMatch(equipment ->
                             equipSupport.canAttachEquipment(gameData, equipment, permanent)))
                     .map(Permanent::getId).toList();
@@ -76,6 +78,12 @@ public class AttachMatchingEquipmentToCreatedPermanentEffectHandler implements N
                                 equipmentPermanents.stream().map(Permanent::getId).toList()),
                         "Choose a created creature to attach the Equipment to.");
                 return;
+            }
+            if (severalCreated) {
+                if (hosts.isEmpty()) {
+                    return;
+                }
+                host = gameQueryService.findPermanentById(gameData, hosts.getFirst());
             }
         }
 

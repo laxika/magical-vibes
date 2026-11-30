@@ -142,7 +142,9 @@ public class SeparateIntoPilesEffectHandler implements NormalEffectHandlerBean {
                 + " into two piles. Select " + label + " for Pile 1 (unselected form Pile 2).";
         List<UUID> ids = state.group().objectIds();
         if (state.effect().permanents() != null) {
-            playerInputService.beginMultiPermanentChoice(gameData, state.separatorId(), ids, ids.size(), prompt);
+            // Separating into piles chooses no permanent, so one that can't be chosen still goes into a pile.
+            playerInputService.beginRuleMultiPermanentChoice(gameData, state.separatorId(), ids, ids.size(), null,
+                    prompt);
             return;
         }
         List<Card> cards = ids.stream()

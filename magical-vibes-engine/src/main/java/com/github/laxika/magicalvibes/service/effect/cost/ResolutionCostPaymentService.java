@@ -395,7 +395,7 @@ public class ResolutionCostPaymentService {
             case SacrificeSelfCost ignored -> sourceToSacrifice(gameData, payerId, entry) != null;
             case ExileNCardsFromGraveyardCost exile ->
                     graveyardExileCandidates(gameData, payerId, exile, entry).size() >= exile.count();
-            case TapMultiplePermanentsCost tap -> tapHandler(gameData, tap, entry).getValidChoiceIds(gameData, payerId)
+            case TapMultiplePermanentsCost tap -> choosableTapIds(gameData, tapHandler(gameData, tap, entry), payerId)
                     .size() >= tapCount(gameData, tap, entry);
             case ExileCardsCost exile -> !cardsToExile(gameData, entry, exile).isEmpty();
             case SourceControllerDrawsCost ignored -> true;
@@ -422,16 +422,15 @@ public class ResolutionCostPaymentService {
             case FlipCoinsCost ignored -> true;
             case OpponentCreatesTokensCost ignored -> !opponentsForPayment(gameData, payerId, ignored).isEmpty();
             case PutCounterOnOpponentCreatureCost counters ->
-                    !permanentCounterSupport.opponentCreaturesThatCanReceiveCounter(gameData, payerId,
-                            counters.counterType()).isEmpty();
+                    !gameQueryService.choosablePermanentIds(gameData, permanentCounterSupport
+                            .opponentCreaturesThatCanReceiveCounter(gameData, payerId, counters.counterType())).isEmpty();
             case DrawCardsCost ignored -> !drawService.isDrawPrevented(gameData, payerId);
             case ExileTopCardOfLibraryCost exile -> libraryExileSupport.hasAtLeast(gameData, payerId, exile.count());
             case PutCardsFromSingleGraveyardOnBottomOfLibraryCost bottom -> singleGraveyardPayments(gameData, bottom)
                     >= bottom.payments();
             case OpponentGainsLifeCost ignored -> !opponentsForPayment(gameData, payerId, ignored).isEmpty();
             case GainControlOfPermanentsCost control ->
-                    destructionSupport.collectPermanentIdsNotControlledBy(gameData, payerId, control.filter()).size()
-                            >= control.count();
+                    gainControlCandidates(gameData, payerId, control).size() >= control.count();
             case AnyOfCost anyOf -> anyOf.alternatives().stream()
                     .anyMatch(alternative -> canPay(gameData, payerId, alternative, sourceCard, entry));
             case AllOfCost allOf -> allOf.parts().stream()
@@ -775,7 +774,7 @@ public class ResolutionCostPaymentService {
             case TapMultiplePermanentsCost tap -> {
                 MultiplePermanentTapCostHandler handler = tapHandler(gameData, tap, payment.entry());
                 int required = tapCount(gameData, tap, payment.entry());
-                if (handler.getValidChoiceIds(gameData, payerId).size() < required) {
+                if (choosableTapIds(gameData, handler, payerId).size() < required) {
                     yield Outcome.NOT_PAID;
                 }
                 yield tapOrAsk(gameData, payer, tap, handler, required, payment.sourceCard(),
@@ -941,8 +940,8 @@ public class ResolutionCostPaymentService {
             case FlipCoinsCost flip -> flipCoins(gameData, payer, flip, payment);
             case OpponentCreatesTokensCost tokens -> payToOpponents(gameData, payerId, tokens, tokens.count(), payment);
             case PutCounterOnOpponentCreatureCost counters -> {
-                List<UUID> candidates = permanentCounterSupport.opponentCreaturesThatCanReceiveCounter(
-                        gameData, payerId, counters.counterType());
+                List<UUID> candidates = gameQueryService.choosablePermanentIds(gameData, permanentCounterSupport
+                        .opponentCreaturesThatCanReceiveCounter(gameData, payerId, counters.counterType()));
                 if (candidates.isEmpty()) {
                     yield Outcome.NOT_PAID;
                 }
@@ -993,8 +992,7 @@ public class ResolutionCostPaymentService {
             }
             case OpponentGainsLifeCost life -> payToOpponents(gameData, payerId, life, life.payments(), payment);
             case GainControlOfPermanentsCost control -> {
-                if (destructionSupport.collectPermanentIdsNotControlledBy(gameData, payerId, control.filter()).size()
-                        < control.count()) {
+                if (gainControlCandidates(gameData, payerId, control).size() < control.count()) {
                     yield Outcome.NOT_PAID;
                 }
                 yield gainControlOrAsk(gameData, payerId, control, control.count(), payment.sourceCard(),
@@ -1148,8 +1146,9 @@ public class ResolutionCostPaymentService {
                              MultiplePermanentTapCostHandler handler, int required, Card sourceCard,
                              UUID sourceControllerId, UUID sourcePermanentId) {
         UUID payerId = payer.getId();
-        if (handler.shouldAutoPayAll(gameData, payerId, required)) {
-            for (UUID id : handler.getValidChoiceIds(gameData, payerId)) {
+        List<UUID> candidates = choosableTapIds(gameData, handler, payerId);
+        if (candidates.size() <= required) {
+            for (UUID id : candidates) {
                 Permanent chosen = gameQueryService.findPermanentById(gameData, id);
                 if (chosen != null) {
                     handler.validateAndPay(gameData, payer, chosen);
@@ -1159,9 +1158,13 @@ public class ResolutionCostPaymentService {
         }
         gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ResolutionCostPayment(
                 tap, payerId, sourceCard, sourceControllerId, sourcePermanentId, required));
-        playerInputService.beginPermanentChoice(gameData, payerId, handler.getValidChoiceIds(gameData, payerId),
-                handler.getPromptMessage(required));
+        playerInputService.beginPermanentChoice(gameData, payerId, candidates, handler.getPromptMessage(required));
         return Outcome.ASKING;
+    }
+
+    /** The permanents {@code handler} offers {@code payerId} to tap, without those that can't be chosen. */
+    private List<UUID> choosableTapIds(GameData gameData, MultiplePermanentTapCostHandler handler, UUID payerId) {
+        return gameQueryService.choosablePermanentIds(gameData, handler.getValidChoiceIds(gameData, payerId));
     }
 
     /**
@@ -1244,8 +1247,7 @@ public class ResolutionCostPaymentService {
      */
     private Outcome gainControlOrAsk(GameData gameData, UUID payerId, GainControlOfPermanentsCost control,
                                      int remaining, Card sourceCard, UUID sourceControllerId) {
-        List<UUID> candidates = destructionSupport.collectPermanentIdsNotControlledBy(gameData, payerId,
-                control.filter());
+        List<UUID> candidates = gainControlCandidates(gameData, payerId, control);
         if (candidates.size() <= remaining) {
             for (UUID id : candidates) {
                 destructionSupport.gainPermanentControl(gameData, gameQueryService.findPermanentById(gameData, id),
@@ -1258,6 +1260,12 @@ public class ResolutionCostPaymentService {
         playerInputService.beginPermanentChoice(gameData, payerId, candidates, "Choose a permanent to gain control of"
                 + (remaining > 1 ? " (" + remaining + " remaining)." : "."));
         return Outcome.ASKING;
+    }
+
+    /** The permanents {@code payerId} could gain control of for {@code control}, without those that can't be chosen. */
+    private List<UUID> gainControlCandidates(GameData gameData, UUID payerId, GainControlOfPermanentsCost control) {
+        return gameQueryService.choosablePermanentIds(gameData,
+                destructionSupport.collectPermanentIdsNotControlledBy(gameData, payerId, control.filter()));
     }
 
     /** One pick of a gain-control cost: the payer gains control of it, then the next pick is asked while more are due. */
@@ -1297,7 +1305,7 @@ public class ResolutionCostPaymentService {
                                  PermanentChoiceContext.ResolutionCostPayment context, TapMultiplePermanentsCost tap) {
         Player payer = new Player(payerId, gameData.playerIdToName.get(payerId));
         MultiplePermanentTapCostHandler handler = new MultiplePermanentTapCostHandler(tap, context.remaining(),
-                predicateEvaluationService, gameLogService, context.sourcePermanentId());
+                predicateEvaluationService, gameQueryService, gameLogService, context.sourcePermanentId());
         Permanent chosen = gameQueryService.findPermanentById(gameData, permanentId);
         if (chosen == null || !handler.getValidChoiceIds(gameData, payerId).contains(permanentId)) {
             throw new IllegalStateException("That permanent can't be tapped for this cost");
@@ -1307,7 +1315,7 @@ public class ResolutionCostPaymentService {
         if (remaining <= 0) {
             return;
         }
-        if (!handler.canPayRemaining(gameData, payerId, remaining)) {
+        if (choosableTapIds(gameData, handler, payerId).size() < remaining) {
             throw new IllegalStateException("Not enough permanents remaining");
         }
         tapOrAsk(gameData, payer, tap, handler, remaining, context.sourceCard(), context.sourceControllerId(),
@@ -1508,8 +1516,8 @@ public class ResolutionCostPaymentService {
 
     /**
      * The counters {@code payerId} could remove for {@code counters}: those of an allowed kind on the permanents they
-     * control that the cost allows, the entry's source left out when it says so (silver counters are on exiled cards,
-     * never on permanents).
+     * control that the cost allows and that can be chosen, the entry's source left out when it says so (silver counters
+     * are on exiled cards, never on permanents).
      */
     private int removableCounters(GameData gameData, UUID payerId, RemoveCounterFromControlledPermanentCost counters,
                                   StackEntry entry) {
@@ -1527,6 +1535,7 @@ public class ResolutionCostPaymentService {
                 .filter(permanent -> counters.permanentFilter() == null
                         || predicateEvaluationService.matchesPermanentPredicate(gameData, permanent,
                         counters.permanentFilter()))
+                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                 .filter(permanent -> !removableKinds(gameData, permanent, counters).isEmpty())
                 .toList();
     }
@@ -2173,7 +2182,7 @@ public class ResolutionCostPaymentService {
     private MultiplePermanentTapCostHandler tapHandler(GameData gameData, TapMultiplePermanentsCost tap,
                                                        StackEntry entry) {
         return new MultiplePermanentTapCostHandler(tap, tapCount(gameData, tap, entry), predicateEvaluationService,
-                gameLogService, entry == null ? null : entry.getSourcePermanentId());
+                gameQueryService, gameLogService, entry == null ? null : entry.getSourcePermanentId());
     }
 
     private int tapCount(GameData gameData, TapMultiplePermanentsCost tap, StackEntry entry) {

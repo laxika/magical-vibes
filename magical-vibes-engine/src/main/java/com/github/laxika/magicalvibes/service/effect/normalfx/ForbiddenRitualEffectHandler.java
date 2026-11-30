@@ -246,10 +246,11 @@ public class ForbiddenRitualEffectHandler implements NormalEffectHandlerBean {
 
     private List<UUID> nontokenPermanentIds(GameData gameData, UUID playerId) {
         return destructionSupport.collectPermanentIds(gameData, playerId,
-                p -> !p.getCard().isToken());
+                p -> !p.getCard().isToken() && !gameQueryService.cantBeChosenToSacrifice(gameData, p));
     }
 
     private List<UUID> anyPermanentIds(GameData gameData, UUID playerId) {
-        return destructionSupport.collectPermanentIds(gameData, playerId, p -> true);
+        return destructionSupport.collectPermanentIds(gameData, playerId,
+                p -> !gameQueryService.cantBeChosenToSacrifice(gameData, p));
     }
 }

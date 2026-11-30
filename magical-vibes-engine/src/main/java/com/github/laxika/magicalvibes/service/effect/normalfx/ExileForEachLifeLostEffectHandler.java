@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileForEachLifeLostEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
@@ -32,6 +33,7 @@ import java.util.UUID;
 public class ExileForEachLifeLostEffectHandler implements NormalEffectHandlerBean {
 
     private final PlayerInputService playerInputService;
+    private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final ExileService exileService;
     private final PermanentRemovalService permanentRemovalService;
@@ -50,7 +52,9 @@ public class ExileForEachLifeLostEffectHandler implements NormalEffectHandlerBea
         int count = entry.getEventValue();
         List<UUID> permanentIds = new ArrayList<>();
         for (Permanent permanent : gameData.playerBattlefields.getOrDefault(controllerId, List.of())) {
-            permanentIds.add(permanent.getId());
+            if (!gameQueryService.cantBeChosen(gameData, permanent)) {
+                permanentIds.add(permanent.getId());
+            }
         }
         List<UUID> cardIds = new ArrayList<>();
         gameData.playerHands.getOrDefault(controllerId, List.of()).forEach(card -> cardIds.add(card.getId()));

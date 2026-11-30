@@ -88,6 +88,8 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(gameQueryService.choosablePermanentIds(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any())).thenCallRealMethod();
 
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();

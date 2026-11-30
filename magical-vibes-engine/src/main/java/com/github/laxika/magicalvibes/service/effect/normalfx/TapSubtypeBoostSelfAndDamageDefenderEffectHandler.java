@@ -49,7 +49,8 @@ public class TapSubtypeBoostSelfAndDamageDefenderEffectHandler implements Normal
                 if (!perm.isTapped()
                         && gameQueryService.isCreature(gameData, perm)
                         && predicateEvaluationService.matchesPermanentPredicate(gameData, perm,
-                                new PermanentHasSubtypePredicate(e.subtype()))) {
+                                new PermanentHasSubtypePredicate(e.subtype()))
+                        && !gameQueryService.cantBeChosen(gameData, perm)) {
                     eligibleIds.add(perm.getId());
                 }
             }

@@ -69,6 +69,7 @@ public class RemoveCounterFromCreatureCostHandler implements PermanentChoiceCost
         if (battlefield == null) return List.of();
         return battlefield.stream()
                 .filter(p -> gameQueryService.isCreature(gameData, p))
+                .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                 .filter(p -> getCounterCount(p) >= 1)
                 .map(Permanent::getId)
                 .toList();
@@ -78,6 +79,9 @@ public class RemoveCounterFromCreatureCostHandler implements PermanentChoiceCost
     public void validateAndPay(GameData gameData, Player player, Permanent chosen) {
         if (!gameQueryService.isCreature(gameData, chosen)) {
             throw new IllegalStateException("Must choose a creature");
+        }
+        if (gameQueryService.cantBeChosen(gameData, chosen)) {
+            throw new IllegalStateException("That creature can't be chosen");
         }
         int toRemove = pendingBulkRemoval > 0 ? pendingBulkRemoval : 1;
         pendingBulkRemoval = 0;
@@ -140,6 +144,7 @@ public class RemoveCounterFromCreatureCostHandler implements PermanentChoiceCost
         if (battlefield == null) return 0;
         return battlefield.stream()
                 .filter(p -> gameQueryService.isCreature(gameData, p))
+                .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                 .mapToInt(this::getCounterCount)
                 .sum();
     }

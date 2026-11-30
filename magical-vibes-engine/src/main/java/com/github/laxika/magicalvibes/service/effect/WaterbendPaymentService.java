@@ -106,6 +106,9 @@ public class WaterbendPaymentService {
         if (!gameQueryService.isArtifact(gameData, permanent) && !gameQueryService.isCreature(gameData, permanent)) {
             throw new IllegalStateException("Waterbend can tap only artifacts or creatures");
         }
+        if (gameQueryService.cantBeChosen(gameData, permanent)) {
+            throw new IllegalStateException("That permanent can't be chosen for the waterbend cost");
+        }
         return permanent;
     }
 
@@ -114,6 +117,7 @@ public class WaterbendPaymentService {
                 .filter(permanent -> !permanent.isTapped())
                 .filter(permanent -> gameQueryService.isArtifact(gameData, permanent)
                         || gameQueryService.isCreature(gameData, permanent))
+                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                 .toList();
     }
 }

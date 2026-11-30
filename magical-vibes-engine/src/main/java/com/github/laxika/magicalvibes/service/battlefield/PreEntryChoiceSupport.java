@@ -192,6 +192,7 @@ public class PreEntryChoiceSupport {
                 .filter(permanent -> isOnBattlefieldBeforeEntry(request, permanent))
                 .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
                         permanent, effect.filter(), filterContext))
+                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                 .map(Permanent::getId)
                 .toList();
         if (eligible.isEmpty()) {

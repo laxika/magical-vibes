@@ -56,15 +56,17 @@ public class ReturnUpToNTargetPermanentsToHandEffectHandler implements NormalEff
             List<com.github.laxika.magicalvibes.model.Permanent> battlefield =
                     gameData.playerBattlefields.getOrDefault(opponentId, List.of());
             for (var permanent : battlefield) {
-                if (e.filter() == null || predicateEvaluationService.matchesPermanentPredicate(
-                        permanent, e.filter(), filterContext)) {
+                if ((e.filter() == null || predicateEvaluationService.matchesPermanentPredicate(
+                        permanent, e.filter(), filterContext))
+                        && !gameQueryService.cantBeChosen(gameData, permanent)) {
                     permanentIds.add(permanent.getId());
                 }
             }
         } else {
             gameData.forEachPermanent((pid, permanent) -> {
-                if (e.filter() == null || predicateEvaluationService.matchesPermanentPredicate(
-                        permanent, e.filter(), filterContext)) {
+                if ((e.filter() == null || predicateEvaluationService.matchesPermanentPredicate(
+                        permanent, e.filter(), filterContext))
+                        && !gameQueryService.cantBeChosen(gameData, permanent)) {
                     permanentIds.add(permanent.getId());
                 }
             });

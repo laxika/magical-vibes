@@ -720,7 +720,10 @@ public class TokenCopySupport {
                     new PermanentChoiceContext.PreparedOpponentTokenCopiesAttacking(
                             context.controllerId(), context.entry(), context.copyEffect(), context.tokens(),
                             context.tokenOpponents(), chosenTargets, context.afterEntry()));
-            playerInputService.beginAnyTargetChoice(gameData, context.controllerId(), permanentIds, playerIds,
+            // What a creature put onto the battlefield attacking attacks is a game rule's choice (CR 508.4), so a
+            // permanent that can't be chosen is still offered.
+            playerInputService.beginRuleAnyTargetChoice(gameData, context.controllerId(), permanentIds, playerIds,
+                    gameData.interaction.permanentChoiceContext(),
                     opponentId == null
                             ? "Choose the player, planeswalker, or battle for the token to attack."
                             : "Choose the player or planeswalker for the token to attack.");
@@ -824,7 +827,6 @@ public class TokenCopySupport {
             List<UUID> hosts = new ArrayList<>();
             gameData.forEachPermanent((controller, permanent) -> {
                 if (!gameQueryService.cantBeEnchantedByOtherAuras(gameData, permanent)
-                        && !gameQueryService.cantBeChosen(gameData, permanent)
                         && auraAttachmentService.canEnchant(gameData, token.getCard(), tokenControllerId, permanent)) {
                     hosts.add(permanent.getId());
                 }
@@ -838,7 +840,7 @@ public class TokenCopySupport {
             if (hosts.size() == 1) {
                 token.setAttachedTo(hosts.getFirst());
             } else {
-                playerInputService.beginPermanentChoice(gameData, tokenControllerId, hosts,
+                playerInputService.beginRulePermanentChoice(gameData, tokenControllerId, hosts,
                         new PermanentChoiceContext.PreparedTokenCopyAttachments(tokenControllerId, entry, effect,
                                 tokens, sourcePermanent, expandedAttackTargets, explicitAttackTargets, i,
                                 afterEntry),

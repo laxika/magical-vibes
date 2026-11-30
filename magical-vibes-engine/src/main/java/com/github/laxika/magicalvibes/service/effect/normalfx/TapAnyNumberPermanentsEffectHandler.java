@@ -47,7 +47,8 @@ public class TapAnyNumberPermanentsEffectHandler implements NormalEffectHandlerB
             for (Permanent permanent : battlefield) {
                 if (!permanent.isTapped()
                         && predicateEvaluationService.matchesPermanentPredicate(
-                                permanent, typedEffect.permanentFilter(), filterContext)) {
+                                permanent, typedEffect.permanentFilter(), filterContext)
+                        && !gameQueryService.cantBeChosen(gameData, permanent)) {
                     eligibleIds.add(permanent.getId());
                 }
             }

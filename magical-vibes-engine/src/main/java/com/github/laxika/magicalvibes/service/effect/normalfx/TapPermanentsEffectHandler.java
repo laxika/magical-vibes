@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,7 @@ import java.util.UUID;
 public class TapPermanentsEffectHandler implements NormalEffectHandlerBean {
 
     private final SubjectResolutionService subjectResolutionService;
+    private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final TapUntapSupport tapUntapSupport;
     private final PlayerInputService playerInputService;
@@ -113,7 +115,10 @@ public class TapPermanentsEffectHandler implements NormalEffectHandlerBean {
      * "Tap up to N target permanents that player controls" (Yosei, the Morning Star). The choice is made at
      * resolution by the ability's controller; picking none is legal.
      */
-    private void beginChoice(GameData gameData, StackEntry entry, TapPermanentsEffect e, List<Permanent> permanents) {
+    private void beginChoice(GameData gameData, StackEntry entry, TapPermanentsEffect e, List<Permanent> candidates) {
+        List<Permanent> permanents = candidates.stream()
+                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
+                .toList();
         if (permanents.isEmpty()) {
             return;
         }

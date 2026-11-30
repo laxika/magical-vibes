@@ -71,10 +71,12 @@ public class WarpWorldService {
         }
 
         gameData.interaction.setPendingAuraCard(request.auraCard());
-        playerInputService.beginPermanentChoice(
+        // What a Warp World Aura enchants is chosen by the game rule (CR 303.4f), not by Warp World.
+        playerInputService.beginRulePermanentChoice(
                 gameData,
                 request.controllerId(),
                 request.validTargetIds(),
+                gameData.interaction.permanentChoiceContext(),
                 "Choose a permanent for " + request.auraCard().getName() + " to enchant."
         );
     }

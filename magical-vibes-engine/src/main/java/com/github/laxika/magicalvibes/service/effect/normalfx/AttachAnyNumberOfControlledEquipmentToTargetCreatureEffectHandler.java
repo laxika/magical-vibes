@@ -74,7 +74,8 @@ public class AttachAnyNumberOfControlledEquipmentToTargetCreatureEffectHandler
         List<UUID> legalEquipmentIds = new ArrayList<>();
         for (Permanent equipment : gameData.playerBattlefields.getOrDefault(controllerId, List.of())) {
             if (GameQueryService.permanentHasSubtype(equipment, CardSubtype.EQUIPMENT)
-                    && equipSupport.canAttachEquipment(gameData, equipment, creature)) {
+                    && equipSupport.canAttachEquipment(gameData, equipment, creature)
+                    && !gameQueryService.cantBeChosen(gameData, equipment)) {
                 legalEquipmentIds.add(equipment.getId());
             }
         }

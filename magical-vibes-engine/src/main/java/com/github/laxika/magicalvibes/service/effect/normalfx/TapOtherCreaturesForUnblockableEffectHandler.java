@@ -41,7 +41,8 @@ public class TapOtherCreaturesForUnblockableEffectHandler implements NormalEffec
             for (Permanent permanent : battlefield) {
                 if (!permanent.isTapped()
                         && !permanent.getId().equals(sourcePermanentId)
-                        && gameQueryService.isCreature(gameData, permanent)) {
+                        && gameQueryService.isCreature(gameData, permanent)
+                        && !gameQueryService.cantBeChosen(gameData, permanent)) {
                     eligibleIds.add(permanent.getId());
                 }
             }

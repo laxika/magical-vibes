@@ -71,6 +71,7 @@ public class RemoveCounterFromPermanentCostHandler implements PermanentChoiceCos
         }
         return battlefield.stream()
                 .filter(p -> !isExcludedSource(p))
+                .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                 .filter(p -> cost.permanentPredicate() == null
                         || predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.permanentPredicate()))
                 .filter(p -> !removableKinds(gameData, p).isEmpty())
@@ -86,6 +87,9 @@ public class RemoveCounterFromPermanentCostHandler implements PermanentChoiceCos
         }
         if (isExcludedSource(chosen)) {
             throw new IllegalStateException("Cannot remove counters from this permanent");
+        }
+        if (gameQueryService.cantBeChosen(gameData, chosen)) {
+            throw new IllegalStateException("That permanent can't be chosen");
         }
         if (cost.permanentPredicate() != null
                 && !predicateEvaluationService.matchesPermanentPredicate(gameData, chosen, cost.permanentPredicate())) {
@@ -177,6 +181,7 @@ public class RemoveCounterFromPermanentCostHandler implements PermanentChoiceCos
         }
         return battlefield.stream()
                 .filter(p -> !isExcludedSource(p))
+                .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                 .filter(p -> cost.permanentPredicate() == null
                         || predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.permanentPredicate()))
                 .mapToInt(p -> totalCounters(gameData, p))
