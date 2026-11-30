@@ -8,11 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
-import java.util.ArrayList;
-import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -154,7 +150,7 @@ class MisfortuneTest extends BaseCardTest {
     @Test
     @DisplayName("With two opponents, the controller picks the opponent who chooses the mode")
     void controllerPicksTheChoosingOpponent() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         setupAndCast();
 
         PendingInteraction.PermanentChoice pick = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -170,7 +166,7 @@ class MisfortuneTest extends BaseCardTest {
     @Test
     @DisplayName("The second mode shrinks and burns only the opponent who chose it")
     void secondModeHitsOnlyTheChoosingOpponent() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Permanent second = harness.addToBattlefieldAndReturn(player2, new ElvishRanger());
         Permanent third = harness.addToBattlefieldAndReturn(player3, new ElvishRanger());
         setupAndCast();
@@ -197,23 +193,5 @@ class MisfortuneTest extends BaseCardTest {
 
     private void setupAndCast() {
         harness.castFromHand(player1, new Misfortune(), "{1}{B}{R}{G}");
-    }
-
-    private Player addThirdPlayer() {
-        UUID id = UUID.randomUUID();
-        Player player = new Player(id, "Charlie");
-        gd.playerIds.add(id);
-        gd.orderedPlayerIds.add(id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(id, "Charlie");
-        gd.playerDecks.put(id, new ArrayList<>());
-        gd.playerHands.put(id, new ArrayList<>());
-        gd.playerBattlefields.put(id, new ArrayList<>());
-        gd.playerGraveyards.put(id, new ArrayList<>());
-        gd.playerCommandZones.put(id, new ArrayList<>());
-        gd.playerManaPools.put(id, new ManaPool());
-        gd.playerLifeTotals.put(id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), id, "Charlie");
-        return player;
     }
 }

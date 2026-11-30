@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -24,7 +23,7 @@ class BreenaTheDemagogueTest extends BaseCardTest {
     @Test
     @DisplayName("The attacking player draws and a creature you control gets two counters")
     void rewardsAttackAgainstTheHigherLifeOpponent() {
-        UUID thirdOpponentId = addThirdOpponent();
+        UUID thirdOpponentId = harness.addOpponent("Third Opponent").getId();
         Permanent breena = harness.addToBattlefieldAndReturn(player1, new BreenaTheDemagogue());
         addCreatureReady(player1, new GrizzlyBears());
         harness.setHand(player1, List.of());
@@ -44,7 +43,7 @@ class BreenaTheDemagogueTest extends BaseCardTest {
     @Test
     @DisplayName("Does not trigger when the attacked opponent is not above another opponent's life")
     void doesNotRewardAttackAgainstTiedLifeTotal() {
-        UUID thirdOpponentId = addThirdOpponent();
+        UUID thirdOpponentId = harness.addOpponent("Third Opponent").getId();
         harness.addToBattlefield(player1, new BreenaTheDemagogue());
         addCreatureReady(player1, new GrizzlyBears());
         harness.setHand(player1, List.of());
@@ -63,7 +62,7 @@ class BreenaTheDemagogueTest extends BaseCardTest {
     @Test
     @DisplayName("Does not trigger when a player attacks Breena's controller")
     void doesNotRewardAttackAgainstController() {
-        addThirdOpponent();
+        harness.addOpponent("Third Opponent");
         harness.addToBattlefield(player1, new BreenaTheDemagogue());
         addCreatureReady(player2, new GrizzlyBears());
         harness.setHand(player2, List.of());
@@ -81,7 +80,7 @@ class BreenaTheDemagogueTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent attacking another opponent draws, while Breena's controller gets counters")
     void rewardsTheAttackingOpponentRatherThanBreenasController() {
-        UUID defenderId = addThirdOpponent();
+        UUID defenderId = harness.addOpponent("Third Opponent").getId();
         Permanent breena = harness.addToBattlefieldAndReturn(player1, new BreenaTheDemagogue());
         addCreatureReady(player2, new GrizzlyBears());
         harness.setHand(player1, List.of());
@@ -103,7 +102,7 @@ class BreenaTheDemagogueTest extends BaseCardTest {
     @Test
     @DisplayName("The life comparison must still hold when the trigger resolves")
     void doesNothingIfLifeTotalsBecomeTiedBeforeResolution() {
-        UUID otherOpponentId = addThirdOpponent();
+        UUID otherOpponentId = harness.addOpponent("Third Opponent").getId();
         Permanent breena = harness.addToBattlefieldAndReturn(player1, new BreenaTheDemagogue());
         addCreatureReady(player1, new GrizzlyBears());
         harness.setHand(player1, List.of());
@@ -124,8 +123,8 @@ class BreenaTheDemagogueTest extends BaseCardTest {
     @Test
     @DisplayName("Attacking two qualifying opponents creates two triggers")
     void triggersSeparatelyForEachQualifyingAttackedOpponent() {
-        UUID secondDefenderId = addThirdOpponent();
-        UUID lowestLifeOpponentId = addThirdOpponent();
+        UUID secondDefenderId = harness.addOpponent("Third Opponent").getId();
+        UUID lowestLifeOpponentId = harness.addOpponent("Third Opponent").getId();
         harness.addToBattlefield(player1, new BreenaTheDemagogue());
         addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player1, new GrizzlyBears());
@@ -146,7 +145,7 @@ class BreenaTheDemagogueTest extends BaseCardTest {
     @Test
     @DisplayName("Multiple creatures attacking the same opponent create only one trigger")
     void triggersOncePerOpponentRatherThanPerCreature() {
-        UUID otherOpponentId = addThirdOpponent();
+        UUID otherOpponentId = harness.addOpponent("Third Opponent").getId();
         harness.addToBattlefield(player1, new BreenaTheDemagogue());
         addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player1, new GrizzlyBears());
@@ -174,7 +173,7 @@ class BreenaTheDemagogueTest extends BaseCardTest {
     @Test
     @DisplayName("The attacker still draws if Breena leaves and no creature remains to receive counters")
     void drawsWithoutAnEligibleCreatureAtResolution() {
-        UUID defenderId = addThirdOpponent();
+        UUID defenderId = harness.addOpponent("Third Opponent").getId();
         harness.addToBattlefield(player1, new BreenaTheDemagogue());
         addCreatureReady(player2, new GrizzlyBears());
         harness.setHand(player2, List.of());
@@ -190,19 +189,6 @@ class BreenaTheDemagogueTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
         assertThat(gd.playerBattlefields.get(player2.getId()).getFirst()
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-    }
-
-    private UUID addThirdOpponent() {
-        UUID thirdOpponentId = UUID.randomUUID();
-        gd.playerIds.add(thirdOpponentId);
-        gd.orderedPlayerIds.add(thirdOpponentId);
-        gd.playerNames.add("Third Opponent");
-        gd.playerIdToName.put(thirdOpponentId, "Third Opponent");
-        gd.playerBattlefields.put(thirdOpponentId, new ArrayList<>());
-        gd.playerDecks.put(thirdOpponentId, new ArrayList<>());
-        gd.playerHands.put(thirdOpponentId, new ArrayList<>());
-        gd.playerLifeTotals.put(thirdOpponentId, 20);
-        return thirdOpponentId;
     }
 
     private void declareAttackers(Player player, int attackerIndex, UUID attackTargetId) {

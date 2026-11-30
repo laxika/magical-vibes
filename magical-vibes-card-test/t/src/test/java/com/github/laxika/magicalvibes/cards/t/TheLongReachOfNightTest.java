@@ -8,10 +8,8 @@ import com.github.laxika.magicalvibes.cards.v.VoltageSurge;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -22,7 +20,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -230,7 +227,7 @@ class TheLongReachOfNightTest extends BaseCardTest {
     @Test
     @DisplayName("Every opponent chooses first, then those who didn't discard sacrifice together (CR 101.4)")
     void opponentsWhoDidNotDiscardSacrificeTogetherAfterTheLastAnswer() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player2, new BearerOfMemory());
         harness.addToBattlefield(player3, new BearerOfMemory());
         harness.setHand(player2, List.of(new VoltageSurge()));
@@ -271,7 +268,7 @@ class TheLongReachOfNightTest extends BaseCardTest {
     @Test
     @DisplayName("Every opponent chooses before anyone discards; then the discards, then the others' sacrifices (CR 101.4)")
     void everyOpponentChoosesBeforeAnyoneDiscards() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player2, new BearerOfMemory());
         harness.addToBattlefield(player3, new BearerOfMemory());
         harness.setHand(player2, List.of(new VoltageSurge()));
@@ -299,7 +296,7 @@ class TheLongReachOfNightTest extends BaseCardTest {
     @Test
     @DisplayName("Madness sees the opponents' discards only after every opponent chose, and they come together")
     void madnessCardsAreDiscardedTogetherAfterTheLastChoice() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         FieryTemper second = new FieryTemper();
         FieryTemper third = new FieryTemper();
         harness.addToBattlefield(player2, new BearerOfMemory());
@@ -323,25 +320,6 @@ class TheLongReachOfNightTest extends BaseCardTest {
         assertThat(gd.stack).filteredOn(entry -> entry.getDescription().contains("madness")).hasSize(2);
         harness.assertOnBattlefield(player2, "Bearer of Memory");
         harness.assertOnBattlefield(player3, "Bearer of Memory");
-    }
-
-    private Player addThirdPlayer() {
-        UUID thirdPlayerId = UUID.randomUUID();
-        Player player3 = new Player(thirdPlayerId, "Charlie");
-        gd.playerIds.add(thirdPlayerId);
-        gd.orderedPlayerIds.add(thirdPlayerId);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(thirdPlayerId, "Charlie");
-        gd.playerDecks.put(thirdPlayerId, new ArrayList<>());
-        gd.playerHands.put(thirdPlayerId, new ArrayList<>());
-        gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
-        gd.playerGraveyards.put(thirdPlayerId, new ArrayList<>());
-        gd.playerCommandZones.put(thirdPlayerId, new ArrayList<>());
-        gd.playerManaPools.put(thirdPlayerId, new ManaPool());
-        gd.playerLifeTotals.put(thirdPlayerId, 20);
-        harness.getSessionManager().registerPlayer(
-                new FakeConnection("conn-3"), thirdPlayerId, "Charlie");
-        return player3;
     }
 
     private Permanent addSagaWithLore(int loreCounters) {

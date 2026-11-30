@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -12,7 +11,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -41,7 +39,7 @@ class MassOfMysteriesTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad creates one tapped attacking copy for each other opponent and exiles it at end of combat")
     void myriadCreatesAndExilesCopyAtEndOfCombat() {
-        UUID thirdPlayerId = addThirdPlayer();
+        UUID thirdPlayerId = harness.addOpponent("Carol").getId();
         addCreatureReady(player1, new MassOfMysteries());
         Permanent elemental = addCreatureReady(player1, new AirElemental());
 
@@ -83,7 +81,7 @@ class MassOfMysteriesTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad's controller may decline to create the copy")
     void mayDeclineCopy() {
-        addThirdPlayer();
+        harness.addOpponent("Carol");
         addCreatureReady(player1, new MassOfMysteries());
         Permanent elemental = addCreatureReady(player1, new AirElemental());
 
@@ -142,7 +140,7 @@ class MassOfMysteriesTest extends BaseCardTest {
     @Test
     @DisplayName("Removing Mass of Mysteries after its trigger does not prevent granting myriad")
     void triggerResolvesAfterMassLeaves() {
-        addThirdPlayer();
+        harness.addOpponent("Carol");
         Permanent mass = addCreatureReady(player1, new MassOfMysteries());
         Permanent elemental = addCreatureReady(player1, new AirElemental());
 
@@ -166,21 +164,6 @@ class MassOfMysteriesTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Air Elemental").stream()
                 .filter(permanent -> permanent.getCard().isToken())).hasSize(1);
-    }
-
-    private UUID addThirdPlayer() {
-        UUID id = UUID.randomUUID();
-        gd.playerIds.add(id);
-        gd.orderedPlayerIds.add(id);
-        gd.playerNames.add("Carol");
-        gd.playerIdToName.put(id, "Carol");
-        gd.playerDecks.put(id, new ArrayList<>());
-        gd.playerHands.put(id, new ArrayList<>());
-        gd.playerBattlefields.put(id, new ArrayList<>());
-        gd.playerManaPools.put(id, new ManaPool());
-        gd.playerLifeTotals.put(id, 20);
-        gd.playerGraveyards.put(id, new ArrayList<>());
-        return id;
     }
 
     private void advanceToCombat(Player activePlayer) {

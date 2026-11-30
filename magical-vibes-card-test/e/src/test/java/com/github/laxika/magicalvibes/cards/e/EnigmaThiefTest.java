@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -11,7 +10,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -23,7 +21,7 @@ class EnigmaThiefTest extends BaseCardTest {
     @Test
     @DisplayName("ETB returns up to one nonland permanent per opponent")
     void returnsOneNonlandPermanentPerOpponent() {
-        Player third = addOpponent();
+        Player third = harness.addOpponent("Charlie");
         Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(third, new GrizzlyBears());
 
@@ -79,21 +77,5 @@ class EnigmaThiefTest extends BaseCardTest {
         harness.setHand(player1, List.of(new EnigmaThief()));
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
-    }
-
-    private Player addOpponent() {
-        Player opponent = new Player(UUID.randomUUID(), "Charlie");
-        gd.playerIds.add(opponent.getId());
-        gd.orderedPlayerIds.add(opponent.getId());
-        gd.playerNames.add(opponent.getUsername());
-        gd.playerIdToName.put(opponent.getId(), opponent.getUsername());
-        gd.playerDecks.put(opponent.getId(), new ArrayList<>());
-        gd.playerHands.put(opponent.getId(), new ArrayList<>());
-        gd.playerGraveyards.put(opponent.getId(), new ArrayList<>());
-        gd.playerBattlefields.put(opponent.getId(), new ArrayList<>());
-        gd.playerCommandZones.put(opponent.getId(), new ArrayList<>());
-        gd.playerManaPools.put(opponent.getId(), new ManaPool());
-        gd.playerLifeTotals.put(opponent.getId(), 20);
-        return opponent;
     }
 }

@@ -2,19 +2,15 @@ package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -44,7 +40,7 @@ class IntellectualOfferingTest extends BaseCardTest {
     @Test
     @DisplayName("The two opponent choices are independent")
     void choosesDifferentOpponentsForDrawAndUntap() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Permanent ownCreature = tappedCreature(player1);
         Permanent player2Creature = tappedCreature(player2);
         Permanent player3Creature = tappedCreature(player3);
@@ -103,7 +99,7 @@ class IntellectualOfferingTest extends BaseCardTest {
     @Test
     @DisplayName("May choose the same opponent twice in a multiplayer game")
     void choosesSameOpponentTwiceInMultiplayer() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Permanent ownCreature = tappedCreature(player1);
         Permanent chosenCreature = tappedCreature(player2);
         Permanent unchosenCreature = tappedCreature(player3);
@@ -164,23 +160,5 @@ class IntellectualOfferingTest extends BaseCardTest {
         Permanent permanent = harness.addToBattlefieldAndReturn(player, new Island());
         permanent.tap();
         return permanent;
-    }
-
-    private Player addThirdPlayer() {
-        UUID player3Id = UUID.randomUUID();
-        Player player3 = new Player(player3Id, "Charlie");
-        gd.playerIds.add(player3Id);
-        gd.orderedPlayerIds.add(player3Id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(player3Id, "Charlie");
-        gd.playerDecks.put(player3Id, new ArrayList<>());
-        gd.playerHands.put(player3Id, new ArrayList<>());
-        gd.playerBattlefields.put(player3Id, new ArrayList<>());
-        gd.playerGraveyards.put(player3Id, new ArrayList<>());
-        gd.playerCommandZones.put(player3Id, new ArrayList<>());
-        gd.playerManaPools.put(player3Id, new ManaPool());
-        gd.playerLifeTotals.put(player3Id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), player3Id, "Charlie");
-        return player3;
     }
 }

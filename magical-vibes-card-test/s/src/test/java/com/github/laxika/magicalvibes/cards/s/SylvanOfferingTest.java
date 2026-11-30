@@ -3,16 +3,12 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +20,7 @@ class SylvanOfferingTest extends BaseCardTest {
     @Test
     @DisplayName("Each paragraph independently chooses an opponent and creates its tokens")
     void independentlyChoosesOpponents() {
-        var player3 = addThirdPlayer();
+        var player3 = harness.addOpponent("Charlie");
         harness.setHand(player1, List.of(new SylvanOffering()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -95,7 +91,7 @@ class SylvanOfferingTest extends BaseCardTest {
     @Test
     @DisplayName("X zero still creates Treefolk, which survive until the spell finishes resolving")
     void zeroTreefolkExistDuringSecondOpponentChoice() {
-        var player3 = addThirdPlayer();
+        var player3 = harness.addOpponent("Charlie");
         harness.setHand(player1, List.of(new SylvanOffering()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -123,23 +119,5 @@ class SylvanOfferingTest extends BaseCardTest {
         assertThat(token.getCard().getSubtypes()).containsExactlyInAnyOrder(CardSubtype.ELF, CardSubtype.WARRIOR);
         assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(1);
-    }
-
-    private Player addThirdPlayer() {
-        UUID player3Id = UUID.randomUUID();
-        Player player3 = new Player(player3Id, "Charlie");
-        gd.playerIds.add(player3Id);
-        gd.orderedPlayerIds.add(player3Id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(player3Id, "Charlie");
-        gd.playerDecks.put(player3Id, new ArrayList<>());
-        gd.playerHands.put(player3Id, new ArrayList<>());
-        gd.playerBattlefields.put(player3Id, new ArrayList<>());
-        gd.playerGraveyards.put(player3Id, new ArrayList<>());
-        gd.playerCommandZones.put(player3Id, new ArrayList<>());
-        gd.playerManaPools.put(player3Id, new ManaPool());
-        gd.playerLifeTotals.put(player3Id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), player3Id, "Charlie");
-        return player3;
     }
 }

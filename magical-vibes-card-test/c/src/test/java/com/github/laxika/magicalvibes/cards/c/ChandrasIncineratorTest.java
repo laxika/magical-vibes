@@ -8,11 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
-import java.util.ArrayList;
-import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -193,7 +189,7 @@ class ChandrasIncineratorTest extends BaseCardTest {
     @Test
     @DisplayName("Targets only permanents the opponent dealt noncombat damage controls, not another opponent's")
     void targetsOnlyTheDamagedOpponentsPermanents() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new ChandrasIncinerator());
         Permanent damagedOpponentsCreature = harness.addToBattlefieldAndReturn(player2, new AlpineWatchdog());
         Permanent otherOpponentsCreature = harness.addToBattlefieldAndReturn(player3, new AlpineWatchdog());
@@ -210,23 +206,5 @@ class ChandrasIncineratorTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(damagedOpponentsCreature);
         assertThat(otherOpponentsCreature.getMarkedDamage()).isZero();
-    }
-
-    private void addThirdPlayer() {
-        UUID thirdPlayerId = UUID.randomUUID();
-        player3 = new Player(thirdPlayerId, "Charlie");
-        gd.playerIds.add(thirdPlayerId);
-        gd.orderedPlayerIds.add(thirdPlayerId);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(thirdPlayerId, "Charlie");
-        gd.playerDecks.put(thirdPlayerId, new ArrayList<>());
-        gd.playerHands.put(thirdPlayerId, new ArrayList<>());
-        gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
-        gd.playerGraveyards.put(thirdPlayerId, new ArrayList<>());
-        gd.playerCommandZones.put(thirdPlayerId, new ArrayList<>());
-        gd.playerManaPools.put(thirdPlayerId, new ManaPool());
-        gd.playerLifeTotals.put(thirdPlayerId, 20);
-        harness.getSessionManager().registerPlayer(
-                new FakeConnection("conn-3"), thirdPlayerId, "Charlie");
     }
 }

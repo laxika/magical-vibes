@@ -6,15 +6,11 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
-import java.util.ArrayList;
-import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -186,7 +182,7 @@ class SanguineBondTest extends BaseCardTest {
     @Test
     @DisplayName("Its controller chooses which opponent loses the life in a multiplayer game")
     void controllerChoosesTheTargetOpponent() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new SanguineBond());
         harness.setHand(player1, List.of(new AngelOfMercy()));
         harness.addMana(player1, ManaColor.WHITE, 5);
@@ -204,24 +200,6 @@ class SanguineBondTest extends BaseCardTest {
         harness.assertLife(player1, 23);
         harness.assertLife(player2, 20);
         harness.assertLife(player3, 17);
-    }
-
-    private Player addThirdPlayer() {
-        UUID thirdPlayerId = UUID.randomUUID();
-        Player player3 = new Player(thirdPlayerId, "Charlie");
-        gd.playerIds.add(thirdPlayerId);
-        gd.orderedPlayerIds.add(thirdPlayerId);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(thirdPlayerId, "Charlie");
-        gd.playerDecks.put(thirdPlayerId, new ArrayList<>());
-        gd.playerHands.put(thirdPlayerId, new ArrayList<>());
-        gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
-        gd.playerGraveyards.put(thirdPlayerId, new ArrayList<>());
-        gd.playerCommandZones.put(thirdPlayerId, new ArrayList<>());
-        gd.playerManaPools.put(thirdPlayerId, new ManaPool());
-        gd.playerLifeTotals.put(thirdPlayerId, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), thirdPlayerId, "Charlie");
-        return player3;
     }
 
     /** Passes priority, then chooses the opponent as the target of each "target opponent" ability put on the stack. */

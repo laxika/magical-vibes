@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -13,9 +12,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -44,7 +41,7 @@ class SotheraTheSupervoidTest extends BaseCardTest {
     @Test
     @DisplayName("Every opponent chooses before the chosen creatures are exiled together (CR 101.4)")
     void opponentsChooseBeforeAnyCreatureIsExiled() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Permanent sothera = harness.addToBattlefieldAndReturn(player1, new SotheraTheSupervoid());
         Permanent dying = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent firstChosen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -68,21 +65,6 @@ class SotheraTheSupervoidTest extends BaseCardTest {
                 .containsExactlyInAnyOrder(firstChosen.getCard(), secondChosen.getCard());
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(firstChosen);
         assertThat(gd.playerBattlefields.get(player3.getId())).doesNotContain(secondChosen);
-    }
-
-    private Player addThirdPlayer() {
-        Player player3 = new Player(UUID.randomUUID(), "Third opponent");
-        gd.playerIds.add(player3.getId());
-        gd.orderedPlayerIds.add(player3.getId());
-        gd.playerNames.add(player3.getUsername());
-        gd.playerIdToName.put(player3.getId(), player3.getUsername());
-        gd.playerDecks.put(player3.getId(), new ArrayList<>());
-        gd.playerHands.put(player3.getId(), new ArrayList<>());
-        gd.playerGraveyards.put(player3.getId(), new ArrayList<>());
-        gd.playerBattlefields.put(player3.getId(), new ArrayList<>());
-        gd.playerManaPools.put(player3.getId(), new ManaPool());
-        gd.playerLifeTotals.put(player3.getId(), 20);
-        return player3;
     }
 
     @Test

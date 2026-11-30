@@ -4,20 +4,16 @@ import com.github.laxika.magicalvibes.cards.s.Swamp;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -233,7 +229,7 @@ class GixYawgmothPraetorTest extends BaseCardTest {
     @Test
     @DisplayName("Another player's creature hitting one of your opponents lets that creature's controller pay 1 life to draw")
     void anotherPlayersCreatureHittingYourOpponentLetsItsControllerDraw() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new GixYawgmothPraetor());
         Permanent attacker = addCreatureReady(player3, new GrizzlyBears());
         attacker.setAttacking(true);
@@ -269,24 +265,5 @@ class GixYawgmothPraetorTest extends BaseCardTest {
         harness.assertLife(player1, 18);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private Player addThirdPlayer() {
-        UUID id = UUID.randomUUID();
-        String name = "Charlie";
-        Player player = new Player(id, name);
-        gd.playerIds.add(id);
-        gd.orderedPlayerIds.add(id);
-        gd.playerNames.add(name);
-        gd.playerIdToName.put(id, name);
-        gd.playerDecks.put(id, new ArrayList<>());
-        gd.playerHands.put(id, new ArrayList<>());
-        gd.playerBattlefields.put(id, new ArrayList<>());
-        gd.playerGraveyards.put(id, new ArrayList<>());
-        gd.playerCommandZones.put(id, new ArrayList<>());
-        gd.playerManaPools.put(id, new ManaPool());
-        gd.playerLifeTotals.put(id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), id, name);
-        return player;
     }
 }

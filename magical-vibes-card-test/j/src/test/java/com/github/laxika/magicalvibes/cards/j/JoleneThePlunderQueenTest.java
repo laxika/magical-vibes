@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.j;
 import com.github.laxika.magicalvibes.cards.e.EvolutionSage;
 import com.github.laxika.magicalvibes.cards.t.Treasure;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -11,7 +10,6 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -60,7 +58,7 @@ class JoleneThePlunderQueenTest extends BaseCardTest {
 
     @Test
     void triggersOnlyOnceWhenAttackingMultipleOpponents() {
-        Player thirdPlayer = addOpponent();
+        Player thirdPlayer = harness.addOpponent("Charlie");
         addCreatureReady(player1, new JoleneThePlunderQueen());
         addCreatureReady(player1, new EvolutionSage());
 
@@ -72,7 +70,7 @@ class JoleneThePlunderQueenTest extends BaseCardTest {
 
     @Test
     void attackingOpponentCreatesOneTreasureWhenAttackingAnotherOpponent() {
-        Player thirdPlayer = addOpponent();
+        Player thirdPlayer = harness.addOpponent("Charlie");
         addCreatureReady(player1, new JoleneThePlunderQueen());
         addCreatureReady(player2, new EvolutionSage());
 
@@ -133,22 +131,4 @@ class JoleneThePlunderQueenTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
         gs.declareAttackers(gd, attacker, targets.keySet().stream().sorted().toList(), targets);
     }
-
-    private Player addOpponent() {
-        Player opponent = new Player(UUID.randomUUID(), "Charlie");
-        UUID id = opponent.getId();
-        gd.playerIds.add(id);
-        gd.orderedPlayerIds.add(id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(id, "Charlie");
-        gd.playerDecks.put(id, new ArrayList<>());
-        gd.playerHands.put(id, new ArrayList<>());
-        gd.playerBattlefields.put(id, new ArrayList<>());
-        gd.playerGraveyards.put(id, new ArrayList<>());
-        gd.playerCommandZones.put(id, new ArrayList<>());
-        gd.playerManaPools.put(id, new ManaPool());
-        gd.playerLifeTotals.put(id, 20);
-        return opponent;
-    }
-
 }

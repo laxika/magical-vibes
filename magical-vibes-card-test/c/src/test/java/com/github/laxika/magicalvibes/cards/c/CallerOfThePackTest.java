@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.d.DoublingSeason;
 import com.github.laxika.magicalvibes.cards.t.TeferiTemporalArchmage;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -10,14 +9,11 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -29,7 +25,7 @@ class CallerOfThePackTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad creates a tapped and attacking copy for another opponent")
     void myriadCreatesCopyForAnotherOpponentAndExilesItAtEndOfCombat() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent caller = addCreatureReady(player1, new CallerOfThePack());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -59,7 +55,7 @@ class CallerOfThePackTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad may be declined")
     void myriadMayBeDeclined() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         addCreatureReady(player1, new CallerOfThePack());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -91,7 +87,7 @@ class CallerOfThePackTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad still creates copies when Caller attacks a planeswalker")
     void attackingPlaneswalkerCreatesCopyForOtherOpponent() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         addCreatureReady(player1, new CallerOfThePack());
         Permanent teferi = harness.enterBattlefieldAndReturn(player2, new TeferiTemporalArchmage());
 
@@ -116,7 +112,7 @@ class CallerOfThePackTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad allows a copy to attack the other opponent's planeswalker")
     void offersPlaneswalkerAttackChoice() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         addCreatureReady(player1, new CallerOfThePack());
         harness.enterBattlefieldAndReturn(player3, new TeferiTemporalArchmage());
 
@@ -134,8 +130,8 @@ class CallerOfThePackTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad finishes choosing opponents before any copies enter")
     void choosesAllCopiesBeforeCreatingThem() {
-        addThirdPlayer();
-        addOpponent("Dana", "conn-4");
+        player3 = harness.addOpponent("Charlie");
+        harness.addOpponent("Dana");
         Permanent caller = addCreatureReady(player1, new CallerOfThePack());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -157,7 +153,7 @@ class CallerOfThePackTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad exile uses the stack at the beginning of end of combat")
     void exileCanBeRespondedToAtEndOfCombat() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent caller = addCreatureReady(player1, new CallerOfThePack());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -183,7 +179,7 @@ class CallerOfThePackTest extends BaseCardTest {
     @Test
     @DisplayName("Every doubled myriad token attacks the other opponent")
     void doubledCopiesAllHaveAttackTargets() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         addCreatureReady(player1, new CallerOfThePack());
         harness.addToBattlefield(player1, new DoublingSeason());
 
@@ -202,28 +198,5 @@ class CallerOfThePackTest extends BaseCardTest {
                     assertThat(copy.isAttacking()).isTrue();
                     assertThat(copy.getAttackTarget()).isEqualTo(player3.getId());
                 });
-    }
-
-    private void addThirdPlayer() {
-        player3 = addOpponent("Charlie", "conn-3");
-    }
-
-    private Player addOpponent(String name, String connectionId) {
-        UUID thirdPlayerId = UUID.randomUUID();
-        Player opponent = new Player(thirdPlayerId, name);
-        gd.playerIds.add(thirdPlayerId);
-        gd.orderedPlayerIds.add(thirdPlayerId);
-        gd.playerNames.add(name);
-        gd.playerIdToName.put(thirdPlayerId, name);
-        gd.playerDecks.put(thirdPlayerId, new ArrayList<>());
-        gd.playerHands.put(thirdPlayerId, new ArrayList<>());
-        gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
-        gd.playerGraveyards.put(thirdPlayerId, new ArrayList<>());
-        gd.playerCommandZones.put(thirdPlayerId, new ArrayList<>());
-        gd.playerManaPools.put(thirdPlayerId, new ManaPool());
-        gd.playerLifeTotals.put(thirdPlayerId, 20);
-        harness.getSessionManager().registerPlayer(
-                new FakeConnection(connectionId), thirdPlayerId, name);
-        return opponent;
     }
 }

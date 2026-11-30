@@ -6,17 +6,13 @@ import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Soulblast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -43,7 +39,7 @@ class FeveredSuspicionTest extends BaseCardTest {
 
     @Test
     void castsAnyNumberOfNonlandCardsWithoutPayingManaCosts() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Card first = new GrizzlyBears();
         Card second = new GrizzlyBears();
         harness.setLibrary(player2, List.of(first));
@@ -167,23 +163,5 @@ class FeveredSuspicionTest extends BaseCardTest {
     private void castFeveredSuspicion() {
         harness.castFromHand(player1, new FeveredSuspicion(), "{6}{B}{R}");
         harness.passBothPriorities();
-    }
-
-    private Player addThirdPlayer() {
-        UUID player3Id = UUID.randomUUID();
-        Player player3 = new Player(player3Id, "Charlie");
-        gd.playerIds.add(player3Id);
-        gd.orderedPlayerIds.add(player3Id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(player3Id, "Charlie");
-        gd.playerDecks.put(player3Id, new ArrayList<>());
-        gd.playerHands.put(player3Id, new ArrayList<>());
-        gd.playerBattlefields.put(player3Id, new ArrayList<>());
-        gd.playerGraveyards.put(player3Id, new ArrayList<>());
-        gd.playerCommandZones.put(player3Id, new ArrayList<>());
-        gd.playerManaPools.put(player3Id, new ManaPool());
-        gd.playerLifeTotals.put(player3Id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), player3Id, "Charlie");
-        return player3;
     }
 }

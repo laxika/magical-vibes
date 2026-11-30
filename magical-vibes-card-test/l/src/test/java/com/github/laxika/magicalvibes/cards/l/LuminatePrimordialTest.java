@@ -4,16 +4,13 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.a.ArmoredTransport;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -65,7 +62,7 @@ class LuminatePrimordialTest extends BaseCardTest {
     @Test
     @DisplayName("Exiles a creature for each opponent and gives each opponent its creature's power")
     void exilesOneCreatureForEachOpponent() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Permanent first = harness.addToBattlefieldAndReturn(player2, new ArmoredTransport());
         Permanent second = harness.addToBattlefieldAndReturn(player3, new ArmoredTransport());
         PermanentGrants.setPowerBoost(gd, second, 3);
@@ -82,7 +79,7 @@ class LuminatePrimordialTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent gains no life for an illegal target while another target remains legal")
     void gainsNoLifeForCreatureThatLeftBeforeResolution() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Permanent first = harness.addToBattlefieldAndReturn(player2, new ArmoredTransport());
         PermanentGrants.setPowerBoost(gd, first, 3);
         Permanent second = harness.addToBattlefieldAndReturn(player3, new ArmoredTransport());
@@ -156,24 +153,6 @@ class LuminatePrimordialTest extends BaseCardTest {
         declareAttackers(List.of(0));
 
         assertThat(primordial.isTapped()).isFalse();
-    }
-
-    private Player addThirdPlayer() {
-        UUID id = UUID.randomUUID();
-        Player player3 = new Player(id, "Charlie");
-        gd.playerIds.add(id);
-        gd.orderedPlayerIds.add(id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(id, "Charlie");
-        gd.playerDecks.put(id, new ArrayList<>());
-        gd.playerHands.put(id, new ArrayList<>());
-        gd.playerBattlefields.put(id, new ArrayList<>());
-        gd.playerGraveyards.put(id, new ArrayList<>());
-        gd.playerCommandZones.put(id, new ArrayList<>());
-        gd.playerManaPools.put(id, new ManaPool());
-        gd.playerLifeTotals.put(id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), id, "Charlie");
-        return player3;
     }
 
     private void castWithThreePlayers(Player player3, List<UUID> targetIds) {

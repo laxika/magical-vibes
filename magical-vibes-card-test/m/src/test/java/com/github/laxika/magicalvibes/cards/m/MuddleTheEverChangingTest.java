@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.f.FaithlessLooting;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Opt;
-import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -14,8 +12,6 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
@@ -49,7 +45,7 @@ class MuddleTheEverChangingTest extends BaseCardTest {
 
     @Test
     void myriadCreatesTappedAttackingTokenForTheOtherOpponentAndExilesItAtEndOfCombat() {
-        UUID thirdPlayerId = addThirdPlayer(gd);
+        UUID thirdPlayerId = harness.addOpponent("Charlie").getId();
         Permanent muddle = addCreatureReady(player1, new MuddleTheEverChanging());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         castMuddleTriggerAndChoose(muddle, target);
@@ -206,7 +202,7 @@ class MuddleTheEverChangingTest extends BaseCardTest {
 
     @Test
     void myriadTokenCreationCanBeDeclined() {
-        addThirdPlayer(gd);
+        harness.addOpponent("Charlie");
         Permanent muddle = addCreatureReady(player1, new MuddleTheEverChanging());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         castMuddleTriggerAndChoose(muddle, target);
@@ -228,23 +224,5 @@ class MuddleTheEverChangingTest extends BaseCardTest {
         assertThat(muddle.getCard().getName()).isEqualTo("Grizzly Bears");
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.Scry.class);
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(0), List.of()));
-    }
-
-    private UUID addThirdPlayer(GameData gameData) {
-        UUID playerId = UUID.randomUUID();
-        gameData.playerIds.add(playerId);
-        gameData.orderedPlayerIds.add(playerId);
-        gameData.playerNames.add("Charlie");
-        gameData.playerIdToName.put(playerId, "Charlie");
-        gameData.playerBattlefields.put(playerId, gameData.newBattlefieldList());
-        gameData.playerDecks.put(playerId, new ArrayList<>());
-        gameData.playerHands.put(playerId, new ArrayList<>());
-        gameData.playerGraveyards.put(playerId, new ArrayList<>());
-        gameData.playerCommandZones.put(playerId, new ArrayList<>());
-        gameData.playerCommanders.put(playerId, new ArrayList<>());
-        gameData.playerManaPools.put(playerId, new ManaPool());
-        gameData.playerLifeTotals.put(playerId, gameData.startingLife());
-        gameData.playerAutoStopSteps.put(playerId, new HashSet<>());
-        return playerId;
     }
 }

@@ -6,20 +6,16 @@ import com.github.laxika.magicalvibes.cards.t.Terror;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromColorUntilEndOfTurnEffect;
@@ -62,7 +58,7 @@ class KedissEmberclawFamiliarTest extends BaseCardTest {
 
     @Test
     void commanderDealsTheTriggeredDamageToOtherOpponents() {
-        Player otherOpponent = addThirdPlayer();
+        Player otherOpponent = harness.addOpponent("Charlie");
         Card commanderCard = new GrizzlyBears();
         gd.makeCommander(player1.getId(), commanderCard);
         Permanent kediss = addCreatureReady(player1, new KedissEmberclawFamiliar());
@@ -87,7 +83,7 @@ class KedissEmberclawFamiliarTest extends BaseCardTest {
 
     @Test
     void commandersLifelinkAppliesToTriggeredDamage() {
-        Player otherOpponent = addThirdPlayer();
+        Player otherOpponent = harness.addOpponent("Charlie");
         Card commanderCard = new GrizzlyBears();
         gd.makeCommander(player1.getId(), commanderCard);
         addCreatureReady(player1, new KedissEmberclawFamiliar());
@@ -125,7 +121,7 @@ class KedissEmberclawFamiliarTest extends BaseCardTest {
 
     @Test
     void triggersForKedissItselfWhenItIsACommander() {
-        Player otherOpponent = addThirdPlayer();
+        Player otherOpponent = harness.addOpponent("Charlie");
         Card kediss = new KedissEmberclawFamiliar();
         gd.makeCommander(player1.getId(), kediss);
         addCreatureReady(player1, kediss);
@@ -160,7 +156,7 @@ class KedissEmberclawFamiliarTest extends BaseCardTest {
     @Test
     @DisplayName("A commander that left the battlefield deals the damage with the lifelink it had")
     void departedCommanderDealsTheDamageWithItsLifelink() {
-        Player otherOpponent = addThirdPlayer();
+        Player otherOpponent = harness.addOpponent("Charlie");
         Card commanderCard = new GrizzlyBears();
         gd.makeCommander(player1.getId(), commanderCard);
         addCreatureReady(player1, new KedissEmberclawFamiliar());
@@ -193,7 +189,7 @@ class KedissEmberclawFamiliarTest extends BaseCardTest {
     @Test
     @DisplayName("Protection from the commander's color, not Kediss's, prevents the damage")
     void protectionFromTheCommandersColorPreventsTheDamage() {
-        Player otherOpponent = addThirdPlayer();
+        Player otherOpponent = harness.addOpponent("Charlie");
         Card commanderCard = new GrizzlyBears();
         gd.makeCommander(player1.getId(), commanderCard);
         addCreatureReady(player1, new KedissEmberclawFamiliar());
@@ -210,23 +206,5 @@ class KedissEmberclawFamiliarTest extends BaseCardTest {
 
         harness.assertLife(player2, 18);
         harness.assertLife(otherOpponent, 20);
-    }
-
-    private Player addThirdPlayer() {
-        UUID id = UUID.randomUUID();
-        Player player = new Player(id, "Charlie");
-        gd.playerIds.add(id);
-        gd.orderedPlayerIds.add(id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(id, "Charlie");
-        gd.playerDecks.put(id, new ArrayList<>());
-        gd.playerHands.put(id, new ArrayList<>());
-        gd.playerBattlefields.put(id, new ArrayList<>());
-        gd.playerGraveyards.put(id, new ArrayList<>());
-        gd.playerCommandZones.put(id, new ArrayList<>());
-        gd.playerManaPools.put(id, new ManaPool());
-        gd.playerLifeTotals.put(id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), id, "Charlie");
-        return player;
     }
 }

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GenerousGift;
 import com.github.laxika.magicalvibes.cards.t.TeferiTemporalArchmage;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -13,10 +12,8 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -26,7 +23,7 @@ class HeraldOfTheHostTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad creates a tapped and attacking copy for each other opponent")
     void myriadCreatesCopyForEachOtherOpponent() {
-        Player player3 = addOpponent("Charlie");
+        Player player3 = harness.addOpponent("Charlie");
         addCreatureReady(player1, new HeraldOfTheHost());
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
@@ -64,7 +61,7 @@ class HeraldOfTheHostTest extends BaseCardTest {
 
     @Test
     void myriadCopyMayBeDeclined() {
-        addOpponent("Charlie");
+        harness.addOpponent("Charlie");
         addCreatureReady(player1, new HeraldOfTheHost());
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
@@ -80,8 +77,8 @@ class HeraldOfTheHostTest extends BaseCardTest {
 
     @Test
     void myriadChoicesAreIndependentForEachOpponent() {
-        addOpponent("Charlie");
-        Player player4 = addOpponent("Dana");
+        harness.addOpponent("Charlie");
+        Player player4 = harness.addOpponent("Dana");
         addCreatureReady(player1, new HeraldOfTheHost());
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
@@ -103,7 +100,7 @@ class HeraldOfTheHostTest extends BaseCardTest {
 
     @Test
     void myriadCopyMayAttackTheOtherOpponentsPlaneswalker() {
-        Player player3 = addOpponent("Charlie");
+        Player player3 = harness.addOpponent("Charlie");
         Permanent teferi = harness.addToBattlefieldAndReturn(player3, new TeferiTemporalArchmage());
         teferi.setCounterCount(CounterType.LOYALTY, 5);
         addCreatureReady(player1, new HeraldOfTheHost());
@@ -127,7 +124,7 @@ class HeraldOfTheHostTest extends BaseCardTest {
 
     @Test
     void myriadCopiesHeraldEvenAfterItLeavesTheBattlefield() {
-        Player player3 = addOpponent("Charlie");
+        Player player3 = harness.addOpponent("Charlie");
         Permanent herald = addCreatureReady(player1, new HeraldOfTheHost());
         harness.setHand(player1, List.of(new GenerousGift()));
         harness.addMana(player1, ManaColor.WHITE, 3);
@@ -152,8 +149,8 @@ class HeraldOfTheHostTest extends BaseCardTest {
 
     @Test
     void myriadExilesAllCopiesWithOneDelayedTriggerFromTheOriginalHerald() {
-        addOpponent("Charlie");
-        addOpponent("Dana");
+        harness.addOpponent("Charlie");
+        harness.addOpponent("Dana");
         Permanent herald = addCreatureReady(player1, new HeraldOfTheHost());
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
@@ -185,20 +182,5 @@ class HeraldOfTheHostTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
         gs.declareAttackers(gd, player1, List.of(0), Map.of(0, target.getId()));
-    }
-
-    private Player addOpponent(String name) {
-        Player opponent = new Player(UUID.randomUUID(), name);
-        gd.playerIds.add(opponent.getId());
-        gd.orderedPlayerIds.add(opponent.getId());
-        gd.playerNames.add(name);
-        gd.playerIdToName.put(opponent.getId(), name);
-        gd.playerDecks.put(opponent.getId(), new ArrayList<>());
-        gd.playerHands.put(opponent.getId(), new ArrayList<>());
-        gd.playerGraveyards.put(opponent.getId(), new ArrayList<>());
-        gd.playerBattlefields.put(opponent.getId(), new ArrayList<>());
-        gd.playerManaPools.put(opponent.getId(), new ManaPool());
-        gd.playerLifeTotals.put(opponent.getId(), 20);
-        return opponent;
     }
 }

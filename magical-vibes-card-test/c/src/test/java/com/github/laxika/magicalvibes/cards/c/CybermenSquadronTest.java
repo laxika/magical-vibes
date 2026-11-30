@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.k.K9MarkI;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.t.TeferiTemporalPilgrim;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -14,7 +13,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -27,7 +25,7 @@ class CybermenSquadronTest extends BaseCardTest {
     @Test
     @DisplayName("Grants myriad to nonlegendary artifact creatures you control")
     void grantsMyriadToNonlegendaryArtifactCreatures() {
-        Player player3 = addOpponent("Charlie");
+        Player player3 = harness.addOpponent("Charlie");
         addCreatureReady(player1, new CybermenSquadron());
         Permanent ornithopter = addCreatureReady(player1, new Ornithopter());
 
@@ -45,7 +43,7 @@ class CybermenSquadronTest extends BaseCardTest {
     @Test
     @DisplayName("The nonlegendary artifact source also has myriad")
     void sourceAlsoHasMyriad() {
-        Player player3 = addOpponent("Charlie");
+        Player player3 = harness.addOpponent("Charlie");
         Permanent squadron = addCreatureReady(player1, new CybermenSquadron());
 
         resolveMyriad(player2, squadron);
@@ -60,7 +58,7 @@ class CybermenSquadronTest extends BaseCardTest {
     @Test
     @DisplayName("Does not grant myriad to nonartifact creatures")
     void doesNotGrantMyriadToNonartifactCreatures() {
-        addOpponent("Charlie");
+        harness.addOpponent("Charlie");
         addCreatureReady(player1, new CybermenSquadron());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
@@ -72,7 +70,7 @@ class CybermenSquadronTest extends BaseCardTest {
 
     @Test
     void doesNotGrantMyriadToLegendaryArtifactCreatures() {
-        addOpponent("Charlie");
+        harness.addOpponent("Charlie");
         addCreatureReady(player1, new CybermenSquadron());
         Permanent k9 = addCreatureReady(player1, new K9MarkI());
 
@@ -99,7 +97,7 @@ class CybermenSquadronTest extends BaseCardTest {
 
     @Test
     void mayDeclineTokenCreation() {
-        addOpponent("Charlie");
+        harness.addOpponent("Charlie");
         Permanent squadron = addCreatureReady(player1, new CybermenSquadron());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -115,7 +113,7 @@ class CybermenSquadronTest extends BaseCardTest {
 
     @Test
     void tokensAreExiledAtEndOfCombat() {
-        addOpponent("Charlie");
+        harness.addOpponent("Charlie");
         addCreatureReady(player1, new CybermenSquadron());
         Permanent ornithopter = addCreatureReady(player1, new Ornithopter());
         resolveMyriad(player2, ornithopter);
@@ -131,7 +129,7 @@ class CybermenSquadronTest extends BaseCardTest {
 
     @Test
     void myriadStillCreatesTokensWhenAttackingAPlaneswalker() {
-        Player player3 = addOpponent("Charlie");
+        Player player3 = harness.addOpponent("Charlie");
         Permanent squadron = addCreatureReady(player1, new CybermenSquadron());
         Permanent teferi = harness.addToBattlefieldAndReturn(player2, new TeferiTemporalPilgrim());
         teferi.setCounterCount(CounterType.LOYALTY, 4);
@@ -149,10 +147,9 @@ class CybermenSquadronTest extends BaseCardTest {
                         && player3.getId().equals(permanent.getAttackTarget()));
     }
 
-
     @Test
     void multipleInstancesOfMyriadTriggerSeparately() {
-        addOpponent("Charlie");
+        harness.addOpponent("Charlie");
         addCreatureReady(player1, new CybermenSquadron());
         addCreatureReady(player1, new CybermenSquadron());
         Permanent ornithopter = addCreatureReady(player1, new Ornithopter());
@@ -165,8 +162,8 @@ class CybermenSquadronTest extends BaseCardTest {
 
     @Test
     void allMyriadCopiesEnterTogetherAfterCreationChoices() {
-        Player player3 = addOpponent("Charlie");
-        Player player4 = addOpponent("Dana");
+        Player player3 = harness.addOpponent("Charlie");
+        Player player4 = harness.addOpponent("Dana");
         Permanent squadron = addCreatureReady(player1, new CybermenSquadron());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -189,7 +186,7 @@ class CybermenSquadronTest extends BaseCardTest {
 
     @Test
     void doesNotGrantMyriadToOpponentsCreatures() {
-        addOpponent("Charlie");
+        harness.addOpponent("Charlie");
         addCreatureReady(player2, new CybermenSquadron());
         Permanent ornithopter = addCreatureReady(player1, new Ornithopter());
 
@@ -223,21 +220,5 @@ class CybermenSquadronTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
         gs.declareAttackers(gd, player1, List.of(attackerIndex), Map.of(attackerIndex, targetId));
-    }
-
-    private Player addOpponent(String name) {
-        Player opponent = new Player(UUID.randomUUID(), name);
-        gd.playerIds.add(opponent.getId());
-        gd.orderedPlayerIds.add(opponent.getId());
-        gd.playerNames.add(name);
-        gd.playerIdToName.put(opponent.getId(), name);
-        gd.playerDecks.put(opponent.getId(), new ArrayList<>());
-        gd.playerHands.put(opponent.getId(), new ArrayList<>());
-        gd.playerGraveyards.put(opponent.getId(), new ArrayList<>());
-        gd.playerBattlefields.put(opponent.getId(), new ArrayList<>());
-        gd.playerCommandZones.put(opponent.getId(), new ArrayList<>());
-        gd.playerManaPools.put(opponent.getId(), new ManaPool());
-        gd.playerLifeTotals.put(opponent.getId(), 20);
-        return opponent;
     }
 }

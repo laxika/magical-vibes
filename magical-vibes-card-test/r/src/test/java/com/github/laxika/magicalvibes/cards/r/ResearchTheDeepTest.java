@@ -1,8 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.cards.m.MothdustChangeling;
 import com.github.laxika.magicalvibes.cards.m.Mutavault;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -12,8 +10,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.UUID;
-import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -132,7 +128,7 @@ class ResearchTheDeepTest extends BaseCardTest {
     @Test
     @DisplayName("In a three-player game the controller chooses the opponent to clash with")
     void controllerChoosesTheOpponentToClashWith() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         // Draw Mutavault, then clash with Mothdust Changeling (MV 1): a tie against the second player's
         // Mothdust Changeling, a win against the third player's Mutavault (MV 0).
         harness.setLibrary(player1, List.of(new Mutavault(), new MothdustChangeling()));
@@ -154,24 +150,4 @@ class ResearchTheDeepTest extends BaseCardTest {
 
         harness.assertInHand(player1, "Research the Deep");
     }
-
-    private Player addThirdPlayer() {
-        UUID thirdPlayerId = UUID.randomUUID();
-        Player player3 = new Player(thirdPlayerId, "Charlie");
-        gd.playerIds.add(thirdPlayerId);
-        gd.orderedPlayerIds.add(thirdPlayerId);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(thirdPlayerId, "Charlie");
-        gd.playerDecks.put(thirdPlayerId, new ArrayList<>());
-        gd.playerHands.put(thirdPlayerId, new ArrayList<>());
-        gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
-        gd.playerGraveyards.put(thirdPlayerId, new ArrayList<>());
-        gd.playerCommandZones.put(thirdPlayerId, new ArrayList<>());
-        gd.playerManaPools.put(thirdPlayerId, new ManaPool());
-        gd.playerLifeTotals.put(thirdPlayerId, 20);
-        harness.getSessionManager().registerPlayer(
-                new FakeConnection("conn-3"), thirdPlayerId, "Charlie");
-        return player3;
-    }
-
 }

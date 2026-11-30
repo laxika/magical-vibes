@@ -450,6 +450,7 @@ void deathTriggerAfterWrathTargetsPlayer() {
 | `addToBattlefield` | `(Player, Card)` | Put a permanent directly onto the battlefield |
 | `setGraveyard` | `(Player, List<Card>)` | Set a player's graveyard contents |
 | `setLife` | `(Player, int)` | Set a player's life total |
+| `addOpponent` | `(String name)` → `Player` | Seat a third (or fourth) player for multiplayer tests; never write a private `addThirdPlayer` copy |
 | `clearMessages` | `()` | Clear WebSocket messages from fake connections |
 
 ### Casting spells

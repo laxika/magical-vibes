@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.cards.p.ParallelLives;
 import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,11 +15,9 @@ import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -36,7 +33,7 @@ class BroodbirthViperTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad creates a tapped and attacking copy for another opponent")
     void myriadCreatesCopyForAnotherOpponentAndExilesItAtEndOfCombat() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent viper = addCreatureReady(player1, new BroodbirthViper());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -107,7 +104,7 @@ class BroodbirthViperTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad may be declined without creating a token")
     void mayDeclineMyriad() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent viper = addCreatureReady(player1, new BroodbirthViper());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -137,7 +134,7 @@ class BroodbirthViperTest extends BaseCardTest {
     @Test
     @DisplayName("Attacking a planeswalker creates a myriad copy for the other opponent")
     void attackingPlaneswalkerStillCreatesMyriadCopy() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
         addCreatureReady(player1, new BroodbirthViper());
 
@@ -165,7 +162,7 @@ class BroodbirthViperTest extends BaseCardTest {
     @Test
     @DisplayName("A myriad token may attack the other opponent's planeswalker")
     void myriadCopyMayAttackPlaneswalker() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player3, new JaceBeleren());
         planeswalker.setCounterCount(CounterType.LOYALTY, 3);
         addCreatureReady(player1, new BroodbirthViper());
@@ -240,7 +237,7 @@ class BroodbirthViperTest extends BaseCardTest {
     @Test
     @DisplayName("Each doubled myriad copy chooses between that opponent and their planeswalkers")
     void eachDoubledCopyChoosesItsOwnTarget() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent otherPlaneswalker = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
         otherPlaneswalker.setCounterCount(CounterType.LOYALTY, 3);
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player3, new JaceBeleren());
@@ -273,7 +270,7 @@ class BroodbirthViperTest extends BaseCardTest {
     }
 
     private void attackUnderQueenAndParallelLives() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
         harness.addToBattlefield(player1, new ParallelLives());
         Permanent viper = addCreatureReady(player1, new BroodbirthViper());
@@ -295,23 +292,5 @@ class BroodbirthViperTest extends BaseCardTest {
         return findPermanents(player1, "Broodbirth Viper").stream()
                 .filter(permanent -> permanent.getCard().isToken())
                 .toList();
-    }
-
-    private void addThirdPlayer() {
-        UUID thirdPlayerId = UUID.randomUUID();
-        player3 = new Player(thirdPlayerId, "Charlie");
-        gd.playerIds.add(thirdPlayerId);
-        gd.orderedPlayerIds.add(thirdPlayerId);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(thirdPlayerId, "Charlie");
-        gd.playerDecks.put(thirdPlayerId, new ArrayList<>());
-        gd.playerHands.put(thirdPlayerId, new ArrayList<>());
-        gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
-        gd.playerGraveyards.put(thirdPlayerId, new ArrayList<>());
-        gd.playerCommandZones.put(thirdPlayerId, new ArrayList<>());
-        gd.playerManaPools.put(thirdPlayerId, new ManaPool());
-        gd.playerLifeTotals.put(thirdPlayerId, 20);
-        harness.getSessionManager().registerPlayer(
-                new FakeConnection("conn-3"), thirdPlayerId, "Charlie");
     }
 }

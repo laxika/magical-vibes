@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GarrukWildspeaker;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -14,14 +13,11 @@ import com.github.laxika.magicalvibes.service.planar.PlanechaseService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -83,7 +79,7 @@ class KharashaFoothillsTest extends BaseCardTest {
 
     @Test
     void attackingAPlayerCreatesAnOptionalCopyForTheOtherOpponentAndExilesItAtEndStep() {
-        Player otherOpponent = addOpponent();
+        Player otherOpponent = harness.addOpponent("Charlie");
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -110,7 +106,7 @@ class KharashaFoothillsTest extends BaseCardTest {
 
     @Test
     void attackingAPlayerAllowsDecliningTheCopy() {
-        addOpponent();
+        harness.addOpponent("Charlie");
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -125,7 +121,7 @@ class KharashaFoothillsTest extends BaseCardTest {
 
     @Test
     void attackingAPlaneswalkerDoesNotTriggerTheCopyAbility() {
-        addOpponent();
+        harness.addOpponent("Charlie");
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new GarrukWildspeaker());
 
@@ -140,23 +136,5 @@ class KharashaFoothillsTest extends BaseCardTest {
         });
 
         assertThat(findPermanents(player1, "Grizzly Bears")).containsExactly(attacker);
-    }
-
-    private Player addOpponent() {
-        UUID id = UUID.randomUUID();
-        Player opponent = new Player(id, "Charlie");
-        gd.playerIds.add(id);
-        gd.orderedPlayerIds.add(id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(id, "Charlie");
-        gd.playerDecks.put(id, new ArrayList<>());
-        gd.playerHands.put(id, new ArrayList<>());
-        gd.playerBattlefields.put(id, new ArrayList<>());
-        gd.playerGraveyards.put(id, new ArrayList<>());
-        gd.playerCommandZones.put(id, new ArrayList<>());
-        gd.playerManaPools.put(id, new ManaPool());
-        gd.playerLifeTotals.put(id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), id, "Charlie");
-        return opponent;
     }
 }

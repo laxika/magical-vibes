@@ -19,7 +19,7 @@ class MysticBarrierTest extends BaseCardTest {
     @Test
     @DisplayName("ETB direction limits attacks to the nearest opponent in that direction")
     void etbDirectionLimitsAttackTargets() {
-        UUID player3Id = addThirdPlayer();
+        UUID player3Id = harness.addOpponent("Charlie").getId();
         Permanent attacker = addCreatureReady(player1, new AjanisPridemate());
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
         planeswalker.setCounterCount(CounterType.LOYALTY, 3);
@@ -54,7 +54,7 @@ class MysticBarrierTest extends BaseCardTest {
         Permanent firstAttacker = addCreatureReady(player1, new AjanisPridemate());
         Permanent secondAttacker = addCreatureReady(player2, new AjanisPridemate());
         Permanent barrier = enterAndChooseDirection("Left");
-        UUID player3Id = addThirdPlayer();
+        UUID player3Id = harness.addOpponent("Charlie").getId();
 
         assertThat(als.canAttackDefender(gd, firstAttacker, player3Id)).isTrue();
         assertThat(als.canAttackDefender(gd, firstAttacker, player2.getId())).isFalse();
@@ -77,7 +77,7 @@ class MysticBarrierTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleListChoice(player1, "Left");
         resolveAllTriggers();
-        UUID player3Id = addThirdPlayer();
+        UUID player3Id = harness.addOpponent("Charlie").getId();
 
         assertThat(als.canAttackDefender(gd, attacker, player3Id)).isTrue();
         assertThat(als.canAttackDefender(gd, attacker, player2.getId())).isFalse();
@@ -94,7 +94,7 @@ class MysticBarrierTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
-        UUID player3Id = addThirdPlayer();
+        UUID player3Id = harness.addOpponent("Charlie").getId();
         assertThat(als.canAttackDefender(gd, attacker, player2.getId())).isTrue();
         assertThat(als.canAttackDefender(gd, attacker, player3Id)).isFalse();
     }
@@ -107,7 +107,7 @@ class MysticBarrierTest extends BaseCardTest {
         enterAndChooseDirection("Right");
 
         assertThat(als.canAttackDefender(gd, attacker, player2.getId())).isTrue();
-        UUID player3Id = addThirdPlayer();
+        UUID player3Id = harness.addOpponent("Charlie").getId();
         assertThat(als.canAttackDefender(gd, attacker, player2.getId())).isFalse();
         assertThat(als.canAttackDefender(gd, attacker, player3Id)).isFalse();
     }
@@ -118,12 +118,5 @@ class MysticBarrierTest extends BaseCardTest {
         harness.handleListChoice(player1, direction);
         resolveAllTriggers();
         return barrier;
-    }
-
-    private UUID addThirdPlayer() {
-        UUID player3Id = UUID.randomUUID();
-        gd.playerIds.add(player3Id);
-        gd.orderedPlayerIds.add(player3Id);
-        return player3Id;
     }
 }

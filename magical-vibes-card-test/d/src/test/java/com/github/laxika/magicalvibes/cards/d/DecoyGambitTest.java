@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.c.ControlMagic;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.NarsetParterOfVeils;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -14,7 +13,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -126,7 +124,7 @@ class DecoyGambitTest extends BaseCardTest {
     @Test
     @DisplayName("Opponents choose in turn order, not in target order")
     void choicesFollowTurnOrderRatherThanTargetOrder() {
-        Player third = addOpponent();
+        Player third = harness.addOpponent("Charlie");
         Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(third, new GrizzlyBears());
 
@@ -143,7 +141,7 @@ class DecoyGambitTest extends BaseCardTest {
     @Test
     @DisplayName("The caster draws only after every opponent has chosen")
     void drawsWaitUntilAllOpponentsHaveChosen() {
-        Player third = addOpponent();
+        Player third = harness.addOpponent("Charlie");
         Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(third, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
@@ -162,7 +160,7 @@ class DecoyGambitTest extends BaseCardTest {
     @Test
     @DisplayName("Creatures return only after every opponent has chosen")
     void returnsWaitUntilAllOpponentsHaveChosen() {
-        Player third = addOpponent();
+        Player third = harness.addOpponent("Charlie");
         Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(third, new GrizzlyBears());
         castMultiplayer(List.of(first.getId(), second.getId()));
@@ -179,7 +177,7 @@ class DecoyGambitTest extends BaseCardTest {
     @Test
     @DisplayName("A target that changed to another opponent's control is illegal")
     void changingToAnotherOpponentMakesTargetIllegal() {
-        Player third = addOpponent();
+        Player third = harness.addOpponent("Charlie");
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new DecoyGambit()));
         addMana();
@@ -217,7 +215,7 @@ class DecoyGambitTest extends BaseCardTest {
     @Test
     @DisplayName("A later opponent can't choose a draw past the caster's limit after an earlier opponent chose one")
     void drawChosenByEarlierOpponentCountsTowardDrawLimit() {
-        Player third = addOpponent();
+        Player third = harness.addOpponent("Charlie");
         harness.addToBattlefieldAndReturn(player2, new NarsetParterOfVeils())
                 .setCounterCount(CounterType.LOYALTY, 5);
         gd.cardsDrawnThisTurn.remove(player1.getId());
@@ -249,22 +247,6 @@ class DecoyGambitTest extends BaseCardTest {
 
     private void resolveTopOfStack() {
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
-    }
-
-    private Player addOpponent() {
-        Player opponent = new Player(UUID.randomUUID(), "Charlie");
-        gd.playerIds.add(opponent.getId());
-        gd.orderedPlayerIds.add(opponent.getId());
-        gd.playerNames.add(opponent.getUsername());
-        gd.playerIdToName.put(opponent.getId(), opponent.getUsername());
-        gd.playerDecks.put(opponent.getId(), new ArrayList<>());
-        gd.playerHands.put(opponent.getId(), new ArrayList<>());
-        gd.playerGraveyards.put(opponent.getId(), new ArrayList<>());
-        gd.playerBattlefields.put(opponent.getId(), new ArrayList<>());
-        gd.playerCommandZones.put(opponent.getId(), new ArrayList<>());
-        gd.playerManaPools.put(opponent.getId(), new ManaPool());
-        gd.playerLifeTotals.put(opponent.getId(), 20);
-        return opponent;
     }
 
     private void addMana() {

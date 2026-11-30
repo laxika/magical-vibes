@@ -12,17 +12,14 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -37,7 +34,7 @@ class BenthicAnomalyTest extends BaseCardTest {
 
     @Test
     void createsAColorlessEldraziCopyWithTheSelectedCreaturesTotalPowerAndToughness() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent giant = harness.addToBattlefieldAndReturn(player3, new HillGiant());
         int totalPower = gqs.getEffectivePower(gd, bears) + gqs.getEffectivePower(gd, giant);
@@ -96,7 +93,7 @@ class BenthicAnomalyTest extends BaseCardTest {
 
     @Test
     void casterChoosesOneCreatureFromEachOpponentBeforeChoosingTheCopy() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent otherBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent giant = harness.addToBattlefieldAndReturn(player3, new HillGiant());
@@ -132,7 +129,7 @@ class BenthicAnomalyTest extends BaseCardTest {
 
     @Test
     void skipsAnEmptyOpponentAndUsesCurrentStatsWithoutCopyingCountersOrTappedStatus() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent hart = harness.addToBattlefieldAndReturn(player2, new BurnishedHart());
         hart.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         PermanentGrants.setPowerBoost(gd, hart, 1);
@@ -270,22 +267,5 @@ class BenthicAnomalyTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().isToken())
                 .findFirst()
                 .orElseThrow();
-    }
-
-    private void addThirdPlayer() {
-        UUID thirdPlayerId = UUID.randomUUID();
-        player3 = new Player(thirdPlayerId, "Charlie");
-        gd.playerIds.add(thirdPlayerId);
-        gd.orderedPlayerIds.add(thirdPlayerId);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(thirdPlayerId, "Charlie");
-        gd.playerDecks.put(thirdPlayerId, new ArrayList<>());
-        gd.playerHands.put(thirdPlayerId, new ArrayList<>());
-        gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
-        gd.playerGraveyards.put(thirdPlayerId, new ArrayList<>());
-        gd.playerCommandZones.put(thirdPlayerId, new ArrayList<>());
-        gd.playerManaPools.put(thirdPlayerId, new ManaPool());
-        gd.playerLifeTotals.put(thirdPlayerId, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), thirdPlayerId, "Charlie");
     }
 }

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.t.TamiyoCollectorOfTales;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -18,7 +17,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -212,7 +210,7 @@ class KroxaTitanOfDeathsHungerTest extends BaseCardTest {
     @Test
     @DisplayName("Opponents choose in turn order before any chosen card is discarded")
     void opponentsChooseBeforeAnyChosenCardIsDiscarded() {
-        Player thirdPlayer = addOpponent();
+        Player thirdPlayer = harness.addOpponent("Charlie");
         NyxbornCourser firstChoice = new NyxbornCourser();
         Island secondChoice = new Island();
         harness.setHand(player1, List.of(new KroxaTitanOfDeathsHunger()));
@@ -268,23 +266,6 @@ class KroxaTitanOfDeathsHungerTest extends BaseCardTest {
         harness.setGraveyard(player1, graveyard);
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.RED, 2);
-    }
-
-    private Player addOpponent() {
-        Player opponent = new Player(UUID.randomUUID(), "Charlie");
-        UUID id = opponent.getId();
-        gd.playerIds.add(id);
-        gd.orderedPlayerIds.add(id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(id, "Charlie");
-        gd.playerDecks.put(id, new ArrayList<>());
-        gd.playerHands.put(id, new ArrayList<>());
-        gd.playerBattlefields.put(id, new ArrayList<>());
-        gd.playerGraveyards.put(id, new ArrayList<>());
-        gd.playerCommandZones.put(id, new ArrayList<>());
-        gd.playerManaPools.put(id, new ManaPool());
-        gd.playerLifeTotals.put(id, 20);
-        return opponent;
     }
 
     private void castFromHandWithOpponentHand(List<Card> opponentHand) {

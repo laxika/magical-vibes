@@ -2,18 +2,14 @@ package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.cards.y.YunaGrandSummoner;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.ArrayList;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -66,7 +62,7 @@ class VincentVengefulAtonerTest extends BaseCardTest {
 
     @Test
     void chaosCanResolveAfterCombatCounterRaisesPowerFromSixToSeven() {
-        Player third = addOpponent("Charlie");
+        Player third = harness.addOpponent("Charlie");
         Permanent vincent = addCreatureReady(player1, new VincentVengefulAtoner());
         vincent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
 
@@ -81,7 +77,7 @@ class VincentVengefulAtonerTest extends BaseCardTest {
 
     @Test
     void chaosBelowSevenAtResolutionDealsNoAdditionalDamage() {
-        Player third = addOpponent("Charlie");
+        Player third = harness.addOpponent("Charlie");
         Permanent vincent = addCreatureReady(player1, new VincentVengefulAtoner());
         dealCombatDamage(player1, vincent, player2);
         resolveAllTriggers();
@@ -93,8 +89,8 @@ class VincentVengefulAtonerTest extends BaseCardTest {
 
     @Test
     void chaosDealsOriginalDamageToEveryOtherOpponentWithoutRetriggering() {
-        Player third = addOpponent("Charlie");
-        Player fourth = addOpponent("Dana");
+        Player third = harness.addOpponent("Charlie");
+        Player fourth = harness.addOpponent("Dana");
         Permanent vincent = addCreatureReady(player1, new VincentVengefulAtoner());
         vincent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 4);
         dealCombatDamage(player1, vincent, player2);
@@ -110,7 +106,7 @@ class VincentVengefulAtonerTest extends BaseCardTest {
 
     @Test
     void chaosUsesLastKnownPowerWhenVincentLeavesBattlefield() {
-        Player third = addOpponent("Charlie");
+        Player third = harness.addOpponent("Charlie");
         Permanent vincent = addCreatureReady(player1, new VincentVengefulAtoner());
         vincent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 4);
         dealCombatDamage(player1, vincent, player2);
@@ -124,7 +120,7 @@ class VincentVengefulAtonerTest extends BaseCardTest {
 
     @Test
     void chaosRechecksPowerAtResolution() {
-        Player third = addOpponent("Charlie");
+        Player third = harness.addOpponent("Charlie");
         Permanent vincent = addCreatureReady(player1, new VincentVengefulAtoner());
         vincent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 4);
         dealCombatDamage(player1, vincent, player2);
@@ -137,7 +133,7 @@ class VincentVengefulAtonerTest extends BaseCardTest {
 
     @Test
     void simultaneousCombatDamageToDifferentPlayersAddsOneCounterPerPlayer() {
-        Player third = addOpponent("Charlie");
+        Player third = harness.addOpponent("Charlie");
         Permanent vincent = addCreatureReady(player1, new VincentVengefulAtoner());
         Permanent ally = addCreatureReady(player1, new YunaGrandSummoner());
         vincent.setAttacking(true);
@@ -160,23 +156,5 @@ class VincentVengefulAtonerTest extends BaseCardTest {
         harness.forceActivePlayer(attackerController);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
         harness.resolveCombatDamage();
-    }
-
-    private Player addOpponent(String name) {
-        UUID id = UUID.randomUUID();
-        Player opponent = new Player(id, name);
-        gd.playerIds.add(id);
-        gd.orderedPlayerIds.add(id);
-        gd.playerNames.add(name);
-        gd.playerIdToName.put(id, name);
-        gd.playerDecks.put(id, new ArrayList<>());
-        gd.playerHands.put(id, new ArrayList<>());
-        gd.playerBattlefields.put(id, new ArrayList<>());
-        gd.playerGraveyards.put(id, new ArrayList<>());
-        gd.playerCommandZones.put(id, new ArrayList<>());
-        gd.playerManaPools.put(id, new ManaPool());
-        gd.playerLifeTotals.put(id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-" + name), id, name);
-        return opponent;
     }
 }

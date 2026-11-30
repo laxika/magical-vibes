@@ -6,15 +6,12 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -70,7 +67,7 @@ class VisionsOfDuplicityTest extends BaseCardTest {
 
     @Test
     void exchangesCreaturesControlledByDifferentOpponents() {
-        Player third = addThirdPlayer();
+        Player third = harness.addOpponent("Charlie");
         Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(third, new HillGiant());
         first.tap();
@@ -90,7 +87,7 @@ class VisionsOfDuplicityTest extends BaseCardTest {
 
     @Test
     void noExchangeWhenOneTargetLeavesBeforeResolution() {
-        Player third = addThirdPlayer();
+        Player third = harness.addOpponent("Charlie");
         Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(third, new HillGiant());
         harness.setHand(player1, List.of(new VisionsOfDuplicity()));
@@ -205,21 +202,6 @@ class VisionsOfDuplicityTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
         harness.assertInGraveyard(player1, "Visions of Duplicity");
-    }
-
-    private Player addThirdPlayer() {
-        Player third = new Player(UUID.randomUUID(), "Charlie");
-        gd.playerIds.add(third.getId());
-        gd.orderedPlayerIds.add(third.getId());
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(third.getId(), "Charlie");
-        gd.playerDecks.put(third.getId(), new ArrayList<>());
-        gd.playerHands.put(third.getId(), new ArrayList<>());
-        gd.playerGraveyards.put(third.getId(), new ArrayList<>());
-        gd.playerBattlefields.put(third.getId(), new ArrayList<>());
-        gd.playerManaPools.put(third.getId(), new ManaPool());
-        gd.playerLifeTotals.put(third.getId(), 20);
-        return third;
     }
 
     private void addManaForNormalCast() {

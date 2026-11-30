@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
@@ -16,16 +15,13 @@ import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.cards.s.SoulWarden;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -46,7 +42,7 @@ class AutonSoldierTest extends BaseCardTest {
     @Test
     @DisplayName("The copied creature's myriad creates an attacking token copy")
     void copiedCreatureHasMyriad() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player2, new GrizzlyBears());
         Permanent auton = castAndCopy(new GrizzlyBears());
         auton.setSummoningSick(false);
@@ -119,7 +115,7 @@ class AutonSoldierTest extends BaseCardTest {
     @Test
     @DisplayName("The controller may decline to create a myriad token")
     void myriadTokenCanBeDeclined() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent auton = castAndCopy(new GrizzlyBears());
         auton.setSummoningSick(false);
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -135,7 +131,7 @@ class AutonSoldierTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad copies retain the copy exceptions and are exiled at end of combat")
     void myriadCopiesKeepExceptionsAndAreExiled() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent auton = castAndCopy(new ChoMannoRevolutionary());
         auton.setSummoningSick(false);
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -171,7 +167,7 @@ class AutonSoldierTest extends BaseCardTest {
     @Test
     @DisplayName("Attacking a planeswalker still creates myriad tokens for other opponents")
     void attackingPlaneswalkerCreatesMyriadToken() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent auton = castAndCopy(new GrizzlyBears());
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
         planeswalker.setCounterCount(com.github.laxika.magicalvibes.model.CounterType.LOYALTY, 3);
@@ -202,7 +198,7 @@ class AutonSoldierTest extends BaseCardTest {
 
     @Test
     void myriadUsesLastControllerOfDepartedAttackedPlaneswalker() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent auton = castAndCopy(new GrizzlyBears());
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
         planeswalker.setCounterCount(com.github.laxika.magicalvibes.model.CounterType.LOYALTY, 3);
@@ -232,33 +228,11 @@ class AutonSoldierTest extends BaseCardTest {
                 .satisfies(token -> assertThat(token.getAttackTarget()).isEqualTo(player2.getId()));
     }
 
-    private void addThirdPlayer() {
-        player3 = addOpponent("Charlie", "conn-3");
-    }
-
-    private Player addOpponent(String name, String connectionId) {
-        UUID thirdPlayerId = UUID.randomUUID();
-        Player opponent = new Player(thirdPlayerId, name);
-        gd.playerIds.add(thirdPlayerId);
-        gd.orderedPlayerIds.add(thirdPlayerId);
-        gd.playerNames.add(name);
-        gd.playerIdToName.put(thirdPlayerId, name);
-        gd.playerDecks.put(thirdPlayerId, new ArrayList<>());
-        gd.playerHands.put(thirdPlayerId, new ArrayList<>());
-        gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
-        gd.playerGraveyards.put(thirdPlayerId, new ArrayList<>());
-        gd.playerCommandZones.put(thirdPlayerId, new ArrayList<>());
-        gd.playerManaPools.put(thirdPlayerId, new ManaPool());
-        gd.playerLifeTotals.put(thirdPlayerId, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection(connectionId), thirdPlayerId, name);
-        return opponent;
-    }
-
     @Test
     @DisplayName("Myriad tokens for different opponents enter simultaneously and see each other enter")
     void myriadTokensEnterSimultaneously() {
-        addThirdPlayer();
-        addOpponent("Dana", "conn-4");
+        player3 = harness.addOpponent("Charlie");
+        harness.addOpponent("Dana");
         Permanent auton = castAndCopy(new SoulWarden());
         resolveAllTriggers();
         auton.setSummoningSick(false);
@@ -278,8 +252,8 @@ class AutonSoldierTest extends BaseCardTest {
 
     @Test
     void decliningFinalOpponentStillCreatesAcceptedCopies() {
-        addThirdPlayer();
-        addOpponent("Dana", "conn-4");
+        player3 = harness.addOpponent("Charlie");
+        harness.addOpponent("Dana");
         Permanent auton = castAndCopy(new SoulWarden());
         resolveAllTriggers();
         auton.setSummoningSick(false);

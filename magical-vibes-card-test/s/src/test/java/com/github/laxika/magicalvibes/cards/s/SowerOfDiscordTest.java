@@ -5,19 +5,15 @@ import com.github.laxika.magicalvibes.cards.e.Exsanguinate;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.r.RakdosCharm;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -182,7 +178,7 @@ class SowerOfDiscordTest extends BaseCardTest {
 
     @Test
     void damageToAPlayerWhoWasNotChosenDoesNotTriggerLifeLoss() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         castSowerOfDiscord();
         harness.handleMultiplePermanentsChosen(player1, List.of(player1.getId(), player2.getId()));
         harness.setLife(player1, 20);
@@ -196,24 +192,6 @@ class SowerOfDiscordTest extends BaseCardTest {
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
         harness.assertLife(player3, 18);
-    }
-
-    private Player addThirdPlayer() {
-        UUID player3Id = UUID.randomUUID();
-        Player player3 = new Player(player3Id, "Charlie");
-        gd.playerIds.add(player3Id);
-        gd.orderedPlayerIds.add(player3Id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(player3Id, "Charlie");
-        gd.playerDecks.put(player3Id, new ArrayList<>());
-        gd.playerHands.put(player3Id, new ArrayList<>());
-        gd.playerBattlefields.put(player3Id, new ArrayList<>());
-        gd.playerGraveyards.put(player3Id, new ArrayList<>());
-        gd.playerCommandZones.put(player3Id, new ArrayList<>());
-        gd.playerManaPools.put(player3Id, new ManaPool());
-        gd.playerLifeTotals.put(player3Id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), player3Id, "Charlie");
-        return player3;
     }
 
     private Permanent castSowerOfDiscord() {

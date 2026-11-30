@@ -1,10 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.r.Reconnaissance;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
-import java.util.ArrayList;
 import java.util.UUID;
 import com.github.laxika.magicalvibes.cards.z.ZulaportCutthroat;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
@@ -107,7 +104,7 @@ class ScrivTheObligatorTest extends BaseCardTest {
 
     @Test
     void contractBoostsCreatureAttackingAnotherOpponentOfAuraController() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Permanent target = addCreatureReady(player2, new ZulaportCutthroat());
         castScriv(target);
         harness.setLife(player2, 20);
@@ -122,7 +119,7 @@ class ScrivTheObligatorTest extends BaseCardTest {
     @Test
     @CardUsed(Reconnaissance.class)
     void contractReadsTheAttackAsItResolves() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Permanent target = addCreatureReady(player2, new ZulaportCutthroat());
         harness.addToBattlefield(player2, new Reconnaissance());
         castScriv(target);
@@ -136,24 +133,6 @@ class ScrivTheObligatorTest extends BaseCardTest {
         assertThat(target.isAttacking()).isFalse();
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(1);
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
-    }
-
-    private Player addThirdPlayer() {
-        UUID thirdPlayerId = UUID.randomUUID();
-        Player player3 = new Player(thirdPlayerId, "Charlie");
-        gd.playerIds.add(thirdPlayerId);
-        gd.orderedPlayerIds.add(thirdPlayerId);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(thirdPlayerId, "Charlie");
-        gd.playerDecks.put(thirdPlayerId, new ArrayList<>());
-        gd.playerHands.put(thirdPlayerId, new ArrayList<>());
-        gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
-        gd.playerGraveyards.put(thirdPlayerId, new ArrayList<>());
-        gd.playerCommandZones.put(thirdPlayerId, new ArrayList<>());
-        gd.playerManaPools.put(thirdPlayerId, new ManaPool());
-        gd.playerLifeTotals.put(thirdPlayerId, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), thirdPlayerId, "Charlie");
-        return player3;
     }
 
     private void castScriv(Permanent target) {
@@ -179,5 +158,4 @@ class ScrivTheObligatorTest extends BaseCardTest {
         int attackerIndex = gd.playerBattlefields.get(attackerController.getId()).indexOf(attacker);
         gs.declareAttackers(gd, attackerController, List.of(attackerIndex), Map.of(attackerIndex, attackTarget));
     }
-
 }

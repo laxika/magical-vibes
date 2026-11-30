@@ -3,20 +3,16 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -28,7 +24,7 @@ class ScionOfCalamityTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad creates a tapped and attacking copy for another opponent")
     void myriadCreatesCopyAndExilesItAtEndOfCombat() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent scion = addCreatureReady(player1, new ScionOfCalamity());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -85,7 +81,7 @@ class ScionOfCalamityTest extends BaseCardTest {
 
     @Test
     void myriadCanBeDeclined() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent scion = addCreatureReady(player1, new ScionOfCalamity());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -149,7 +145,7 @@ class ScionOfCalamityTest extends BaseCardTest {
 
     @Test
     void myriadCopyDestroysOnlyAnArtifactControlledByItsDamagedPlayer() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         addCreatureReady(player1, new ScionOfCalamity());
         Permanent artifact = harness.addToBattlefieldAndReturn(player3, new FountainOfYouth());
         Permanent ownArtifact = harness.addToBattlefieldAndReturn(player1, new FountainOfYouth());
@@ -187,8 +183,8 @@ class ScionOfCalamityTest extends BaseCardTest {
 
     @Test
     void oneMyriadResolutionCreatesOneExileTriggerForAllItsCopies() {
-        addThirdPlayer();
-        addOpponent("Dana", "conn-4");
+        player3 = harness.addOpponent("Charlie");
+        harness.addOpponent("Dana");
         Permanent scion = addCreatureReady(player1, new ScionOfCalamity());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -209,7 +205,7 @@ class ScionOfCalamityTest extends BaseCardTest {
 
     @Test
     void myriadExileTriggerRetainsOriginalSourceAndControllerAfterCopyChangesControl() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent scion = addCreatureReady(player1, new ScionOfCalamity());
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
             declareAttackers(List.of(0));
@@ -231,28 +227,5 @@ class ScionOfCalamityTest extends BaseCardTest {
         assertThat(gd.stack.getFirst().getSourcePermanentId()).isEqualTo(scion.getId());
         resolveAllTriggers();
         assertThat(gd.playerBattlefields.get(player3.getId())).doesNotContain(copy);
-    }
-
-    private void addThirdPlayer() {
-        player3 = addOpponent("Charlie", "conn-3");
-    }
-
-    private Player addOpponent(String name, String connectionId) {
-        UUID thirdPlayerId = UUID.randomUUID();
-        Player opponent = new Player(thirdPlayerId, name);
-        gd.playerIds.add(thirdPlayerId);
-        gd.orderedPlayerIds.add(thirdPlayerId);
-        gd.playerNames.add(name);
-        gd.playerIdToName.put(thirdPlayerId, name);
-        gd.playerDecks.put(thirdPlayerId, new ArrayList<>());
-        gd.playerHands.put(thirdPlayerId, new ArrayList<>());
-        gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
-        gd.playerGraveyards.put(thirdPlayerId, new ArrayList<>());
-        gd.playerCommandZones.put(thirdPlayerId, new ArrayList<>());
-        gd.playerManaPools.put(thirdPlayerId, new ManaPool());
-        gd.playerLifeTotals.put(thirdPlayerId, 20);
-        harness.getSessionManager().registerPlayer(
-                new FakeConnection(connectionId), thirdPlayerId, name);
-        return opponent;
     }
 }

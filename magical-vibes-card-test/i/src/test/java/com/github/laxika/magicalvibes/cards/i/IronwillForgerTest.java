@@ -3,18 +3,15 @@ package com.github.laxika.magicalvibes.cards.i;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.z.ZetalpaPrimalDawn;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -43,7 +40,7 @@ class IronwillForgerTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
-        UUID thirdPlayerId = addThirdPlayer();
+        UUID thirdPlayerId = harness.addOpponent("Charlie").getId();
         declareAttackers(List.of(2));
         resolveAllTriggers();
 
@@ -118,7 +115,7 @@ class IronwillForgerTest extends BaseCardTest {
         addCreatureReady(player1, new IronwillForger());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player2, new GrizzlyBears());
-        addThirdPlayer();
+        harness.addOpponent("Charlie");
 
         advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
@@ -141,7 +138,7 @@ class IronwillForgerTest extends BaseCardTest {
         addCreatureReady(player1, new IronwillForger());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player2, new GrizzlyBears());
-        addThirdPlayer();
+        harness.addOpponent("Charlie");
 
         advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
@@ -175,22 +172,5 @@ class IronwillForgerTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
-    }
-
-    private UUID addThirdPlayer() {
-        UUID id = UUID.randomUUID();
-        gd.playerIds.add(id);
-        gd.orderedPlayerIds.add(id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(id, "Charlie");
-        gd.playerDecks.put(id, new ArrayList<>());
-        gd.playerHands.put(id, new ArrayList<>());
-        gd.playerBattlefields.put(id, new ArrayList<>());
-        gd.playerGraveyards.put(id, new ArrayList<>());
-        gd.playerCommandZones.put(id, new ArrayList<>());
-        gd.playerManaPools.put(id, new ManaPool());
-        gd.playerLifeTotals.put(id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), id, "Charlie");
-        return id;
     }
 }

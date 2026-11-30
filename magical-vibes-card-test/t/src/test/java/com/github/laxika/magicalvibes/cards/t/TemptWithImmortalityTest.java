@@ -3,16 +3,13 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -134,7 +131,7 @@ class TemptWithImmortalityTest extends BaseCardTest {
     @Test
     @DisplayName("No opponent returns a creature until every opponent has decided; then they return together")
     void opponentsDecideBeforeAnyCreatureReturns() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Card second = new GrizzlyBears();
         Card third = new GrizzlyBears();
         harness.setGraveyard(player2, List.of(second));
@@ -166,7 +163,7 @@ class TemptWithImmortalityTest extends BaseCardTest {
     @Test
     @DisplayName("Only an opponent with a creature card in their graveyard is offered the return")
     void opponentWithoutCreatureCardIsNotAsked() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Card third = new GrizzlyBears();
         harness.setGraveyard(player2, List.of(new TemptWithImmortality()));
         harness.setGraveyard(player3, List.of(third));
@@ -194,24 +191,6 @@ class TemptWithImmortalityTest extends BaseCardTest {
                     .filter(player -> player.getId().equals(priorityId)).findFirst().orElseThrow();
             harness.passPriority(priorityPlayer);
         }
-    }
-
-    private Player addThirdPlayer() {
-        UUID id = UUID.randomUUID();
-        Player player = new Player(id, "Charlie");
-        gd.playerIds.add(id);
-        gd.orderedPlayerIds.add(id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(id, "Charlie");
-        gd.playerDecks.put(id, new ArrayList<>());
-        gd.playerHands.put(id, new ArrayList<>());
-        gd.playerBattlefields.put(id, new ArrayList<>());
-        gd.playerGraveyards.put(id, new ArrayList<>());
-        gd.playerCommandZones.put(id, new ArrayList<>());
-        gd.playerManaPools.put(id, new ManaPool());
-        gd.playerLifeTotals.put(id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), id, "Charlie");
-        return player;
     }
 
     /** Casts and resolves the spell, returning its card (which ends up in its owner's graveyard). */

@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -10,7 +9,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,7 +20,7 @@ class DalekSquadronTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad creates a tapped and attacking copy for another opponent")
     void myriadCreatesCopyForAnotherOpponentAndExilesItAtEndOfCombat() {
-        Player player3 = addOpponent("Charlie");
+        Player player3 = harness.addOpponent("Charlie");
         Permanent squadron = addCreatureReady(player1, new DalekSquadron());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -51,7 +49,7 @@ class DalekSquadronTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad may be declined")
     void myriadMayBeDeclined() {
-        addOpponent("Charlie");
+        harness.addOpponent("Charlie");
         Permanent squadron = addCreatureReady(player1, new DalekSquadron());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -79,8 +77,8 @@ class DalekSquadronTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad allows a separate decision for each other opponent")
     void myriadCanBeAcceptedForOneOpponentAndDeclinedForAnother() {
-        Player player3 = addOpponent("Charlie");
-        addOpponent("Dana");
+        Player player3 = harness.addOpponent("Charlie");
+        harness.addOpponent("Dana");
         Permanent squadron = addCreatureReady(player1, new DalekSquadron());
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
             declareAttackersAt(player2, squadron);
@@ -99,7 +97,7 @@ class DalekSquadronTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad still creates copies when the original attacks a planeswalker")
     void myriadTriggersWhenAttackingPlaneswalker() {
-        Player player3 = addOpponent("Charlie");
+        Player player3 = harness.addOpponent("Charlie");
         Permanent planeswalker = harness.enterBattlefieldAndReturn(player2, new JaceBeleren());
         Permanent squadron = addCreatureReady(player1, new DalekSquadron());
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -126,21 +124,5 @@ class DalekSquadronTest extends BaseCardTest {
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
         gs.declareAttackers(gd, player1, List.of(attackerIndex),
                 java.util.Map.of(attackerIndex, targetId));
-    }
-
-    private Player addOpponent(String name) {
-        Player opponent = new Player(UUID.randomUUID(), name);
-        gd.playerIds.add(opponent.getId());
-        gd.orderedPlayerIds.add(opponent.getId());
-        gd.playerNames.add(name);
-        gd.playerIdToName.put(opponent.getId(), name);
-        gd.playerDecks.put(opponent.getId(), new ArrayList<>());
-        gd.playerHands.put(opponent.getId(), new ArrayList<>());
-        gd.playerGraveyards.put(opponent.getId(), new ArrayList<>());
-        gd.playerBattlefields.put(opponent.getId(), new ArrayList<>());
-        gd.playerCommandZones.put(opponent.getId(), new ArrayList<>());
-        gd.playerManaPools.put(opponent.getId(), new ManaPool());
-        gd.playerLifeTotals.put(opponent.getId(), 20);
-        return opponent;
     }
 }

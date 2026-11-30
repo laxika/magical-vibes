@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -97,7 +96,7 @@ class KarazikarTheEyeTyrantTest extends BaseCardTest {
 
     @Test
     void opponentAttackingAnotherOpponentRewardsBothPlayers() {
-        UUID defender = addOpponent("Third opponent");
+        UUID defender = harness.addOpponent("Third opponent").getId();
         prepareOpponentAttack();
         addCreatureReady(player2, new GrizzlyBears());
 
@@ -114,8 +113,8 @@ class KarazikarTheEyeTyrantTest extends BaseCardTest {
 
     @Test
     void opponentAttackingTwoOtherOpponentsRewardsBothPlayersTwice() {
-        UUID firstDefender = addOpponent("Third opponent");
-        UUID secondDefender = addOpponent("Fourth opponent");
+        UUID firstDefender = harness.addOpponent("Third opponent").getId();
+        UUID secondDefender = harness.addOpponent("Fourth opponent").getId();
         prepareOpponentAttack();
         addCreatureReady(player2, new GrizzlyBears());
         addCreatureReady(player2, new GrizzlyBears());
@@ -135,7 +134,7 @@ class KarazikarTheEyeTyrantTest extends BaseCardTest {
 
     @Test
     void removingAttackersBeforeResolutionDoesNotUndoTheAttackTrigger() {
-        UUID defender = addOpponent("Third opponent");
+        UUID defender = harness.addOpponent("Third opponent").getId();
         prepareOpponentAttack();
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
 
@@ -166,19 +165,5 @@ class KarazikarTheEyeTyrantTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
         gs.declareAttackers(gd, player2, indices, targets);
-    }
-
-    private UUID addOpponent(String name) {
-        UUID id = UUID.randomUUID();
-        gd.playerIds.add(id);
-        gd.orderedPlayerIds.add(id);
-        gd.playerNames.add(name);
-        gd.playerIdToName.put(id, name);
-        gd.playerBattlefields.put(id, new ArrayList<>());
-        gd.playerDecks.put(id, new ArrayList<>());
-        gd.playerHands.put(id, new ArrayList<>());
-        gd.playerGraveyards.put(id, new ArrayList<>());
-        gd.playerLifeTotals.put(id, 20);
-        return id;
     }
 }

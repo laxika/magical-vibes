@@ -9,19 +9,16 @@ import com.github.laxika.magicalvibes.cards.s.SuspiciousBookcase;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -261,7 +258,7 @@ class ObNixilisTheAdversaryTest extends BaseCardTest {
     @Test
     @DisplayName("Every opponent chooses before any life is lost; the losses come together after the last choice")
     void everyOpponentChoosesBeforeAnyLifeIsLost() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         addReadyOb(player1, 3);
         harness.setHand(player2, List.of(new Forest()));
         harness.setHand(player3, List.of(new Forest()));
@@ -281,7 +278,7 @@ class ObNixilisTheAdversaryTest extends BaseCardTest {
     @Test
     @DisplayName("Opponents who chose to discard pick their cards and discard them together")
     void chosenCardsAreDiscardedTogether() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         addReadyOb(player1, 3);
         Card second = new Forest();
         Card third = new Forest();
@@ -303,24 +300,6 @@ class ObNixilisTheAdversaryTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player3.getId())).containsExactly(third);
         harness.assertLife(player2, 20);
         harness.assertLife(player3, 20);
-    }
-
-    private Player addThirdPlayer() {
-        UUID player3Id = UUID.randomUUID();
-        Player player3 = new Player(player3Id, "Charlie");
-        gd.playerIds.add(player3Id);
-        gd.orderedPlayerIds.add(player3Id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(player3Id, "Charlie");
-        gd.playerDecks.put(player3Id, new ArrayList<>());
-        gd.playerHands.put(player3Id, new ArrayList<>());
-        gd.playerBattlefields.put(player3Id, new ArrayList<>());
-        gd.playerGraveyards.put(player3Id, new ArrayList<>());
-        gd.playerCommandZones.put(player3Id, new ArrayList<>());
-        gd.playerManaPools.put(player3Id, new ManaPool());
-        gd.playerLifeTotals.put(player3Id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), player3Id, "Charlie");
-        return player3;
     }
 
     private void addObMana() {

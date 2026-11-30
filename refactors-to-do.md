@@ -956,31 +956,6 @@ borrowers (Myr Welder, Territory Forge, Idris, Locus) and the LY-5 Outcome in ru
 before changing readers. Start with failing tests (a copied Valki). Run only the touched test classes by FQCN. Don't commit.
 ```
 
-## 23. Card tests carry their own `addOpponent` helpers
-
-**Status:** open · **Found:** 2026-11-27, rules-fixes run CL-1 (entry 18, line N7); moved here 2026-11-28 by the owner
-
-**Problem.** 135 card-test classes carry their own private `addOpponent` / `addThirdPlayer` helper (`DecoyGambitTest` is one),
-which could be `GameTestHarness.addOpponent(name)`. Many copies differ from the harness's (a fixed connection name, no session
-registration).
-
-**Why it matters.** The copies drift: a fix to the harness's player setup doesn't reach them, and a copy that skips part of the
-setup can hide or fake a multiplayer bug.
-
-**Proposed direction.** Replace each private helper with `GameTestHarness.addOpponent(name)`, checking each copy's differences as
-it is moved, and extend the harness's helper if a test needs something it lacks.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 23: replace the private addOpponent / addThirdPlayer helpers in card tests with
-GameTestHarness.addOpponent(name). Read GameTestHarness.addOpponent first. Find every private copy, compare each with the
-harness's, and move them in batches by letter, extending the harness only where a test needs it. Run only the touched test
-classes by FQCN. Don't commit.
-```
-
----
-
 ## 24. Prompt callers count candidates that can't be chosen
 
 **Status:** open · **Found:** 2026-11-27, rules-fixes run TR-3 (entry 18, line T5); moved here 2026-11-28 by the owner

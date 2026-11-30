@@ -5,18 +5,14 @@ import com.github.laxika.magicalvibes.cards.b.BlastedLandscape;
 import com.github.laxika.magicalvibes.cards.j.JungleBasin;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -97,7 +93,7 @@ class VolcanicOfferingTest extends BaseCardTest {
 
     @Test
     void chosenOpponentCanChooseAnotherOpponentsPermanents() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Permanent land = harness.addToBattlefieldAndReturn(player3, new JungleBasin());
         Permanent creature = harness.addToBattlefieldAndReturn(player3, new ArtisanOfKozilek());
         harness.addToBattlefield(player2, new JungleBasin());
@@ -114,7 +110,7 @@ class VolcanicOfferingTest extends BaseCardTest {
 
     @Test
     void opponentWithoutPermanentsCanStillChooseTargets() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Permanent land = harness.addToBattlefieldAndReturn(player3, new JungleBasin());
         Permanent creature = harness.addToBattlefieldAndReturn(player3, new ArtisanOfKozilek());
         castOffering(land, creature);
@@ -136,23 +132,5 @@ class VolcanicOfferingTest extends BaseCardTest {
         harness.handlePermanentChosen(player2, land.getId());
         harness.handlePermanentChosen(player1, player2.getId());
         harness.handlePermanentChosen(player2, creature.getId());
-    }
-
-    private Player addThirdPlayer() {
-        UUID id = UUID.randomUUID();
-        Player player = new Player(id, "Charlie");
-        gd.playerIds.add(id);
-        gd.orderedPlayerIds.add(id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(id, "Charlie");
-        gd.playerDecks.put(id, new ArrayList<>());
-        gd.playerHands.put(id, new ArrayList<>());
-        gd.playerBattlefields.put(id, new ArrayList<>());
-        gd.playerGraveyards.put(id, new ArrayList<>());
-        gd.playerCommandZones.put(id, new ArrayList<>());
-        gd.playerManaPools.put(id, new ManaPool());
-        gd.playerLifeTotals.put(id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), id, "Charlie");
-        return player;
     }
 }

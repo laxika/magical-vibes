@@ -1,9 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import org.junit.jupiter.api.DisplayName;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.j.JayasGreeting;
@@ -17,8 +15,6 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
-import java.util.UUID;
-import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -225,7 +221,7 @@ class DeliverUntoEvilTest extends BaseCardTest {
     @Test
     @DisplayName("With several opponents, the caster chooses the opponent who chooses the cards to leave")
     void casterChoosesTheOpponentWhoChooses() {
-        Player player3 = addOpponent();
+        Player player3 = harness.addOpponent("Charlie");
         Card island = new Island();
         Card greeting = new JayasGreeting();
         Card reaver = new LazotepReaver();
@@ -246,24 +242,6 @@ class DeliverUntoEvilTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyInAnyOrder(island, reaver);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(greeting);
-    }
-
-    private Player addOpponent() {
-        UUID playerId = UUID.randomUUID();
-        Player opponent = new Player(playerId, "Charlie");
-        gd.playerIds.add(playerId);
-        gd.orderedPlayerIds.add(playerId);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(playerId, "Charlie");
-        gd.playerDecks.put(playerId, new ArrayList<>());
-        gd.playerHands.put(playerId, new ArrayList<>());
-        gd.playerBattlefields.put(playerId, new ArrayList<>());
-        gd.playerGraveyards.put(playerId, new ArrayList<>());
-        gd.playerCommandZones.put(playerId, new ArrayList<>());
-        gd.playerManaPools.put(playerId, new ManaPool());
-        gd.playerLifeTotals.put(playerId, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), playerId, "Charlie");
-        return opponent;
     }
 
     private void cast(List<Card> targets) {

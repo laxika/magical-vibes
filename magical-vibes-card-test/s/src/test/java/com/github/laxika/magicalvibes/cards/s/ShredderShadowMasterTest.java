@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -16,11 +15,9 @@ import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -36,7 +33,7 @@ class ShredderShadowMasterTest extends BaseCardTest {
     @Test
     @DisplayName("Attacking a player creates a nonlegendary copy for each other opponent")
     void attackCreatesNonLegendaryCopyForEachOtherOpponent() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent shredder = addReadyShredder();
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -89,7 +86,7 @@ class ShredderShadowMasterTest extends BaseCardTest {
 
     @Test
     void attackingPlaneswalkerDoesNotCreateCopies() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         addReadyShredder();
         Permanent jace = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
 
@@ -108,7 +105,7 @@ class ShredderShadowMasterTest extends BaseCardTest {
 
     @Test
     void tokenCopyAlsoHalvesThePlayerItDamages() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         addReadyShredder();
         harness.setLife(player2, 21);
         harness.setLife(player3, 20);
@@ -144,7 +141,7 @@ class ShredderShadowMasterTest extends BaseCardTest {
 
     @Test
     void endOfCombatSacrificeWaitsForDelayedTriggerToResolve() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         addReadyShredder();
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
             declareAttackers(List.of(0));
@@ -164,7 +161,7 @@ class ShredderShadowMasterTest extends BaseCardTest {
 
     @Test
     void tokenControlledByOpponentCannotBeSacrificedByOriginalController() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         addReadyShredder();
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
             declareAttackers(List.of(0));
@@ -236,8 +233,8 @@ class ShredderShadowMasterTest extends BaseCardTest {
     }
 
     private void attackWithFourPlayersUnderQueenAndParallelLives() {
-        addThirdPlayer();
-        player4 = addPlayer("Dana", "conn-4");
+        player3 = harness.addOpponent("Charlie");
+        player4 = harness.addOpponent("Dana");
         harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
         harness.addToBattlefield(player1, new ParallelLives());
         Permanent shredder = addReadyShredder();
@@ -258,27 +255,5 @@ class ShredderShadowMasterTest extends BaseCardTest {
         return findPermanents(player1, "Shredder, Shadow Master").stream()
                 .filter(permanent -> permanent.getCard().isToken())
                 .toList();
-    }
-
-    private void addThirdPlayer() {
-        player3 = addPlayer("Charlie", "conn-3");
-    }
-
-    private Player addPlayer(String name, String connectionId) {
-        UUID playerId = UUID.randomUUID();
-        Player player = new Player(playerId, name);
-        gd.playerIds.add(playerId);
-        gd.orderedPlayerIds.add(playerId);
-        gd.playerNames.add(name);
-        gd.playerIdToName.put(playerId, name);
-        gd.playerDecks.put(playerId, new ArrayList<>());
-        gd.playerHands.put(playerId, new ArrayList<>());
-        gd.playerBattlefields.put(playerId, new ArrayList<>());
-        gd.playerGraveyards.put(playerId, new ArrayList<>());
-        gd.playerCommandZones.put(playerId, new ArrayList<>());
-        gd.playerManaPools.put(playerId, new ManaPool());
-        gd.playerLifeTotals.put(playerId, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection(connectionId), playerId, name);
-        return player;
     }
 }

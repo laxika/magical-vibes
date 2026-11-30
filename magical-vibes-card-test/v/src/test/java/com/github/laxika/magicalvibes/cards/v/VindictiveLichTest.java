@@ -11,13 +11,9 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
-
-
 
 @CardUsed({VindictiveLich.class, GrizzlyBears.class, Forest.class})
 class VindictiveLichTest extends BaseCardTest {
@@ -76,7 +72,7 @@ class VindictiveLichTest extends BaseCardTest {
 
     @Test
     void selectedModesTargetDifferentOpponents() {
-        Player player3 = addOpponent("Charlie");
+        Player player3 = harness.addOpponent("Charlie");
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addLich();
 
@@ -95,7 +91,7 @@ class VindictiveLichTest extends BaseCardTest {
 
     @Test
     void differentModesCannotTargetTheSameOpponent() {
-        addOpponent("Charlie");
+        harness.addOpponent("Charlie");
         addLichAndTriggerDeath();
         harness.handleListChoice(player1, SACRIFICE_MODE);
         harness.handleListChoice(player1, LIFE_MODE);
@@ -108,8 +104,8 @@ class VindictiveLichTest extends BaseCardTest {
 
     @Test
     void allThreeModesAffectTheirRespectiveOpponents() {
-        Player player3 = addOpponent("Charlie");
-        Player player4 = addOpponent("Dana");
+        Player player3 = harness.addOpponent("Charlie");
+        Player player4 = harness.addOpponent("Dana");
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Card first = new Forest();
         Card second = new GrizzlyBears();
@@ -193,20 +189,6 @@ class VindictiveLichTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private Player addOpponent(String name) {
-        Player opponent = new Player(UUID.randomUUID(), name);
-        gd.playerIds.add(opponent.getId());
-        gd.orderedPlayerIds.add(opponent.getId());
-        gd.playerNames.add(name);
-        gd.playerIdToName.put(opponent.getId(), name);
-        gd.playerDecks.put(opponent.getId(), new ArrayList<>());
-        gd.playerHands.put(opponent.getId(), new ArrayList<>());
-        gd.playerGraveyards.put(opponent.getId(), new ArrayList<>());
-        gd.playerBattlefields.put(opponent.getId(), new ArrayList<>());
-        gd.playerManaPools.put(opponent.getId(), new com.github.laxika.magicalvibes.model.ManaPool());
-        gd.playerLifeTotals.put(opponent.getId(), 20);
-        return opponent;
-    }
     private static final String LIFE_LOSS_MODE = "Target opponent loses 5 life";
 
     @Test
@@ -269,5 +251,4 @@ class VindictiveLichTest extends BaseCardTest {
         harness.handleListChoice(player1, mode);
         harness.handleListChoice(player1, ChooseOneEffect.FINISH_MODE_SELECTION);
     }
-
 }

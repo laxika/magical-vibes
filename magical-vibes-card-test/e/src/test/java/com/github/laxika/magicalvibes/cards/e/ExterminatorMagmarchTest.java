@@ -8,21 +8,17 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.cards.s.SeedsOfStrength;
 import com.github.laxika.magicalvibes.cards.r.RollingThunder;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -35,7 +31,7 @@ class ExterminatorMagmarchTest extends BaseCardTest {
     @Test
     @DisplayName("Copies a single-target spell onto a nonland permanent controlled by another opponent")
     void copiesSpellOntoAnotherOpponentsPermanent() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new ExterminatorMagmarch());
         Permanent originalTarget = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent otherOpponentTarget = harness.addToBattlefieldAndReturn(player3, new GrizzlyBears());
@@ -76,7 +72,7 @@ class ExterminatorMagmarchTest extends BaseCardTest {
     @Test
     @DisplayName("Does not trigger when another opponent controls only lands")
     void doesNotTriggerWithoutAnotherOpponentNonlandPermanent() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new ExterminatorMagmarch());
         Permanent originalTarget = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addToBattlefield(player3, new Forest());
@@ -105,7 +101,7 @@ class ExterminatorMagmarchTest extends BaseCardTest {
 
     @Test
     void doesNotCopyShockWhenAnotherOpponentHasOnlyANoncreatureArtifact() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new ExterminatorMagmarch());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addToBattlefield(player3, new SolRing());
@@ -119,7 +115,7 @@ class ExterminatorMagmarchTest extends BaseCardTest {
 
     @Test
     void doesNotTriggerWhenAnotherOpponentsCreatureHasTheWrongManaValueForX() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new ExterminatorMagmarch());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addToBattlefield(player3, new ExterminatorMagmarch());
@@ -134,7 +130,7 @@ class ExterminatorMagmarchTest extends BaseCardTest {
 
     @Test
     void copiedDividedDamageHitsTheChosenPermanentInsteadOfTheOriginal() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new ExterminatorMagmarch());
         Permanent original = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent other = harness.addToBattlefieldAndReturn(player3, new GrizzlyBears());
@@ -151,7 +147,7 @@ class ExterminatorMagmarchTest extends BaseCardTest {
 
     @Test
     void copiesAllOccurrencesOfASharedTargetOntoTheChosenPermanent() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new ExterminatorMagmarch());
         Permanent original = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent other = harness.addToBattlefieldAndReturn(player3, new GrizzlyBears());
@@ -169,7 +165,7 @@ class ExterminatorMagmarchTest extends BaseCardTest {
 
     @Test
     void doesNotTriggerForAPermanentYouControl() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new ExterminatorMagmarch());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
@@ -184,7 +180,7 @@ class ExterminatorMagmarchTest extends BaseCardTest {
 
     @Test
     void doesNotTriggerForALandEvenWhenAnotherOpponentHasAnEligibleNonland() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new ExterminatorMagmarch());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Forest());
         harness.addToBattlefield(player3, new GrizzlyBears());
@@ -199,7 +195,7 @@ class ExterminatorMagmarchTest extends BaseCardTest {
 
     @Test
     void doesNothingWhenTheOtherOpponentsOnlyEligiblePermanentLeavesBeforeResolution() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new ExterminatorMagmarch());
         Permanent original = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent other = harness.addToBattlefieldAndReturn(player3, new GrizzlyBears());
@@ -220,7 +216,7 @@ class ExterminatorMagmarchTest extends BaseCardTest {
     @Test
     @DisplayName("The targeted permanent's controller is still not another opponent after that permanent left")
     void targetedPermanentsControllerStaysExcludedAfterItLeft() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new ExterminatorMagmarch());
         Permanent original = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent sameOpponents = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -244,7 +240,7 @@ class ExterminatorMagmarchTest extends BaseCardTest {
 
     @Test
     void doesNotTriggerWhenTheSpellTargetsTwoDifferentPermanents() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new ExterminatorMagmarch());
         Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -279,22 +275,5 @@ class ExterminatorMagmarchTest extends BaseCardTest {
 
     private Permanent addReadyMagmach() {
         return harness.addToBattlefieldAndReturn(player1, new ExterminatorMagmarch());
-    }
-
-    private void addThirdPlayer() {
-        UUID thirdPlayerId = UUID.randomUUID();
-        player3 = new Player(thirdPlayerId, "Charlie");
-        gd.playerIds.add(thirdPlayerId);
-        gd.orderedPlayerIds.add(thirdPlayerId);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(thirdPlayerId, "Charlie");
-        gd.playerDecks.put(thirdPlayerId, new ArrayList<>());
-        gd.playerHands.put(thirdPlayerId, new ArrayList<>());
-        gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
-        gd.playerGraveyards.put(thirdPlayerId, new ArrayList<>());
-        gd.playerCommandZones.put(thirdPlayerId, new ArrayList<>());
-        gd.playerManaPools.put(thirdPlayerId, new ManaPool());
-        gd.playerLifeTotals.put(thirdPlayerId, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), thirdPlayerId, "Charlie");
     }
 }

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GarrukWildspeaker;
 import com.github.laxika.magicalvibes.cards.a.AnointedProcession;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -14,11 +13,8 @@ import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -45,7 +41,7 @@ class BladeOfSelvesTest extends BaseCardTest {
     @Test
     @DisplayName("Equipped creature has myriad")
     void equippedCreatureHasMyriad() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent creature = addCreatureReady(player1);
         Permanent blade = addBladeReady(player1);
         blade.setAttachedTo(creature.getId());
@@ -93,7 +89,7 @@ class BladeOfSelvesTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad can be declined")
     void mayDeclineCopy() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent creature = addCreatureReady(player1);
         addBladeReady(player1).setAttachedTo(creature.getId());
 
@@ -112,7 +108,7 @@ class BladeOfSelvesTest extends BaseCardTest {
     @Test
     @DisplayName("Unattached Blade does not grant myriad")
     void unattachedBladeDoesNotTrigger() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent creature = addCreatureReady(player1);
         addBladeReady(player1);
 
@@ -128,7 +124,7 @@ class BladeOfSelvesTest extends BaseCardTest {
     @Test
     @DisplayName("Attacking a planeswalker still creates a copy for the other opponent")
     void attackingPlaneswalkerCreatesCopy() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent creature = addCreatureReady(player1);
         addBladeReady(player1).setAttachedTo(creature.getId());
         Permanent garruk = harness.addToBattlefieldAndReturn(player2, new GarrukWildspeaker());
@@ -153,7 +149,7 @@ class BladeOfSelvesTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad offers a choice when the other opponent controls a planeswalker")
     void mayAttackOtherOpponentsPlaneswalker() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent creature = addCreatureReady(player1);
         addBladeReady(player1).setAttachedTo(creature.getId());
         harness.addToBattlefieldAndReturn(player3, new GarrukWildspeaker())
@@ -171,7 +167,7 @@ class BladeOfSelvesTest extends BaseCardTest {
     @Test
     @DisplayName("All multiplied myriad copies attack the other opponent")
     void multipliedCopiesHaveAttackTargets() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent creature = addCreatureReady(player1);
         addBladeReady(player1).setAttachedTo(creature.getId());
         harness.addToBattlefield(player1, new AnointedProcession());
@@ -195,7 +191,7 @@ class BladeOfSelvesTest extends BaseCardTest {
     @Test
     @DisplayName("Two Blades grant two separate myriad triggers")
     void multipleMyriadInstancesTriggerSeparately() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent creature = addCreatureReady(player1);
         addBladeReady(player1).setAttachedTo(creature.getId());
         addBladeReady(player1).setAttachedTo(creature.getId());
@@ -208,8 +204,8 @@ class BladeOfSelvesTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad makes all per-opponent choices before creating any copies")
     void copiesEnterTogetherAfterAllChoices() {
-        addThirdPlayer();
-        addOpponent("Dana", "conn-4");
+        player3 = harness.addOpponent("Charlie");
+        harness.addOpponent("Dana");
         Permanent creature = addCreatureReady(player1);
         addBladeReady(player1).setAttachedTo(creature.getId());
 
@@ -234,28 +230,5 @@ class BladeOfSelvesTest extends BaseCardTest {
 
     private Permanent addCreatureReady(Player player) {
         return addCreatureReady(player, new GrizzlyBears());
-    }
-
-    private void addThirdPlayer() {
-        player3 = addOpponent("Charlie", "conn-3");
-    }
-
-    private Player addOpponent(String name, String connectionId) {
-        UUID thirdPlayerId = UUID.randomUUID();
-        Player opponent = new Player(thirdPlayerId, name);
-        gd.playerIds.add(thirdPlayerId);
-        gd.orderedPlayerIds.add(thirdPlayerId);
-        gd.playerNames.add(name);
-        gd.playerIdToName.put(thirdPlayerId, name);
-        gd.playerDecks.put(thirdPlayerId, new ArrayList<>());
-        gd.playerHands.put(thirdPlayerId, new ArrayList<>());
-        gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
-        gd.playerGraveyards.put(thirdPlayerId, new ArrayList<>());
-        gd.playerCommandZones.put(thirdPlayerId, new ArrayList<>());
-        gd.playerManaPools.put(thirdPlayerId, new ManaPool());
-        gd.playerLifeTotals.put(thirdPlayerId, 20);
-        harness.getSessionManager().registerPlayer(
-                new FakeConnection(connectionId), thirdPlayerId, name);
-        return opponent;
     }
 }

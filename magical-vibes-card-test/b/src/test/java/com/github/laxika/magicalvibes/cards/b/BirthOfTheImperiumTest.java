@@ -5,19 +5,15 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -127,7 +123,7 @@ class BirthOfTheImperiumTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new BirthOfTheImperium());
         saga.setCounterCount(CounterType.LORE, 0);
         triggerNextChapter();
-        addThirdPlayer();
+        harness.addOpponent("Charlie");
 
         resolveChapter();
 
@@ -159,7 +155,7 @@ class BirthOfTheImperiumTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.setHand(player1, List.of());
         triggerNextChapter();
-        addThirdPlayer();
+        harness.addOpponent("Charlie");
 
         resolveChapter();
 
@@ -174,7 +170,7 @@ class BirthOfTheImperiumTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setHand(player1, List.of());
         triggerNextChapter();
-        addThirdPlayer();
+        harness.addOpponent("Charlie");
 
         resolveChapter();
 
@@ -188,7 +184,7 @@ class BirthOfTheImperiumTest extends BaseCardTest {
         Permanent chosen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent kept = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         triggerNextChapter();
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Permanent thirdChosen = harness.addToBattlefieldAndReturn(player3, new GrizzlyBears());
         Permanent thirdKept = harness.addToBattlefieldAndReturn(player3, new GrizzlyBears());
 
@@ -200,24 +196,6 @@ class BirthOfTheImperiumTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(kept);
         assertThat(gd.playerBattlefields.get(player3.getId())).containsExactly(thirdKept);
-    }
-
-    private Player addThirdPlayer() {
-        UUID id = UUID.randomUUID();
-        Player player = new Player(id, "Charlie");
-        gd.playerIds.add(id);
-        gd.orderedPlayerIds.add(id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(id, "Charlie");
-        gd.playerDecks.put(id, new ArrayList<>());
-        gd.playerHands.put(id, new ArrayList<>());
-        gd.playerBattlefields.put(id, new ArrayList<>());
-        gd.playerGraveyards.put(id, new ArrayList<>());
-        gd.playerCommandZones.put(id, new ArrayList<>());
-        gd.playerManaPools.put(id, new ManaPool());
-        gd.playerLifeTotals.put(id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), id, "Charlie");
-        return player;
     }
 
     private void resolveChapter() {

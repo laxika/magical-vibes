@@ -2,9 +2,7 @@ package com.github.laxika.magicalvibes.cards.n;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.cards.a.Abundance;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -19,8 +17,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.UUID;
-import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -225,7 +221,7 @@ class NotionThiefTest extends BaseCardTest {
     @Test
     @DisplayName("In a three-player game a Thief of the opponent in the third seat steals the extra draw")
     void stealsDrawForThirdSeatOpponent() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player3, new NotionThief());
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
@@ -240,29 +236,10 @@ class NotionThiefTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player3.getId())).extracting(Card::getName).containsExactly("Forest");
     }
 
-    private Player addThirdPlayer() {
-        UUID thirdPlayerId = UUID.randomUUID();
-        Player player3 = new Player(thirdPlayerId, "Charlie");
-        gd.playerIds.add(thirdPlayerId);
-        gd.orderedPlayerIds.add(thirdPlayerId);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(thirdPlayerId, "Charlie");
-        gd.playerDecks.put(thirdPlayerId, new ArrayList<>());
-        gd.playerHands.put(thirdPlayerId, new ArrayList<>());
-        gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
-        gd.playerGraveyards.put(thirdPlayerId, new ArrayList<>());
-        gd.playerCommandZones.put(thirdPlayerId, new ArrayList<>());
-        gd.playerManaPools.put(thirdPlayerId, new ManaPool());
-        gd.playerLifeTotals.put(thirdPlayerId, 20);
-        harness.getSessionManager().registerPlayer(
-                new FakeConnection("conn-3"), thirdPlayerId, "Charlie");
-        return player3;
-    }
-
     @Test
     @DisplayName("With Notion Thieves under two opponents the drawing player chooses which applies; the other then applies to the new draw")
     void drawingPlayerChoosesAmongOpponentsThieves() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player2, new NotionThief());
         harness.addToBattlefield(player3, new NotionThief());
         harness.setHand(player1, List.of());
@@ -282,7 +259,7 @@ class NotionThiefTest extends BaseCardTest {
     @Test
     @DisplayName("Choosing the first-seat opponent's Notion Thief lets the other opponent's Thief take the draw")
     void choosingFirstSeatThiefHandsDrawToOtherOpponent() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player2, new NotionThief());
         harness.addToBattlefield(player3, new NotionThief());
         harness.setHand(player1, List.of());

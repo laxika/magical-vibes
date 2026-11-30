@@ -4,20 +4,16 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.m.Mirrorweave;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -29,7 +25,7 @@ class LegionLoyaltyTest extends BaseCardTest {
     @Test
     @DisplayName("Legion Loyalty gives creatures you control myriad")
     void creaturesYouControlGainMyriad() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new LegionLoyalty());
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
 
@@ -61,7 +57,7 @@ class LegionLoyaltyTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad can be declined")
     void mayDeclineCopy() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new LegionLoyalty());
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
 
@@ -95,7 +91,7 @@ class LegionLoyaltyTest extends BaseCardTest {
     @Test
     @DisplayName("Legion Loyalty does not grant myriad to an opponent's creatures")
     void opponentCreaturesDoNotGainMyriad() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new LegionLoyalty());
         Permanent bear = addCreatureReady(player2, new GrizzlyBears());
 
@@ -111,7 +107,7 @@ class LegionLoyaltyTest extends BaseCardTest {
     @Test
     @DisplayName("Each instance of myriad creates its own copy")
     void multipleLoyaltiesTriggerSeparately() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new LegionLoyalty());
         harness.addToBattlefield(player1, new LegionLoyalty());
         addCreatureReady(player1, new GrizzlyBears());
@@ -135,7 +131,7 @@ class LegionLoyaltyTest extends BaseCardTest {
     @Test
     @DisplayName("Removing Legion Loyalty after an attack does not remove the pending myriad trigger")
     void pendingTriggerSurvivesLossOfLoyalty() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent loyalty = harness.addToBattlefieldAndReturn(player1, new LegionLoyalty());
         addCreatureReady(player1, new GrizzlyBears());
 
@@ -156,7 +152,7 @@ class LegionLoyaltyTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad exile uses the stack and leaves a response window at end of combat")
     void exileWaitsForDelayedTriggerToResolve() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new LegionLoyalty());
         addCreatureReady(player1, new GrizzlyBears());
 
@@ -180,7 +176,7 @@ class LegionLoyaltyTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad copies the attacker's copiable characteristics at resolution")
     void copiesCurrentCharacteristicsAfterMirrorweave() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new LegionLoyalty());
         addCreatureReady(player1, new GrizzlyBears());
         Permanent giant = addCreatureReady(player2, new HillGiant());
@@ -202,23 +198,5 @@ class LegionLoyaltyTest extends BaseCardTest {
                     assertThat(copy.getCard().getName()).isEqualTo("Hill Giant");
                     assertThat(copy.getAttackTarget()).isEqualTo(player3.getId());
                 });
-    }
-
-    private void addThirdPlayer() {
-        UUID thirdPlayerId = UUID.randomUUID();
-        player3 = new Player(thirdPlayerId, "Charlie");
-        gd.playerIds.add(thirdPlayerId);
-        gd.orderedPlayerIds.add(thirdPlayerId);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(thirdPlayerId, "Charlie");
-        gd.playerDecks.put(thirdPlayerId, new ArrayList<>());
-        gd.playerHands.put(thirdPlayerId, new ArrayList<>());
-        gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
-        gd.playerGraveyards.put(thirdPlayerId, new ArrayList<>());
-        gd.playerCommandZones.put(thirdPlayerId, new ArrayList<>());
-        gd.playerManaPools.put(thirdPlayerId, new ManaPool());
-        gd.playerLifeTotals.put(thirdPlayerId, 20);
-        harness.getSessionManager().registerPlayer(
-                new FakeConnection("conn-3"), thirdPlayerId, "Charlie");
     }
 }

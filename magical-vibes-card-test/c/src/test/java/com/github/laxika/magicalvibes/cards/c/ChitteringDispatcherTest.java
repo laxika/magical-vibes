@@ -3,20 +3,16 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.u.UginTheIneffable;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -39,7 +35,7 @@ class ChitteringDispatcherTest extends BaseCardTest {
 
     @Test
     void myriadCreatesTappedAttackingCopyForAnotherOpponent() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent dispatcher = addCreatureReady(player1, new ChitteringDispatcher());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -80,7 +76,7 @@ class ChitteringDispatcherTest extends BaseCardTest {
 
     @Test
     void myriadCanBeDeclined() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent dispatcher = addCreatureReady(player1, new ChitteringDispatcher());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -109,7 +105,7 @@ class ChitteringDispatcherTest extends BaseCardTest {
 
     @Test
     void exilingMyriadCopyAtEndOfCombatCreatesSpawn() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent dispatcher = addCreatureReady(player1, new ChitteringDispatcher());
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
             declareAttackers(List.of(0));
@@ -130,7 +126,7 @@ class ChitteringDispatcherTest extends BaseCardTest {
 
     @Test
     void myriadExileUsesTheStackAtBeginningOfEndOfCombat() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         addCreatureReady(player1, new ChitteringDispatcher());
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
             declareAttackers(List.of(0));
@@ -150,7 +146,7 @@ class ChitteringDispatcherTest extends BaseCardTest {
     @Test
     @CardUsed({UginTheIneffable.class})
     void attackingPlaneswalkerStillCreatesMyriadCopyForOtherOpponent() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new UginTheIneffable());
         addCreatureReady(player1, new ChitteringDispatcher());
 
@@ -178,7 +174,7 @@ class ChitteringDispatcherTest extends BaseCardTest {
     @Test
     @CardUsed({UginTheIneffable.class})
     void myriadCopyCanAttackOtherOpponentsPlaneswalker() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player3, new UginTheIneffable());
         planeswalker.setCounterCount(com.github.laxika.magicalvibes.model.CounterType.LOYALTY, 5);
         addCreatureReady(player1, new ChitteringDispatcher());
@@ -202,8 +198,8 @@ class ChitteringDispatcherTest extends BaseCardTest {
 
     @Test
     void myriadCopiesEnterTogetherAfterAllOpponentChoices() {
-        addThirdPlayer();
-        Player player4 = addOpponent("Dana", "conn-4");
+        player3 = harness.addOpponent("Charlie");
+        Player player4 = harness.addOpponent("Dana");
         Permanent dispatcher = addCreatureReady(player1, new ChitteringDispatcher());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -224,27 +220,4 @@ class ChitteringDispatcherTest extends BaseCardTest {
     }
 
     private Player player3;
-
-    private void addThirdPlayer() {
-        player3 = addOpponent("Charlie", "conn-3");
-    }
-
-    private Player addOpponent(String name, String connectionId) {
-        UUID opponentId = UUID.randomUUID();
-        Player opponent = new Player(opponentId, name);
-        gd.playerIds.add(opponentId);
-        gd.orderedPlayerIds.add(opponentId);
-        gd.playerNames.add(name);
-        gd.playerIdToName.put(opponentId, name);
-        gd.playerDecks.put(opponentId, new ArrayList<>());
-        gd.playerHands.put(opponentId, new ArrayList<>());
-        gd.playerBattlefields.put(opponentId, new ArrayList<>());
-        gd.playerGraveyards.put(opponentId, new ArrayList<>());
-        gd.playerCommandZones.put(opponentId, new ArrayList<>());
-        gd.playerManaPools.put(opponentId, new ManaPool());
-        gd.playerLifeTotals.put(opponentId, 20);
-        harness.getSessionManager().registerPlayer(
-                new FakeConnection(connectionId), opponentId, name);
-        return opponent;
-    }
 }

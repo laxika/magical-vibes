@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -15,8 +14,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.UUID;
 import java.util.List;
 import java.util.Map;
 
@@ -83,7 +80,7 @@ class CombatCalligrapherTest extends BaseCardTest {
     @Test
     @DisplayName("Another player attacking an opponent creates an Inkling for that attacker")
     void anotherPlayerAttackingOpponentCreatesInkling() {
-        Player opponent = addOpponent();
+        Player opponent = harness.addOpponent("Charlie");
         addCreatureReady(player1, new CombatCalligrapher());
         addCreatureReady(player2, new CombatCalligrapher());
 
@@ -131,7 +128,7 @@ class CombatCalligrapherTest extends BaseCardTest {
     @Test
     @DisplayName("Attacking two different opponents creates an Inkling attacking each")
     void attackingDifferentOpponentsCreatesSeparateInklings() {
-        Player opponent = addOpponent();
+        Player opponent = harness.addOpponent("Charlie");
         addCreatureReady(player1, new CombatCalligrapher());
         addCreatureReady(player1, new KamiOfAncientLaw());
 
@@ -164,20 +161,6 @@ class CombatCalligrapherTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Inkling")).isEmpty();
-    }
-    private Player addOpponent() {
-        Player opponent = new Player(UUID.randomUUID(), "Charlie");
-        gd.playerIds.add(opponent.getId());
-        gd.orderedPlayerIds.add(opponent.getId());
-        gd.playerNames.add(opponent.getUsername());
-        gd.playerIdToName.put(opponent.getId(), opponent.getUsername());
-        gd.playerDecks.put(opponent.getId(), new ArrayList<>());
-        gd.playerHands.put(opponent.getId(), new ArrayList<>());
-        gd.playerGraveyards.put(opponent.getId(), new ArrayList<>());
-        gd.playerBattlefields.put(opponent.getId(), new ArrayList<>());
-        gd.playerManaPools.put(opponent.getId(), new ManaPool());
-        gd.playerLifeTotals.put(opponent.getId(), 20);
-        return opponent;
     }
 
     private Card inklingCard() {

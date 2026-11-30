@@ -2612,7 +2612,11 @@ public class GameTestHarness {
 
     /**
      * Seats one more player, named {@code name}, after the other seats in turn order: an opponent of every player,
-     * with empty zones and 20 life (a three-player game for "an opponent" choices).
+     * with empty zones and the game's starting life (a three-player game for "an opponent" choices). The seat is set
+     * up the way {@code GameSetupService} sets up a player — a timestamping battlefield list and an empty commander
+     * list — and registered with the session manager under its own connection, so the harness's game sees no
+     * difference between it and the first two seats beyond its empty library and hand. Unlike those two it has no
+     * auto-stop steps and is asked to order its own simultaneous triggers.
      */
     public Player addOpponent(String name) {
         UUID playerId = UUID.randomUUID();
@@ -2623,11 +2627,12 @@ public class GameTestHarness {
         gameData.playerIdToName.put(playerId, name);
         gameData.playerDecks.put(playerId, new ArrayList<>());
         gameData.playerHands.put(playerId, new ArrayList<>());
-        gameData.playerBattlefields.put(playerId, new ArrayList<>());
+        gameData.playerBattlefields.put(playerId, gameData.newBattlefieldList());
         gameData.playerGraveyards.put(playerId, new ArrayList<>());
         gameData.playerCommandZones.put(playerId, new ArrayList<>());
+        gameData.playerCommanders.put(playerId, new ArrayList<>());
         gameData.playerManaPools.put(playerId, new ManaPool());
-        gameData.playerLifeTotals.put(playerId, 20);
+        gameData.playerLifeTotals.put(playerId, gameData.startingLife());
         sessionManager.registerPlayer(new FakeConnection("conn-" + gameData.orderedPlayerIds.size()), playerId, name);
         return opponent;
     }

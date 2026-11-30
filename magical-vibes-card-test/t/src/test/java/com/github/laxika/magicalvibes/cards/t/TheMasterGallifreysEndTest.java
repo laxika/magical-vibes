@@ -9,18 +9,14 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -220,7 +216,7 @@ class TheMasterGallifreysEndTest extends BaseCardTest {
     @Test
     @DisplayName("The opponent with the most life among the opponents is chosen unasked")
     void opponentWithMostLifeIsChosenUnasked() {
-        Player player3 = addOpponent();
+        Player player3 = harness.addOpponent("Charlie");
         harness.setLife(player2, 12);
         harness.setLife(player3, 15);
         harness.addToBattlefield(player1, new TheMasterGallifreysEnd());
@@ -241,7 +237,7 @@ class TheMasterGallifreysEndTest extends BaseCardTest {
     @Test
     @DisplayName("Between opponents tied for the most life, the controller chooses")
     void controllerChoosesBetweenTiedOpponents() {
-        Player player3 = addOpponent();
+        Player player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new TheMasterGallifreysEnd());
         Permanent myr = harness.addToBattlefieldAndReturn(player1, new CopperMyr());
 
@@ -257,24 +253,6 @@ class TheMasterGallifreysEndTest extends BaseCardTest {
 
         harness.assertLife(player3, 16);
         harness.assertLife(player2, 20);
-    }
-
-    private Player addOpponent() {
-        UUID playerId = UUID.randomUUID();
-        Player opponent = new Player(playerId, "Charlie");
-        gd.playerIds.add(playerId);
-        gd.orderedPlayerIds.add(playerId);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(playerId, "Charlie");
-        gd.playerDecks.put(playerId, new ArrayList<>());
-        gd.playerHands.put(playerId, new ArrayList<>());
-        gd.playerBattlefields.put(playerId, new ArrayList<>());
-        gd.playerGraveyards.put(playerId, new ArrayList<>());
-        gd.playerCommandZones.put(playerId, new ArrayList<>());
-        gd.playerManaPools.put(playerId, new ManaPool());
-        gd.playerLifeTotals.put(playerId, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), playerId, "Charlie");
-        return opponent;
     }
 
     private void acceptExile() {

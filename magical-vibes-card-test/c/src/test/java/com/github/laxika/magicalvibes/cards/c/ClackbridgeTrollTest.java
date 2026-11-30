@@ -4,16 +4,13 @@ import com.github.laxika.magicalvibes.cards.b.BloodArtist;
 import com.github.laxika.magicalvibes.cards.g.Gingerbrute;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -159,7 +156,7 @@ class ClackbridgeTrollTest extends BaseCardTest {
     @Test
     @DisplayName("Each opponent chooses in turn; the chosen creatures are sacrificed together and the reward comes once")
     void opponentsChooseThenSacrificeTogetherAndRewardOnce() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Permanent troll = harness.addToBattlefieldAndReturn(player1, new ClackbridgeTroll());
         Permanent first = harness.addToBattlefieldAndReturn(player2, new Gingerbrute());
         Permanent second = harness.addToBattlefieldAndReturn(player3, new Gingerbrute());
@@ -187,7 +184,7 @@ class ClackbridgeTrollTest extends BaseCardTest {
     @Test
     @DisplayName("Creatures two opponents chose die together: a sacrificed Blood Artist sees the other creature die")
     void creaturesSacrificedTogetherSeeEachOtherDie() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         harness.addToBattlefieldAndReturn(player1, new ClackbridgeTroll());
         harness.addToBattlefield(player2, new BloodArtist());
         harness.addToBattlefield(player3, new Gingerbrute());
@@ -205,24 +202,6 @@ class ClackbridgeTrollTest extends BaseCardTest {
             harness.handlePermanentChosen(player2, player1.getId());
         }
         assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals("Blood Artist")).hasSize(2);
-    }
-
-    private Player addThirdPlayer() {
-        UUID player3Id = UUID.randomUUID();
-        Player player3 = new Player(player3Id, "Charlie");
-        gd.playerIds.add(player3Id);
-        gd.orderedPlayerIds.add(player3Id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(player3Id, "Charlie");
-        gd.playerDecks.put(player3Id, new ArrayList<>());
-        gd.playerHands.put(player3Id, new ArrayList<>());
-        gd.playerBattlefields.put(player3Id, new ArrayList<>());
-        gd.playerGraveyards.put(player3Id, new ArrayList<>());
-        gd.playerCommandZones.put(player3Id, new ArrayList<>());
-        gd.playerManaPools.put(player3Id, new ManaPool());
-        gd.playerLifeTotals.put(player3Id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), player3Id, "Charlie");
-        return player3;
     }
 
     private void resolveBeginningOfCombat(Player activePlayer) {

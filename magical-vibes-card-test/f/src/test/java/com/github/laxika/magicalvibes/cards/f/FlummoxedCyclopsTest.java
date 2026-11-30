@@ -4,19 +4,15 @@ import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -115,7 +111,7 @@ class FlummoxedCyclopsTest extends BaseCardTest {
     @Test
     @DisplayName("Attacks against another opponent still trigger the restriction")
     void attacksAgainstAnotherOpponentTrigger() {
-        Player observer = addThirdPlayer();
+        Player observer = harness.addOpponent("Charlie");
         Permanent cyclops = addCreatureReady(observer, new FlummoxedCyclops());
         addCreatureReady(player1, new FlummoxedCyclops());
         addCreatureReady(player2, new FlummoxedCyclops());
@@ -126,23 +122,5 @@ class FlummoxedCyclopsTest extends BaseCardTest {
 
         assertThat(gd.stack).anySatisfy(entry ->
                 assertThat(entry.getSourcePermanentId()).isEqualTo(cyclops.getId()));
-    }
-
-    private Player addThirdPlayer() {
-        UUID playerId = UUID.randomUUID();
-        Player player = new Player(playerId, "Charlie");
-        gd.playerIds.add(playerId);
-        gd.orderedPlayerIds.add(playerId);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(playerId, "Charlie");
-        gd.playerDecks.put(playerId, new ArrayList<>());
-        gd.playerHands.put(playerId, new ArrayList<>());
-        gd.playerBattlefields.put(playerId, new ArrayList<>());
-        gd.playerGraveyards.put(playerId, new ArrayList<>());
-        gd.playerCommandZones.put(playerId, new ArrayList<>());
-        gd.playerManaPools.put(playerId, new ManaPool());
-        gd.playerLifeTotals.put(playerId, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), playerId, "Charlie");
-        return player;
     }
 }

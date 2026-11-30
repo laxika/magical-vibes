@@ -1,18 +1,14 @@
 package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -31,7 +27,7 @@ class RejuvenatingSpringsTest extends BaseCardTest {
     @Test
     @DisplayName("Enters untapped when its controller has two opponents")
     void entersUntappedWithTwoOpponents() {
-        addThirdPlayer();
+        harness.addOpponent("Charlie");
 
         playRejuvenatingSprings();
 
@@ -74,7 +70,7 @@ class RejuvenatingSpringsTest extends BaseCardTest {
     @Test
     @DisplayName("Can immediately produce mana when entering untapped")
     void canProduceManaImmediatelyWithTwoOpponents() {
-        addThirdPlayer();
+        harness.addOpponent("Charlie");
         playRejuvenatingSprings();
 
         harness.activateAbility(player1, 0, 1, null, null);
@@ -95,7 +91,7 @@ class RejuvenatingSpringsTest extends BaseCardTest {
     @Test
     @DisplayName("Enters untapped when put onto the battlefield with two opponents")
     void entersUntappedWithoutLandPlayWithTwoOpponents() {
-        addThirdPlayer();
+        harness.addOpponent("Charlie");
 
         Permanent permanent = harness.enterBattlefieldAndReturn(player1, new RejuvenatingSprings());
 
@@ -111,22 +107,5 @@ class RejuvenatingSpringsTest extends BaseCardTest {
 
     private Permanent addReadyRejuvenatingSprings() {
         return addCreatureReady(player1, new RejuvenatingSprings());
-    }
-
-    private void addThirdPlayer() {
-        UUID thirdPlayerId = UUID.randomUUID();
-        gd.playerIds.add(thirdPlayerId);
-        gd.orderedPlayerIds.add(thirdPlayerId);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(thirdPlayerId, "Charlie");
-        gd.playerDecks.put(thirdPlayerId, new ArrayList<>());
-        gd.playerHands.put(thirdPlayerId, new ArrayList<>());
-        gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
-        gd.playerGraveyards.put(thirdPlayerId, new ArrayList<>());
-        gd.playerCommandZones.put(thirdPlayerId, new ArrayList<>());
-        gd.playerManaPools.put(thirdPlayerId, new ManaPool());
-        gd.playerLifeTotals.put(thirdPlayerId, 20);
-        harness.getSessionManager().registerPlayer(
-                new FakeConnection("conn-3"), thirdPlayerId, "Charlie");
     }
 }

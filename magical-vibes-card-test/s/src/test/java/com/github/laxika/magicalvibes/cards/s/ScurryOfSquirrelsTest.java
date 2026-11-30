@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -12,9 +11,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -24,7 +21,7 @@ class ScurryOfSquirrelsTest extends BaseCardTest {
     @Test
     @DisplayName("Each of the two Myriad abilities creates a tapped and attacking copy")
     void doubleMyriadCreatesTwoCopies() {
-        Player player3 = addOpponent("Charlie");
+        Player player3 = harness.addOpponent("Charlie");
         Permanent scurry = addCreatureReady(player1, new ScurryOfSquirrels());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -92,21 +89,5 @@ class ScurryOfSquirrelsTest extends BaseCardTest {
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
         gs.declareAttackers(gd, player1, List.of(attackerIndex),
                 java.util.Map.of(attackerIndex, target.getId()));
-    }
-
-    private Player addOpponent(String name) {
-        Player opponent = new Player(UUID.randomUUID(), name);
-        gd.playerIds.add(opponent.getId());
-        gd.orderedPlayerIds.add(opponent.getId());
-        gd.playerNames.add(name);
-        gd.playerIdToName.put(opponent.getId(), name);
-        gd.playerDecks.put(opponent.getId(), new ArrayList<>());
-        gd.playerHands.put(opponent.getId(), new ArrayList<>());
-        gd.playerGraveyards.put(opponent.getId(), new ArrayList<>());
-        gd.playerBattlefields.put(opponent.getId(), new ArrayList<>());
-        gd.playerCommandZones.put(opponent.getId(), new ArrayList<>());
-        gd.playerManaPools.put(opponent.getId(), new ManaPool());
-        gd.playerLifeTotals.put(opponent.getId(), 20);
-        return opponent;
     }
 }

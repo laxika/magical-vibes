@@ -5,16 +5,12 @@ import com.github.laxika.magicalvibes.cards.d.DesecratedTomb;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,7 +44,7 @@ class RejoinTheFightTest extends BaseCardTest {
 
     @Test
     void eachOpponentChoosesAUniqueRemainingCreature() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Card first = new GrizzlyBears();
         Card second = new GrizzlyBears();
         harness.setLibrary(player1, List.of(new Island(), new Island(), new Island()));
@@ -114,7 +110,7 @@ class RejoinTheFightTest extends BaseCardTest {
 
     @Test
     void skipsLaterOpponentsWhenAllCreaturesHaveBeenChosen() {
-        addThirdPlayer();
+        harness.addOpponent("Charlie");
         Card creature = new GrizzlyBears();
         harness.setLibrary(player1, List.of());
         harness.setGraveyard(player1, List.of(creature));
@@ -131,7 +127,7 @@ class RejoinTheFightTest extends BaseCardTest {
 
     @Test
     void chosenCardsRemainInGraveyardUntilEveryOpponentHasChosen() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Card first = new GrizzlyBears();
         Card second = new GrizzlyBears();
         harness.setLibrary(player1, List.of());
@@ -153,7 +149,7 @@ class RejoinTheFightTest extends BaseCardTest {
     @Test
     @CardUsed({DesecratedTomb.class})
     void simultaneousReturnTriggersDesecratedTombOnlyOnce() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         harness.addToBattlefield(player1, new DesecratedTomb());
         harness.setLibrary(player1, List.of());
         harness.setGraveyard(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
@@ -170,7 +166,7 @@ class RejoinTheFightTest extends BaseCardTest {
 
     @Test
     void startsAfterControllerAndWrapsAroundTurnOrder() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         gd.orderedPlayerIds.clear();
         gd.orderedPlayerIds.addAll(List.of(player2.getId(), player1.getId(), player3.getId()));
         Card first = new GrizzlyBears();
@@ -193,23 +189,5 @@ class RejoinTheFightTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(Permanent::getCard).containsExactly(first, second);
-    }
-
-    private Player addThirdPlayer() {
-        UUID player3Id = UUID.randomUUID();
-        Player player3 = new Player(player3Id, "Charlie");
-        gd.playerIds.add(player3Id);
-        gd.orderedPlayerIds.add(player3Id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(player3Id, "Charlie");
-        gd.playerDecks.put(player3Id, new ArrayList<>());
-        gd.playerHands.put(player3Id, new ArrayList<>());
-        gd.playerBattlefields.put(player3Id, new ArrayList<>());
-        gd.playerGraveyards.put(player3Id, new ArrayList<>());
-        gd.playerCommandZones.put(player3Id, new ArrayList<>());
-        gd.playerManaPools.put(player3Id, new ManaPool());
-        gd.playerLifeTotals.put(player3Id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), player3Id, "Charlie");
-        return player3;
     }
 }

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.l.LeylineOfAnticipation;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -14,8 +13,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.ArrayList;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -134,7 +131,7 @@ class DredgeTheMireTest extends BaseCardTest {
 
     @Test
     void allOpponentsChooseBeforeTheirCreaturesEnterTogether() {
-        Player player3 = addOpponent();
+        Player player3 = harness.addOpponent("Charlie");
         Card firstCreature = new GrizzlyBears();
         Card secondCreature = new GrizzlyBears();
         harness.setGraveyard(player2, List.of(firstCreature));
@@ -160,7 +157,7 @@ class DredgeTheMireTest extends BaseCardTest {
 
     @Test
     void offTurnChoicesStartWithTheActiveOpponent() {
-        Player player3 = addOpponent();
+        Player player3 = harness.addOpponent("Charlie");
         harness.setGraveyard(player2, List.of(new GrizzlyBears()));
         harness.setGraveyard(player3, List.of(new GrizzlyBears()));
         harness.addToBattlefield(player1, new LeylineOfAnticipation());
@@ -176,21 +173,5 @@ class DredgeTheMireTest extends BaseCardTest {
         choice = gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-    }
-
-    private Player addOpponent() {
-        Player opponent = new Player(UUID.randomUUID(), "Charlie");
-        gd.playerIds.add(opponent.getId());
-        gd.orderedPlayerIds.add(opponent.getId());
-        gd.playerNames.add(opponent.getUsername());
-        gd.playerIdToName.put(opponent.getId(), opponent.getUsername());
-        gd.playerDecks.put(opponent.getId(), new ArrayList<>());
-        gd.playerHands.put(opponent.getId(), new ArrayList<>());
-        gd.playerGraveyards.put(opponent.getId(), new ArrayList<>());
-        gd.playerBattlefields.put(opponent.getId(), new ArrayList<>());
-        gd.playerCommandZones.put(opponent.getId(), new ArrayList<>());
-        gd.playerManaPools.put(opponent.getId(), new ManaPool());
-        gd.playerLifeTotals.put(opponent.getId(), 20);
-        return opponent;
     }
 }

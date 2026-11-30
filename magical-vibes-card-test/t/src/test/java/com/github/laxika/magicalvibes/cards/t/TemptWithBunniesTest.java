@@ -2,15 +2,12 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -48,7 +45,7 @@ class TemptWithBunniesTest extends BaseCardTest {
     @Test
     @DisplayName("No opponent draws or creates a Rabbit until every opponent has decided")
     void opponentsDecideBeforeAnyoneDrawsOrCreates() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         harness.setHand(player1, List.of(new TemptWithBunnies()));
         harness.setHand(player2, List.of());
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
@@ -79,24 +76,6 @@ class TemptWithBunniesTest extends BaseCardTest {
         assertThat(countPermanents(player3, "Rabbit")).isOne();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
         assertThat(countPermanents(player1, "Rabbit")).isEqualTo(3);
-    }
-
-    private Player addThirdPlayer() {
-        UUID id = UUID.randomUUID();
-        Player player = new Player(id, "Charlie");
-        gd.playerIds.add(id);
-        gd.orderedPlayerIds.add(id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(id, "Charlie");
-        gd.playerDecks.put(id, new ArrayList<>());
-        gd.playerHands.put(id, new ArrayList<>());
-        gd.playerBattlefields.put(id, new ArrayList<>());
-        gd.playerGraveyards.put(id, new ArrayList<>());
-        gd.playerCommandZones.put(id, new ArrayList<>());
-        gd.playerManaPools.put(id, new ManaPool());
-        gd.playerLifeTotals.put(id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), id, "Charlie");
-        return player;
     }
 
     private void castTemptWithBunnies() {

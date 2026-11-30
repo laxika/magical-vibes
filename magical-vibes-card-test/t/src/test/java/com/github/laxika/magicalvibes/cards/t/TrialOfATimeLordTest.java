@@ -13,12 +13,10 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -53,7 +51,7 @@ class TrialOfATimeLordTest extends BaseCardTest {
         resolveExileChapter(second);
         resolveExileChapter(null);
 
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         advanceToNextChapter();
         harness.passBothPriorities();
 
@@ -159,7 +157,7 @@ class TrialOfATimeLordTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ClockworkDroid());
         resolveExileChapter(target);
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         saga.setCounterCount(CounterType.LORE, 3);
         advanceToNextChapter();
         harness.passBothPriorities();
@@ -276,22 +274,5 @@ class TrialOfATimeLordTest extends BaseCardTest {
         token.setPower(1);
         token.setToughness(1);
         return token;
-    }
-
-    private Player addThirdPlayer() {
-        UUID player3Id = UUID.randomUUID();
-        Player player3 = new Player(player3Id, "Charlie");
-        gd.playerIds.add(player3Id);
-        gd.orderedPlayerIds.add(player3Id);
-        gd.playerIdToName.put(player3Id, player3.getUsername());
-        gd.playerDecks.put(player3Id, new ArrayList<>());
-        gd.playerHands.put(player3Id, new ArrayList<>());
-        gd.playerBattlefields.put(player3Id, new ArrayList<>());
-        gd.playerGraveyards.put(player3Id, new ArrayList<>());
-        gd.playerCommandZones.put(player3Id, new ArrayList<>());
-        gd.playerManaPools.put(player3Id, new com.github.laxika.magicalvibes.model.ManaPool());
-        gd.playerLifeTotals.put(player3Id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), player3Id, "Charlie");
-        return player3;
     }
 }

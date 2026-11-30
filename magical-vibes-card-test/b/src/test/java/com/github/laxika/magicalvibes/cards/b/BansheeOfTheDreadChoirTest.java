@@ -3,21 +3,17 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.t.TeferiTemporalArchmage;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -29,7 +25,7 @@ class BansheeOfTheDreadChoirTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad creates a tapped and attacking copy for another opponent")
     void myriadCreatesCopyForAnotherOpponentAndExilesItAtEndOfCombat() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.setHand(player2, List.of());
         Permanent banshee = addCreatureReady(player1, new BansheeOfTheDreadChoir());
 
@@ -76,7 +72,7 @@ class BansheeOfTheDreadChoirTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad may be declined")
     void myriadMayBeDeclined() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         Permanent banshee = addCreatureReady(player1, new BansheeOfTheDreadChoir());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -126,7 +122,7 @@ class BansheeOfTheDreadChoirTest extends BaseCardTest {
     @CardUsed({TeferiTemporalArchmage.class})
     @DisplayName("Myriad still creates a copy when the original attacks a planeswalker")
     void myriadWhenAttackingPlaneswalker() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         addCreatureReady(player1, new BansheeOfTheDreadChoir());
         Permanent planeswalker = new Permanent(new TeferiTemporalArchmage());
         planeswalker.setCounterCount(CounterType.LOYALTY, 5);
@@ -156,7 +152,7 @@ class BansheeOfTheDreadChoirTest extends BaseCardTest {
     @Test
     @DisplayName("A myriad copy makes its own damaged opponent discard")
     void myriadCopyTriggersDiscardForItsDefender() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         addCreatureReady(player1, new BansheeOfTheDreadChoir());
         harness.setHand(player2, List.of());
         harness.setHand(player3, List.of(new Forest()));
@@ -184,7 +180,7 @@ class BansheeOfTheDreadChoirTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad exile uses the stack and leaves a response window")
     void exileAtEndOfCombatUsesStack() {
-        addThirdPlayer();
+        player3 = harness.addOpponent("Charlie");
         harness.setHand(player2, List.of());
         addCreatureReady(player1, new BansheeOfTheDreadChoir());
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -202,23 +198,5 @@ class BansheeOfTheDreadChoirTest extends BaseCardTest {
         assertThat(gd.stack).isNotEmpty();
         resolveAllTriggers();
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(copy);
-    }
-
-    private void addThirdPlayer() {
-        UUID thirdPlayerId = UUID.randomUUID();
-        player3 = new Player(thirdPlayerId, "Charlie");
-        gd.playerIds.add(thirdPlayerId);
-        gd.orderedPlayerIds.add(thirdPlayerId);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(thirdPlayerId, "Charlie");
-        gd.playerDecks.put(thirdPlayerId, new ArrayList<>());
-        gd.playerHands.put(thirdPlayerId, new ArrayList<>());
-        gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
-        gd.playerGraveyards.put(thirdPlayerId, new ArrayList<>());
-        gd.playerCommandZones.put(thirdPlayerId, new ArrayList<>());
-        gd.playerManaPools.put(thirdPlayerId, new ManaPool());
-        gd.playerLifeTotals.put(thirdPlayerId, 20);
-        harness.getSessionManager().registerPlayer(
-                new FakeConnection("conn-3"), thirdPlayerId, "Charlie");
     }
 }

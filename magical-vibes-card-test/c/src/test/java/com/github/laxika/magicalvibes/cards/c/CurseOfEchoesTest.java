@@ -7,15 +7,12 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,7 +26,6 @@ class CurseOfEchoesTest extends BaseCardTest {
         auraPerm.setAttachedTo(player2.getId());
         return auraPerm;
     }
-
 
     @Test
     @DisplayName("Enchanted player casting a sorcery puts the curse trigger on the stack")
@@ -81,7 +77,6 @@ class CurseOfEchoesTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Grizzly Bears");
     }
-
 
     @Test
     @DisplayName("Resolving the trigger offers the other player an optional copy choice")
@@ -162,7 +157,6 @@ class CurseOfEchoesTest extends BaseCardTest {
         int p1HandAfter = gd.playerHands.get(player1.getId()).size();
         assertThat(p1HandAfter - p1HandBefore).isEqualTo(2);
     }
-
 
     @Test
     @DisplayName("Accepting the copy of a targeted spell offers a retarget choice")
@@ -262,7 +256,7 @@ class CurseOfEchoesTest extends BaseCardTest {
     @Test
     @DisplayName("Each other player is offered the copy in APNAP order, starting after the active enchanted player")
     void copiesAreOfferedInApnapOrder() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         attachCurseToPlayer2();
         harness.setHand(player2, List.of(new CounselOfTheSoratami()));
         harness.addMana(player2, ManaColor.BLUE, 3);
@@ -281,23 +275,5 @@ class CurseOfEchoesTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(3);
         assertThat(gd.stack.get(1).getControllerId()).isEqualTo(player3.getId());
         assertThat(gd.stack.get(2).getControllerId()).isEqualTo(player1.getId());
-    }
-
-    private Player addThirdPlayer() {
-        UUID thirdPlayerId = UUID.randomUUID();
-        Player player3 = new Player(thirdPlayerId, "Charlie");
-        gd.playerIds.add(thirdPlayerId);
-        gd.orderedPlayerIds.add(thirdPlayerId);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(thirdPlayerId, "Charlie");
-        gd.playerDecks.put(thirdPlayerId, new ArrayList<>());
-        gd.playerHands.put(thirdPlayerId, new ArrayList<>());
-        gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
-        gd.playerGraveyards.put(thirdPlayerId, new ArrayList<>());
-        gd.playerCommandZones.put(thirdPlayerId, new ArrayList<>());
-        gd.playerManaPools.put(thirdPlayerId, new ManaPool());
-        gd.playerLifeTotals.put(thirdPlayerId, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), thirdPlayerId, "Charlie");
-        return player3;
     }
 }

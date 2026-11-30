@@ -4,20 +4,16 @@ import com.github.laxika.magicalvibes.cards.c.CommandTower;
 import com.github.laxika.magicalvibes.cards.e.EternalWitness;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.cards.b.BeastWithin;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -39,7 +35,7 @@ class PolygoyfTest extends BaseCardTest {
     @Test
     @DisplayName("Myriad creates a tapped and attacking copy for another opponent")
     void myriadCreatesCopyForAnotherOpponentAndExilesItAtEndOfCombat() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Permanent polygoyf = addCreatureReady(player1, new Polygoyf());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -95,7 +91,7 @@ class PolygoyfTest extends BaseCardTest {
 
     @Test
     void countsTypesInThirdPlayersGraveyard() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         harness.setGraveyard(player3, List.of(new SolRing(), new BeastWithin()));
         Permanent polygoyf = addCreatureReady(player1, new Polygoyf());
 
@@ -105,7 +101,7 @@ class PolygoyfTest extends BaseCardTest {
 
     @Test
     void myriadCanBeDeclined() {
-        addThirdPlayer();
+        harness.addOpponent("Charlie");
         Permanent polygoyf = addCreatureReady(player1, new Polygoyf());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -134,7 +130,7 @@ class PolygoyfTest extends BaseCardTest {
 
     @Test
     void myriadCopyRetainsDynamicGraveyardAbility() {
-        addThirdPlayer();
+        harness.addOpponent("Charlie");
         addCreatureReady(player1, new Polygoyf());
         harness.setGraveyard(player1, List.of(new CommandTower()));
 
@@ -155,14 +151,10 @@ class PolygoyfTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, copy)).isEqualTo(4);
     }
 
-    private Player addThirdPlayer() {
-        return addOpponent("Charlie");
-    }
-
     @Test
     void myriadExilesAllCopiesWithOneDelayedTrigger() {
-        addThirdPlayer();
-        addOpponent("Dana");
+        harness.addOpponent("Charlie");
+        harness.addOpponent("Dana");
         Permanent polygoyf = addCreatureReady(player1, new Polygoyf());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -179,24 +171,5 @@ class PolygoyfTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         harness.withAutoStop(TurnStep.END_OF_COMBAT, () -> harness.passBothPriorities());
         assertThat(findPermanents(player1, "Polygoyf")).containsExactly(polygoyf);
-    }
-
-    private Player addOpponent(String name) {
-        UUID thirdPlayerId = UUID.randomUUID();
-        Player player3 = new Player(thirdPlayerId, name);
-        gd.playerIds.add(thirdPlayerId);
-        gd.orderedPlayerIds.add(thirdPlayerId);
-        gd.playerNames.add(name);
-        gd.playerIdToName.put(thirdPlayerId, name);
-        gd.playerDecks.put(thirdPlayerId, new ArrayList<>());
-        gd.playerHands.put(thirdPlayerId, new ArrayList<>());
-        gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
-        gd.playerGraveyards.put(thirdPlayerId, new ArrayList<>());
-        gd.playerCommandZones.put(thirdPlayerId, new ArrayList<>());
-        gd.playerManaPools.put(thirdPlayerId, new ManaPool());
-        gd.playerLifeTotals.put(thirdPlayerId, 20);
-        harness.getSessionManager().registerPlayer(
-                new FakeConnection("conn-" + thirdPlayerId), thirdPlayerId, name);
-        return player3;
     }
 }

@@ -4,19 +4,15 @@ import com.github.laxika.magicalvibes.cards.d.DimirSignet;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.l.LibraryOfLeng;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -88,7 +84,7 @@ class ScytheSpecterTest extends BaseCardTest {
     @Test
     @DisplayName("Only the opponent who discards the greatest mana value loses life")
     void greatestManaValueAmongAllOpponents() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         harness.setHand(player2, List.of(new DimirSignet()));
         harness.setHand(player3, List.of(new ScytheSpecter()));
 
@@ -108,7 +104,7 @@ class ScytheSpecterTest extends BaseCardTest {
     @Test
     @DisplayName("All opponents tied for greatest discarded mana value lose that much life")
     void tiedGreatestManaValues() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         harness.setHand(player2, List.of(new DimirSignet()));
         harness.setHand(player3, List.of(new DimirSignet()));
 
@@ -123,7 +119,7 @@ class ScytheSpecterTest extends BaseCardTest {
     @Test
     @DisplayName("An empty-handed opponent does not interfere with the other opponent's discard")
     void emptyHandInMultiplayer() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         harness.setHand(player2, List.of());
         harness.setHand(player3, List.of(new DimirSignet()));
 
@@ -139,7 +135,7 @@ class ScytheSpecterTest extends BaseCardTest {
     @Test
     @DisplayName("Discarded cards stay hidden until every opponent has chosen")
     void discardsWaitForAllOpponentsToChoose() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Card firstDiscard = new DimirSignet();
         Card secondDiscard = new ScytheSpecter();
         harness.setHand(player2, List.of(firstDiscard));
@@ -204,24 +200,6 @@ class ScytheSpecterTest extends BaseCardTest {
         harness.resolveCombatDamage();
         assertThat(gd.stack).hasSize(1);
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
-    }
-
-    private Player addThirdPlayer() {
-        UUID playerId = UUID.randomUUID();
-        Player opponent = new Player(playerId, "Charlie");
-        gd.playerIds.add(playerId);
-        gd.orderedPlayerIds.add(playerId);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(playerId, "Charlie");
-        gd.playerDecks.put(playerId, new ArrayList<>());
-        gd.playerHands.put(playerId, new ArrayList<>());
-        gd.playerBattlefields.put(playerId, new ArrayList<>());
-        gd.playerGraveyards.put(playerId, new ArrayList<>());
-        gd.playerCommandZones.put(playerId, new ArrayList<>());
-        gd.playerManaPools.put(playerId, new ManaPool());
-        gd.playerLifeTotals.put(playerId, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), playerId, "Charlie");
-        return opponent;
     }
 
     private void resolveCombatAndTrigger() {

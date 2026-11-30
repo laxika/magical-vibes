@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -13,9 +12,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -70,7 +67,7 @@ class OlRinsSearingLightTest extends BaseCardTest {
     @Test
     @DisplayName("Each opponent chooses in turn order, then the chosen creatures are exiled at once (ruling)")
     void opponentsChooseThenCreaturesAreExiledTogether() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Permanent firstChoice = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
         harness.addToBattlefield(player2, new SerraAngel());
         Permanent secondChoice = harness.addToBattlefieldAndReturn(player3, new SerraAngel());
@@ -90,21 +87,6 @@ class OlRinsSearingLightTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player3.getId())).containsExactly(secondChoice.getCard());
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
         assertThat(gd.playerLifeTotals.get(player3.getId())).isEqualTo(16);
-    }
-
-    private Player addThirdPlayer() {
-        Player player3 = new Player(UUID.randomUUID(), "Third opponent");
-        gd.playerIds.add(player3.getId());
-        gd.orderedPlayerIds.add(player3.getId());
-        gd.playerNames.add(player3.getUsername());
-        gd.playerIdToName.put(player3.getId(), player3.getUsername());
-        gd.playerDecks.put(player3.getId(), new ArrayList<>());
-        gd.playerHands.put(player3.getId(), new ArrayList<>());
-        gd.playerGraveyards.put(player3.getId(), new ArrayList<>());
-        gd.playerBattlefields.put(player3.getId(), new ArrayList<>());
-        gd.playerManaPools.put(player3.getId(), new ManaPool());
-        gd.playerLifeTotals.put(player3.getId(), 20);
-        return player3;
     }
 
     private void castSearingLight() {

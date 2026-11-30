@@ -4,16 +4,13 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.v.VorinclexMonstrousRaider;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -109,7 +106,7 @@ class TemptWithGloryTest extends BaseCardTest {
     @Test
     @DisplayName("No opponent puts counters until every opponent has decided, then the controller gets one per acceptor")
     void opponentsDecideBeforeAnyCountersArePut() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Permanent own = addCreatureReady(player1);
         Permanent second = addCreatureReady(player2);
         Permanent third = addCreatureReady(player3);
@@ -135,7 +132,7 @@ class TemptWithGloryTest extends BaseCardTest {
     @Test
     @DisplayName("A declining opponent gets no counters while an accepting one does, and only acceptors reward you")
     void onlyAcceptingOpponentsCount() {
-        Player player3 = addThirdPlayer();
+        Player player3 = harness.addOpponent("Charlie");
         Permanent own = addCreatureReady(player1);
         Permanent second = addCreatureReady(player2);
         Permanent third = addCreatureReady(player3);
@@ -159,24 +156,6 @@ class TemptWithGloryTest extends BaseCardTest {
                     .filter(player -> player.getId().equals(priorityId)).findFirst().orElseThrow();
             harness.passPriority(priorityPlayer);
         }
-    }
-
-    private Player addThirdPlayer() {
-        UUID id = UUID.randomUUID();
-        Player player = new Player(id, "Charlie");
-        gd.playerIds.add(id);
-        gd.orderedPlayerIds.add(id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(id, "Charlie");
-        gd.playerDecks.put(id, new ArrayList<>());
-        gd.playerHands.put(id, new ArrayList<>());
-        gd.playerBattlefields.put(id, new ArrayList<>());
-        gd.playerGraveyards.put(id, new ArrayList<>());
-        gd.playerCommandZones.put(id, new ArrayList<>());
-        gd.playerManaPools.put(id, new ManaPool());
-        gd.playerLifeTotals.put(id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), id, "Charlie");
-        return player;
     }
 
     private Permanent addCreatureReady(Player player) {

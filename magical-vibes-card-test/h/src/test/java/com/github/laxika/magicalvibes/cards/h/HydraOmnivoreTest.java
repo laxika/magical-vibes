@@ -3,9 +3,7 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -13,8 +11,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.ArrayList;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -35,8 +31,8 @@ class HydraOmnivoreTest extends BaseCardTest {
 
     @Test
     void damagesEveryOtherOpponentWithoutDamagingControllerOrRepeatingCombatDamage() {
-        Player third = addOpponent("Charlie");
-        Player fourth = addOpponent("Dana");
+        Player third = harness.addOpponent("Charlie");
+        Player fourth = harness.addOpponent("Dana");
         dealCombatDamage();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(12);
@@ -54,7 +50,7 @@ class HydraOmnivoreTest extends BaseCardTest {
 
     @Test
     void usesDamageDealtRatherThanPowerAtResolution() {
-        Player third = addOpponent("Charlie");
+        Player third = harness.addOpponent("Charlie");
         Permanent hydra = dealCombatDamage();
         hydra.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
 
@@ -66,7 +62,7 @@ class HydraOmnivoreTest extends BaseCardTest {
 
     @Test
     void resolvesAfterSourceLeavesBattlefield() {
-        Player third = addOpponent("Charlie");
+        Player third = harness.addOpponent("Charlie");
         Permanent hydra = dealCombatDamage();
         gd.playerBattlefields.get(player1.getId()).remove(hydra);
         gd.playerGraveyards.get(player1.getId()).add(hydra.getCard());
@@ -80,7 +76,7 @@ class HydraOmnivoreTest extends BaseCardTest {
 
     @Test
     void dealingCombatDamageOnlyToCreatureDoesNotTriggerOpponentDamage() {
-        Player third = addOpponent("Charlie");
+        Player third = harness.addOpponent("Charlie");
         addCreatureReady(player1, new HydraOmnivore());
         addCreatureReady(player2, new HydraOmnivore());
 
@@ -102,23 +98,5 @@ class HydraOmnivoreTest extends BaseCardTest {
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
         harness.resolveCombatDamage();
         return hydra;
-    }
-
-    private Player addOpponent(String name) {
-        UUID id = UUID.randomUUID();
-        Player opponent = new Player(id, name);
-        gd.playerIds.add(id);
-        gd.orderedPlayerIds.add(id);
-        gd.playerNames.add(name);
-        gd.playerIdToName.put(id, name);
-        gd.playerDecks.put(id, new ArrayList<>());
-        gd.playerHands.put(id, new ArrayList<>());
-        gd.playerBattlefields.put(id, new ArrayList<>());
-        gd.playerGraveyards.put(id, new ArrayList<>());
-        gd.playerCommandZones.put(id, new ArrayList<>());
-        gd.playerManaPools.put(id, new ManaPool());
-        gd.playerLifeTotals.put(id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-" + name), id, name);
-        return opponent;
     }
 }

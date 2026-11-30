@@ -2,16 +2,12 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -102,7 +98,7 @@ class BattleAngelsOfTyrTest extends BaseCardTest {
 
     @Test
     void tiedThirdPlayerPreventsEachReward() {
-        Player thirdPlayer = addThirdPlayer();
+        Player thirdPlayer = harness.addOpponent("Charlie");
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of(new Forest()));
         harness.setHand(thirdPlayer, List.of(new Forest()));
@@ -126,7 +122,7 @@ class BattleAngelsOfTyrTest extends BaseCardTest {
 
     @Test
     void myriadCreatesAttackingCopyAndExilesItAtEndOfCombat() {
-        Player thirdPlayer = addThirdPlayer();
+        Player thirdPlayer = harness.addOpponent("Charlie");
         Permanent angels = addCreatureReady(player1, new BattleAngelsOfTyr());
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
@@ -148,23 +144,5 @@ class BattleAngelsOfTyrTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(copy).contains(angels);
-    }
-
-    private Player addThirdPlayer() {
-        UUID id = UUID.randomUUID();
-        Player player = new Player(id, "Charlie");
-        gd.playerIds.add(id);
-        gd.orderedPlayerIds.add(id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(id, "Charlie");
-        gd.playerDecks.put(id, new ArrayList<>());
-        gd.playerHands.put(id, new ArrayList<>());
-        gd.playerBattlefields.put(id, new ArrayList<>());
-        gd.playerGraveyards.put(id, new ArrayList<>());
-        gd.playerCommandZones.put(id, new ArrayList<>());
-        gd.playerManaPools.put(id, new ManaPool());
-        gd.playerLifeTotals.put(id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-3"), id, "Charlie");
-        return player;
     }
 }

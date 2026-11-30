@@ -4,10 +4,8 @@ import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HermeticStudy;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -15,9 +13,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -82,7 +78,7 @@ class PuppetMasterStringPullerTest extends BaseCardTest {
 
     @Test
     void opponentsGoadedCreatureDamagingAnotherOpponentCreatesTreasure() {
-        Player third = addOpponent();
+        Player third = harness.addOpponent("Charlie");
         addCreatureReady(player1, new PuppetMasterStringPuller());
         Permanent bear = addCreatureReady(player2, new GrizzlyBears());
         goadTarget(bear);
@@ -123,24 +119,6 @@ class PuppetMasterStringPullerTest extends BaseCardTest {
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(16);
         assertThat(countPermanents(player1, "Treasure")).isEqualTo(1);
-    }
-
-    private Player addOpponent() {
-        UUID id = UUID.randomUUID();
-        Player opponent = new Player(id, "Charlie");
-        gd.playerIds.add(id);
-        gd.orderedPlayerIds.add(id);
-        gd.playerNames.add("Charlie");
-        gd.playerIdToName.put(id, "Charlie");
-        gd.playerDecks.put(id, new ArrayList<>());
-        gd.playerHands.put(id, new ArrayList<>());
-        gd.playerBattlefields.put(id, new ArrayList<>());
-        gd.playerGraveyards.put(id, new ArrayList<>());
-        gd.playerCommandZones.put(id, new ArrayList<>());
-        gd.playerManaPools.put(id, new ManaPool());
-        gd.playerLifeTotals.put(id, 20);
-        harness.getSessionManager().registerPlayer(new FakeConnection("conn-Charlie"), id, "Charlie");
-        return opponent;
     }
 
     private void goadTarget(Permanent target) {
