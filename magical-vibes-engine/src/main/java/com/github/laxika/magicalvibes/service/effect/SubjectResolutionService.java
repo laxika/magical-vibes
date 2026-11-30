@@ -25,6 +25,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.DepartureResult;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.LinkedCopyScope;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -1148,7 +1149,8 @@ public class SubjectResolutionService {
         if (exiled == null || exiled.faceDown() || gameData.antedCardIds.contains(cardId)) {
             return List.of();
         }
-        if (target.exiledWithSource() && !linkedSourceId(gameData, entry).equals(exiled.sourcePermanentId())) {
+        if (target.exiledWithSource() && !exiled.exiledWithUnderScope(linkedSourceId(gameData, entry),
+                LinkedCopyScope.readingScope(target.linkedScope(), entry.getCard()))) {
             return List.of();
         }
         boolean ownCard = entry.getControllerId().equals(exiled.ownerId());

@@ -146,7 +146,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   exile funnel from the resolving entry's card, CR 113.7a). A linked "cards exiled with this" reader reads
   `GameData.getCardsExiledWith(sourceId, readingCard)`, `getExiledWithEntries` or `ExiledCardEntry.exiledWith`, the reading card
   being the entry's at resolution and the permanent's for a static or mana ability; `getCardsExiledByPermanent` is for an
-  "until ... leaves" return (CR 610.3) or the zone's view. Derive an `ExiledCardEntry` with its `with...` methods, never by re-listing its components.
+  "until ... leaves" return (CR 610.3) or the zone's view. An ability a copy keeps through "has this ability" keeps its link
+  (CR 607.1a): its `TargetExiledCard` carries a `LinkedCopyScope`. An "as this enters" exile uses `ExileService.exileCardWithEntering`. Derive an `ExiledCardEntry` with its `with...` methods, never by re-listing its components.
 - A declined `MayEffect` runs no step and records nothing: an "if you do" after it would read an older step of that kind.
 - A new damage, discard or sacrifice primitive calls `recordStep(kind, NONE)` first: central hooks add results to the latest step of
   that kind.

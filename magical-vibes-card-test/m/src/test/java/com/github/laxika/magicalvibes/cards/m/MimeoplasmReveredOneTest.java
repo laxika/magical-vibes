@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({MimeoplasmReveredOne.class, GrizzlyBears.class, GiantSpider.class, HillGiant.class,
         Pacifism.class, AlteredEgo.class})
@@ -191,5 +192,26 @@ class MimeoplasmReveredOneTest extends BaseCardTest {
         assertThat(copy.getCard().getName()).isEqualTo("Giant Spider");
         assertThat(gqs.getEffectivePower(gd, copy)).isEqualTo(8);
         assertThat(gqs.getEffectiveToughness(gd, copy)).isEqualTo(8);
+    }
+
+    @Test
+    @DisplayName("As a copy, can't target a card exiled with it by an ability other than its enter ability")
+    void keptAbilityCannotTargetACardTheCopyExiled() {
+        GrizzlyBears bears = new GrizzlyBears();
+        GiantSpider spider = new GiantSpider();
+        harness.setGraveyard(player1, List.of(bears, spider));
+        castMimeoplasm(2);
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), spider.getId()));
+        Permanent source = mimeoplasm();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, 0, null, bears.getId(), Zone.EXILE);
+        harness.passBothPriorities();
+        HillGiant exiledByTheCopy = new HillGiant();
+        gd.addToExile(player2.getId(), exiledByTheCopy, source.getId());
+
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, exiledByTheCopy.getId(), Zone.EXILE))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(source.getCard().getName()).isEqualTo("Grizzly Bears");
     }
 }

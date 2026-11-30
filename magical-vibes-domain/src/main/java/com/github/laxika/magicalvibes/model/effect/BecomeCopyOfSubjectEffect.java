@@ -123,6 +123,18 @@ public record BecomeCopyOfSubjectEffect(CardSubject card, PermanentSubject perma
     }
 
     /** This copy "except it has this ability". */
+    /**
+     * This effect as the ability a copy keeps through "has this ability" from the copy effect {@code scope} has it:
+     * its "target card exiled with this" stays linked to the exiles of the ability it was linked to (CR 607.1a,
+     * 707.9a).
+     */
+    public BecomeCopyOfSubjectEffect keptFrom(LinkedCopyScope scope) {
+        return card instanceof CardSubject.TargetExiledCard target
+                ? new BecomeCopyOfSubjectEffect(target.keptFrom(scope), permanent, copier, duration, keepsThisAbility,
+                exceptions)
+                : this;
+    }
+
     public BecomeCopyOfSubjectEffect keepingThisAbility() {
         return new BecomeCopyOfSubjectEffect(card, permanent, copier, duration, true, exceptions);
     }

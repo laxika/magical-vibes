@@ -123,10 +123,16 @@ public sealed interface TargetPredicate permits TargetPredicate.Leaf, TargetPred
      * A card in exile matching {@code inner}. When {@code exiledWithSource} is true the card must also have
      * been exiled with the source permanent of the ability or effect choosing it; {@code owner} says whose card it is
      * ("target card you don't own in exile"). A card in the ante zone, kept among the exile entries, is a card in
-     * exile only to a target that is {@code inAnte} ("target card in the ante", CR 407.2).
+     * exile only to a target that is {@code inAnte} ("target card in the ante", CR 407.2). "Exiled with the source" is
+     * by an ability of the choosing ability's copy effect, or of {@code linkedScope}'s for an ability a copy kept
+     * through "has this ability" (CR 607.1a, 707.7).
      */
-    record ExiledCards(CardPredicate inner, boolean exiledWithSource, PlayerRelation owner, boolean inAnte)
-            implements Leaf {
+    record ExiledCards(CardPredicate inner, boolean exiledWithSource, PlayerRelation owner, boolean inAnte,
+                       LinkedCopyScope linkedScope) implements Leaf {
+
+        public ExiledCards(CardPredicate inner, boolean exiledWithSource, PlayerRelation owner, boolean inAnte) {
+            this(inner, exiledWithSource, owner, inAnte, null);
+        }
 
         public ExiledCards(CardPredicate inner, boolean exiledWithSource, PlayerRelation owner) {
             this(inner, exiledWithSource, owner, false);

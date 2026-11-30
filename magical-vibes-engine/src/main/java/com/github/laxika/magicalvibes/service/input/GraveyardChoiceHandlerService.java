@@ -1378,7 +1378,7 @@ public class GraveyardChoiceHandlerService {
                         continue;
                     }
                     permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, cardId);
-                    exileService.exileCard(gameData, ownerId, card, context.entryRequest().permanent().getId());
+                    exileService.exileCardWithEntering(gameData, ownerId, card, context.entryRequest().permanent());
                     exiledCount++;
                     gameLogService.append(gameData, GameLog.textCardText(
                         player.getUsername() + " exiles ", card, " from a graveyard."));

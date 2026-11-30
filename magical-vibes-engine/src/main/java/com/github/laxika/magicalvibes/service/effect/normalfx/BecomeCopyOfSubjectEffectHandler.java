@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TargetGroup;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.LinkedCopyScope;
 import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -90,10 +91,15 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
         // ones it had. A copied permanent that already has it gives the copy a second instance, each functioning
         // independently (CR 707.9a, 113.2c).
         Card asItWas = copier.getCard();
+        // The kept ability counts as printed on the permanent (CR 607.1a): its "target card exiled with this" stays
+        // linked to the exiles of the ability it was linked to, not to those of the copy's own abilities.
+        LinkedCopyScope keptFrom = new LinkedCopyScope(asItWas.getCopyScopeId());
         List<ActivatedAbility> keptActivated = !become.keepsThisAbility() ? List.of()
                 : asItWas.getActivatedAbilities(Zone.BATTLEFIELD).stream()
                 .filter(ability -> ability.getEffects().stream().anyMatch(part -> contains(part, become)))
                 .limit(1)
+                .map(ability -> ability.withEffects(ability.getEffects().stream()
+                        .map(part -> keptFrom(part, keptFrom)).toList()))
                 .toList();
         List<TriggeredAbility> keptTriggered = !become.keepsThisAbility() ? List.of()
                 : asItWas.getTriggeredAbilities().stream()
@@ -240,6 +246,18 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
             }
         }
         return null;
+    }
+
+    /** {@code effect} of a kept activated ability, its copy effects linked as {@link BecomeCopyOfSubjectEffect#keptFrom}. */
+    private static CardEffect keptFrom(CardEffect effect, LinkedCopyScope scope) {
+        return switch (effect) {
+            case BecomeCopyOfSubjectEffect become -> become.keptFrom(scope);
+            case SequenceEffect sequence -> sequence.withSteps(sequence.steps().stream()
+                    .map(step -> keptFrom(step, scope)).toList());
+            case ConditionalEffect conditional -> new ConditionalEffect(conditional.condition(),
+                    keptFrom(conditional.wrapped(), scope));
+            case null, default -> effect;
+        };
     }
 
     private static boolean contains(CardEffect effect, BecomeCopyOfSubjectEffect become) {

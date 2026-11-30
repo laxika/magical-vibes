@@ -8961,6 +8961,21 @@ public class GameData {
     }
 
     /**
+     * Adds a card to exile tracked with {@code sourcePermanentId} as exiled by an ability of the copy effect
+     * {@code copyScopeId}: for a source the exile funnel can't find, a permanent still entering whose "as this enters"
+     * replacement exiles the card (CR 614.1c).
+     */
+    public void addToExileUnderScope(UUID ownerId, Card card, UUID sourcePermanentId, UUID copyScopeId) {
+        spellsWithDreamCounterOnResolution.remove(card.getId());
+        spellsWithPlotOnResolution.remove(card.getId());
+        if (putOnBottomOfLibraryInsteadOfExile(ownerId, card)) return;
+        commanderEnteredReturnZone(card);
+        exiledCards.add(new ExiledCardEntry(card, ownerId, sourcePermanentId, false, null, turnNumber, -1, null,
+                copyScopeId));
+        notifyCardsExiled(card, false);
+    }
+
+    /**
      * The copy effect supplying the ability of {@code sourcePermanentId} that exiles a card with it now, which the
      * exile records so only that copy effect's linked readers read the card (CR 607.1, 707.7): the scope of the
      * resolving ability's card when that ability is the source's, since an ability on the stack keeps the abilities

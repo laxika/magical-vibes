@@ -175,4 +175,16 @@ class GameDataExileTrackingTest {
         assertThat(gd.findExiledCard(exiled.getId()).copyScopeId()).isNull();
         assertThat(gd.findExiledCard(exiled.getId()).abilityLink()).isEqualTo("imprint");
     }
+
+    @Test
+    @DisplayName("An exile for a permanent still entering records the copy effect it is given")
+    void exileUnderScopeRecordsTheGivenScope() {
+        UUID scope = UUID.randomUUID();
+        Card exiled = card("Exiled");
+
+        gd.addToExileUnderScope(ownerId, exiled, sourcePermanentId, scope);
+
+        assertThat(gd.findExiledCard(exiled.getId()).copyScopeId()).isEqualTo(scope);
+        assertThat(gd.getCardsExiledWith(sourcePermanentId, readerOfScope(scope))).containsExactly(exiled);
+    }
 }

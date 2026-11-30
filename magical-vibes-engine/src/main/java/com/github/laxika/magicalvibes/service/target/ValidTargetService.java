@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.TargetType;
+import com.github.laxika.magicalvibes.model.effect.LinkedCopyScope;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastTimeXValueModifierEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
@@ -1245,9 +1246,15 @@ public class ValidTargetService {
             if (!effect.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD)) {
                 continue;
             }
+            UUID readingScope = LinkedCopyScope.readingScope(effect.targetSpec().targetPredicate()
+                    .leaf(TargetPredicate.Kind.EXILED_CARD)
+                    .map(leaf -> ((TargetPredicate.ExiledCards) leaf).linkedScope()).orElse(null),
+                    sourcePermanent.getCard());
             List<Card> candidateCards = effect.targetsAllExiledCardsInAbility()
                     ? gameData.exiledCards.stream().map(entry -> entry.card()).toList()
-                    : gameData.getCardsExiledByPermanent(sourcePermanentId);
+                    : gameData.exiledCards.stream()
+                    .filter(entry -> entry.exiledWithUnderScope(sourcePermanentId, readingScope))
+                    .map(entry -> entry.card()).toList();
             for (Card exiledCard : candidateCards) {
                 if (excludeIds.contains(exiledCard.getId())) {
                     continue;

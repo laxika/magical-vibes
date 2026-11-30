@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.condition.TeamworkCostPaid;
+import com.github.laxika.magicalvibes.model.effect.LinkedCopyScope;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -189,7 +190,8 @@ public class TargetValidationService {
             }
             if (restriction.exiledWithSource()) {
                 UUID sourceId = sourcePermanentId(ctx);
-                if (sourceId == null || !sourceId.equals(exiled.sourcePermanentId())) {
+                if (sourceId == null || !exiled.exiledWithUnderScope(sourceId,
+                        LinkedCopyScope.readingScope(restriction.linkedScope(), ctx.sourceCard()))) {
                     throw new IllegalStateException("Target card is not exiled with this permanent");
                 }
             }

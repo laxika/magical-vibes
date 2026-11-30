@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.c.CemeteryProwler;
 import com.github.laxika.magicalvibes.cards.c.CircuDimirLobotomist;
 import com.github.laxika.magicalvibes.cards.d.DeathMaskDuplicant;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GelatinousCube;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MaskedVandal;
 import com.github.laxika.magicalvibes.cards.k.KohTheFaceStealer;
@@ -41,7 +42,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({ValkiGodOfLies.class, TibaltCosmicImpostor.class, Forest.class, GrizzlyBears.class, MaskedVandal.class,
         MyrWelder.class, RonaDiscipleOfGix.class, DeathMaskDuplicant.class, SerraAngel.class,
         CircuDimirLobotomist.class, MirrorGolem.class, CemeteryProwler.class, KohTheFaceStealer.class,
-        ProdigalPyromancer.class, LumberingBattlement.class, VeteranSurvivor.class, VoidMaw.class})
+        ProdigalPyromancer.class, LumberingBattlement.class, VeteranSurvivor.class, VoidMaw.class, GelatinousCube.class})
 class ValkiGodOfLiesTest extends BaseCardTest {
 
     @Test
@@ -318,6 +319,25 @@ class ValkiGodOfLiesTest extends BaseCardTest {
         assertThat(valki.getCard().getName()).isEqualTo("Void Maw");
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, bears.getId(), Zone.EXILE))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(bears.getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("As a copy of Gelatinous Cube, can't target a card Valki's own ability exiled")
+    void copyOfGelatinousCubeCannotTargetValkisOwnExile() {
+        Permanent valki = harness.addToBattlefieldAndReturn(player1, new ValkiGodOfLies());
+        gd.addToExile(player2.getId(), new GelatinousCube(), valki.getId());
+        GrizzlyBears bears = new GrizzlyBears();
+        gd.addToExile(player2.getId(), bears, valki.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, 0, 0, 4, null);
+        harness.passBothPriorities();
+        assertThat(valki.getCard().getName()).isEqualTo("Gelatinous Cube");
+
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, 2, bears.getId(), Zone.EXILE))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.findExiledCard(bears.getId())).isNotNull();
     }

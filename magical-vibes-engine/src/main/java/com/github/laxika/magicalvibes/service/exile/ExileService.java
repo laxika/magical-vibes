@@ -52,6 +52,16 @@ public class ExileService {
         grantSourcePlayPermission(gameData, card, sourcePermanentId);
     }
 
+    /**
+     * Exiles a card tracked with {@code entering}, a permanent still entering the battlefield whose "as this enters"
+     * replacement exiles it (CR 614.1c), as exiled by the copy effect supplying its abilities, so its linked readers
+     * read it once it is on the battlefield (CR 607.1, 707.7).
+     */
+    public void exileCardWithEntering(GameData gameData, UUID ownerId, Card card, Permanent entering) {
+        gameData.addToExileUnderScope(ownerId, card, entering.getId(), entering.getCard().getCopyScopeId());
+        grantSourcePlayPermission(gameData, card, entering.getId());
+    }
+
     /** Exiles a card face up, tracked with a source permanent, while remembering which player exiled it. */
     public void exileCard(GameData gameData, UUID ownerId, Card card, UUID sourcePermanentId, UUID exilerId) {
         gameData.addToExile(ownerId, card, sourcePermanentId, false, exilerId);

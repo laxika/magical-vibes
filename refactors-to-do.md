@@ -906,7 +906,7 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ## 22. A copied "exiled with" reader sees every exile of the copier
 
-**Status:** in progress (batches 1 to 5 of 6 done 2026-11-30; one owner question) · **Found:** 2026-11-27, rules-fixes run LY-5 (entry 18, line O33);
+**Status:** in progress (batches 1 to 5 of 6 done 2026-11-30) · **Found:** 2026-11-27, rules-fixes run LY-5 (entry 18, line O33);
 moved here 2026-11-28 by the owner
 
 **Problem.** A copied "cards exiled with this" reader (about 200 cards) reads the cards the copier exiled with its earlier
@@ -932,7 +932,6 @@ resolution form under the entry card's scope, the static form (`namesExiledCard`
 `ExilePlayGrantBySource` records its granting ability's scope, and a card exiled later that turn under another copy effect isn't
 covered (CR 611.2c). Tests: Valki as Death-Mask Duplicant (no keywords from Valki's exile; the copied ability's own exile lends
 them), Lazav as Hoarding Dragon (the copied death trigger doesn't return Lazav's exile), `SubjectResolutionServiceTest`.
-`CardSubject.TargetExiledCard.exiledWithSource()` stays with the targeted path (see the owner question).
 
 **Done (batch 3).** The static and permission readers read under the source's current copy effect: every static
 `AllowCastFromCardsExiledWithSourceEffect` path (`CastingPermissionService.applies`), `CantCastSpellsWithSameNameAsExiledCard`,
@@ -953,14 +952,15 @@ conditions (`ConditionContext.sourceCard()`), predicates (`CardSharesNameWithCar
 imprinted-X cost) and the per-effect target validators and their targeted resolution checks. Tests: Valki as Lumbering
 Battlement, Veteran Survivor and Void Maw (each failed with the batch's changes reverted).
 
-**Owner question (2026-11-30).** Mimeoplasm, Revered One keeps "this ability" through its own copy effect, and its
-`MimeoplasmReveredOneTest` expects the kept ability to copy again from the cards its enter ability exiled. Read strictly, the
-copy acquires only the kept ability, not its linked exile ability, so the kept ability reads no card (CR 607.5, 707.7); CR
-607.1a counts a self-granting ability as printed, and the card's design and the only commentary found treat it as repeatable.
-No ruling exists. Until answered, the generic targeted path (`TargetValidationService`'s `ExiledCards.exiledWithSource()`,
-`ValidTargetService`'s exiled candidates, `SubjectResolutionService.targetExiledCard`) stays unscoped, so a copied "target card
-exiled with this" reader (Gelatinous Cube) still sees the copier's exiles. Scoping it needs the kept ability to carry the scope
-of the ability it was kept from onto the stack.
+**Mimeoplasm, answered by the owner (2026-11-30).** A kept "has this ability" ability counts as printed on the object
+(CR 607.1a, 707.9a), so it stays linked to the exile ability it was linked to: Mimeoplasm can copy another card its as-enters
+ability exiled, never one the copy's own abilities exiled; a Clone copying the kept ability reads no card (CR 707.7). The kept
+copy effect's `TargetExiledCard` carries a `LinkedCopyScope` (set by `BecomeCopyOfSubjectEffectHandler`, kept through a chain of
+copies), and the generic targeted path is scoped: `TargetValidationService`, `ValidTargetService`'s exiled candidates and
+`SubjectResolutionService.targetExiledCard` read the pin, else the reading card's scope. Fixed with it: an "as this enters"
+graveyard exile of a permanent still entering recorded no scope, so a Clone of Sutured Ghoul or Mimeoplasm read none of its own
+exiles (`ExileService.exileCardWithEntering`). Tests: Mimeoplasm can't target the copy's own exile, Valki as Gelatinous Cube,
+a Clone of Sutured Ghoul.
 
 **Remaining.**
 - Batch 6: classify what stays on `getCardsExiledByPermanent` / `getExiledWithPermanentEntries` with a Javadoc reason:

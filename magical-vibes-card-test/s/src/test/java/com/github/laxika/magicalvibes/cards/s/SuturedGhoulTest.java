@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.d.DungroveElder;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GiantWarthog;
@@ -19,7 +20,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({DungroveElder.class, Forest.class, GiantWarthog.class, GoretuskFirebeast.class, HarvesterDruid.class, MentalNote.class, SuntailHawk.class, SuturedGhoul.class})
+@CardUsed({Clone.class, DungroveElder.class, Forest.class, GiantWarthog.class, GoretuskFirebeast.class, HarvesterDruid.class, MentalNote.class, SuntailHawk.class, SuturedGhoul.class})
 class SuturedGhoulTest extends BaseCardTest {
 
     private void castGhoul() {
@@ -45,6 +46,29 @@ class SuturedGhoulTest extends BaseCardTest {
                 .extracting(c -> c.getId())
                 .contains(hawk.getId(), warthog.getId());
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A Clone entering as a copy counts the creature cards its own copied enter ability exiled")
+    void cloneCountsItsOwnExiledCards() {
+        SuntailHawk hawk = new SuntailHawk();
+        harness.setGraveyard(player1, List.of(hawk));
+        castGhoul();
+        harness.handleMultipleCardsChosen(player1, List.of(hawk.getId()));
+        Permanent ghoul = findPermanent(player1, "Sutured Ghoul");
+
+        GiantWarthog warthog = new GiantWarthog();
+        harness.setGraveyard(player1, List.of(warthog));
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, ghoul.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(warthog.getId()));
+
+        Permanent clone = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent != ghoul).findFirst().orElseThrow();
+        assertThat(harness.getGameQueryService().getEffectivePower(gd, clone)).isEqualTo(5);
+        assertThat(harness.getGameQueryService().getEffectiveToughness(gd, clone)).isEqualTo(5);
     }
 
     @Test
