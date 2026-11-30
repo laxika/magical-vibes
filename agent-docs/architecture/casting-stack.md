@@ -82,6 +82,11 @@ A spell is its card id, a face-down spell and each ability an id of their own (`
 Owner: `StackEntry`.
 Why: two abilities of one source are separately targetable; a card id seen before names the face-down spell (CR 708.5).
 
+### A resolving instant, sorcery or ability stays on the stack (CR 608.2n, 608.2g)
+It leaves only as the final part of its resolution (`handleSpellDisposition`, also on a resumed parked resolution); a permanent spell leaves as it begins. A handler that scans the stack for "other" or "each" spells and abilities skips its own entry.
+Owner: `StackResolutionService.resolveTopOfStack`, `GameData.removeResolvingSpellFromStack`.
+Why: a spell cast during the resolution (cascade into Stifle) can target the resolving object, and stack reads ("unless a spell or ability is on the stack") see it.
+
 ### A face-down card's identity never leaves for other players (CR 708.2, 708.5)
 `getCard()` of a spell or permanent stays the real card: text for a player never uses its `getName()` but asks `FaceDownVisibility` (`publicName` for a permanent, `sourceName` for an ability's source, `nameShownTo`, `descriptionShownTo`), and a copy is made by `CopySupport.createCopyCard(StackEntry)`. A face-down permanent's view and cues carry the permanent's id, never its card's (`PermanentViewFactory`, `VisualCueService.Source.of(Permanent)`).
 Owner: `FaceDownVisibility`; applied by `GameViewProjectionFactory` (stack views) and `GameLogService.append` (card segments; `appendRevealing` for a reveal).

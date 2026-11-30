@@ -904,41 +904,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 27. A resolving ability leaves the stack before it resolves
-
-**Status:** open · **Found:** 2026-11-28, entry 18 line O1 (confirmed with a failing test, not fixed)
-
-**Problem.** `StackResolutionService.resolveTopOfStack` removes every stack object but an instant or sorcery spell before it
-resolves (`removeResolvingSpellFromStack`), while CR 608.2n removes an ability only as the final part of its resolution. A spell
-cast while an ability resolves (CR 608.2g) can't target that ability: Bloodbraid Elf cascading into Stifle bottoms Stifle ("can't be
-cast"), though Stifle may be cast targeting the cascade ability and then fizzles once it has left. Some reads already work around
-it (`ConditionEvaluationService`'s `StackIsEmpty` asks `resolvingEntry`, `DamageSourceChoiceSupport` adds the resolving ability).
-Keeping abilities on the stack there (skipping the removal for `ACTIVATED_ABILITY` / `TRIGGERED_ABILITY`, as for instants) makes
-the cascade case work, but abilities whose resolution pauses for a choice and resumes are then never disposed on some resume paths:
-`ClovenCastingTest.payingCopiesMulticoloredSorcery` (the may-pay copy) and `KnowledgePoolTest.replacementSpellDoesNotRetrigger`
-leave the trigger on the stack.
-
-**Why it matters.** Rules accuracy (AGENTS.md): a resolution cast can't target the resolving ability, and any other read of the
-stack during an ability's resolution ("sorcery timing", stack counts) sees it gone.
-
-**Proposed direction.** Keep an ability on the stack until its disposition, like an instant: find every resume path that finishes a
-parked or may-choice ability resolution (the may-ability handlers, `EffectResolutionService.resolveEffectsFrom`'s completion when
-`currentlyResolvingControllerId` is set, the free-cast and choice handlers) and route them all through
-`StackResolutionService.handleSpellDisposition`; then drop the `resolvingEntry` workarounds. Audit the effect handlers that scan
-`gameData.stack` for ones that must skip the resolving ability ("other", "each ability").
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 27: keep a resolving activated or triggered ability on the stack until the final part of its
-resolution (CR 608.2n). Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Start from a failing BloodbraidElfTest case (cascade
-into Stifle: Stifle may target the cascade ability, then fizzles). Stop removing abilities in StackResolutionService.resolveTopOfStack
-and make every resume path dispose of the ability (ClovenCastingTest and KnowledgePoolTest show two that don't). Run only the
-touched and related test classes by FQCN. Don't commit.
-```
-
----
-
 ## 28. Seraph-style delayed returns put an Aura card onto the battlefield with no host choice
 
 **Status:** open · **Found:** 2026-11-28, fixing entry 18 line O3 (Krovikan Vampire)

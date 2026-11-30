@@ -3671,9 +3671,9 @@ public class GameData {
     }
 
     /**
-     * Removes a resolving instant or sorcery from the stack. It stays on the stack, targetable and
-     * counterable, until the final part of its resolution (CR 608.2n), or until it leaves the stack
-     * earlier while it continues to resolve (CR 608.2m).
+     * Removes a resolving instant or sorcery spell or ability from the stack. It stays on the stack,
+     * targetable and counterable, until the final part of its resolution (CR 608.2n), or until it
+     * leaves the stack earlier while it continues to resolve (CR 608.2m).
      */
     public void removeResolvingSpellFromStack(StackEntry entry) {
         stack.removeIf(stackEntry -> stackEntry == entry);
@@ -10925,7 +10925,7 @@ public class GameData {
 
         // --- List<StackEntry> (deep copy each StackEntry) ---
         this.stack.forEach(se -> copy.stack.add(new StackEntry(se)));
-        // A resolving instant or sorcery is still on the stack (CR 608.2n), so its parked entry must
+        // A resolving instant, sorcery or ability is still on the stack (CR 608.2n), so its parked entry must
         // stay the same object as its stack copy for the final step to remove it.
         copy.pendingEffectResolutionEntry = copyOnStack(copy, this.pendingEffectResolutionEntry,
                 copy.pendingEffectResolutionEntry);

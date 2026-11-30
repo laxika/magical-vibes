@@ -226,9 +226,9 @@ public class StackResolutionService {
         if (loseLifeAsEntersHandler != null && loseLifeAsEntersHandler.askBeforeResolving(gameData, entry)) {
             return;
         }
-        // CR 608.2n: an instant or sorcery stays on the stack until the final part of its resolution,
-        // so spells cast while it resolves can still target it.
-        if (!isInstantOrSorcerySpell(entry)) {
+        // CR 608.2n: an instant or sorcery spell or an ability stays on the stack until the final part of its
+        // resolution, so spells cast while it resolves can still target it.
+        if (!isInstantOrSorcerySpell(entry) && !isAbility(entry)) {
             gameData.removeResolvingSpellFromStack(entry);
         }
         if (entry.getCard() != null && entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY
@@ -1617,6 +1617,11 @@ public class StackResolutionService {
     private static boolean isInstantOrSorcerySpell(StackEntry entry) {
         return entry.getEntryType() == StackEntryType.INSTANT_SPELL
                 || entry.getEntryType() == StackEntryType.SORCERY_SPELL;
+    }
+
+    private static boolean isAbility(StackEntry entry) {
+        return entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
+                || entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY;
     }
 
     private boolean exileWithRebound(GameData gameData, StackEntry entry) {

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.Stifle;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
@@ -338,5 +339,33 @@ class BloodbraidElfTest extends BaseCardTest {
         assertThat(gd.stack).noneMatch(se -> se.getCard() == hit);
         assertThat(gd.playerDecks.get(player1.getId())).contains(hit);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed(Stifle.class)
+    @DisplayName("A Stifle cascaded into can target the resolving cascade ability, then fizzles once it has left")
+    void cascadeIntoStifleTargetsTheResolvingCascadeAbility() {
+        setupCasterTurn();
+        Stifle hit = new Stifle();
+        harness.setLibrary(player1, List.of(hit));
+
+        castBloodbraidElf();
+        UUID cascadeAbilityId = gd.stack.getLast().getTargetableId();
+        harness.passBothPriorities();
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .contains(cascadeAbilityId);
+        harness.handlePermanentChosen(player1, cascadeAbilityId);
+
+        assertThat(gd.stack.getLast().getCard()).isSameAs(hit);
+        assertThat(gd.stack.getLast().getTargetId()).isEqualTo(cascadeAbilityId);
+        assertThat(gd.stack).noneMatch(entry -> entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(hit);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Bloodbraid Elf");
     }
 }

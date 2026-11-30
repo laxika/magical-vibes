@@ -197,9 +197,12 @@ class KnowledgePoolTest extends BaseCardTest {
 
         // Choose a card from the pool
         harness.handleMultipleCardsChosen(player1, List.of(nonlandCard.getId()));
+        // Shock, the first nonland card exiled, chooses its target while the trigger is still resolving.
+        harness.handlePermanentChosen(player1, player2.getId());
 
         // The replacement spell should be on the stack, but NO new KP trigger
         // (KP trigger only fires for cast-from-hand)
+        assertThat(gd.stack).anyMatch(se -> se.getCard() == nonlandCard);
         long kpTriggers = gd.stack.stream()
                 .filter(se -> se.getEntryType() == StackEntryType.TRIGGERED_ABILITY)
                 .filter(se -> se.getEffectsToResolve().stream()

@@ -145,8 +145,10 @@ class ClovenCastingTest extends BaseCardTest {
         assertThat(gd.stack.stream().filter(e -> e.getCard().getName().equals("Maelstrom Pulse")).count()
                 + gd.stagedSpellCopies.stream().filter(e -> e.getCard().getName().equals("Maelstrom Pulse")).count())
                 .isEqualTo(2);
-        assertThat(hasClovenTrigger()).isFalse();
+        // Still resolving while the copy's new targets are asked (CR 608.2n), it has left once they are decided.
+        assertThat(hasClovenTrigger()).isTrue();
         harness.handleMayAbilityChosen(player1, false);
+        assertThat(hasClovenTrigger()).isFalse();
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player2, "Grizzled Leotau");
         harness.passBothPriorities();
