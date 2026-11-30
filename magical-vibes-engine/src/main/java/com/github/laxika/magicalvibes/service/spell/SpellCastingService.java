@@ -74,7 +74,6 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.condition.BeholdCostPaid;
-import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.condition.TeamworkCostPaid;
 import com.github.laxika.magicalvibes.model.effect.AlternativeSpellCost;
@@ -4350,21 +4349,12 @@ public class SpellCastingService {
                 mutationSupport.validateCastTarget(gameData, card, playerId, targetId);
             }
         }
-        if (!usingPrintedAlternativeCost && card.getSpellTargetGroups().stream().anyMatch(group -> {
-            List<CardEffect> bound = card.getCastingCostsAndSpellEffects().stream()
-                    .filter(effect -> card.isEffectBoundToTargetGroup(effect, group.getIndex())).toList();
-            return !bound.isEmpty() && bound.stream().allMatch(effect ->
-                    effect instanceof ConditionalEffect conditional
-                            && conditional.condition() instanceof CastForAlternateCost);
-        })) {
-            int ordinaryMaxTargets = card.getSpellTargetGroups().stream().mapToInt(group -> {
-                List<CardEffect> bound = card.getCastingCostsAndSpellEffects().stream()
-                        .filter(effect -> card.isEffectBoundToTargetGroup(effect, group.getIndex())).toList();
-                boolean alternateOnly = !bound.isEmpty() && bound.stream().allMatch(effect ->
-                        effect instanceof ConditionalEffect conditional
-                                && conditional.condition() instanceof CastForAlternateCost);
-                return alternateOnly ? 0 : group.getMaxTargets();
-            }).sum();
+        if (!usingPrintedAlternativeCost && card.getSpellTargetGroups().stream()
+                .anyMatch(group -> card.isTargetGroupOnlyForAlternateCost(group.getIndex()))) {
+            int ordinaryMaxTargets = card.getSpellTargetGroups().stream()
+                    .mapToInt(group -> card.isTargetGroupOnlyForAlternateCost(group.getIndex())
+                            ? 0 : group.getMaxTargets())
+                    .sum();
             boolean unboundCounterTarget = card.getSpellEffects().stream()
                     .anyMatch(effect -> effect instanceof CounterSpellEffect && !card.hasEffectTargetIndex(effect));
             if (unboundCounterTarget) {

@@ -581,7 +581,9 @@ class AiTargetSelector {
     /**
      * Selects targets for multi-target spells (several target groups, or one group that
      * accepts several targets). Returns the flat target list in group order, or null if
-     * a group's mandatory targets cannot be satisfied.
+     * a group's mandatory targets cannot be satisfied. A group whose effects all wait on the
+     * card's own alternative cost ({@link Card#isTargetGroupOnlyForAlternateCost}) gets no
+     * targets: the AI doesn't pay such a cost, so the engine rejects any target in it.
      */
     List<UUID> chooseMultiTargets(GameData gameData, Card card, UUID aiPlayerId) {
         return chooseMultiTargets(gameData, card, aiPlayerId, null);
@@ -647,7 +649,10 @@ class AiTargetSelector {
                 maxTargetsAffordable - separatelySelectedTargetCount);
 
         for (TargetGroup st : spellTargets) {
-            if (skippedTargetGroups.contains(st.getIndex())) {
+            // The AI never pays an alternative cost that gates a target group's effects (awaken's
+            // "target land you control"), and without it the engine allows that group no targets.
+            if (skippedTargetGroups.contains(st.getIndex())
+                    || card.isTargetGroupOnlyForAlternateCost(st.getIndex())) {
                 continue;
             }
             int effectiveMaxTargets = targetLegalityService.getEffectiveMaxTargetsForGroup(

@@ -90,6 +90,7 @@ import com.github.laxika.magicalvibes.cards.s.Slagstorm;
 import com.github.laxika.magicalvibes.cards.s.SmiteTheMonstrous;
 import com.github.laxika.magicalvibes.cards.s.SteelSabotage;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
+import com.github.laxika.magicalvibes.cards.s.SheerDrop;
 import com.github.laxika.magicalvibes.cards.s.SelectiveSnare;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.s.SufferThePast;
@@ -3311,5 +3312,27 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         plains.setType(CardType.LAND);
         plains.setSubtypes(List.of(CardSubtype.PLAINS));
         return plains;
+    }
+
+    @Test
+    @DisplayName("Hard AI casts Sheer Drop for its mana cost without choosing awaken's land target")
+    void castsSheerDropWithoutAwakenLandTarget() {
+        pinLibrariesAndHands();
+        for (int i = 0; i < 6; i++) {
+            harness.addToBattlefieldAndReturn(player2, new Plains()).setSummoningSick(false);
+        }
+        Permanent angel = harness.addToBattlefieldAndReturn(player1, new SerraAngel());
+        angel.tap();
+        SheerDrop sheerDrop = new SheerDrop();
+        harness.setHand(player2, List.of(sheerDrop));
+        HardAiDecisionEngine ai = createHardAi(player2);
+        giveAiPriority(player2);
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(sheerDrop);
+        assertThat(gd.stack.getFirst().getTargetIds()).containsExactly(angel.getId());
+        assertThat(gd.stack.getFirst().isAlternateCost()).isFalse();
     }
 }

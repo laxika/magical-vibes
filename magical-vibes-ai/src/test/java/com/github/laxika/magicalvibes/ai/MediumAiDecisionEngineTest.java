@@ -78,6 +78,7 @@ import com.github.laxika.magicalvibes.cards.r.Ramroller;
 import com.github.laxika.magicalvibes.cards.r.RatsFeast;
 import com.github.laxika.magicalvibes.cards.r.RiskFactor;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
+import com.github.laxika.magicalvibes.cards.s.SheerDrop;
 import com.github.laxika.magicalvibes.cards.s.SelectiveSnare;
 import com.github.laxika.magicalvibes.cards.o.OrcishConscripts;
 import com.github.laxika.magicalvibes.cards.o.Okk;
@@ -2921,5 +2922,25 @@ class MediumAiDecisionEngineTest {
         plains.setType(CardType.LAND);
         plains.setSubtypes(List.of(CardSubtype.PLAINS));
         return plains;
+    }
+
+    @Test
+    @DisplayName("Medium AI casts Sheer Drop for its mana cost without choosing awaken's land target")
+    void castsSheerDropWithoutAwakenLandTarget() {
+        for (int i = 0; i < 6; i++) {
+            harness.addToBattlefieldAndReturn(aiPlayer, new Plains()).setSummoningSick(false);
+        }
+        Permanent angel = harness.addToBattlefieldAndReturn(human, new SerraAngel());
+        angel.tap();
+        SheerDrop sheerDrop = new SheerDrop();
+        harness.setHand(aiPlayer, List.of(sheerDrop));
+        giveAiPriority();
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(sheerDrop);
+        assertThat(gd.stack.getFirst().getTargetIds()).containsExactly(angel.getId());
+        assertThat(gd.stack.getFirst().isAlternateCost()).isFalse();
     }
 }

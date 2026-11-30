@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.SourceCardPower;
+import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
@@ -1371,6 +1372,20 @@ public class Card {
     public boolean isEffectBoundToTargetGroup(CardEffect effect, int groupIndex) {
         List<Integer> targetIndices = targetIndicesForEffect(effect);
         return targetIndices != null && targetIndices.contains(groupIndex);
+    }
+
+    /**
+     * Whether every effect bound to the spell target group is gated on the card's own alternative cost having been
+     * paid ({@link CastForAlternateCost}, e.g. awaken's "target land you control"). Such a group's targets exist
+     * only for that cost, so a cast that doesn't pay it may not choose any.
+     */
+    public boolean isTargetGroupOnlyForAlternateCost(int groupIndex) {
+        List<CardEffect> bound = getCastingCostsAndSpellEffects().stream()
+                .filter(effect -> isEffectBoundToTargetGroup(effect, groupIndex))
+                .toList();
+        return !bound.isEmpty() && bound.stream().allMatch(effect ->
+                effect instanceof ConditionalEffect conditional
+                        && conditional.condition() instanceof CastForAlternateCost);
     }
 
     /** Returns every effect registered against the target group, regardless of its effect slot. */

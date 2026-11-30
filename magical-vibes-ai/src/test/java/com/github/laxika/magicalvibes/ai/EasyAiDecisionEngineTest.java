@@ -78,6 +78,7 @@ import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.s.SufferThePast;
 import com.github.laxika.magicalvibes.cards.s.SelectiveSnare;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
+import com.github.laxika.magicalvibes.cards.s.SheerDrop;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SpiritFlare;
 import com.github.laxika.magicalvibes.cards.s.StrengthOfTheTajuru;
@@ -3669,5 +3670,48 @@ class EasyAiDecisionEngineTest {
         plains.setType(CardType.LAND);
         plains.setSubtypes(List.of(CardSubtype.PLAINS));
         return plains;
+    }
+
+    @Test
+    @DisplayName("Easy AI casts Sheer Drop for its mana cost without choosing awaken's land target")
+    void castsSheerDropWithoutAwakenLandTarget() {
+        GameTestHarness testHarness = new GameTestHarness();
+        Player human = testHarness.getPlayer1();
+        Player testAiPlayer = testHarness.getPlayer2();
+        GameData testGameData = testHarness.getGameData();
+        testHarness.skipMulligan();
+        testHarness.clearMessages();
+
+        FakeConnection aiConn = new FakeConnection("ai-easy-awaken-test");
+        testHarness.getSessionManager().registerPlayer(aiConn, testAiPlayer.getId(), "Bob");
+        EasyAiDecisionEngine easyAi = new EasyAiDecisionEngine(
+                testGameData.id, testAiPlayer, testHarness.getGameRegistry(),
+                testHarness.getGameService(), testHarness.getGameQueryService(),
+                testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(),
+                testHarness.getGameActionAvailabilityService(), testHarness.getCastingCostService(),
+                testHarness.getCastingPermissionService(), testHarness.getTargetValidationService(),
+                testHarness.getTargetLegalityService());
+
+        for (int i = 0; i < 6; i++) {
+            testHarness.addToBattlefieldAndReturn(testAiPlayer, new Plains()).setSummoningSick(false);
+        }
+        Permanent angel = testHarness.addToBattlefieldAndReturn(human, new SerraAngel());
+        angel.tap();
+        SheerDrop sheerDrop = new SheerDrop();
+        testHarness.setHand(testAiPlayer, List.of(sheerDrop));
+
+        testHarness.forceActivePlayer(testAiPlayer);
+        testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        testHarness.clearPriorityPassed();
+        testGameData.status = GameStatus.RUNNING;
+        testGameData.interaction.clearAwaitingInput();
+        testGameData.stack.clear();
+
+        easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(testGameData.stack).hasSize(1);
+        assertThat(testGameData.stack.getFirst().getCard()).isSameAs(sheerDrop);
+        assertThat(testGameData.stack.getFirst().getTargetIds()).containsExactly(angel.getId());
+        assertThat(testGameData.stack.getFirst().isAlternateCost()).isFalse();
     }
 }

@@ -53,6 +53,8 @@ import com.github.laxika.magicalvibes.cards.q.QuicksilverGeyser;
 import com.github.laxika.magicalvibes.cards.r.RivalsDuel;
 import com.github.laxika.magicalvibes.cards.s.SchemingSymmetry;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
+import com.github.laxika.magicalvibes.cards.s.SheerDrop;
+import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.SetessanTactics;
 import com.github.laxika.magicalvibes.cards.s.Skulduggery;
 import com.github.laxika.magicalvibes.cards.s.SlaveOfBolas;
@@ -1207,6 +1209,18 @@ class AiTargetSelectorTest {
     @Nested
     @DisplayName("chooseMultiTargets")
     class ChooseMultiTargetsTests {
+
+        @Test
+        @DisplayName("Sheer Drop leaves awaken's land target unchosen, since the AI casts it for its mana cost")
+        void sheerDropSkipsAwakenOnlyLandTarget() {
+            Permanent angel = harness.addToBattlefieldAndReturn(human, new SerraAngel());
+            angel.tap();
+            harness.addToBattlefield(aiPlayer, new Plains());
+
+            List<UUID> targets = targetSelector.chooseMultiTargets(gd, new SheerDrop(), aiPlayer.getId());
+
+            assertThat(targets).containsExactly(angel.getId());
+        }
 
         @Test
         @DisplayName("Exact-X targeting lowers X to the number of legal targets")
