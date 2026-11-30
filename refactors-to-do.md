@@ -904,33 +904,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 28. Seraph-style delayed returns put an Aura card onto the battlefield with no host choice
-
-**Status:** open · **Found:** 2026-11-28, fixing entry 18 line O3 (Krovikan Vampire)
-
-**Problem.** `ReturnDelayedGraveyardCardUnderControlEffectHandler` (the delayed return of `RegisterDelayedReturnDyingCreatureUnderControlEffect`:
-Seraph, Endless Whispers, Grave Betrayal, Marchesa, Shirei, Liliana Defiant Necromancer and others) places the card itself with
-`putPermanentOntoBattlefield`, so an Aura card that died animated enters attached to nothing and no host is chosen (CR 303.4f, 303.4g).
-Krovikan Vampire's return had the same shape and now goes through the entry batch with a following
-`RegisterSourceControlLossSacrificeTriggerEffect(Subjects.returnedThisResolution())`. Unverified.
-
-**Why it matters.** Rules accuracy first (AGENTS.md): the Aura should enchant what its new controller chooses, or stay in the graveyard.
-
-**Proposed direction.** Send the returned card through `BattlefieldEntryBatchSupport.begin` with its riders (counters, colour and subtype
-grants as `EnteringAs`), as `ReturnDyingCreatureToBattlefieldEffectHandler` does for an Aura card, and link Seraph's control-loss
-sacrifice after the batch has placed it (`RegisterSourceControlLossSacrificeTriggerEffect` reads `returnedThisResolution()`).
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 28: route ReturnDelayedGraveyardCardUnderControlEffectHandler's return through the entry batch so an
-Aura card that died animated gets its host choice (CR 303.4f, 303.4g), keeping its counters, grants, control and Seraph's
-control-loss link. Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Start from a failing SeraphTest case (a manifested Aura card
-Seraph kills, as KrovikanVampireTest does). Run only the touched and related test classes by FQCN. Don't commit.
-```
-
----
-
 ## 29. Spell-casting counter costs can be paid with a stun counter Fear of Sleep Paralysis locks
 
 **Status:** open · **Found:** 2026-11-28, fixing entry 18 line O13

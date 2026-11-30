@@ -4,8 +4,11 @@ import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.d.DarkBanishing;
 import com.github.laxika.magicalvibes.cards.f.FolkOfThePines;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.r.RaiseDead;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -24,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 
 @CardUsed({Seraph.class, BalduvianBears.class, DarkBanishing.class, FolkOfThePines.class,
-        GiantGrowth.class, Shyft.class, RaiseDead.class})
+        GiantGrowth.class, Shyft.class, RaiseDead.class, GrizzlyBears.class, Pacifism.class, SoulSummons.class})
 class SeraphTest extends BaseCardTest {
 
     /** Seraph blocks and kills a Balduvian Bears in combat, leaving the trigger resolved. */
@@ -46,6 +49,61 @@ class SeraphTest extends BaseCardTest {
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(0, 0)));
         harness.passUntil(player2, TurnStep.END_STEP);
         resolveAllTriggers();
+    }
+
+    /**
+     * Player 1 manifests a Pacifism and attacks with it into player 2's Seraph, which kills it; the Pacifism card goes
+     * to player 1's graveyard. Player 1 also controls a Grizzly Bears. Advances to the end step and resolves the
+     * delayed return.
+     */
+    private Permanent seraphKillsManifestedPacifismAndReturnResolves() {
+        Permanent seraph = addCreatureReady(player2, new Seraph());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(new Pacifism()));
+        harness.castFromHand(player1, new SoulSummons(), "{1}{W}");
+        harness.passBothPriorities();
+        Permanent manifested = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(Permanent::isFaceDown).findFirst().orElseThrow();
+        manifested.setSummoningSick(false);
+
+        int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(manifested);
+        declareAttackersAndPrepareBlockers(player1, List.of(attackerIndex));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
+                gd.playerBattlefields.get(player2.getId()).indexOf(seraph), attackerIndex)));
+        harness.passUntil(player1, TurnStep.END_STEP);
+        harness.assertInGraveyard(player1, "Pacifism");
+        harness.passBothPriorities();
+        return bears;
+    }
+
+    @Test
+    @DisplayName("A returned Aura card is attached to what Seraph's controller chooses as it enters (CR 303.4f)")
+    void returnedAuraChoosesWhatItEnchants() {
+        Permanent bears = seraphKillsManifestedPacifismAndReturnResolves();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player2, bears.getId());
+
+        Permanent returned = findPermanent(player2, "Pacifism");
+        assertThat(returned.getAttachedTo()).isEqualTo(bears.getId());
+        harness.assertNotInGraveyard(player1, "Pacifism");
+    }
+
+    @Test
+    @DisplayName("A returned Aura is sacrificed when its controller loses control of Seraph")
+    void returnedAuraIsSacrificedOnControlLoss() {
+        Permanent bears = seraphKillsManifestedPacifismAndReturnResolves();
+        harness.handlePermanentChosen(player2, bears.getId());
+        harness.assertOnBattlefield(player2, "Pacifism");
+
+        Permanent seraph = findPermanent(player2, "Seraph");
+        gd.playerBattlefields.get(player2.getId()).remove(seraph);
+        gd.playerBattlefields.get(player1.getId()).add(seraph);
+        harness.runStateBasedActions();
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Pacifism");
+        harness.assertInGraveyard(player1, "Pacifism");
     }
 
     @Test
@@ -166,6 +224,7 @@ class SeraphTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The return waits for the end-step trigger to resolve")
     void returnWaitsForEndStepTriggerToResolve() {
         addCreatureReady(player1, new Seraph());
         addCreatureReady(player2, new BalduvianBears());
@@ -184,6 +243,7 @@ class SeraphTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The control-loss sacrifice uses the stack")
     void controlLossSacrificeUsesTheStack() {
         seraphKillsBearsInCombat();
         Permanent seraph = findPermanent(player1, "Seraph");
@@ -200,6 +260,7 @@ class SeraphTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Seraph leaving the battlefield after the return sacrifices the returned creature")
     void losingSeraphAfterReturnSacrificesTheReturnedCreature() {
         seraphKillsBearsInCombat();
         Permanent seraph = findPermanent(player1, "Seraph");
@@ -215,6 +276,7 @@ class SeraphTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A returned creature another player now controls is not sacrificed")
     void anotherPlayersControlLossDoesNotSacrificeTheReturnedCreature() {
         seraphKillsBearsInCombat();
         Permanent seraph = findPermanent(player1, "Seraph");
@@ -238,6 +300,7 @@ class SeraphTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A card that left the graveyard and went back is not returned")
     void doesNotReturnCardThatLeftAndReenteredTheGraveyard() {
         addCreatureReady(player1, new Seraph());
         Permanent bears = addCreatureReady(player2, new BalduvianBears());

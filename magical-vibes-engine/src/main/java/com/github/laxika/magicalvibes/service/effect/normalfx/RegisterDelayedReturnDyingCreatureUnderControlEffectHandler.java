@@ -18,7 +18,9 @@ import com.github.laxika.magicalvibes.model.DelayedReferents;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.SourceIsOnBattlefield;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterSourceControlLossSacrificeTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnDelayedGraveyardCardUnderControlEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 
 /**
@@ -73,8 +75,7 @@ public class RegisterDelayedReturnDyingCreatureUnderControlEffectHandler impleme
             return;
         }
         var returnEffect = new ReturnDelayedGraveyardCardUnderControlEffect(returnControllerId,
-                e.sacrificeOnSourceControlLoss(), e.counterType(), e.counterAmount(), e.grantColor(),
-                e.grantSubtype());
+                e.counterType(), e.counterAmount(), e.grantColor(), e.grantSubtype());
         Card dyingCard = gameQueryService.findCardInGraveyardById(gameData, dyingCardId);
         CardEffect delayedEffect = e.optionalReturn()
                 ? new MayEffect(returnEffect, "Return " + (dyingCard != null ? dyingCard.getName() : "that card")
@@ -82,9 +83,15 @@ public class RegisterDelayedReturnDyingCreatureUnderControlEffectHandler impleme
                 : returnEffect;
         TriggerOptions options = e.requireSourceOnBattlefield()
                 ? TriggerOptions.DEFAULT.withInterveningIf(new SourceIsOnBattlefield()) : TriggerOptions.DEFAULT;
+        // Seraph's "Sacrifice the creature when you lose control of this creature" links what the return placed, after
+        // any host choice its Aura card needs.
+        CardEffect[] delayedEffects = e.sacrificeOnSourceControlLoss()
+                ? new CardEffect[]{delayedEffect,
+                        new RegisterSourceControlLossSacrificeTriggerEffect(Subjects.returnedThisResolution())}
+                : new CardEffect[]{delayedEffect};
         gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
                 entry.getControllerId(), entry.getCard(),
-                new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY), options, delayedEffect),
+                new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY), options, delayedEffects),
                 sourcePermanentId, null, null, DelayedReferents.graveyardCard(dyingCardId, graveyardEntryVersion)));
         log.info("Game {} - {} schedules a dying creature to return under control at the next end step",
                 gameData.id, entry.getCard().getName());

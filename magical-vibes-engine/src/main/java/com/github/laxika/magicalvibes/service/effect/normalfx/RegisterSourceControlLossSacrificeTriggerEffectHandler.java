@@ -16,7 +16,9 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Resolves {@link RegisterSourceControlLossSacrificeTriggerEffect}: links the subject's permanents to the source for
- * the control-loss sacrifice, watched from the ability's controller, only while the source is still on the battlefield.
+ * the control-loss sacrifice of the ability's controller, only while the source is still on the battlefield. The watch
+ * starts from the source's current controller: when the ability's controller no longer controls the source as it
+ * resolves, they sacrifice only after they regain control of it and lose it once more (Seraph's ruling).
  */
 @Component
 @RequiredArgsConstructor
@@ -46,7 +48,8 @@ public class RegisterSourceControlLossSacrificeTriggerEffectHandler implements N
                     .computeIfAbsent(sourcePermanentId, k -> ConcurrentHashMap.newKeySet())
                     .add(permanent.getId());
         }
-        gameData.seraphControlWatch.putIfAbsent(sourcePermanentId, entry.getControllerId());
+        gameData.seraphControlWatch.putIfAbsent(sourcePermanentId,
+                gameQueryService.findPermanentController(gameData, sourcePermanentId));
         gameData.seraphLinkedController.putIfAbsent(sourcePermanentId, entry.getControllerId());
     }
 }
