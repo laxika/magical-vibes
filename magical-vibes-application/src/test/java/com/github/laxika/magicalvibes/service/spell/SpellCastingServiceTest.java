@@ -106,6 +106,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.lenient;
@@ -1795,8 +1796,8 @@ class SpellCastingServiceTest {
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(0);
             verify(gameLogService).append(eq(gd), any(GameLogEntry.class));
             verify(mutationCoordinator).invalidateAllPlayerViews(gd);
-            verify(spellEvents).cast(
-                    eq(gd), eq(creature), eq(player1Id), eq(Zone.EXILE), isNull());
+            verify(spellEvents).cast(eq(gd), eq(creature), eq(player1Id), eq(Zone.EXILE),
+                    argThat(exiled -> exiled.card() == creature && player1Id.equals(exiled.ownerId())));
             verify(targetTriggers).checkBecomesTargetOfSpellTriggers(gd);
             verify(turnProgressionService).resolveAutoPass(gd);
         }
