@@ -15,7 +15,7 @@ public class StormkeldCurator extends Card {
         setBackFaceCard(new GiantSecrets());
         addCastingOption(new AdventureCast("{X}{U}{U}"));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new AttachAurasToSourceEffect(false, false, Integer.MAX_VALUE, false));
+                new AttachAurasToSourceEffect(false, Integer.MAX_VALUE));
     }
 
     @Override

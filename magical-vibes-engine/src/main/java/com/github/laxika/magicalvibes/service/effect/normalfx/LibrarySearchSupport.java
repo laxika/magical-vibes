@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp.SameNamePickQueue;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
+import com.github.laxika.magicalvibes.model.LibrarySearchScope;
 import com.github.laxika.magicalvibes.model.PendingEachPlayerLibraryExile;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -49,7 +50,9 @@ import java.util.function.Predicate;
  * search may happen and records it, and returns a {@link BegunSearch}. A begun search either offers its cards through
  * {@code sendLibrarySearchToPlayer}, which never records, or ends without a choice through {@link #endSearch}. The
  * later picks of one begun search (the to-hand, same-name, subtype and colour pick queues) stay within the card ids it
- * fixed as it began. Nothing else presents a search, and nothing else records one.
+ * fixed as it began. Nothing else presents a search, and nothing else records one. The cards a search fixes as it
+ * begins are kept on the resolving {@link StackEntry} ({@link LibrarySearchScope}), so a later effect of the same
+ * search ({@link #continueSearch}) keeps to them.
  */
 @Slf4j
 @Component
@@ -144,11 +147,11 @@ public class LibrarySearchSupport {
 
     private BegunSearch beginSearch(GameData gameData, UUID searcherId, UUID libraryOwnerId,
                                     boolean shuffleWhenPrevented, UUID causingControllerId) {
-        BegunSearch begun = continueSearch(gameData, searcherId, libraryOwnerId, shuffleWhenPrevented,
-                causingControllerId);
-        if (begun != null) {
-            recordSearch(gameData, begun);
+        if (isSearchPrevented(gameData, searcherId, libraryOwnerId, shuffleWhenPrevented, causingControllerId)) {
+            return null;
         }
+        BegunSearch begun = fixSearchableCards(gameData, searcherId, libraryOwnerId);
+        recordSearch(gameData, begun);
         return begun;
     }
 
@@ -160,8 +163,10 @@ public class LibrarySearchSupport {
     /**
      * A later part of a search an earlier effect of the same spell or ability began: several "search ... for"
      * instructions before one "then shuffle" are one search (CR 701.23h), so it is checked like
-     * {@link #beginSearch(GameData, UUID, UUID, boolean)} but never recorded again. The first part always begins the
-     * search; only the parts after it continue it.
+     * {@link #beginSearch(GameData, UUID, UUID, boolean)} but never recorded again, and it looks through the cards the
+     * search fixed as it began (Aven Mindcensor's top cards stay the same for the whole search, its ruling), less those
+     * already found. The first part always begins the search; only the parts after it continue it. With no begun part
+     * on the resolving entry (the first part was prevented) the cards are fixed now.
      */
     public BegunSearch continueSearch(GameData gameData, UUID searcherId, UUID libraryOwnerId,
                                       boolean shuffleWhenPrevented) {
@@ -173,6 +178,12 @@ public class LibrarySearchSupport {
                                        boolean shuffleWhenPrevented, UUID causingControllerId) {
         if (isSearchPrevented(gameData, searcherId, libraryOwnerId, shuffleWhenPrevented, causingControllerId)) {
             return null;
+        }
+        StackEntry resolving = resolvingEntry(gameData);
+        LibrarySearchScope begunScope = resolving == null ? null
+                : resolving.begunLibrarySearch(searcherId, libraryOwnerId);
+        if (begunScope != null) {
+            return new BegunSearch(searcherId, libraryOwnerId, begunScope.searchableCardIds());
         }
         return fixSearchableCards(gameData, searcherId, libraryOwnerId);
     }
@@ -240,15 +251,28 @@ public class LibrarySearchSupport {
         return found[0];
     }
 
-    /** The search's card ids fixed as it begins: the top cards an opponent's Aven Mindcensor limits it to, else all. */
+    /**
+     * The search's card ids fixed as it begins: the top cards an opponent's Aven Mindcensor limits it to, else all. They
+     * are kept on the resolving entry for the later parts of the same search ({@link #continueSearch}).
+     */
     private BegunSearch fixSearchableCards(GameData gameData, UUID searcherId, UUID libraryOwnerId) {
         int limit = opponentSearchTopCardsLimit(gameData, searcherId);
-        if (limit == Integer.MAX_VALUE) {
-            return new BegunSearch(searcherId, libraryOwnerId, null);
+        Set<UUID> searchableCardIds = null;
+        if (limit != Integer.MAX_VALUE) {
+            List<Card> deck = gameData.playerDecks.getOrDefault(libraryOwnerId, List.of());
+            searchableCardIds = deck.subList(0, Math.min(limit, deck.size())).stream()
+                    .map(Card::getId).collect(java.util.stream.Collectors.toSet());
         }
-        List<Card> deck = gameData.playerDecks.getOrDefault(libraryOwnerId, List.of());
-        return new BegunSearch(searcherId, libraryOwnerId, deck.subList(0, Math.min(limit, deck.size())).stream()
-                .map(Card::getId).collect(java.util.stream.Collectors.toSet()));
+        StackEntry resolving = resolvingEntry(gameData);
+        if (resolving != null) {
+            resolving.recordBegunLibrarySearch(new LibrarySearchScope(searcherId, libraryOwnerId, searchableCardIds));
+        }
+        return new BegunSearch(searcherId, libraryOwnerId, searchableCardIds);
+    }
+
+    /** The spell or ability resolving now, or the one parked for an answer, whose effects the search is part of. */
+    private static StackEntry resolvingEntry(GameData gameData) {
+        return gameData.resolvingEntry != null ? gameData.resolvingEntry : gameData.pendingEffectResolutionEntry;
     }
 
     /**

@@ -2216,8 +2216,24 @@ public class GraveyardReturnSupport {
     public Permanent putSearchedCardOntoBattlefield(GameData gameData, UUID controllerId, Card card,
                                                     Zone originZone, CounterType enterWithCounter,
                                                     int enterWithCounterAmount) {
+        return putSearchedCardOntoBattlefield(gameData, controllerId, card, originZone, enterWithCounter,
+                enterWithCounterAmount, null);
+    }
+
+    /**
+     * {@link #putSearchedCardOntoBattlefield(GameData, UUID, Card, Zone, CounterType, int)} entering attached to
+     * {@code attachToPermanentId} when non-null: an Aura put onto the battlefield attached to an object is attached to it
+     * as it enters, not afterwards.
+     */
+    public Permanent putSearchedCardOntoBattlefield(GameData gameData, UUID controllerId, Card card,
+                                                    Zone originZone, CounterType enterWithCounter,
+                                                    int enterWithCounterAmount, UUID attachToPermanentId) {
         return putCardOntoBattlefield(gameData, controllerId, card, null, null, false, false,
-                enterWithCounter, false, false, enterWithCounterAmount, permanent -> { }, null, originZone);
+                enterWithCounter, false, false, enterWithCounterAmount, permanent -> {
+                    if (attachToPermanentId != null) {
+                        permanent.setAttachedTo(attachToPermanentId);
+                    }
+                }, null, originZone);
     }
 
     private Permanent putCardOntoBattlefield(GameData gameData, UUID controllerId, Card card,

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -15,6 +16,8 @@ import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -39,6 +42,8 @@ public class SearchLibraryAndOrGraveyardForCardToBattlefieldEffectHandler implem
     private final PredicateEvaluationService predicateEvaluationService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final AmountEvaluationService amountEvaluationService;
+    private final GameQueryService gameQueryService;
+    private final AuraAttachmentService auraAttachmentService;
 
     private static final CardPredicate PERMANENT_CARD = new CardIsPermanentPredicate();
 
@@ -71,6 +76,8 @@ public class SearchLibraryAndOrGraveyardForCardToBattlefieldEffectHandler implem
                 : amountEvaluationService.evaluate(gameData, manaValueBound.amount(),
                         AmountContext.forStackEntry(entry, null)) + manaValueBound.offset();
         boolean searchesLibrary = effect.zones().contains(Zone.LIBRARY);
+        Permanent host = effect.attachToSource()
+                ? gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()) : null;
         // A library searched with other zones is offered only when it can be searched, and is begun when the player
         // chooses it; a library searched alone is begun now (a prevented "then shuffle" still shuffles).
         LibrarySearchSupport.BegunSearch begun = null;
@@ -86,14 +93,14 @@ public class SearchLibraryAndOrGraveyardForCardToBattlefieldEffectHandler implem
         List<Card> graveyardMatches = effect.zones().contains(Zone.GRAVEYARD)
                 ? gameData.playerGraveyards.getOrDefault(controllerId, List.of()).stream()
                         .filter(card -> matches(card, effect, sourceCardId, gameData, controllerId, xValue,
-                                boundValue, manaValueBound))
+                                boundValue, manaValueBound, host))
                         .toList()
                 : List.of();
 
         List<Card> handMatches = effect.zones().contains(Zone.HAND)
                 ? gameData.playerHands.getOrDefault(controllerId, List.of()).stream()
                         .filter(card -> matches(card, effect, sourceCardId, gameData, controllerId, xValue,
-                                boundValue, manaValueBound))
+                                boundValue, manaValueBound, host))
                         .toList()
                 : List.of();
 
@@ -104,7 +111,7 @@ public class SearchLibraryAndOrGraveyardForCardToBattlefieldEffectHandler implem
             libraryMatches = deck.stream()
                     .limit(Math.min(topLimit, deck.size()))
                     .filter(card -> matches(card, effect, sourceCardId, gameData, controllerId, xValue,
-                            boundValue, manaValueBound))
+                            boundValue, manaValueBound, host))
                     .toList();
         }
 
@@ -156,10 +163,18 @@ public class SearchLibraryAndOrGraveyardForCardToBattlefieldEffectHandler implem
         log.info("Game {} - {} searches for a card to put onto the battlefield", gameData.id, playerName);
     }
 
-    /** Only a permanent card can be put onto the battlefield (CR 400.4a). */
+    /**
+     * Only a permanent card can be put onto the battlefield (CR 400.4a). An Aura put onto the battlefield attached to
+     * the source is offered only when it could enchant it: one that couldn't stays where it is (CR 303.4g, the
+     * Boonweaver Giant rulings). With the source gone no Aura can enter attached to it, but the zones may still be
+     * searched; such an Aura is still offered and stays where it is when found.
+     */
     private boolean matches(Card card, SearchLibraryAndOrGraveyardForCardToBattlefieldEffect effect,
                             UUID sourceCardId, GameData gameData,
-                            UUID controllerId, int xValue, Integer boundValue, ManaValueBound bound) {
+                            UUID controllerId, int xValue, Integer boundValue, ManaValueBound bound, Permanent host) {
+        if (host != null && card.isAura() && !auraAttachmentService.canEnchant(gameData, card, controllerId, host)) {
+            return false;
+        }
         return predicateEvaluationService.matchesCardPredicate(card, PERMANENT_CARD, sourceCardId, gameData,
                 controllerId, null, null, xValue)
                 && predicateEvaluationService.matchesCardPredicate(

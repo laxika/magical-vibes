@@ -764,6 +764,21 @@ public class StackEntry {
     public void recordPicks(List<UUID> pickedIds) {
         resolutionResults = resolutionResults.withPickedIds(pickedIds);
     }
+
+    /** Records a library search this entry began, replacing an earlier one of the same searcher and library. */
+    public void recordBegunLibrarySearch(LibrarySearchScope scope) {
+        List<LibrarySearchScope> updated = new ArrayList<>(begunLibrarySearches);
+        updated.removeIf(begun -> begun.isSearchOf(scope.searcherId(), scope.libraryOwnerId()));
+        updated.add(scope);
+        begunLibrarySearches = List.copyOf(updated);
+    }
+
+    /** The search of {@code libraryOwnerId}'s library {@code searcherId} began as this entry resolves, or null. */
+    public LibrarySearchScope begunLibrarySearch(UUID searcherId, UUID libraryOwnerId) {
+        return begunLibrarySearches.stream()
+                .filter(begun -> begun.isSearchOf(searcherId, libraryOwnerId))
+                .findFirst().orElse(null);
+    }
     /**
      * The per-permanent mana value payload behind this entry, positionally aligned with
      * {@link #eventPlayerIds}. Stamped by {@code DestroyAllPermanentsEffectHandler} with the
@@ -811,6 +826,11 @@ public class StackEntry {
     @Setter private Card chosenObjectCard;
     /** Permanents placed onto the battlefield by the preceding library search. */
     @Setter private List<UUID> searchedPermanentIds = List.of();
+    /**
+     * The library searches this entry has begun as it resolves, one per searcher and library: the cards each fixed as it
+     * began, for a later part of the same search to keep to (CR 701.23h). Immutable, so copies share it.
+     */
+    private List<LibrarySearchScope> begunLibrarySearches = List.of();
     /**
      * Last-known card id of the event that produced this triggered ability, when an effect needs to
      * act on "that card" rather than a chosen target — e.g. the creature that died for Seraph's
@@ -1570,6 +1590,7 @@ public class StackEntry {
         this.chosenObjectCard = source.chosenObjectCard;
         this.searchedPermanentIds = source.searchedPermanentIds.isEmpty()
                 ? List.of() : new ArrayList<>(source.searchedPermanentIds);
+        this.begunLibrarySearches = source.begunLibrarySearches;
         this.triggerOrderChosen = source.triggerOrderChosen;
         this.mixedZoneTargetPermanentIds.putAll(source.mixedZoneTargetPermanentIds);
         this.mixedZoneTargetGraveyardVersions.putAll(source.mixedZoneTargetGraveyardVersions);

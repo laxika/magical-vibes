@@ -177,6 +177,27 @@ class VerdantCrescendoTest extends BaseCardTest {
         harness.assertLife(player1, 20);
     }
 
+    @Test
+    @DisplayName("Under an opponent's Aven Mindcensor the Nissa part keeps to the top four the land part began with")
+    void avenMindcensorTopFourStayTheSameForTheNissaPart() {
+        harness.addToBattlefield(player2, new AvenMindcensor());
+        Card forest = new Forest();
+        Card nissa = new NissaNaturesArtisan();
+        harness.setLibrary(player1, List.of(forest, new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(),
+                nissa));
+        castVerdantCrescendo();
+
+        harness.passBothPriorities();
+        PendingInteraction.LibrarySearch basicLandSearch =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(basicLandSearch.params().cards()).containsExactly(forest);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).contains(nissa);
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(nissa);
+    }
+
     private void castVerdantCrescendo() {
         harness.castFromHand(player1, new VerdantCrescendo(), "{3}{G}");
     }

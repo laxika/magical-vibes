@@ -17,8 +17,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
- * Holds the library and graveyard as one pool and chooses five cards, or all available cards
- * if fewer remain. The rest are exiled and the chosen cards are ordered on the library.
+ * Holds the library cards the search can find and the graveyard as one pool and chooses five cards, or all available
+ * cards if fewer remain. The rest, with whatever the search could not find in the library, are exiled and the chosen
+ * cards are ordered on the library.
  * Subsequent spell effects resume after the choice and ordering finish.
  */
 @Slf4j
@@ -41,15 +42,18 @@ public class DoomsdayEffectHandler implements NormalEffectHandlerBean {
         String controllerName = gameData.playerIdToName.get(controllerId);
         String cardName = entry.getCard().getName();
 
-        // Combine the library and graveyard into a single pool, held out of both zones.
+        // Combine the library cards the search can find and the graveyard into a single pool, held out of both zones.
         List<Card> pool = new ArrayList<>();
         List<Card> library = gameData.playerDecks.get(controllerId);
         // "Search your library and graveyard": the library search is begun, and recorded, whatever is chosen (CR
         // 701.23a). Doomsday has no shuffle, so a prevented one shuffles nothing and the graveyard is still searched.
-        boolean canSearchLibrary = librarySearchSupport.beginSearch(gameData, controllerId, false) != null;
-        if (library != null && canSearchLibrary) {
-            pool.addAll(library);
-            library.clear();
+        LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, false);
+        if (library != null && begun != null) {
+            // Under an opponent's Aven Mindcensor only its top cards can be found; the cards left in the library are
+            // still among "the rest" the choice exiles (CR 701.23f).
+            List<Card> searchable = begun.searchableCards(gameData);
+            pool.addAll(searchable);
+            library.removeAll(searchable);
         }
         List<Card> graveyard = gameData.playerGraveyards.get(controllerId);
         if (graveyard != null) {

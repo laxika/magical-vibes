@@ -1807,9 +1807,9 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /**
-     * Doomsday: choose five cards, or all available cards if fewer, from the library+graveyard {@code pool} (held
-     * out of both zones) to put on top of the library in any order; the unchosen cards are
-     * exiled. IDs and card views are derived from {@code pool} at prompt time. The half-life
+     * Doomsday: choose five cards, or all available cards if fewer, from the {@code pool} of the library cards the search
+     * can find and the graveyard (held out of both zones) to put on top of the library in any order; the unchosen cards
+     * are exiled, with the library cards the search could not find (Aven Mindcensor). IDs and card views are derived from {@code pool} at prompt time. The half-life
      * loss follows this choice and the library ordering as a subsequent spell effect.
      */
     record DoomsdayChoice(UUID playerId, java.util.List<Card> pool, int maxCount)

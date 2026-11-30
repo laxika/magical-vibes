@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -50,7 +49,6 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
     private final BattlefieldEntryService battlefieldEntryService;
     private final CreatureControlService creatureControlService;
     private final GraveyardService graveyardService;
-    private final LibrarySearchSupport librarySearchSupport;
     private final EquipSupport equipSupport;
 
     @Override
@@ -70,7 +68,7 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
 
         UUID controllerId = entry.getControllerId();
         List<UUID> choosableIds = choosableAttachmentCardIds(gameData, host, controllerId,
-                auraEffect.includeBattlefield(), auraEffect.includeLibrary(), auraEffect.includeEquipment());
+                auraEffect.includeBattlefield(), auraEffect.includeEquipment());
         if (choosableIds.isEmpty()) {
             gameLogService.append(gameData,
                     GameLog.cardThen(entry.getCard(), " has no "
@@ -125,8 +123,7 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
                     continue;
                 }
                 movedAny |= attachFromGraveyard(gameData, host, controllerId, cardId)
-                        || attachFromHand(gameData, host, controllerId, cardId)
-                        || attachFromLibrary(gameData, host, controllerId, cardId);
+                        || attachFromHand(gameData, host, controllerId, cardId);
             }
         } finally {
             graveyardService.endGraveyardLeaveBatch(gameData);
@@ -138,9 +135,9 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
         }
     }
 
-    /** Card ids that could attach to the host, in battlefield, graveyard, hand, and library order. */
+    /** Card ids that could attach to the host, in battlefield, graveyard and hand order. */
     private List<UUID> choosableAttachmentCardIds(GameData gameData, Permanent host, UUID controllerId,
-            boolean includeBattlefield, boolean includeLibrary, boolean includeEquipment) {
+            boolean includeBattlefield, boolean includeEquipment) {
         List<UUID> ids = new ArrayList<>();
         if (includeBattlefield && host != null) {
             gameData.forEachPermanent((playerId, permanent) -> {
@@ -159,25 +156,7 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
                 gameData.playerGraveyards.getOrDefault(controllerId, List.of()), ids, includeEquipment);
         addEnchantableCards(gameData, host, controllerId,
                 gameData.playerHands.getOrDefault(controllerId, List.of()), ids, includeEquipment);
-        if (includeLibrary && canSearchLibrary(gameData, controllerId)) {
-            List<Card> library = gameData.playerDecks.getOrDefault(controllerId, List.of());
-            int searchLimit = librarySearchSupport.opponentSearchTopCardsLimit(gameData, controllerId);
-            if (searchLimit > 0) {
-                library = library.subList(0, Math.min(searchLimit, library.size()));
-            }
-            addEnchantableCards(gameData, host, controllerId,
-                    library, ids, includeEquipment);
-        }
         return ids;
-    }
-
-    /**
-     * Whether the library's cards are offered: "you may search ... and/or library ... If you search your library this
-     * way, shuffle" (Boonweaver Giant) offers none while the controller can't search it, and then nothing is shuffled
-     * (CR 608.2d, the Leonin Arbiter rulings).
-     */
-    private boolean canSearchLibrary(GameData gameData, UUID controllerId) {
-        return librarySearchSupport.maySearch(gameData, controllerId, controllerId);
     }
 
     private void addEnchantableCards(GameData gameData, Permanent host, UUID controllerId,
@@ -242,22 +221,6 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
         }
         hand.remove(card);
         putAttachmentOntoBattlefieldAttached(gameData, host, controllerId, card, "hand", Zone.HAND);
-        return true;
-    }
-
-    private boolean attachFromLibrary(GameData gameData, Permanent host, UUID controllerId, UUID cardId) {
-        List<Card> library = gameData.playerDecks.get(controllerId);
-        Card card = findCard(library, cardId);
-        if (card == null || (host == null && !isEquipment(card)) || (card.isAura()
-                && !auraAttachmentService.canEnchant(gameData, card, controllerId, host))) {
-            return false;
-        }
-        // Taking a library card is choosing to search the library; there is no separate zone choice yet, so a library
-        // looked at but left without a card is not counted as searched.
-        librarySearchSupport.chooseToSearch(gameData, controllerId, controllerId);
-        library.remove(card);
-        putAttachmentOntoBattlefieldAttached(gameData, host, controllerId, card, "library", Zone.LIBRARY);
-        LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
         return true;
     }
 

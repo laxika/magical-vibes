@@ -259,6 +259,25 @@ class ShardConvergenceTest extends BaseCardTest {
         harness.assertLife(player1, 20);
     }
 
+    @Test
+    @DisplayName("Under an opponent's Aven Mindcensor the top four stay the same: finding one doesn't bring in the fifth")
+    void avenMindcensorTopFourStayTheSameAcrossTheParts() {
+        harness.addToBattlefield(player2, new AvenMindcensor());
+        setupAndCast();
+        setupLibrary(new Plains(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(),
+                new Island(), new Swamp(), new Mountain());
+
+        harness.passBothPriorities();
+        assertNextSearchIsFor(gd, "Plains");
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId()).stream().map(Card::getName)).containsExactly("Plains");
+        assertThat(gd.playerDecks.get(player1.getId()).stream().map(Card::getName))
+                .containsExactlyInAnyOrder("Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Island", "Swamp",
+                        "Mountain");
+    }
+
     private void setupAndCast() {
         harness.setHand(player1, List.of(new ShardConvergence()));
         harness.addMana(player1, ManaColor.GREEN, 4); // {3}{G}

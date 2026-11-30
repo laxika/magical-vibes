@@ -59,6 +59,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.rules.DepartedAttachments;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.LibrarySearchScope;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -1000,6 +1001,24 @@ class GameDataDeepCopyTest {
         assertThat(copied.isTriggeredBySourceAttacking()).isTrue();
         copied.setTriggeredBySourceAttacking(false);
         assertThat(record.isTriggeredBySourceAttacking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps the library searches a stack entry began, and one begun on the copy stays in the copy")
+    void deepCopyKeepsBegunLibrarySearchesIndependently() {
+        StackEntry entry = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Resolving spell", List.of());
+        UUID topCardId = UUID.randomUUID();
+        entry.recordBegunLibrarySearch(new LibrarySearchScope(player1.getId(), player1.getId(), Set.of(topCardId)));
+        gd.stack.add(entry);
+
+        GameData copy = gd.simulationCopy();
+        StackEntry copied = copy.stack.getFirst();
+        copied.recordBegunLibrarySearch(new LibrarySearchScope(player1.getId(), player1.getId(), null));
+        copied.recordBegunLibrarySearch(new LibrarySearchScope(player1.getId(), player2.getId(), Set.of()));
+
+        assertThat(copy.stack.getFirst().getBegunLibrarySearches()).hasSize(2);
+        assertThat(entry.getBegunLibrarySearches())
+                .containsExactly(new LibrarySearchScope(player1.getId(), player1.getId(), Set.of(topCardId)));
     }
 
     @Test

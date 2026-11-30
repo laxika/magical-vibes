@@ -138,12 +138,16 @@ public class SearchLibraryAndOrGraveyardChoiceInteractionHandler
                                          PendingInteraction.SearchLibraryAndOrGraveyardChoice interaction,
                                          boolean toBattlefield) {
         UUID agentControllerId = interaction.oppositionAgentControllerId();
+        Permanent host = agentControllerId == null && toBattlefield && interaction.attachToPermanentId() != null
+                ? gameQueryService.findPermanentById(gameData, interaction.attachToPermanentId()) : null;
         if (agentControllerId == null && toBattlefield && interaction.attachToPermanentId() != null
-                && gameQueryService.findPermanentById(gameData, interaction.attachToPermanentId()) == null) {
-            // An Aura that can't enter attached to the permanent it was meant for stays where it is.
+                && (host == null || (chosen.isAura()
+                && !auraAttachmentService.canEnchant(gameData, chosen, playerId, host)))) {
+            // An Aura that can't enter attached to the permanent it was meant for stays where it is (CR 303.4g).
             gameLogService.append(gameData, GameLog.textCardText(
-                    gameData.playerIdToName.get(playerId) + " finds ", chosen,
-                    ", but it can't enter attached to a permanent that is no longer on the battlefield."));
+                    gameData.playerIdToName.get(playerId) + " finds ", chosen, host == null
+                            ? ", but it can't enter attached to a permanent that is no longer on the battlefield."
+                            : ", but it can't legally enchant that permanent, so it remains where it is."));
             return false;
         }
         boolean fromLibrary = interaction.libraryCardIds().contains(chosen.getId());
@@ -214,12 +218,10 @@ public class SearchLibraryAndOrGraveyardChoiceInteractionHandler
             Permanent entered = graveyardReturnSupport.putSearchedCardOntoBattlefield(
                     gameData, playerId, chosen,
                     fromLibrary ? Zone.LIBRARY : fromHand ? Zone.HAND : Zone.GRAVEYARD,
-                    interaction.enterWithCounterType(), interaction.enterWithCounterCount());
+                    interaction.enterWithCounterType(), interaction.enterWithCounterCount(),
+                    interaction.attachToPermanentId());
             if (entered != null && gameData.pendingEffectResolutionEntry != null) {
                 gameData.pendingEffectResolutionEntry.setChosenPermanentId(entered.getId());
-            }
-            if (entered != null && interaction.attachToPermanentId() != null) {
-                entered.setAttachedTo(interaction.attachToPermanentId());
             }
             if (entered != null && interaction.attachAuraOrEquipment()
                     && chosen.getSubtypes().contains(CardSubtype.EQUIPMENT)) {

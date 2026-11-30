@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.p.PillarOfLight;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.v.VerdantHaven;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -28,44 +29,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 class BoonweaverGiantTest extends BaseCardTest {
 
     @Test
-    @DisplayName("Enters and offers one Aura from the graveyard, hand, or library")
+    @DisplayName("Searching the library too offers one Aura from the graveyard, hand, or library")
     void offersOneAuraFromSearchableZones() {
-        BoonweaverGiant giant = new BoonweaverGiant();
         MarkedByHonor handAura = new MarkedByHonor();
         MarkedByHonor graveyardAura = new MarkedByHonor();
         EternalThirst libraryAura = new EternalThirst();
-        harness.setHand(player1, List.of(giant, handAura));
+        harness.setHand(player1, List.of(new BoonweaverGiant(), handAura));
         harness.setGraveyard(player1, List.of(graveyardAura));
         harness.setLibrary(player1, List.of(libraryAura));
-        harness.addMana(player1, ManaColor.WHITE, 7);
 
-        harness.castCreature(player1, 0);
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        castGiantAndSearch(true);
 
-        PendingInteraction.AttachAurasChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.AttachAurasChoice.class);
-        assertThat(choice).isNotNull();
+        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice = activeSearch();
         assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(
                 handAura.getId(), graveyardAura.getId(), libraryAura.getId());
-        assertThat(harness.getConn1().getMessagesContaining("\"type\":\"INTERACTION_PROMPT\""))
-                .anySatisfy(message -> assertThat(message).contains("\"maxCount\":1"));
     }
 
     @Test
     @DisplayName("Puts a chosen Aura from the library onto the battlefield attached to itself")
     void attachesChosenLibraryAura() {
-        BoonweaverGiant giant = new BoonweaverGiant();
         EternalThirst aura = new EternalThirst();
-        harness.setHand(player1, List.of(giant));
+        harness.setHand(player1, List.of(new BoonweaverGiant()));
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of(aura));
-        harness.addMana(player1, ManaColor.WHITE, 7);
 
-        harness.castCreature(player1, 0);
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        castGiantAndSearch(true);
         harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
 
         Permanent giantPermanent = findPermanent(player1, "Boonweaver Giant");
@@ -83,33 +72,41 @@ class BoonweaverGiantTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BoonweaverGiant()));
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of());
-        harness.addMana(player1, ManaColor.WHITE, 7);
 
-        harness.castCreature(player1, 0);
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        castGiantAndSearch(false);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.AttachAurasChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(aura.getAttachedTo()).isEqualTo(bears.getId());
     }
 
     @Test
     @DisplayName("Choosing no Aura leaves the available Aura where it was")
     void mayChooseNoAura() {
-        BoonweaverGiant giant = new BoonweaverGiant();
         MarkedByHonor aura = new MarkedByHonor();
-        harness.setHand(player1, List.of(giant, aura));
+        harness.setHand(player1, List.of(new BoonweaverGiant(), aura));
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of());
-        harness.addMana(player1, ManaColor.WHITE, 7);
 
-        harness.castCreature(player1, 0);
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        castGiantAndSearch(false);
         harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(aura);
         harness.assertNotOnBattlefield(player1, "Marked by Honor");
+    }
+
+    @Test
+    @DisplayName("Declining the search leaves a graveyard Aura where it is")
+    void mayDeclineTheSearch() {
+        EternalThirst aura = new EternalThirst();
+        harness.setHand(player1, List.of(new BoonweaverGiant()));
+        harness.setGraveyard(player1, List.of(aura));
+        harness.setLibrary(player1, List.of());
+
+        castGiant();
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertInGraveyard(player1, "Eternal Thirst");
     }
 
     @Test
@@ -119,11 +116,8 @@ class BoonweaverGiantTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BoonweaverGiant(), aura));
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of());
-        harness.addMana(player1, ManaColor.WHITE, 7);
 
-        harness.castCreature(player1, 0);
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        castGiantAndSearch(false);
         harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
 
         assertThat(findPermanent(player1, "Marked by Honor").getAttachedTo())
@@ -139,11 +133,8 @@ class BoonweaverGiantTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BoonweaverGiant()));
         harness.setGraveyard(player1, List.of(aura));
         harness.setLibrary(player1, List.of());
-        harness.addMana(player1, ManaColor.WHITE, 7);
 
-        harness.castCreature(player1, 0);
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        castGiantAndSearch(false);
         harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
 
         assertThat(findPermanent(player1, "Eternal Thirst").getAttachedTo())
@@ -153,7 +144,7 @@ class BoonweaverGiantTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Excludes land Auras and Auras belonging to the opponent")
+    @DisplayName("Excludes Auras that can't enchant the Giant and Auras belonging to the opponent")
     void offersOnlyOwnedAurasThatCanEnchantTheGiant() {
         MarkedByHonor legalAura = new MarkedByHonor();
         VerdantHaven landAura = new VerdantHaven();
@@ -164,14 +155,10 @@ class BoonweaverGiantTest extends BaseCardTest {
         harness.setHand(player2, List.of(opponentAura));
         harness.setGraveyard(player2, List.of(new EternalThirst()));
         harness.setLibrary(player2, List.of(new MarkedByHonor()));
-        harness.addMana(player1, ManaColor.WHITE, 7);
 
-        harness.castCreature(player1, 0);
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        castGiantAndSearch(true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.AttachAurasChoice.class)
-                .validCardIds()).containsExactly(legalAura.getId());
+        assertThat(activeSearch().validCardIds()).containsExactly(legalAura.getId());
         harness.handleMultipleCardsChosen(player1, List.of(legalAura.getId()));
         harness.assertInHand(player1, "Verdant Haven");
         harness.assertInHand(player2, "Marked by Honor");
@@ -192,10 +179,35 @@ class BoonweaverGiantTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0,
                 findPermanent(player1, "Boonweaver Giant").getId());
         harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
 
         harness.assertNotOnBattlefield(player1, "Boonweaver Giant");
         harness.assertNotOnBattlefield(player1, "Eternal Thirst");
         harness.assertInGraveyard(player1, "Eternal Thirst");
+    }
+
+    @Test
+    @DisplayName("With the Giant gone its controller may still search the library, which is then shuffled")
+    void mayStillSearchAndShuffleAfterGiantLeaves() {
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setHand(player1, List.of(new BoonweaverGiant(), new PillarOfLight()));
+        harness.setGraveyard(player1, List.of());
+        harness.setLibrary(player1, List.of(new RuneclawBear(), new RuneclawBear()));
+        harness.addMana(player1, ManaColor.WHITE, 10);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.castAndResolveInstant(player1, 0,
+                findPermanent(player1, "Boonweaver Giant").getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 18);
     }
 
     @Test
@@ -208,14 +220,10 @@ class BoonweaverGiantTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of(new RuneclawBear(), new RuneclawBear(),
                 new RuneclawBear(), new RuneclawBear(), libraryAura));
-        harness.addMana(player1, ManaColor.WHITE, 7);
 
-        harness.castCreature(player1, 0);
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        castGiantAndSearch(true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.AttachAurasChoice.class)
-                .validCardIds()).containsExactly(handAura.getId());
+        assertThat(activeSearch().validCardIds()).containsExactly(handAura.getId());
     }
 
     @Test
@@ -226,11 +234,8 @@ class BoonweaverGiantTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BoonweaverGiant()));
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of(aura));
-        harness.addMana(player1, ManaColor.WHITE, 7);
 
-        harness.castCreature(player1, 0);
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        castGiantAndSearch(true);
         harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
 
         assertThat(gd.stack).anyMatch(entry ->
@@ -238,20 +243,39 @@ class BoonweaverGiantTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("May decline searching rather than automatically shuffle an Aura-free library")
-    void doesNotForceShuffleWhenNoAuraIsAvailable() {
+    @DisplayName("A library searched but left without an Aura is still searched and shuffled")
+    void libraryLeftWithoutAnAuraIsSearchedAndShuffled() {
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        MarkedByHonor handAura = new MarkedByHonor();
+        harness.setHand(player1, List.of(new BoonweaverGiant(), handAura));
+        harness.setGraveyard(player1, List.of());
+        harness.setLibrary(player1, List.of(new EternalThirst(), new RuneclawBear()));
+
+        castGiantAndSearch(true);
+        harness.handleMultipleCardsChosen(player1, List.of(handAura.getId()));
+        resolveAllTriggers();
+
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        harness.assertLife(player1, 18);
+        assertThat(findPermanent(player1, "Marked by Honor").getAttachedTo())
+                .isEqualTo(findPermanent(player1, "Boonweaver Giant").getId());
+    }
+
+    @Test
+    @DisplayName("Choosing not to search the library neither searches nor shuffles it")
+    void decliningTheLibraryDoesNotShuffle() {
         harness.addToBattlefield(player2, new CosisTrickster());
+        harness.addToBattlefield(player2, new ObNixilisUnshackled());
         harness.setHand(player1, List.of(new BoonweaverGiant()));
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of(new RuneclawBear(), new RuneclawBear()));
-        harness.addMana(player1, ManaColor.WHITE, 7);
 
-        harness.castCreature(player1, 0);
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        castGiantAndSearch(false);
 
         assertThat(gd.stack).noneMatch(entry ->
-                entry.getCard().getName().equals("Cosi's Trickster"));
+                entry.getCard().getName().equals("Cosi's Trickster")
+                        || entry.getCard().getName().equals("Ob Nixilis, Unshackled"));
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
     }
 
     @Test
@@ -264,14 +288,11 @@ class BoonweaverGiantTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BoonweaverGiant(), handAura));
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of(libraryAura));
-        harness.addMana(player1, ManaColor.WHITE, 7);
 
-        harness.castCreature(player1, 0);
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        castGiant();
+        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.AttachAurasChoice.class)
-                .validCardIds()).containsExactly(handAura.getId());
+        assertThat(activeSearch().validCardIds()).containsExactly(handAura.getId());
         harness.handleMultipleCardsChosen(player1, List.of(handAura.getId()));
         resolveAllTriggers();
 
@@ -287,13 +308,33 @@ class BoonweaverGiantTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BoonweaverGiant()));
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of(aura));
-        harness.addMana(player1, ManaColor.WHITE, 7);
 
-        harness.castCreature(player1, 0);
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        castGiantAndSearch(true);
         harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
 
         assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName).isEmpty();
+    }
+
+    /** Casts the Giant from the first hand slot and resolves it and its entry trigger up to the "may search" choice. */
+    private void castGiant() {
+        harness.addMana(player1, ManaColor.WHITE, 7);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+    }
+
+    /** Casts the Giant, chooses to search and answers whether the library is searched too. */
+    private void castGiantAndSearch(boolean searchLibrary) {
+        castGiant();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMayAbilityChosen(player1, searchLibrary);
+    }
+
+    private PendingInteraction.SearchLibraryAndOrGraveyardChoice activeSearch() {
+        PendingInteraction.SearchLibraryAndOrGraveyardChoice search =
+                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        assertThat(search).isNotNull();
+        return search;
     }
 }

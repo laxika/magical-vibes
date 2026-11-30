@@ -904,40 +904,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 30. Library searches the choke point can't express yet
-
-**Status:** open · **Found:** 2026-11-29, while routing every library search through `LibrarySearchSupport.beginSearch`
-
-**Problem.** Three search shapes still fall short of the rules:
-- Boonweaver Giant ("search your graveyard, hand, and/or library for an Aura card ... If you search your library this
-  way, shuffle"): `AttachAurasToSourceEffectHandler` has no library zone choice, so a library looked at but left without
-  an Aura is neither recorded nor shuffled. `AndOrSearchZonesChoice` is the existing zone question to reuse.
-- Doomsday under an opponent's Aven Mindcensor: `DoomsdayEffectHandler` pools the whole library. Only the top four
-  (`BegunSearch.searchableCards`) can be chosen, while the rest of the library is still exiled (CR 701.23f).
-  `PendingInteraction.DoomsdayChoice` needs to tell choosable cards from the ones only exiled.
-- Aven Mindcensor across separate effects of one search (Shard Convergence, Verdant Crescendo, Aang's Journey,
-  Invert/Invent): `continueSearch` fixes the top four again from the current library. Its ruling says they stay the same
-  for the whole search. No token survives from one effect to the next.
-
-**Why it matters.** Wrong Ob Nixilis / Archive Trap results and shuffles for Boonweaver Giant. Doomsday and the
-multi-part searches can find a card Aven Mindcensor hides.
-
-**Proposed direction.** Boonweaver: ask `AndOrSearchZonesChoice` for the library, then `chooseToSearch` + `endSearch`.
-Doomsday: offer `searchableCards` + graveyard and exile the rest. Multi-part: keep the begun search's card ids on the
-resolving `StackEntry` (simulation copy + `GameDataDeepCopyTest` case), so `continueSearch` reuses them.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 30: the three library-search shapes LibrarySearchSupport's BegunSearch can't express yet
-(Boonweaver Giant's library zone choice, Doomsday under Aven Mindcensor, Mindcensor's top four across the parts of one
-search). Read AGENTS.md, agent-docs/ARCHITECTURE.md and LibrarySearchSupport's Javadoc first. Check the cards' Oracle
-and rulings with the Scryfall MCP. Start from a failing card test each (BoonweaverGiantTest, DoomsdayTest,
-ShardConvergenceTest). Run only the touched and related test classes by FQCN. Don't commit.
-```
-
----
-
 ## 31. The graveyard, hand and command-zone cast readers judge part of a `SpellFilter`
 
 **Status:** open · **Found:** 2026-11-29, closing entry 11 (`firstThisGame` is now judged by every cast reader)

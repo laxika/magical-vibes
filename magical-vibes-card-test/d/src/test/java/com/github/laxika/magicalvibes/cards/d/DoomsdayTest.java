@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.a.AvenMindcensor;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.MindlockOrb;
@@ -311,5 +312,58 @@ class DoomsdayTest extends BaseCardTest {
 
         assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
         harness.assertLife(player1, 10);
+    }
+
+    @Test
+    @CardUsed(AvenMindcensor.class)
+    @DisplayName("Under an opponent's Aven Mindcensor only the top four library cards can be kept; the rest is exiled")
+    void avenMindcensorLimitsTheChoiceToTheTopFour() {
+        Card first = new Shock();
+        Card second = new GrizzlyBears();
+        Card third = new LlanowarElves();
+        Card fourth = new Shock();
+        Card fifth = new GrizzlyBears();
+        Card sixth = new LlanowarElves();
+        Card graveyardCard = new Shock();
+        harness.setLibrary(player1, List.of(first, second, third, fourth, fifth, sixth));
+        harness.setGraveyard(player1, List.of(graveyardCard));
+        harness.addToBattlefield(player2, new AvenMindcensor());
+
+        cast();
+
+        PendingInteraction.DoomsdayChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.DoomsdayChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(first.getId(), second.getId(), third.getId(),
+                fourth.getId(), graveyardCard.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
+                List.of(first.getId(), second.getId(), third.getId(), fourth.getId(), fifth.getId())))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.handleMultipleCardsChosen(player1,
+                List.of(first.getId(), second.getId(), third.getId(), fourth.getId(), graveyardCard.getId()));
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(0, 1, 2, 3, 4)));
+
+        assertThat(gd.playerDecks.get(player1.getId()))
+                .containsExactly(first, second, third, fourth, graveyardCard);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(fifth, sixth);
+    }
+
+    @Test
+    @CardUsed(AvenMindcensor.class)
+    @DisplayName("Under an opponent's Aven Mindcensor fewer than five findable cards must all be kept")
+    void avenMindcensorWithFewerThanFiveFindableCardsKeepsThemAll() {
+        List<Card> library = List.of(new Shock(), new GrizzlyBears(), new LlanowarElves(), new Shock(),
+                new GrizzlyBears(), new LlanowarElves());
+        harness.setLibrary(player1, library);
+        harness.setGraveyard(player1, List.of());
+        harness.addToBattlefield(player2, new AvenMindcensor());
+
+        cast();
+
+        PendingInteraction.DoomsdayChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.DoomsdayChoice.class);
+        assertThat(choice.legalOptions()).isEqualTo(new InteractionOptions.MultiCardPick(
+                library.subList(0, 4).stream().map(Card::getId).toList(), 4, 4));
     }
 }

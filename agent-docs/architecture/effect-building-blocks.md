@@ -139,8 +139,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 - A prevention prevents in the damage pools so the affected player orders it (CR 616.1), and every prevention sends the
   damage-prevented event.
 - A library search begins at `LibrarySearchSupport.beginSearch` (a later part of one search: `continueSearch`, CR 701.23h; a "may
-  search": `maySearch`, then `chooseToSearch`), which checks prevention, records it once and fixes Aven Mindcensor's top N; it then
-  ends with `endSearch` or presents with the `BegunSearch` send. Finding nothing is still a search (CR 701.23a).
+  search": `maySearch`, then `chooseToSearch`), which checks prevention, records it once and fixes Aven Mindcensor's top N (kept on the resolving `StackEntry` for the later
+  parts); it then ends with `endSearch` or presents with the `BegunSearch` send. Finding nothing is still a search (CR 701.23a).
 - A choice one ability makes for its linked ability to read ("the chosen creature", "the creature put onto the battlefield with
   this") is `Permanent.setLinkedChoice(LinkedChoice, id)` / `getLinkedChoice`, kept per pair and per `Card.copyScopeId`, so a pair
   never reads another pair's choice and a copy only its own (CR 607.1, 707.7); a new pair gets a `LinkedChoice` constant.

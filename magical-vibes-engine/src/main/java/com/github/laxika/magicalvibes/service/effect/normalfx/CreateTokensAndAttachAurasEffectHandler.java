@@ -42,7 +42,7 @@ public class CreateTokensAndAttachAurasEffectHandler implements NormalEffectHand
         entry.getCreatedPermanentIds().addAll(createdIds);
 
         List<CardEffect> followUps = createdIds.stream()
-                .map(id -> (CardEffect) new AttachAurasToSourceEffect(false, false, 1, false, id))
+                .map(id -> (CardEffect) new AttachAurasToSourceEffect(false, 1, false, id))
                 .toList();
         if (!followUps.isEmpty()) {
             entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, followUps);
