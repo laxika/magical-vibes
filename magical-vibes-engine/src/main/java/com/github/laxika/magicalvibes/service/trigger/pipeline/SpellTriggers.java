@@ -225,16 +225,7 @@ public class SpellTriggers {
                 SpellFilter filter = watchedSpellFilter(ability, YOU_CAST, Zone.GRAVEYARD, false);
                 if (filter == null) continue;
                 requireOnlyInterveningIf(ability, card);
-                if (!isFirstThisGameIfAsked(filter, event)) continue;
-                if (!predicateEvaluationService.matchesCardPredicate(spellCard, filter.spell(), null, gameData)) continue;
-                if (filter.stackEntry() != null && (castSpellEntry == null
-                        || !targetLegalityService.matchesStackEntryPredicate(gameData, castSpellEntry,
-                        filter.stackEntry(), castingPlayerId))) {
-                    continue;
-                }
-                if (filter.nthThisTurn() > 0 && !isNthMatchingSpell(gameData, filter, castingPlayerId)) {
-                    continue;
-                }
+                if (!zoneCastFilterMatches(gameData, card, filter, event)) continue;
                 // The intervening "if" (CR 603.4: "if five or more mana was spent to cast it", Covercast) is judged
                 // by the stack door on the spell, which the entry keeps as its triggering spell for the check as it
                 // resolves. "If this card is in your graveyard" reads this graveyard incarnation from the entry
@@ -259,10 +250,7 @@ public class SpellTriggers {
                 SpellFilter filter = watchedSpellFilter(ability, YOU_CAST, Zone.HAND, false);
                 if (filter == null) continue;
                 requireOnlyInterveningIf(ability, card);
-                if (!isFirstThisGameIfAsked(filter, event)
-                        || !predicateEvaluationService.matchesCardPredicate(spellCard, filter.spell(), null, gameData)) {
-                    continue;
-                }
+                if (!zoneCastFilterMatches(gameData, card, filter, event)) continue;
                 // The intervening "if" (Covercast's mana spent) is judged by the stack door now and as it resolves,
                 // on the entry's triggering spell.
                 triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability, card, null,
@@ -290,10 +278,7 @@ public class SpellTriggers {
                 SpellFilter filter = watchedSpellFilter(ability, YOU_CAST, Zone.COMMAND, false);
                 if (filter == null) continue;
                 requireNoOptions(ability, card);
-                if (!isFirstThisGameIfAsked(filter, event)
-                        || !predicateEvaluationService.matchesCardPredicate(spellCard, filter.spell(), null, gameData)) {
-                    continue;
-                }
+                if (!zoneCastFilterMatches(gameData, card, filter, event)) continue;
                 triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability, card, null,
                         castingPlayerId, card.getName() + "'s ability",
                         ConditionContext.forCard(card, castingPlayerId), TriggerRecord.NONE));
@@ -631,19 +616,18 @@ public class SpellTriggers {
     }
 
     /**
-     * Whether {@code cast} is the spell {@code filter} asks for if it asks for its caster's first spell of the game
-     * ({@link SpellFilter#firstThisGame}, Chancellor of the Annex), judged by every cast reader: the generic one and
-     * the graveyard, hand and command-zone ones. A copy trigger's filter can't ask it, since a copy isn't cast.
+     * Whether {@code cast} meets {@code filter}, the spell filter of a "whenever you cast" ability of {@code card} in the
+     * caster's graveyard, hand or command zone, judged as {@link #castFilterMatches} judges any cast ability's: the
+     * card is its source, the caster its controller. These readers put the card's own ability on the stack once, so a
+     * filter giving the ability to the spell ({@link SpellFilter#grantedToTheSpell}) or triggering it once for each
+     * kick ({@link SpellFilter.Kicker#EACH_KICK}) fails loudly instead of triggering wrongly.
      */
-    private static boolean isFirstThisGameIfAsked(SpellFilter filter, SpellEvent.Cast cast) {
-        return !filter.firstThisGame() || cast.firstSpellOfGame();
-    }
-
-    private boolean isNthMatchingSpell(GameData gameData, SpellFilter filter, UUID playerId) {
-        long matchingSpells = gameData.getSpellsCastThisTurn(playerId).stream()
-                .filter(spell -> predicateEvaluationService.matchesCardPredicate(spell, filter.spell(), null, gameData))
-                .count();
-        return matchingSpells == filter.nthThisTurn();
+    private boolean zoneCastFilterMatches(GameData gameData, Card card, SpellFilter filter, SpellEvent.Cast cast) {
+        if (filter.grantedToTheSpell() || filter.kicker() == SpellFilter.Kicker.EACH_KICK) {
+            throw new IllegalStateException(card.getName() + "'s cast ability has a spell filter its zone's reader "
+                    + "doesn't read: " + filter);
+        }
+        return castFilterMatches(new SpellMatch(gameData, null, cast.castingPlayerId(), card, null, null), filter, cast);
     }
 
     /** As {@link #requireNoOptions}, for the graveyard and hand cast readers, which judge an intervening "if" (CR 603.4). */
@@ -1098,15 +1082,6 @@ public class SpellTriggers {
         };
     }
 
-    private boolean handleGenericSpellCastTrigger(SpellMatch match, CastAbility trigger,
-                                                    SpellEvent.Cast spellCast) {
-        if (!isFirstThisGameIfAsked(trigger.filter(), spellCast)) {
-            return false;
-        }
-        return handleGenericSpellCastTrigger(match, trigger, spellCast.spellCard(), spellCast.castingPlayerId(),
-                spellCast.exiledSourcePermanentId(), spellCast.exiledCopyScopeId(), spellCast.castZone());
-    }
-
     /**
      * The spell as it exists on the stack: an {@code {X}} in its mana cost is the chosen X value (CR 202.3e),
      * so a mana value filter sees the real total. Returns the card itself when there is no chosen X.
@@ -1129,10 +1104,9 @@ public class SpellTriggers {
         return onStack;
     }
 
-    private boolean handleGenericSpellCastTrigger(SpellMatch match, CastAbility trigger,
-                                                    Card spellCard, UUID castingPlayerId,
-                                                    UUID exiledSourcePermanentId, UUID exiledCopyScopeId,
-                                                    Zone castZone) {
+    private boolean handleGenericSpellCastTrigger(SpellMatch match, CastAbility trigger, SpellEvent.Cast cast) {
+        Card spellCard = cast.spellCard();
+        UUID castingPlayerId = cast.castingPlayerId();
         // An ability the source gives the spell ("spells you cast … have cascade, cascade") is the spell's: the spell is
         // its source (CR 113.7) and each instance triggers separately (CR 702.85c). One a resolution gave the next such
         // spell ("the next creature spell you cast this turn has cascade") is used up by the spell it applied to.
@@ -1142,8 +1116,7 @@ public class SpellTriggers {
                     match.sourcePlanarObject(), null);
             for (EffectRegistration cascade : trigger.ability().effects()) {
                 queued |= handleGenericSpellCastTrigger(spellSourced,
-                        CastAbility.of(trigger.ability().withEffects(List.of(cascade)), trigger.filter()),
-                        spellCard, castingPlayerId, exiledSourcePermanentId, exiledCopyScopeId, castZone);
+                        CastAbility.of(trigger.ability().withEffects(List.of(cascade)), trigger.filter()), cast);
             }
             TemporaryGlobalTriggeredAbility nextSpellGrant = match.delayed();
             if (queued && nextSpellGrant != null && nextSpellGrant.triggersOnce()) {
@@ -1151,86 +1124,14 @@ public class SpellTriggers {
             }
             return queued;
         }
+        if (!castFilterMatches(match, trigger.filter(), cast)) {
+            return false;
+        }
         Card sourceCard = match.sourceCard() != null ? match.sourceCard() : match.permanent().getCard();
-        UUID sourcePermanentId = match.permanent() == null ? null : match.permanent().getId();
-        UUID sourceOriginalCardId = match.permanent() == null
-                ? sourceCard.getId() : match.permanent().getOriginalCard().getId();
-
-        if (trigger.filter().expend() > 0) {
-            int totalManaSpent = match.gameData().getManaSpentToCastSpellsThisTurn(castingPlayerId);
-            int manaSpentOnThisSpell = match.gameData().getSpellCastManaSpent(spellCard.getId());
-            if (totalManaSpent < trigger.filter().expend()
-                    || totalManaSpent - manaSpentOnThisSpell >= trigger.filter().expend()) {
-                return false;
-            }
-        }
-        if (trigger.filter().paidWithManaFromThis()
-                && (sourcePermanentId == null
-                || !match.gameData().spellCastUsedManaFromSource(spellCard.getId(), sourcePermanentId))) {
-            return false;
-        }
-        if (trigger.filter().paidWithTreasureMana()
-                && !match.gameData().spellCastUsedTreasureMana(spellCard.getId())) {
-            return false;
-        }
-
-        // "Whenever you cast a spell during an opponent's turn" — the source's controller must not be
-        // the active player when the spell is cast (Glen Elendra Pranksters).
-        if ((trigger.filter().turn() == SpellFilter.Turn.OPPONENTS)
-                && match.controllerId().equals(match.gameData().activePlayerId)) return false;
-
-        // "Whenever an opponent casts a spell during your turn" — the source's controller must be
-        // the active player when the spell is cast (Eyes of the Wisent).
-        if ((trigger.filter().turn() == SpellFilter.Turn.YOURS)
-                && !match.controllerId().equals(match.gameData().activePlayerId)) return false;
-
-        // "Whenever a player casts a spell, if it isn't that player's turn" — compare the
-        // caster with the active player, rather than the trigger source's controller.
-        if ((trigger.filter().turn() == SpellFilter.Turn.NOT_CASTERS)
-                && match.gameData().activePlayerId != null
-                && match.gameData().activePlayerId.equals(castingPlayerId)) return false;
-        // Check the timing of the cast event itself, rather than the timing at which this
-        // triggered ability resolves.
-        if (trigger.filter().duringCombat()
-                && (match.gameData().currentStep == null || !match.gameData().currentStep.isCombatPhase())) {
-            return false;
-        }
-        if (trigger.filter().castFrom() != null && castZone != trigger.filter().castFrom()
-                || trigger.filter().notCastFrom() != null && castZone == trigger.filter().notCastFrom()) {
-            return false;
-        }
-
         StackEntry triggeringSpell = findStackEntryForCard(match.gameData(), spellCard.getId());
-        // "Whenever you cast a kicked spell" (CR 702.33d): the number of times it was kicked is the event value.
-        int kickCount = (trigger.filter().kicker() != SpellFilter.Kicker.ANY) && triggeringSpell != null ? kickedCount(triggeringSpell) : 0;
-        if ((trigger.filter().kicker() != SpellFilter.Kicker.ANY) && kickCount == 0) {
-            return false;
-        }
+        // "Whenever you cast a kicked spell": the number of times it was kicked is the event value (CR 702.33d).
+        int kickCount = trigger.filter().kicker() != SpellFilter.Kicker.ANY ? kickedCount(triggeringSpell) : 0;
         Integer spellXValue = triggeringSpell == null ? null : triggeringSpell.getXValue();
-        // A spell cast as an Adventure has only the adventure half's characteristics while on the stack
-        // (CR 716.3b), so its colors, types and mana cost are read from that half.
-        Card spellFace = adventureHalfOnStack(triggeringSpell, spellCard);
-        // A spell keeps the {X} in its mana cost on the stack (CR 107.3), so a filter asking for it
-        // reads the printed cost rather than the cost with the chosen X substituted.
-        Card evaluatedSpell = mentionsXInManaCost(trigger.filter().spell())
-                ? spellFace : spellOnStackWithChosenX(match.gameData(), spellFace, spellXValue);
-        if (!predicateEvaluationService.matchesCardPredicate(evaluatedSpell,
-                trigger.filter().spell(), sourceOriginalCardId,
-                match.gameData(), castingPlayerId, null, null, spellXValue)) return false;
-
-        if (trigger.filter().twoOrMoreCardTypes()
-                && !hasAtLeastTwoCardTypes(match.gameData(), spellCard, castingPlayerId)) {
-            return false;
-        }
-
-        if (trigger.filter().nthThisTurn() > 0 && !isNthMatchingSpell(match.gameData(), trigger, castingPlayerId)) {
-            return false;
-        }
-
-        if (trigger.filter().nthOrLaterThisTurn() > 0
-                && !hasAtLeastMatchingSpell(match.gameData(), trigger, castingPlayerId)) {
-            return false;
-        }
 
         boolean interveningSpellManaValueCondition =
                 trigger.interveningIf() instanceof SpellManaValueEqualsSourceCounters;
@@ -1252,17 +1153,6 @@ public class SpellTriggers {
                 && !conditionEvaluationService.isMet(match.gameData(), trigger.eventCondition(),
                 interveningContext)) {
             return false;
-        }
-
-        // Repartee-style condition on the cast spell's chosen targets (e.g. "targets a creature"),
-        // or source-relative mana-value gates (e.g. Imminent Doom — MV equals counters on source).
-        if (trigger.filter().stackEntry() != null) {
-            StackEntry spellEntry = findStackEntryForCard(match.gameData(), spellCard.getId());
-            if (spellEntry == null) return false;
-            // Evaluated from the trigger source's controller, so "you"/"you control" in the predicate
-            // means the ability's controller — not the caster (Reparations, an opponent-cast trigger).
-            if (!matchesCastSpellPredicate(match, spellEntry, trigger.filter().stackEntry(),
-                    exiledSourcePermanentId, exiledCopyScopeId)) return false;
         }
 
         // A permanent target restricted by "that spell's mana value" (Skyfire Kirin) is chosen as the ability goes on
@@ -1331,6 +1221,108 @@ public class SpellTriggers {
             triggeredAbilityStackService.put(match.gameData(), request);
         }
         return triggered;
+    }
+
+    /**
+     * Whether {@code cast} meets {@code filter}, the spell filter of a cast ability of the object {@code match} names
+     * (CR 603.2): every field but {@link SpellFilter#grantedToTheSpell}, which says whose ability it is rather than which
+     * casts trigger it. Judged by every cast reader: the generic one ({@link #handleGenericSpellCastTrigger}) and the
+     * graveyard, hand and command-zone ones. A copy trigger's filter is judged by {@link #collectCopyAbility}, since a
+     * copy isn't cast.
+     */
+    private boolean castFilterMatches(SpellMatch match, SpellFilter filter, SpellEvent.Cast cast) {
+        GameData gameData = match.gameData();
+        Card spellCard = cast.spellCard();
+        UUID castingPlayerId = cast.castingPlayerId();
+        // "Whenever you cast your first spell of the game" (Chancellor of the Annex).
+        if (filter.firstThisGame() && !cast.firstSpellOfGame()) {
+            return false;
+        }
+        UUID sourcePermanentId = match.permanent() == null ? null : match.permanent().getId();
+        UUID sourceOriginalCardId = match.permanent() == null
+                ? match.sourceCard().getId() : match.permanent().getOriginalCard().getId();
+
+        if (filter.expend() > 0) {
+            int totalManaSpent = gameData.getManaSpentToCastSpellsThisTurn(castingPlayerId);
+            int manaSpentOnThisSpell = gameData.getSpellCastManaSpent(spellCard.getId());
+            if (totalManaSpent < filter.expend()
+                    || totalManaSpent - manaSpentOnThisSpell >= filter.expend()) {
+                return false;
+            }
+        }
+        if (filter.paidWithManaFromThis()
+                && (sourcePermanentId == null
+                || !gameData.spellCastUsedManaFromSource(spellCard.getId(), sourcePermanentId))) {
+            return false;
+        }
+        if (filter.paidWithTreasureMana()
+                && !gameData.spellCastUsedTreasureMana(spellCard.getId())) {
+            return false;
+        }
+
+        // "Whenever you cast a spell during an opponent's turn" — the source's controller must not be
+        // the active player when the spell is cast (Glen Elendra Pranksters).
+        if ((filter.turn() == SpellFilter.Turn.OPPONENTS)
+                && match.controllerId().equals(gameData.activePlayerId)) return false;
+
+        // "Whenever an opponent casts a spell during your turn" — the source's controller must be
+        // the active player when the spell is cast (Eyes of the Wisent).
+        if ((filter.turn() == SpellFilter.Turn.YOURS)
+                && !match.controllerId().equals(gameData.activePlayerId)) return false;
+
+        // "Whenever a player casts a spell, if it isn't that player's turn" — compare the
+        // caster with the active player, rather than the trigger source's controller.
+        if ((filter.turn() == SpellFilter.Turn.NOT_CASTERS)
+                && gameData.activePlayerId != null
+                && gameData.activePlayerId.equals(castingPlayerId)) return false;
+        // Check the timing of the cast event itself, rather than the timing at which this
+        // triggered ability resolves.
+        if (filter.duringCombat()
+                && (gameData.currentStep == null || !gameData.currentStep.isCombatPhase())) {
+            return false;
+        }
+        if (filter.castFrom() != null && cast.castZone() != filter.castFrom()
+                || filter.notCastFrom() != null && cast.castZone() == filter.notCastFrom()) {
+            return false;
+        }
+
+        StackEntry triggeringSpell = findStackEntryForCard(gameData, spellCard.getId());
+        // "Whenever you cast a kicked spell" (CR 702.33d).
+        if (filter.kicker() != SpellFilter.Kicker.ANY && (triggeringSpell == null || kickedCount(triggeringSpell) == 0)) {
+            return false;
+        }
+        Integer spellXValue = triggeringSpell == null ? null : triggeringSpell.getXValue();
+        // A spell cast as an Adventure has only the adventure half's characteristics while on the stack
+        // (CR 716.3b), so its colors, types and mana cost are read from that half.
+        Card spellFace = adventureHalfOnStack(triggeringSpell, spellCard);
+        // A spell keeps the {X} in its mana cost on the stack (CR 107.3), so a filter asking for it
+        // reads the printed cost rather than the cost with the chosen X substituted.
+        Card evaluatedSpell = mentionsXInManaCost(filter.spell())
+                ? spellFace : spellOnStackWithChosenX(gameData, spellFace, spellXValue);
+        if (!predicateEvaluationService.matchesCardPredicate(evaluatedSpell,
+                filter.spell(), sourceOriginalCardId,
+                gameData, castingPlayerId, null, null, spellXValue)) return false;
+
+        if (filter.twoOrMoreCardTypes()
+                && !hasAtLeastTwoCardTypes(gameData, spellCard, castingPlayerId)) {
+            return false;
+        }
+
+        if (filter.nthThisTurn() > 0 && !isNthMatchingSpell(gameData, filter, castingPlayerId)) {
+            return false;
+        }
+
+        if (filter.nthOrLaterThisTurn() > 0
+                && !hasAtLeastMatchingSpell(gameData, filter, castingPlayerId)) {
+            return false;
+        }
+        // Repartee-style condition on the cast spell's chosen targets (e.g. "targets a creature"),
+        // or source-relative mana-value gates (e.g. Imminent Doom — MV equals counters on source).
+        // Evaluated from the trigger source's controller, so "you"/"you control" in the predicate
+        // means the ability's controller — not the caster (Reparations, an opponent-cast trigger).
+        return filter.stackEntry() == null || triggeringSpell != null
+                && matchesCastSpellPredicate(match, triggeringSpell, filter.stackEntry(),
+                cast.exiledSourcePermanentId(), cast.exiledCopyScopeId());
     }
 
     /**
@@ -1488,23 +1480,22 @@ public class SpellTriggers {
         return false;
     }
 
-    private boolean isNthMatchingSpell(GameData gameData, CastAbility trigger, UUID playerId) {
-        return matchingSpellCount(gameData, trigger, playerId) == trigger.filter().nthThisTurn();
+    private boolean isNthMatchingSpell(GameData gameData, SpellFilter filter, UUID playerId) {
+        return matchingSpellCount(gameData, filter, playerId) == filter.nthThisTurn();
     }
 
-    private boolean hasAtLeastMatchingSpell(GameData gameData, CastAbility trigger, UUID playerId) {
-        return matchingSpellCount(gameData, trigger, playerId) >= trigger.filter().nthOrLaterThisTurn();
+    private boolean hasAtLeastMatchingSpell(GameData gameData, SpellFilter filter, UUID playerId) {
+        return matchingSpellCount(gameData, filter, playerId) >= filter.nthOrLaterThisTurn();
     }
 
     /**
-     * The spells this turn that match the trigger's spell filter: the casting player's, or every player's for "the
-     * first noncreature spell of a turn", only those cast from the trigger's cast zone when it names one, those not cast
+     * The spells this turn that match {@code filter}'s spell predicate: the casting player's, or every player's for "the
+     * first noncreature spell of a turn", only those cast from the filter's cast zone when it names one, those not cast
      * from the zone it excludes ("the first spell you cast from anywhere other than your hand each turn"), and those
      * mana from a Treasure was spent to cast when it asks for that ("the first spell you cast each turn that mana from a
      * Treasure was spent to cast").
      */
-    private long matchingSpellCount(GameData gameData, CastAbility trigger, UUID playerId) {
-        SpellFilter filter = trigger.filter();
+    private long matchingSpellCount(GameData gameData, SpellFilter filter, UUID playerId) {
         List<UUID> players = filter.everyPlayersSpells() ? List.copyOf(gameData.playerIds) : List.of(playerId);
         long matchingSpells = 0;
         for (UUID player : players) {

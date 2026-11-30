@@ -389,8 +389,9 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   `collectedSpellFilter`), land plays by their trigger (`collectLandPlayAbility`: the player as "that player", the land
   as triggering card), others by event condition (`collectUnfilteredAbility`). A missing target filter comes from the
   bound group. Records: `spellWatchRecord`, the cast record, `activationRecord`.
-- Cast filter: `withFilter`, `withStackEntryFilter`, `duringYourTurn`, `nthThisTurn`, `firstThisGame` (the caster's
-  first spell of the game, `SpellEvent.Cast.firstSpellOfGame`, judged by every cast reader; a copy trigger rejects it), `.castFrom` / `.notCastFrom`
+- Cast filter: one check for every cast reader (`SpellTriggers.castFilterMatches`; the graveyard, hand and command-zone
+  readers reject `grantedToTheSpell` and `eachKick`). `withFilter`, `withStackEntryFilter`, `duringYourTurn`, `nthThisTurn`,
+  `firstThisGame` (the caster's first spell of the game, `SpellEvent.Cast.firstSpellOfGame`; a copy trigger rejects it), `.castFrom` / `.notCastFrom`
   (counts then count that zone's spells), `.kicked()` / `.eachKick()` (kick count as event value),
   `.countingEveryPlayersSpells()`, `paidWithTreasureMana`. A cast ability's event condition is checked only at the cast
   (CR 603.2).

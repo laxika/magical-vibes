@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.trigger.AbilityTrigger;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
@@ -110,6 +111,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.lenient;
@@ -528,8 +530,7 @@ class SpellTriggersTest {
             Card card = createCard("Graveyard Watcher");
             gd.playerGraveyards.put(player1Id, new ArrayList<>(List.of(card)));
             when(triggerIndex.graveyardAbilities(gd, card)).thenReturn(List.of(firstSpellAbility(AbilityZones.GRAVEYARD)));
-            lenient().when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any(), any()))
-                    .thenReturn(true);
+            everySpellMatches();
 
             triggersOnTheFirstSpellOnly(card);
         }
@@ -540,8 +541,7 @@ class SpellTriggersTest {
             Card card = createCard("Hand Watcher");
             gd.playerHands.put(player1Id, new ArrayList<>(List.of(card)));
             when(triggerIndex.cardAbilities(gd, card)).thenReturn(List.of(firstSpellAbility(AbilityZones.HAND)));
-            lenient().when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any(), any()))
-                    .thenReturn(true);
+            everySpellMatches();
 
             triggersOnTheFirstSpellOnly(card);
         }
@@ -552,10 +552,145 @@ class SpellTriggersTest {
             Card card = createCard("Command Zone Watcher");
             gd.playerCommandZones.put(player1Id, new ArrayList<>(List.of(card)));
             when(triggerIndex.cardAbilities(gd, card)).thenReturn(List.of(firstSpellAbility(AbilityZones.COMMAND)));
-            lenient().when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any(), any()))
-                    .thenReturn(true);
+            everySpellMatches();
 
             triggersOnTheFirstSpellOnly(card);
+        }
+    }
+
+    @Nested
+    @DisplayName("A graveyard, hand or command-zone cast ability's spell filter — judged as any cast ability's")
+    class ZoneCastFilter {
+
+        private final DrawCardEffect draw = new DrawCardEffect(1);
+
+        /** {@code player1}'s cast of {@code spell} from {@code castZone}, on the stack. */
+        private SpellEvent.Cast cast(Card spell, Zone castZone) {
+            gd.stack.add(new StackEntry(StackEntryType.INSTANT_SPELL, spell, player1Id, spell.getName(), List.of()));
+            return new SpellEvent.Cast(spell, player1Id, castZone, null);
+        }
+
+        /** "{@code trigger}, draw a card", functioning in {@code zones}. */
+        private TriggeredAbility ability(SpellTrigger trigger, AbilityZones zones) {
+            return new TriggeredAbility(new TriggerCondition(trigger, zones), draw);
+        }
+
+        private Card inGraveyard(SpellTrigger trigger) {
+            Card card = createCard("Graveyard Watcher");
+            gd.playerGraveyards.put(player1Id, new ArrayList<>(List.of(card)));
+            when(triggerIndex.graveyardAbilities(gd, card)).thenReturn(List.of(ability(trigger, AbilityZones.GRAVEYARD)));
+            return card;
+        }
+
+        private Card inHand(SpellTrigger trigger) {
+            Card card = createCard("Hand Watcher");
+            gd.playerHands.put(player1Id, new ArrayList<>(List.of(card)));
+            when(triggerIndex.cardAbilities(gd, card)).thenReturn(List.of(ability(trigger, AbilityZones.HAND)));
+            return card;
+        }
+
+        private Card inCommandZone(SpellTrigger trigger) {
+            Card card = createCard("Command Zone Watcher");
+            gd.playerCommandZones.put(player1Id, new ArrayList<>(List.of(card)));
+            when(triggerIndex.cardAbilities(gd, card)).thenReturn(List.of(ability(trigger, AbilityZones.COMMAND)));
+            return card;
+        }
+
+        /** Records {@code spell} as {@code player1}'s cast this turn from {@code castZone}. */
+        private void recordCast(Card spell, Zone castZone) {
+            gd.recordSpellCast(player1Id, spell);
+            gd.recordSpellCastFromZone(player1Id, castZone, spell);
+        }
+
+        /** Asserts the last cast put {@code source}'s ability on the stack above its spell. */
+        private void assertTriggeredFrom(Card source) {
+            assertThat(gd.stack.getLast().getCard()).isSameAs(source);
+            assertThat(gd.stack.getLast().getEffectsToResolve()).containsExactly(draw);
+        }
+
+        @Test
+        @DisplayName("A graveyard card's \"during an opponent's turn\" ability triggers only during an opponent's turn")
+        void graveyardAbilityJudgesTheTurn() {
+            Card card = inGraveyard(Triggers.youCastSpell().anySpell().duringOpponentsTurn());
+            everySpellMatches();
+
+            gd.activePlayerId = player1Id;
+            sut.trigger(gd, cast(createInstant("Own Turn Spell"), Zone.HAND));
+            assertThat(gd.stack).hasSize(1);
+
+            gd.activePlayerId = player2Id;
+            sut.trigger(gd, cast(createInstant("Opponent Turn Spell"), Zone.HAND));
+            assertThat(gd.stack).hasSize(3);
+            assertTriggeredFrom(card);
+        }
+
+        @Test
+        @DisplayName("A graveyard card's \"second spell each turn\" ability counts only the casts from the zone it names")
+        void graveyardAbilityCountsCastsFromItsZone() {
+            Card card = inGraveyard(Triggers.youCastSpell().anySpell().castFrom(Zone.GRAVEYARD).nthThisTurn(2));
+            everySpellMatches();
+            Card handSpell = createInstant("Hand Spell");
+            Card firstFlashback = createInstant("First Flashback");
+            Card secondFlashback = createInstant("Second Flashback");
+            recordCast(handSpell, Zone.HAND);
+            recordCast(firstFlashback, Zone.GRAVEYARD);
+            sut.trigger(gd, cast(firstFlashback, Zone.GRAVEYARD));
+            assertThat(gd.stack).hasSize(1);
+
+            recordCast(secondFlashback, Zone.GRAVEYARD);
+            sut.trigger(gd, cast(secondFlashback, Zone.GRAVEYARD));
+            assertThat(gd.stack).hasSize(3);
+            assertTriggeredFrom(card);
+        }
+
+        @Test
+        @DisplayName("A hand card's \"from anywhere other than your hand\" ability doesn't trigger on a spell cast from the hand")
+        void handAbilityJudgesTheCastZone() {
+            Card card = inHand(Triggers.youCastSpell().anySpell().notCastFrom(Zone.HAND));
+            everySpellMatches();
+
+            sut.trigger(gd, cast(createInstant("Hand Spell"), Zone.HAND));
+            assertThat(gd.stack).hasSize(1);
+
+            sut.trigger(gd, cast(createInstant("Flashback Spell"), Zone.GRAVEYARD));
+            assertThat(gd.stack).hasSize(3);
+            assertTriggeredFrom(card);
+        }
+
+        @Test
+        @DisplayName("A command-zone card's \"during combat\" ability triggers only on a spell cast during combat")
+        void commandZoneAbilityJudgesCombat() {
+            Card card = inCommandZone(Triggers.youCastSpell().anySpell().duringCombat());
+            everySpellMatches();
+
+            gd.currentStep = TurnStep.PRECOMBAT_MAIN;
+            sut.trigger(gd, cast(createInstant("Main Phase Spell"), Zone.HAND));
+            assertThat(gd.stack).hasSize(1);
+
+            gd.currentStep = TurnStep.DECLARE_BLOCKERS;
+            sut.trigger(gd, cast(createInstant("Combat Spell"), Zone.HAND));
+            assertThat(gd.stack).hasSize(3);
+            assertTriggeredFrom(card);
+        }
+
+        @Test
+        @DisplayName("A graveyard card's \"once for each time it was kicked\" ability fails loudly instead of triggering once")
+        void graveyardAbilityRejectsEachKick() {
+            inGraveyard(Triggers.youCastSpell().anySpell().eachKick());
+
+            assertThatThrownBy(() -> sut.trigger(gd, cast(createInstant("Kicked Spell"), Zone.HAND)))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Graveyard Watcher");
+        }
+
+        @Test
+        @DisplayName("A hand card's ability given to the spell fails loudly instead of triggering as the card's own")
+        void handAbilityRejectsGrantedToTheSpell() {
+            inHand(Triggers.youCastSpell().anySpell().grantedToTheSpell());
+
+            assertThatThrownBy(() -> sut.trigger(gd, cast(createInstant("Granted Spell"), Zone.HAND)))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Hand Watcher");
         }
     }
 

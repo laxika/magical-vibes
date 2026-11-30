@@ -904,34 +904,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 31. The graveyard, hand and command-zone cast readers judge part of a `SpellFilter`
-
-**Status:** open · **Found:** 2026-11-29, closing entry 11 (`firstThisGame` is now judged by every cast reader)
-
-**Problem.** `SpellTriggers.cast` reads the caster's graveyard, hand and command-zone cast abilities with hand-rolled
-checks instead of the generic matcher (`handleGenericSpellCastTrigger`). The graveyard reader judges `spell`,
-`stackEntry`, `nthThisTurn` and `firstThisGame`; the hand and command-zone readers only `spell` and `firstThisGame`.
-Every other `SpellFilter` field (`turn`, `duringCombat`, `nthOrLaterThisTurn`, `castFrom` / `notCastFrom`, `kicker`,
-`expend`, the paid-with fields, `twoOrMoreCardTypes`, `everyPlayersSpells`, `grantedToTheSpell`) is silently ignored.
-
-**Why it matters.** A future graveyard, hand or command-zone ability built with one of those fields ("whenever you cast
-a spell during your turn, ..." on a graveyard card) would trigger on every spell. Today's cards don't use them.
-
-**Proposed direction.** Either judge those readers' filters through the generic matcher's filter checks (split them out
-of `handleGenericSpellCastTrigger` so they don't need a `SpellMatch` with a permanent), or reject a filter with a field
-the reader doesn't judge as the ability is read, as `requireOnlyInterveningIf` does for options.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 31: make SpellTriggers' graveyard, hand and command-zone cast readers judge every
-SpellFilter field the generic cast matcher does, or reject the fields they can't judge. Read AGENTS.md and
-agent-docs/ARCHITECTURE.md first. Add SpellTriggersTest cases next to the FirstSpellOfTheGame ones. Run only the touched
-and related test classes by FQCN. Don't commit.
-```
-
----
-
 ## 37. A hand cast can't name which of a card's alternative costs it pays
 
 **Status:** open · **Found:** 2026-11-29, closing entry 35 (perpetual blitz kept in `GameData.perpetualAlternateCasts`)
