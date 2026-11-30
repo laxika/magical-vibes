@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.service.ability;
 
 import com.github.laxika.magicalvibes.model.LinkedChoice;
+import com.github.laxika.magicalvibes.model.effect.AwardManaOfTypeLandsCouldProduceEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.TapCreatureCost;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RegisterDrawCardsAtNextUpkeepEffectHandler;
@@ -941,6 +943,15 @@ public class ActivatedAbilityExecutionService {
         List<CardEffect> snapshotEffects = snapshotEffects(gameData, abilityEffects, permanent, ability,
                 activatedPermanentControllerId);
         snapshotEffects = snapshotActivationCountConditions(gameData, permanent, snapshotEffects);
+        if (chosenCostPermanentIds != null && !chosenCostPermanentIds.isEmpty()) {
+            // "That land" (Benthic Explorers): the land this activation's cost untapped.
+            UUID untappedLandId = chosenCostPermanentIds.getLast();
+            snapshotEffects = snapshotEffects.stream()
+                    .map(effect -> effect instanceof AwardManaOfTypeLandsCouldProduceEffect award
+                            && award.scope() == ManaColorLandScope.UNTAPPED_FOR_COST
+                            ? award.withUntappedLand(untappedLandId) : effect)
+                    .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+        }
         // CR 605.1a: A mana ability doesn't require a target, could add mana, isn't a loyalty ability,
         // and its cost and effect don't move cards to or from a library. A "when you do" the card writes
         // after the mana is a reflexive ability of its own, not part of the mana ability (CR 605.5a).
@@ -2343,9 +2354,11 @@ public class ActivatedAbilityExecutionService {
                 gameData.abilityActivationTreasureManaSpent.getOrDefault(permanent.getCard().getId(), 0));
         stackEntry.setActivationUsedTreasureMana(
                 gameData.abilityActivationUsedTreasureMana.getOrDefault(permanent.getCard().getId(), false));
-        // Carry the creature chosen during activation (e.g. tapped for a TapCreatureCost) so
-        // ChosenPermanentPower can read its power as the ability resolves (Impelled Giant).
-        stackEntry.setChosenPermanentId(permanent.getChosenPermanentId());
+        // "The creature tapped this way": ChosenPermanentPower reads its power as the ability resolves (Impelled Giant).
+        if (!trackedIds.isEmpty() && ability.getEffects().stream().anyMatch(effect ->
+                effect instanceof TapCreatureCost tapCost && tapCost.trackTappedCreaturePower())) {
+            stackEntry.setChosenPermanentId(trackedIds.getLast());
+        }
         int stackBeforeRollCosts = gameData.stack.size();
         for (CardEffect effect : List.copyOf(stackEntry.getEffectsToResolve())) {
             if (effect instanceof com.github.laxika.magicalvibes.model.effect.RollD8Effect roll

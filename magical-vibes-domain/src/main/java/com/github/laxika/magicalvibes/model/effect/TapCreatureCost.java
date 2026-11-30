@@ -10,9 +10,9 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * @param predicate                matched (in addition to being an untapped creature you control)
  * @param excludeSelf              when {@code true}, the source permanent cannot be tapped to pay
  *                                 this cost ("other than this creature", CR 602-style)
- * @param trackTappedCreaturePower when {@code true}, the tapped creature is remembered as the
- *                                 activation's chosen permanent so a companion effect can read its
- *                                 power at resolution via {@code ChosenPermanentPower} (Impelled Giant)
+ * @param trackTappedCreaturePower when {@code true}, the tapped creature is kept on the activation's
+ *                                 stack entry as its chosen permanent so a companion effect can read
+ *                                 its power at resolution via {@code ChosenPermanentPower} (Impelled Giant)
  * @param trackTappedCreatureForSourceAbility when {@code true}, the tapped creature is remembered
  *                                            on the source for an ability that refers to creatures
  *                                            tapped to pay for its abilities
@@ -39,6 +39,12 @@ public record TapCreatureCost(PermanentPredicate predicate, boolean excludeSelf,
                            boolean trackTappedCreatureForSourceAbility) {
         this(predicate, excludeSelf, trackTappedCreaturePower,
                 trackTappedCreatureForSourceAbility, false);
+    }
+
+    /** The creature tapped this way is kept on the stack entry when its power is read at resolution. */
+    @Override
+    public boolean tracksChosenPermanents() {
+        return trackTappedCreaturePower;
     }
 
     @Override

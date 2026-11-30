@@ -297,9 +297,9 @@ public class AsEntersInteractionService {
                 }
                 return;
             }
-            UUID chosenId = justEntered.getChosenPermanentId();
-            if (chosenId != null && validIds.contains(chosenId)) {
-                Permanent covered = gameQueryService.findPermanentById(gameData, chosenId);
+            if (validIds.size() == 1) {
+                // The only artifact to cover is chosen unasked.
+                Permanent covered = gameQueryService.findPermanentById(gameData, validIds.getFirst());
                 upgradeSupport.applyUpgrade(gameData, controllerId, justEntered, covered);
                 return;
             }

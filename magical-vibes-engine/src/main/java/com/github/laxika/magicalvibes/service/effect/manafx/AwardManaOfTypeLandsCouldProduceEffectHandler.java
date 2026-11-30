@@ -52,7 +52,7 @@ public class AwardManaOfTypeLandsCouldProduceEffectHandler implements ManaAbilit
         }
 
         Set<ManaColor> availableTypes = effect.scope().paidInCost()
-                ? landManaTypeSupport.manaTypesCouldProduce(gameData, landPaidInCost(gameData, permanent, effect.scope()))
+                ? landManaTypeSupport.manaTypesCouldProduce(gameData, landPaidInCost(gameData, permanent, effect))
                 : collectAvailableTypes(gameData, playerId, effect);
         if (availableTypes.isEmpty()) {
             return;
@@ -86,7 +86,7 @@ public class AwardManaOfTypeLandsCouldProduceEffectHandler implements ManaAbilit
             return 0;
         }
         Set<ManaColor> availableTypes = effect.scope().paidInCost()
-                ? landManaTypeSupport.manaTypesCouldProduce(gameData, landPaidInCost(gameData, permanent, effect.scope()))
+                ? landManaTypeSupport.manaTypesCouldProduce(gameData, landPaidInCost(gameData, permanent, effect))
                 : collectAvailableTypes(gameData, playerId, effect);
         return availableTypes.isEmpty() ? 0 : amount;
     }
@@ -120,15 +120,16 @@ public class AwardManaOfTypeLandsCouldProduceEffectHandler implements ManaAbilit
     }
 
     /**
-     * The land a cost of the ability paid with, recorded on the source as the cost was paid: the sacrificed land as it
-     * last existed on the battlefield, or the untapped land as it is now; {@code null} when none was recorded or the
-     * untapped land left.
+     * The land a cost of the ability paid with: the sacrificed land as it last existed on the battlefield, recorded on
+     * the source as the cost was paid, or the untapped land the activation's effect names, as it is now; {@code null}
+     * when none was recorded or the untapped land left.
      */
-    private Permanent landPaidInCost(GameData gameData, Permanent source, ManaColorLandScope scope) {
-        if (scope == ManaColorLandScope.SACRIFICED_FOR_COST) {
+    private Permanent landPaidInCost(GameData gameData, Permanent source,
+                                     AwardManaOfTypeLandsCouldProduceEffect effect) {
+        if (effect.scope() == ManaColorLandScope.SACRIFICED_FOR_COST) {
             return source.getChosenSacrificedPermanentSnapshot();
         }
-        UUID untappedLandId = source.getChosenPermanentId();
+        UUID untappedLandId = effect.untappedLandId();
         return untappedLandId == null ? null : gameQueryService.findPermanentById(gameData, untappedLandId);
     }
 

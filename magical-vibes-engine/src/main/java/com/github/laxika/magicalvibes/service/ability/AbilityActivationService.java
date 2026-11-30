@@ -5651,15 +5651,6 @@ public class AbilityActivationService {
                     }
                 }
             }
-            // Remember the auto-tapped creature so ChosenPermanentPower can read its power at
-            // resolution (Impelled Giant). Only the single-valid-choice case auto-pays here;
-            // multi-choice payment records the pick in completeActivatedAbilityCostChoice.
-            if (handler.costEffect() instanceof TapCreatureCost tapCost && tapCost.trackTappedCreaturePower()) {
-                List<UUID> tapChoiceIds = handler.getValidChoiceIds(gameData, playerId);
-                if (tapChoiceIds.size() == 1) {
-                    permanent.setChosenPermanentId(tapChoiceIds.getFirst());
-                }
-            }
             if (handlePermanentChoiceCost(gameData, player, permanent, ability, abilityEffects, effectiveIndex,
                     effectiveXValue, targetId, targetZone, targetIds, damageAssignments, handler,
                     chosenCostPermanentIds)) {
@@ -5940,17 +5931,6 @@ public class AbilityActivationService {
         return enchanted;
     }
 
-    /**
-     * Remembers the permanent untapped to pay a single-permanent {@link UntapMultiplePermanentsCost}
-     * so {@code AwardManaOfTypeLandsCouldProduceEffect} over {@code UNTAPPED_FOR_COST} can read which land was untapped
-     * (Benthic Explorers).
-     */
-    private void recordUntappedCostPermanent(CardEffect costEffect, Permanent source, UUID chosenPermanentId) {
-        if (costEffect instanceof UntapMultiplePermanentsCost untapCost && untapCost.count() == 1) {
-            source.setChosenPermanentId(chosenPermanentId);
-        }
-    }
-
     private void recordTappedCostPermanent(CardEffect costEffect, Permanent source, UUID chosenPermanentId) {
         if (costEffect instanceof TapCreatureCost tapCost && tapCost.trackTappedCreatureForSourceAbility()
                 || costEffect instanceof TapMultiplePermanentsCost) {
@@ -6076,7 +6056,6 @@ public class AbilityActivationService {
                         int stackSizeBeforePayment = gameData.stack.size();
                         handler.validateAndPay(gameData, player, chosen);
                         deferActivatedAbilityCostTriggers(gameData, stackSizeBeforePayment);
-                        recordUntappedCostPermanent(handler.costEffect(), source, chosen.getId());
                         recordTappedCostPermanent(handler.costEffect(), source, chosen.getId());
                         if (handler.costEffect() instanceof CostEffect cost && cost.tracksChosenPermanents()) {
                             chosenCostPermanentIds.add(id);
@@ -6313,10 +6292,6 @@ public class AbilityActivationService {
             updatedXValue = gameQueryService.getPermanentManaValue(gameData, chosen);
         }
 
-        // Remember the tapped creature so ChosenPermanentPower reads its power at resolution (Impelled Giant).
-        if (context.costEffect() instanceof TapCreatureCost tapCost && tapCost.trackTappedCreaturePower()) {
-            sourcePermanent.setChosenPermanentId(chosenPermanentId);
-        }
         Integer costDerivedXValue = trackedSacrificedManaValue(gameData, context.costEffect(), chosen);
         if (costDerivedXValue != null) {
             if (context.costEffect() instanceof UnattachEquipmentFromSourceCost) {
@@ -6328,7 +6303,6 @@ public class AbilityActivationService {
             validateDividedDamageAssignments(gameData, playerId, sourcePermanent, ability, activationEffects,
                     costDerivedXValue, context.damageAssignments(), false);
         }
-        recordUntappedCostPermanent(context.costEffect(), sourcePermanent, chosenPermanentId);
         recordReturnedPermanentCard(gameData, context.costEffect(), sourcePermanent, chosen);
         recordSacrificedLandCard(gameData, context.costEffect(), sourcePermanent, effectiveIndex, chosen);
         recordTrackedExiledCard(context.costEffect(), sourcePermanent, chosen);
@@ -6369,7 +6343,6 @@ public class AbilityActivationService {
                         if (tracksChosenPermanents) {
                             chosenCostPermanentIds.add(autoPay.getId());
                         }
-                        recordUntappedCostPermanent(context.costEffect(), sourcePermanent, autoPay.getId());
                         recordTappedCostPermanent(context.costEffect(), sourcePermanent, autoPay.getId());
                     }
                 }

@@ -29,15 +29,6 @@ public class UpgradeSupport {
                 .anyMatch(UpgradeEffect.class::isInstance);
     }
 
-    /** Records the only possible covered artifact before the entering card is placed. */
-    public void selectIfSingleArtifact(GameData gameData, UUID controllerId,
-                                       Permanent enteringPermanent) {
-        List<Permanent> artifacts = controlledArtifacts(gameData, controllerId, enteringPermanent);
-        if (artifacts.size() == 1) {
-            enteringPermanent.setChosenPermanentId(artifacts.getFirst().getId());
-        }
-    }
-
     public List<UUID> validArtifactIds(GameData gameData, UUID controllerId,
                                        Permanent enteringPermanent) {
         return controlledArtifacts(gameData, controllerId, enteringPermanent).stream()

@@ -238,7 +238,6 @@ public class Permanent {
     @Getter(AccessLevel.NONE)
     private final Set<Integer> unlockedRoomDoors = new HashSet<>();
     @Setter private ManaValueParity chosenManaValueParity;
-    @Setter private UUID chosenPermanentId;
     /**
      * What this permanent's linked abilities chose, by pair and by the copy effect supplying those abilities; read
      * with {@link #getLinkedChoice(LinkedChoice)}.
@@ -686,7 +685,6 @@ public class Permanent {
         this.chosenModeLabelsThisTurn.addAll(source.chosenModeLabelsThisTurn);
         this.unlockedRoomDoors.addAll(source.unlockedRoomDoors);
         this.chosenManaValueParity = source.chosenManaValueParity;
-        this.chosenPermanentId = source.chosenPermanentId;
         this.linkedChoices.putAll(source.linkedChoices);
         this.rememberedTargetPlayerId = source.rememberedTargetPlayerId;
         this.rememberedTargetPlayerIds.addAll(source.rememberedTargetPlayerIds);
