@@ -48,7 +48,7 @@ public class CreateTokenCopyOfImprintedCardEffectHandler implements NormalEffect
         Permanent sourcePermanent = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
 
         Card imprintedCard = e.exiledLink() != null
-                ? lastExiledByLink(gameData, entry.getSourcePermanentId(), e.exiledLink())
+                ? lastExiledByLink(gameData, entry.getSourcePermanentId(), entry.getCard(), e.exiledLink())
                 : sourcePermanent != null
                 ? gameData.getImprintedCard(sourcePermanent.getCard())
                 : gameData.getImprintedCard(entry.getCard());
@@ -80,15 +80,18 @@ public class CreateTokenCopyOfImprintedCardEffectHandler implements NormalEffect
                 entry.getControllerId(), toTokenCopyEffect(e));
     }
 
-    /** The card last exiled with {@code sourcePermanentId} under {@code link}, still in exile; {@code null} for none. */
-    private static Card lastExiledByLink(GameData gameData, UUID sourcePermanentId, String link) {
+    /**
+     * The card last exiled with {@code sourcePermanentId} under {@code link} by an ability of {@code readingCard}'s copy
+     * effect (CR 707.7), still in exile; {@code null} for none.
+     */
+    private static Card lastExiledByLink(GameData gameData, UUID sourcePermanentId, Card readingCard, String link) {
         if (sourcePermanentId == null) {
             return null;
         }
         synchronized (gameData.exiledCards) {
             Card last = null;
             for (ExiledCardEntry exiled : gameData.exiledCards) {
-                if (sourcePermanentId.equals(exiled.sourcePermanentId()) && link.equals(exiled.abilityLink())) {
+                if (exiled.exiledWith(sourcePermanentId, readingCard) && link.equals(exiled.abilityLink())) {
                     last = exiled.card();
                 }
             }

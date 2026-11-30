@@ -117,7 +117,7 @@ public class ExileTopCardsAndMayCastSpellsEffectHandler implements NormalEffectH
         }
 
         if (e.trackWithSource() && sourcePermanentId != null) {
-            for (Card earlier : gameData.getCardsExiledByPermanent(sourcePermanentId)) {
+            for (Card earlier : gameData.getCardsExiledWith(sourcePermanentId, entry.getCard())) {
                 if (exiledCardIds.contains(earlier.getId()) || castableSpellIds.contains(earlier.getId())) {
                     continue;
                 }

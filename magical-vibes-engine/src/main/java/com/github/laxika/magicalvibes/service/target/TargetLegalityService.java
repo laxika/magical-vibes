@@ -5547,12 +5547,12 @@ public class TargetLegalityService {
         }
         if (predicate instanceof StackEntrySharesNameWithCardExiledWithSourcePredicate) {
             return source != null
-                    && gameData.getCardsExiledByPermanent(source.getId()).stream()
+                    && gameData.getCardsExiledWith(source.getId(), source.getCard()).stream()
                     .anyMatch(card -> card.getName().equals(stackEntry.getCard().getName()));
         }
         if (predicate instanceof StackEntryIsCardExiledWithSourcePredicate) {
             return source != null
-                    && gameData.getCardsExiledByPermanent(source.getId()).stream()
+                    && gameData.getCardsExiledWith(source.getId(), source.getCard()).stream()
                     .anyMatch(card -> card.getId().equals(stackEntry.getCard().getId()));
         }
         if (predicate instanceof StackEntryHasTypeShowingOnSourceTrackerPredicate showing) {

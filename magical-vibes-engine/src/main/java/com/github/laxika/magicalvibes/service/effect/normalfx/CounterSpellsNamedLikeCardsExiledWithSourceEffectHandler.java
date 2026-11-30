@@ -47,15 +47,13 @@ public class CounterSpellsNamedLikeCardsExiledWithSourceEffectHandler implements
 
         for (int i = 0; i < gameData.exiledCards.size(); i++) {
             ExiledCardEntry exiled = gameData.exiledCards.get(i);
-            if (sourcePermanentId.equals(exiled.sourcePermanentId()) && exiled.faceDown()) {
-                gameData.exiledCards.set(i, new ExiledCardEntry(exiled.card(), exiled.ownerId(),
-                        exiled.sourcePermanentId(), false, exiled.exilerId(), exiled.exiledTurnNumber(),
-                        exiled.controllerTurnsTakenAtExile(), exiled.abilityLink()));
+            if (exiled.exiledWith(sourcePermanentId, entry.getCard()) && exiled.faceDown()) {
+                gameData.exiledCards.set(i, exiled.withFaceDown(false));
             }
         }
 
         Set<String> exiledNames = new HashSet<>();
-        for (Card card : gameData.getCardsExiledByPermanent(sourcePermanentId)) {
+        for (Card card : gameData.getCardsExiledWith(sourcePermanentId, entry.getCard())) {
             exiledNames.add(card.getName());
         }
         if (exiledNames.isEmpty()) return;

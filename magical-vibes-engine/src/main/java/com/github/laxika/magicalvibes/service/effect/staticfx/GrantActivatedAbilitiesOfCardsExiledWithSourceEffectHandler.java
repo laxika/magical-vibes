@@ -10,7 +10,10 @@ import com.github.laxika.magicalvibes.service.effect.StaticEffectContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Gives the named permanents the activated abilities of the cards of that type exiled with the source. */
+/**
+ * Gives the named permanents the activated abilities of the cards of that type exiled with the source by an ability of
+ * the copy effect supplying its abilities now (CR 607.1, 707.7).
+ */
 @Component
 @RequiredArgsConstructor
 public class GrantActivatedAbilitiesOfCardsExiledWithSourceEffectHandler
@@ -29,7 +32,7 @@ public class GrantActivatedAbilitiesOfCardsExiledWithSourceEffectHandler
         if (!support.names(context, grant.subject(), grant.filter())) {
             return;
         }
-        for (Card card : context.gameData().getCardsExiledByPermanent(context.sourceId())) {
+        for (Card card : context.gameData().getCardsExiledWith(context.sourceId(), context.sourceCard())) {
             if (!card.hasType(grant.cardType())) {
                 continue;
             }

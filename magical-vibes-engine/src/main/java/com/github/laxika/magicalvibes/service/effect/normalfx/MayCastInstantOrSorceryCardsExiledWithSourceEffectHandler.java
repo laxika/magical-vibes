@@ -38,7 +38,7 @@ public class MayCastInstantOrSorceryCardsExiledWithSourceEffectHandler implement
             return;
         }
 
-        List<Card> exiled = gameData.getCardsExiledByPermanent(sourcePermanentId).stream()
+        List<Card> exiled = gameData.getCardsExiledWith(sourcePermanentId, entry.getCard()).stream()
                 .filter(card -> card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))
                 .toList();
         if (exiled.isEmpty()) {

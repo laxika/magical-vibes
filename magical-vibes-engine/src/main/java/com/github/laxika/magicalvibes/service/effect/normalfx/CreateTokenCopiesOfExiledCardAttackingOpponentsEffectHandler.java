@@ -35,7 +35,7 @@ public class CreateTokenCopiesOfExiledCardAttackingOpponentsEffectHandler implem
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        List<Card> exiledCards = gameData.getCardsExiledByPermanent(entry.getSourcePermanentId());
+        List<Card> exiledCards = gameData.getCardsExiledWith(entry.getSourcePermanentId(), entry.getCard());
         List<Card> cardsToCopy = exiledCards.isEmpty() && entry.getSourceZone() == Zone.GRAVEYARD
                 ? List.of(entry.getCard())
                 : exiledCards;

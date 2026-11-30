@@ -90,7 +90,10 @@ public class ReturnAllCardsExiledWithSourceEffectHandler implements NormalEffect
         return named;
     }
 
-    /** The cards exiled with the source the effect returns; {@code null} with no source. */
+    /**
+     * The cards exiled with the source the effect returns, by an ability of the resolving ability's copy effect
+     * (CR 607.1, 707.7); {@code null} with no source.
+     */
     private List<ExiledCardEntry> cardsExiledWithSource(GameData gameData, StackEntry entry,
                                                         ReturnAllCardsExiledWithSourceEffect returnEffect,
                                                         UUID excludedCardId) {
@@ -106,18 +109,15 @@ public class ReturnAllCardsExiledWithSourceEffectHandler implements NormalEffect
         if (returnEffect.turnFaceUp()) {
             for (int i = 0; i < gameData.exiledCards.size(); i++) {
                 ExiledCardEntry exiledEntry = gameData.exiledCards.get(i);
-                if (sourcePermanentId.equals(exiledEntry.sourcePermanentId())
+                if (exiledEntry.exiledWith(sourcePermanentId, entry.getCard())
                         && exiledEntry.faceDown()) {
-                    gameData.exiledCards.set(i, new ExiledCardEntry(exiledEntry.card(),
-                            exiledEntry.ownerId(), exiledEntry.sourcePermanentId(), false,
-                            exiledEntry.exilerId(), exiledEntry.exiledTurnNumber(),
-                            exiledEntry.controllerTurnsTakenAtExile(), exiledEntry.abilityLink()));
+                    gameData.exiledCards.set(i, exiledEntry.withFaceDown(false));
                 }
             }
         }
 
         return gameData.exiledCards.stream()
-                .filter(e -> sourceId.equals(e.sourcePermanentId()))
+                .filter(e -> e.exiledWith(sourceId, entry.getCard()))
                 .filter(e -> excludedCardId == null
                         || !excludedCardId.equals(e.card().getId()))
                 .filter(e -> returnEffect.filter() == null

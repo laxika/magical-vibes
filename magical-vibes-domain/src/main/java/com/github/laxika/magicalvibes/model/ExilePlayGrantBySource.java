@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * "Until end of turn, you may play cards [you own] exiled with this": a source permanent's this-turn play permission
@@ -13,10 +14,13 @@ import java.util.Objects;
  * it began). Each card the exile service exiles with the source that {@link #cards()} names gets {@link #permission()},
  * without its cost change if it is a land card ("spells you cast this way cost less").
  *
- * @param cards      which cards exiled with the source it covers: {@code Subjects.exiledWithSource(...)}
- * @param permission the play permission each covered card gets, with its holder
+ * @param cards       which cards exiled with the source it covers: {@code Subjects.exiledWithSource(...)}
+ * @param permission  the play permission each covered card gets, with its holder
+ * @param copyScopeId the copy effect that supplied the granting ability ({@code Card.getCopyScopeId()}): only a
+ *                    card an ability of that copy effect exiles is covered (CR 607.1, 707.7)
  */
-public record ExilePlayGrantBySource(CardSubject cards, ExilePlayPermissionEffect permission) implements CardEffect {
+public record ExilePlayGrantBySource(CardSubject cards, ExilePlayPermissionEffect permission, UUID copyScopeId)
+        implements CardEffect {
 
     public ExilePlayGrantBySource {
         Objects.requireNonNull(cards, "cards");

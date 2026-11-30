@@ -32,7 +32,7 @@ public class PutCardExiledWithSourceIntoGraveyardCostTargetValidator {
         Permanent source = ctx.sourcePermanentSnapshot() != null
                 ? ctx.sourcePermanentSnapshot()
                 : findSourcePermanent(ctx.gameData(), ctx.sourceCard());
-        if (exiled == null || source == null || !source.getId().equals(exiled.sourcePermanentId())) {
+        if (exiled == null || source == null || !exiled.exiledWith(source.getId(), ctx.sourceCard())) {
             throw new IllegalStateException("Card was not exiled with this permanent");
         }
         if (effect.filter() != null && !predicateEvaluationService.matchesCardPredicate(

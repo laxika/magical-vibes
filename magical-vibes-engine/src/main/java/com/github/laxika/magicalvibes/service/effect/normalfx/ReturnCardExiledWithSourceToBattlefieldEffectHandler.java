@@ -79,7 +79,7 @@ public class ReturnCardExiledWithSourceToBattlefieldEffectHandler implements Nor
             }
             ExiledCardEntry target = gameData.findExiledCard(entry.getTargetId());
             if (target == null || target.faceDown()
-                    || !sourcePermanentId.equals(target.sourcePermanentId())
+                    || !target.exiledWith(sourcePermanentId, entry.getCard())
                     || (returnEffect.abilityLink() != null
                     && !returnEffect.abilityLink().equals(target.abilityLink()))
                     || (returnEffect.onlyCardsOwnedByController()
@@ -97,7 +97,7 @@ public class ReturnCardExiledWithSourceToBattlefieldEffectHandler implements Nor
         }
 
         List<Card> matching = gameData.exiledCards.stream()
-                .filter(e -> sourcePermanentId.equals(e.sourcePermanentId()))
+                .filter(e -> e.exiledWith(sourcePermanentId, entry.getCard()))
                 .filter(e -> returnEffect.abilityLink() == null
                         || returnEffect.abilityLink().equals(e.abilityLink()))
                 .filter(e -> !returnEffect.onlyCardsOwnedByController()

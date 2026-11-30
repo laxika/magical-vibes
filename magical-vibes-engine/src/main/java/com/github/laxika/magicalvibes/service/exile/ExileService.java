@@ -82,17 +82,14 @@ public class ExileService {
         if (source != null) {
             gameData.setImprintedCard(source.getCard(), card);
         }
-        gameData.exiledCards.replaceAll(exiled -> exiled.card().getId().equals(card.getId())
-                ? new com.github.laxika.magicalvibes.model.ExiledCardEntry(exiled.card(), exiled.ownerId(),
-                        sourcePermanentId, exiled.faceDown(), exiled.exilerId(), exiled.exiledTurnNumber(),
-                        exiled.controllerTurnsTakenAtExile(), exiled.abilityLink())
-                : exiled);
+        gameData.associateExiledCardWithSource(card.getId(), sourcePermanentId);
     }
 
     /**
      * Gives the card just exiled with {@code sourcePermanentId} the source's this-turn play grant when the grant covers
      * it: the cards a grant over the cards exiled with the source names include the ones exiled with it after it began
-     * (CR 611.2c). A card a replacement kept out of exile, or a source no longer on the battlefield, gets nothing.
+     * (CR 611.2c), those exiled by an ability of the granting ability's copy effect (CR 607.1, 707.7). A card a
+     * replacement kept out of exile, or a source no longer on the battlefield, gets nothing.
      */
     private void grantSourcePlayPermission(GameData gameData, Card card, UUID sourcePermanentId) {
         ExilePlayGrantBySource grant = sourcePermanentId == null ? null
@@ -104,7 +101,7 @@ public class ExileService {
         Permanent source = gameQueryService.findPermanentById(gameData, sourcePermanentId);
         ExilePlayPermissionEffect permission = grant.permission();
         if (exiled == null || source == null || !SubjectResolutionService.namesExiledCard(source,
-                permission.holderId(), exiled, grant.cards(), (judged, ownerId, filter) ->
+                grant.copyScopeId(), permission.holderId(), exiled, grant.cards(), (judged, ownerId, filter) ->
                         predicateEvaluationService != null && predicateEvaluationService.matchesCardPredicate(
                                 judged, filter, source.getCard().getId(), gameData, ownerId))) {
             return;

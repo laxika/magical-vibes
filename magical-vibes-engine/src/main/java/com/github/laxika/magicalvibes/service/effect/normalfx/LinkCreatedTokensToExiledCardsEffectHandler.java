@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -47,11 +46,10 @@ public class LinkCreatedTokensToExiledCardsEffectHandler implements NormalEffect
             return;
         }
         UUID anchorId = tokens.getFirst().getId();
+        UUID anchorCopyScopeId = tokens.getFirst().getCard().getCopyScopeId();
         Set<UUID> exiledIds = Set.copyOf(link.exiledCardIds());
         gameData.exiledCards.replaceAll(exiled -> exiledIds.contains(exiled.card().getId())
-                ? new ExiledCardEntry(exiled.card(), exiled.ownerId(), anchorId, exiled.faceDown(),
-                exiled.exilerId(), exiled.exiledTurnNumber(), exiled.controllerTurnsTakenAtExile(),
-                exiled.abilityLink())
+                ? exiled.withSource(anchorId, anchorCopyScopeId)
                 : exiled);
         tokens.stream().skip(1).forEach(token -> token.setLinkedExileSourceId(anchorId));
     }

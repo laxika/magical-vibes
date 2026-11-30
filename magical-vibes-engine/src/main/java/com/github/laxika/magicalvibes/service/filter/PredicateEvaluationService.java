@@ -815,7 +815,7 @@ public class PredicateEvaluationService {
                 Permanent source = sourcePermanentId == null
                         ? findPermanentByOriginalCardId(gameData, sourceCardId)
                         : gameQueryService.findPermanentById(gameData, sourcePermanentId);
-                yield source != null && gameData.getCardsExiledByPermanent(source.getId()).stream()
+                yield source != null && gameData.getCardsExiledWith(source.getId(), source.getCard()).stream()
                         .anyMatch(exiled -> card.getName() != null && card.getName().equals(exiled.getName()));
             }
             case CardHasSourceChosenColorPredicate ignored -> {
@@ -1263,9 +1263,12 @@ public class PredicateEvaluationService {
                     UUID linkedSourceId = sourcePermanentId != null ? sourcePermanentId
                             : source == null ? null : source.getId();
                     if (linkedSourceId != null) {
-                        // Every card still exiled with the permanent, and the recorded imprint while it is still
+                        // Every card still exiled with the permanent by its abilities' copy effect (CR 707.7; one that
+                        // left the battlefield: every card exiled with it), and the recorded imprint while it is still
                         // exiled (the pointer is cleared as a permanent enters, so it never names an older object's).
-                        List<Card> exiledWith = gameData.getCardsExiledByPermanent(linkedSourceId);
+                        List<Card> exiledWith = source != null
+                                ? gameData.getCardsExiledWith(linkedSourceId, source.getCard())
+                                : gameData.getCardsExiledByPermanent(linkedSourceId);
                         Card recorded = gameData.imprintedCards.get(sourceCardId);
                         if (recorded != null && gameData.findExiledCard(recorded.getId()) != null
                                 && exiledWith.stream().noneMatch(exiled -> exiled.getId().equals(recorded.getId()))) {

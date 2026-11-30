@@ -52,7 +52,7 @@ public class EyeOfTheStormExileAndCopyEffectHandler implements NormalEffectHandl
                     originalCard, " (Eye of the Storm)."));
         }
 
-        List<Card> exiledSpells = gameData.getCardsExiledByPermanent(sourcePermanentId).stream()
+        List<Card> exiledSpells = gameData.getCardsExiledWith(sourcePermanentId, entry.getCard()).stream()
                 .filter(card -> card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))
                 .toList();
         List<UUID> copyIds = new ArrayList<>(exiledSpells.size());

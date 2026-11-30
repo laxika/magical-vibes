@@ -57,7 +57,7 @@ public class GainActivatedAndTriggeredAbilitiesOfExiledCardsSelfEffectHandler
     private static List<Card> exiledByImprint(StaticEffectContext context) {
         synchronized (context.gameData().exiledCards) {
             return context.gameData().exiledCards.stream()
-                    .filter(exiled -> context.sourceId().equals(exiled.sourcePermanentId())
+                    .filter(exiled -> exiled.exiledWith(context.sourceId(), context.sourceCard())
                             && CardSubject.ExiledWithSource.IMPRINT.equals(exiled.abilityLink()))
                     .map(ExiledCardEntry::card)
                     .toList();

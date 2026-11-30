@@ -67,16 +67,16 @@ public class CreateTokenWithTriggeredAbilitiesOfExiledCardsEffectHandler impleme
                 entry.getCard().getSetCode(),
                 power,
                 toughness,
-                triggeredAbilitiesOfExiledCards(gameData, entry.getSourcePermanentId())
+                triggeredAbilitiesOfExiledCards(gameData, entry.getSourcePermanentId(), entry.getCard())
         ));
     }
 
-    private List<Ability> triggeredAbilitiesOfExiledCards(GameData gameData, UUID sourcePermanentId) {
+    private List<Ability> triggeredAbilitiesOfExiledCards(GameData gameData, UUID sourcePermanentId, Card readingCard) {
         if (sourcePermanentId == null) {
             return List.of();
         }
         List<Ability> abilities = new ArrayList<>();
-        for (Card card : gameData.getCardsExiledByPermanent(sourcePermanentId)) {
+        for (Card card : gameData.getCardsExiledWith(sourcePermanentId, readingCard)) {
             abilities.addAll(card.getTriggeredAbilities());
         }
         return abilities;

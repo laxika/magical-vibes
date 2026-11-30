@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -60,14 +61,14 @@ public class ManifestDreadEffectHandler implements NormalEffectHandlerBean {
                 return;
             }
 
-            ExiledCardEntry exiledCard = findExiledCard(gameData, sourcePermanentId);
+            ExiledCardEntry exiledCard = findExiledCard(gameData, sourcePermanentId, entry.getCard());
             if (exiledCard == null) {
                 return;
             }
             libraryOwnerId = exiledCard.ownerId();
             // Each player who owns a card exiled with the source manifests dread in turn (2024-09-20 ruling
             // when the enters ability resolved more than once); the rest are queued after this effect.
-            List<CardEffect> otherOwners = findOtherOwners(gameData, sourcePermanentId, libraryOwnerId).stream()
+            List<CardEffect> otherOwners = findOtherOwners(gameData, sourcePermanentId, entry.getCard(), libraryOwnerId).stream()
                     .<CardEffect>map(ownerId -> new ManifestDreadEffect(false, false, ownerId))
                     .toList();
             if (!otherOwners.isEmpty()) {
@@ -89,10 +90,11 @@ public class ManifestDreadEffectHandler implements NormalEffectHandlerBean {
                 "Choose one of these cards to manifest. Put the other into your graveyard."));
     }
 
-    private List<UUID> findOtherOwners(GameData gameData, UUID sourcePermanentId, UUID firstOwnerId) {
+    private List<UUID> findOtherOwners(GameData gameData, UUID sourcePermanentId, Card readingCard,
+                                       UUID firstOwnerId) {
         synchronized (gameData.exiledCards) {
             return gameData.exiledCards.stream()
-                    .filter(exiled -> sourcePermanentId.equals(exiled.sourcePermanentId()))
+                    .filter(exiled -> exiled.exiledWith(sourcePermanentId, readingCard))
                     .map(ExiledCardEntry::ownerId)
                     .filter(ownerId -> !ownerId.equals(firstOwnerId))
                     .distinct()
@@ -100,10 +102,10 @@ public class ManifestDreadEffectHandler implements NormalEffectHandlerBean {
         }
     }
 
-    private ExiledCardEntry findExiledCard(GameData gameData, UUID sourcePermanentId) {
+    private ExiledCardEntry findExiledCard(GameData gameData, UUID sourcePermanentId, Card readingCard) {
         synchronized (gameData.exiledCards) {
             return gameData.exiledCards.stream()
-                    .filter(exiled -> sourcePermanentId.equals(exiled.sourcePermanentId()))
+                    .filter(exiled -> exiled.exiledWith(sourcePermanentId, readingCard))
                     .findFirst()
                     .orElse(null);
         }

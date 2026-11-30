@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -43,9 +42,7 @@ public class PerpetuallyBecomeOnlyCardTypeEffectHandler implements NormalEffectH
             changed.setSubtypes(List.of());
             changed.freeze();
             gameData.exiledCards.replaceAll(exiled -> exiled.card().getId().equals(changed.getId())
-                    ? new ExiledCardEntry(changed, exiled.ownerId(), exiled.sourcePermanentId(), exiled.faceDown(),
-                    exiled.exilerId(), exiled.exiledTurnNumber(), exiled.controllerTurnsTakenAtExile(),
-                    exiled.abilityLink())
+                    ? exiled.withCard(changed)
                     : exiled);
             gameLogService.append(gameData, GameLog.cardThenUnlessHidden(gameData, changed, " perpetually becomes only "
                     + become.cardType().name().toLowerCase(Locale.ROOT) + "."));

@@ -287,7 +287,9 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
 
     /**
      * "The cards exiled with this artifact", "the exiled card" of a linked ability (CR 607.2a): the cards exiled with
-     * the source, as the permanent it is or last was, that are still in exile; with a {@code filter}, those matching
+     * the source, as the permanent it is or last was, that are still in exile, by an ability of the copy effect that
+     * supplied the reading ability, so a reader the source has as a copy doesn't read what it exiled before it became
+     * one (CR 607.1, 707.7; {@code ExiledCardEntry.copyScopeId}); with a {@code filter}, those matching
      * it as they are now, a card exiled face down as one with no characteristics (CR 406.3a). With an
      * {@code abilityLink}, only the cards the source's ability of that link exiled: an ability the source gained
      * exiles under a link of its own, so "creature cards exiled with it" doesn't read them (CR 607.2a, 607.5). With

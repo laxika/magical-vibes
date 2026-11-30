@@ -39,7 +39,7 @@ public class ConjureDuplicateOfTargetExiledCardIntoHandEffectTargetValidator {
         }
 
         UUID sourcePermanentId = sourcePermanentId(ctx);
-        if (sourcePermanentId == null || !sourcePermanentId.equals(exiled.sourcePermanentId())) {
+        if (sourcePermanentId == null || !exiled.exiledWith(sourcePermanentId, ctx.sourceCard())) {
             throw new IllegalStateException("Target card was not exiled with this permanent");
         }
     }

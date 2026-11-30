@@ -1942,10 +1942,11 @@ public class GameData {
      * A one-card, source-linked cast grant that also covers cards exiled with the source later in the
      * turn (CR 611.2c: a continuous effect that only modifies the rules is not limited to the objects
      * that existed when it began). Each card it covers is materialised as an {@link ExileCastPermission}
-     * sharing {@code grantId}; consuming one removes the whole grant.
+     * sharing {@code grantId}; consuming one removes the whole grant. It covers the cards exiled with the source by
+     * an ability of the granting ability's copy effect {@code sourceCopyScopeId} (CR 607.1, 707.7).
      */
     public record ExileCastWildcardPermission(UUID grantId, UUID sourcePermanentId, UUID sourceCardId,
-                                              UUID castingPlayerId, boolean ownOnly, CardPredicate filter,
+                                              UUID sourceCopyScopeId, UUID castingPlayerId, boolean ownOnly, CardPredicate filter,
                                               boolean withoutPayingManaCost,
                                               boolean putOnBottomOfOwnersLibrary) implements CardEffect {}
 
@@ -8668,9 +8669,7 @@ public class GameData {
                 if (controllerId.equals(entry.ownerId())) {
                     Card transformed = transformCardForBombardment(entry.card(), replacements);
                     if (transformed != entry.card()) {
-                        exiledCards.set(i, new ExiledCardEntry(transformed, entry.ownerId(),
-                                entry.sourcePermanentId(), entry.faceDown(), entry.exilerId(),
-                                entry.exiledTurnNumber(), entry.controllerTurnsTakenAtExile(), entry.abilityLink()));
+                        exiledCards.set(i, entry.withCard(transformed));
                     }
                 }
             }
@@ -8835,9 +8834,7 @@ public class GameData {
                 ExiledCardEntry entry = exiledCards.get(i);
                 Card original = originalCards.get(entry.card().getId());
                 if (original != null) {
-                    exiledCards.set(i, new ExiledCardEntry(original, entry.ownerId(), entry.sourcePermanentId(),
-                            entry.faceDown(), entry.exilerId(), entry.exiledTurnNumber(),
-                            entry.controllerTurnsTakenAtExile(), entry.abilityLink()));
+                    exiledCards.set(i, entry.withCard(original));
                 }
             }
         }
@@ -8880,11 +8877,31 @@ public class GameData {
                 .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
     }
 
-    /** Returns cards exiled by a specific permanent (by source permanent ID). Never null. */
+    /**
+     * Every card exiled with the permanent {@code sourcePermanentId}, whichever of its abilities exiled it. For what
+     * isn't a linked ability's reading: an "until ... leaves the battlefield" return (CR 610.3) or what the zone shows.
+     * A linked "cards exiled with this" reader uses {@link #getCardsExiledWith}. Never null.
+     */
     public List<Card> getCardsExiledByPermanent(UUID sourcePermanentId) {
         if (sourcePermanentId == null) return new ArrayList<>();
         return exiledCards.stream()
                 .filter(e -> sourcePermanentId.equals(e.sourcePermanentId()))
+                .map(ExiledCardEntry::card)
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+    }
+
+    /**
+     * The cards a linked "cards exiled with this" ability of {@code readingCard} reads on the permanent
+     * {@code sourcePermanentId}: those exiled with it by an ability of the same copy effect
+     * ({@link Card#getCopyScopeId()}), so a permanent that becomes a copy doesn't read what its earlier abilities
+     * exiled (CR 607.1, 607.2a, 707.7). {@code readingCard} is the resolving ability's card (the stack entry's, kept
+     * from when it was put on the stack, CR 113.7a) or, for a static ability, the permanent's current card. Never
+     * null.
+     */
+    public List<Card> getCardsExiledWith(UUID sourcePermanentId, Card readingCard) {
+        UUID copyScopeId = readingCard == null ? null : readingCard.getCopyScopeId();
+        return exiledCards.stream()
+                .filter(e -> e.exiledWithUnderScope(sourcePermanentId, copyScopeId))
                 .map(ExiledCardEntry::card)
                 .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
     }
@@ -8895,13 +8912,12 @@ public class GameData {
                 || oldSourcePermanentId.equals(newSourcePermanentId)) {
             return;
         }
+        UUID newCopyScopeId = copyScopeOfExilingAbility(newSourcePermanentId);
         synchronized (exiledCards) {
             for (int i = 0; i < exiledCards.size(); i++) {
                 ExiledCardEntry entry = exiledCards.get(i);
                 if (oldSourcePermanentId.equals(entry.sourcePermanentId())) {
-                    exiledCards.set(i, new ExiledCardEntry(
-                            entry.card(), entry.ownerId(), newSourcePermanentId, entry.faceDown(),
-                            entry.exilerId(), entry.exiledTurnNumber(), entry.controllerTurnsTakenAtExile(), entry.abilityLink()));
+                    exiledCards.set(i, entry.withSource(newSourcePermanentId, newCopyScopeId));
                 }
             }
         }
@@ -8939,8 +8955,34 @@ public class GameData {
         spellsWithPlotOnResolution.remove(card.getId());
         if (putOnBottomOfLibraryInsteadOfExile(ownerId, card)) return;
         commanderEnteredReturnZone(card);
-        exiledCards.add(new ExiledCardEntry(card, ownerId, sourcePermanentId, false, turnNumber));
+        exiledCards.add(new ExiledCardEntry(card, ownerId, sourcePermanentId, false, null, turnNumber, -1, null,
+                copyScopeOfExilingAbility(sourcePermanentId)));
         notifyCardsExiled(card, false);
+    }
+
+    /**
+     * The copy effect supplying the ability of {@code sourcePermanentId} that exiles a card with it now, which the
+     * exile records so only that copy effect's linked readers read the card (CR 607.1, 707.7): the scope of the
+     * resolving ability's card when that ability is the source's, since an ability on the stack keeps the abilities
+     * its source had when it was put there (CR 113.7a); otherwise the source permanent's current copy effect (a
+     * cost, a replacement). {@code null} for no source, a source not on the battlefield, or one that is no copy.
+     */
+    private UUID copyScopeOfExilingAbility(UUID sourcePermanentId) {
+        if (sourcePermanentId == null) {
+            return null;
+        }
+        StackEntry entry = resolvingEntry != null ? resolvingEntry : pendingEffectResolutionEntry;
+        if (entry != null && sourcePermanentId.equals(entry.getSourcePermanentId()) && entry.getCard() != null) {
+            return entry.getCard().getCopyScopeId();
+        }
+        for (List<Permanent> battlefield : playerBattlefields.values()) {
+            for (Permanent permanent : battlefield) {
+                if (sourcePermanentId.equals(permanent.getId())) {
+                    return permanent.getCard().getCopyScopeId();
+                }
+            }
+        }
+        return null;
     }
 
     /**
@@ -8960,9 +9002,8 @@ public class GameData {
             for (int i = 0; i < exiledCards.size(); i++) {
                 ExiledCardEntry exiled = exiledCards.get(i);
                 if (exiled.card().getId().equals(cardId)) {
-                    exiledCards.set(i, new ExiledCardEntry(exiled.card(), exiled.ownerId(),
-                            sourcePermanentId, exiled.faceDown(), exiled.exilerId(),
-                            exiled.exiledTurnNumber(), exiled.controllerTurnsTakenAtExile(), exiled.abilityLink()));
+                    exiledCards.set(i, exiled.withSource(sourcePermanentId,
+                            copyScopeOfExilingAbility(sourcePermanentId)));
                     return true;
                 }
             }
@@ -8976,9 +9017,7 @@ public class GameData {
             for (int i = 0; i < exiledCards.size(); i++) {
                 ExiledCardEntry exiled = exiledCards.get(i);
                 if (exiled.card().getId().equals(cardId)) {
-                    exiledCards.set(i, new ExiledCardEntry(exiled.card(), exiled.ownerId(),
-                            exiled.sourcePermanentId(), exiled.faceDown(), exilerId,
-                            exiled.exiledTurnNumber(), exiled.controllerTurnsTakenAtExile(), exiled.abilityLink()));
+                    exiledCards.set(i, exiled.withExilerId(exilerId));
                     return true;
                 }
             }
@@ -9120,7 +9159,8 @@ public class GameData {
         spellsWithPlotOnResolution.remove(card.getId());
         if (putOnBottomOfLibraryInsteadOfExile(ownerId, card)) return;
         commanderEnteredReturnZone(card);
-        exiledCards.add(new ExiledCardEntry(card, ownerId, sourcePermanentId, faceDown, turnNumber));
+        exiledCards.add(new ExiledCardEntry(card, ownerId, sourcePermanentId, faceDown, null, turnNumber, -1, null,
+                copyScopeOfExilingAbility(sourcePermanentId)));
         notifyCardsExiled(card, faceDown);
     }
 
@@ -9131,7 +9171,8 @@ public class GameData {
         spellsWithPlotOnResolution.remove(card.getId());
         if (putOnBottomOfLibraryInsteadOfExile(ownerId, card)) return;
         commanderEnteredReturnZone(card);
-        exiledCards.add(new ExiledCardEntry(card, ownerId, sourcePermanentId, faceDown, exilerId));
+        exiledCards.add(new ExiledCardEntry(card, ownerId, sourcePermanentId, faceDown, exilerId, -1, -1, null,
+                copyScopeOfExilingAbility(sourcePermanentId)));
         notifyCardsExiled(card, faceDown);
     }
 
@@ -9166,7 +9207,8 @@ public class GameData {
                         entry.sourcePermanentId(), true, foretellingPlayerId, turnNumber,
                         foretellingPlayerId == null
                                 ? -1
-                                : turnsTakenByPlayer.getOrDefault(foretellingPlayerId, 0)));
+                                : turnsTakenByPlayer.getOrDefault(foretellingPlayerId, 0),
+                        entry.abilityLink(), entry.copyScopeId()));
                 foretoldCardIds.add(cardId);
                 foretoldCardTurnsTaken.put(cardId, Map.copyOf(turnsTakenByPlayer));
                 if (foretellCost != null) {
@@ -9196,6 +9238,30 @@ public class GameData {
      * also source-tracked (e.g. Ixalan's Binding records both) appears only once.
      */
     public List<ExiledCardEntry> getExiledWithPermanentEntries(UUID permanentId, UUID permanentCardId) {
+        return exiledWithEntries(permanentId, permanentCardId, false, null);
+    }
+
+    /**
+     * The entries a linked "cards exiled with this" ability of {@code readingCard} reads on the permanent
+     * {@code permanentId}: the card imprinted on {@code readingCard} (if still in exile) plus the entries exiled with
+     * the permanent by an ability of {@code readingCard}'s copy effect (CR 607.1, 707.7). {@code readingCard} is the
+     * resolving ability's card, or the permanent's current card for a static or mana ability.
+     */
+    public List<ExiledCardEntry> getExiledWithEntries(UUID permanentId, Card readingCard) {
+        return readingCard == null ? exiledWithEntries(permanentId, null, true, null)
+                : exiledWithEntries(permanentId, readingCard.getId(), true, readingCard.getCopyScopeId());
+    }
+
+    /**
+     * As {@link #getExiledWithEntries(UUID, Card)}, for a reader kept by ids: the card {@code readingCardId} and the
+     * copy effect {@code copyScopeId} (a lasting grant that recorded them when its ability resolved).
+     */
+    public List<ExiledCardEntry> getExiledWithEntries(UUID permanentId, UUID readingCardId, UUID copyScopeId) {
+        return exiledWithEntries(permanentId, readingCardId, true, copyScopeId);
+    }
+
+    private List<ExiledCardEntry> exiledWithEntries(UUID permanentId, UUID permanentCardId, boolean scoped,
+                                                    UUID copyScopeId) {
         List<ExiledCardEntry> entries = new ArrayList<>();
         Card imprinted = permanentCardId != null ? imprintedCards.get(permanentCardId) : null;
         if (imprinted != null) {
@@ -9206,7 +9272,8 @@ public class GameData {
         }
         if (permanentId != null) {
             for (ExiledCardEntry e : exiledCards) {
-                if (permanentId.equals(e.sourcePermanentId())
+                if ((scoped ? e.exiledWithUnderScope(permanentId, copyScopeId)
+                        : permanentId.equals(e.sourcePermanentId()))
                         && (imprinted == null || !e.card().getId().equals(imprinted.getId()))) {
                     entries.add(e);
                 }
@@ -9870,8 +9937,7 @@ public class GameData {
             ExiledCardEntry e = it.next();
             if (e.sourcePermanentId() != null) {
                 it.remove();
-                updated.add(new ExiledCardEntry(e.card(), e.ownerId(), null, e.faceDown(), e.exilerId(),
-                        e.exiledTurnNumber(), e.controllerTurnsTakenAtExile(), e.abilityLink()));
+                updated.add(e.withSource(null, null));
             }
         }
         exiledCards.addAll(updated);

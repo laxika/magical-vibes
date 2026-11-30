@@ -5,6 +5,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -98,5 +100,79 @@ class GameDataExileTrackingTest {
 
         assertThat(gd.findExiledCard(hidden.getId()).faceDown()).isTrue();
         assertThat(gd.findExiledCard(shown.getId()).faceDown()).isFalse();
+    }
+
+    private Permanent sourceOnBattlefield(UUID copyScopeId) {
+        Card sourceCard = card("Source");
+        sourceCard.setCopyScopeId(copyScopeId);
+        Permanent source = new Permanent(sourceCard);
+        gd.playerBattlefields.put(ownerId, new ArrayList<>(List.of(source)));
+        return source;
+    }
+
+    private Card readerOfScope(UUID copyScopeId) {
+        Card reader = card("Reader");
+        reader.setCopyScopeId(copyScopeId);
+        return reader;
+    }
+
+    @Test
+    @DisplayName("An exile with a permanent records the copy effect supplying its abilities, and only that scope's readers read it")
+    void exileRecordsTheSourcesCopyScope() {
+        UUID scope = UUID.randomUUID();
+        Permanent source = sourceOnBattlefield(scope);
+        Card exiled = card("Exiled");
+
+        gd.addToExile(ownerId, exiled, source.getId());
+
+        assertThat(gd.findExiledCard(exiled.getId()).copyScopeId()).isEqualTo(scope);
+        assertThat(gd.getCardsExiledWith(source.getId(), readerOfScope(scope))).containsExactly(exiled);
+        assertThat(gd.getCardsExiledWith(source.getId(), readerOfScope(null))).isEmpty();
+        assertThat(gd.getCardsExiledByPermanent(source.getId())).containsExactly(exiled);
+    }
+
+    @Test
+    @DisplayName("An exile made by the source's resolving ability records that ability's copy effect, not the source's current one")
+    void exileByTheResolvingAbilityRecordsItsScope() {
+        Permanent source = sourceOnBattlefield(UUID.randomUUID());
+        gd.resolvingEntry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, card("Before the copy"), ownerId,
+                "ability", List.of(), null, source.getId());
+        Card exiled = card("Exiled");
+
+        gd.addToExile(ownerId, exiled, source.getId(), true);
+
+        assertThat(gd.findExiledCard(exiled.getId()).copyScopeId()).isNull();
+        assertThat(gd.getCardsExiledWith(source.getId(), readerOfScope(null))).containsExactly(exiled);
+    }
+
+    @Test
+    @DisplayName("An exile with a source not on the battlefield records no copy effect")
+    void exileWithAnAbsentSourceRecordsNoScope() {
+        Card exiled = card("Exiled");
+
+        gd.addToExile(ownerId, exiled, sourcePermanentId, false, ownerId);
+
+        assertThat(gd.findExiledCard(exiled.getId()).copyScopeId()).isNull();
+        assertThat(gd.getCardsExiledWith(sourcePermanentId, null)).containsExactly(exiled);
+    }
+
+    @Test
+    @DisplayName("Linking, re-associating and clearing an exile keep its copy effect consistent with its source")
+    void scopeFollowsTheSource() {
+        UUID scope = UUID.randomUUID();
+        Permanent source = sourceOnBattlefield(scope);
+        Card exiled = card("Exiled");
+        gd.addToExile(ownerId, exiled);
+
+        gd.associateExiledCardWithSource(exiled.getId(), source.getId());
+        assertThat(gd.findExiledCard(exiled.getId()).copyScopeId()).isEqualTo(scope);
+
+        gd.linkExiledCardToAbility(exiled.getId(), "imprint");
+        gd.recordExiler(exiled.getId(), ownerId);
+        assertThat(gd.findExiledCard(exiled.getId()).copyScopeId()).isEqualTo(scope);
+
+        gd.clearAllSourceTracking();
+        assertThat(gd.findExiledCard(exiled.getId()).copyScopeId()).isNull();
+        assertThat(gd.findExiledCard(exiled.getId()).abilityLink()).isEqualTo("imprint");
     }
 }

@@ -171,7 +171,7 @@ public final class AnyColorManaChoiceSupport {
         }
         List<ManaColor> allowedColors = switch (effect.restriction()) {
             case IMPRINTED_CARD_COLORS -> imprintedCardColors(gameQueryService, gameData, sourceCard);
-            case EXILED_CARD_COLORS -> exiledCardColors(gameQueryService, gameData, sourcePermanentId);
+            case EXILED_CARD_COLORS -> exiledCardColors(gameQueryService, gameData, sourcePermanentId, sourceCard);
             case SOURCE_PERMANENT_COLORS, CREATURE_COLORS_ABILITIES -> sourcePermanentColors(sourceColors);
             case CHOSEN_COLORS -> chosenPermanentColors(gameData, sourcePermanentId);
             case COMMANDER_COLOR_IDENTITY, COMMANDER_COLOR_IDENTITY_WITH_ENTRY_COUNTERS ->
@@ -361,7 +361,7 @@ public final class AnyColorManaChoiceSupport {
                                 playerId, fromCreature, amount, colors);
             }
             case EXILED_CARD_COLORS -> {
-                List<ManaColor> colors = exiledCardColors(gameQueryService, gameData, sourcePermanentId);
+                List<ManaColor> colors = exiledCardColors(gameQueryService, gameData, sourcePermanentId, sourceCard);
                 yield colors.isEmpty()
                         ? null
                         : ChoiceContext.ManaColorChoice.fixedColorCombination(
@@ -471,12 +471,16 @@ public final class AnyColorManaChoiceSupport {
                 .toList();
     }
 
+    /**
+     * The colors among the cards exiled with {@code sourcePermanentId} by an ability of the copy effect supplying
+     * {@code sourceCard}'s abilities (CR 607.1, 707.7).
+     */
     private static List<ManaColor> exiledCardColors(GameQueryService gameQueryService, GameData gameData,
-                                                    UUID sourcePermanentId) {
+                                                    UUID sourcePermanentId, Card sourceCard) {
         if (sourcePermanentId == null) {
             return List.of();
         }
-        List<Set<CardColor>> exiledColors = gameData.getCardsExiledByPermanent(sourcePermanentId).stream()
+        List<Set<CardColor>> exiledColors = gameData.getCardsExiledWith(sourcePermanentId, sourceCard).stream()
                 .map(card -> gameQueryService.getEffectiveCardColors(gameData, card))
                 .toList();
         return ManaColor.COLORS.stream()

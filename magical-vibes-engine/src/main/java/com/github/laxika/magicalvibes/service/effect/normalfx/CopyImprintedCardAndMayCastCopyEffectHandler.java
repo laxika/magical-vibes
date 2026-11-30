@@ -74,7 +74,7 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
             // "Copy the other": every card exiled with the source besides the first one with the name of the cast card,
             // read as the ability resolves (a doubled imprint trigger links more than two). None has the name: nothing.
             StackEntry spell = CopySupport.triggeringSpell(gameData, entry);
-            List<Card> exiled = gameData.getCardsExiledByPermanent(entry.getSourcePermanentId());
+            List<Card> exiled = gameData.getCardsExiledWith(entry.getSourcePermanentId(), entry.getCard());
             Card matching = spell == null || spell.getCard() == null ? null : exiled.stream()
                     .filter(card -> card.getName().equals(spell.getCard().getName()))
                     .findFirst().orElse(null);
@@ -89,7 +89,7 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
             if (imprinted != null) {
                 imprintedCards.add(imprinted);
             }
-            for (Card exiled : gameData.getCardsExiledByPermanent(entry.getSourcePermanentId())) {
+            for (Card exiled : gameData.getCardsExiledWith(entry.getSourcePermanentId(), entry.getCard())) {
                 if (imprintedCards.stream().noneMatch(card -> card.getId().equals(exiled.getId()))) {
                     imprintedCards.add(exiled);
                 }

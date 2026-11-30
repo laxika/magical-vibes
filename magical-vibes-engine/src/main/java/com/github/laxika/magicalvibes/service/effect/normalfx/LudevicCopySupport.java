@@ -39,7 +39,7 @@ public class LudevicCopySupport {
         List<Card> creatureCards = new ArrayList<>();
         synchronized (gameData.exiledCards) {
             for (ExiledCardEntry entry : gameData.exiledCards) {
-                if (source.getId().equals(entry.sourcePermanentId())
+                if (entry.exiledWith(source.getId(), source.getCard())
                         && !entry.faceDown()
                         && entry.card().hasType(CardType.CREATURE)) {
                     creatureCards.add(entry.card());

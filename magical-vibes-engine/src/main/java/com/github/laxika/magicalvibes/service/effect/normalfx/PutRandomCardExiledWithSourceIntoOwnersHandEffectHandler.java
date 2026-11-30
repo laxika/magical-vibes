@@ -43,7 +43,7 @@ public class PutRandomCardExiledWithSourceIntoOwnersHandEffectHandler implements
 
         UUID sourceId = sourcePermanentId;
         List<ExiledCardEntry> matching = gameData.exiledCards.stream()
-                .filter(exiled -> sourceId.equals(exiled.sourcePermanentId()))
+                .filter(exiled -> exiled.exiledWith(sourceId, entry.getCard()))
                 .toList();
         if (matching.isEmpty()) {
             return;

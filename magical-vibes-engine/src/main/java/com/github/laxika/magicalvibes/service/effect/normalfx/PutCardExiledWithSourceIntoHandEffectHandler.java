@@ -55,7 +55,7 @@ public class PutCardExiledWithSourceIntoHandEffectHandler implements NormalEffec
         if (sourcePermanentId == null) return;
 
         List<Card> matching = gameData.exiledCards.stream()
-                .filter(e -> sourcePermanentId.equals(e.sourcePermanentId())
+                .filter(e -> e.exiledWith(sourcePermanentId, entry.getCard())
                         && (returnEffect.toOwnersHand() || controllerId.equals(e.ownerId())))
                 .map(com.github.laxika.magicalvibes.model.ExiledCardEntry::card)
                 .filter(c -> (requiredName == null || requiredName.equals(c.getName()))

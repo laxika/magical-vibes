@@ -38,7 +38,7 @@ public class PerpetuallySetTargetExiledCreatureBasePowerToughnessAndLoseAbilitie
             Permanent source = findSourcePermanent(ctx);
             sourcePermanentId = source == null ? null : source.getId();
         }
-        if (sourcePermanentId == null || !sourcePermanentId.equals(exiled.sourcePermanentId())) {
+        if (sourcePermanentId == null || !exiled.exiledWith(sourcePermanentId, ctx.sourceCard())) {
             throw new IllegalStateException("Target card was not exiled with this permanent");
         }
     }

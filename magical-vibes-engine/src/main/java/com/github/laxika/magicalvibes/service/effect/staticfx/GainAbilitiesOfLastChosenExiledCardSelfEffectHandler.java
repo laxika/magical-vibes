@@ -42,7 +42,8 @@ public class GainAbilitiesOfLastChosenExiledCardSelfEffectHandler implements Sta
     public void apply(StaticEffectContext context, CardEffect effect, StaticBonusAccumulator accumulator) {
         Card chosenCard = context.source().getLastChosenExiledCard();
         if (chosenCard == null) return;
-        if (context.gameData() != null && context.gameData().getCardsExiledByPermanent(context.source().getId())
+        if (context.gameData() != null && context.gameData().getCardsExiledWith(context.source().getId(),
+                context.source().getCard())
                 .stream().noneMatch(c -> c.getId().equals(chosenCard.getId()))) {
             return;
         }

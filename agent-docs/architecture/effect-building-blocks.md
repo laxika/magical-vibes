@@ -142,6 +142,11 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 - A choice one ability makes for its linked ability to read ("the chosen creature", "the creature put onto the battlefield with
   this") is `Permanent.setLinkedChoice(LinkedChoice, id)` / `getLinkedChoice`, kept per pair and per `Card.copyScopeId`, so a pair
   never reads another pair's choice and a copy only its own (CR 607.1, 707.7); a new pair gets a `LinkedChoice` constant.
+- An exile with a source records the copy effect of the ability that made it (`ExiledCardEntry.copyScopeId`, set by `GameData`'s
+  exile funnel from the resolving entry's card, CR 113.7a). A linked "cards exiled with this" reader reads
+  `GameData.getCardsExiledWith(sourceId, readingCard)`, `getExiledWithEntries` or `ExiledCardEntry.exiledWith`, the reading card
+  being the entry's at resolution and the permanent's for a static or mana ability; `getCardsExiledByPermanent` is for an
+  "until ... leaves" return (CR 610.3) or the zone's view. Derive an `ExiledCardEntry` with its `with...` methods, never by re-listing its components.
 - A declined `MayEffect` runs no step and records nothing: an "if you do" after it would read an older step of that kind.
 - A new damage, discard or sacrifice primitive calls `recordStep(kind, NONE)` first: central hooks add results to the latest step of
   that kind.

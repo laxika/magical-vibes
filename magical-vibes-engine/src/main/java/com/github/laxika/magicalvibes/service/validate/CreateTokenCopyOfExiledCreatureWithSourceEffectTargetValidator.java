@@ -36,7 +36,7 @@ public class CreateTokenCopyOfExiledCreatureWithSourceEffectTargetValidator {
         Permanent source = ctx.sourcePermanentSnapshot() != null
                 ? ctx.sourcePermanentSnapshot()
                 : findSourcePermanent(ctx);
-        if (source == null || !source.getId().equals(exiled.sourcePermanentId())) {
+        if (source == null || !exiled.exiledWith(source.getId(), ctx.sourceCard())) {
             throw new IllegalStateException("Target card was not exiled with this permanent");
         }
     }

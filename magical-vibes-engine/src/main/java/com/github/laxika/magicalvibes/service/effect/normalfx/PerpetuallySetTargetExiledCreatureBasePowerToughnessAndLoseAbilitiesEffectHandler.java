@@ -42,7 +42,7 @@ public class PerpetuallySetTargetExiledCreatureBasePowerToughnessAndLoseAbilitie
             if (exiled == null || exiled.faceDown() || !exiled.card().hasType(CardType.CREATURE)) {
                 continue;
             }
-            if (sourcePermanentId != null && !sourcePermanentId.equals(exiled.sourcePermanentId())) {
+            if (sourcePermanentId != null && !exiled.exiledWith(sourcePermanentId, entry.getCard())) {
                 continue;
             }
 
@@ -58,10 +58,7 @@ public class PerpetuallySetTargetExiledCreatureBasePowerToughnessAndLoseAbilitie
                 for (int i = 0; i < gameData.exiledCards.size(); i++) {
                     ExiledCardEntry current = gameData.exiledCards.get(i);
                     if (targetId.equals(current.card().getId())) {
-                        gameData.exiledCards.set(i, new ExiledCardEntry(modified,
-                                current.ownerId(), current.sourcePermanentId(), current.faceDown(),
-                                current.exilerId(), current.exiledTurnNumber(),
-                                current.controllerTurnsTakenAtExile(), current.abilityLink()));
+                        gameData.exiledCards.set(i, current.withCard(modified));
                         break;
                     }
                 }

@@ -42,7 +42,7 @@ public class PutAllCardsExiledWithSourceIntoOwnersHandsEffectHandler implements 
 
         UUID sourceId = sourcePermanentId;
         List<ExiledCardEntry> toReturn = gameData.exiledCards.stream()
-                .filter(exiled -> (returnEffect.anySourcePermanent() || sourceId.equals(exiled.sourcePermanentId()))
+                .filter(exiled -> (returnEffect.anySourcePermanent() || exiled.exiledWith(sourceId, entry.getCard()))
                         && (!returnEffect.onlyControllerOwned()
                         || entry.getControllerId().equals(exiled.ownerId()))
                         && (!returnEffect.onlyIntelCounters()

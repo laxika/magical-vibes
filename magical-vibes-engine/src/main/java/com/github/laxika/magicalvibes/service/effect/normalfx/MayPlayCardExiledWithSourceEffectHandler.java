@@ -36,7 +36,7 @@ public class MayPlayCardExiledWithSourceEffectHandler implements NormalEffectHan
             return;
         }
 
-        List<Card> exiledCards = gameData.getCardsExiledByPermanent(sourcePermanentId);
+        List<Card> exiledCards = gameData.getCardsExiledWith(sourcePermanentId, entry.getCard());
         if (exiledCards.isEmpty()) {
             gameLogService.append(gameData,
                     GameLog.cardThen(entry.getCard(), " has no cards exiled with it to play."));

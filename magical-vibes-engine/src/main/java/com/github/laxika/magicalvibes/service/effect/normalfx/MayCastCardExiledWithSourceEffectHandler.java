@@ -57,7 +57,7 @@ public class MayCastCardExiledWithSourceEffectHandler implements NormalEffectHan
                 ? null
                 : amountEvaluationService.evaluate(gameData, castEffect.manaValue(),
                         AmountContext.forStackEntry(entry, null));
-        List<Card> exiled = gameData.getCardsExiledByPermanent(sourcePermanentId).stream()
+        List<Card> exiled = gameData.getCardsExiledWith(sourcePermanentId, entry.getCard()).stream()
                 .filter(card -> !castEffect.ownOnly()
                         || controllerId.equals(gameData.findExiledCard(card.getId()).ownerId()))
                 .filter(card -> castEffect.filter() == null

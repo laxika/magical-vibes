@@ -906,28 +906,84 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ## 22. A copied "exiled with" reader sees every exile of the copier
 
-**Status:** open · **Found:** 2026-11-27, rules-fixes run LY-5 (entry 18, line O33); moved here 2026-11-28 by the owner
+**Status:** in progress (batches 1 to 5 of 6 done 2026-11-30; one owner question) · **Found:** 2026-11-27, rules-fixes run LY-5 (entry 18, line O33);
+moved here 2026-11-28 by the owner
 
-**Problem.** For Valki, and any "becomes a copy" of a card with an exile/return pair, a copied reader of every link
-(`exiledWithSource()`, about 200 cards) still reads the cards the copier exiled with its own abilities. Valki's hand exile records
-no link, so with two or more opponents a copied unlinked reader (Lazav, Wearer of Faces) sees it too. LY-5 fixed the borrowers
-(Myr Welder, Territory Forge, Idris and Locus read their own exile's link). No two-player case was found where a copied
-non-borrower reader observes it.
+**Problem.** A copied "cards exiled with this" reader (about 200 cards) reads the cards the copier exiled with its earlier
+abilities (CR 607.1, 607.2a, 707.7). A two-player case exists, which LY-5 didn't find: Valki exiles Rona, Disciple of Gix from
+the opponent's hand, becomes a copy of it, and the copied "you may cast spells from among cards exiled with Rona" casts that
+Rona (fixed in batch 3). With two or more opponents a copied unlinked reader (Lazav, Wearer of Faces) reads Valki's hand exile too.
 
-**Why it matters.** CR 607.1 and 607.2a: an "exiled with this" ability refers only to the cards its own linked exile ability
-exiled, not to cards some other ability of the same object exiled.
+**Link model (owner-approved 2026-11-30).** Not a link per printed ability: the copy effect, as entry 20 keys linked choices.
+Each exile records `ExiledCardEntry.copyScopeId`, and a linked reader reads `GameData.getCardsExiledWith(sourceId, readingCard)`.
+The reading card is the stack entry's card for a resolving ability (an ability keeps its source's old abilities, CR 113.7a;
+Valki's ruling on activating in response) and the permanent's current card for a static. `abilityLink` (IMPRINT, CRAFT,
+`gained:`, UNLINKED) stays as the second key for pairs in one scope. An exile from before a copy effect counts again when it ends.
 
-**Proposed direction.** Every printed exile records a link to the ability that made it, and `exiledWithSource()` readers ask for
-the link of their own paired ability. Migrate the about 200 readers by family.
+**Done (batch 1).** The model, the write funnel and the reader API, with no reader moved. `GameData`'s exile funnel
+(`addToExile`, `associateExiledCardWithSource`, `transferCardsExiledByPermanent`) records the scope of the resolving entry's card
+when that entry is the source's, else the source permanent's current one. `ExiledCardEntry` is derived only by its `with...`
+methods (every rebuild site moved), so the field isn't dropped. The scope is in the layered board fingerprint. Tests:
+`GameDataExileTrackingTest`, `GameDataDeepCopyTest`, and the Valki pins (a copied Rona ability's own exile; an activation
+resolving after Valki became a copy).
 
-**Prompt to start it:**
+**Done (batch 2).** `CardSubject.ExiledWithSource` in `SubjectResolutionService` reads only its copy effect's exiles: the
+resolution form under the entry card's scope, the static form (`namesExiledCard`, `namedCards`) under the source's current card.
+`ExilePlayGrantBySource` records its granting ability's scope, and a card exiled later that turn under another copy effect isn't
+covered (CR 611.2c). Tests: Valki as Death-Mask Duplicant (no keywords from Valki's exile; the copied ability's own exile lends
+them), Lazav as Hoarding Dragon (the copied death trigger doesn't return Lazav's exile), `SubjectResolutionServiceTest`.
+`CardSubject.TargetExiledCard.exiledWithSource()` stays with the targeted path (see the owner question).
+
+**Done (batch 3).** The static and permission readers read under the source's current copy effect: every static
+`AllowCastFromCardsExiledWithSourceEffect` path (`CastingPermissionService.applies`), `CantCastSpellsWithSameNameAsExiledCard`,
+`GrantActivatedAbilitiesOfCardsExiledWithSource`, `ProtectionFromImprintedCardTypes` and
+`ReduceOwnCastCostForEachSharedCardTypeWithExiledCards` (`GainKeywordsOf...` moved in batch 2). Tests: Valki as Rona, Circu,
+Mirror Golem and Cemetery Prowler.
+
+**Done (batch 4).** The resolution handlers read under the entry card's copy effect (`GameData.getCardsExiledWith`,
+`getExiledWithEntries`, `ExiledCardEntry.exiledWith`): the return and put-into-hand family, the may-cast and copy-and-cast family,
+Knowledge Pool, Eye of the Storm, the token makers, Manifest Dread's owners, Karn's restart, the counter-by-name and cage
+readers; the mana readers under the permanent's card; Koh's chooser and its static, Ludevic, and the imprint-linked
+`GainActivatedAndTriggeredAbilitiesOfExiledCards`. `ExileCastWildcardPermission` records its granting ability's scope.
+Tests: Lazav as Underworld Sentinel (the copied death trigger returns nothing), Valki as Koh (no card to choose).
+
+**Done (batch 5).** The exiled-with amounts (`AmountEvaluationService`, reading the entry's card, else the source permanent's),
+conditions (`ConditionContext.sourceCard()`), predicates (`CardSharesNameWithCardExiledWithSource`,
+`CardSharesCardTypeWithImprintedCard`, the two stack-entry predicates), costs (`PutCardExiledWithSourceIntoGraveyardCost`, the
+imprinted-X cost) and the per-effect target validators and their targeted resolution checks. Tests: Valki as Lumbering
+Battlement, Veteran Survivor and Void Maw (each failed with the batch's changes reverted).
+
+**Owner question (2026-11-30).** Mimeoplasm, Revered One keeps "this ability" through its own copy effect, and its
+`MimeoplasmReveredOneTest` expects the kept ability to copy again from the cards its enter ability exiled. Read strictly, the
+copy acquires only the kept ability, not its linked exile ability, so the kept ability reads no card (CR 607.5, 707.7); CR
+607.1a counts a self-granting ability as printed, and the card's design and the only commentary found treat it as repeatable.
+No ruling exists. Until answered, the generic targeted path (`TargetValidationService`'s `ExiledCards.exiledWithSource()`,
+`ValidTargetService`'s exiled candidates, `SubjectResolutionService.targetExiledCard`) stays unscoped, so a copied "target card
+exiled with this" reader (Gelatinous Cube) still sees the copier's exiles. Scoping it needs the kept ability to carry the scope
+of the ability it was kept from onto the stack.
+
+**Remaining.**
+- Batch 6: classify what stays on `getCardsExiledByPermanent` / `getExiledWithPermanentEntries` with a Javadoc reason:
+  "until ... leaves" returns (CR 610.3, `PermanentRemovalService`), view and prompt projection (`GameViewProjectionFactory`,
+  `InteractionPromptProjectionRegistry`, `FaceDownVisibility`, `DrawService`'s pile sizes), AI reads, the `EtbTriggerService`
+  empty checks, the `StateBasedActionService` watch, `CreatureControlService`'s hideaway look access, craft materials
+  (`ExileAndReturnTransformedService`), what one resolution exiled (Dimensional Breach's upkeep return,
+  `ExileBottomRandomSupport`), and the continuations that recheck a scoped offer (Knowledge Pool's, Koh's and the token copy's
+  choice handlers).
+
+Left after the batches: one printed card with two unrelated exile/reader pairs still needs an explicit `abilityLink`.
+`SpellTriggers`' "a card exiled with this" cast and land-play checks match the event's exile source id only: scoping them needs
+the exile's copy scope on the cast and land-play events.
+`Permanent.lastChosenExiledCard` (Koh) is a linked choice outside entry 20's store; the scoped static check keeps a copy from
+using an old choice.
+
+**Prompt to continue it:**
 
 ```
-Do refactors-to-do.md entry 22: make every printed exile record its own ability link, and every "exiled with" reader read only
-its paired ability's link. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then exiledWithSource(), how LY-5 linked the
-borrowers (Myr Welder, Territory Forge, Idris, Locus) and the LY-5 Outcome in rules-fixes.md (git show
-75990c830da:rules-fixes.md). Verify CR 607.1 and 607.2a with get_rule. Propose the link model and a migration order and show me
-before changing readers. Start with failing tests (a copied Valki). Run only the touched test classes by FQCN. Don't commit.
+Do refactors-to-do.md entry 22, the next open batch. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the exile copy-scope entry
+in agent-docs/architecture/effect-building-blocks.md, then GameData.getCardsExiledWith and ExiledCardEntry. Start with a failing
+test of a copied reader in that family, move its readers to getCardsExiledWith with the reading ability's card (the stack
+entry's card at resolution, the permanent's card for a static), and run only the touched test classes by FQCN. Don't commit.
 ```
 
 ## 25. Library free casts of modal spells ask for their cost increases before the mode

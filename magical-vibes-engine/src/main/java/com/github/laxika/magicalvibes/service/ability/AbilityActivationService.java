@@ -7690,7 +7690,7 @@ public class AbilityActivationService {
             if (imprintedCard == null || gameData.findExiledCard(imprintedCard.getId()) == null) {
                 throw new IllegalStateException("No card has been exiled with " + FaceDownVisibility.publicName(gameData, permanent));
             }
-            List<Card> exiledWithSource = gameData.getCardsExiledByPermanent(permanent.getId());
+            List<Card> exiledWithSource = gameData.getCardsExiledWith(permanent.getId(), permanent.getCard());
             int requiredX = exiledWithSource.size() > 1
                     ? exiledWithSource.stream().mapToInt(gameData::manaValueOf).sum()
                     : gameData.manaValueOf(imprintedCard);
@@ -9931,7 +9931,7 @@ public class AbilityActivationService {
 
     private List<UUID> matchingCardsExiledWithSource(
             GameData gameData, Permanent source, PutCardExiledWithSourceIntoGraveyardCost cost) {
-        return gameData.getCardsExiledByPermanent(source.getId()).stream()
+        return gameData.getCardsExiledWith(source.getId(), source.getCard()).stream()
                 .filter(card -> cost.filter() == null || predicateEvaluationService.matchesCardPredicate(
                         card, cost.filter(), source.getCard().getId(), gameData,
                         gameData.findExiledCard(card.getId()).ownerId()))

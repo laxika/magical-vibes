@@ -34,7 +34,7 @@ public class AwardOneManaOfEachColorAmongCardsExiledWithSourceEffectHandler
     public void resolve(GameData gameData, UUID playerId, Player player, Permanent permanent,
                         CardEffect effect, int manaMultiplier, boolean creatureSource) {
         EnumSet<CardColor> colors = EnumSet.noneOf(CardColor.class);
-        gameData.getCardsExiledByPermanent(permanent.getId()).forEach(card -> colors.addAll(gameQueryService.getEffectiveCardColors(gameData, card)));
+        gameData.getCardsExiledWith(permanent.getId(), permanent.getCard()).forEach(card -> colors.addAll(gameQueryService.getEffectiveCardColors(gameData, card)));
 
         ManaPool pool = gameData.playerManaPools.get(playerId);
         for (CardColor color : colors) {

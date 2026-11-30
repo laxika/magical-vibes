@@ -1036,6 +1036,7 @@ public class LayerSystemService {
                 h = mix(h, entry.ownerId() == null ? 0 : entry.ownerId().hashCode());
                 h = mix(h, entry.sourcePermanentId() == null ? 0 : entry.sourcePermanentId().hashCode());
                 h = mix(h, entry.abilityLink() == null ? 0 : entry.abilityLink().hashCode());
+                h = mix(h, entry.copyScopeId() == null ? 0 : entry.copyScopeId().hashCode());
                 h = mix(h, entry.faceDown() ? 1 : 0);
             }
         }

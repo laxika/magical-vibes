@@ -30,7 +30,7 @@ public class PutCageCounterOnExiledCardWithSourceEffectHandler implements Normal
         synchronized (gameData.exiledCards) {
             for (int i = gameData.exiledCards.size() - 1; i >= 0; i--) {
                 ExiledCardEntry exiledCard = gameData.exiledCards.get(i);
-                if (sourcePermanentId.equals(exiledCard.sourcePermanentId())) {
+                if (exiledCard.exiledWith(sourcePermanentId, entry.getCard())) {
                     cardId = exiledCard.card().getId();
                     break;
                 }

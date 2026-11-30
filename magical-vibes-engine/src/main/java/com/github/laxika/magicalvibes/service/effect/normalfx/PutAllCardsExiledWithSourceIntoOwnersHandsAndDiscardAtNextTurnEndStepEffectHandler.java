@@ -48,7 +48,7 @@ public class PutAllCardsExiledWithSourceIntoOwnersHandsAndDiscardAtNextTurnEndSt
         UUID sourceId = sourcePermanentId;
         UUID controllerId = entry.getControllerId();
         List<ExiledCardEntry> toReturn = gameData.exiledCards.stream()
-                .filter(exiled -> sourceId.equals(exiled.sourcePermanentId()))
+                .filter(exiled -> exiled.exiledWith(sourceId, entry.getCard()))
                 .filter(exiled -> controllerId.equals(exiled.ownerId()))
                 .toList();
         List<UUID> returnedCardIds = toReturn.stream().map(exiled -> exiled.card().getId()).toList();

@@ -1,19 +1,22 @@
 package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HoardingDragon;
+import com.github.laxika.magicalvibes.cards.u.UnderworldSentinel;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({LazavWearerOfFaces.class, GrizzlyBears.class, HillGiant.class})
+@CardUsed({LazavWearerOfFaces.class, GrizzlyBears.class, HillGiant.class, HoardingDragon.class, UnderworldSentinel.class})
 class LazavWearerOfFacesTest extends BaseCardTest {
 
     @Test
@@ -126,6 +129,63 @@ class LazavWearerOfFacesTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, lazav)).isEqualTo(3);
         assertThat(gd.getCardsExiledByPermanent(lazav.getId())).containsExactly(giant);
     }
+    @Test
+    @DisplayName("As a copy of Hoarding Dragon, its copied death trigger doesn't return the card Lazav's own ability exiled")
+    void copyOfHoardingDragonDoesNotReturnLazavsOwnExile() {
+        Permanent lazav = addReadyLazav();
+        Card dragonCard = new HoardingDragon();
+        harness.setGraveyard(player2, List.of(dragonCard));
+        declareAttackers(player1, List.of(0));
+        harness.handleMultipleCardsChosen(player1, List.of(dragonCard.getId()));
+        resolveAllTriggers();
+
+        Permanent clue = findPermanents(player1, "Clue").getFirst();
+        harness.addMana(player1, com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(clue), 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MultiGraveyardChoice) {
+            harness.handleMultipleCardsChosen(player1, List.of(dragonCard.getId()));
+        }
+        assertThat(lazav.getCard().getName()).isEqualTo("Hoarding Dragon");
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, lazav));
+        resolveAllTriggers();
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
+            harness.handleMayAbilityChosen(player1, true);
+        }
+
+        assertThat(gd.findExiledCard(dragonCard.getId())).isNotNull();
+        assertThat(gd.playerHands.get(player2.getId())).doesNotContain(dragonCard);
+    }
+
+    @Test
+    @DisplayName("As a copy of Underworld Sentinel, its copied death trigger doesn't return the card Lazav's own ability exiled")
+    void copyOfUnderworldSentinelDoesNotReturnLazavsOwnExile() {
+        Permanent lazav = addReadyLazav();
+        Card sentinelCard = new UnderworldSentinel();
+        harness.setGraveyard(player2, List.of(sentinelCard));
+        declareAttackers(player1, List.of(0));
+        harness.handleMultipleCardsChosen(player1, List.of(sentinelCard.getId()));
+        resolveAllTriggers();
+
+        Permanent clue = findPermanents(player1, "Clue").getFirst();
+        harness.addMana(player1, com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(clue), 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MultiGraveyardChoice) {
+            harness.handleMultipleCardsChosen(player1, List.of(sentinelCard.getId()));
+        }
+        assertThat(lazav.getCard().getName()).isEqualTo("Underworld Sentinel");
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, lazav));
+        resolveAllTriggers();
+
+        assertThat(gd.findExiledCard(sentinelCard.getId())).isNotNull();
+        harness.assertNotOnBattlefield(player1, "Underworld Sentinel");
+    }
+
     private Permanent addReadyLazav() {
         return addCreatureReady(player1, new LazavWearerOfFaces());
     }

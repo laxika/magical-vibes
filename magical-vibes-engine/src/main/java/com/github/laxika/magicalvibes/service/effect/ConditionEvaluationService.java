@@ -1147,7 +1147,7 @@ public class ConditionEvaluationService {
             case NoCardsExiledWithSource ignored ->
                     ctx.sourcePermanentId() != null
                             && gameData.exiledCards.stream()
-                                    .noneMatch(e -> ctx.sourcePermanentId().equals(e.sourcePermanentId()));
+                                    .noneMatch(e -> e.exiledWith(ctx.sourcePermanentId(), ctx.sourceCard()));
             case ExiledCardTypeThreshold c ->
                     countExiledCardTypesWithSource(gameData, ctx) >= c.threshold();
             case ControllerHandEmpty ignored ->
@@ -2005,7 +2005,7 @@ public class ConditionEvaluationService {
             case SourceExiledCardsThreshold c ->
                     ctx.sourcePermanentId() != null
                             && gameData.exiledCards.stream()
-                                    .filter(e -> ctx.sourcePermanentId().equals(e.sourcePermanentId()))
+                                    .filter(e -> e.exiledWith(ctx.sourcePermanentId(), ctx.sourceCard()))
                                     .filter(e -> !e.card().isToken())
                                     .count() >= c.threshold();
             case SourceExiledCardsMatchingAtLeast c ->
@@ -2013,7 +2013,7 @@ public class ConditionEvaluationService {
             case SourceExiledDifferentManaValuesThreshold c ->
                     ctx.sourcePermanentId() != null
                             && gameData.exiledCards.stream()
-                                    .filter(e -> ctx.sourcePermanentId().equals(e.sourcePermanentId()))
+                                    .filter(e -> e.exiledWith(ctx.sourcePermanentId(), ctx.sourceCard()))
                                     .filter(e -> !e.card().isToken())
                                     .map(e -> gameData.manaValueOf(e.card()))
                                     .distinct()
@@ -5068,7 +5068,7 @@ public class ConditionEvaluationService {
                                                      int threshold, CardPredicate filter) {
         if (ctx.sourcePermanentId() == null) return false;
         long count = gameData.exiledCards.stream()
-                .filter(entry -> ctx.sourcePermanentId().equals(entry.sourcePermanentId()))
+                .filter(entry -> entry.exiledWith(ctx.sourcePermanentId(), ctx.sourceCard()))
                 .filter(entry -> !entry.card().isToken())
                 .filter(entry -> GameQueryService.isStaticEvaluationActive()
                         ? predicateEvaluationService.matchesCardPredicate(entry.card(), filter, null, gameData)
@@ -5195,7 +5195,7 @@ public class ConditionEvaluationService {
         }
         Set<CardType> found = EnumSet.noneOf(CardType.class);
         gameData.exiledCards.stream()
-                .filter(entry -> ctx.sourcePermanentId().equals(entry.sourcePermanentId()))
+                .filter(entry -> entry.exiledWith(ctx.sourcePermanentId(), ctx.sourceCard()))
                 .map(entry -> entry.card())
                 .forEach(card -> {
                     if (card.getType() != null) {

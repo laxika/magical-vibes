@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentActions;
@@ -505,6 +506,19 @@ class GameDataDeepCopyTest {
 
         assertThat(copyPerm.getControllerUpkeepsSinceControlled()).isEqualTo(2);
         assertThat(origPerm.getControllerUpkeepsSinceControlled()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps the copy effect each exile was made under")
+    void deepCopyKeepsExileCopyScopes() {
+        GrizzlyBears exiled = new GrizzlyBears();
+        UUID sourceId = UUID.randomUUID();
+        UUID scope = UUID.randomUUID();
+        gd.exiledCards.add(new ExiledCardEntry(exiled, player2.getId(), sourceId, false, null, -1, -1, null, scope));
+
+        GameData copy = gd.simulationCopy();
+
+        assertThat(copy.findExiledCard(exiled.getId()).copyScopeId()).isEqualTo(scope);
     }
 
     @Test

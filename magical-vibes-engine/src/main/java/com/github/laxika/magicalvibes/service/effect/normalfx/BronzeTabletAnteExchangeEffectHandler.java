@@ -112,8 +112,7 @@ public class BronzeTabletAnteExchangeEffectHandler implements NormalEffectHandle
             Card copy = exiled.card().createRuntimeCopy();
             copy.setOwnerId(ownerId);
             copy.freeze();
-            gameData.exiledCards.set(i, new ExiledCardEntry(copy, ownerId, exiled.sourcePermanentId(),
-                    exiled.faceDown(), exiled.exilerId(), exiled.exiledTurnNumber(), exiled.controllerTurnsTakenAtExile(), exiled.abilityLink()));
+            gameData.exiledCards.set(i, exiled.withCard(copy).withOwnerId(ownerId));
             return;
         }
     }

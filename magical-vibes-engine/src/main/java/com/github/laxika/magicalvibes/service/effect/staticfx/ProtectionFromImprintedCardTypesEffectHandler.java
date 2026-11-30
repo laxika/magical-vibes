@@ -28,8 +28,10 @@ public class ProtectionFromImprintedCardTypesEffectHandler implements StaticEffe
 
     @Override
     public void apply(StaticEffectContext context, CardEffect effect, StaticBonusAccumulator accumulator) {
-        // Every card this permanent exiled still counts (several imprint triggers can each exile one).
-        List<Card> imprintedCards = new ArrayList<>(context.gameData().getCardsExiledByPermanent(context.sourceId()));
+        // Every card this permanent's abilities exiled still counts (several imprint triggers can each exile one), not
+        // one it exiled before it became a copy (CR 607.1, 707.7).
+        List<Card> imprintedCards = new ArrayList<>(context.gameData().getCardsExiledWith(context.sourceId(),
+                context.sourceCard()));
         Card imprinted = context.gameData().getImprintedCard(context.sourceCard());
         if (imprinted != null && imprintedCards.stream().noneMatch(card -> card.getId().equals(imprinted.getId()))
                 && context.gameData().findExiledCard(imprinted.getId()) != null) {

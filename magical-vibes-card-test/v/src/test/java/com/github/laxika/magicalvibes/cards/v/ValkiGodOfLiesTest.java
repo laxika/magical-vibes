@@ -1,18 +1,32 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.cards.c.CemeteryProwler;
+import com.github.laxika.magicalvibes.cards.c.CircuDimirLobotomist;
+import com.github.laxika.magicalvibes.cards.d.DeathMaskDuplicant;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MaskedVandal;
+import com.github.laxika.magicalvibes.cards.k.KohTheFaceStealer;
+import com.github.laxika.magicalvibes.cards.l.LumberingBattlement;
+import com.github.laxika.magicalvibes.cards.m.MirrorGolem;
+import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.cards.m.MyrWelder;
+import com.github.laxika.magicalvibes.cards.r.RonaDiscipleOfGix;
+import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.t.TibaltCosmicImpostor;
+import com.github.laxika.magicalvibes.cards.v.VeteranSurvivor;
+import com.github.laxika.magicalvibes.cards.v.VoidMaw;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.event.GameEventEnvelope;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -22,9 +36,12 @@ import java.util.List;
 import java.util.ArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ValkiGodOfLies.class, TibaltCosmicImpostor.class, Forest.class, GrizzlyBears.class, MaskedVandal.class,
-        MyrWelder.class})
+        MyrWelder.class, RonaDiscipleOfGix.class, DeathMaskDuplicant.class, SerraAngel.class,
+        CircuDimirLobotomist.class, MirrorGolem.class, CemeteryProwler.class, KohTheFaceStealer.class,
+        ProdigalPyromancer.class, LumberingBattlement.class, VeteranSurvivor.class, VoidMaw.class})
 class ValkiGodOfLiesTest extends BaseCardTest {
 
     @Test
@@ -90,6 +107,219 @@ class ValkiGodOfLiesTest extends BaseCardTest {
 
         assertThat(valki.getCard().getName()).isEqualTo("Myr Welder");
         assertThat(gqs.computeStaticBonus(gd, valki).grantedActivatedAbilities()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("As a copy of Rona, can't cast the card Valki's own enter ability exiled")
+    void copyOfRonaCantCastTheCardValkisOwnAbilityExiled() {
+        RonaDiscipleOfGix ronaCard = new RonaDiscipleOfGix();
+        Permanent valki = castValkiExilingTheOpponentsOnly(ronaCard);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.activateAbility(player1, 0, 0, 3, null);
+        harness.passBothPriorities();
+        assertThat(valki.getCard().getName()).isEqualTo("Rona, Disciple of Gix");
+
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        assertThatThrownBy(() -> harness.castFromExile(player1, ronaCard.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(ronaCard.getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("As a copy of Rona, can cast a card its copied Rona ability exiled")
+    void copyOfRonaCastsTheCardItsCopiedAbilityExiled() {
+        RonaDiscipleOfGix ronaCard = new RonaDiscipleOfGix();
+        GrizzlyBears top = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(top));
+        Permanent valki = castValkiExilingTheOpponentsOnly(ronaCard);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.activateAbility(player1, 0, 0, 3, null);
+        harness.passBothPriorities();
+        valki.setSummoningSick(false);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castFromExile(player1, top.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("An activation that resolves after Valki became a copy still copies the card Valki exiled")
+    void activationResolvingAfterValkiBecameACopyStillFindsValkisExile() {
+        MaskedVandal creature = new MaskedVandal();
+        Permanent valki = castValkiExilingTheOpponentsOnly(creature);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.activateAbility(player1, 0, 0, 2, null);
+        harness.activateAbility(player1, 0, 0, 2, null);
+        harness.passBothPriorities();
+        assertThat(valki.getCard().getName()).isEqualTo("Masked Vandal");
+        harness.passBothPriorities();
+
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)
+                .filter(line -> line.contains("becomes a copy of Masked Vandal"))).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("As a copy of Death-Mask Duplicant, doesn't gain the keywords of a creature card Valki's own ability exiled")
+    void copyOfDuplicantGainsNoKeywordsFromValkisOwnExile() {
+        Permanent valki = harness.addToBattlefieldAndReturn(player1, new ValkiGodOfLies());
+        gd.addToExile(player2.getId(), new DeathMaskDuplicant(), valki.getId());
+        gd.addToExile(player2.getId(), new SerraAngel(), valki.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 7);
+
+        harness.activateAbility(player1, 0, 0, 7, null);
+        harness.passBothPriorities();
+
+        assertThat(valki.getCard().getName()).isEqualTo("Death-Mask Duplicant");
+        assertThat(gqs.computeStaticBonus(gd, valki).keywords()).doesNotContain(Keyword.FLYING);
+    }
+
+    @Test
+    @DisplayName("As a copy of Death-Mask Duplicant, gains the keywords of a creature card its copied ability exiled")
+    void copyOfDuplicantGainsKeywordsFromItsCopiedAbilitysExile() {
+        Permanent valki = harness.addToBattlefieldAndReturn(player1, new ValkiGodOfLies());
+        gd.addToExile(player2.getId(), new DeathMaskDuplicant(), valki.getId());
+        SerraAngel angel = new SerraAngel();
+        harness.setGraveyard(player1, List.of(angel));
+        harness.addMana(player1, ManaColor.COLORLESS, 8);
+        harness.activateAbility(player1, 0, 0, 7, null);
+        harness.passBothPriorities();
+
+        harness.activateAbility(player1, 0, 0, null, angel.getId(), Zone.GRAVEYARD);
+        harness.passBothPriorities();
+
+        assertThat(gqs.computeStaticBonus(gd, valki).keywords()).contains(Keyword.FLYING);
+    }
+
+    @Test
+    @DisplayName("As a copy of Circu, doesn't stop opponents casting spells named like a card Valki's own ability exiled")
+    void copyOfCircuDoesNotForbidTheNameOfValkisOwnExile() {
+        Permanent valki = harness.addToBattlefieldAndReturn(player1, new ValkiGodOfLies());
+        gd.addToExile(player2.getId(), new CircuDimirLobotomist(), valki.getId());
+        gd.addToExile(player2.getId(), new GrizzlyBears(), valki.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, 0, 0, 4, null);
+        harness.passBothPriorities();
+        assertThat(valki.getCard().getName()).isEqualTo("Circu, Dimir Lobotomist");
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new GrizzlyBears()));
+        harness.addMana(player2, ManaColor.GREEN, 2);
+        harness.castCreature(player2, 0);
+
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("As a copy of Mirror Golem, has no protection from the card types of a card Valki's own ability exiled")
+    void copyOfMirrorGolemHasNoProtectionFromValkisOwnExile() {
+        Permanent valki = harness.addToBattlefieldAndReturn(player1, new ValkiGodOfLies());
+        gd.addToExile(player2.getId(), new MirrorGolem(), valki.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+        harness.activateAbility(player1, 0, 0, 6, null);
+        harness.passBothPriorities();
+        assertThat(valki.getCard().getName()).isEqualTo("Mirror Golem");
+
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+
+        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, valki, bears)).isFalse();
+    }
+
+    @Test
+    @DisplayName("As a copy of Cemetery Prowler, doesn't reduce costs for the card types of a card Valki's own ability exiled")
+    void copyOfCemeteryProwlerGivesNoReductionFromValkisOwnExile() {
+        Permanent valki = harness.addToBattlefieldAndReturn(player1, new ValkiGodOfLies());
+        gd.addToExile(player2.getId(), new CemeteryProwler(), valki.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.activateAbility(player1, 0, 0, 3, null);
+        harness.passBothPriorities();
+        assertThat(valki.getCard().getName()).isEqualTo("Cemetery Prowler");
+
+        harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        assertThatThrownBy(() -> harness.castCreature(player1, 0)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("As a copy of Koh, can't choose a creature card Valki's own ability exiled")
+    void copyOfKohCannotChooseValkisOwnExile() {
+        Permanent valki = harness.addToBattlefieldAndReturn(player1, new ValkiGodOfLies());
+        gd.addToExile(player2.getId(), new KohTheFaceStealer(), valki.getId());
+        ProdigalPyromancer pyromancer = new ProdigalPyromancer();
+        gd.addToExile(player2.getId(), pyromancer, valki.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+        harness.activateAbility(player1, 0, 0, 6, null);
+        harness.passBothPriorities();
+        assertThat(valki.getCard().getName()).isEqualTo("Koh, the Face Stealer");
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.KohExiledCreatureChoice) {
+            harness.handleMultipleCardsChosen(player1, List.of(pyromancer.getId()));
+        }
+
+        assertThat(gqs.computeStaticBonus(gd, valki).grantedActivatedAbilities()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("As a copy of Lumbering Battlement, doesn't count the cards Valki's own ability exiled")
+    void copyOfLumberingBattlementCountsNoneOfValkisExiles() {
+        Permanent valki = harness.addToBattlefieldAndReturn(player1, new ValkiGodOfLies());
+        gd.addToExile(player2.getId(), new LumberingBattlement(), valki.getId());
+        gd.addToExile(player2.getId(), new GrizzlyBears(), valki.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        harness.activateAbility(player1, 0, 0, 5, null);
+        harness.passBothPriorities();
+        assertThat(valki.getCard().getName()).isEqualTo("Lumbering Battlement");
+
+        assertThat(gqs.getEffectivePower(gd, valki)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, valki)).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("As a copy of Veteran Survivor, the cards Valki's own ability exiled don't meet its threshold")
+    void copyOfVeteranSurvivorIgnoresValkisExilesForItsThreshold() {
+        Permanent valki = harness.addToBattlefieldAndReturn(player1, new ValkiGodOfLies());
+        gd.addToExile(player2.getId(), new VeteranSurvivor(), valki.getId());
+        gd.addToExile(player2.getId(), new GrizzlyBears(), valki.getId());
+        gd.addToExile(player2.getId(), new GrizzlyBears(), valki.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, 0, 0, 1, null);
+        harness.passBothPriorities();
+        assertThat(valki.getCard().getName()).isEqualTo("Veteran Survivor");
+
+        assertThat(gqs.hasKeyword(gd, valki, Keyword.HEXPROOF)).isFalse();
+        assertThat(gqs.getEffectivePower(gd, valki)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("As a copy of Void Maw, can't put a card Valki's own ability exiled into the graveyard as its cost")
+    void copyOfVoidMawCannotPayWithValkisOwnExile() {
+        Permanent valki = harness.addToBattlefieldAndReturn(player1, new ValkiGodOfLies());
+        gd.addToExile(player2.getId(), new VoidMaw(), valki.getId());
+        GrizzlyBears bears = new GrizzlyBears();
+        gd.addToExile(player2.getId(), bears, valki.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+        harness.activateAbility(player1, 0, 0, 6, null);
+        harness.passBothPriorities();
+        assertThat(valki.getCard().getName()).isEqualTo("Void Maw");
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, bears.getId(), Zone.EXILE))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(bears.getId())).isNotNull();
     }
 
     @Test
@@ -305,6 +535,20 @@ class ValkiGodOfLiesTest extends BaseCardTest {
                 });
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(creature);
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+    }
+
+    private Permanent castValkiExilingTheOpponentsOnly(Card creature) {
+        harness.setHand(player1, List.of(new ValkiGodOfLies()));
+        harness.setHand(player2, List.of(creature));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        Permanent valki = gd.playerBattlefields.get(player1.getId()).getFirst();
+        assertThat(gd.getCardsExiledByPermanent(valki.getId())).containsExactly(creature);
+        return valki;
     }
 
     private void castTibaltFromHand() {

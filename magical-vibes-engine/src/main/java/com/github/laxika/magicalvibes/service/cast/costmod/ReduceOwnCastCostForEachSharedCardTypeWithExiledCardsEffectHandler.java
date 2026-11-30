@@ -27,7 +27,8 @@ public class ReduceOwnCastCostForEachSharedCardTypeWithExiledCardsEffectHandler
         }
 
         EnumSet<CardType> exiledCardTypes = EnumSet.noneOf(CardType.class);
-        for (Card card : context.gameData().getCardsExiledByPermanent(source.sourcePermanent().getId())) {
+        for (Card card : context.gameData().getCardsExiledWith(source.sourcePermanent().getId(),
+                source.sourcePermanent().getCard())) {
             addCardTypes(exiledCardTypes, card);
         }
 

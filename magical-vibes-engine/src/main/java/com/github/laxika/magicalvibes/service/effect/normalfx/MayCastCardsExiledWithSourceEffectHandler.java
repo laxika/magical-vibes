@@ -44,7 +44,7 @@ public class MayCastCardsExiledWithSourceEffectHandler implements NormalEffectHa
         }
 
         for (ExiledCardEntry exiledEntry : exiled) {
-            if (!sourcePermanentId.equals(exiledEntry.sourcePermanentId())) continue;
+            if (!exiledEntry.exiledWith(sourcePermanentId, entry.getCard())) continue;
 
             gameData.pendingMayAbilities.add(new PendingMayAbility(
                     exiledEntry.card(),

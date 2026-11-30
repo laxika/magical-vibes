@@ -39,13 +39,13 @@ public class AllowCastCardsExiledWithSourceUntilEndOfTurnEffectHandler implement
             ExiledCardEntry targetEntry = entry.getTargetId() == null
                     ? null : gameData.findExiledCard(entry.getTargetId());
             matchingEntries = targetEntry != null
-                    && sourcePermanentId.equals(targetEntry.sourcePermanentId())
+                    && targetEntry.exiledWith(sourcePermanentId, entry.getCard())
                     && (!e.ownOnly() || entry.getControllerId().equals(targetEntry.ownerId()))
                     && (e.filter() == null
                     || predicateEvaluationService.matchesCardPredicate(targetEntry.card(), e.filter(), null, gameData))
                     ? List.of(targetEntry) : List.of();
         } else {
-            matchingEntries = gameData.getExiledWithPermanentEntries(sourcePermanentId, entry.getCard().getId()).stream()
+            matchingEntries = gameData.getExiledWithEntries(sourcePermanentId, entry.getCard()).stream()
                     .filter(exiledEntry -> !e.ownOnly()
                             || entry.getControllerId().equals(exiledEntry.ownerId()))
                     .filter(exiledEntry -> e.filter() == null
@@ -55,8 +55,9 @@ public class AllowCastCardsExiledWithSourceUntilEndOfTurnEffectHandler implement
         UUID grantId = UUID.randomUUID();
         if (!e.targetSpecificCard()) {
             gameData.grantExileCastWildcardPermission(new GameData.ExileCastWildcardPermission(
-                    grantId, sourcePermanentId, entry.getCard().getId(), entry.getControllerId(), e.ownOnly(),
-                    e.filter(), e.withoutPayingManaCost(), e.putOnBottomOfOwnersLibrary()));
+                    grantId, sourcePermanentId, entry.getCard().getId(), entry.getCard().getCopyScopeId(),
+                    entry.getControllerId(), e.ownOnly(), e.filter(), e.withoutPayingManaCost(),
+                    e.putOnBottomOfOwnersLibrary()));
         } else if (matchingEntries.isEmpty()) {
             return;
         }

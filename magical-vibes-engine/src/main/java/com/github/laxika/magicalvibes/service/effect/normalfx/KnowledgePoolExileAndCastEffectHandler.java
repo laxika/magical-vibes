@@ -71,7 +71,7 @@ public class KnowledgePoolExileAndCastEffectHandler implements NormalEffectHandl
         log.info("Game {} - {} exiles {} to Knowledge Pool", gameData.id, playerName, originalCard.getName());
 
         // Step 4: Collect eligible cards — nonland, not the just-exiled card, from KP's pool
-        List<Card> eligible = gameData.getCardsExiledByPermanent(kpPermanentId).stream()
+        List<Card> eligible = gameData.getCardsExiledWith(kpPermanentId, entry.getCard()).stream()
                 .filter(c -> !c.getId().equals(originalCard.getId()))
                 .filter(c -> !c.hasType(CardType.LAND))
                 .collect(Collectors.toList());

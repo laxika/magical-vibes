@@ -72,8 +72,7 @@ public class CreateTokenCopyOfExiledCreatureWithSourceEffectHandler implements N
 
     private List<ExiledCardEntry> eligibleCards(GameData gameData, StackEntry entry,
                                                   UUID sourcePermanentId, boolean anyExiledCard) {
-        UUID sourceCardId = entry.getCard() == null ? null : entry.getCard().getId();
-        return gameData.getExiledWithPermanentEntries(sourcePermanentId, sourceCardId).stream()
+        return gameData.getExiledWithEntries(sourcePermanentId, entry.getCard()).stream()
                 .filter(exiled -> isEligible(exiled, sourcePermanentId, anyExiledCard))
                 .toList();
     }

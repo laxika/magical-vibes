@@ -2422,6 +2422,29 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("exiledWithSource names only the cards exiled under the reading ability's copy effect (CR 707.7)")
+        void exiledWithSourceReadsOnlyItsCopyEffect() {
+            UUID copyScope = UUID.randomUUID();
+            Card asCopy = new GrizzlyBears();
+            asCopy.setCopyScopeId(copyScope);
+            Permanent source = addCreatureReady(player1, asCopy);
+            Card beforeTheCopy = new HillGiant();
+            Card byTheCopy = new RuneclawBear();
+            gd.addToExile(player2.getId(), beforeTheCopy, source.getId());
+            gd.addToExile(player2.getId(), byTheCopy, source.getId());
+            gd.exiledCards.replaceAll(exiled -> exiled.card() == beforeTheCopy
+                    ? exiled.withSource(source.getId(), null) : exiled);
+
+            assertThat(named(source, Subjects.exiledWithSource())).containsExactly(byTheCopy);
+            assertThat(subjects.cards(gd, entry(player1, null, source.getId()), EFFECT, Subjects.exiledWithSource()))
+                    .containsExactly(byTheCopy);
+            StackEntry fromBeforeTheCopy = TestStackDoor.triggered(new GrizzlyBears(), player1.getId(),
+                    "Test ability", List.of(EFFECT), null, source.getId());
+            assertThat(subjects.cards(gd, fromBeforeTheCopy, EFFECT, Subjects.exiledWithSource()))
+                    .containsExactly(beforeTheCopy);
+        }
+
+        @Test
         @DisplayName("A resolving exiledWithSourceBy reads the same link")
         void resolvingExiledWithSourceByReadsTheLink() {
             Permanent source = addCreatureReady(player1, new GrizzlyBears());

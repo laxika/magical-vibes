@@ -45,7 +45,7 @@ public class PlayImprintedCardWithoutPayingManaCostEffectHandler implements Norm
         UUID sourcePermanentId = entry.getSourcePermanentId();
         if (sourcePermanentId != null) {
             for (ExiledCardEntry exiled : gameData.exiledCards) {
-                if (sourcePermanentId.equals(exiled.sourcePermanentId()) && exiled.faceDown()
+                if (exiled.exiledWith(sourcePermanentId, entry.getCard()) && exiled.faceDown()
                         && exiledCards.stream().noneMatch(card -> card.getId().equals(exiled.card().getId()))) {
                     exiledCards.add(exiled.card());
                 }

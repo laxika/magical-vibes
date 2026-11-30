@@ -39,8 +39,7 @@ public class PutImprintedCreatureOntoBattlefieldEffectHandler implements NormalE
         UUID controllerId = entry.getControllerId();
         String playerName = gameData.playerIdToName.get(controllerId);
         List<ExiledCardEntry> linkedCards = gameData.exiledCards.stream()
-                .filter(exiled -> entry.getSourcePermanentId() != null
-                        && entry.getSourcePermanentId().equals(exiled.sourcePermanentId()))
+                .filter(exiled -> exiled.exiledWith(entry.getSourcePermanentId(), entry.getCard()))
                 .toList();
 
         if (linkedCards.isEmpty()) {
@@ -52,8 +51,7 @@ public class PutImprintedCreatureOntoBattlefieldEffectHandler implements NormalE
         for (ExiledCardEntry exiled : linkedCards) {
             Card imprintedCard = exiled.card();
             gameData.exiledCards.replaceAll(card -> card.card().getId().equals(imprintedCard.getId())
-                    ? new ExiledCardEntry(card.card(), card.ownerId(), card.sourcePermanentId(), false,
-                            card.exilerId(), card.exiledTurnNumber(), card.controllerTurnsTakenAtExile(), card.abilityLink())
+                    ? card.withFaceDown(false)
                     : card);
             gameLogService.append(gameData, GameLog.textCardText(
                     playerName + " turns the exiled card face up: ", imprintedCard, "."));

@@ -1193,16 +1193,19 @@ public class SubjectResolutionService {
 
     /**
      * {@link CardSubject.ExiledWithSource}: linked to the source permanent, as the entry or its last-known snapshot
-     * has it, else to the source card.
+     * has it, else to the source card; exiled by an ability of the copy effect that supplied the resolving ability
+     * (the entry's card, kept from when it was put on the stack, CR 113.7a), so a copied reader doesn't read what the
+     * permanent exiled before it became a copy (CR 607.1, 707.7).
      */
     private List<LocatedCard> exiledWithSource(GameData gameData, StackEntry entry, CardEffect effect,
                                                CardSubject.ExiledWithSource with) {
         UUID sourceId = linkedSourceId(gameData, entry);
+        UUID copyScopeId = entry.getCard() == null ? null : entry.getCard().getCopyScopeId();
         List<UUID> owners = with.owners() == null ? null : players(gameData, entry, effect, with.owners());
         List<ExiledCardEntry> inZone;
         synchronized (gameData.exiledCards) {
             inZone = gameData.exiledCards.stream()
-                    .filter(exiled -> exiledWithSourceBy(exiled, sourceId, with.abilityLink()))
+                    .filter(exiled -> exiledWithSourceBy(exiled, sourceId, copyScopeId, with.abilityLink()))
                     .filter(exiled -> owners == null || owners.contains(exiled.ownerId())).toList();
         }
         return exiledMatching(gameData, entry, inZone, with.filter());
@@ -1585,7 +1588,8 @@ public class SubjectResolutionService {
      * exiled card {@code exiled}: the one-card form of the static entry point, asked about one card ("you may cast
      * spells from among cards in exile your opponents own with ice counters on them"). Only
      * {@code exiledCards(players, filter)} and the cards exiled with {@code source} ({@code exiledWithSource}, by one
-     * linked ability when it names one) have one: their players are judged by
+     * linked ability when it names one, by an ability of the copy effect supplying {@code source}'s abilities now,
+     * CR 607.1, 707.7) have one: their players are judged by
      * {@link #namesPlayer(Permanent, UUID, UUID, PlayerSubject)}, their filters by {@code reads}, given the card as the
      * filter may see it (a card exiled face down has no characteristics, CR 406.3a) and its owner. A token in exile
      * is never named.
@@ -1594,6 +1598,17 @@ public class SubjectResolutionService {
      */
     public static boolean namesExiledCard(Permanent source, UUID controllerId, ExiledCardEntry exiled,
                                           CardSubject cards, ExiledCardReads reads) {
+        return namesExiledCard(source, source == null ? null : source.getCard().getCopyScopeId(), controllerId,
+                exiled, cards, reads);
+    }
+
+    /**
+     * As {@link #namesExiledCard(Permanent, UUID, ExiledCardEntry, CardSubject, ExiledCardReads)}, for the reader of
+     * the copy effect {@code copyScopeId} rather than the one supplying {@code source}'s abilities now: a lasting
+     * grant a resolved ability made reads the cards that ability's copy effect exiled (CR 607.1, 707.7).
+     */
+    public static boolean namesExiledCard(Permanent source, UUID copyScopeId, UUID controllerId,
+                                          ExiledCardEntry exiled, CardSubject cards, ExiledCardReads reads) {
         PlayerSubject owners;
         CardPredicate filter;
         switch (cards) {
@@ -1604,7 +1619,7 @@ public class SubjectResolutionService {
             case CardSubject.ExiledWithSource with -> {
                 UUID linkId = source == null ? null
                         : source.getLinkedExileSourceId() != null ? source.getLinkedExileSourceId() : source.getId();
-                if (linkId == null || !exiledWithSourceBy(exiled, linkId, with.abilityLink())) {
+                if (linkId == null || !exiledWithSourceBy(exiled, linkId, copyScopeId, with.abilityLink())) {
                     return false;
                 }
                 owners = with.owners();
@@ -1699,11 +1714,13 @@ public class SubjectResolutionService {
     }
 
     /**
-     * Whether {@code exiled} was exiled with the permanent {@code sourceId}, by its ability of {@code abilityLink} when
-     * one is given, or under no link for {@link CardSubject.ExiledWithSource#UNLINKED} (CR 607.2a).
+     * Whether {@code exiled} was exiled with the permanent {@code sourceId} by an ability of the copy effect
+     * {@code copyScopeId} (CR 707.7), by its ability of {@code abilityLink} when one is given, or under no link for
+     * {@link CardSubject.ExiledWithSource#UNLINKED} (CR 607.2a).
      */
-    private static boolean exiledWithSourceBy(ExiledCardEntry exiled, UUID sourceId, String abilityLink) {
-        if (!sourceId.equals(exiled.sourcePermanentId())) {
+    private static boolean exiledWithSourceBy(ExiledCardEntry exiled, UUID sourceId, UUID copyScopeId,
+                                              String abilityLink) {
+        if (!exiled.exiledWithUnderScope(sourceId, copyScopeId)) {
             return false;
         }
         if (CardSubject.ExiledWithSource.UNLINKED.equals(abilityLink)) {

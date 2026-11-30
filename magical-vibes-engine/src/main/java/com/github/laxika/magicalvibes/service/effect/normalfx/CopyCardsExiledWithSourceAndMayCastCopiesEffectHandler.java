@@ -54,7 +54,7 @@ public class CopyCardsExiledWithSourceAndMayCastCopiesEffectHandler
         } else {
             trackedCards = sourcePermanentId == null
                     ? List.of()
-                    : gameData.getCardsExiledByPermanent(sourcePermanentId);
+                    : gameData.getCardsExiledWith(sourcePermanentId, entry.getCard());
         }
         if (!copyEffect.copyAll() && copyEffect.castCost() == CopyCastCost.FREE
                 && targetCardId(entry) == null && trackedCards.size() > 1) {

@@ -34,9 +34,8 @@ public class AllowPlayCardsExiledWithSourceUntilEndOfTurnEffectHandler implement
                 ? new ExilePlayCostModifier(entry.getControllerId(), null, -grant.spellCostReduction()) : null;
         gameData.grantExilePlayUntilEndOfTurnBySource(sourcePermanentId, new ExilePlayGrantBySource(
                 Subjects.exiledWithSource(), new ExilePlayPermissionEffect(entry.getControllerId())
-                .withCostModifier(reduction)));
-        List<ExiledCardEntry> matchingEntries = gameData.getExiledWithPermanentEntries(
-                sourcePermanentId, entry.getCard().getId());
+                .withCostModifier(reduction), entry.getCard() == null ? null : entry.getCard().getCopyScopeId()));
+        List<ExiledCardEntry> matchingEntries = gameData.getExiledWithEntries(sourcePermanentId, entry.getCard());
         for (ExiledCardEntry matchingEntry : matchingEntries) {
             var card = matchingEntry.card();
             gameData.grantExilePlayPermission(card.getId(), entry.getControllerId(), Duration.UNTIL_END_OF_TURN);

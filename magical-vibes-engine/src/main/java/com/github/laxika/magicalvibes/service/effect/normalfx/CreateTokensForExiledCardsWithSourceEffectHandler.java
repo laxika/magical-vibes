@@ -38,7 +38,7 @@ public class CreateTokensForExiledCardsWithSourceEffectHandler implements Normal
         Map<UUID, Integer> manaValuesByOwner = new LinkedHashMap<>();
         synchronized (gameData.exiledCards) {
             for (ExiledCardEntry exiled : gameData.exiledCards) {
-                if (sourcePermanentId.equals(exiled.sourcePermanentId())
+                if (exiled.exiledWith(sourcePermanentId, entry.getCard())
                         && exiled.ownerId() != null
                         && gameData.playerIds.contains(exiled.ownerId())) {
                     manaValuesByOwner.merge(exiled.ownerId(), gameData.manaValueOf(exiled.card()), Integer::sum);

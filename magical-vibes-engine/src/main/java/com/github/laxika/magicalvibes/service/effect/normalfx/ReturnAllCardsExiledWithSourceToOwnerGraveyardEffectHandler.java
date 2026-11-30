@@ -37,7 +37,7 @@ public class ReturnAllCardsExiledWithSourceToOwnerGraveyardEffectHandler
         }
 
         List<ExiledCardEntry> cardsToReturn = gameData.exiledCards.stream()
-                .filter(exiled -> sourcePermanentId.equals(exiled.sourcePermanentId()))
+                .filter(exiled -> exiled.exiledWith(sourcePermanentId, entry.getCard()))
                 .toList();
         int returnedCards = 0;
         for (ExiledCardEntry exiled : cardsToReturn) {

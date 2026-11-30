@@ -781,7 +781,7 @@ public class CastingPermissionService {
                         if (imprinted != null && gameData.findExiledCard(imprinted.getId()) != null) {
                             forbidden.addAll(imprinted.getNames());
                         }
-                        gameData.getCardsExiledByPermanent(perm.getId()).stream()
+                        gameData.getCardsExiledWith(perm.getId(), perm.getCard()).stream()
                                 .map(Card::getNames)
                                 .forEach(forbidden::addAll);
                     }
@@ -3038,8 +3038,8 @@ public class CastingPermissionService {
      */
     private void materializeWildcardExileCastPermissions(GameData gameData) {
         for (GameData.ExileCastWildcardPermission wildcard : gameData.exileCastWildcardPermissions()) {
-            for (ExiledCardEntry exiled : gameData.getExiledWithPermanentEntries(
-                    wildcard.sourcePermanentId(), wildcard.sourceCardId())) {
+            for (ExiledCardEntry exiled : gameData.getExiledWithEntries(
+                    wildcard.sourcePermanentId(), wildcard.sourceCardId(), wildcard.sourceCopyScopeId())) {
                 UUID cardId = exiled.card().getId();
                 boolean covered = gameData.exileCastPermissions().stream().anyMatch(permission ->
                         permission.grantId().equals(wildcard.grantId()) && permission.cardId().equals(cardId));
@@ -3263,9 +3263,16 @@ public class CastingPermissionService {
                 .min();
     }
 
+    /**
+     * Whether the static {@code permission} of {@code source} covers the exiled card {@code entry} for
+     * {@code playerId}. A card exiled with the source by an ability of another copy effect than the one supplying the
+     * source's abilities now isn't one "exiled with" it for this permission (CR 607.1, 707.7).
+     */
     private boolean applies(AllowCastFromCardsExiledWithSourceEffect permission,
                              GameData gameData, UUID playerId, Permanent source,
                              ExiledCardEntry entry) {
+        if (source.getId().equals(entry.sourcePermanentId())
+                && !entry.exiledWithUnderScope(source.getId(), source.getCard().getCopyScopeId())) return false;
         if (permission.persistsAfterSourceLeaves() && entry.exilerId() != null
                 && !playerId.equals(entry.exilerId())) return false;
         if (permission.collectionCounterOnly() || permission.fetchCounterOnly()) return false;

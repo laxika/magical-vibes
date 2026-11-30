@@ -43,9 +43,7 @@ public class ExchangeTargetAnteCardWithTopOfLibraryEffectHandler implements Norm
         Card anteCard = anteEntry.card();
         if (!controllerId.equals(anteEntry.ownerId())) {
             gameData.exiledCards.replaceAll(exiled -> exiled.card().getId().equals(anteCard.getId())
-                    ? new ExiledCardEntry(exiled.card(), controllerId, exiled.sourcePermanentId(),
-                            exiled.faceDown(), exiled.exilerId(), exiled.exiledTurnNumber(),
-                            exiled.controllerTurnsTakenAtExile(), exiled.abilityLink()) : exiled);
+                    ? exiled.withOwnerId(controllerId) : exiled);
         }
         if (library == null || library.isEmpty()) {
             return;

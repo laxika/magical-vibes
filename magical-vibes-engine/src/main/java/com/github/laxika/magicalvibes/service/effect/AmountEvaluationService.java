@@ -4776,10 +4776,23 @@ public class AmountEvaluationService {
         return count[0];
     }
 
+    /**
+     * The card whose abilities read "cards exiled with this" for {@code ctx}: the resolving entry's card (an ability
+     * keeps its source's abilities from when it was put on the stack, CR 113.7a), else the source permanent's current
+     * card (a static or mana ability), else the source card. Only cards exiled under its copy effect count
+     * (CR 607.1, 707.7).
+     */
+    private static Card exileReadingCard(AmountContext ctx) {
+        if (ctx.stackEntry() != null && ctx.stackEntry().getCard() != null) {
+            return ctx.stackEntry().getCard();
+        }
+        return ctx.sourcePermanent() != null ? ctx.sourcePermanent().getCard() : ctx.sourceCard();
+    }
+
     private int totalPTOfCardsExiledWithSource(GameData gameData, AmountContext ctx, boolean power) {
         if (ctx.sourcePermanent() == null) return 0;
         int total = 0;
-        for (Card exiled : gameData.getCardsExiledByPermanent(ctx.sourcePermanent().getId())) {
+        for (Card exiled : gameData.getCardsExiledWith(ctx.sourcePermanent().getId(), exileReadingCard(ctx))) {
             Integer value = power ? gameQueryService.getEffectiveCardPower(gameData, exiled)
                     : gameQueryService.getEffectiveCardToughness(gameData, exiled);
             if (value != null) {
@@ -4791,7 +4804,7 @@ public class AmountEvaluationService {
 
     private int totalManaValueOfCardsExiledWithSource(GameData gameData, AmountContext ctx) {
         if (ctx.sourcePermanent() == null) return 0;
-        return gameData.getCardsExiledByPermanent(ctx.sourcePermanent().getId()).stream()
+        return gameData.getCardsExiledWith(ctx.sourcePermanent().getId(), exileReadingCard(ctx)).stream()
                 .mapToInt(gameData::manaValueOf)
                 .sum();
     }
@@ -4825,7 +4838,7 @@ public class AmountEvaluationService {
 
     private int colorsAmongCardsExiledWithSource(GameData gameData, AmountContext ctx) {
         if (ctx.sourcePermanent() == null) return 0;
-        return (int) gameData.getCardsExiledByPermanent(ctx.sourcePermanent().getId()).stream()
+        return (int) gameData.getCardsExiledWith(ctx.sourcePermanent().getId(), exileReadingCard(ctx)).stream()
                 .flatMap(card -> gameQueryService.getEffectiveCardColors(gameData, card).stream())
                 .distinct()
                 .count();
@@ -4833,7 +4846,7 @@ public class AmountEvaluationService {
 
     private int countCreatureCardsExiledWithSource(GameData gameData, AmountContext ctx) {
         if (ctx.sourcePermanent() == null) return 0;
-        return (int) gameData.getCardsExiledByPermanent(ctx.sourcePermanent().getId()).stream()
+        return (int) gameData.getCardsExiledWith(ctx.sourcePermanent().getId(), exileReadingCard(ctx)).stream()
                 .filter(card -> !card.isToken())
                 .filter(card -> card.hasType(CardType.CREATURE))
                 .count();
@@ -4846,7 +4859,7 @@ public class AmountEvaluationService {
                 : ctx.sourceCard() == null ? null : ctx.sourceCard().getId();
         if (sourceId == null) return 0;
 
-        List<Card> exiledCards = gameData.getCardsExiledByPermanent(sourceId);
+        List<Card> exiledCards = gameData.getCardsExiledWith(sourceId, exileReadingCard(ctx));
         // Delve cards are tracked by the physical card ID until the creature spell resolves into
         // a permanent. Entry replacement effects evaluate before that link is transferred.
         if (exiledCards.isEmpty() && ctx.sourcePermanent() != null && ctx.sourceCard() != null
@@ -4863,7 +4876,7 @@ public class AmountEvaluationService {
     private int greatestManaValueAmongCardsExiledWithSource(GameData gameData, AmountContext ctx) {
         if (ctx.sourcePermanent() == null) return 0;
         List<java.util.UUID> thisWayCardIds = ctx.targetCardIds();
-        return gameData.getCardsExiledByPermanent(ctx.sourcePermanent().getId()).stream()
+        return gameData.getCardsExiledWith(ctx.sourcePermanent().getId(), exileReadingCard(ctx)).stream()
                 .filter(card -> thisWayCardIds == null || thisWayCardIds.isEmpty()
                         || thisWayCardIds.contains(card.getId()))
                 .mapToInt(gameData::manaValueOf)
@@ -4887,7 +4900,7 @@ public class AmountEvaluationService {
      */
     private int imprintedCreaturePT(GameData gameData, AmountContext ctx, boolean power) {
         if (ctx.sourcePermanent() == null) return 0;
-        List<Card> imprintedCards = new ArrayList<>(gameData.getCardsExiledByPermanent(ctx.sourcePermanent().getId()));
+        List<Card> imprintedCards = new ArrayList<>(gameData.getCardsExiledWith(ctx.sourcePermanent().getId(), exileReadingCard(ctx)));
         Card imprinted = gameData.getImprintedCard(ctx.sourcePermanent().getCard());
         if (imprinted != null && imprintedCards.stream().noneMatch(card -> card.getId().equals(imprinted.getId()))) {
             imprintedCards.add(imprinted);

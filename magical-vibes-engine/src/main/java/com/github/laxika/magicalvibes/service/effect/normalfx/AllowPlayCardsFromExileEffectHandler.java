@@ -84,7 +84,8 @@ public class AllowPlayCardsFromExileEffectHandler implements NormalEffectHandler
                     permission.cards(), new ExilePlayPermissionEffect(controllerId)
                     .withCondition(permission.playCondition())
                     .withWithoutPayingManaCost(permission.freeCast())
-                    .withManaSpending(permission.freeCast() ? AnyManaSpending.NONE : permission.manaSpending())));
+                    .withManaSpending(permission.freeCast() ? AnyManaSpending.NONE : permission.manaSpending()),
+                    entry.getCard() == null ? null : entry.getCard().getCopyScopeId()));
         }
     }
 }

@@ -63,7 +63,7 @@ public class KarnRestartGameEffectHandler implements NormalEffectHandlerBean {
         // Step 1: Collect non-Aura permanent cards exiled with Karn
         List<Card> karnExiledCards = new ArrayList<>();
         if (sourcePermanentId != null) {
-            List<Card> pool = gameData.getCardsExiledByPermanent(sourcePermanentId);
+            List<Card> pool = gameData.getCardsExiledWith(sourcePermanentId, entry.getCard());
             for (Card card : pool) {
                 boolean isAura = card.getSubtypes().contains(CardSubtype.AURA);
                 boolean isPermanent = !card.hasType(CardType.INSTANT)

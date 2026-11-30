@@ -37,8 +37,7 @@ public class ChooseCreatureCardExiledWithSourceEffectHandler implements NormalEf
         Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         if (source == null) return;
 
-        List<ExiledCardEntry> eligible = gameData.getExiledWithPermanentEntries(
-                        source.getId(), source.getCard().getId()).stream()
+        List<ExiledCardEntry> eligible = gameData.getExiledWithEntries(source.getId(), entry.getCard()).stream()
                 .filter(exiled -> exiled.sourcePermanentId() != null
                         && exiled.sourcePermanentId().equals(source.getId()))
                 .filter(exiled -> !exiled.faceDown() && exiled.card().hasType(CardType.CREATURE))
