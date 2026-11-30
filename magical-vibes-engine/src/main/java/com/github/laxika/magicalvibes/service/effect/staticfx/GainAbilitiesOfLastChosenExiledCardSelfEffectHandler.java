@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.staticfx;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
@@ -24,6 +25,7 @@ import com.github.laxika.magicalvibes.service.effect.StaticBonusAccumulator;
 import com.github.laxika.magicalvibes.service.effect.StaticEffectContext;
 import org.springframework.stereotype.Component;
 
+import java.util.UUID;
 
 @Component
 public class GainAbilitiesOfLastChosenExiledCardSelfEffectHandler implements StaticEffectHandlerBean {
@@ -40,13 +42,11 @@ public class GainAbilitiesOfLastChosenExiledCardSelfEffectHandler implements Sta
 
     @Override
     public void apply(StaticEffectContext context, CardEffect effect, StaticBonusAccumulator accumulator) {
-        Card chosenCard = context.source().getLastChosenExiledCard();
+        UUID chosenId = context.source().getLinkedChoice(LinkedChoice.CHOSEN_EXILED_CARD);
+        if (chosenId == null || context.gameData() == null) return;
+        Card chosenCard = context.gameData().getCardsExiledWith(context.source().getId(), context.source().getCard())
+                .stream().filter(c -> c.getId().equals(chosenId)).findFirst().orElse(null);
         if (chosenCard == null) return;
-        if (context.gameData() != null && context.gameData().getCardsExiledWith(context.source().getId(),
-                context.source().getCard())
-                .stream().noneMatch(c -> c.getId().equals(chosenCard.getId()))) {
-            return;
-        }
 
         String link = "gained:" + chosenCard.getId();
         for (ActivatedAbility ability : ManaAbilities.withIntrinsic(chosenCard)) {

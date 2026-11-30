@@ -1237,9 +1237,12 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
     }
 
-    /** Chooses which creature card exiled with Koh is used for ability copying. */
+    /**
+     * Chooses which creature card exiled with Koh is used for ability copying; {@code copyScopeId} is the copy effect
+     * of the resolving ability's card, which the choice is recorded under.
+     */
     record KohExiledCreatureChoice(UUID playerId, UUID sourcePermanentId,
-                                   java.util.List<UUID> validCardIds)
+                                   java.util.List<UUID> validCardIds, UUID copyScopeId)
             implements PendingInteraction {
 
         public KohExiledCreatureChoice {

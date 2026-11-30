@@ -28,5 +28,10 @@ public enum LinkedChoice {
      * exiled card to its owner's graveyard" (Hofri Ghostforge's Spirits): a card id. A copy of the token has the
      * ability but no such card (Hofri Ghostforge's rulings).
      */
-    EXILED_CARD
+    EXILED_CARD,
+    /**
+     * "Choose a creature card exiled with this" and "this has all abilities of the last chosen card" (Koh, the Face
+     * Stealer): a card id.
+     */
+    CHOSEN_EXILED_CARD
 }

@@ -267,8 +267,6 @@ public class Permanent {
      * sacrificed for "add one mana of any type that land could produce").
      */
     @Setter private Card chosenCard;
-    /** The creature card exiled with this permanent most recently chosen for ability copying. */
-    @Setter private Card lastChosenExiledCard;
     /** The card most recently exiled as an activated-ability cost when the resolving ability needs it. */
     @Setter private Card chosenExiledCard;
     /** Last-known snapshot of a permanent sacrificed as payment for an ability that needs it at resolution. */
@@ -694,7 +692,6 @@ public class Permanent {
         this.lifeLostWhenEnteredControllerId = source.lifeLostWhenEnteredControllerId;
         this.tappedPermanentsForAbilityThisTurn.addAll(source.tappedPermanentsForAbilityThisTurn);
         this.chosenCard = source.chosenCard;
-        this.lastChosenExiledCard = source.lastChosenExiledCard;
         this.chosenExiledCard = source.chosenExiledCard;
         this.chosenSacrificedPermanentSnapshot = source.chosenSacrificedPermanentSnapshot == null
                 ? null : new Permanent(source.chosenSacrificedPermanentSnapshot);
@@ -811,7 +808,16 @@ public class Permanent {
 
     /** Records what the {@code link} pair of this permanent's current abilities chose; {@code null} forgets it. */
     public void setLinkedChoice(LinkedChoice link, UUID chosenId) {
-        LinkedChoiceKey key = new LinkedChoiceKey(card.getCopyScopeId(), link);
+        setLinkedChoice(link, chosenId, card.getCopyScopeId());
+    }
+
+    /**
+     * Records what the {@code link} pair of the abilities the copy effect {@code copyScopeId} supplied chose
+     * ({@code null}: the abilities this permanent has as no copy), for a resolving ability whose card is the one it was
+     * activated or triggered from (CR 113.7a) rather than this permanent's current one; {@code null} forgets it.
+     */
+    public void setLinkedChoice(LinkedChoice link, UUID chosenId, UUID copyScopeId) {
+        LinkedChoiceKey key = new LinkedChoiceKey(copyScopeId, link);
         if (chosenId == null) {
             linkedChoices.remove(key);
         } else {

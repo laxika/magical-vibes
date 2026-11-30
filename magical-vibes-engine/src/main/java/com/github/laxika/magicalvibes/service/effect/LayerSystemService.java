@@ -1107,8 +1107,6 @@ public class LayerSystemService {
         h = mix(h, p.getChosenModeByPlayer().size());
         h = mix(h, p.linkedChoicesHash());
         h = mix(h, p.getRememberedTargetPlayerId() == null ? 0 : p.getRememberedTargetPlayerId().hashCode());
-        h = mix(h, p.getLastChosenExiledCard() == null
-                ? 0 : System.identityHashCode(p.getLastChosenExiledCard()));
 
         // The counter maps are EnumMaps over every CounterType: iterating or hashing one walks the
         // whole key range even when empty, so empty maps (the usual case) are skipped up front.
