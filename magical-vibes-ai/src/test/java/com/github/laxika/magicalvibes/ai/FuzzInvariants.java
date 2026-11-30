@@ -12,12 +12,12 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.IgnoreLegendRuleEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreLegendRuleWhenExactlyTwoSameNameEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -303,24 +303,38 @@ final class FuzzInvariants {
 
     /**
      * CR 704.5j — with an empty stack and no pending input, no player may control two or
-     * more legendary permanents with the same name. Mirrors {@code LegendRuleService},
-     * including supertypes granted by static effects (e.g. In Bolas's Clutches).
+     * more legendary permanents with the same name that the legend rule applies to. Mirrors
+     * {@code LegendRuleService}: effective names and supertypes (e.g. In Bolas's Clutches),
+     * every active {@link IgnoreLegendRuleEffect} judged by the permanents its subject names
+     * (Mirror Gallery's every permanent, Council of Reeds' creatures you control), and
+     * {@link IgnoreLegendRuleWhenExactlyTwoSameNameEffect} when its set names exactly two.
      */
     private String findLegendRuleViolation(GameData gd) {
+        return gameQueryService.withQueryScope(gd, () -> findLegendRuleViolationInScope(gd));
+    }
+
+    private String findLegendRuleViolationInScope(GameData gd) {
         List<String> problems = new ArrayList<>();
+        Set<UUID> exemptIds = null;
         for (UUID pid : gd.orderedPlayerIds) {
-            Map<String, Integer> legendaryNameCounts = new HashMap<>();
+            Map<String, List<Permanent>> legendaryByName = new LinkedHashMap<>();
             for (Permanent p : gd.playerBattlefields.getOrDefault(pid, List.of())) {
-                if (isLegendary(gd, p)) {
-                    legendaryNameCounts.merge(p.getCard().getName(), 1, Integer::sum);
+                if (gameQueryService.hasEffectiveSupertype(gd, p, CardSupertype.LEGENDARY)) {
+                    legendaryByName.computeIfAbsent(gameQueryService.getEffectiveName(gd, p),
+                            k -> new ArrayList<>()).add(p);
                 }
             }
-            for (Map.Entry<String, Integer> e : legendaryNameCounts.entrySet()) {
-                List<Permanent> battlefield = gd.playerBattlefields.getOrDefault(pid, List.of());
-                if (e.getValue() >= 2
-                        && !hasGlobalLegendRuleExemption(gd)
-                        && !allLegendRuleExempt(gd, battlefield, e.getKey())) {
-                    problems.add("player " + pid + " controls " + e.getValue()
+            for (Map.Entry<String, List<Permanent>> e : legendaryByName.entrySet()) {
+                if (e.getValue().size() < 2) {
+                    continue;
+                }
+                if (exemptIds == null) {
+                    exemptIds = legendRuleExemptPermanentIds(gd);
+                }
+                Set<UUID> exempt = exemptIds;
+                long nonExempt = e.getValue().stream().filter(p -> !exempt.contains(p.getId())).count();
+                if (nonExempt >= 2) {
+                    problems.add("player " + pid + " controls " + nonExempt
                             + " legendary permanents named " + e.getKey());
                 }
             }
@@ -328,41 +342,41 @@ final class FuzzInvariants {
         return problems.isEmpty() ? null : "legend rule violated: " + String.join("; ", problems);
     }
 
-    private boolean hasGlobalLegendRuleExemption(GameData gd) {
-        return gd.playerBattlefields.values().stream()
-                .flatMap(List::stream)
-                .anyMatch(perm -> perm.getCard().getStaticEffects().stream()
-                        .anyMatch(effect -> effect instanceof IgnoreLegendRuleEffect ignore
-                                && ignore.permanents().equals(Subjects.allPermanents())));
-    }
-
-    private boolean allLegendRuleExempt(GameData gd, List<Permanent> battlefield, String name) {
-        int totalWithName = countOnBattlefield(gd, name);
-        return battlefield.stream()
-                .filter(perm -> name.equals(perm.getCard().getName()))
-                .allMatch(perm -> perm.getCard().getStaticEffects().stream()
-                        .filter(IgnoreLegendRuleWhenExactlyTwoSameNameEffect.class::isInstance)
-                        .map(IgnoreLegendRuleWhenExactlyTwoSameNameEffect.class::cast)
-                        .anyMatch(exemption -> exemption.counted().equals(Subjects.allPermanents())
-                                && totalWithName == 2));
-    }
-
-    private int countOnBattlefield(GameData gd, String name) {
-        int count = 0;
-        for (List<Permanent> permanents : gd.playerBattlefields.values()) {
-            for (Permanent perm : permanents) {
-                if (name.equals(perm.getCard().getName())) {
-                    count++;
+    /** Every battlefield permanent an active legend-rule exemption leaves alone. */
+    private Set<UUID> legendRuleExemptPermanentIds(GameData gd) {
+        Set<UUID> exempt = new HashSet<>();
+        for (GameQueryService.ActiveStaticEffect<IgnoreLegendRuleEffect> active
+                : gameQueryService.activeStaticEffects(gd, IgnoreLegendRuleEffect.class)) {
+            for (UUID pid : gd.orderedPlayerIds) {
+                for (Permanent p : gd.playerBattlefields.getOrDefault(pid, List.of())) {
+                    if (gameQueryService.staticSubjectNames(gd, active.source(), active.controllerId(), pid, p,
+                            active.effect().permanents())) {
+                        exempt.add(p.getId());
+                    }
                 }
             }
         }
-        return count;
-    }
-
-    private boolean isLegendary(GameData gd, Permanent p) {
-        return p.getCard().getSupertypes().contains(CardSupertype.LEGENDARY)
-                || gameQueryService.computeStaticBonus(gd, p)
-                        .grantedSupertypes().contains(CardSupertype.LEGENDARY);
+        for (GameQueryService.ActiveStaticEffect<IgnoreLegendRuleWhenExactlyTwoSameNameEffect> active
+                : gameQueryService.activeStaticEffects(gd, IgnoreLegendRuleWhenExactlyTwoSameNameEffect.class)) {
+            String name = gameQueryService.getEffectiveName(gd, active.source());
+            if (name == null) {
+                continue;
+            }
+            List<UUID> named = new ArrayList<>();
+            for (UUID pid : gd.orderedPlayerIds) {
+                for (Permanent p : gd.playerBattlefields.getOrDefault(pid, List.of())) {
+                    if (name.equals(gameQueryService.getEffectiveName(gd, p))
+                            && gameQueryService.staticSubjectNames(gd, active.source(), active.controllerId(), pid,
+                            p, active.effect().counted())) {
+                        named.add(p.getId());
+                    }
+                }
+            }
+            if (named.size() == 2) {
+                exempt.addAll(named);
+            }
+        }
+        return exempt;
     }
 
     /**

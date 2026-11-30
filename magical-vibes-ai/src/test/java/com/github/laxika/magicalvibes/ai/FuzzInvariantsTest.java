@@ -14,8 +14,10 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.IgnoreLegendRuleEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreLegendRuleWhenExactlyTwoSameNameEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -232,6 +234,47 @@ class FuzzInvariantsTest {
         harness.addToBattlefield(player1, legendaryCreature("Test Legend"));
         harness.addToBattlefield(player1, legendaryCreature("Test Legend"));
         assertThat(checkTwice()).isNull();
+    }
+
+    private static Card councilOfReeds() {
+        Card c = legendaryCreature("Council of Reeds");
+        c.addStaticEffect(new IgnoreLegendRuleEffect(Subjects.creaturesYouControl()));
+        return c;
+    }
+
+    @Test
+    @DisplayName("Duplicate legendary creatures are legal under their controller's creatures-you-control exemption")
+    void creaturesYouControlExemptionMakesDuplicateLegendaryCreaturesLegal() {
+        harness.addToBattlefield(player1, councilOfReeds());
+        harness.addToBattlefield(player1, councilOfReeds());
+        harness.addToBattlefield(player1, councilOfReeds());
+        assertThat(checkTwice()).isNull();
+    }
+
+    @Test
+    @DisplayName("An opponent's creatures-you-control exemption does not cover your duplicate legendaries")
+    void opponentsCreaturesYouControlExemptionDoesNotCoverYourLegendaries() {
+        harness.addToBattlefield(player2, councilOfReeds());
+        harness.addToBattlefield(player1, legendaryCreature("Test Legend"));
+        harness.addToBattlefield(player1, legendaryCreature("Test Legend"));
+        assertThat(invariants.check(gd)).isNull();
+        assertThat(invariants.check(gd)).contains("Test Legend");
+    }
+
+    @Test
+    @DisplayName("A creatures-you-control exemption does not cover duplicate legendary noncreature permanents")
+    void creaturesYouControlExemptionDoesNotCoverLegendaryNoncreatures() {
+        harness.addToBattlefield(player1, councilOfReeds());
+        Card relic = creature("Test Relic", 0, 0);
+        relic.setType(CardType.ARTIFACT);
+        relic.setSupertypes(Set.of(CardSupertype.LEGENDARY));
+        Card otherRelic = creature("Test Relic", 0, 0);
+        otherRelic.setType(CardType.ARTIFACT);
+        otherRelic.setSupertypes(Set.of(CardSupertype.LEGENDARY));
+        harness.addToBattlefield(player1, relic);
+        harness.addToBattlefield(player1, otherRelic);
+        assertThat(invariants.check(gd)).isNull();
+        assertThat(invariants.check(gd)).contains("Test Relic");
     }
 
     // ------------------------------------------------------------------
