@@ -65,6 +65,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -115,6 +117,7 @@ class AiManaManagerTest {
     void setUp() {
         manager = new AiManaManager(
                 gameQueryService, new PotentialManaService(gameQueryService, abilityActivationService));
+        AiTestPlayabilityStub.runQueryScopesInline(gameQueryService);
         // Activation legality is the engine's answer, not this unit's: default to "legal" and let
         // individual tests deny a specific source.
         lenient().when(abilityActivationService.getEffectiveActivatedAbilities(any(), any()))
@@ -432,6 +435,62 @@ class AiManaManagerTest {
     }
 
     // ── buildVirtualManaPool ────────────────────────────────────────
+
+    @Nested
+    @DisplayName("Query scopes")
+    class QueryScopes {
+
+        private final AtomicInteger scopeDepth = new AtomicInteger();
+        private final List<Integer> depthsAtSourceChecks = new ArrayList<>();
+
+        @BeforeEach
+        void trackScopes() {
+            lenient().doAnswer(invocation -> {
+                scopeDepth.incrementAndGet();
+                try {
+                    return ((Supplier<?>) invocation.getArgument(1)).get();
+                } finally {
+                    scopeDepth.decrementAndGet();
+                }
+            }).when(gameQueryService).withQueryScope(any(), any());
+            for (int i = 0; i < 3; i++) {
+                Permanent land = addUntappedLand("Land " + i, ManaColor.GREEN);
+                lenient().when(gameQueryService.isCreature(gd, land)).thenAnswer(invocation -> {
+                    depthsAtSourceChecks.add(scopeDepth.get());
+                    return false;
+                });
+            }
+        }
+
+        @Test
+        @DisplayName("Checks every source of the virtual pool inside one shared query scope")
+        void virtualPoolChecksSourcesInOneScope() {
+            assertThat(manager.buildVirtualManaPool(gd, player1Id).get(ManaColor.GREEN)).isEqualTo(3);
+
+            assertSourcesCheckedInOneScope();
+        }
+
+        @Test
+        @DisplayName("Checks every source of the land-only pool inside one shared query scope")
+        void landOnlyPoolChecksSourcesInOneScope() {
+            assertThat(manager.buildLandOnlyVirtualManaPool(gd, player1Id).get(ManaColor.GREEN)).isEqualTo(3);
+
+            assertSourcesCheckedInOneScope();
+        }
+
+        @Test
+        @DisplayName("Checks every source of the safe pool inside one shared query scope")
+        void safePoolChecksSourcesInOneScope() {
+            assertThat(manager.buildSafeVirtualManaPool(gd, player1Id).get(ManaColor.GREEN)).isEqualTo(3);
+
+            assertSourcesCheckedInOneScope();
+        }
+
+        private void assertSourcesCheckedInOneScope() {
+            verify(gameQueryService).withQueryScope(eq(gd), any());
+            assertThat(depthsAtSourceChecks).hasSize(3).containsOnly(1);
+        }
+    }
 
     @Nested
     @DisplayName("buildVirtualManaPool")

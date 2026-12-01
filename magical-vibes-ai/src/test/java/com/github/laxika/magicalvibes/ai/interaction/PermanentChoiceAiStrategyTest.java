@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.CrewCost;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
@@ -258,6 +259,44 @@ class PermanentChoiceAiStrategyTest {
                     new PermanentChoiceContext.LegendRule("Duplicate")), context());
 
             assertChosen(oppThreat.getId());
+        }
+    }
+
+    @Nested
+    @DisplayName("Crew costs")
+    class CrewCosts {
+
+        @Test
+        @DisplayName("Finishes paying once the crewing creatures' power is met")
+        void finishesOnceRequiredPowerIsMet() throws Exception {
+            Permanent vehicle = artifact("Vehicle", "{3}");
+            Permanent untapped = creature("Grizzly Bears", "{1}{G}", 2);
+            gameData.playerBattlefields.get(aiPlayerId).addAll(List.of(vehicle, untapped));
+
+            strategy.answer(new PendingInteraction.PermanentChoice(aiPlayerId, List.of(untapped.getId()),
+                    List.of(aiPlayerId), crewCostChoice(vehicle.getId(), -1), "Choose another creature."),
+                    context());
+
+            assertChosen(aiPlayerId);
+        }
+
+        @Test
+        @DisplayName("Keeps tapping creatures while the crew power is still short")
+        void tapsCreatureWhilePowerIsShort() throws Exception {
+            Permanent vehicle = artifact("Vehicle", "{3}");
+            Permanent untapped = creature("Grizzly Bears", "{1}{G}", 2);
+            gameData.playerBattlefields.get(aiPlayerId).addAll(List.of(vehicle, untapped));
+
+            strategy.answer(permanentChoice(aiPlayerId, List.of(untapped.getId()),
+                    crewCostChoice(vehicle.getId(), 1)), context());
+
+            assertChosen(untapped.getId());
+        }
+
+        private static PermanentChoiceContext.ActivatedAbilityCostChoice crewCostChoice(UUID vehicleId,
+                                                                                       int remaining) {
+            return new PermanentChoiceContext.ActivatedAbilityCostChoice(
+                    UUID.randomUUID(), vehicleId, 0, null, null, null, new CrewCost(3), remaining);
         }
     }
 

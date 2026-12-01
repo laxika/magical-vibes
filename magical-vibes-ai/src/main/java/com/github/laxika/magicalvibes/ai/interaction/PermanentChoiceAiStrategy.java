@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.PowerBasedTapCost;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import lombok.extern.slf4j.Slf4j;
 
@@ -21,6 +22,7 @@ import java.util.UUID;
  *
  * <p>Sacrifice costs on activated abilities additionally avoid sacrificing the ability's
  * source while other legal fodder remains (keep Viscera Seer online to sac the rest).
+ * Crew and saddle costs stop tapping creatures as soon as the required power is met.
  */
 @Slf4j
 class PermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.PermanentChoice> {
@@ -44,6 +46,12 @@ class PermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInteract
         GameData gameData = ctx.gameData();
         List<Permanent> opponentField = gameData.getOpponentBattlefield(ctx.aiPlayerId());
         List<Permanent> ownField = gameData.playerBattlefields.getOrDefault(ctx.aiPlayerId(), List.of());
+
+        if (isPowerBasedTapCostAlreadyPaid(interaction, ctx.aiPlayerId())) {
+            log.info("AI: Finishing paying a power-based tap cost in game {}", ctx.gameId());
+            ctx.gameActions().answerInteraction(new InteractionAnswer.PermanentChosen(ctx.aiPlayerId()));
+            return;
+        }
 
         // Activated-ability sacrifice costs: keep the outlet, sac cheapest other fodder first
         UUID abilitySourceId = sacrificeAbilitySourceToPreserve(interaction.context());
@@ -96,6 +104,19 @@ class PermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInteract
 
         log.info("AI: Choosing permanent {} in game {}", best, ctx.gameId());
         ctx.gameActions().answerInteraction(new InteractionAnswer.PermanentChosen(best));
+    }
+
+    /**
+     * Whether this prompt offers to tap more creatures for a crew or saddle cost whose required
+     * power is already met. Tapping extra creatures is legal but only wastes them, so the AI picks
+     * itself, which finishes paying the cost.
+     */
+    private static boolean isPowerBasedTapCostAlreadyPaid(PendingInteraction.PermanentChoice interaction,
+                                                          UUID aiPlayerId) {
+        return interaction.context() instanceof PermanentChoiceContext.ActivatedAbilityCostChoice costChoice
+                && costChoice.costEffect() instanceof PowerBasedTapCost
+                && costChoice.remaining() <= 0
+                && interaction.validPlayerIds().contains(aiPlayerId);
     }
 
     /**

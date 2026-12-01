@@ -145,8 +145,19 @@ public class PotentialManaService {
         return buildVirtualManaPool(gameData, playerId, null, true, null);
     }
 
+    /**
+     * Every source check below is a read-only layered query, so the whole walk shares one query
+     * scope: unscoped, each per-permanent check (summoning sickness, mana-ability activation, land
+     * overrides) re-fingerprints the board, making one pool cost O(n^2) in the battlefield size.
+     */
     private VirtualManaPool buildVirtualManaPool(GameData gameData, UUID playerId, UUID excludedPermanentId,
                                                  boolean specialAction, SourceChecks checks) {
+        return gameQueryService.withQueryScope(gameData, () -> buildVirtualManaPoolInScope(
+                gameData, playerId, excludedPermanentId, specialAction, checks));
+    }
+
+    private VirtualManaPool buildVirtualManaPoolInScope(GameData gameData, UUID playerId, UUID excludedPermanentId,
+                                                        boolean specialAction, SourceChecks checks) {
         VirtualManaPool virtual = new VirtualManaPool();
 
         ManaPool current = gameData.playerManaPools.get(playerId);
@@ -215,6 +226,10 @@ public class PotentialManaService {
      * permanents with mana abilities.
      */
     public VirtualManaPool buildLandOnlyVirtualManaPool(GameData gameData, UUID playerId) {
+        return gameQueryService.withQueryScope(gameData, () -> buildLandOnlyVirtualManaPoolInScope(gameData, playerId));
+    }
+
+    private VirtualManaPool buildLandOnlyVirtualManaPoolInScope(GameData gameData, UUID playerId) {
         VirtualManaPool virtual = new VirtualManaPool();
 
         ManaPool current = gameData.playerManaPools.get(playerId);
@@ -398,6 +413,10 @@ public class PotentialManaService {
      * active while mana abilities are activated.
      */
     public VirtualManaPool buildSafeVirtualManaPool(GameData gameData, UUID playerId) {
+        return gameQueryService.withQueryScope(gameData, () -> buildSafeVirtualManaPoolInScope(gameData, playerId));
+    }
+
+    private VirtualManaPool buildSafeVirtualManaPoolInScope(GameData gameData, UUID playerId) {
         VirtualManaPool virtual = new VirtualManaPool();
 
         ManaPool current = gameData.playerManaPools.get(playerId);

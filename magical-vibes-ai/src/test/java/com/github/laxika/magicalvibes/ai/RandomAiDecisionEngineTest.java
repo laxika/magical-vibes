@@ -108,6 +108,7 @@ import com.github.laxika.magicalvibes.cards.t.TilonallisSummoner;
 import com.github.laxika.magicalvibes.cards.t.TolarianScholar;
 import com.github.laxika.magicalvibes.cards.t.ToralfGodOfFury;
 import com.github.laxika.magicalvibes.cards.t.TorgaarFamineIncarnate;
+import com.github.laxika.magicalvibes.cards.t.TheIndomitable;
 import com.github.laxika.magicalvibes.cards.t.TheSkullsporeNexus;
 import com.github.laxika.magicalvibes.cards.u.UrgentNecropsy;
 import com.github.laxika.magicalvibes.cards.v.VanishIntoEternity;
@@ -866,6 +867,45 @@ class RandomAiDecisionEngineTest {
 
         assertThat(gameData.stack).hasSize(1);
         assertThat(gameData.stack.getFirst().getTargetId()).isEqualTo(opponent.getId());
+    }
+
+    @Test
+    @DisplayName("Crews a Vehicle with only as many creatures as its crew power needs")
+    void crewsVehicleWithoutTappingSurplusCreatures() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+
+        Permanent vehicle = harness.addToBattlefieldAndReturn(aiPlayer, new TheIndomitable());
+        List<Permanent> bears = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            Permanent bear = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+            bear.setSummoningSick(false);
+            bears.add(bear);
+        }
+        harness.setHand(aiPlayer, List.of());
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+            for (int i = 0; i < bears.size() && gameData.interaction.activeInteraction() != null; i++) {
+                engine.handleEvent(AiDecisionKind.INTERACTION);
+            }
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.interaction.activeInteraction()).isNull();
+        assertThat(gameData.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard()).isSameAs(vehicle.getCard()));
+        assertThat(bears).filteredOn(Permanent::isTapped).hasSize(2);
     }
 
     @Test

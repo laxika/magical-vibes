@@ -26,6 +26,7 @@ import org.mockito.Mockito;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -124,6 +125,16 @@ final class AiTestPlayabilityStub {
                 .thenReturn(true);
         Mockito.lenient().when(actionAvailabilityService.potentialManaService())
                 .thenReturn(new PotentialManaService(gameQueryService, abilityActivationService));
+        runQueryScopesInline(gameQueryService);
+    }
+
+    /**
+     * The mana model builds its pools inside {@link GameQueryService#withQueryScope}, which an
+     * unstubbed mock answers with null; run the scoped queries directly instead.
+     */
+    static void runQueryScopesInline(GameQueryService gameQueryService) {
+        Mockito.lenient().doAnswer(invocation -> ((Supplier<?>) invocation.getArgument(1)).get())
+                .when(gameQueryService).withQueryScope(any(), any());
     }
 
     /**
