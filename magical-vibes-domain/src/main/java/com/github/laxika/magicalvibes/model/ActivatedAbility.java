@@ -8,7 +8,8 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.EquipEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
@@ -1018,15 +1019,15 @@ public non-sealed class ActivatedAbility implements Ability {
     /**
      * Whether this is an embalm or eternalize ability. Both keywords are modelled as a
      * graveyard-activated ability that creates a token copy of its source with no mana cost
-     * ({@link CreateTokenCopyOfSourceEffect#removeManaCost()}). A token-copy ability granted by
+     * ({@link CreateTokenCopyOfTargetPermanentEffect.CopyExceptions#noManaCost()}). A token-copy ability granted by
      * another card (Assemble from Parts) keeps its mana cost and is not embalm or eternalize.
      * Read by "creature card with eternalize or embalm" searches
      * ({@code CardHasEmbalmOrEternalizePredicate}) and by the "whenever you activate an eternalize
      * or embalm ability" trigger (Vizier of the Anointed).
      */
     public boolean isEmbalmOrEternalize() {
-        return effects.stream().anyMatch(effect -> effect instanceof CreateTokenCopyOfSourceEffect copy
-                && copy.removeManaCost());
+        return effects.stream().anyMatch(effect -> effect instanceof CreateTokenCopyOfTargetPermanentEffect copy
+                && copy.subject() instanceof PermanentSubject.Source && copy.exceptions().noManaCost());
     }
 
     /**

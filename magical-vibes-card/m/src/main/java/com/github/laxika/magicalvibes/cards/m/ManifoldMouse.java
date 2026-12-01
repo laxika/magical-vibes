@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
@@ -30,7 +30,7 @@ public class ManifoldMouse extends Card {
         addStaticEffect(new KickerEffect("{2}"));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
-                new CreateTokenCopyOfSourceEffect(false, 1, null, null, false, 1, 1));
+                CreateTokenCopyOfTargetPermanentEffect.offspringCopy());
 
         target(new PermanentPredicateTargetFilter(new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),

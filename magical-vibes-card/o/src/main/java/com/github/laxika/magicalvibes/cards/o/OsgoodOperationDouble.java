@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.AwardRestrictedManaEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -21,7 +21,7 @@ public class OsgoodOperationDouble extends Card {
 
     public OsgoodOperationDouble() {
         // When you cast this spell, create a token that's a copy of it, except it isn't legendary.
-        addTrigger(Triggers.youCastThisSpell(), new CreateTokenCopyOfSourceEffect(true, 1));
+        addTrigger(Triggers.youCastThisSpell(), CreateTokenCopyOfTargetPermanentEffect.sourceCopy().notLegendary());
 
         // {T}: Add {C}. Spend this mana only to cast an artifact spell or activate an ability of an artifact.
         addActivatedAbility(new ActivatedAbility(

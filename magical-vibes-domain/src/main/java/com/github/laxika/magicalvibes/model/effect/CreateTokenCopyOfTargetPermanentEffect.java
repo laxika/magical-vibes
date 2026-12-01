@@ -30,7 +30,11 @@ import java.util.UUID;
  *   <li>{@code attached()} ({@link #ofAttached()}): what the source Aura or Equipment is attached to ("a copy of
  *       enchanted creature", "equipped creature"), read as the ability resolves, else as the source last existed;</li>
  *   <li>{@code named(id)} ({@link #ofNamed}): one given permanent (the creature a token-creation replacement copies
- *       instead).</li>
+ *       instead);</li>
+ *   <li>{@code source()} ({@link #ofSource()}): the effect's own source ("create a token that's a copy of this
+ *       creature", embalm, eternalize, offspring): the permanent while it is on the battlefield, else as it last
+ *       existed there (CR 608.2h, 113.7a), else the source card itself (a graveyard ability, a "when you cast"
+ *       trigger).</li>
  * </ul>
  * <li>{@code departedThisWay(kind)}: "for each artifact destroyed this way, create a token that's a copy of it" (Red
  *       Sun's Twilight), each copied as it last existed on the battlefield.</li>
@@ -43,8 +47,13 @@ import java.util.UUID;
  *
  * <p>The effect's controller creates the tokens, unless {@code tokenController} names other players
  * ({@link #forController(PlayerSubject)}: "each player except that creature's controller creates a token that's a copy
- * of it", "each opponent who accepted creates one"): each of them creates the copies, owns them and controls them (CR
- * 111.2), in the order the subject names them. {@code null} is the effect's controller.
+ * of it", "each opponent who accepted creates one", "target opponent creates a token that's a copy of it"): each of
+ * them creates the copies, owns them and controls them (CR 111.2), in the order the subject names them. {@code null} is
+ * the effect's controller.
+ *
+ * <p>{@code exceptions} holds the copy exceptions the flat components don't spell (CR 707.9b; {@link CopyExceptions}),
+ * and {@code dynamicInitialCounters} the counters each token enters with whose number is measured as the effect
+ * resolves (Ochre Jelly's "half that many"), added to {@code initialCounters}.
  */
 public record CreateTokenCopyOfTargetPermanentEffect(
         List<CardSubtype> additionalSubtypes,
@@ -75,13 +84,46 @@ public record CreateTokenCopyOfTargetPermanentEffect(
         boolean hasteUntilEndOfTurn,
         AnimatePermanentsEffect animateIfNotCreature,
         PermanentSubject subject,
-        PlayerSubject tokenController
+        PlayerSubject tokenController,
+        CopyExceptions exceptions,
+        Map<CounterType, DynamicAmount> dynamicInitialCounters
 ) implements CardEffect {
+
+    /**
+     * The copy exceptions (CR 707.9b) the flat components don't spell: "with no mana cost" (embalm, eternalize), "it
+     * has starting loyalty N" (Jace, Mirror Mage) and "except it doesn't have this ability" or "loses soulbond"
+     * (Inchblade Companion, reflect, Mirage Phalanx), as the copied effect classes and keywords left off the copy.
+     *
+     * @param noManaCost      the copy has no mana cost
+     * @param startingLoyalty the copy's loyalty, or {@code null} for the copied one
+     * @param withoutEffects  the copied effects of these classes the copy doesn't have
+     * @param withoutKeywords the copied keywords the copy doesn't have
+     */
+    public record CopyExceptions(boolean noManaCost, Integer startingLoyalty,
+                                 Set<Class<? extends CardEffect>> withoutEffects, Set<Keyword> withoutKeywords) {
+
+        /** No exception beyond the flat components. */
+        public static final CopyExceptions NONE = new CopyExceptions(false, null, Set.of(), Set.of());
+
+        public CopyExceptions {
+            withoutEffects = withoutEffects == null ? Set.of() : Set.copyOf(withoutEffects);
+            withoutKeywords = withoutKeywords == null ? Set.of() : Set.copyOf(withoutKeywords);
+        }
+
+        /** Whether these change nothing. */
+        public boolean isNone() {
+            return !noManaCost && startingLoyalty == null && withoutEffects.isEmpty() && withoutKeywords.isEmpty();
+        }
+    }
 
     public CreateTokenCopyOfTargetPermanentEffect {
         if (subject == null) {
             subject = Subjects.target();
         }
+        if (exceptions == null) {
+            exceptions = CopyExceptions.NONE;
+        }
+        dynamicInitialCounters = dynamicInitialCounters == null ? Map.of() : Map.copyOf(dynamicInitialCounters);
         if (tokenController instanceof PlayerSubject.You) {
             tokenController = null;
         }
@@ -90,6 +132,7 @@ public record CreateTokenCopyOfTargetPermanentEffect(
                     + "doesn't create attacking tokens");
         }
         if (!(subject instanceof PermanentSubject.Target && ((PermanentSubject.Target) subject).group() == null)
+                && !(subject instanceof PermanentSubject.Source)
                 && !(subject instanceof PermanentSubject.Triggering)
                 && !(subject instanceof PermanentSubject.TriggeringAll)
                 && !(subject instanceof PermanentSubject.Attached)
@@ -99,8 +142,8 @@ public record CreateTokenCopyOfTargetPermanentEffect(
                 && !(subject instanceof PermanentSubject.ControlledBy)
                 && !(subject instanceof PermanentSubject.Returned)
                 && !(subject instanceof PermanentSubject.Except)) {
-            throw new IllegalArgumentException("A token copy copies target(), triggering(), triggeringAll(), attached() "
-                    + "named(id), thisWay(kind), departedThisWay(kind), controlledBy(players, filter), returned() or "
+            throw new IllegalArgumentException("A token copy copies target(), source(), triggering(), triggeringAll(), "
+                    + "attached(), named(id), thisWay(kind), departedThisWay(kind), controlledBy(players, filter), returned() or "
                     + "except(...): " + subject);
         }
         if (animateIfNotCreature != null
@@ -111,6 +154,46 @@ public record CreateTokenCopyOfTargetPermanentEffect(
             throw new IllegalArgumentException(
                     "Post-entry animation must be a permanent TARGET animation with fixed power and toughness");
         }
+    }
+
+    /** A token copy with no copy exception beyond the flat components and no counters measured as it resolves. */
+    public CreateTokenCopyOfTargetPermanentEffect(
+            List<CardSubtype> additionalSubtypes,
+            Set<CardType> additionalTypes,
+            Integer powerOverride,
+            Integer toughnessOverride,
+            Map<CounterType, Integer> initialCounters,
+            boolean grantHaste,
+            boolean exileAtEndStep,
+            boolean sacrificeAtEndStep,
+            boolean tappedAndAttacking,
+            boolean trackWithSource,
+            boolean createForTargetController,
+            CardColor colorOverride,
+            Set<Keyword> additionalKeywords,
+            boolean sacrificeAtNextUpkeep,
+            List<Ability> additionalAbilities,
+            List<CardSubtype> creatureSubtypeOverride,
+            boolean tapped,
+            boolean removeLegendary,
+            DynamicAmount amount,
+            boolean exileAtEndOfCombat,
+            Set<CardSupertype> additionalSupertypes,
+            boolean chooseAttackTarget,
+            List<CardColor> additionalColors,
+            String nameOverride,
+            boolean replaceCardTypes,
+            boolean hasteUntilEndOfTurn,
+            AnimatePermanentsEffect animateIfNotCreature,
+            PermanentSubject subject,
+            PlayerSubject tokenController) {
+        this(additionalSubtypes, additionalTypes, powerOverride, toughnessOverride, initialCounters,
+                grantHaste, exileAtEndStep, sacrificeAtEndStep, tappedAndAttacking, trackWithSource,
+                createForTargetController, colorOverride, additionalKeywords, sacrificeAtNextUpkeep,
+                additionalAbilities, creatureSubtypeOverride, tapped, removeLegendary, amount,
+                exileAtEndOfCombat, additionalSupertypes, chooseAttackTarget, additionalColors, nameOverride,
+                replaceCardTypes, hasteUntilEndOfTurn, animateIfNotCreature, subject, tokenController,
+                CopyExceptions.NONE, Map.of());
     }
 
     /** A token copy the effect's controller creates. */
@@ -298,12 +381,7 @@ public record CreateTokenCopyOfTargetPermanentEffect(
      * the copied types, for "except it's a [type]" wording (CR 707.9b).
      */
     public CreateTokenCopyOfTargetPermanentEffect withReplacedCardTypes() {
-        return new CreateTokenCopyOfTargetPermanentEffect(additionalSubtypes, additionalTypes, powerOverride,
-                toughnessOverride, initialCounters, grantHaste, exileAtEndStep, sacrificeAtEndStep,
-                tappedAndAttacking, trackWithSource, createForTargetController, colorOverride, additionalKeywords,
-                sacrificeAtNextUpkeep, additionalAbilities, creatureSubtypeOverride, tapped, removeLegendary,
-                amount, exileAtEndOfCombat, additionalSupertypes, chooseAttackTarget, additionalColors,
-                nameOverride, true, hasteUntilEndOfTurn, animateIfNotCreature, subject, tokenController);
+        return rebuilt(parts -> parts.replaceCardTypes = true);
     }
 
     /**
@@ -311,12 +389,7 @@ public record CreateTokenCopyOfTargetPermanentEffect(
      * until end of turn") instead of for as long as the token exists.
      */
     public CreateTokenCopyOfTargetPermanentEffect withHasteUntilEndOfTurn() {
-        return new CreateTokenCopyOfTargetPermanentEffect(additionalSubtypes, additionalTypes, powerOverride,
-                toughnessOverride, initialCounters, grantHaste, exileAtEndStep, sacrificeAtEndStep,
-                tappedAndAttacking, trackWithSource, createForTargetController, colorOverride, additionalKeywords,
-                sacrificeAtNextUpkeep, additionalAbilities, creatureSubtypeOverride, tapped, removeLegendary,
-                amount, exileAtEndOfCombat, additionalSupertypes, chooseAttackTarget, additionalColors,
-                nameOverride, replaceCardTypes, true, animateIfNotCreature, subject, tokenController);
+        return rebuilt(parts -> parts.hasteUntilEndOfTurn = true);
     }
 
     /**
@@ -345,28 +418,27 @@ public record CreateTokenCopyOfTargetPermanentEffect(
         return withSubject(Subjects.named(permanentId));
     }
 
+    /**
+     * This copy effect, copying its own source ("create a token that's a copy of this creature", "a copy of it" of an
+     * embalm or eternalize ability): the source permanent, as it last existed on the battlefield once it has left
+     * (CR 608.2h, 113.7a), else the source card.
+     */
+    public CreateTokenCopyOfTargetPermanentEffect ofSource() {
+        return withSubject(Subjects.source());
+    }
+
     /** This copy effect, copying what {@code newSubject} names. */
     public CreateTokenCopyOfTargetPermanentEffect withSubject(PermanentSubject newSubject) {
-        return new CreateTokenCopyOfTargetPermanentEffect(additionalSubtypes, additionalTypes, powerOverride,
-                toughnessOverride, initialCounters, grantHaste, exileAtEndStep, sacrificeAtEndStep,
-                tappedAndAttacking, trackWithSource, createForTargetController, colorOverride, additionalKeywords,
-                sacrificeAtNextUpkeep, additionalAbilities, creatureSubtypeOverride, tapped, removeLegendary,
-                amount, exileAtEndOfCombat, additionalSupertypes, chooseAttackTarget, additionalColors,
-                nameOverride, replaceCardTypes, hasteUntilEndOfTurn, animateIfNotCreature, newSubject, tokenController);
+        return rebuilt(parts -> parts.subject = newSubject);
     }
 
     /**
      * This copy effect with the tokens created by each player {@code players} names, in that order ("each player
-     * except that creature's controller creates a token that's a copy of it"); {@code you()} is the effect's
-     * controller.
+     * except that creature's controller creates a token that's a copy of it", "target opponent creates a token that's
+     * a copy of it"); {@code you()} is the effect's controller.
      */
     public CreateTokenCopyOfTargetPermanentEffect forController(PlayerSubject players) {
-        return new CreateTokenCopyOfTargetPermanentEffect(additionalSubtypes, additionalTypes, powerOverride,
-                toughnessOverride, initialCounters, grantHaste, exileAtEndStep, sacrificeAtEndStep,
-                tappedAndAttacking, trackWithSource, createForTargetController, colorOverride, additionalKeywords,
-                sacrificeAtNextUpkeep, additionalAbilities, creatureSubtypeOverride, tapped, removeLegendary,
-                amount, exileAtEndOfCombat, additionalSupertypes, chooseAttackTarget, additionalColors,
-                nameOverride, replaceCardTypes, hasteUntilEndOfTurn, animateIfNotCreature, subject, players);
+        return rebuilt(parts -> parts.tokenController = players);
     }
 
     /**
@@ -378,12 +450,96 @@ public record CreateTokenCopyOfTargetPermanentEffect(
      * animation with fixed power and toughness.
      */
     public CreateTokenCopyOfTargetPermanentEffect withAnimationIfNotCreature(AnimatePermanentsEffect animation) {
-        return new CreateTokenCopyOfTargetPermanentEffect(additionalSubtypes, additionalTypes, powerOverride,
-                toughnessOverride, initialCounters, grantHaste, exileAtEndStep, sacrificeAtEndStep,
-                tappedAndAttacking, trackWithSource, createForTargetController, colorOverride, additionalKeywords,
-                sacrificeAtNextUpkeep, additionalAbilities, creatureSubtypeOverride, tapped, removeLegendary,
-                amount, exileAtEndOfCombat, additionalSupertypes, chooseAttackTarget, additionalColors,
-                nameOverride, replaceCardTypes, hasteUntilEndOfTurn, animation, subject, tokenController);
+        return rebuilt(parts -> parts.animateIfNotCreature = animation);
+    }
+
+    /** This copy effect creating {@code count} copies of each permanent it copies. */
+    public CreateTokenCopyOfTargetPermanentEffect withAmount(DynamicAmount count) {
+        return rebuilt(parts -> parts.amount = count);
+    }
+
+    /** This copy effect creating {@code count} copies of each permanent it copies. */
+    public CreateTokenCopyOfTargetPermanentEffect withAmount(int count) {
+        return withAmount(new Fixed(count));
+    }
+
+    /** This copy effect, "except it isn't legendary". */
+    public CreateTokenCopyOfTargetPermanentEffect notLegendary() {
+        return rebuilt(parts -> parts.removeLegendary = true);
+    }
+
+    /** This copy effect, "except it's {@code power}/{@code toughness}" (offspring's 1/1). */
+    public CreateTokenCopyOfTargetPermanentEffect withPowerToughness(int power, int toughness) {
+        return rebuilt(parts -> {
+            parts.powerOverride = power;
+            parts.toughnessOverride = toughness;
+        });
+    }
+
+    /** This copy effect, "except it has {@code keywords}" (CR 707.9a): the keywords are part of the copy. */
+    public CreateTokenCopyOfTargetPermanentEffect withAddedKeywords(Keyword... keywords) {
+        Set<Keyword> added = new java.util.HashSet<>(additionalKeywords == null ? Set.of() : additionalKeywords);
+        added.addAll(List.of(keywords));
+        return rebuilt(parts -> parts.additionalKeywords = Set.copyOf(added));
+    }
+
+    /** This copy effect with its tokens exiled at the beginning of the next end step. */
+    public CreateTokenCopyOfTargetPermanentEffect exiledAtNextEndStep() {
+        return rebuilt(parts -> parts.exileAtEndStep = true);
+    }
+
+    /** This copy effect, "except it has no mana cost" (embalm, eternalize). */
+    public CreateTokenCopyOfTargetPermanentEffect withoutManaCost() {
+        return withExceptions(new CopyExceptions(true, exceptions.startingLoyalty(), exceptions.withoutEffects(),
+                exceptions.withoutKeywords()));
+    }
+
+    /** This copy effect, "except it has starting loyalty {@code loyalty}". */
+    public CreateTokenCopyOfTargetPermanentEffect withStartingLoyalty(int loyalty) {
+        return withExceptions(new CopyExceptions(exceptions.noManaCost(), loyalty, exceptions.withoutEffects(),
+                exceptions.withoutKeywords()));
+    }
+
+    /**
+     * This copy effect, "except it doesn't have this ability" or "loses soulbond": the copied effects of the classes
+     * {@code effects} names and the copied {@code keywords} are left off the copy.
+     */
+    public CreateTokenCopyOfTargetPermanentEffect without(Set<Class<? extends CardEffect>> effects,
+                                                          Set<Keyword> keywords) {
+        return withExceptions(new CopyExceptions(exceptions.noManaCost(), exceptions.startingLoyalty(), effects,
+                keywords));
+    }
+
+    /** This copy effect with {@code newExceptions} as its copy exceptions beyond the flat components. */
+    public CreateTokenCopyOfTargetPermanentEffect withExceptions(CopyExceptions newExceptions) {
+        return rebuilt(parts -> parts.exceptions = newExceptions);
+    }
+
+    /**
+     * This copy effect with each token entering with {@code count} more {@code counterType} counters, the number
+     * measured as the effect resolves ("the token enters with half that many +1/+1 counters on it").
+     */
+    public CreateTokenCopyOfTargetPermanentEffect enteringWithCounters(CounterType counterType, DynamicAmount count) {
+        Map<CounterType, DynamicAmount> counters = new java.util.EnumMap<>(CounterType.class);
+        counters.putAll(dynamicInitialCounters);
+        counters.put(counterType, count);
+        return rebuilt(parts -> parts.dynamicInitialCounters = counters);
+    }
+
+    /**
+     * This copy effect with its counters measured as it resolves replaced by {@code measured}, added to the fixed
+     * {@code initialCounters}: what the creation hands on once the numbers are known.
+     */
+    public CreateTokenCopyOfTargetPermanentEffect withMeasuredCounters(Map<CounterType, Integer> measured) {
+        Map<CounterType, Integer> counters = new java.util.EnumMap<>(CounterType.class);
+        if (initialCounters != null) {
+            counters.putAll(initialCounters);
+        }
+        measured.forEach((counterType, count) -> counters.merge(counterType, count, Integer::sum));
+        return rebuilt(parts -> {
+            parts.initialCounters = Map.copyOf(counters);
+            parts.dynamicInitialCounters = Map.of();
+        });
     }
 
     /**
@@ -402,7 +558,63 @@ public record CreateTokenCopyOfTargetPermanentEffect(
                 grantHaste, exileAtEndStep, sacrificeAtEndStep, tappedAndAttacking, trackWithSource, false, null,
                 Set.of(), sacrificeAtNextUpkeep, grantedAbilities, List.of(), tapped, false, amount,
                 exileAtEndOfCombat, Set.of(), chooseAttackTarget, List.of(), null, false, hasteUntilEndOfTurn,
-                animateIfNotCreature, Subjects.target(), null);
+                animateIfNotCreature, Subjects.target(), null, CopyExceptions.NONE, dynamicInitialCounters);
+    }
+
+    /** This copy effect with the changes {@code change} makes to its components. */
+    private CreateTokenCopyOfTargetPermanentEffect rebuilt(java.util.function.Consumer<Parts> change) {
+        Parts parts = new Parts(this);
+        change.accept(parts);
+        return parts.build();
+    }
+
+    /** The components of a copy effect, changed one at a time by {@link #rebuilt}. */
+    private static final class Parts {
+        private final CreateTokenCopyOfTargetPermanentEffect from;
+        private Integer powerOverride;
+        private Integer toughnessOverride;
+        private Map<CounterType, Integer> initialCounters;
+        private boolean exileAtEndStep;
+        private Set<Keyword> additionalKeywords;
+        private boolean removeLegendary;
+        private DynamicAmount amount;
+        private boolean replaceCardTypes;
+        private boolean hasteUntilEndOfTurn;
+        private AnimatePermanentsEffect animateIfNotCreature;
+        private PermanentSubject subject;
+        private PlayerSubject tokenController;
+        private CopyExceptions exceptions;
+        private Map<CounterType, DynamicAmount> dynamicInitialCounters;
+
+        private Parts(CreateTokenCopyOfTargetPermanentEffect from) {
+            this.from = from;
+            powerOverride = from.powerOverride;
+            toughnessOverride = from.toughnessOverride;
+            initialCounters = from.initialCounters;
+            exileAtEndStep = from.exileAtEndStep;
+            additionalKeywords = from.additionalKeywords;
+            removeLegendary = from.removeLegendary;
+            amount = from.amount;
+            replaceCardTypes = from.replaceCardTypes;
+            hasteUntilEndOfTurn = from.hasteUntilEndOfTurn;
+            animateIfNotCreature = from.animateIfNotCreature;
+            subject = from.subject;
+            tokenController = from.tokenController;
+            exceptions = from.exceptions;
+            dynamicInitialCounters = from.dynamicInitialCounters;
+        }
+
+        private CreateTokenCopyOfTargetPermanentEffect build() {
+            return new CreateTokenCopyOfTargetPermanentEffect(from.additionalSubtypes, from.additionalTypes,
+                    powerOverride, toughnessOverride, initialCounters, from.grantHaste, exileAtEndStep,
+                    from.sacrificeAtEndStep, from.tappedAndAttacking, from.trackWithSource,
+                    from.createForTargetController, from.colorOverride, additionalKeywords,
+                    from.sacrificeAtNextUpkeep, from.additionalAbilities, from.creatureSubtypeOverride, from.tapped,
+                    removeLegendary, amount, from.exileAtEndOfCombat, from.additionalSupertypes,
+                    from.chooseAttackTarget, from.additionalColors, from.nameOverride, replaceCardTypes,
+                    hasteUntilEndOfTurn, animateIfNotCreature, subject, tokenController, exceptions,
+                    dynamicInitialCounters);
+        }
     }
 
     /** Backward-compatible full constructor without a name override. */
@@ -647,6 +859,18 @@ public record CreateTokenCopyOfTargetPermanentEffect(
                 new Fixed(1), false, Set.of(), false);
     }
 
+    /** "Create a token that's a copy of this creature": one plain copy of the effect's own source. */
+    public static CreateTokenCopyOfTargetPermanentEffect sourceCopy() {
+        return new CreateTokenCopyOfTargetPermanentEffect().ofSource();
+    }
+
+    /**
+     * Offspring's "create a 1/1 token copy of it" (CR 702.175a): a copy of the effect's own source, except it's 1/1.
+     */
+    public static CreateTokenCopyOfTargetPermanentEffect offspringCopy() {
+        return sourceCopy().withPowerToughness(1, 1);
+    }
+
     public static CreateTokenCopyOfTargetPermanentEffect withAdditionalColors(
             List<CardSubtype> additionalSubtypes, Set<CardType> additionalTypes,
             Integer powerOverride, Integer toughnessOverride,
@@ -780,8 +1004,22 @@ public record CreateTokenCopyOfTargetPermanentEffect(
                 new Fixed(1), exileAtEndOfCombat, Set.of(), true);
     }
 
+    /**
+     * A copy of the effect's own source is made by its own ability (offspring's separate "when this creature enters"
+     * trigger), so it still happens when a target of another effect sharing its stack entry has become illegal; one
+     * whose creating player is a target is not.
+     */
+    @Override
+    public boolean resolvesWhenTargetIllegal() {
+        return subject instanceof PermanentSubject.Source
+                && (tokenController == null || !tokenController.declaresTarget());
+    }
+
     @Override
     public TargetSpec targetSpec() {
+        if (subject instanceof PermanentSubject.Source && tokenController != null && tokenController.declaresTarget()) {
+            return TargetSpec.benign(TargetPredicates.player());
+        }
         if (subject instanceof PermanentSubject.ControlledBy set && set.players().declaresTarget()) {
             return TargetSpec.benign(TargetPredicates.player());
         }

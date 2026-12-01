@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
@@ -26,6 +26,6 @@ public class Chronozoa extends Card {
         addTrigger(Triggers.dies(
                         new PermanentNotPredicate(new PermanentHasCountersPredicate(CounterType.TIME)),
                         ObjectRelation.THIS),
-                new CreateTokenCopyOfSourceEffect(false, 2));
+                CreateTokenCopyOfTargetPermanentEffect.sourceCopy().withAmount(2));
     }
 }

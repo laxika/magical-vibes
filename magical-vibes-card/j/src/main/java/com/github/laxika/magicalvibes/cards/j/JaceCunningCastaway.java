@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -49,7 +49,7 @@ public class JaceCunningCastaway extends Card {
         // −5: Create two tokens that are copies of Jace, Cunning Castaway, except they're not legendary.
         addActivatedAbility(new ActivatedAbility(
                 -5,
-                List.of(new CreateTokenCopyOfSourceEffect(true, 2)),
+                List.of(CreateTokenCopyOfTargetPermanentEffect.sourceCopy().notLegendary().withAmount(2)),
                 "\u22125: Create two tokens that are copies of Jace, Cunning Castaway, except they're not legendary."
         ));
     }

@@ -23,7 +23,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
@@ -2599,7 +2599,7 @@ public class Card {
     public void addEmbalm(String cost, String creatureTypes) {
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(false, cost,
                 List.of(new ExileSelfFromGraveyardCost(),
-                        new CreateTokenCopyOfSourceEffect(false, 1, CardColor.WHITE, CardSubtype.ZOMBIE, true)),
+                        embalmCopy()),
                 "Embalm " + cost + " (" + cost + ", Exile this card from your graveyard: Create a token "
                         + "that's a copy of it, except it's a white Zombie " + creatureTypes
                         + " with no mana cost. Embalm only as a sorcery.)",
@@ -2614,11 +2614,29 @@ public class Card {
     public static ActivatedAbility embalmAbility(String cost) {
         return new ActivatedAbility(false, cost,
                 List.of(new ExileSelfFromGraveyardCost(),
-                        new CreateTokenCopyOfSourceEffect(false, 1, CardColor.WHITE, CardSubtype.ZOMBIE, true)),
+                        embalmCopy()),
                 "Embalm " + cost + " (" + cost + ", Exile this card from your graveyard: Create a token "
                         + "that's a copy of it, except it's a white Zombie with no mana cost. Embalm only as a sorcery.)",
                 ActivationTimingRestriction.SORCERY_SPEED)
                 .withZones(AbilityZones.GRAVEYARD);
+    }
+
+    /**
+     * Embalm's "create a token that's a copy of it, except it's a white Zombie [types] with no mana cost": the source
+     * card copied as a white Zombie in addition to its creature types, with no mana cost (CR 707.9b).
+     */
+    public static CreateTokenCopyOfTargetPermanentEffect embalmCopy() {
+        return new CreateTokenCopyOfTargetPermanentEffect(List.of(CardSubtype.ZOMBIE), Set.of(), null, null, Map.of(),
+                CardColor.WHITE, Set.of()).withoutManaCost().ofSource();
+    }
+
+    /**
+     * Eternalize's "create a token that's a copy of it, except it's a 4/4 black Zombie [types] with no mana cost": the
+     * source card copied as a 4/4 black Zombie in addition to its creature types, with no mana cost (CR 707.9b).
+     */
+    public static CreateTokenCopyOfTargetPermanentEffect eternalizeCopy() {
+        return new CreateTokenCopyOfTargetPermanentEffect(List.of(CardSubtype.ZOMBIE), Set.of(), 4, 4, Map.of(),
+                CardColor.BLACK, Set.of()).withoutManaCost().ofSource();
     }
 
     /**
@@ -2630,7 +2648,7 @@ public class Card {
     public void addEternalize(String cost, String creatureTypes) {
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(false, cost,
                 List.of(new ExileSelfFromGraveyardCost(),
-                        new CreateTokenCopyOfSourceEffect(false, 1, CardColor.BLACK, CardSubtype.ZOMBIE, true, 4, 4)),
+                        eternalizeCopy()),
                 "Eternalize " + cost + " (" + cost + ", Exile this card from your graveyard: Create a token "
                         + "that's a copy of it, except it's a 4/4 black Zombie " + creatureTypes
                         + " with no mana cost. Eternalize only as a sorcery.)",

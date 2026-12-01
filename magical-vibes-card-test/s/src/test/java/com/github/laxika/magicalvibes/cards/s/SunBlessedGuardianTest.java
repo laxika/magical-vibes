@@ -219,6 +219,27 @@ class SunBlessedGuardianTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
     }
 
+    @Test
+    @DisplayName("A copy sent at a planeswalker still gets the counters once its attack target is chosen")
+    void copySentAtPlaneswalkerGetsTheCountersAfterTheChoice() {
+        Permanent guardian = addTransformedGuardian();
+        guardian.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        Permanent chandra = harness.addToBattlefieldAndReturn(player2, new ChandraHopesBeacon());
+        chandra.setCounterCount(CounterType.LOYALTY, 5);
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(player1, List.of(0));
+            harness.passBothPriorities();
+            harness.handlePermanentChosen(player1, chandra.getId());
+        });
+
+        Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(p -> p.getCard().isToken()).findFirst().orElseThrow();
+        assertThat(token.isAttacking()).isTrue();
+        assertThat(token.getAttackTarget()).isEqualTo(chandra.getId());
+        assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
     private Permanent addGuardian() {
         return addCreatureReady(player1, new SunBlessedGuardian());
     }

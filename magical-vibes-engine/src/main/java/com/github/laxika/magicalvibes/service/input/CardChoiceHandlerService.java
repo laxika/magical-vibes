@@ -39,7 +39,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardsFromTargetHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardToTopOfLibraryInsteadEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.EnterBattlefieldOnDiscardEffect;
@@ -224,7 +224,7 @@ public class CardChoiceHandlerService {
         }
         modifiedCard.addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(offspringPaid),
-                new CreateTokenCopyOfSourceEffect(false, 1, null, null, false, 1, 1));
+                CreateTokenCopyOfTargetPermanentEffect.offspringCopy());
 
         gameData.interaction.clearAwaitingInput();
         hand.set(cardIndex, modifiedCard);

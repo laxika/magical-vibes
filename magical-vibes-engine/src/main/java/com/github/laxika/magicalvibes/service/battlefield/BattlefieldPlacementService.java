@@ -34,7 +34,7 @@ import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.TargetSpellDamagePreventionShield;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.PendingMysticReflection;
@@ -1852,7 +1852,7 @@ public class BattlefieldPlacementService {
      * answered.
      */
     private void createLandCasualtyCopy(GameData gameData, UUID controllerId, Permanent permanent) {
-        CreateTokenCopyOfSourceEffect copyEffect = new CreateTokenCopyOfSourceEffect();
+        CreateTokenCopyOfTargetPermanentEffect copyEffect = CreateTokenCopyOfTargetPermanentEffect.sourceCopy();
         StackEntry copyEntry = StackEntry.carrier(permanent.getCard(), controllerId,
                 FaceDownVisibility.publicName(gameData, permanent) + "'s land casualty", new ArrayList<>(List.of(copyEffect)), null,
                 permanent.getId());

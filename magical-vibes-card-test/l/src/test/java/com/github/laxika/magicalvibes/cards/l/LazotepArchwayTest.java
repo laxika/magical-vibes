@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -41,7 +42,8 @@ class LazotepArchwayTest extends BaseCardTest {
     }
 
     @Test
-    void eternalizeCreatesTappedCreatureLandZombieToken() {
+    @DisplayName("Eternalize creates a tapped 4/4 black Zombie creature token that loses its other card types")
+    void eternalizeCreatesTappedZombieCreatureTokenThatIsNotALand() {
         harness.forceActivePlayer(player1);
         harness.setGraveyard(player1, List.of(new LazotepArchway()));
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -62,7 +64,7 @@ class LazotepArchwayTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(4);
         assertThat(token.getCard().getColor()).isEqualTo(CardColor.BLACK);
         assertThat(token.getCard().getSubtypes()).containsExactly(CardSubtype.ZOMBIE);
-        assertThat(token.getCard().hasType(CardType.LAND)).isTrue();
+        assertThat(token.getCard().hasType(CardType.LAND)).isFalse();
         assertThat(token.getCard().hasType(CardType.CREATURE)).isTrue();
         assertThat(token.getCard().getManaCost()).isEmpty();
     }

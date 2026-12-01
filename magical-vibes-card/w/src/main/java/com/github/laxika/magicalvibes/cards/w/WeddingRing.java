@@ -8,7 +8,8 @@ import com.github.laxika.magicalvibes.model.condition.TargetPlayerControlsPerman
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerIsActive;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerTurn;
 import com.github.laxika.magicalvibes.model.condition.WasCast;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceForTargetPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -48,7 +49,7 @@ public class WeddingRing extends Card {
                 "Target must be an opponent"
         )).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new WasCast()),
-                new CreateTokenCopyOfSourceForTargetPlayerEffect(PlayerRelation.OPPONENT));
+                CreateTokenCopyOfTargetPermanentEffect.sourceCopy().forController(Subjects.targetPlayer()));
         addTrigger(Triggers.opponentDrawsCard(),
                 TriggerOptions.DEFAULT.withEventCondition(opponentRingDuringTheirTurn), new DrawCardEffect());
         addTrigger(Triggers.opponentGainsLife(),

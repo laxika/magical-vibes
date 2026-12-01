@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MakeAllCreaturesUnblockableEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -29,7 +29,7 @@ public class LeitmotifComposer extends Card {
                                         new CardTypePredicate(CardType.INSTANT),
                                         new CardTypePredicate(CardType.SORCERY))),
                                 new CardMinManaValuePredicate(5)))),
-                new CreateTokenCopyOfSourceEffect());
+                CreateTokenCopyOfTargetPermanentEffect.sourceCopy());
 
         addActivatedAbility(new ActivatedAbility(
                 false,

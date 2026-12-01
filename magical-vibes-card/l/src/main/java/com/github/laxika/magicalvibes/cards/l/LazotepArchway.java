@@ -10,9 +10,8 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 
@@ -64,20 +63,11 @@ public class LazotepArchway extends Card {
                 "{3}{W}{B}",
                 List.of(
                         new ExileSelfFromGraveyardCost(),
-                        new CreateTokenCopyOfSourceEffect(
-                                false,
-                                new Fixed(1),
-                                CardColor.BLACK,
-                                CardSubtype.ZOMBIE,
-                                true,
-                                4,
-                                4,
-                                false,
-                                false,
-                                Map.of(),
-                                false,
-                                Set.of(CardType.CREATURE)
-                        )
+                        new CreateTokenCopyOfTargetPermanentEffect(List.of(CardSubtype.ZOMBIE), Set.of(CardType.CREATURE), 4, 4,
+                                Map.of(), CardColor.BLACK, Set.of())
+                                .withReplacedCardTypes()
+                                .withoutManaCost()
+                                .ofSource()
                 ),
                 "Eternalize {3}{W}{B} ({3}{W}{B}, Exile this card from your graveyard: Create a token "
                         + "that's a copy of it, except it's a 4/4 black Zombie creature and loses all other card "

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.condition.SpellManaSpentAtLeast;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -28,6 +28,6 @@ public class ColorstormStallion extends Card {
                                 new CardTypePredicate(CardType.SORCERY)
                         ))),
                 BoostEffect.self(1, 1),
-                new ConditionalEffect(new SpellManaSpentAtLeast(5), new CreateTokenCopyOfSourceEffect()));
+                new ConditionalEffect(new SpellManaSpentAtLeast(5), CreateTokenCopyOfTargetPermanentEffect.sourceCopy()));
     }
 }

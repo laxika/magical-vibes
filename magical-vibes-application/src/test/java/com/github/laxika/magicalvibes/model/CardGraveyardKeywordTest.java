@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.model;
 
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
@@ -10,7 +9,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Covers {@link Card#addUnearth}, {@link Card#addEmbalm} and {@link Card#addEternalize}.
+ * Covers {@link Card#addUnearth}, {@link Card#addEmbalm} and {@link Card#addEternalize}. What the embalm and
+ * eternalize copies are is tested on their cards (Aven Initiate, Champion of Wits).
  *
  * <p>The reminder strings are written out in full rather than rebuilt the way the helpers do, so
  * that they pin the exact text the cards carried before they were folded onto these helpers.
@@ -57,7 +57,7 @@ class CardGraveyardKeywordTest {
         assertThat(ability.getManaCost()).isEqualTo("{3}{W}");
         assertThat(ability.getEffects()).containsExactly(
                 new ExileSelfFromGraveyardCost(),
-                new CreateTokenCopyOfSourceEffect(false, 1, CardColor.WHITE, CardSubtype.ZOMBIE, true));
+                Card.embalmCopy());
         assertThat(ability.getTimingRestriction()).isEqualTo(ActivationTimingRestriction.SORCERY_SPEED);
         assertThat(ability.isEmbalmOrEternalize()).isTrue();
         assertThat(ability.getDescription()).isEqualTo(
@@ -76,7 +76,7 @@ class CardGraveyardKeywordTest {
         assertThat(ability.getManaCost()).isEqualTo("{3}{W}{W}");
         assertThat(ability.getEffects()).containsExactly(
                 new ExileSelfFromGraveyardCost(),
-                new CreateTokenCopyOfSourceEffect(false, 1, CardColor.BLACK, CardSubtype.ZOMBIE, true, 4, 4));
+                Card.eternalizeCopy());
         assertThat(ability.getTimingRestriction()).isEqualTo(ActivationTimingRestriction.SORCERY_SPEED);
         assertThat(ability.isEmbalmOrEternalize()).isTrue();
         assertThat(ability.getDescription()).isEqualTo(

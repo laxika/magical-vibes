@@ -1,0 +1,97 @@
+package com.github.laxika.magicalvibes.model.effect;
+
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class CreateTokenCopyOfTargetPermanentEffectTest {
+
+    @Nested
+    @DisplayName("A copy of the effect's own source")
+    class SourceCopy {
+
+        @Test
+        @DisplayName("Declares no target and still resolves when another target of its entry became illegal")
+        void declaresNoTarget() {
+            CreateTokenCopyOfTargetPermanentEffect copy = CreateTokenCopyOfTargetPermanentEffect.sourceCopy();
+
+            assertThat(copy.targetSpec()).isEqualTo(TargetSpec.NONE);
+            assertThat(copy.resolvesWhenTargetIllegal()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Created by a target player, it declares that player as its target")
+        void targetPlayerCreatorIsTheTarget() {
+            CreateTokenCopyOfTargetPermanentEffect copy = CreateTokenCopyOfTargetPermanentEffect.sourceCopy()
+                    .forController(Subjects.targetPlayer());
+
+            assertThat(copy.targetSpec().admits(TargetPredicate.Kind.PLAYER)).isTrue();
+            assertThat(copy.targetSpec().admits(TargetPredicate.Kind.PERMANENT)).isFalse();
+            assertThat(copy.resolvesWhenTargetIllegal()).isFalse();
+        }
+
+        @Test
+        @DisplayName("Each opponent creating it declares no target")
+        void eachOpponentCreatorIsNoTarget() {
+            CreateTokenCopyOfTargetPermanentEffect copy = CreateTokenCopyOfTargetPermanentEffect.sourceCopy()
+                    .forController(Subjects.eachOpponent());
+
+            assertThat(copy.targetSpec()).isEqualTo(TargetSpec.NONE);
+        }
+    }
+
+    @Nested
+    @DisplayName("Copy exceptions and measured counters")
+    class Exceptions {
+
+        @Test
+        @DisplayName("Withers keep the exceptions set before them")
+        void withersKeepEachOther() {
+            CreateTokenCopyOfTargetPermanentEffect copy = CreateTokenCopyOfTargetPermanentEffect.sourceCopy()
+                    .withoutManaCost()
+                    .withStartingLoyalty(1)
+                    .without(Set.of(ReflectEffect.class), Set.of(Keyword.SOULBOND))
+                    .notLegendary();
+
+            assertThat(copy.exceptions()).isEqualTo(new CreateTokenCopyOfTargetPermanentEffect.CopyExceptions(
+                    true, 1, Set.of(ReflectEffect.class), Set.of(Keyword.SOULBOND)));
+            assertThat(copy.removeLegendary()).isTrue();
+            assertThat(copy.subject()).isEqualTo(Subjects.source());
+        }
+
+        @Test
+        @DisplayName("The substitutes of a token-creation replacement don't get the copy exceptions")
+        void instructionsOnlyDropTheExceptions() {
+            CreateTokenCopyOfTargetPermanentEffect copy = CreateTokenCopyOfTargetPermanentEffect.sourceCopy()
+                    .withoutManaCost().exiledAtNextEndStep();
+
+            CreateTokenCopyOfTargetPermanentEffect instructions = copy.instructionsOnly();
+
+            assertThat(instructions.exceptions().isNone()).isTrue();
+            assertThat(instructions.exileAtEndStep()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Measured counters are added to the fixed ones the tokens enter with")
+        void measuredCountersAddToTheFixedOnes() {
+            CreateTokenCopyOfTargetPermanentEffect copy = new CreateTokenCopyOfTargetPermanentEffect(
+                    List.of(), Set.of(), null, null, Map.of(CounterType.PLUS_ONE_PLUS_ONE, 1))
+                    .enteringWithCounters(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(2));
+
+            CreateTokenCopyOfTargetPermanentEffect measured =
+                    copy.withMeasuredCounters(Map.of(CounterType.PLUS_ONE_PLUS_ONE, 2));
+
+            assertThat(measured.initialCounters()).isEqualTo(Map.of(CounterType.PLUS_ONE_PLUS_ONE, 3));
+            assertThat(measured.dynamicInitialCounters()).isEmpty();
+        }
+    }
+}

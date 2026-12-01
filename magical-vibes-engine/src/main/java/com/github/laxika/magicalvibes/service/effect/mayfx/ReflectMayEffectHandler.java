@@ -9,10 +9,11 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ReflectEffect;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -37,8 +38,8 @@ public class ReflectMayEffectHandler implements MayEffectHandlerBean {
         // A tax paid to the reflecting permanent's controller (Tax Taker).
         if (accepted && costPayment.payManaFromPool(gameData, player.getId(), new ManaCost(reflect.manaCost()),
                 reflect.abilityControllerId())) {
-            CreateTokenCopyOfSourceEffect copyEffect =
-                    CreateTokenCopyOfSourceEffect.withoutSourceEffect(ReflectEffect.class);
+            CreateTokenCopyOfTargetPermanentEffect copyEffect = CreateTokenCopyOfTargetPermanentEffect.sourceCopy()
+                    .without(Set.of(ReflectEffect.class), Set.of());
             StackEntry tokenEntry = ReflexiveAbilitySupport.recordFor(gameData,
                     ReflexiveAbilitySupport.resolvingEntryOf(gameData, ability.sourceCard(),
                             reflect.sourcePermanentId()),

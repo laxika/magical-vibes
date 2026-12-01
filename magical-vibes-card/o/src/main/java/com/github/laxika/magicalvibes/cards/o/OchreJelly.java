@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.CountersOnTriggeringPermanent;
 import com.github.laxika.magicalvibes.model.amount.Divided;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.NoteAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
@@ -28,6 +28,7 @@ public class OchreJelly extends Card {
                         new NoteAmountEffect(new Divided(
                                 new CountersOnTriggeringPermanent(CounterType.PLUS_ONE_PLUS_ONE), 2)),
                         RegisterDelayedStepTriggerEffect.atNext(Triggers.endStep(ActivePlayer.ANY),
-                                new CreateTokenCopyOfSourceEffect(false, 1, AmountThisWay.noted()))));
+                                CreateTokenCopyOfTargetPermanentEffect.sourceCopy()
+                                        .enteringWithCounters(CounterType.PLUS_ONE_PLUS_ONE, AmountThisWay.noted()))));
     }
 }

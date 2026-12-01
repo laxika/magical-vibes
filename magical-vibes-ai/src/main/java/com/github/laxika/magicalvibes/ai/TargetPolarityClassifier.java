@@ -328,6 +328,8 @@ public class TargetPolarityClassifier {
                 case PermanentSubject.ControlledBy ignored -> null;
                 case PermanentSubject.Returned ignored -> null;
                 case PermanentSubject.Except ignored -> null;
+                // A copy of the effect's own source (formerly its own records) had none either.
+                case PermanentSubject.Source ignored -> null;
                 default -> TargetPolarity.NEUTRAL;
             };
         }

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
@@ -24,7 +24,7 @@ public class DarkstarAugur extends Card {
         addStaticEffect(new KickerEffect("{B}"));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
-                new CreateTokenCopyOfSourceEffect(false, 1, null, null, false, 1, 1));
+                CreateTokenCopyOfTargetPermanentEffect.offspringCopy());
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                 new RevealTopCardOfLibraryEffect(Subjects.you()),
                 new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.REVEAL)),

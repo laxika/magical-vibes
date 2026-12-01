@@ -169,21 +169,18 @@ public class TokenCopySupport {
 
     /**
      * Creates {@code amount} copies of {@code sourceCard} (the creating effect's own source, such as an embalm or
-     * eternalize copy) as one ordered token creation event (CR 616.1), applying {@code copyException} to each copy as
-     * it is built. With {@code chooseAttackTargets}, the creating player chooses the defending player or planeswalker
-     * each creature token attacks as it enters, as {@link #createTokenCopiesChoosingAttackTargets} does. Then runs
-     * {@code afterEntry} as {@link #createTokenCopiesThen} does.
+     * eternalize copy) as one ordered token creation event (CR 616.1). With {@code chooseAttackTargets}, the creating
+     * player chooses the defending player or planeswalker each creature token attacks as it enters, as
+     * {@link #createTokenCopiesChoosingAttackTargets} does.
      */
-    public void createSourceTokenCopiesThen(GameData gameData, StackEntry entry, Card sourceCard, int amount,
-                                            Permanent sourcePermanent, CreateTokenCopyOfTargetPermanentEffect effect,
-                                            Consumer<Card> copyException, boolean chooseAttackTargets,
-                                            BiConsumer<GameData, List<Permanent>> afterEntry) {
+    public void createSourceTokenCopies(GameData gameData, StackEntry entry, Card sourceCard, int amount,
+                                        Permanent sourcePermanent, CreateTokenCopyOfTargetPermanentEffect effect,
+                                        boolean chooseAttackTargets) {
         if (sourceCard == null || amount <= 0) {
             return;
         }
         createOrderedTokenCopies(gameData, entry, Collections.nCopies(amount, sourceCard), sourcePermanent,
-                entry.getControllerId(), effect, copyException, null, null, null, null, chooseAttackTargets,
-                afterEntry);
+                entry.getControllerId(), effect, null, null, null, null, null, chooseAttackTargets, null);
     }
 
     /**
@@ -1279,6 +1276,32 @@ public class TokenCopySupport {
                     .flatMap(ability -> AbilityEffects.effectsOf(ability).stream()).toList();
             tokenCard.appendSpellTargetingForEffectsFrom(targetingSourceCard, additionalEffects);
         }
+        applyCopyExceptions(tokenCard, effect.exceptions());
         return tokenCard;
+    }
+
+    /**
+     * Applies the copy exceptions the flat components of the effect don't spell (CR 707.9b): no mana cost, a starting
+     * loyalty, and the copied effects and keywords the copy doesn't have ("except it doesn't have this ability").
+     */
+    private static void applyCopyExceptions(Card tokenCard, CreateTokenCopyOfTargetPermanentEffect.CopyExceptions exceptions) {
+        if (exceptions == null || exceptions.isNone()) {
+            return;
+        }
+        if (exceptions.noManaCost()) {
+            tokenCard.setManaCost("");
+        }
+        if (exceptions.startingLoyalty() != null) {
+            tokenCard.setLoyalty(exceptions.startingLoyalty());
+        }
+        if (!exceptions.withoutKeywords().isEmpty() && tokenCard.getKeywords() != null) {
+            Set<Keyword> keywords = EnumSet.noneOf(Keyword.class);
+            keywords.addAll(tokenCard.getKeywords());
+            keywords.removeAll(exceptions.withoutKeywords());
+            tokenCard.setKeywords(keywords);
+        }
+        if (!exceptions.withoutEffects().isEmpty()) {
+            tokenCard.removeEffectsIf(copied -> exceptions.withoutEffects().contains(copied.getClass()));
+        }
     }
 }

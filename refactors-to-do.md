@@ -19,9 +19,9 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 581 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 578 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
-ledger steps `entry 16 F1` to `entry 16 F5`); and 27 step-10 lines stay on their own records. The retired effect merge
+ledger steps `entry 16 F1` to `entry 16 F5`); and 26 step-10 lines stay on their own records. The retired effect merge
 plan's sibling merges are all done (the last, `TapCreatureCost`, ledger step `entry 16 M16`). One line each: the class or
 card, what it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
 
@@ -45,7 +45,6 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 
 #### Step-10 parts left on their records (one line each: class or card, what it needs, why)
 
-- **The T merge**: `CreateTokenCopyOfSourceEffect` (+ the one-card `CreateTokenCopyOfSourceForEachOtherPlayerEffect`, `CreateTokenCopyOfSourceForTargetPlayerEffect`) into `CreateTokenCopyOfTargetPermanentEffect`: needs a card-or-permanent source subject with its fallbacks, five components each set by one to a few cards, and the attack-target choice; more than the subject, so step 10 skipped it. Its tapped-and-attacking copies wait on the owner (below).
 - `ReturnSourceCardFromGraveyardToBattlefieldEffect` (Runeblade Raiser's perpetual loss of the ability, Bail Out's returned permanent as the dealer): two one-card components; fold onto `PutCardsOntoBattlefieldEffect(sourceObjectCard())` once a second card needs either.
 - Roalesk, Prime Specimen (`PayXManaConjureRandomCreatureWithManaValueAndCloakEffect`): its inner part (a random creature by mana value, cloaked, a face-down-only grant) is one card's; it could take `UnlessPaysEffect.youMayPayX`. Its Oracle conjures into the hand and then cloaks; the handler puts the card straight onto the battlefield cloaked (defect below).
 - Decoy Gambit (`ReturnTargetCreaturesUnlessControllersDrawEffect`): target objects with a draw per payer before the returns; and its can't-draw question (owner, below).
@@ -73,7 +72,7 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Other: `SacrificeEachMatchingPermanentEffect` (7 cards), `RegenerateAllOwnCreaturesEffect` (6), the reveal heads, Mirrorform's copier set (`EachControlledPermanentBecomesCopyOfTargetNonAuraPermanentEffect`): not audited for a fold yet.
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files).
 
-#### Blocked records by cause (581)
+#### Blocked records by cause (578)
 
 #### The first half prompts mid-step (blocked-step-model) (24)
 
@@ -196,7 +195,7 @@ over `acceptedPlayers()`).
 - `ShuffleTargetPermanentsThenEachControllerMayCastEffect`: Guff Rewrites History: each player who controlled a shuffled permanent may cast the nonland card they exiled for free: a resolution cast offered to several players in turn, which no step does.
 - `TargetPlayerExilesFromHandEffect`: each has its own per-player choose-then-exile loop and riders (play permission, return on leave, face down).
 
-#### A subject or step result that does not exist yet (71)
+#### A subject or step result that does not exist yet (70)
 
 - `ActivePlayerReturnsCardFromGraveyardToHandEffect`: declares the player target the trigger restricts, but the recorded active player returns: no subject for that player, and another return path (Oath of Ghouls).
 - `AnimateChosenOwnPermanentEffect`: Turbocharged Escape's 'it perpetually becomes an artifact creature' needs a card subject naming a chosen permanent's card (cardsThisWay(CHOOSE) names chosen cards only); one user, no ledger row waits for that subject.
@@ -214,7 +213,6 @@ over `acceptedPlayers()`).
 - `CopyDrawnInstantOrSorceryAndMayCastCopyEffect`: God-Eternal Kefnet: the copy's {2} reduction would be a survivor option only Kefnet sets (no other card copies with a reduction), and the copy is created in and cast from the hand (ruling; CR 707.12) where the survivor parks and casts from exile.
 - `CopyEnchantedInstantAndMayCastCopyEffect`: Spellweaver Volute: needs a card subject for the card an Aura enchants as the Aura last existed (ruling), a copy created in and cast from the graveyard (ruling.
 - `CounterlashEffect`: MayCastAnySpellFromHandWithoutPayingManaCostEffect needs a 'shares a card type with the target spell' filter read after the spell left the stack (it is countered first.
-- `CreateTokenCopyOfSourceEffect`: a defect run, no merge; the copies are offered Esix's and Mirrormind Crown's first-token-creation replacement through CreateTokenCopyOfTargetPermanentEffectHandler.replaceFirstTokenCreation (CR 701.7a.
 - `CreateTokenForImprintedCardOwnerEffect`: no player subject for the owner of the source's linked exiled card; two classes with the per-owner sibling (Severance Priest).
 - `CreateTokensAndAttachEquipmentEffect`: the token step records CREATE_TOKEN, but 'attach an Equipment you control to it / each' has no primitive over createdThisResolution() (AttachOneOfControlledEquipment* are blocked on a picked subject).
 - `CreateTokensForExiledCardsWithSourceEffect`: no player subject for the owners of the cards exiled with the source; a token per owner sized by that owner's cards (Skyclave Apparition).
@@ -511,7 +509,7 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `EachOtherPlayerDrawsCardEffect`: the 4 non-gift files moved (Words of Wisdom, Deadpool Trading Card, Master of the Feast to DrawCardEffect(1, eachOpponent()); Baleful Mastery to ChoosePlayerEffect.opponent() + DrawCardEffect(1, playersThisWay(CHOOSE)), its multiplayer ruling).
 - `TargetOpponentCreatesTokenEffect`: declares no target and derives the opponent (two players): the target or promised opponent must reach the entry before it can be a subject; also fires the gift-given event.
 
-#### Other (each note names the missing part) (201)
+#### Other (each note names the missing part) (199)
 
 - `ActivePlayerDiscardsHandThenDrawsEffect`: not a step-model problem (draw is a fixed 3, reads no step); the record survives only to declare Oath of Scholars' player target. MayEffect(SequenceEffect.of(DiscardHandEffect(activePlayer()), DrawCardEffect(3, activePlayer())), ACTIVE_PLAYER) works once a target-only declaration exists; missing: a no-op player-target step/TargetSpec (sibling Oaths need it too)
 - `ActivePlayerExilesCardFromGraveyardEffect`: "if the player doesn't" also covers an accepted exile from an empty graveyard: needs the player graveyard choice to record an EXILE step (Web of Inertia).
@@ -550,8 +548,6 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `CopyTargetSpellOrAbilityEffect`: copies a targeted stack entry of any of those kinds with its own retarget choice (Return the Favor): one copy path with the triggering sibling first.
 - `CopyTriggeringSpellOrAbilityEffect`: dispatches to three copy paths by what triggered (spell, activated, triggered ability), from the trigger snapshot; the target sibling has a fourth: one copy path first (step 10).
 - `CreateTokenAttachedToDefendingPlayerEffect`: host is a player (defending player), not a PermanentSubject; folds once the attach verb takes a player host.
-- `CreateTokenCopyOfSourceForEachOtherPlayerEffect`: token-controller axis of CreateTokenCopyOfTargetPermanentEffect (its createForTargetController flag is controllerOf(target())); the source copies belong with CreateTokenCopyOfSourceEffect (step 10).
-- `CreateTokenCopyOfSourceForTargetPlayerEffect`: token-controller axis of CreateTokenCopyOfTargetPermanentEffect (its createForTargetController flag is controllerOf(target())); the source copies belong with CreateTokenCopyOfSourceEffect (step 10).
 - `CreaturesMustAttackTargetPlayerUntilNextTurnEffect`: no card: the floating requirement payload two handlers make and AttackLegalityService reads.
 - `DealDamageToAnyOtherTargetThenLockPlayerLifeGainEffect`: the can't-gain-life-for-the-rest-of-the-game records (PlayersCantGainLifeRestOfGameEffect, TargetPlayerCantGainLifeRestOfGameEffect) take no PlayerSubject; fold them first, then playersThisWay(DEAL_DAMAGE); Screaming Nemesis.
 - `DealDamageToAnyTargetThenPerpetuallyGrantStaticEffectIfCreatureEffect`: the Perpetually* grants take no PermanentSubject; Melt Through.

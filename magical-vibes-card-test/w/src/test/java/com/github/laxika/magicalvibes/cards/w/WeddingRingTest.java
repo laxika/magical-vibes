@@ -15,6 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({WeddingRing.class, Revitalize.class, GrizzlyBears.class, MirrormindCrown.class})
 class WeddingRingTest extends BaseCardTest {
@@ -79,6 +80,18 @@ class WeddingRingTest extends BaseCardTest {
         assertThat(findPermanents(player2, "Grizzly Bears"))
                 .filteredOn(permanent -> permanent.getCard().isToken())
                 .isEmpty();
+    }
+
+    @Test
+    @DisplayName("Wedding Ring's enter trigger can't target its own controller")
+    void cannotTargetItsController() {
+        harness.setHand(player1, List.of(new WeddingRing()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.castArtifact(player1, 0, player1.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Target must be an opponent");
     }
 
     private void equipCrownToBears(Player player) {

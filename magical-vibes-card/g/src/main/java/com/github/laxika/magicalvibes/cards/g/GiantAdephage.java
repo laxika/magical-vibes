@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "GTC", collectorNumber = "121")
@@ -13,6 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class GiantAdephage extends Card {
 
     public GiantAdephage() {
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), new CreateTokenCopyOfSourceEffect());
+        addTrigger(Triggers.dealsCombatDamageToPlayer(), CreateTokenCopyOfTargetPermanentEffect.sourceCopy());
     }
 }

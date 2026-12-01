@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -28,7 +28,7 @@ public class TrickstersTalisman extends Card {
                 new MayEffect(
                         SequenceEffect.of(new SacrificeSelfEffect(Subjects.granter()),
                                 new ConditionalEffect(HappenedThisWay.sacrificed(),
-                                        new CreateTokenCopyOfSourceEffect(false, 1))),
+                                        CreateTokenCopyOfTargetPermanentEffect.sourceCopy())),
                         "You may sacrifice Trickster's Talisman. If you do, create a token that's a copy of this creature.")),
                 Subjects.attachedCreature()));
         addActivatedAbility(new EquipActivatedAbility("{2}"));

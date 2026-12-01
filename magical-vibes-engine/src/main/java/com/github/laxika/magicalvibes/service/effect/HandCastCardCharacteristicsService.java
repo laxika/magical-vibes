@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.effect.CastCreatureCardsAsNamedCardEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAdventureToCreatureCardsInHandEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantOffspringToCreatureSpellsEffect;
@@ -89,7 +89,7 @@ public final class HandCastCardCharacteristicsService {
             Card copy = effective.createRuntimeCopy();
             copy.addStaticEffect(new KickerEffect(offspringCost, false));
             copy.addTrigger(Triggers.enters(ObjectRelation.THIS), TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
-                    new CreateTokenCopyOfSourceEffect(false, 1, null, null, false, 1, 1));
+                    CreateTokenCopyOfTargetPermanentEffect.offspringCopy());
             effective = copy;
         }
         if (effective != card) {

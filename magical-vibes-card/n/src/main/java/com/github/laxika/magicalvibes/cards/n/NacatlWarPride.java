@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBeBlockedIfAbleEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -19,6 +19,7 @@ public class NacatlWarPride extends Card {
         PermanentCount defendingPlayerCreatures =
                 new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.DEFENDING_PLAYER);
         addTrigger(Triggers.attacks(),
-                CreateTokenCopyOfSourceEffect.tappedAndAttacking(defendingPlayerCreatures, true));
+                CreateTokenCopyOfTargetPermanentEffect.tappedAndAttackingWithTargetChoice()
+                        .withAmount(defendingPlayerCreatures).exiledAtNextEndStep().ofSource());
     }
 }

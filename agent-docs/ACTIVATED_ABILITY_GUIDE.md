@@ -738,7 +738,7 @@ addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
 
 Cards: `GryffsBoon`
 
-**Embalm / Eternalize** ("{cost}, Exile this card from your graveyard: Create a token that's a copy of it, except ... Activate only as a sorcery.") is a graveyard activated ability whose cost exiles the source card. Use `ExileSelfFromGraveyardCost()` (paid at activation, before the ability hits the stack, so it can't be activated twice off the same card) plus `CreateTokenCopyOfSourceEffect(false, 1, colorOverride, addedSubtype, removeManaCost)` for the transformed copy, and `ActivationTimingRestriction.SORCERY_SPEED` (now enforced for graveyard abilities by `validateGraveyardTimingRestrictions`).
+**Embalm / Eternalize** ("{cost}, Exile this card from your graveyard: Create a token that's a copy of it, except ... Activate only as a sorcery.") is a graveyard activated ability whose cost exiles the source card. Use `ExileSelfFromGraveyardCost()` (paid at activation, before the ability hits the stack, so it can't be activated twice off the same card) plus `Card.embalmCopy()` / `Card.eternalizeCopy()` (a `CreateTokenCopyOfTargetPermanentEffect` of `source()` with the color, Zombie type and P/T exceptions and `.withoutManaCost()`) for the transformed copy, and `ActivationTimingRestriction.SORCERY_SPEED` (now enforced for graveyard abilities by `validateGraveyardTimingRestrictions`).
 
 Plain embalm and eternalize are `addEmbalm` / `addEternalize` — pass the cost and the card's own
 creature types, which is the only part of the reminder text that varies between cards (the
@@ -757,12 +757,13 @@ addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
     false, "{5}{W}",
     List.of(
         new ExileSelfFromGraveyardCost(),
-        new CreateTokenCopyOfSourceEffect(false, 1, CardColor.WHITE, CardSubtype.ZOMBIE, true)),
+        Card.embalmCopy()),
     "Embalm {5}{W} (...)",
     ActivationTimingRestriction.SORCERY_SPEED));
 
-// Eternalize: same shape but a BLACK Zombie with a fixed 4/4 base P/T (last two args).
-new CreateTokenCopyOfSourceEffect(false, 1, CardColor.BLACK, CardSubtype.ZOMBIE, true, 4, 4);
+// Eternalize: same shape but a BLACK Zombie with a fixed 4/4 base P/T.
+Card.eternalizeCopy();
+// A different transformation: build the copy profile and end it with .withoutManaCost().ofSource().
 ```
 
 **Scavenge** is `addScavenge("{2}{B}")` (CR 702.97a) — `ExileSelfFromGraveyardCost()` plus

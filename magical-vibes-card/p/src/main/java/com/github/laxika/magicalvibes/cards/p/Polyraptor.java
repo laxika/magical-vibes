@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "RIX", collectorNumber = "144")
@@ -12,6 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class Polyraptor extends Card {
 
     public Polyraptor() {
-        addTrigger(Triggers.dealtDamage(), new CreateTokenCopyOfSourceEffect());
+        addTrigger(Triggers.dealtDamage(), CreateTokenCopyOfTargetPermanentEffect.sourceCopy());
     }
 }

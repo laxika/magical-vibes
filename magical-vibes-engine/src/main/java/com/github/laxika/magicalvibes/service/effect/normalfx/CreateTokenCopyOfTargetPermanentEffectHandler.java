@@ -16,8 +16,11 @@ import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.model.CounterType;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
@@ -27,7 +30,9 @@ import org.springframework.stereotype.Component;
  * Creates token copies of the permanents the effect's subject names. A target is read as the entry recorded it; every
  * other subject through {@link SubjectResolutionService}: "that creature" or "one of them" ({@code triggering()}),
  * each of them ({@code triggeringAll()}), the source's host ({@code attached()}), or one named permanent. A named
- * permanent that has left the battlefield is copied as it last existed (CR 608.2h, 111.12).
+ * permanent that has left the battlefield is copied as it last existed (CR 608.2h, 111.12). The effect's own source
+ * ({@code source()}) is copied as it is, else as it last existed on the battlefield, else as the source card
+ * ({@link #resolveSourceCopies}).
  */
 @Component
 @RequiredArgsConstructor
@@ -55,6 +60,10 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var copyEffect = (CreateTokenCopyOfTargetPermanentEffect) effect;
         PermanentSubject subject = copyEffect.subject();
+        if (subject instanceof PermanentSubject.Source) {
+            resolveSourceCopies(gameData, entry, copyEffect);
+            return;
+        }
 
         boolean oneOfSeveral = subject instanceof PermanentSubject.Triggering
                 || subject instanceof PermanentSubject.Target && entry.getTargetIds().isEmpty();
@@ -132,6 +141,55 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
         for (UUID targetId : targetIds) {
             resolveForTarget(gameData, entry, copyEffect, targetId, copyCount);
         }
+    }
+
+    /**
+     * Copies the effect's own source (embalm, eternalize, offspring, Splinter Twin, "each opponent creates a token
+     * that's a copy of it"): the source permanent, else as it last existed on the battlefield (CR 608.2h, 113.7a: a
+     * planeswalker gone with its loyalty paid), else the source card itself (a graveyard ability, a "when you cast this
+     * spell" trigger). The counters measured as it resolves are fixed first, so the substitutes of a token-creation
+     * replacement enter with them too. Copies entering attacking attack what their controller chooses (CR 508.4) when
+     * the effect says so.
+     */
+    private void resolveSourceCopies(GameData gameData, StackEntry entry,
+                                     CreateTokenCopyOfTargetPermanentEffect copyEffect) {
+        Permanent sourcePermanent = entry.getSourcePermanentId() == null
+                ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
+        Permanent lastKnownSource = sourcePermanent != null ? sourcePermanent : entry.getSourcePermanentSnapshot();
+        Card copied = lastKnownSource != null ? copySourceFor(lastKnownSource) : entry.getCard();
+        if (copied == null) {
+            return;
+        }
+        AmountContext amountContext = AmountContext.forStackEntry(entry, sourcePermanent);
+        int amount = amountEvaluationService.evaluate(gameData, copyEffect.amount(), amountContext);
+        if (amount <= 0) {
+            return;
+        }
+        Map<CounterType, Integer> measured = new EnumMap<>(CounterType.class);
+        copyEffect.dynamicInitialCounters().forEach((counterType, count) -> {
+            int value = amountEvaluationService.evaluate(gameData, count, amountContext);
+            if (value > 0) {
+                measured.put(counterType, value);
+            }
+        });
+        CreateTokenCopyOfTargetPermanentEffect resolved = copyEffect.withMeasuredCounters(measured);
+
+        if (resolved.tokenController() != null) {
+            // Each of those players creates their copies, so their "first time you would create tokens" replacements
+            // are offered to them as the creation happens (TokenCopySupport), one creation after another.
+            for (UUID creatorId : subjectResolutionService.players(gameData, entry, copyEffect,
+                    resolved.tokenController())) {
+                tokenCopySupport.createTokenCopies(gameData, entry, Collections.nCopies(amount, copied),
+                        sourcePermanent, creatorId, resolved, null);
+            }
+            return;
+        }
+        if (replaceFirstTokenCreation(gameData, entry, amount, entry.getControllerId(),
+                new SubstituteTokenInstructions(resolved, null, null))) {
+            return;
+        }
+        tokenCopySupport.createSourceTokenCopies(gameData, entry, copied, amount, sourcePermanent, resolved,
+                resolved.tappedAndAttacking() && resolved.chooseAttackTarget());
     }
 
     private static List<UUID> targetIds(StackEntry entry, CreateTokenCopyOfTargetPermanentEffect copyEffect) {

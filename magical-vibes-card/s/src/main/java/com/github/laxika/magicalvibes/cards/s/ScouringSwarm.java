@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -29,7 +29,7 @@ public class ScouringSwarm extends Card {
         PermanentIsLandPredicate sacrificedLand = new PermanentIsLandPredicate();
 
         addTrigger(Triggers.sacrificed(sacrificedLand, ObjectRelation.YOU_CONTROL),
-                new ConditionalEffect(sevenLandCards, CreateTokenCopyOfSourceEffect.tapped(1)),
+                new ConditionalEffect(sevenLandCards, CreateTokenCopyOfTargetPermanentEffect.tappedTokenCopy().ofSource()),
                 new ConditionalEffect(new NotCondition(sevenLandCards),
                         new CreateTokenEffect(1, "Insect", 1, 1, CardColor.BLACK,
                                 List.of(CardSubtype.INSECT), Set.of(Keyword.FLYING), Set.of(), true)));

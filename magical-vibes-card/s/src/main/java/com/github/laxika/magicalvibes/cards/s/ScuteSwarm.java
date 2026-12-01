@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -31,6 +31,6 @@ public class ScuteSwarm extends Card {
                         new ControlsPermanentCount(6, new PermanentIsLandPredicate()),
                         new CreateTokenEffect("Insect", 1, 1, CardColor.GREEN,
                                 List.of(CardSubtype.INSECT), Set.of(), Set.of()),
-                        new CreateTokenCopyOfSourceEffect()));
+                        CreateTokenCopyOfTargetPermanentEffect.sourceCopy()));
     }
 }

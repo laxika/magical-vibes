@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 /**
@@ -15,6 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class WatchfulRadstag extends Card {
 
     public WatchfulRadstag() {
-        addTrigger(Triggers.evolves(), new CreateTokenCopyOfSourceEffect());
+        addTrigger(Triggers.evolves(), CreateTokenCopyOfTargetPermanentEffect.sourceCopy());
     }
 }
