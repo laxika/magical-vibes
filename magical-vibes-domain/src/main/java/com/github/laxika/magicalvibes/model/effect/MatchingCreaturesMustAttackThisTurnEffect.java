@@ -13,7 +13,7 @@ import java.util.Objects;
  * names are found as the effect resolves (none: nothing is required), and only creatures they control match.
  *
  * <p>By default the requirement doesn't change characteristics or control, so it modifies the game
- * rules (CR 611.2c): it is registered as a {@link MatchingCreaturesMustAttackEffect} and also
+ * rules (CR 611.2c): it is registered as a {@link MustAttackEffect} and also
  * binds creatures that enter or start matching later (Grisly Anglerfish, Goblin Diplomats, Imaginary
  * Threats, Gideon Jura's creatures gained after the ability resolved).
  *

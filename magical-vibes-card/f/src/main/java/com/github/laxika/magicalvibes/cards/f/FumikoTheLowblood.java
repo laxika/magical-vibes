@@ -5,10 +5,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.BushidoEffect;
-import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesMustAttackEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -25,7 +24,6 @@ public class FumikoTheLowblood extends Card {
         addTrigger(Triggers.becomesBlocked(), new BushidoEffect(attackingCreatures));
 
         // Creatures your opponents control attack each combat if able.
-        addStaticEffect(new MatchingCreaturesMustAttackEffect(
-                new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())));
+        addStaticEffect(new MustAttackEffect(Subjects.creaturesYourOpponentsControl()));
     }
 }

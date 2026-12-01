@@ -4,11 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesMustAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -25,8 +24,6 @@ import java.util.List;
 public class BidentOfThassa extends Card {
 
     public BidentOfThassa() {
-        var opponentCreatures = new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate());
-
         // Whenever a creature you control deals combat damage to a player, you may draw a card.
         addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer(),
                 new MayEffect(new DrawCardEffect(1), "Draw a card?"));
@@ -35,7 +32,7 @@ public class BidentOfThassa extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{1}{U}",
-                List.of(GrantStaticEffectToPlayerEffect.untilEndOfTurn(new MatchingCreaturesMustAttackEffect(opponentCreatures))),
+                List.of(GrantStaticEffectToPlayerEffect.untilEndOfTurn(new MustAttackEffect(Subjects.creaturesYourOpponentsControl()))),
                 "{1}{U}, {T}: Creatures your opponents control attack this turn if able."
         ));
     }

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
@@ -600,6 +601,47 @@ class AttackLegalityServiceTest extends BaseCardTest {
         assertThat(als.getRequiredAttackTargetIds(gd, bears)).containsExactly(Set.of(player2.getId()));
         assertThat(als.getMustAttackRequirementCount(gd, bears, player2.getId())).isEqualTo(1);
         assertThat(als.getMustAttackRequirementCount(gd, bears, planeswalker.getId())).isZero();
+    }
+
+    @Test
+    @DisplayName("A taunt's requirement names the player its creatures must attack and counts only for an attack on them")
+    void tauntRequirementCountsOnlyForAnAttackOnItsPlayer() {
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new ChandraNalaar());
+
+        FloatingCombatRules.taunt(gd, player2.getId(), player1.getId(), player2.getId());
+
+        assertThat(als.getRequiredAttackTargetIds(gd, bears)).containsExactly(Set.of(player2.getId()));
+        assertThat(als.getMustAttackRequirementCount(gd, bears, player2.getId())).isEqualTo(1);
+        assertThat(als.getMustAttackRequirementCount(gd, bears, planeswalker.getId())).isZero();
+    }
+
+    @Test
+    @DisplayName("A floating \"creatures your opponents control attack\" rule is judged from its controller and binds creatures arriving later")
+    void floatingSetRequirementIsJudgedFromItsControllerAndBindsLaterCreatures() {
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("test", null, player1.getId(),
+                new MustAttackEffect(Subjects.creaturesYourOpponentsControl()), player1.getId(),
+                Duration.UNTIL_END_OF_TURN));
+
+        Permanent ownBears = addCreatureReady(player1, new GrizzlyBears());
+        Permanent opponentBears = addCreatureReady(player2, new GrizzlyBears());
+
+        assertThat(als.getMustAttackRequirementCount(gd, ownBears)).isZero();
+        assertThat(als.getMustAttackRequirementCount(gd, opponentBears)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A floating requirement on one creature binds only that creature")
+    void floatingRequirementOnAPermanentBindsOnlyThatCreature() {
+        Permanent forced = addCreatureReady(player1, new GrizzlyBears());
+        Permanent other = addCreatureReady(player1, new GrizzlyBears());
+
+        gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, player2.getId(),
+                new MustAttackEffect(), forced.getId(), Duration.UNTIL_END_OF_TURN));
+
+        assertThat(als.getMustAttackRequirementCount(gd, forced)).isEqualTo(1);
+        assertThat(als.getMustAttackRequirementCount(gd, other)).isZero();
+        assertThat(als.getRequiredAttackTargetIds(gd, forced)).isEmpty();
     }
 
     @Test

@@ -7,8 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreaturesCantAttackControllerUnlessPredicateEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.IllusionistsGambitEffect;
-import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesMustAttackEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -53,7 +52,7 @@ public class IllusionistsGambitEffectHandler implements NormalEffectHandlerBean 
         for (Permanent attacker : attackers) {
             gameData.addFloatingEffect(FloatingContinuousEffect.onPermanent(entry.getCard().getName(),
                     entry.getSourcePermanentId(), entry.getControllerId(),
-                    new MatchingCreaturesMustAttackEffect(new PermanentIsCreaturePredicate()), attacker.getId(),
+                    new MustAttackEffect(), attacker.getId(),
                     Duration.duringCombatPhase(combatPhase)));
             gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(), entry.getCard().getName(),
                     entry.getSourcePermanentId(), protectedPlayerId,

@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesMustAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -31,7 +32,7 @@ public class GoblinAssault extends Card {
         ));
 
         // Goblin creatures attack each combat if able (all Goblins, any controller).
-        addStaticEffect(new MatchingCreaturesMustAttackEffect(
-                new PermanentHasSubtypePredicate(CardSubtype.GOBLIN)));
+        addStaticEffect(new MustAttackEffect(
+                Subjects.allCreatures(), new PermanentHasSubtypePredicate(CardSubtype.GOBLIN)));
     }
 }

@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SpellColorUntilEndOfTurnEffect;
@@ -31,7 +32,6 @@ import com.github.laxika.magicalvibes.model.effect.EachPlayerPlaysAdditionalLand
 import com.github.laxika.magicalvibes.model.effect.PlayersWithChosenPlanarModePlayAdditionalLandEffect;
 import com.github.laxika.magicalvibes.model.effect.AssignNoCombatDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesMustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.OnlyMatchingCreaturesCanAttackThisCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipDrawStepEffect;
 import com.github.laxika.magicalvibes.model.effect.RenewExilePlayPermissionOnLoreCounterEffect;
@@ -3424,7 +3424,7 @@ public class GameData {
     public void restrictAttackersNextTurn(UUID playerId, Set<UUID> chosen, UUID controllerId, Card sourceCard) {
         OnlyMatchingCreaturesCanAttackThisCombatEffect onlyChosen = OnlyMatchingCreaturesCanAttackThisCombatEffect.only(chosen);
         addFloatingEffect(FloatingContinuousEffect.onPlayer(sourceCard.getName(), null, controllerId,
-                new MatchingCreaturesMustAttackEffect(onlyChosen.filter()), playerId,
+                new MustAttackEffect(Subjects.allCreatures(), onlyChosen.filter()), playerId,
                 Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN));
         addFloatingEffect(FloatingContinuousEffect.onPlayer(sourceCard.getName(), null, controllerId,
                 onlyChosen, playerId, Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN));

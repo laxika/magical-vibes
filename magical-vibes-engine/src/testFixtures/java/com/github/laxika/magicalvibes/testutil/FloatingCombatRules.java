@@ -4,12 +4,13 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.AssignNoCombatDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.CreaturesMustAttackTargetPlayerUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesMustAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.OnlyMatchingCreaturesCanAttackThisCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipDrawStepEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.model.effect.SkipNextEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledByPlayerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSpecificPermanentPredicate;
@@ -41,15 +42,15 @@ public final class FloatingCombatRules {
                 affectedPlayerId, attackTargetId), affectedPlayerId, Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN));
     }
 
-    private static MatchingCreaturesMustAttackEffect tauntEffect(UUID affectedPlayerId, UUID attackTargetId) {
-        return new MatchingCreaturesMustAttackEffect(new PermanentControlledByPlayerPredicate(affectedPlayerId),
+    private static MustAttackEffect tauntEffect(UUID affectedPlayerId, UUID attackTargetId) {
+        return new MustAttackEffect(Subjects.allCreatures(), new PermanentControlledByPlayerPredicate(affectedPlayerId),
                 attackTargetId);
     }
 
     /** What the taunts in force on {@code affectedPlayerId} make its creatures attack. */
     public static List<UUID> tauntTargets(GameData gd, UUID affectedPlayerId) {
-        return gd.floatingEffectsOnPlayer(affectedPlayerId, MatchingCreaturesMustAttackEffect.class).stream()
-                .map(effect -> ((MatchingCreaturesMustAttackEffect) effect.effect()).requiredAttackTargetId())
+        return gd.floatingEffectsOnPlayer(affectedPlayerId, MustAttackEffect.class).stream()
+                .map(effect -> ((MustAttackEffect) effect.effect()).requiredAttackTargetId())
                 .toList();
     }
 
@@ -57,8 +58,8 @@ public final class FloatingCombatRules {
     public static List<UUID> scheduledTauntTargets(GameData gd, UUID affectedPlayerId) {
         return gd.scheduledFloatingEffects.stream()
                 .filter(effect -> affectedPlayerId.equals(effect.affectedPlayerId())
-                        && effect.effect() instanceof MatchingCreaturesMustAttackEffect)
-                .map(effect -> ((MatchingCreaturesMustAttackEffect) effect.effect()).requiredAttackTargetId())
+                        && effect.effect() instanceof MustAttackEffect)
+                .map(effect -> ((MustAttackEffect) effect.effect()).requiredAttackTargetId())
                 .toList();
     }
 
@@ -75,7 +76,7 @@ public final class FloatingCombatRules {
     public static void chosenAttackers(GameData gd, UUID controllerId, UUID playerId, Set<UUID> chosen) {
         OnlyMatchingCreaturesCanAttackThisCombatEffect onlyChosen = OnlyMatchingCreaturesCanAttackThisCombatEffect.only(chosen);
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, controllerId,
-                new MatchingCreaturesMustAttackEffect(onlyChosen.filter()), playerId, Duration.UNTIL_END_OF_TURN));
+                new MustAttackEffect(Subjects.allCreatures(), onlyChosen.filter()), playerId, Duration.UNTIL_END_OF_TURN));
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, controllerId,
                 onlyChosen, playerId, Duration.UNTIL_END_OF_TURN));
     }

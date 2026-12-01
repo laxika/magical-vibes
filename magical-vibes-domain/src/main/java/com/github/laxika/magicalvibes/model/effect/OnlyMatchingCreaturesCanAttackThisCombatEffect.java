@@ -14,7 +14,7 @@ import java.util.UUID;
  * can't. How long is the floating effect's {@code Duration}: an added combat phase ("only land creatures can attack
  * during that combat", {@code Duration.duringCombatPhase}), the aggressive combat phase ("only creatures with
  * aggressive may attack during it", {@code UNTIL_END_OF_COMBAT}) or a player's next turn (Oracle en-Vec's "other
- * creatures can't attack", {@code DURING_AFFECTED_PLAYERS_NEXT_TURN}, beside a {@link MatchingCreaturesMustAttackEffect}
+ * creatures can't attack", {@code DURING_AFFECTED_PLAYERS_NEXT_TURN}, beside a {@link MustAttackEffect}
  * for "the chosen creatures attack if able"). The floating effect may be on every player or on one; it restricts every
  * creature while it applies.
  *

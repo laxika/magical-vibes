@@ -30,7 +30,6 @@ import com.github.laxika.magicalvibes.model.effect.CreaturesCantAttackUnlessSacr
 import com.github.laxika.magicalvibes.model.effect.EnchantedCreatureCantAttackOrBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.GoadStatusEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
-import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.NoDefenderAttackPermissionEffect;
@@ -738,21 +737,6 @@ public class AttackLegalityService {
     }
 
     /**
-     * Whether an "attacks each combat if able" ability of {@code source} names {@code creature} through a set of the
-     * given kind of players: "creatures you control" from the creature's controller's battlefield, "creatures
-     * enchanted player controls" from a Curse on that player. The attack requirement applies to creatures, and the
-     * creature asked about is one.
-     */
-    private boolean namesCreature(GameData gameData, Permanent source, UUID sourceControllerId,
-                                  UUID creatureControllerId, Permanent creature, PermanentSubject subject,
-                                  Class<? extends PlayerSubject> players) {
-        return subject instanceof PermanentSubject.ControlledBy set
-                && players.isInstance(set.players())
-                && gameQueryService.staticSubjectNames(gameData, source, sourceControllerId, creatureControllerId,
-                creature, set, SubjectResolutionService.StaticReads.knownCreature());
-    }
-
-    /**
      * Whether {@code creature} can attack one of the players other than its controller ("attacks a player each combat
      * if able", CR 508.1d): any of them, not only the first other seat.
      */
@@ -764,41 +748,27 @@ public class AttackLegalityService {
 
     /**
      * Counts the "attacks each combat if able" requirements the given creature carries (CR 508.1d):
-     * its own static and transient ones (including a {@link ConditionalEffect}-wrapped self
-     * requirement, e.g. Marauding Maulhorn's "unless you control …"), those granted by Auras attached
-     * to it or cursing its controller, the taunt forced by an attackable taunter, and board-wide
-     * requirements matching it.
+     * its {@link MustAttackEffect}s ({@link #mustAttackRequirements}) whose named attack target, if any, it can
+     * attack, a granted "attacks a player each combat", the transient ones on it, and the other board-wide
+     * and floating requirements matching it.
      * The count — not a boolean — is what lets a declaration be checked for satisfying as many
      * requirements as possible.
      */
     public int getMustAttackRequirementCount(GameData gameData, Permanent creature) {
         int[] count = {0};
-        UUID selfControllerId = gameQueryService.findPermanentController(gameData, creature.getId());
-        List<CardEffect> printedEffects = creature.isFaceDown()
-                || gameQueryService.hasLostPrintedAbilities(gameData, creature)
-                ? List.of() : creature.getCard().getStaticEffects();
-        for (CardEffect effect : printedEffects) {
-            if (effect instanceof MustAttackEffect mustAttack && mustAttack.subject() == null) {
-                count[0]++;
-            } else if (effect instanceof ConditionalEffect conditional
-                    && conditional.wrapped() instanceof MustAttackEffect
-                    && selfControllerId != null
-                    && conditionEvaluationService.isMet(gameData, conditional.condition(),
-                            ConditionContext.forPermanent(creature, selfControllerId))) {
-                count[0]++;
-            }
-        }
-
         UUID creatureControllerId = gameData.findControllerOf(creature);
 
         List<CardEffect> grantedEffects = gameQueryService.computeStaticBonus(gameData, creature).grantedEffects();
+        for (MustAttackEffect requirement : mustAttackRequirements(gameData, creature, grantedEffects)) {
+            if (requirement.requiredAttackTargetId() == null
+                    || canAttackRequiredTarget(gameData, creature, requirement.requiredAttackTargetId())) {
+                count[0]++;
+            }
+        }
         if (grantedEffects.stream().anyMatch(MustAttackPlayerEffect.class::isInstance)
                 && canAttackAPlayer(gameData, creature, creatureControllerId)) {
             count[0]++;
         }
-        count[0] += (int) grantedEffects.stream()
-                .filter(effect -> effect instanceof MustAttackEffect mustAttack && mustAttack.subject() == null)
-                .count();
 
         for (FloatingContinuousEffect requirement
                 : gameData.floatingEffectsOnPermanent(creature.getId(), MustAttackIfAbleEffect.class)) {
@@ -808,39 +778,9 @@ public class AttackLegalityService {
             }
         }
 
+        // Board-wide requirements with their own reach ("attack its controller", "attack the opponent with the most
+        // life", goad). The source ids let the matcher be source-relative.
         gameData.forEachPermanent((playerId, permanent) -> {
-            if (permanent.isAttached()
-                    && permanent.getAttachedTo().equals(creature.getId())) {
-                count[0] += (int) permanent.getCard().getStaticEffects().stream()
-                        .filter(e -> e instanceof MustAttackEffect mae && mae.subject() == null)
-                        .count();
-            }
-            // "Creatures you control attack each combat if able" (e.g. Hellraiser Goblin). A source that has
-            // lost its printed abilities no longer imposes it.
-            if (creatureControllerId != null && creatureControllerId.equals(playerId)
-                    && !permanent.isFaceDown()) {
-                int imposed = (int) LayerSystemService.currentCard(gameData, permanent)
-                        .getStaticEffects().stream()
-                        .filter(e -> e instanceof MustAttackEffect mae
-                                && namesCreature(gameData, permanent, playerId, creatureControllerId, creature,
-                                mae.subject(), PlayerSubject.You.class))
-                        .count();
-                if (imposed > 0 && !gameQueryService.hasLostPrintedAbilities(gameData, permanent)) {
-                    count[0] += imposed;
-                }
-            }
-            // Check for curses on the creature's controller (e.g. Curse of the Nightly Hunt)
-            if (permanent.isAttached()
-                    && permanent.getAttachedTo().equals(creatureControllerId)) {
-                count[0] += (int) permanent.getCard().getStaticEffects().stream()
-                        .filter(e -> e instanceof MustAttackEffect mae
-                                && namesCreature(gameData, permanent, playerId, creatureControllerId, creature,
-                                mae.subject(), PlayerSubject.EnchantedPlayer.class))
-                        .count();
-            }
-            // Global "matching creatures attack each combat if able" (e.g. Goblin Assault). The
-            // source ids let the matcher be source-relative ("other Goblin creatures you control",
-            // Goblin Rabblemaster).
             FilterContext matcherContext = FilterContext.of(gameData)
                     .withSourceCardId(permanent.getOriginalCard().getId())
                     .withSourceControllerId(playerId)
@@ -873,6 +813,99 @@ public class AttackLegalityService {
         }
 
         return count[0];
+    }
+
+    /**
+     * The {@link MustAttackEffect} requirements that bind {@code creature}, one entry each (CR 508.1d): its own
+     * printed ones (a {@link ConditionalEffect}-wrapped one while its condition holds, e.g. Marauding Maulhorn's
+     * "unless you control …") and granted ones, those of Auras attached to it, the static sets of any permanent that
+     * name it ("creatures you control", "Goblin creatures", a Curse's "creatures enchanted player controls"; a
+     * face-down source or one that lost its printed abilities imposes nothing), and the floating ones on it or whose
+     * set, judged from the floating effect's controller, names it. Whether a named attack target can be attacked is
+     * left to the caller.
+     */
+    private List<MustAttackEffect> mustAttackRequirements(GameData gameData, Permanent creature,
+                                                          List<CardEffect> grantedEffects) {
+        List<MustAttackEffect> requirements = new ArrayList<>();
+        UUID selfControllerId = gameQueryService.findPermanentController(gameData, creature.getId());
+        List<CardEffect> printedEffects = creature.isFaceDown()
+                || gameQueryService.hasLostPrintedAbilities(gameData, creature)
+                ? List.of() : creature.getCard().getStaticEffects();
+        for (CardEffect effect : printedEffects) {
+            if (effect instanceof MustAttackEffect mustAttack && mustAttack.subject() == null) {
+                requirements.add(mustAttack);
+            } else if (effect instanceof ConditionalEffect conditional
+                    && conditional.wrapped() instanceof MustAttackEffect mustAttack
+                    && mustAttack.subject() == null
+                    && selfControllerId != null
+                    && conditionEvaluationService.isMet(gameData, conditional.condition(),
+                            ConditionContext.forPermanent(creature, selfControllerId))) {
+                requirements.add(mustAttack);
+            }
+        }
+        for (CardEffect effect : grantedEffects) {
+            if (effect instanceof MustAttackEffect mustAttack && mustAttack.subject() == null) {
+                requirements.add(mustAttack);
+            }
+        }
+
+        UUID creatureControllerId = gameData.findControllerOf(creature);
+        gameData.forEachPermanent((playerId, permanent) -> {
+            if (permanent.isAttached() && permanent.getAttachedTo().equals(creature.getId())) {
+                for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+                    if (effect instanceof MustAttackEffect mustAttack && mustAttack.subject() == null) {
+                        requirements.add(mustAttack);
+                    }
+                }
+            }
+            if (creatureControllerId == null || permanent.isFaceDown()) {
+                return;
+            }
+            List<MustAttackEffect> imposed = new ArrayList<>();
+            FilterContext filterContext = FilterContext.of(gameData)
+                    .withSourceCardId(permanent.getOriginalCard().getId())
+                    .withSourceControllerId(playerId)
+                    .withSourcePermanentId(permanent.getId());
+            for (CardEffect effect : LayerSystemService.currentCard(gameData, permanent).getStaticEffects()) {
+                if (effect instanceof MustAttackEffect mustAttack && mustAttack.subject() != null
+                        && gameQueryService.staticSubjectNames(gameData, permanent, playerId, creatureControllerId,
+                        creature, mustAttack.subject())
+                        && filterMatches(creature, mustAttack, filterContext)) {
+                    imposed.add(mustAttack);
+                }
+            }
+            if (!imposed.isEmpty() && !gameQueryService.hasLostPrintedAbilities(gameData, permanent)) {
+                requirements.addAll(imposed);
+            }
+        });
+
+        for (FloatingContinuousEffect floatingEffect : floatingAttackRequirements(gameData)) {
+            if (!(floatingEffect.effect() instanceof MustAttackEffect mustAttack)) {
+                continue;
+            }
+            if (floatingEffect.affectedPermanentId() != null) {
+                if (creature.getId().equals(floatingEffect.affectedPermanentId())) {
+                    requirements.add(mustAttack);
+                }
+                continue;
+            }
+            Permanent source = floatingEffect.sourcePermanentId() == null
+                    ? null : gameQueryService.findPermanentById(gameData, floatingEffect.sourcePermanentId());
+            if (mustAttack.subject() != null && creatureControllerId != null
+                    && gameQueryService.staticSubjectNames(gameData, source, floatingEffect.controllerId(),
+                    creatureControllerId, creature, mustAttack.subject())
+                    && filterMatches(creature, mustAttack, FilterContext.of(gameData)
+                    .withSourceControllerId(floatingEffect.controllerId())
+                    .withSourcePermanentId(floatingEffect.sourcePermanentId()))) {
+                requirements.add(mustAttack);
+            }
+        }
+        return requirements;
+    }
+
+    private boolean filterMatches(Permanent creature, MustAttackEffect requirement, FilterContext context) {
+        return requirement.filter() == null
+                || predicateEvaluationService.matchesPermanentPredicate(creature, requirement.filter(), context);
     }
 
     /**
@@ -912,6 +945,13 @@ public class AttackLegalityService {
      */
     public List<Set<UUID>> getRequiredAttackTargetIds(GameData gameData, Permanent creature) {
         List<Set<UUID>> targetIds = new ArrayList<>();
+        for (MustAttackEffect requirement : mustAttackRequirements(gameData, creature,
+                gameQueryService.computeStaticBonus(gameData, creature).grantedEffects())) {
+            UUID targetId = requirement.requiredAttackTargetId();
+            if (targetId != null && canAttackRequiredTarget(gameData, creature, targetId)) {
+                targetIds.add(Set.of(targetId));
+            }
+        }
         gameData.forEachPermanent((sourceControllerId, sourcePermanent) -> {
             FilterContext context = FilterContext.of(gameData)
                     .withSourceCardId(sourcePermanent.getOriginalCard().getId())

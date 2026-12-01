@@ -1,8 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesMustAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -46,7 +45,7 @@ public class TargetCreatureMustAttackNextCombatEffectHandler implements NormalEf
             }
             gameData.addFloatingEffect(FloatingContinuousEffect.onPermanent(entry.getCard().getName(),
                     entry.getSourcePermanentId(), entry.getControllerId(),
-                    new MatchingCreaturesMustAttackEffect(new PermanentIsCreaturePredicate()), targetId,
+                    new MustAttackEffect(), targetId,
                     Duration.DURING_AFFECTED_CONTROLLERS_NEXT_COMBAT));
             gameLogService.append(gameData,
                     GameLog.cardThen(target.getCard(), " must attack during its controller's next combat phase if able."));

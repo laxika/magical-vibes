@@ -7,7 +7,8 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesMustAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesMustAttackThisTurnEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -111,7 +112,7 @@ public class MatchingCreaturesMustAttackThisTurnEffectHandler implements NormalE
             // One requirement per player, each waiting for that player's own next turn.
             for (UUID playerId : players) {
                 gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(entry.getCard().getName(),
-                        entry.getSourcePermanentId(), entry.getControllerId(), new MatchingCreaturesMustAttackEffect(
+                        entry.getSourcePermanentId(), entry.getControllerId(), new MustAttackEffect(Subjects.allCreatures(),
                                 new PermanentAllOfPredicate(List.of(boundMatcher,
                                         new PermanentControlledByPlayerPredicate(playerId))), attackedId),
                         playerId, e.duration()));
@@ -119,7 +120,7 @@ public class MatchingCreaturesMustAttackThisTurnEffectHandler implements NormalE
         } else {
             gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(entry.getCard().getName(),
                     entry.getSourcePermanentId(), entry.getControllerId(),
-                    new MatchingCreaturesMustAttackEffect(matcher, attackedId), entry.getControllerId(),
+                    new MustAttackEffect(Subjects.allCreatures(), matcher, attackedId), entry.getControllerId(),
                     Duration.UNTIL_END_OF_TURN));
         }
 

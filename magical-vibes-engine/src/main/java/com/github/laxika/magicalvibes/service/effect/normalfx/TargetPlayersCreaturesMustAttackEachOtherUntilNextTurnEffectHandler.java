@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesMustAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayersCreaturesMustAttackEachOtherUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledByPlayerPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -18,7 +19,7 @@ import java.util.UUID;
  * The Brothers' War chapter II: "Until your next turn, each creature they control attacks the other chosen player
  * each combat if able." The requirement doesn't change characteristics or control, so it modifies the rules of the
  * game and binds every creature each chosen player controls while it lasts, one they gain or that enters later too
- * (CR 611.2c): one floating {@link MatchingCreaturesMustAttackEffect} per chosen player, read by the attack rules.
+ * (CR 611.2c): one floating {@link MustAttackEffect} per chosen player, read by the attack rules.
  */
 @Component
 @RequiredArgsConstructor
@@ -58,7 +59,7 @@ public class TargetPlayersCreaturesMustAttackEachOtherUntilNextTurnEffectHandler
                                              UUID creatureControllerId, UUID requiredAttackTargetId) {
         gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(entry.getCard().getName(),
                 entry.getSourcePermanentId(), entry.getControllerId(),
-                new MatchingCreaturesMustAttackEffect(
+                new MustAttackEffect(Subjects.allCreatures(),
                         new PermanentControlledByPlayerPredicate(creatureControllerId), requiredAttackTargetId),
                 creatureControllerId, Duration.UNTIL_YOUR_NEXT_TURN));
     }

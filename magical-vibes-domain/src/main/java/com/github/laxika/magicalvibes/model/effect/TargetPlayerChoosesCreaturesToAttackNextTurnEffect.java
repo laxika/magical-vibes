@@ -9,7 +9,7 @@ package com.github.laxika.magicalvibes.model.effect;
  * <p>Targets a player — pair on a card with a {@code PlayerPredicateTargetFilter} narrowing it to
  * an opponent. At resolution the targeted player picks any number of their creatures through a
  * {@code MultiPermanentChoiceContext.ChooseCreaturesToAttackNextTurn}; the chosen set (possibly
- * empty) is made a {@link MatchingCreaturesMustAttackEffect} and an
+ * empty) is made a {@link MustAttackEffect} and an
  * {@link OnlyMatchingCreaturesCanAttackThisCombatEffect#only} on that player, floating, that apply during that player's next turn.
  *
  * <p>As the set is recorded, {@code GameData.restrictAttackersNextTurn} makes the delayed triggered ability that
