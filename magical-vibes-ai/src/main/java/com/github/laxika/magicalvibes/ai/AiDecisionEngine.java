@@ -30,6 +30,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastTimeCreatureTypeChoiceEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrWarpedCardCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
@@ -2905,6 +2906,9 @@ public abstract class AiDecisionEngine {
         CardSubtype chosenCreatureType = chooseCastTimeCreatureType(
                 gameData, card, collectEvidencePlan.targetId(), collectEvidencePlan.targetIds());
         UUID chosenAdditionalCostObjectId = chooseOpponentOwnedExiledCard(gameData, card);
+        if (chosenAdditionalCostObjectId == null) {
+            chosenAdditionalCostObjectId = chooseCreatureOrWarpedCard(gameData, card);
+        }
         return new PlayCardRequest(
                 cardIndex, effectiveXValue, collectEvidencePlan.targetId(), damageAssignments,
                 collectEvidencePlan.targetIds(), convokeCreatureIds,
@@ -2950,6 +2954,20 @@ public abstract class AiDecisionEngine {
                 .map(exiled -> exiled.card().getId())
                 .findFirst()
                 .orElse(null);
+    }
+
+    /**
+     * The object chosen for a "choose a creature you control or a warped creature card you own in exile"
+     * additional cost, or null when the card has no such cost or nothing qualifies.
+     */
+    private UUID chooseCreatureOrWarpedCard(GameData gameData, Card card) {
+        boolean requiresChoice = card.getCastingCosts().stream()
+                .anyMatch(ChooseCreatureOrWarpedCardCost.class::isInstance);
+        if (!requiresChoice) {
+            return null;
+        }
+        CreatureOrWarpedCardChoice choice = CreatureOrWarpedCardChoice.best(gameData, gameQueryService, aiPlayer.getId());
+        return choice == null ? null : choice.objectId();
     }
 
     private CardSubtype chooseCastTimeCreatureType(GameData gameData, Card card, UUID targetId,

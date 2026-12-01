@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.amount.ChosenCreatureOrWarpedCardPower;
+import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.cards.a.ActOfTreason;
@@ -127,6 +130,20 @@ class SpellEvaluatorTest {
         // Serra Angel (4/4 flying vigilance) should be worth more than Grizzly Bears (2/2)
         assertThat(serraValue).isGreaterThan(bearsValue);
         assertThat(bearsValue).isGreaterThan(0);
+    }
+
+    @Test
+    @DisplayName("Close Encounter is scored by the power of the creature the AI would choose for it")
+    void closeEncounterScoredByGreatestChosenPower() {
+        gd.playerBattlefields.get(player2.getId()).add(new Permanent(new HillGiant()));
+        gd.playerBattlefields.get(player1.getId()).add(new Permanent(new GrizzlyBears()));
+        double withBearsOnly = spellEvaluator.estimateSpellValue(gd, new CloseEncounter(), player1.getId());
+        gd.playerBattlefields.get(player1.getId()).add(new Permanent(new SerraAngel()));
+        double withAngel = spellEvaluator.estimateSpellValue(gd, new CloseEncounter(), player1.getId());
+
+        assertThat(spellEvaluator.estimateDamageAmount(gd, new CloseEncounter(),
+                new ChosenCreatureOrWarpedCardPower(), player1.getId())).isEqualTo(4);
+        assertThat(withAngel).isGreaterThan(withBearsOnly);
     }
 
     @Test

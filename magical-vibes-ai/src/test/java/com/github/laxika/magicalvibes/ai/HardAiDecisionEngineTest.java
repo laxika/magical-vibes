@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
 import com.github.laxika.magicalvibes.model.condition.ControlledCommanderAsCast;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -626,6 +627,40 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
+    }
+
+    @Test
+    @DisplayName("Hard AI chooses its greatest-power creature for Close Encounter's additional cost")
+    void castsCloseEncounterChoosingGreatestPowerCreature() {
+        pinLibrariesAndHands();
+        HardAiDecisionEngine ai = createHardAi(player1);
+        harness.forceActivePlayer(player2);
+        // Damage to a target creature is removal, which the Hard AI casts in the opponent's combat.
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+        harness.clearPriorityPassed();
+        gd.status = GameStatus.RUNNING;
+        gd.interaction.clearAwaitingInput();
+        gd.stack.clear();
+        gd.priorityPassedBy.add(player2.getId());
+        for (int i = 0; i < 2; i++) {
+            Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+            forest.setSummoningSick(false);
+        }
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new AirElemental());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        CloseEncounter closeEncounter = new CloseEncounter();
+        harness.setHand(player1, List.of(closeEncounter));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(closeEncounter);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
+        assertThat(gd.playerGraveyards.get(player2.getId())).anyMatch(card -> card == target.getCard());
     }
 
     @Test

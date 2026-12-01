@@ -1765,6 +1765,12 @@ public class GameData {
     /** Exile entries created by Warp, bound to the specific stay in exile. */
     public final Map<UUID, Long> warpExileEntryVersions = new ConcurrentHashMap<>();
 
+    /** Whether {@code cardId} is in exile in the same stay Warp put it there, so it is still a warped card. */
+    public boolean isWarpedExileStay(UUID cardId) {
+        Long warpEntryVersion = warpExileEntryVersions.get(cardId);
+        return warpEntryVersion != null && warpEntryVersion.equals(exileEntryVersions.getOrDefault(cardId, 0L));
+    }
+
 
 
 

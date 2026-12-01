@@ -41,6 +41,7 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.amount.ChosenCreatureOrWarpedCardPower;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.effect.AdditionalCombatMainPhaseEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayMatchingCardsFromGraveyardThisTurnEffect;
@@ -1573,6 +1574,11 @@ public class SpellEvaluator {
     int estimateDamageAmount(GameData gameData, Card card, DynamicAmount amount, UUID aiPlayerId) {
         if (amountEvaluationService.referencesXValue(amount)) {
             return estimateMaxX(gameData, card, aiPlayerId);
+        }
+        if (amount instanceof ChosenCreatureOrWarpedCardPower) {
+            // The chosen object exists only once the spell is cast: estimate with the one the AI would choose.
+            CreatureOrWarpedCardChoice choice = CreatureOrWarpedCardChoice.best(gameData, gameQueryService, aiPlayerId);
+            return choice == null ? 0 : choice.power();
         }
         return amountEvaluationService.evaluate(gameData, amount, AmountContext.forEstimation(aiPlayerId));
     }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.condition.ControlledCommanderAsCast;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -3116,6 +3117,39 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.stack).isEmpty();
     }
 
+
+    @Test
+    @DisplayName("Medium AI chooses its greatest-power creature for Close Encounter's additional cost")
+    void castsCloseEncounterChoosingGreatestPowerCreature() {
+        harness.forceActivePlayer(human);
+        // Damage to a target creature is removal, which the Medium AI casts in the opponent's combat.
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+        harness.clearPriorityPassed();
+        gd.priorityPassedBy.add(human.getId());
+        gd.status = GameStatus.RUNNING;
+        gd.interaction.clearAwaitingInput();
+        gd.stack.clear();
+        for (int i = 0; i < 2; i++) {
+            Permanent forest = new Permanent(new Forest());
+            forest.setSummoningSick(false);
+            gd.playerBattlefields.get(aiPlayer.getId()).add(forest);
+        }
+        harness.addToBattlefield(aiPlayer, new GrizzlyBears());
+        harness.addToBattlefield(aiPlayer, new AirElemental());
+        Permanent target = harness.addToBattlefieldAndReturn(human, new HillGiant());
+        CloseEncounter closeEncounter = new CloseEncounter();
+        harness.setHand(aiPlayer, List.of(closeEncounter));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(closeEncounter);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(human.getId())).doesNotContain(target);
+        assertThat(gd.playerGraveyards.get(human.getId())).anyMatch(card -> card == target.getCard());
+    }
 
     /**
      * A Plains whose land type is set here: these mock-wired tests load no oracle data, and a land's mana ability

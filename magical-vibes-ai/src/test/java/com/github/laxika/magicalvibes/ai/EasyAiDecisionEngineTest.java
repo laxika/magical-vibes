@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.e.ExaltedSunborn;
+import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.condition.ControlledCommanderAsCast;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -691,6 +693,51 @@ class EasyAiDecisionEngineTest {
             assertThat(testGd.stack.getFirst().getTargetId()).isNull();
             assertThat(testGd.stack.getFirst().getTargetIds()).containsExactly(target.getId());
             assertThat(testGd.stack.getFirst().getChosenCreatureType()).isEqualTo(CardSubtype.BEAR);
+
+            testHarness.passBothPriorities();
+
+            assertThat(testGd.playerBattlefields.get(human.getId())).doesNotContain(target);
+        }
+
+        @Test
+        @DisplayName("Easy AI chooses its greatest-power creature for Close Encounter's additional cost")
+        void castsCloseEncounterChoosingGreatestPowerCreature() {
+            giveAiPriority();
+            giveManaSources(Forest::new, 2);
+            testHarness.addToBattlefield(aiTestPlayer, new GrizzlyBears());
+            testHarness.addToBattlefield(aiTestPlayer, new AirElemental());
+            Permanent target = testHarness.addToBattlefieldAndReturn(human, new HillGiant());
+            CloseEncounter closeEncounter = new CloseEncounter();
+            testHarness.setHand(aiTestPlayer, List.of(closeEncounter));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).hasSize(1);
+            assertThat(testGd.stack.getFirst().getCard()).isSameAs(closeEncounter);
+
+            testHarness.passBothPriorities();
+
+            assertThat(testGd.playerBattlefields.get(human.getId())).doesNotContain(target);
+            assertThat(testGd.playerGraveyards.get(human.getId())).anyMatch(card -> card == target.getCard());
+        }
+
+        @Test
+        @DisplayName("Easy AI chooses a warped creature card it owns in exile for Close Encounter's additional cost")
+        void castsCloseEncounterChoosingWarpedCreatureCard() {
+            giveAiPriority();
+            giveManaSources(Forest::new, 2);
+            ExaltedSunborn warped = new ExaltedSunborn();
+            testHarness.setExile(aiTestPlayer, List.of(warped));
+            testGd.warpExileEntryVersions.put(warped.getId(),
+                    testGd.exileEntryVersions.getOrDefault(warped.getId(), 0L));
+            Permanent target = testHarness.addToBattlefieldAndReturn(human, new HillGiant());
+            CloseEncounter closeEncounter = new CloseEncounter();
+            testHarness.setHand(aiTestPlayer, List.of(closeEncounter));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).hasSize(1);
+            assertThat(testGd.stack.getFirst().getCard()).isSameAs(closeEncounter);
 
             testHarness.passBothPriorities();
 

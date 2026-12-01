@@ -1053,7 +1053,7 @@ public class AdditionalSpellCostService {
                         .filter(entry -> playerId.equals(entry.ownerId()) && !entry.faceDown())
                         .map(ExiledCardEntry::card)
                         .anyMatch(exiledCard -> exiledCard.hasType(CardType.CREATURE)
-                                && isWarpedExileEntry(gameData, exiledCard.getId()));
+                                && gameData.isWarpedExileStay(exiledCard.getId()));
                 if (!hasCreature && !hasWarpedCreatureCard) return false;
             }
             default -> { }
@@ -1398,18 +1398,12 @@ public class AdditionalSpellCostService {
         if (exiledEntry == null || !player.getId().equals(exiledEntry.ownerId())
                 || exiledEntry.faceDown()
                 || !exiledEntry.card().hasType(CardType.CREATURE)
-                || !isWarpedExileEntry(gameData, exiledEntry.card().getId())) {
+                || !gameData.isWarpedExileStay(exiledEntry.card().getId())) {
             throw new IllegalStateException("Must choose a warped creature card you own in exile to cast "
                     + card.getName());
         }
         Integer power = exiledEntry.card().getPower();
         return new ChosenCreatureOrWarpedCard(null, exiledEntry.card(), power == null ? 0 : Math.max(0, power));
-    }
-
-    private boolean isWarpedExileEntry(GameData gameData, UUID cardId) {
-        return gameData.warpExileEntryVersions.containsKey(cardId)
-                && gameData.warpExileEntryVersions.get(cardId).equals(
-                gameData.exileEntryVersions.getOrDefault(cardId, 0L));
     }
 
     /** Validates the creature subtype chosen as an additional cast cost. */
