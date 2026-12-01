@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
+import com.github.laxika.magicalvibes.cards.b.BlackerLotus;
 import com.github.laxika.magicalvibes.cards.b.BlurryVisionary;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
@@ -492,6 +493,40 @@ class FuzzInvariantsTest {
 
         assertThat(invariants.check(gd)).isNull();
         assertThat(invariants.check(gd)).contains("Llanowar Elves").contains("found 2 times");
+    }
+
+    @Test
+    @DisplayName("A card Blacker Lotus tears up and removes from the game is not reported by conservation")
+    void cardRemovedFromGameIsNotReportedByConservation() {
+        tearUpBlackerLotus();
+
+        assertThat(checkTwice()).isNull();
+    }
+
+    @Test
+    @DisplayName("A card removed from the game that turns up in a zone again is reported by conservation")
+    void cardRemovedFromGameFoundInAZoneIsReported() {
+        Card lotus = tearUpBlackerLotus();
+
+        gd.playerGraveyards.get(player1.getId()).add(lotus);
+
+        assertThat(invariants.check(gd)).isNull();
+        assertThat(invariants.check(gd)).contains("Blacker Lotus").contains("found 1 times");
+    }
+
+    /** Activates a tracked Blacker Lotus, removing it from the game, and returns its card. */
+    private Card tearUpBlackerLotus() {
+        Card lotus = new BlackerLotus();
+        harness.addToBattlefield(player1, lotus);
+        invariants = new FuzzInvariants(harness.getGameQueryService(), Map.of(lotus.getId(), lotus.getName()));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleListChoice(player1, "GREEN");
+
+        harness.assertNotOnBattlefield(player1, "Blacker Lotus");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        return lotus;
     }
 
     /** Resolves Blurry Visionary over a two-card library, putting {@code front} in front of {@code back}. */

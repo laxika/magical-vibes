@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
+import com.github.laxika.magicalvibes.model.GameLogSegment;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -32,6 +34,9 @@ import java.util.UUID;
  * game and call {@link #check(GameData)} on every poll.</p>
  */
 final class FuzzInvariants {
+
+    /** The engine's log text after the name of a card it removes from the game. */
+    private static final String REMOVED_FROM_GAME_SUFFIX = " is removed from the game.";
 
     private final GameQueryService gameQueryService;
     private final Map<UUID, String> initialCardNames;
@@ -179,7 +184,9 @@ final class FuzzInvariants {
      * too, because two physical cards can become one modal double-faced card for the rest of
      * the game (Blurry Visionary): the card put behind lives on only as the fused card's back
      * face. Ordinary double-faced cards get a fresh id for their back face, so counting it
-     * never touches the initial pool.
+     * never touches the initial pool. A card the game log records as removed from the game
+     * (Blacker Lotus tears itself into pieces) has left every zone for good, so it must be
+     * found nowhere instead.
      */
     private String findConservationViolation(GameData gd) {
         Map<UUID, Integer> counts = new HashMap<>();
@@ -211,16 +218,38 @@ final class FuzzInvariants {
             }
         }
 
+        Set<UUID> removedFromGame = cardsRemovedFromGame(gd);
         List<String> problems = new ArrayList<>();
         for (Map.Entry<UUID, String> expected : initialCardNames.entrySet()) {
             int count = counts.getOrDefault(expected.getKey(), 0);
-            if (count != 1) {
+            int expectedCount = removedFromGame.contains(expected.getKey()) ? 0 : 1;
+            if (count != expectedCount) {
                 problems.add(expected.getValue() + " (" + expected.getKey() + ") found "
                         + count + " times across all zones");
             }
         }
         return problems.isEmpty() ? null
                 : "card conservation violated: " + String.join("; ", problems);
+    }
+
+    /**
+     * Ids of the cards the game log reports as removed from the game. The engine puts such a
+     * card in no zone at all, and the log entry naming it is the only trace it leaves.
+     */
+    private static Set<UUID> cardsRemovedFromGame(GameData gd) {
+        Set<UUID> removed = new HashSet<>();
+        synchronized (gd.gameLog) {
+            for (GameLogEntry entry : gd.gameLog) {
+                List<GameLogSegment> segments = entry.segments();
+                if (segments.size() == 2
+                        && segments.get(0) instanceof GameLogSegment.CardSegment card
+                        && segments.get(1) instanceof GameLogSegment.Text text
+                        && REMOVED_FROM_GAME_SUFFIX.equals(text.value())) {
+                    removed.add(card.card().getId());
+                }
+            }
+        }
+        return removed;
     }
 
     private void countPermanentCard(Permanent permanent, Map<UUID, Integer> counts) {
