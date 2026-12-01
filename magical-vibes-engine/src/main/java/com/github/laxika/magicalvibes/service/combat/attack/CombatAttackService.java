@@ -317,27 +317,38 @@ public class CombatAttackService {
      * restrictions let only some of them attack, these are one such choice.
      */
     public List<Integer> getMustAttackIndices(GameData gameData, UUID playerId, List<Integer> attackableIndices) {
-        return gameQueryService.withQueryScope(gameData,
-                () -> getMustAttackIndicesUnscoped(gameData, playerId, attackableIndices));
+        return new ArrayList<>(getRequiredAttackTargets(gameData, playerId, attackableIndices).keySet());
     }
 
-    private List<Integer> getMustAttackIndicesUnscoped(GameData gameData, UUID playerId,
-                                                        List<Integer> attackableIndices) {
+    /**
+     * Returns what each creature of {@link #getMustAttackIndices} attacks in that declaration obeying the most attack
+     * requirements possible (CR 508.1d), keyed by battlefield index in index order. A requirement can name what the
+     * creature attacks ("attack Gideon Jura if able"), so attacking the defending player instead may obey none of
+     * them.
+     */
+    public Map<Integer, UUID> getRequiredAttackTargets(GameData gameData, UUID playerId,
+                                                       List<Integer> attackableIndices) {
+        return gameQueryService.withQueryScope(gameData,
+                () -> getRequiredAttackTargetsUnscoped(gameData, playerId, attackableIndices));
+    }
+
+    private Map<Integer, UUID> getRequiredAttackTargetsUnscoped(GameData gameData, UUID playerId,
+                                                                List<Integer> attackableIndices) {
         if (castingCostService.hasAttackLifePaymentForAnyCreature(gameData, playerId)) {
-            return List.of();
+            return Map.of();
         }
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         RequirementDeclaration best = searchAttackRequirements(
                 gameData, playerId, attackableIndices, Integer.MAX_VALUE);
-        List<Integer> mustAttack = new ArrayList<>();
+        Map<Integer, UUID> required = new LinkedHashMap<>();
         for (int idx : attackableIndices) {
             UUID targetId = best.attackers().get(idx);
             if (targetId != null && attackLegalityService.getMustAttackRequirementCount(
                     gameData, battlefield.get(idx), targetId) > 0) {
-                mustAttack.add(idx);
+                required.put(idx, targetId);
             }
         }
-        return mustAttack;
+        return required;
     }
 
     private boolean hasUnmetAttackRestriction(GameData gameData, List<Permanent> battlefield,
@@ -455,7 +466,8 @@ public class CombatAttackService {
                 return new AttackerDeclarationPrompt(List.of(), List.of(), List.of(), 0, false);
             }
 
-            List<Integer> mustAttack = getMustAttackIndicesUnscoped(gameData, activeId, attackable);
+            List<Integer> mustAttack = new ArrayList<>(
+                    getRequiredAttackTargetsUnscoped(gameData, activeId, attackable).keySet());
             List<CombatAttackTarget> availableTargets =
                     attackLegalityService.buildAvailableTargets(gameData, activeId);
             int taxPerCreature = castingCostService.getAttackPaymentPerCreature(gameData, activeId);

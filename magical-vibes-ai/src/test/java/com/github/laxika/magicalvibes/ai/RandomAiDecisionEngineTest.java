@@ -34,6 +34,8 @@ import com.github.laxika.magicalvibes.cards.f.FaithOfTheDevoted;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.f.FieryJustice;
 import com.github.laxika.magicalvibes.cards.f.FinaleOfPromise;
+import com.github.laxika.magicalvibes.cards.g.GideonJura;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GoblinBarrage;
 import com.github.laxika.magicalvibes.cards.g.GroundSeal;
@@ -1906,6 +1908,44 @@ class RandomAiDecisionEngineTest {
 
         assertThat(attacker.isAttacking()).isTrue();
         assertThat(attacker.getAttackTarget()).isEqualTo(planeswalker.getId());
+        assertThat(gameData.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class))
+                .isNull();
+    }
+
+    @Test
+    @CardUsed({GideonJura.class, GrizzlyBears.class})
+    @DisplayName("Random AI attacks Gideon Jura with a creature his +2 requires to attack him")
+    void attacksGideonJuraWhenTauntedByHisPlusTwo() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player opponent = harness.getPlayer1();
+        Player aiPlayer = harness.getPlayer2();
+
+        Permanent gideon = harness.addToBattlefieldAndReturn(opponent, new GideonJura());
+        gideon.setCounterCount(CounterType.LOYALTY, 6);
+        Permanent bear = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+        bear.setSummoningSick(false);
+        FloatingCombatRules.taunt(gameData, opponent.getId(), aiPlayer.getId(), gideon.getId());
+
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.inMutationScope(() -> harness.getCombatAttackService().handleDeclareAttackersStep(gameData));
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.ATTACKER_DECLARATION);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(bear.isAttackedThisTurn()).isTrue();
+        assertThat(gideon.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+        assertThat(gameData.getLife(opponent.getId())).isEqualTo(20);
         assertThat(gameData.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class))
                 .isNull();
     }

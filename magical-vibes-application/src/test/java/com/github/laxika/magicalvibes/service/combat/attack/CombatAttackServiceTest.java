@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.cards.e.EkunduCyclops;
 import com.github.laxika.magicalvibes.cards.f.FearOfMissingOut;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FormOfTheDragon;
+import com.github.laxika.magicalvibes.cards.g.GideonJura;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.j.JackalFamiliar;
@@ -44,6 +45,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.combat.CombatResult;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -357,6 +359,26 @@ class CombatAttackServiceTest extends BaseCardTest {
             assertThat(service().getMustAttackAlongsideIndices(
                     gd, player1.getId(), attackable, List.of(index(unrelated))))
                     .isEmpty();
+        }
+
+        @Test
+        @CardUsed({GideonJura.class, GrizzlyBears.class, BerserkersOfBloodRidge.class})
+        @DisplayName("CR 508.1d: a requirement naming a planeswalker maps its creature to that planeswalker")
+        void requiredAttackTargetIsThePlaneswalkerTheRequirementNames() {
+            Permanent gideon = harness.addToBattlefieldAndReturn(player2, new GideonJura());
+            gideon.setCounterCount(CounterType.LOYALTY, 6);
+            Permanent bear = addCreatureReady(player1, new GrizzlyBears());
+            Permanent berserkers = addCreatureReady(player1, new BerserkersOfBloodRidge());
+            FloatingCombatRules.taunt(gd, player2.getId(), player1.getId(), gideon.getId());
+
+            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
+
+            assertThat(service().getRequiredAttackTargets(gd, player1.getId(), attackable))
+                    .containsEntry(index(bear), gideon.getId())
+                    .containsEntry(index(berserkers), gideon.getId())
+                    .hasSize(2);
+            assertThat(service().getMustAttackIndices(gd, player1.getId(), attackable))
+                    .containsExactly(index(bear), index(berserkers));
         }
 
         @Test

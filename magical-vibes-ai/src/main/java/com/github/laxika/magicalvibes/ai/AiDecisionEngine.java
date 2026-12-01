@@ -1488,8 +1488,8 @@ public abstract class AiDecisionEngine {
         DeclareAttackersRequest requirementLegalRequest =
                 enforceAttackerDeclarationRequirements(gameData, request);
         requirementLegalRequest = enforceConditionalAttackRequirements(gameData, requirementLegalRequest);
-        DeclareAttackersRequest targetLegalRequest =
-                removeAttackersThatCannotAttackDefaultTarget(gameData, requirementLegalRequest);
+        DeclareAttackersRequest targetLegalRequest = assignRequiredAttackTargets(gameData,
+                removeAttackersThatCannotAttackDefaultTarget(gameData, requirementLegalRequest));
         DeclareAttackersRequest restrictionLegalRequest =
                 removeUnmetAttackRestrictions(gameData, targetLegalRequest);
         DeclareAttackersRequest combatLimitLegalRequest =
@@ -1518,6 +1518,7 @@ public abstract class AiDecisionEngine {
         fallback = enforceAttackerDeclarationRequirements(gameData, fallback);
         fallback = enforceConditionalAttackRequirements(gameData, fallback);
         fallback = removeAttackersThatCannotAttackDefaultTarget(gameData, fallback);
+        fallback = assignRequiredAttackTargets(gameData, fallback);
         fallback = removeUnmetAttackRestrictions(gameData, fallback);
         fallback = capAttackersToCombatMaximum(gameData, fallback);
         fallback = removeUnmetAttackRestrictions(gameData, fallback);
@@ -1675,6 +1676,57 @@ public abstract class AiDecisionEngine {
         }
         return new DeclareAttackersRequest(filtered,
                 redirectedTargets.isEmpty() ? null : redirectedTargets, request.bands());
+    }
+
+    /**
+     * Points each required attacker at what its attack requirements name. The AI's declarations
+     * attack the defending player by default, but a requirement such as Gideon Jura's "attack
+     * Gideon Jura if able" is only obeyed by attacking that planeswalker, and CR 508.1d makes a
+     * declaration obeying fewer requirements than possible illegal. Targets come from the engine's
+     * own requirement-maximizing declaration, which only uses targets attackable without a cost.
+     */
+    private DeclareAttackersRequest assignRequiredAttackTargets(
+            GameData gameData, DeclareAttackersRequest request) {
+        PendingInteraction.AttackerDeclaration declaration =
+                gameData.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class);
+        if (request.attackerIndices().isEmpty() || declaration == null
+                || declaration.mustAttackIndices().stream().noneMatch(request.attackerIndices()::contains)) {
+            return request;
+        }
+
+        UUID attackingPlayerId = activeDecisionPlayerId(gameData);
+        List<Integer> attackableIndices =
+                combatAttackService.getAttackableCreatureIndices(gameData, attackingPlayerId);
+        if (attackableIndices == null || attackableIndices.isEmpty()) {
+            return request;
+        }
+        Map<Integer, UUID> requiredTargets = combatAttackService.getRequiredAttackTargets(
+                gameData, attackingPlayerId, attackableIndices);
+        if (requiredTargets == null || requiredTargets.isEmpty()) {
+            return request;
+        }
+
+        UUID defaultTarget = AiUtils.getOpponentId(gameData, attackingPlayerId);
+        Map<Integer, String> attackTargets = request.attackTargets() == null
+                ? new LinkedHashMap<>()
+                : new LinkedHashMap<>(request.attackTargets());
+        boolean changed = false;
+        for (int attackerIndex : request.attackerIndices()) {
+            UUID requiredTarget = requiredTargets.get(attackerIndex);
+            if (requiredTarget == null) {
+                continue;
+            }
+            String assigned = attackTargets.get(attackerIndex);
+            UUID currentTarget = assigned == null ? defaultTarget : UUID.fromString(assigned);
+            if (!requiredTarget.equals(currentTarget)) {
+                attackTargets.put(attackerIndex, requiredTarget.toString());
+                changed = true;
+            }
+        }
+        if (!changed) {
+            return request;
+        }
+        return new DeclareAttackersRequest(request.attackerIndices(), attackTargets, request.bands());
     }
 
     private UUID findAlternateAttackTarget(GameData gameData, UUID attackingPlayerId,

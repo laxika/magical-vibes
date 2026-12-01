@@ -56,6 +56,8 @@ import com.github.laxika.magicalvibes.cards.f.FinaleOfPromise;
 import com.github.laxika.magicalvibes.cards.f.FitOfRage;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HootingMandrills;
+import com.github.laxika.magicalvibes.cards.g.GideonJura;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.h.Hipparion;
@@ -1202,6 +1204,36 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         }
         assertThat(attacker.isAttacking()).isTrue();
         assertThat(attacker.getAttackTarget()).isEqualTo(planeswalker.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
+    }
+
+    @Test
+    @CardUsed({GideonJura.class, GrizzlyBears.class})
+    @DisplayName("Hard AI attacks Gideon Jura with a creature his +2 requires to attack him")
+    void attacksGideonJuraWhenTauntedByHisPlusTwo() {
+        HardAiDecisionEngine ai = createHardAi(player1);
+        Permanent gideon = harness.addToBattlefieldAndReturn(player2, new GideonJura());
+        gideon.setCounterCount(CounterType.LOYALTY, 6);
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        bear.setSummoningSick(false);
+        FloatingCombatRules.taunt(gd, player2.getId(), player1.getId(), gideon.getId());
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.inMutationScope(() -> harness.getCombatAttackService().handleDeclareAttackersStep(gd));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.ATTACKER_DECLARATION);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+        assertThat(bear.isAttackedThisTurn()).isTrue();
+        assertThat(gideon.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+        assertThat(gd.getLife(player2.getId())).isEqualTo(20);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
     }
 
