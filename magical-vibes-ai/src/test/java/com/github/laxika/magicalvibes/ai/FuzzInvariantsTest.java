@@ -385,6 +385,36 @@ class FuzzInvariantsTest {
     }
 
     @Test
+    @DisplayName("A card that moved to its owner's command zone is counted by conservation")
+    void commandZoneCardIsCountedByConservation() {
+        Card tracked = new Card();
+        tracked.setName("Essence of Ajani");
+        tracked.setType(CardType.SORCERY);
+        tracked.setManaCost("{W}");
+        gd.playerCommandZones.computeIfAbsent(player1.getId(), ignored -> new ArrayList<>()).add(tracked);
+        invariants = new FuzzInvariants(harness.getGameQueryService(),
+                Map.of(tracked.getId(), tracked.getName()));
+
+        assertThat(checkTwice()).isNull();
+    }
+
+    @Test
+    @DisplayName("A card in both a command zone and a hand is reported by conservation")
+    void cardInCommandZoneAndHandIsReportedByConservation() {
+        Card tracked = new Card();
+        tracked.setName("Essence of Ajani");
+        tracked.setType(CardType.SORCERY);
+        tracked.setManaCost("{W}");
+        gd.playerCommandZones.computeIfAbsent(player1.getId(), ignored -> new ArrayList<>()).add(tracked);
+        gd.playerHands.get(player1.getId()).add(tracked);
+        invariants = new FuzzInvariants(harness.getGameQueryService(),
+                Map.of(tracked.getId(), tracked.getName()));
+
+        assertThat(invariants.check(gd)).isNull();
+        assertThat(invariants.check(gd)).contains("Essence of Ajani").contains("found 2 times");
+    }
+
+    @Test
     void permanentOnTwoBattlefieldsIsReported() {
         Permanent shared = harness.addToBattlefieldAndReturn(player1, creature("Cloned Bear", 2, 2));
         gd.playerBattlefields.get(player2.getId()).add(shared);

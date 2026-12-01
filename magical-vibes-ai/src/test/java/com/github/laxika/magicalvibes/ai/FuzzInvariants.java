@@ -169,8 +169,9 @@ final class FuzzInvariants {
 
     /**
      * Every card the game started with must appear exactly once across all zones:
-     * libraries, hands, graveyards, battlefields, phased-out permanents, exile and
-     * spells on the stack.
+     * libraries, hands, graveyards, battlefields, phased-out permanents, command zones,
+     * exile (which also holds the ante zone) and spells on the stack. The command zone
+     * matters for cards that put themselves there as they resolve (Essence of Ajani).
      * Token and copy cards created mid-game are ignored (they may legitimately
      * cease to exist). Permanents are counted via {@link Permanent#getOriginalCard()}
      * because that is the object the engine moves between zones (transformed
@@ -182,6 +183,7 @@ final class FuzzInvariants {
             countCardIds(gd.playerDecks.get(pid), counts);
             countCardIds(gd.playerHands.get(pid), counts);
             countCardIds(gd.playerGraveyards.get(pid), counts);
+            countCardIds(gd.playerCommandZones.get(pid), counts);
             for (Permanent p : gd.playerBattlefields.getOrDefault(pid, List.of())) {
                 countPermanentCard(p, counts);
             }
