@@ -5,6 +5,9 @@ import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.c.CruelEdict;
 import com.github.laxika.magicalvibes.cards.c.Chatterstorm;
 import com.github.laxika.magicalvibes.cards.d.Damn;
+import com.github.laxika.magicalvibes.cards.d.DarkestHour;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.MindRot;
 import com.github.laxika.magicalvibes.cards.d.DressDown;
 import com.github.laxika.magicalvibes.cards.n.NestedShambler;
 import com.github.laxika.magicalvibes.cards.u.UnholyHeat;
@@ -14,16 +17,20 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({KalitasTraitorOfGhet.class, CruelEdict.class, SanctifierEnVec.class, NestedShambler.class, Chatterstorm.class, UnholyHeat.class, DressDown.class, Damn.class})
+@CardUsed({KalitasTraitorOfGhet.class, CruelEdict.class, SanctifierEnVec.class, NestedShambler.class, Chatterstorm.class, UnholyHeat.class, DressDown.class, Damn.class,
+        DarkestHour.class, GrizzlyBears.class, MindRot.class, Shock.class})
 class SanctifierEnVecTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Has protection from black and from red")
     void hasProtectionFromBlackAndRed() {
         Permanent sanctifier = harness.addToBattlefieldAndReturn(player1, new SanctifierEnVec());
 
@@ -33,6 +40,7 @@ class SanctifierEnVecTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Entering exiles every black and red card from all graveyards")
     void entersAndExilesBlackAndRedCardsFromAllGraveyards() {
         Card redCard = new UnholyHeat();
         Card blackCard = new NestedShambler();
@@ -50,6 +58,7 @@ class SanctifierEnVecTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiles a dying black permanent and a resolving red spell instead of putting them into graveyards")
     void exilesBlackPermanentAndRedSpellInsteadOfGraveyards() {
         harness.addToBattlefield(player1, new SanctifierEnVec());
         Permanent shambler = harness.addToBattlefieldAndReturn(player2, new NestedShambler());
@@ -67,6 +76,7 @@ class SanctifierEnVecTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Stops exiling while Sanctifier en-Vec has lost all abilities")
     void abilityLossDisablesGraveyardReplacement() {
         harness.addToBattlefield(player1, new SanctifierEnVec());
         harness.addToBattlefield(player2, new DressDown());
@@ -84,6 +94,7 @@ class SanctifierEnVecTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A green spell still goes to the graveyard")
     void greenSpellStillGoesToGraveyard() {
         harness.addToBattlefield(player1, new SanctifierEnVec());
         Card chatterstorm = new Chatterstorm();
@@ -100,6 +111,7 @@ class SanctifierEnVecTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Entering exiles nothing when no graveyard holds a black or red card")
     void entersWithNoMatchingGraveyardCards() {
         Card greenCard = new Chatterstorm();
         harness.setGraveyard(player2, List.of(greenCard));
@@ -112,6 +124,7 @@ class SanctifierEnVecTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiles a black creature that dies at the same time as Sanctifier en-Vec")
     void exilesBlackCreatureDyingSimultaneouslyWithSanctifier() {
         Permanent sanctifier = harness.addToBattlefieldAndReturn(player1, new SanctifierEnVec());
         Permanent shambler = harness.addToBattlefieldAndReturn(player1, new NestedShambler());
@@ -137,6 +150,7 @@ class SanctifierEnVecTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A dying black creature's controller chooses between Sanctifier en-Vec's and Kalitas's replacements")
     void dyingBlackCreatureOffersSanctifierAlongsideKalitas() {
         harness.addToBattlefield(player1, new SanctifierEnVec());
         harness.addToBattlefield(player1, new KalitasTraitorOfGhet());
@@ -154,5 +168,38 @@ class SanctifierEnVecTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(shambler.getCard());
         assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(permanent -> permanent.getCard().isToken());
+    }
+
+    @Test
+    @DisplayName("Reads a dying permanent's color as effects left it on the battlefield")
+    void exilesPermanentMadeBlackByAnEffect() {
+        harness.addToBattlefield(player1, new SanctifierEnVec());
+        harness.addToBattlefield(player1, new DarkestHour());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(bears.getCard());
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(bears.getCard());
+    }
+
+    @Test
+    @DisplayName("Exiles a discarded black card but not a discarded green one")
+    void exilesDiscardedBlackCardOnly() {
+        harness.addToBattlefield(player1, new SanctifierEnVec());
+        Card shambler = new NestedShambler();
+        Card chatterstorm = new Chatterstorm();
+        harness.setHand(player2, new ArrayList<>(List.of(shambler, chatterstorm)));
+        harness.setHand(player1, List.of(new MindRot()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(chatterstorm);
+        assertThat(gd.findExiledCard(shambler.getId())).isNotNull();
     }
 }

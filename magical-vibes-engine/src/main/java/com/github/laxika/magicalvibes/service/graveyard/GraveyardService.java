@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileOwnCardsInsteadOfGraveya
 import com.github.laxika.magicalvibes.model.effect.PreventRegenerationOfCreaturesDamagedBySourceThisTurnEffect;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -46,9 +45,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileInsteadOfGraveyardReplac
 import com.github.laxika.magicalvibes.model.effect.ExileWithEggCountersInsteadOfDyingEffect;
 import com.github.laxika.magicalvibes.model.effect.MadnessMayCastEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.OpponentCreatureCardExileReplacement;
 import com.github.laxika.magicalvibes.model.effect.RevealAndPutOnBottomOfLibraryInsteadOfGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.GlobalColorGraveyardExileReplacement;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleIntoLibraryReplacementEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -679,8 +676,7 @@ public class GraveyardService {
             if (hasShuffleIntoLibraryReplacementEffect(shuffleReplacementSource)
                     && (sourceZone != Zone.BATTLEFIELD || battlefieldSnapshot == null
                     || !battlefieldSnapshot.isFaceDown() && !gameData.losesAllAbilitiesByEffect(battlefieldSnapshot))) {
-                if (opponentHasCreatureCardExileReplacement(gameData, ownerId, card, sourceZone)
-                        || !graveyardExileReplacements(gameData, ownerId, card, sourceZone, battlefieldControllerId,
+                if (!graveyardExileReplacements(gameData, ownerId, card, sourceZone, battlefieldControllerId,
                         battlefieldSnapshot, resolvedCardControllerId).isEmpty()) {
                     var choice = new PendingInteraction.ColorChoice(
                             ownerId, null, null,
@@ -706,11 +702,6 @@ public class GraveyardService {
                 gameLogService.append(gameData, GameLog.cardThen(card, " is exiled instead of being put into a graveyard."));
                 log.info("Game {} - {} replacement effect: exiled instead of graveyard", gameData.id, card.getName());
                 updateThisTurnBattlefieldToGraveyardTracking(gameData, ownerId, card, null);
-                return false;
-            }
-
-            if (tryApplyGlobalColorGraveyardExileReplacement(
-                    gameData, ownerId, card, sourceZone, battlefieldSnapshot)) {
                 return false;
             }
 
@@ -754,15 +745,6 @@ public class GraveyardService {
                 log.info("Game {} - {} replacement effect: exiled instead of graveyard (turn effect)",
                         gameData.id, card.getName());
                 updateThisTurnBattlefieldToGraveyardTracking(gameData, ownerId, card, null);
-                return false;
-            }
-
-            if (opponentHasCreatureCardExileReplacement(gameData, ownerId, card, sourceZone)) {
-                exileService.exileCard(gameData, ownerId, card);
-                gameLogService.append(gameData, GameLog.cardThen(card,
-                        " is exiled instead of being put into a graveyard."));
-                log.info("Game {} - {} replacement effect: opponent creature card exiled instead of graveyard",
-                        gameData.id, card.getName());
                 return false;
             }
 
@@ -1490,9 +1472,6 @@ public class GraveyardService {
                 && gameData.hasFloatingEffectOnPlayer(ownerId, ExileOwnCardsInsteadOfGraveyardUntilEndOfTurnEffect.class)) {
             return true;
         }
-        if (globalColorGraveyardExileApplies(gameData, card, Zone.BATTLEFIELD, battlefieldSnapshot)) {
-            return true;
-        }
         return graveyardExileReplacements(gameData, ownerId, card, Zone.BATTLEFIELD, battlefieldControllerId,
                 battlefieldSnapshot, battlefieldControllerId != null ? battlefieldControllerId : ownerId)
                 .stream().anyMatch(GraveyardExile::plain);
@@ -1529,64 +1508,6 @@ public class GraveyardService {
                 .filter(ExileInsteadOfGraveyardReplacementEffect.class::isInstance)
                 .map(ExileInsteadOfGraveyardReplacementEffect.class::cast)
                 .anyMatch(e -> !e.dyingOnly() || sourceZone == Zone.BATTLEFIELD);
-    }
-
-    private boolean tryApplyGlobalColorGraveyardExileReplacement(
-            GameData gameData, UUID ownerId, Card card, Zone sourceZone,
-            Permanent battlefieldSnapshot) {
-        if (!globalColorGraveyardExileApplies(gameData, card, sourceZone, battlefieldSnapshot)) {
-            return false;
-        }
-        exileService.exileCard(gameData, ownerId, card);
-        gameLogService.append(gameData, GameLog.cardThen(card,
-                " is exiled instead of being put into a graveyard."));
-        log.info("Game {} - {} replacement effect: colored card exiled instead of graveyard",
-                gameData.id, card.getName());
-        updateThisTurnBattlefieldToGraveyardTracking(gameData, ownerId, card, null);
-        return true;
-    }
-
-    /** Whether a "black or red ... would be put into a graveyard, exile it instead" (Sanctifier en-Vec) applies. */
-    private boolean globalColorGraveyardExileApplies(GameData gameData, Card card, Zone sourceZone,
-                                                     Permanent battlefieldSnapshot) {
-        if (isToken(gameData, card) && sourceZone != Zone.BATTLEFIELD) {
-            return false;
-        }
-        Set<CardColor> cardColors = sourceZone == Zone.BATTLEFIELD
-                && battlefieldSnapshot != null
-                ? gameQueryService.getEffectiveColors(gameData, battlefieldSnapshot)
-                : gameQueryService.getEffectiveCardColors(gameData, card);
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) {
-                continue;
-            }
-            for (Permanent permanent : battlefield) {
-                if (exilesCardsOfColors(LayerSystemService.currentCard(gameData, permanent), cardColors)
-                        && !gameQueryService.hasLostPrintedAbilities(gameData, permanent)) {
-                    return true;
-                }
-            }
-        }
-        // Permanents leaving the battlefield together still apply their replacement effects to each
-        // other's cards, even once an earlier member of the group has already left.
-        for (Permanent permanent : gameData.simultaneousDyingPermanents.values()) {
-            if (permanent.isFaceDown() || gameData.losesAllAbilitiesByEffect(permanent)) continue;
-            if (exilesCardsOfColors(permanent.getCard(), cardColors)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean exilesCardsOfColors(Card card, Set<CardColor> cardColors) {
-        for (CardEffect effect : card.getStaticEffects()) {
-            if (effect instanceof GlobalColorGraveyardExileReplacement replacement
-                    && cardColors.stream().anyMatch(replacement.colors()::contains)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /**
@@ -1639,15 +1560,6 @@ public class GraveyardService {
                 && !gameData.losesAllAbilitiesByEffect(aura)
                 && aura.getCard().getStaticEffects().stream()
                 .anyMatch(RevealAndPutOnBottomOfLibraryInsteadOfGraveyardEffect.class::isInstance);
-    }
-
-    private boolean opponentHasCreatureCardExileReplacement(GameData gameData, UUID ownerId,
-                                                            Card card, Zone sourceZone) {
-        if (sourceZone == Zone.BATTLEFIELD || isToken(gameData, card) || !card.hasType(CardType.CREATURE)) {
-            return false;
-        }
-        return gameQueryService.activeStaticEffects(gameData, OpponentCreatureCardExileReplacement.class).stream()
-                .anyMatch(active -> !active.controllerId().equals(ownerId));
     }
 
     /**
@@ -1760,10 +1672,16 @@ public class GraveyardService {
                     && predicateEvaluationService.matchesPermanentPredicate(
                             gameData, snapshot, replacement.permanentFilter()));
         }
-        return (!move.token() || replacement.includesTokens())
-                && !(replacement.exemptWhenCycled() && move.beingCycled())
-                && (replacement.cardFilter() == null || predicateEvaluationService.matchesCardPredicate(
-                        move.card(), replacement.cardFilter(), null, gameData));
+        if (move.token() && !replacement.includesTokens()
+                || replacement.exemptWhenCycled() && move.beingCycled()) {
+            return false;
+        }
+        if (move.sourceZone() == Zone.BATTLEFIELD && replacement.permanentFilter() != null) {
+            return snapshot != null && predicateEvaluationService.matchesPermanentPredicate(
+                    gameData, snapshot, replacement.permanentFilter());
+        }
+        return replacement.cardFilter() == null || predicateEvaluationService.matchesCardPredicate(
+                move.card(), replacement.cardFilter(), null, gameData);
     }
 
     /**

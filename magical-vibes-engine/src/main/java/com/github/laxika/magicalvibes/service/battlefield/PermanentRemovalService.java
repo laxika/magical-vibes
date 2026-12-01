@@ -62,7 +62,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileNontokenCreaturesInstead
 import com.github.laxika.magicalvibes.model.effect.ExileOwnCreaturesOfSubtypeInsteadOfDyingEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileOpponentCreaturesInsteadOfDyingEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.OpponentCreatureCardExileReplacement;
 import com.github.laxika.magicalvibes.model.effect.PersistReturnEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetCreaturesUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSourceLeavesEffect;
@@ -725,7 +724,6 @@ public class PermanentRemovalService {
                         && GraveyardService.hasExileInsteadOfGraveyardReplacementEffect(target.getCard()))
                 || creature && ownSubtypeExileReplacement(gameData, target, controllerId,
                         effectiveCreatureSubtypesAtDeath(gameData, target))
-                || creature && opponentExilesOwnedNontokenCreature(gameData, ownerId, target.getCard())
                 || creature && damagerExilesDyingCreature(gameData, target)
                 || creature && creatureExiledInsteadOfDyingThisTurn(gameData, controllerId)
                 || graveyardService.exilesBattlefieldCardPlainlyInsteadOfGraveyard(
@@ -2834,31 +2832,6 @@ public class PermanentRemovalService {
     }
 
     /**
-     * True when a player other than {@code ownerId} controls a permanent with an opponent-owned
-     * creature-card graveyard replacement, and the dying card is not a token.
-     */
-    private boolean opponentExilesOwnedNontokenCreature(GameData gameData, UUID ownerId, Card card) {
-        if (isToken(gameData, card)) {
-            return false;
-        }
-        if (gameQueryService.activeStaticEffects(gameData, OpponentCreatureCardExileReplacement.class).stream()
-                .anyMatch(active -> !active.controllerId().equals(ownerId))) {
-            return true;
-        }
-        for (Map.Entry<UUID, Permanent> entry : gameData.simultaneousDyingPermanents.entrySet()) {
-            UUID controllerId = gameData.simultaneousDyingPermanentControllers.get(entry.getKey());
-            if (controllerId != null && !ownerId.equals(controllerId)
-                    && !entry.getValue().isFaceDown()
-                    && !gameData.losesAllAbilitiesByEffect(entry.getValue())
-                    && entry.getValue().getCard().getStaticEffects().stream()
-                    .anyMatch(OpponentCreatureCardExileReplacement.class::isInstance)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
      * Frostwielder / Kumano's Blessing: true when a permanent that damaged {@code dying} this turn
      * has "if a creature dealt damage by this creature this turn would die, exile it instead" —
      * printed on the permanent itself, or on an Aura currently attached to it.
@@ -3023,7 +2996,6 @@ public class PermanentRemovalService {
                 || opponentExileReplacement != null
                 || bloodCounterReplacement != null
                 || ownSubtypeExileReplacement
-                || (wasCreature && opponentExilesOwnedNontokenCreature(gameData, ownerId, target.getCard()))
                 || (wasCreature && damagerExilesDyingCreature(gameData, target))
                 || planarExileReplacement != null
                 || (wasCreature && creatureExiledInsteadOfDyingThisTurn(gameData, controllerId))
@@ -3149,6 +3121,10 @@ public class PermanentRemovalService {
                     exiledFromBattlefield++;
                 }
             }
+        }
+        if (!exileInstead && wasCreature && exiledFromBattlefield > 0) {
+            // A graveyard replacement (Rest in Peace, Anafenza) exiled the dying creature on its way there.
+            gameData.creatureExileCountThisTurn.merge(controllerId, 1, Integer::sum);
         }
         if (target.isMergedByMutation()) {
             if (mergedComponentsInGraveyard > 0) {

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Humble;
 import com.github.laxika.magicalvibes.cards.m.MindRot;
@@ -28,7 +29,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AnafenzaTheForemost.class, GrizzlyBears.class, MindRot.class, Peek.class,
-        Shock.class, WrathOfGod.class, Humble.class})
+        Shock.class, WrathOfGod.class, Humble.class, Cancel.class})
 class AnafenzaTheForemostTest extends BaseCardTest {
 
     @Test
@@ -66,6 +67,27 @@ class AnafenzaTheForemostTest extends BaseCardTest {
 
         harness.assertNotInGraveyard(player2, "Grizzly Bears");
         assertThat(isExiled("Grizzly Bears")).isTrue();
+        assertThat(gd.creatureExileCountThisTurn.getOrDefault(player2.getId(), 0)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Exiles an opponent's countered creature spell instead of putting it into their graveyard")
+    void opponentCreatureSpellCounteredIsExiled() {
+        harness.addToBattlefield(player2, new AnafenzaTheForemost());
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(bears));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.setHand(player2, List.of(new Cancel()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+
+        harness.castCreature(player1, 0);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, bears.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotInGraveyard(player1, "Grizzly Bears");
+        assertThat(isExiled("Grizzly Bears")).isTrue();
+        harness.assertInGraveyard(player2, "Cancel");
     }
 
     @Test
@@ -207,6 +229,7 @@ class AnafenzaTheForemostTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Opposing creatures destroyed with Anafenza go to the graveyard while it has lost all abilities")
     void simultaneousDestructionDoesNotRestoreSuppressedReplacement() {
         Permanent anafenza = harness.addToBattlefieldAndReturn(player1, new AnafenzaTheForemost());
         harness.addToBattlefield(player2, new GrizzlyBears());
@@ -224,6 +247,7 @@ class AnafenzaTheForemostTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Opposing creatures dying to damage with Anafenza go to the graveyard while it has lost all abilities")
     void simultaneousLethalDamageDoesNotRestoreSuppressedReplacement() {
         Permanent anafenza = harness.addToBattlefieldAndReturn(player1, new AnafenzaTheForemost());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());

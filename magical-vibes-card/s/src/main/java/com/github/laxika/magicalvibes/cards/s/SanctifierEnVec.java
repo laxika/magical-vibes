@@ -3,12 +3,13 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsOfColorsInsteadOfGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -28,6 +29,7 @@ public class SanctifierEnVec extends Card {
         addStaticEffect(new ProtectionFromColorsEffect(protectedColors));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new ExileGraveyardCardsEffect(0, GraveyardExileScope.ALL_PLAYERS, blackOrRed));
-        addStaticEffect(new ExileCardsOfColorsInsteadOfGraveyardEffect(protectedColors));
+        addStaticEffect(GraveyardExileReplacementEffect.permanentsAndCards(GraveyardExileReplacementEffect.Graveyards.ANY,
+                new PermanentColorInPredicate(protectedColors), blackOrRed).includingTokens());
     }
 }

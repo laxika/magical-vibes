@@ -2,9 +2,11 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.ExileOpponentCreatureCardsInsteadOfGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -31,6 +33,8 @@ public class AnafenzaTheForemost extends Card {
         )).addTrigger(Triggers.attacks(),
                 new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1));
 
-        addStaticEffect(new ExileOpponentCreatureCardsInsteadOfGraveyardEffect());
+        addStaticEffect(GraveyardExileReplacementEffect.permanentsAndCards(
+                GraveyardExileReplacementEffect.Graveyards.OPPONENTS,
+                new PermanentIsCreaturePredicate(), new CardTypePredicate(CardType.CREATURE)));
     }
 }

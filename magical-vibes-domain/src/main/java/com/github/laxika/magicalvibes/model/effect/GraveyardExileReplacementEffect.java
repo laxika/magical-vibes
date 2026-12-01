@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * Static replacement (CR 614.1a): if a matching card or permanent would be put into a graveyard, exile it instead.
  * One shape for every battlefield-wide "exile it instead" of the graveyard: Rest in Peace, Leyline of the Void,
  * Dauthi Voidwalker, Valgavoth, Dryad Militant, Forbidden Crypt, Abandoned Sarcophagus, Samurai of the Pale Curtain,
- * Void Maw. {@code GraveyardService} reads every applicable instance in one pass; when they would exile the card
+ * Void Maw, Sanctifier en-Vec, Anafenza, the Foremost. {@code GraveyardService} reads every applicable instance in one pass; when they would exile the card
  * differently (a rider), the affected card's controller, or its owner when it has none, chooses which
  * applies (CR 616.1). A card's replacement of its
  * own move to the graveyard is {@link ExileInsteadOfGraveyardReplacementEffect}, not this.
@@ -17,10 +17,14 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  *                                would be put into a graveyard", "if another creature would die"), tokens included,
  *                                and {@code permanentFilter} is read; when false a card from any zone is
  *                                ("from anywhere") and {@code cardFilter} is read
- * @param cardFilter              cards replaced when not {@code permanentsOnly}; {@code null} = every card
- * @param permanentFilter         permanents replaced when {@code permanentsOnly}, matched as they last existed on
- *                                the battlefield; {@code null} = every permanent
- * @param includesTokens          whether a token is replaced when not {@code permanentsOnly} ("a card or token")
+ * @param cardFilter              cards replaced when not {@code permanentsOnly}; {@code null} = every card. A card
+ *                                leaving the battlefield is matched by {@code permanentFilter} instead when that is
+ *                                set ("a permanent ... or card not on the battlefield")
+ * @param permanentFilter         permanents replaced, matched as they last existed on the battlefield: read for
+ *                                every move when {@code permanentsOnly}, and otherwise for a move from the
+ *                                battlefield when not {@code null}; {@code null} = every permanent
+ * @param includesTokens          whether a token is replaced when not {@code permanentsOnly} ("a card or token",
+ *                                "a permanent, spell, or card")
  * @param excludesSource          whether the source permanent itself is left alone ("another creature")
  * @param exemptWhenCycled        whether a card put into the graveyard by being cycled is left alone ("and it wasn't
  *                                cycled")
@@ -84,6 +88,25 @@ public record GraveyardExileReplacementEffect(
     public static GraveyardExileReplacementEffect permanents(PermanentPredicate filter) {
         return new GraveyardExileReplacementEffect(Graveyards.ANY, true, null, filter, true, false, false, false,
                 Rider.NONE);
+    }
+
+    /**
+     * "If a {@code permanentFilter} permanent or a {@code cardFilter} card not on the battlefield would be put into
+     * {@code graveyards}, exile it instead": a card leaving the battlefield is matched by {@code permanentFilter} as
+     * the permanent last existed there, a card from any other zone by {@code cardFilter}. Tokens are left alone
+     * ("a nontoken creature ... or a creature card"); {@link #includingTokens()} adds them.
+     */
+    public static GraveyardExileReplacementEffect permanentsAndCards(Graveyards graveyards,
+                                                                     PermanentPredicate permanentFilter,
+                                                                     CardPredicate cardFilter) {
+        return new GraveyardExileReplacementEffect(graveyards, false, cardFilter, permanentFilter, false, false, false,
+                false, Rider.NONE);
+    }
+
+    /** The same replacement, for tokens too ("a permanent, spell, or card"). */
+    public GraveyardExileReplacementEffect includingTokens() {
+        return new GraveyardExileReplacementEffect(graveyards, permanentsOnly, cardFilter, permanentFilter,
+                true, excludesSource, exemptWhenCycled, onlyCardsYouDidntControl, rider);
     }
 
     /** The same replacement, leaving the source permanent itself alone ("another"). */
