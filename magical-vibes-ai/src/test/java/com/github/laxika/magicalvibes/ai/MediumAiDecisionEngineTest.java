@@ -75,6 +75,7 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.s.SoaringStoneglider;
 import com.github.laxika.magicalvibes.cards.p.Pyrokinesis;
 import com.github.laxika.magicalvibes.cards.p.PyrrhicStrike;
 import com.github.laxika.magicalvibes.cards.r.ReignOfChaos;
@@ -3140,5 +3141,51 @@ class MediumAiDecisionEngineTest {
             assertThat(entry.getTargetId()).isIn(ownForestIds);
             assertThat(entry.getTargetIds()).isNullOrEmpty();
         });
+    }
+
+    @Test
+    @CardUsed({SoaringStoneglider.class, Plains.class, Island.class, GrizzlyBears.class})
+    @DisplayName("Medium AI exiles two graveyard cards for Soaring Stoneglider when its lands cover only {2}{W}")
+    void castsSoaringStonegliderByExilingGraveyardCards() {
+        giveAiPriority();
+        giveAiRealPlains(3);
+        Card first = new Island();
+        Card second = new GrizzlyBears();
+        harness.setGraveyard(aiPlayer, List.of(first, second));
+        SoaringStoneglider stoneglider = new SoaringStoneglider();
+        harness.setHand(aiPlayer, List.of(stoneglider));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == stoneglider);
+        assertThat(gd.playerGraveyards.get(aiPlayer.getId())).isEmpty();
+        assertThat(gd.getPlayerExiledCards(aiPlayer.getId())).containsExactlyInAnyOrder(first, second);
+    }
+
+    @Test
+    @CardUsed({SoaringStoneglider.class, Island.class})
+    @DisplayName("Medium AI pays {1}{W} from its pool for Soaring Stoneglider when its graveyard holds fewer than two cards")
+    void castsSoaringStonegliderByPayingManaAlternative() {
+        giveAiPriority();
+        harness.addMana(aiPlayer, ManaColor.WHITE, 2);
+        harness.addMana(aiPlayer, ManaColor.COLORLESS, 3);
+        Card lone = new Island();
+        harness.setGraveyard(aiPlayer, List.of(lone));
+        SoaringStoneglider stoneglider = new SoaringStoneglider();
+        harness.setHand(aiPlayer, List.of(stoneglider));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == stoneglider);
+        assertThat(gd.playerGraveyards.get(aiPlayer.getId())).containsExactly(lone);
+        assertThat(gd.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
+    }
+
+    private void giveAiRealPlains(int count) {
+        for (int i = 0; i < count; i++) {
+            Permanent plains = new Permanent(new Plains());
+            plains.setSummoningSick(false);
+            gd.playerBattlefields.get(aiPlayer.getId()).add(plains);
+        }
     }
 }

@@ -1546,6 +1546,16 @@ class AiDecisionEngineTest {
     }
 
     @Test
+    @DisplayName("findExileNGraveyardCost returns the graveyard alternative of an exile-or-pay-mana cost")
+    void findExileNGraveyardCostReturnsAlternativeOfAnyOfCost() {
+        var result = ai.findExileNGraveyardCost(new com.github.laxika.magicalvibes.cards.s.SoaringStoneglider());
+
+        assertThat(result).isNotNull();
+        assertThat(result.count()).isEqualTo(2);
+        assertThat(result.requiredType()).isNull();
+    }
+
+    @Test
     @DisplayName("findExileNGraveyardCost returns null for card without that cost")
     void findExileNGraveyardCostReturnsNullForNormalCard() {
         var result = ai.findExileNGraveyardCost(new GrizzlyBears());

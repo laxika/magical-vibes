@@ -554,7 +554,8 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 }
             } else if (findExileNGraveyardCost(card) != null) {
                 exileGraveyardCardIndices = selectNGraveyardIndicesToExile(gameData, findExileNGraveyardCost(card));
-                if (exileGraveyardCardIndices == null) {
+                // "Exile two cards from your graveyard or pay {1}{W}" falls back to its mana alternative.
+                if (exileGraveyardCardIndices == null && !isExileNGraveyardCostAlternative(card)) {
                     telemetry.recordSkip("spell: graveyard exile cost unpayable", card.getName());
                     continue; // Not enough matching graveyard cards, try next spell
                 }

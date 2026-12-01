@@ -3408,15 +3408,34 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Finds an ExileNCardsFromGraveyardCost in the card's SPELL effects, if any.
+     * Finds an {@link ExileNCardsFromGraveyardCost} among the card's casting costs and spell effects, if any,
+     * including one offered as an alternative of an "[A] or [B]" additional cost ("exile two cards from your
+     * graveyard or pay {1}{W}", Soaring Stoneglider). The cast request names that alternative by carrying the
+     * exiled cards' indices (CR 601.2b); without them the engine charges the other alternative.
      */
     protected ExileNCardsFromGraveyardCost findExileNGraveyardCost(Card card) {
         for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
             if (effect instanceof ExileNCardsFromGraveyardCost cost) {
                 return cost;
             }
+            if (effect instanceof AnyOfCost anyOf) {
+                for (CostEffect alternative : anyOf.alternatives()) {
+                    if (alternative instanceof ExileNCardsFromGraveyardCost cost) {
+                        return cost;
+                    }
+                }
+            }
         }
         return null;
+    }
+
+    /**
+     * Whether the card's graveyard exile cost is one alternative of an "[A] or [B]" additional cost, so a
+     * graveyard too small to pay it leaves the cast open through the other alternative instead of blocking it.
+     */
+    protected boolean isExileNGraveyardCostAlternative(Card card) {
+        return card.getCastingCosts().stream().anyMatch(effect -> effect instanceof AnyOfCost anyOf
+                && anyOf.alternatives().stream().anyMatch(ExileNCardsFromGraveyardCost.class::isInstance));
     }
 
     /**

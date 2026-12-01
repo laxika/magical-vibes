@@ -83,6 +83,7 @@ import com.github.laxika.magicalvibes.cards.o.OpenTheWay;
 import com.github.laxika.magicalvibes.cards.o.Opportunity;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.s.SoaringStoneglider;
 import com.github.laxika.magicalvibes.cards.p.Pyrokinesis;
 import com.github.laxika.magicalvibes.cards.p.PrimitiveJustice;
 import com.github.laxika.magicalvibes.cards.p.PhyrexianPurge;
@@ -3576,5 +3577,63 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
             assertThat(entry.getTargetId()).isIn(ownForestIds);
             assertThat(entry.getTargetIds()).isNullOrEmpty();
         });
+    }
+
+    @Test
+    @CardUsed({SoaringStoneglider.class, Plains.class, Island.class, GrizzlyBears.class})
+    @DisplayName("Hard AI exiles two graveyard cards for Soaring Stoneglider when its lands cover only {2}{W}")
+    void castsSoaringStonegliderByExilingGraveyardCards() {
+        HardAiDecisionEngine ai = createStonegliderCastingAi();
+        givePlayerRealPlains(player1, 3);
+        Card first = new Island();
+        Card second = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(first, second));
+        SoaringStoneglider stoneglider = new SoaringStoneglider();
+        harness.setHand(player1, List.of(stoneglider));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == stoneglider);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(first, second);
+    }
+
+    @Test
+    @CardUsed({SoaringStoneglider.class, Island.class})
+    @DisplayName("Hard AI pays {1}{W} from its pool for Soaring Stoneglider when its graveyard holds fewer than two cards")
+    void castsSoaringStonegliderByPayingManaAlternative() {
+        HardAiDecisionEngine ai = createStonegliderCastingAi();
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        Card lone = new Island();
+        harness.setGraveyard(player1, List.of(lone));
+        SoaringStoneglider stoneglider = new SoaringStoneglider();
+        harness.setHand(player1, List.of(stoneglider));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == stoneglider);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(lone);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    /** A Hard AI for player1 whose search picks the hand's first card, holding priority in its main phase. */
+    private HardAiDecisionEngine createStonegliderCastingAi() {
+        HardAiDecisionEngine ai = createHardAi(player1);
+        MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
+        Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+        ai.setMctsEngine(mcts);
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        return ai;
+    }
+
+    private void givePlayerRealPlains(Player player, int count) {
+        for (int i = 0; i < count; i++) {
+            Permanent plains = new Permanent(new Plains());
+            plains.setSummoningSick(false);
+            gd.playerBattlefields.get(player.getId()).add(plains);
+        }
     }
 }

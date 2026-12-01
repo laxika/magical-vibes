@@ -70,6 +70,7 @@ import com.github.laxika.magicalvibes.cards.o.OpenTheWay;
 import com.github.laxika.magicalvibes.cards.o.Opportunity;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.s.SoaringStoneglider;
 import com.github.laxika.magicalvibes.cards.p.PhyrexianPurge;
 import com.github.laxika.magicalvibes.cards.p.PrimitiveJustice;
 import com.github.laxika.magicalvibes.cards.p.Pyrokinesis;
@@ -1206,6 +1207,45 @@ class EasyAiDecisionEngineTest {
             assertThat(testGd.stack).anyMatch(entry -> entry.getCard() == payment);
             assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId())).doesNotContain(fodder);
             assertThat(testGd.getLife(aiTestPlayer.getId())).isEqualTo(20);
+        }
+
+        @Test
+        @CardUsed({SoaringStoneglider.class, Plains.class, Island.class, GrizzlyBears.class})
+        @DisplayName("Easy AI exiles two graveyard cards for Soaring Stoneglider when its lands cover only {2}{W}")
+        void castsSoaringStonegliderByExilingGraveyardCards() {
+            giveAiPriority();
+            giveManaSources(Plains::new, 3);
+            Card first = new Island();
+            Card second = new GrizzlyBears();
+            testHarness.setGraveyard(aiTestPlayer, List.of(first, second));
+            SoaringStoneglider stoneglider = new SoaringStoneglider();
+            testHarness.setHand(aiTestPlayer, List.of(stoneglider));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).anyMatch(entry -> entry.getCard() == stoneglider);
+            assertThat(testGd.playerGraveyards.get(aiTestPlayer.getId())).isEmpty();
+            assertThat(testGd.getPlayerExiledCards(aiTestPlayer.getId()))
+                    .containsExactlyInAnyOrder(first, second);
+        }
+
+        @Test
+        @CardUsed({SoaringStoneglider.class, Island.class})
+        @DisplayName("Easy AI pays {1}{W} from its pool for Soaring Stoneglider when its graveyard holds fewer than two cards")
+        void castsSoaringStonegliderByPayingManaAlternative() {
+            giveAiPriority();
+            testHarness.addMana(aiTestPlayer, ManaColor.WHITE, 2);
+            testHarness.addMana(aiTestPlayer, ManaColor.COLORLESS, 3);
+            Card lone = new Island();
+            testHarness.setGraveyard(aiTestPlayer, List.of(lone));
+            SoaringStoneglider stoneglider = new SoaringStoneglider();
+            testHarness.setHand(aiTestPlayer, List.of(stoneglider));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).anyMatch(entry -> entry.getCard() == stoneglider);
+            assertThat(testGd.playerGraveyards.get(aiTestPlayer.getId())).containsExactly(lone);
+            assertThat(testGd.playerManaPools.get(aiTestPlayer.getId()).getTotal()).isZero();
         }
 
         private Card eitherOrCostCreature() {
