@@ -329,8 +329,18 @@ public class TargetLegalityService {
     public void validateMultiSpellTargetsOnStack(GameData gameData, Card card, List<UUID> targetIds,
                                                  UUID controllerId, boolean kicked,
                                                  boolean giftPromised) {
+        validateMultiSpellStackTargetCounts(card, targetIds, kicked, giftPromised);
         List<TargetFilter> perPositionFilters = card.getMultiTargetFilters(kicked);
-        int maxTargets = perPositionFilters.size();
+        for (int i = 0; i < targetIds.size(); i++) {
+            validateSpellTargetOnStack(gameData, targetIds.get(i), perPositionFilters.get(i), controllerId,
+                    0, kicked, giftPromised);
+        }
+    }
+
+    /** The target count of a spell targeting several spells, and that the targets differ (CR 115.3). */
+    private void validateMultiSpellStackTargetCounts(Card card, List<UUID> targetIds, boolean kicked,
+                                                     boolean giftPromised) {
+        int maxTargets = card.getMultiTargetFilters(kicked).size();
         int minTargets = card.getEffectiveMinTargets(0, kicked, giftPromised);
         if (targetIds == null || targetIds.size() < minTargets || targetIds.size() > maxTargets) {
             throw new IllegalStateException(minTargets == maxTargets
@@ -345,10 +355,6 @@ public class TargetLegalityService {
                     }
                 }
             }
-        }
-        for (int i = 0; i < targetIds.size(); i++) {
-            validateSpellTargetOnStack(gameData, targetIds.get(i), perPositionFilters.get(i), controllerId,
-                    0, kicked, giftPromised);
         }
     }
 
@@ -2311,13 +2317,148 @@ public class TargetLegalityService {
                                                   int firstGroupIndex, List<CardEffect> selectedEffects,
                                                   List<Integer> targetGroupSizes, boolean giftPromised,
                                                   boolean skipStackTargetGroups) {
-        List<TargetGroup> targetGroups = card.getTargetGroups().stream()
+        List<TargetGroup> targetGroups = spellTargetGroups(card, firstGroupIndex, selectedEffects,
+                skipStackTargetGroups);
+        validateSpellTargetGroupCounts(gameData, card, targetGroups, targetIds, controllerId, xValue, kicked,
+                targetGroupSizes, giftPromised);
+        SpellTargetLayout layout = spellTargetLayout(card, targetGroups, targetIds.size(), controllerId, xValue,
+                kicked, firstGroupIndex, selectedEffects, targetGroupSizes, giftPromised);
+        for (int i = 0; i < targetIds.size(); i++) {
+            validateSpellTargetLayoutPosition(gameData, card, layout, i, targetIds.get(i));
+        }
+        validateSpellTargetLayoutConstraints(gameData, card, layout, targetIds);
+    }
+
+    /**
+     * The legality of a target-group spell's targets split for choosing new targets (CR 115.7d, 707.10c): an
+     * unchanged target stays even if it has become illegal, so each changed position is judged on its own
+     * ({@link MultiSpellTargetLegality#allowsAt}) and the whole list only by the constraints between positions
+     * ({@link MultiSpellTargetLegality#allowsTogether}). Together they are what {@link #validateMultiSpellTargets}
+     * (or, with {@code targetsOnStack}, {@link #validateMultiSpellTargetsOnStack}) checks for {@code targetCount}
+     * targets.
+     */
+    public MultiSpellTargetLegality multiSpellTargetLegality(GameData gameData, Card card, int targetCount,
+                                                             UUID controllerId, int xValue, boolean kicked,
+                                                             boolean targetsOnStack) {
+        if (targetsOnStack) {
+            List<TargetFilter> filters = card.getMultiTargetFilters(kicked);
+            int[] scopes = new int[targetCount];
+            java.util.Arrays.fill(scopes, card.isAllowSharedTargets() ? MultiSpellTargetLegality.NO_DISTINCT_SCOPE : 0);
+            return new MultiSpellTargetLegality(
+                    (position, targetId) -> position < filters.size() && passes(gameData, () ->
+                            validateSpellTargetOnStack(gameData, targetId, filters.get(position), controllerId,
+                                    0, kicked, false)),
+                    targetIds -> passes(gameData, () ->
+                            validateMultiSpellStackTargetCounts(card, targetIds, kicked, false)),
+                    scopes);
+        }
+        List<CardEffect> selectedEffects = card.getCastingCostsAndSpellEffects();
+        List<TargetGroup> targetGroups = spellTargetGroups(card, 0, selectedEffects, false);
+        SpellTargetLayout layout = spellTargetLayout(card, targetGroups, targetCount, controllerId, xValue, kicked,
+                0, selectedEffects, null, false);
+        return new MultiSpellTargetLegality(
+                (position, targetId) -> position < layout.perPositionGroups().size() && passes(gameData, () ->
+                        validateSpellTargetLayoutPosition(gameData, card, layout, position, targetId)),
+                targetIds -> passes(gameData, () -> {
+                    validateSpellTargetGroupCounts(gameData, card, targetGroups, targetIds, controllerId, xValue,
+                            kicked, null, false);
+                    validateSpellTargetLayoutConstraints(gameData, card, layout, targetIds);
+                }),
+                distinctTargetScopes(card, targetGroups, targetCount));
+    }
+
+    private boolean passes(GameData gameData, Runnable validation) {
+        return gameQueryService.withQueryScope(gameData, () -> {
+            try {
+                validation.run();
+                return true;
+            } catch (IllegalStateException illegal) {
+                return false;
+            }
+        });
+    }
+
+    /**
+     * Which positions must hold different targets, as {@link #validateMultiTargetCount} enforces it for a list
+     * laid out over {@code targetGroups} (CR 115.3): one scope for every position, one per target group (or per
+     * shared distinct scope) when the card allows shared targets across groups, or none at all.
+     */
+    private int[] distinctTargetScopes(Card card, List<TargetGroup> targetGroups, int targetCount) {
+        int[] scopes = new int[targetCount];
+        MultiTargetConstraint constraint = card.getMultiTargetConstraint();
+        boolean sharedWithinGroup = constraint
+                == MultiTargetConstraint.AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_AND_ONE_PLANESWALKER
+                || constraint
+                == MultiTargetConstraint.AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_ONE_PLANESWALKER_AND_ONE_LAND;
+        if (constraint == MultiTargetConstraint.DISTINCT_TARGETS || !card.isAllowSharedTargets()
+                || (!sharedWithinGroup && targetGroups.size() <= 1)) {
+            return scopes;
+        }
+        java.util.Arrays.fill(scopes, MultiSpellTargetLegality.NO_DISTINCT_SCOPE);
+        if (sharedWithinGroup) {
+            return scopes;
+        }
+        int consumed = 0;
+        for (int groupIndex = 0; groupIndex < targetGroups.size() && consumed < targetCount; groupIndex++) {
+            TargetGroup group = targetGroups.get(groupIndex);
+            int groupSize = Math.min(group.getMaxTargets(), targetCount - consumed);
+            int scope = group.getDistinctScope() >= 0 ? 2 * group.getDistinctScope() : 2 * groupIndex + 1;
+            java.util.Arrays.fill(scopes, consumed, consumed + groupSize, scope);
+            consumed += groupSize;
+        }
+        return scopes;
+    }
+
+    /**
+     * How a target-group spell's flat target list maps onto its target groups: the groups it covers, each
+     * position's group and filter, and the casting context every position and constraint check reads.
+     */
+    private record SpellTargetLayout(UUID controllerId, int xValue, boolean kicked, boolean giftPromised,
+                                     List<CardEffect> selectedEffects, List<Integer> targetGroupSizes,
+                                     List<TargetGroup> targetGroups, List<TargetFilter> perPositionFilters,
+                                     List<TargetGroup> perPositionGroups, int positionOffset) {
+    }
+
+    private List<TargetGroup> spellTargetGroups(Card card, int firstGroupIndex, List<CardEffect> selectedEffects,
+                                                boolean skipStackTargetGroups) {
+        return card.getTargetGroups().stream()
                 .filter(group -> group.getIndex() >= firstGroupIndex)
                 .filter(group -> !skipStackTargetGroups || selectedEffects.stream()
                         .filter(effect -> card.getEffectTargetIndex(effect) == group.getIndex())
                         .noneMatch(effect -> EffectResolution.targetsSpellOnStack(effect)
                                 && !effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT)))
                 .toList();
+    }
+
+    private SpellTargetLayout spellTargetLayout(Card card, List<TargetGroup> targetGroups, int targetCount,
+                                                UUID controllerId, int xValue, boolean kicked, int firstGroupIndex,
+                                                List<CardEffect> selectedEffects, List<Integer> targetGroupSizes,
+                                                boolean giftPromised) {
+        List<TargetFilter> perPositionFilters = targetGroups.stream()
+                .flatMap(group -> java.util.stream.IntStream.range(0,
+                                targetPositionCount(group, targetGroupSizes))
+                        .mapToObj(ignored -> group.getFilter(kicked)))
+                .limit(targetCount)
+                .toList();
+        List<TargetGroup> perPositionGroups = targetGroups.stream()
+                .flatMap(group -> java.util.stream.IntStream.range(0,
+                                targetPositionCount(group, targetGroupSizes))
+                        .mapToObj(ignored -> group))
+                .limit(targetCount)
+                .toList();
+        int positionOffset = card.getTargetGroups().stream()
+                .filter(group -> group.getIndex() < firstGroupIndex)
+                .mapToInt(TargetGroup::getMaxTargets)
+                .sum();
+        return new SpellTargetLayout(controllerId, xValue, kicked, giftPromised, selectedEffects, targetGroupSizes,
+                targetGroups, perPositionFilters, perPositionGroups, positionOffset);
+    }
+
+    /** The target count of each group and of the whole list, and which targets must differ (CR 115.3). */
+    private void validateSpellTargetGroupCounts(GameData gameData, Card card, List<TargetGroup> targetGroups,
+                                                List<UUID> targetIds, UUID controllerId, int xValue,
+                                                boolean kicked, List<Integer> targetGroupSizes,
+                                                boolean giftPromised) {
         int minTargets = targetGroups.stream()
                 .mapToInt(group -> {
                     int min = giftPromised
@@ -2357,133 +2498,129 @@ public class TargetLegalityService {
                         || card.getMultiTargetConstraint()
                         == MultiTargetConstraint.AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_ONE_PLANESWALKER_AND_ONE_LAND,
                 targetGroupSizes);
+    }
 
+    /** Whether {@code targetId} is legal at {@code position} on its own, apart from the other targets. */
+    private void validateSpellTargetLayoutPosition(GameData gameData, Card card, SpellTargetLayout layout,
+                                                   int position, UUID targetId) {
+        UUID controllerId = layout.controllerId();
+        int xValue = layout.xValue();
+        boolean kicked = layout.kicked();
+        boolean giftPromised = layout.giftPromised();
+        List<CardEffect> selectedEffects = layout.selectedEffects();
+        List<Integer> targetGroupSizes = layout.targetGroupSizes();
         if (card.getMultiTargetConstraint() == MultiTargetConstraint.AT_MOST_ONE_PER_COLOR) {
-            GraveyardCardPredicateTargetFilter ownGraveyardCards =
-                    new GraveyardCardPredicateTargetFilter(null,
-                            com.github.laxika.magicalvibes.model.GraveyardSearchScope.CONTROLLERS_GRAVEYARD);
-            for (UUID targetId : targetIds) {
-                validateGraveyardCardTarget(gameData, card, ownGraveyardCards, targetId, controllerId, xValue);
+            validateGraveyardCardTarget(gameData, card, new GraveyardCardPredicateTargetFilter(null,
+                            com.github.laxika.magicalvibes.model.GraveyardSearchScope.CONTROLLERS_GRAVEYARD),
+                    targetId, controllerId, xValue);
+            return;
+        }
+        TargetGroup targetGroup = layout.perPositionGroups().get(position);
+        List<CardEffect> groupEffects = selectedEffects.stream()
+                .filter(effect -> card.getEffectTargetIndex(effect) == targetGroup.getIndex())
+                .toList();
+        // The restriction an unfiltered position inherits from the spell's own effects, read the
+        // same way target enumeration reads it (ValidTargetService.isValidPermanentTarget).
+        List<CardEffect> restrictionEffects = groupEffects.isEmpty() ? selectedEffects : groupEffects;
+        PermanentPredicate declaredRestriction = EffectResolution
+                .declaredPermanentRestriction(restrictionEffects).orElse(null);
+        boolean groupRequiresPermanent = restrictionEffects.stream()
+                .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT)
+                        && !effect.targetSpec().admits(TargetPredicate.Kind.PLAYER));
+        // Player-targeting position
+        if (gameData.playerIds.contains(targetId)) {
+            boolean playerTargetAllowed = targetGroupSizes != null && !targetGroupSizes.isEmpty()
+                    ? targetGroupAllowsPlayerTargets(targetGroup, groupEffects, kicked)
+                    : card.doesPositionAllowPlayerTargets(layout.positionOffset() + position, kicked);
+            if (!playerTargetAllowed) {
+                throw new IllegalStateException("This spell cannot target players");
             }
+            String peaceTalks = peaceTalksUntargetableReason(gameData);
+            if (peaceTalks != null) {
+                throw new IllegalStateException(peaceTalks);
+            }
+            TargetFilter playerSlotFilter = getPositionFilter(layout.perPositionFilters(), position);
+            if (playerSlotFilter instanceof AnyTargetPredicateTargetFilter anyFilter) {
+                validatePlayerTargetable(gameData, targetId, controllerId, card);
+                validatePlayerPredicate(gameData, controllerId, targetId, anyFilter.playerPredicate(),
+                        anyFilter.errorMessage());
+                return;
+            }
+            if (playerSlotFilter instanceof PlayerPredicateTargetFilter playerFilter) {
+                validatePlayerTargetable(gameData, targetId, controllerId, card);
+                validatePlayerPredicate(gameData, controllerId, targetId, playerFilter.predicate(),
+                        playerFilter.errorMessage());
+                return;
+            }
+            if (EffectResolution.needsTarget(card)) {
+                validatePlayerTargetable(gameData, targetId, controllerId, card);
+            }
+            return;
+        }
+
+        // Graveyard-targeting position (the group declares which graveyards and which cards)
+        TargetFilter slotFilter = getPositionFilter(layout.perPositionFilters(), position);
+        if (slotFilter instanceof GraveyardCardPredicateTargetFilter graveyardFilter) {
+            validateGraveyardCardTarget(gameData, card, graveyardFilter, targetId, controllerId, xValue);
+            return;
+        }
+
+        // Permanent-targeting position
+        if (isSpellOnStack(gameData, targetId)) {
+            validateSpellTargetOnStack(gameData, targetId, slotFilter, controllerId);
+            return;
+        }
+        Permanent target = gameQueryService.findPermanentById(gameData, targetId);
+        if (target == null) {
+            throw new IllegalStateException("Invalid target");
+        }
+
+        // Apply per-position target filter if available; otherwise fall back to the card-level
+        // targetFilter, then to what the spell's own effects declare — "any target" (CR 115.4)
+        // makes a planeswalker legal here, which the creature-only default below rejected even
+        // though enumeration offered it. That default now applies only to a slot no effect
+        // restricts.
+        TargetFilter positionFilter = slotFilter;
+        if (positionFilter != null) {
+            predicateEvaluationService.validateTargetFilter(
+                    targetFilterForCast(positionFilter, kicked, giftPromised), target,
+                    filterContext(gameData, card.getId(), controllerId).withXValue(xValue));
+        } else if (card.getTargetFilter(kicked) != null && !inheritsFirstGroupFilter(card, targetGroup, kicked)) {
+            predicateEvaluationService.validateTargetFilter(
+                    targetFilterForCast(card.getTargetFilter(kicked), kicked, giftPromised), target,
+                    filterContext(gameData, card.getId(), controllerId).withXValue(xValue));
+        } else if (declaredRestriction != null) {
+            if (!predicateEvaluationService.matchesPermanentPredicate(target, declaredRestriction,
+                    filterContext(gameData, card.getId(), controllerId))) {
+                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, target) + " is not a legal target");
+            }
+        } else if (!groupRequiresPermanent && !gameQueryService.isCreature(gameData, target)) {
+            throw new IllegalStateException(FaceDownVisibility.publicName(gameData, target) + " is not a creature");
+        }
+
+        if (EffectResolution.needsTarget(selectedEffects, List.of(),
+                card.isAuraThatRequiresAttachment(), card.isEnchantPlayer())) {
+            checkSpellPermanentTargetableReason(gameData, target, card, controllerId,
+                    card.getCastingCostsAndSpellEffects(), positionFilter)
+                    .ifPresent(reason -> { throw new IllegalStateException(reason); });
+        }
+    }
+
+    /** The constraints between a target-group spell's positions, past counting and distinctness. */
+    private void validateSpellTargetLayoutConstraints(GameData gameData, Card card, SpellTargetLayout layout,
+                                                      List<UUID> targetIds) {
+        UUID controllerId = layout.controllerId();
+        if (card.getMultiTargetConstraint() == MultiTargetConstraint.AT_MOST_ONE_PER_COLOR) {
             if (targetGroupAssignmentService.assignDistinctColors(gameData, targetIds).isEmpty()) {
                 throw new IllegalStateException("Must choose at most one card for each color");
             }
             return;
         }
+        validateAggregateManaValueTargetGroups(gameData, card, targetIds, layout.perPositionGroups(),
+                controllerId, layout.xValue());
 
-        List<TargetFilter> perPositionFilters = targetGroups.stream()
-                .flatMap(group -> java.util.stream.IntStream.range(0,
-                                targetPositionCount(group, targetGroupSizes))
-                        .mapToObj(ignored -> group.getFilter(kicked)))
-                .limit(targetIds.size())
-                .toList();
-        List<TargetGroup> perPositionGroups = targetGroups.stream()
-                .flatMap(group -> java.util.stream.IntStream.range(0,
-                                targetPositionCount(group, targetGroupSizes))
-                        .mapToObj(ignored -> group))
-                .limit(targetIds.size())
-                .toList();
-        int positionOffset = card.getTargetGroups().stream()
-                .filter(group -> group.getIndex() < firstGroupIndex)
-                .mapToInt(TargetGroup::getMaxTargets)
-                .sum();
-        // The restriction an unfiltered position inherits from the spell's own effects, read the
-        // same way target enumeration reads it (ValidTargetService.isValidPermanentTarget).
-        for (int i = 0; i < targetIds.size(); i++) {
-            UUID targetId = targetIds.get(i);
-            TargetGroup targetGroup = perPositionGroups.get(i);
-            List<CardEffect> groupEffects = selectedEffects.stream()
-                    .filter(effect -> card.getEffectTargetIndex(effect) == targetGroup.getIndex())
-                    .toList();
-            List<CardEffect> restrictionEffects = groupEffects.isEmpty() ? selectedEffects : groupEffects;
-            PermanentPredicate declaredRestriction = EffectResolution
-                    .declaredPermanentRestriction(restrictionEffects).orElse(null);
-            boolean groupRequiresPermanent = restrictionEffects.stream()
-                    .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT)
-                            && !effect.targetSpec().admits(TargetPredicate.Kind.PLAYER));
-            // Player-targeting position
-            if (gameData.playerIds.contains(targetId)) {
-                boolean playerTargetAllowed = targetGroupSizes != null && !targetGroupSizes.isEmpty()
-                        ? targetGroupAllowsPlayerTargets(targetGroup, groupEffects, kicked)
-                        : card.doesPositionAllowPlayerTargets(positionOffset + i, kicked);
-                if (!playerTargetAllowed) {
-                    throw new IllegalStateException("This spell cannot target players");
-                }
-                String peaceTalks = peaceTalksUntargetableReason(gameData);
-                if (peaceTalks != null) {
-                    throw new IllegalStateException(peaceTalks);
-                }
-                TargetFilter playerSlotFilter = getPositionFilter(perPositionFilters, i);
-                if (playerSlotFilter instanceof AnyTargetPredicateTargetFilter anyFilter) {
-                    validatePlayerTargetable(gameData, targetId, controllerId, card);
-                    validatePlayerPredicate(gameData, controllerId, targetId, anyFilter.playerPredicate(),
-                            anyFilter.errorMessage());
-                    continue;
-                }
-                if (playerSlotFilter instanceof PlayerPredicateTargetFilter playerFilter) {
-                    validatePlayerTargetable(gameData, targetId, controllerId, card);
-                    validatePlayerPredicate(gameData, controllerId, targetId, playerFilter.predicate(),
-                            playerFilter.errorMessage());
-                    continue;
-                }
-                if (EffectResolution.needsTarget(card)) {
-                    validatePlayerTargetable(gameData, targetId, controllerId, card);
-                }
-                continue;
-            }
-
-            // Graveyard-targeting position (the group declares which graveyards and which cards)
-            TargetFilter slotFilter = getPositionFilter(perPositionFilters, i);
-            if (slotFilter instanceof GraveyardCardPredicateTargetFilter graveyardFilter) {
-                validateGraveyardCardTarget(gameData, card, graveyardFilter, targetId, controllerId, xValue);
-                continue;
-            }
-
-            // Permanent-targeting position
-            if (isSpellOnStack(gameData, targetId)) {
-                validateSpellTargetOnStack(gameData, targetId, slotFilter, controllerId);
-                continue;
-            }
-            Permanent target = gameQueryService.findPermanentById(gameData, targetId);
-            if (target == null) {
-                throw new IllegalStateException("Invalid target");
-            }
-
-            // Apply per-position target filter if available; otherwise fall back to the card-level
-            // targetFilter, then to what the spell's own effects declare — "any target" (CR 115.4)
-            // makes a planeswalker legal here, which the creature-only default below rejected even
-            // though enumeration offered it. That default now applies only to a slot no effect
-            // restricts.
-            TargetFilter positionFilter = slotFilter;
-            if (positionFilter != null) {
-                predicateEvaluationService.validateTargetFilter(
-                        targetFilterForCast(positionFilter, kicked, giftPromised), target,
-                        filterContext(gameData, card.getId(), controllerId).withXValue(xValue));
-            } else if (card.getTargetFilter(kicked) != null && !inheritsFirstGroupFilter(card, targetGroup, kicked)) {
-                predicateEvaluationService.validateTargetFilter(
-                        targetFilterForCast(card.getTargetFilter(kicked), kicked, giftPromised), target,
-                        filterContext(gameData, card.getId(), controllerId).withXValue(xValue));
-            } else if (declaredRestriction != null) {
-                if (!predicateEvaluationService.matchesPermanentPredicate(target, declaredRestriction,
-                        filterContext(gameData, card.getId(), controllerId))) {
-                    throw new IllegalStateException(FaceDownVisibility.publicName(gameData, target) + " is not a legal target");
-                }
-            } else if (!groupRequiresPermanent && !gameQueryService.isCreature(gameData, target)) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, target) + " is not a creature");
-            }
-
-            if (EffectResolution.needsTarget(selectedEffects, List.of(),
-                    card.isAuraThatRequiresAttachment(), card.isEnchantPlayer())) {
-                checkSpellPermanentTargetableReason(gameData, target, card, controllerId,
-                        card.getCastingCostsAndSpellEffects(), positionFilter)
-                        .ifPresent(reason -> { throw new IllegalStateException(reason); });
-            }
-        }
-
-        validateAggregateManaValueTargetGroups(gameData, card, targetIds, perPositionGroups,
-                controllerId, xValue);
-
-        validateGraveyardChoicePowerLimit(gameData, card, targetIds, selectedEffects, targetGroups);
+        validateGraveyardChoicePowerLimit(gameData, card, targetIds, layout.selectedEffects(),
+                layout.targetGroups());
         validateMultiTargetConstraint(gameData, card.getMultiTargetConstraint(), targetIds);
         MultiTargetConstraint perControllerConstraint = card.getMultiTargetConstraint();
         if (perControllerConstraint == MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE

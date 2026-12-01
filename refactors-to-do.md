@@ -904,31 +904,33 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 45. Multi-target retargeting checks whole target lists, not per-position legality
+## 46. Choosing new targets doesn't remember which targets it changed
 
-**Status:** open · **Found:** 2026-12-01, fixing a fuzz hang (Double Vision copying Aether Gale on a crowded board)
+**Status:** open · **Found:** 2026-12-01, doing entry 45 (new targets judged per position)
 
-**Problem.** `PsychicBattleSupport.isLegalReplacement` judges a new target for a target-group spell by asking
-`TargetLegalityService.validateMultiSpellTargets` about the whole list, and `hasLegalCompletion` looks ahead for later
-changes that would make that list legal. The validator is a black box with no per-position answer, so the lookahead is
-capped at one later change (`MAX_FOLLOW_UP_TARGET_CHANGES`); the uncapped search tried every candidate at every later
-position and hung the game. Two gaps remain: a new target that is legal only when two or more later targets also change
-(a three-way rotation between differently filtered slots) is not offered, and an unchanged target that has already
-become illegal makes every replacement fail, although CR 115.7d lets unchanged targets stay even if illegal.
+**Problem.** `PsychicBattleSupport` offers new targets for a target-group spell one position at a time and keeps no
+record of the targets the sequence started with. Distinctness (CR 115.3) is exact: a target an earlier change took
+must change (`mustChangeTarget`). The other multi-target constraints (`MultiTargetConstraint` such as shared creature
+types or one per controller, aggregate mana value) are judged only as "some completion meets them": a player can stop
+after the first change of a sequence that only a later change makes meet the constraint, and when the unchanged
+targets already break such a constraint, only changes that repair it are offered. The search for those completions
+is also capped (`MAX_CONSTRAINT_SEARCH_LISTS`) and withholds the target when it runs out.
 
-**Why it matters.** The player may be denied a legal new target for a copy (Double Vision, Twincast-style effects) or a
-Psychic Battle-style change.
+**Why it matters.** CR 115.7d: the new targets must be legal and must not make unchanged targets illegal, but targets
+left unchanged may stay even if illegal. Copying a "two target creatures that share a creature type" spell and
+changing one target to a creature of another type can end with a pair that shares none.
 
-**Proposed direction.** Expose per-position legality from `TargetLegalityService` (the loop body of
-`validateMultiSpellTargetsInScope`) plus the cross-position constraints separately, then decide changes with a matching
-over per-position legal sets that ignores unchanged positions.
+**Proposed direction.** Carry the targets the sequence started with through the retarget prompts (the
+`PsychicBattleRetargetEffect` / `SpellRetarget` context), judge a constraint only when it held for the starting
+targets or a changed target takes part in it, and require the remaining changes the way distinctness does.
 
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 45: make PsychicBattleSupport judge new targets for target-group spells per position
-instead of by whole-list validation with a bounded lookahead. Verify CR 115.7d and 707.10c with get_rule. Read AGENTS.md
-and agent-docs/ARCHITECTURE.md first. Keep DoubleVisionTest's crowded-board and swap tests passing and fast. Run only
+Do refactors-to-do.md entry 46: make PsychicBattleSupport remember the targets a choose-new-targets sequence started
+with, so constraints beyond distinctness are enforced on the changes only (CR 115.7d — verify with get_rule). Read
+AGENTS.md and agent-docs/ARCHITECTURE.md first, then casting-stack.md. Start with a failing unit test in
+PsychicBattleSupportTest: a two-target constraint that a first change breaks must force the second change. Run only
 the touched test classes by FQCN. Don't commit.
 ```
 

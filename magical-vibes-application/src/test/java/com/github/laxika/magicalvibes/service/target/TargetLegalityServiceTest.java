@@ -1707,6 +1707,70 @@ class TargetLegalityServiceTest {
         }
     }
 
+    @Nested
+    @DisplayName("multiSpellTargetLegality")
+    class MultiSpellTargetLegalitySplit {
+
+        private Card anyTargetSpell(int maxTargets) {
+            Card card = new Card();
+            card.setName("Multi Target Spell");
+            card.setType(CardType.SORCERY);
+            card.target(null, 1, maxTargets)
+                    .addSpellEffect(DealDamageEffect.toAnyTarget(2));
+            return card;
+        }
+
+        private Card twoGroupSpell(boolean allowShared) {
+            Card card = new Card();
+            card.setName("Two Group Spell");
+            card.setType(CardType.SORCERY);
+            card.target(null, 1, 2)
+                    .addSpellEffect(DealDamageEffect.toAnyTarget(2));
+            card.target(null, 1, 1)
+                    .addSpellEffect(DealDamageEffect.toAnyTarget(1));
+            card.setAllowSharedTargets(allowShared);
+            return card;
+        }
+
+        @Test
+        @DisplayName("Judges one position without the other targets, and the targets together by distinctness")
+        void splitsPositionFromConstraints() {
+            Card spell = anyTargetSpell(2);
+            Permanent bear = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
+            Permanent other = addPermanent(player2Id, createCreature("Other", CardColor.GREEN));
+            when(gameQueryService.isCreature(gd, bear)).thenReturn(true);
+
+            MultiSpellTargetLegality legality =
+                    sut.multiSpellTargetLegality(gd, spell, 2, player1Id, 0, false, false);
+
+            assertThat(legality.allowsAt(1, bear.getId())).isTrue();
+            assertThat(legality.allowsAt(0, UUID.randomUUID())).isFalse();
+            assertThat(legality.allowsTogether(List.of(bear.getId(), bear.getId()))).isFalse();
+            assertThat(legality.allowsTogether(List.of(bear.getId(), other.getId()))).isTrue();
+        }
+
+        @Test
+        @DisplayName("Puts every position of a spell without shared targets in one distinct scope")
+        void oneScopeWithoutSharedTargets() {
+            MultiSpellTargetLegality legality =
+                    sut.multiSpellTargetLegality(gd, twoGroupSpell(false), 3, player1Id, 0, false, false);
+
+            assertThat(List.of(legality.distinctScope(0), legality.distinctScope(1), legality.distinctScope(2)))
+                    .containsOnly(0);
+        }
+
+        @Test
+        @DisplayName("Gives each target group its own distinct scope when targets may be shared across groups")
+        void scopePerGroupWithSharedTargets() {
+            MultiSpellTargetLegality legality =
+                    sut.multiSpellTargetLegality(gd, twoGroupSpell(true), 3, player1Id, 0, false, false);
+
+            assertThat(legality.distinctScope(0)).isEqualTo(legality.distinctScope(1));
+            assertThat(legality.distinctScope(2)).isNotEqualTo(legality.distinctScope(0))
+                    .isNotEqualTo(MultiSpellTargetLegality.NO_DISTINCT_SCOPE);
+        }
+    }
+
     // ===== isTargetIllegalOnResolution =====
 
     @Nested

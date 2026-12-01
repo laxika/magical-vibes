@@ -33,12 +33,20 @@ public class PsychicBattleRetargetHandler implements MayEffectHandlerBean {
                 .findFirst()
                 .orElseThrow();
 
+        StackEntry targetEntry = psychicBattleSupport.findTargetEntry(gameData, retarget.spellCardId());
         if (!accepted) {
+            // Keeping this target would leave an earlier change sharing it (CR 115.3), so it still changes.
+            if (targetEntry != null
+                    && psychicBattleSupport.mustChangeTarget(gameData, targetEntry, retarget.targetIndex())) {
+                psychicBattleSupport.beginPermanentChoice(
+                        gameData, ability.sourceCard(), ability.controllerId(),
+                        retarget.spellCardId(), retarget.targetIndex());
+                return;
+            }
             continueChoices(gameData, ability, retarget.targetIndex() + 1);
             return;
         }
 
-        StackEntry targetEntry = psychicBattleSupport.findTargetEntry(gameData, retarget.spellCardId());
         if (targetEntry == null) {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;

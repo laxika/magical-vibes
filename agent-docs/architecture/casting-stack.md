@@ -127,6 +127,11 @@ A copy with a retarget prompt waits in `GameData.stagedSpellCopies`; copy and be
 Owner: `CopySupport` (`addCopyToStack`, `commitDecidedStagedCopies`).
 Why: ward sees only the final targets.
 
+### New targets for a target-group spell are judged per position (CR 115.7d, 115.3)
+A changed target is judged at its own position; the whole list only by the constraints between positions. An unchanged target stays even if illegal, and a target an earlier change took must change.
+Owner: `PsychicBattleSupport` (`GroupRetarget`), `TargetLegalityService.multiSpellTargetLegality`.
+Why: whole-list validation refused every change beside an illegal unchanged target, and its lookahead was exponential.
+
 ### Copies one effect puts on the stack at once are ordered by their controller
 "Copy it for each other creature it could target" stacks its copies in the order their controller chooses, through the trigger-order prompt (`ChoiceContext.TriggerOrder`).
 Owner: `CopyTriggeringSpellEffectHandler` (`copyOntoEachPermanent`).

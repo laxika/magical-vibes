@@ -264,6 +264,53 @@ class DoubleVisionTest extends BaseCardTest {
                 bears.get(1), bears.get(0), bears.get(2), bears.get(3), bears.get(4), bears.get(5));
     }
 
+    @Test
+    @DisplayName("Declining the second half of a swap still asks for that target's new target")
+    void secondHalfOfSwapMustChange() {
+        harness.addToBattlefield(player1, new DoubleVision());
+        List<UUID> bears = addBears(6);
+        castAetherGale(bears);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.get(1));
+
+        harness.handleMayAbilityChosen(player1, false);
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.validPermanentIds()).contains(bears.get(0)).doesNotContain(bears.get(1));
+        harness.handlePermanentChosen(player1, bears.get(0));
+        declineRemainingTargetChanges();
+
+        assertThat(copyTargets()).containsExactly(
+                bears.get(1), bears.get(0), bears.get(2), bears.get(3), bears.get(4), bears.get(5));
+    }
+
+    @Test
+    @DisplayName("Lets the copy change a target while another of its targets has left the battlefield")
+    void changesTargetBesideATargetThatLeft() {
+        harness.addToBattlefield(player1, new DoubleVision());
+        List<UUID> bears = addBears(7);
+        castAetherGale(bears.subList(0, 6));
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.ensurePriority(player2);
+        harness.castInstant(player2, 0, bears.get(5));
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player2.getId())).extracting(Permanent::getId)
+                .doesNotContain(bears.get(5));
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .contains(bears.get(6));
+        harness.handlePermanentChosen(player1, bears.get(6));
+        declineRemainingTargetChanges();
+
+        assertThat(copyTargets()).containsExactly(
+                bears.get(6), bears.get(1), bears.get(2), bears.get(3), bears.get(4), bears.get(5));
+    }
+
     private List<UUID> addBears(int count) {
         List<UUID> bears = new ArrayList<>();
         for (int i = 0; i < count; i++) {
