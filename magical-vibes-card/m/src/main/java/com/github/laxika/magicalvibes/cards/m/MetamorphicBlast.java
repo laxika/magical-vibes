@@ -4,9 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantColorUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -27,7 +28,7 @@ public class MetamorphicBlast extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "Until end of turn, target creature becomes a white Rabbit with base power and toughness 0/1",
                         List.of(
-                                new GrantColorUntilEndOfTurnEffect(CardColor.WHITE),
+                                BecomeColorsEffect.of(CardColor.WHITE, Subjects.target(), Duration.UNTIL_END_OF_TURN),
                                 new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.RABBIT),
                                 new SetBasePowerToughnessEffect(0, 1)),
                         TargetFilters.creature()),

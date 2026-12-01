@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.effect.SetTargetColorEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "4ED", collectorNumber = "43")
 @CardRegistration(set = "SUM", collectorNumber = "32")
@@ -14,8 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.SetTargetColorEffect;
 public class Purelace extends Card {
 
     public Purelace() {
-        // Target spell or permanent becomes white (replaces its colors, indefinitely). Spell-or-permanent
-        // targeting is inferred from the effect's PERMANENT spec + spell capability, like Glamerdye.
-        addSpellEffect(new SetTargetColorEffect(CardColor.WHITE));
+        addSpellEffect(BecomeColorsEffect.of(CardColor.WHITE, Subjects.target(), Duration.PERMANENT).orTargetSpell());
     }
 }

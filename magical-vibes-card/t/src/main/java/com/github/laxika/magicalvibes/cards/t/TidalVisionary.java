@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.SetChosenColorUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -15,7 +17,7 @@ public class TidalVisionary extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new SetChosenColorUntilEndOfTurnEffect()),
+                List.of(BecomeColorsEffect.chosenColor(Subjects.target(), Duration.UNTIL_END_OF_TURN)),
                 "{T}: Target creature becomes the color of your choice until end of turn.",
                 TargetFilters.creature()
         ));

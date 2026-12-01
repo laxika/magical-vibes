@@ -547,8 +547,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 - Types, colours, names: `SetCardTypesEffect`, `LoseAllLandTypesEffect`, `GrantSubtypeEffect.chosenSubtype` (CR 305.7),
   `GrantBasicLandTypeToTargetEffect.of` (CR 611.2c), `LosesAllAbilitiesEffect.exceptManaAbilities`, `AnimateNoncreatureArtifactsEffect`
   (CR 613.6), `SetBasePowerToughnessEffect` / `SetBasePowerToughnessToAmountEffect` (keep negative toughness: `SourceToughness(true)`,
-  CR 107.1b), `BecomeChosenColorsUntilEndOfTurnEffect`, `GrantColorEffect.chosenColor`, `SetChosenColorUntilEndOfTurnEffect`,
-  `SetNameEffect`.
+  CR 107.1b), `BecomeColorsEffect` (every resolving "becomes [colors]": fixed, chosen, colorless, in addition, spells),
+  `GrantColorEffect.chosenColor`, `SetNameEffect`.
 - Protection and hexproof: `ProtectionFromColorsEffect.ColorSet` + `GameQueryService.protectionColors`, `ProtectionFromManaValueEffect`,
   `ProtectionFromMulticoloredEffect`, `ProtectionFromPermanentsMatchingEffect`, `PlayerHasProtectionEffect` +
   `GameQueryService.playerProtectionFrom` (CR 702.16k), `GrantControllerAndPermanentsHexproofFromColorsEffect`, `IgnoreOpponentHexproofEffect`.

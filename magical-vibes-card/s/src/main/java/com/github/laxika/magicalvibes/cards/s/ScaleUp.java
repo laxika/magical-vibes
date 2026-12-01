@@ -7,8 +7,9 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantColorUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.SetAllOwnCreaturesBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -33,8 +34,8 @@ public class ScaleUp extends Card {
 
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
-                new GrantColorUntilEndOfTurnEffect(CardColor.GREEN),
-                new GrantColorUntilEndOfTurnEffect(CardColor.GREEN, Subjects.creaturesYouControl())));
+                BecomeColorsEffect.of(CardColor.GREEN, Subjects.target(), Duration.UNTIL_END_OF_TURN),
+                BecomeColorsEffect.of(CardColor.GREEN, Subjects.creaturesYouControl(), Duration.UNTIL_END_OF_TURN)));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
                 new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.WURM),

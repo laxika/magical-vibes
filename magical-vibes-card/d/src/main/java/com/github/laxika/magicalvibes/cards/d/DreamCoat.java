@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.BecomeChosenColorsUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 
 @CardRegistration(set = "LEG", collectorNumber = "51")
 public class DreamCoat extends Card {
@@ -18,7 +18,7 @@ public class DreamCoat extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{0}",
-                List.of(BecomeChosenColorsUntilEndOfTurnEffect.chosenColors(
+                List.of(BecomeColorsEffect.chosenColors(
                         Subjects.attachedCreature(), Duration.PERMANENT)),
                 "{0}: Enchanted creature becomes the color or colors of your choice. Activate only once each turn.",
                 1

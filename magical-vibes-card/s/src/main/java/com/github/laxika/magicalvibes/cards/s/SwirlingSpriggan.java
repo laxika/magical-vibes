@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.BecomeChosenColorsUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -17,7 +17,7 @@ public class SwirlingSpriggan extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{G/U}{G/U}",
-                List.of(new BecomeChosenColorsUntilEndOfTurnEffect()),
+                List.of(new BecomeColorsEffect()),
                 "{G/U}{G/U}: Target creature you control becomes the color or colors of your choice until end of turn.",
                 TargetFilters.creatureYouControl()
         ));

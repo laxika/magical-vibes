@@ -55,6 +55,7 @@ import com.github.laxika.magicalvibes.model.VoteChoiceContext;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.DevotionToColor;
 import com.github.laxika.magicalvibes.model.effect.LandwalkIgnoredForBlockingEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.TextChangeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeForSourceEffect;
@@ -65,7 +66,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyAllPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantColorUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.JinnieFayTokenReplacementEffect;
@@ -101,7 +101,7 @@ import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
 import com.github.laxika.magicalvibes.service.effect.ManaSourceColorSupport;
 import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
-import com.github.laxika.magicalvibes.service.effect.normalfx.BecomeChosenColorsUntilEndOfTurnEffectHandler;
+import com.github.laxika.magicalvibes.service.effect.normalfx.BecomeColorsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerChoosesColorThenExileOtherPermanentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerChoosesTokenEffectHandler;
@@ -109,7 +109,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerChoosesP
 import com.github.laxika.magicalvibes.service.effect.normalfx.GrantBasicLandTypeToTargetEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibraryRevealSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TimeTravelService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SetChosenColorUntilEndOfTurnEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ToymakersTrapEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.turnup.TurnFaceUpCopyService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
@@ -232,8 +231,7 @@ public class ChoiceHandlerService {
     private final com.github.laxika.magicalvibes.service.effect.normalfx.SeizeTheSpotlightEffectHandler
             seizeTheSpotlightEffectHandler;
     private final EachPlayerChoosesTokenEffectHandler eachPlayerChoosesTokenEffectHandler;
-    private final BecomeChosenColorsUntilEndOfTurnEffectHandler becomeChosenColorsUntilEndOfTurnEffectHandler;
-    private final SetChosenColorUntilEndOfTurnEffectHandler setChosenColorUntilEndOfTurnEffectHandler;
+    private final BecomeColorsEffectHandler becomeColorsEffectHandler;
     private final EachPlayerChoosesPlanarModeEffectHandler eachPlayerChoosesPlanarModeEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.VoteEffectHandler voteEffectHandler;
     private final ManaSourceColorSupport manaSourceColorSupport;
@@ -1041,10 +1039,6 @@ public class ChoiceHandlerService {
         }
         if (colorChoice.context() instanceof ChoiceContext.ControllerProtectionColorChoice ctx) {
             handleControllerProtectionColorChoice(gameData, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.ColorSetChoice ctx) {
-            handleColorSetChoice(gameData, colorName, ctx);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.DiscardChosenColorChoice ctx) {
@@ -2346,7 +2340,7 @@ public class ChoiceHandlerService {
                 CardColor sourceChosenColor = CardColor.valueOf(chosenColor.name());
                 gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
                         FaceDownVisibility.publicName(gameData, source), null, ctx.playerId(),
-                        new GrantColorUntilEndOfTurnEffect(sourceChosenColor), source.getId(), null, null,
+                        new BecomeColorsEffect(Set.of(sourceChosenColor)), source.getId(), null, null,
                         Duration.UNTIL_END_OF_TURN, 0));
             }
         }
@@ -2512,7 +2506,7 @@ public class ChoiceHandlerService {
                 CardColor sourceChosenColor = CardColor.valueOf(chosenColor.name());
                 gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
                         FaceDownVisibility.publicName(gameData, source), null, ctx.playerId(),
-                        new GrantColorUntilEndOfTurnEffect(sourceChosenColor), source.getId(), null, null,
+                        new BecomeColorsEffect(Set.of(sourceChosenColor)), source.getId(), null, null,
                         Duration.UNTIL_END_OF_TURN, 0));
             }
         }
@@ -4260,17 +4254,6 @@ public class ChoiceHandlerService {
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
-    private void handleColorSetChoice(GameData gameData, String chosenValue, ChoiceContext.ColorSetChoice ctx) {
-        // Parse before touching interaction state, as the dispatcher's own fallback does: an
-        // unparseable answer must leave the prompt standing, since clearing it first destroys the
-        // only thing that would resume the entry parked in pendingEffectResolutionEntry.
-        CardColor chosenColor = CardColor.valueOf(chosenValue);
-
-        gameData.interaction.clearAwaitingInput();
-        setChosenColorUntilEndOfTurnEffectHandler.apply(gameData, ctx.targetId(), chosenColor,
-                ctx.sourceCardName(), ctx.controllerId());
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
     private void handleDiscardChosenColorChoice(GameData gameData, String chosenValue,
             ChoiceContext.DiscardChosenColorChoice ctx) {
         CardColor color = CardColor.valueOf(chosenValue);
@@ -4530,7 +4513,7 @@ public class ChoiceHandlerService {
     }
 
     /**
-     * Accumulates the controller's color picks for a {@code BecomeChosenColorsUntilEndOfTurnEffect}. A one-color choice
+     * Accumulates the controller's color picks for a {@code BecomeColorsEffect}. A one-color choice
      * ends at the first pick; otherwise each color adds to the running set and re-prompts (with a "DONE" option), and
      * "DONE", a repeated color, or all five colors finalizes the choice. The permanents then become those colors.
      */
@@ -4562,7 +4545,7 @@ public class ChoiceHandlerService {
             }
         }
 
-        becomeChosenColorsUntilEndOfTurnEffectHandler.apply(gameData, ctx.targetIds(), ctx.sourceCardName(),
+        becomeColorsEffectHandler.apply(gameData, ctx.targetIds(), ctx.sourceCardName(),
                 player.getId(), new LinkedHashSet<>(chosen), ctx.duration());
 
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);

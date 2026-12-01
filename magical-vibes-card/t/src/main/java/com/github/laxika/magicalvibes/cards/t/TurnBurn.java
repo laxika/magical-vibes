@@ -4,11 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantColorUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
@@ -60,7 +60,7 @@ public class TurnBurn extends Card {
 
         CardEffect turn = SequenceEffect.of(
                 new LosesAllAbilitiesEffect(Subjects.target(), Duration.UNTIL_END_OF_TURN),
-                new GrantColorUntilEndOfTurnEffect(CardColor.RED),
+                BecomeColorsEffect.of(CardColor.RED, Subjects.target(), Duration.UNTIL_END_OF_TURN),
                 new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.WEIRD),
                 new SetBasePowerToughnessEffect(0, 1));
         CardEffect burn = DealDamageEffect.toAnyTarget(2);

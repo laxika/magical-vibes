@@ -7,7 +7,8 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.effect.GrantColorUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetCreatureBecomesSubtypeUntilEndOfTurnEffect;
@@ -20,8 +21,8 @@ public class Fractalize extends Card {
         // Until end of turn, target creature becomes a green and blue Fractal with base power
         // and toughness each equal to X plus 1.
         target(TargetFilters.creature())
-                .addSpellEffect(new GrantColorUntilEndOfTurnEffect(CardColor.GREEN))
-                .addSpellEffect(new GrantColorUntilEndOfTurnEffect(CardColor.BLUE, true))
+                .addSpellEffect(BecomeColorsEffect.of(CardColor.GREEN, Subjects.target(), Duration.UNTIL_END_OF_TURN))
+                .addSpellEffect(BecomeColorsEffect.inAddition(CardColor.BLUE, Subjects.target(), Duration.UNTIL_END_OF_TURN))
                 .addSpellEffect(new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.FRACTAL))
                 .addSpellEffect(new SetBasePowerToughnessToAmountEffect(
                         new Sum(new Fixed(1), new XValue()), new Sum(new Fixed(1), new XValue()),

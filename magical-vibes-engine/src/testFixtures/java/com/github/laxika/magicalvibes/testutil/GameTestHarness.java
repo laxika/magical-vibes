@@ -462,7 +462,7 @@ public class GameTestHarness {
         return gameData.addFloatingEffect(
                 com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect.onPermanent(
                         "Test", null, controllerId,
-                        new com.github.laxika.magicalvibes.model.effect.BecomeChosenColorsUntilEndOfTurnEffect(
+                        new com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect(
                                 colors.length == 0 ? java.util.Set.of() : java.util.EnumSet.copyOf(java.util.List.of(colors))),
                         permanent.getId(), com.github.laxika.magicalvibes.model.effect.Duration.UNTIL_END_OF_TURN));
     }

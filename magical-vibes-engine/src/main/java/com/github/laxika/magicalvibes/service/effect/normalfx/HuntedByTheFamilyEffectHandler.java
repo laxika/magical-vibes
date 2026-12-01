@@ -17,7 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.SetCardTypesEffect;
-import com.github.laxika.magicalvibes.model.effect.SetTargetColorEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -36,7 +36,7 @@ public class HuntedByTheFamilyEffectHandler implements NormalEffectHandlerBean {
     private final GameQueryService gameQueryService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final SetCardTypesEffectHandler setCardTypesEffectHandler;
-    private final SetTargetColorEffectHandler setTargetColorEffectHandler;
+    private final BecomeColorsEffectHandler becomeColorsEffectHandler;
     private final GrantSubtypeEffectResolutionHandler subtypeEffectHandler;
     private final SetBasePowerToughnessEffectHandler setBasePowerToughnessEffectHandler;
     private final LosesAllAbilitiesEffectHandler losesAllAbilitiesEffectHandler;
@@ -116,7 +116,8 @@ public class HuntedByTheFamilyEffectHandler implements NormalEffectHandlerBean {
         setCardTypesEffectHandler.resolve(gameData, targetEntry,
                 new SetCardTypesEffect(Set.of(CardType.CREATURE), Subjects.target(),
                         Duration.PERMANENT));
-        setTargetColorEffectHandler.resolve(gameData, targetEntry, new SetTargetColorEffect(CardColor.WHITE));
+        becomeColorsEffectHandler.resolve(gameData, targetEntry,
+                BecomeColorsEffect.of(CardColor.WHITE, Subjects.target(), Duration.PERMANENT));
         subtypeEffectHandler.resolve(gameData, targetEntry,
                 new GrantSubtypeEffect(CardSubtype.HUMAN, Subjects.target(), true));
         setBasePowerToughnessEffectHandler.resolve(gameData, targetEntry,

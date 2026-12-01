@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.ai;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
-import com.github.laxika.magicalvibes.model.effect.BecomeChosenColorsUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileFaceDownPileEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTargetingRestrictionToTargetUntilEndOfTurnEffect;
@@ -614,8 +614,8 @@ public class TargetPolarityClassifier {
         if (effect instanceof RedirectTargetCreatureDamageFromChosenSourceToTargetEffect redirect) {
             return redirect.redirectTo().declaresTarget() ? TargetPolarity.BENEFICIAL : null;
         }
-        if (effect instanceof BecomeChosenColorsUntilEndOfTurnEffect becomes) {
-            return becomes.subject().declaresTarget() ? TargetPolarity.NEUTRAL : null;
+        if (effect instanceof BecomeColorsEffect becomes) {
+            return becomes.targetSpec().declaredTarget() != null ? TargetPolarity.NEUTRAL : null;
         }
         if (effect instanceof TargetCreatureBecomesSubtypeUntilEndOfTurnEffect becomes) {
             return becomes.subject() instanceof PermanentSubject.Source ? null : TargetPolarity.NEUTRAL;
@@ -919,7 +919,6 @@ public class TargetPolarityClassifier {
             entry("EachControlledLandOfChosenNonbasicTypeBecomesCopyOfTargetCreatureUntilEndOfTurnEffect", TargetPolarity.NEUTRAL),
             entry("GrantBasicLandTypeToTargetEffect", TargetPolarity.NEUTRAL),
             entry("GrantColorEffect", TargetPolarity.NEUTRAL),
-            entry("GrantColorUntilEndOfTurnEffect", TargetPolarity.NEUTRAL),
             entry("GrantSubtypeEffect", TargetPolarity.NEUTRAL),
             entry("GrantSubtypeUntilEndOfTurnEffect", TargetPolarity.NEUTRAL),
             entry("GrantSubtypeToTargetCreatureEffect", TargetPolarity.HARMFUL),
@@ -930,11 +929,9 @@ public class TargetPolarityClassifier {
             // Fallaji Antiquarian, Smog Smasher: a duplicate of any artifact or creature, best aimed at the strongest one.
             entry("ConjureCardsEffect", TargetPolarity.NEUTRAL),
             entry("GrantAllCreatureTypesToOwnCreaturesEffect", TargetPolarity.NEUTRAL),
-            entry("SetTargetColorEffect", TargetPolarity.NEUTRAL),
             entry("SetNameEffect", TargetPolarity.NEUTRAL),
             entry("SetTargetPermanentSupertypeEffect", TargetPolarity.NEUTRAL),
             entry("SetCardTypesEffect", TargetPolarity.HARMFUL),
-            entry("BecomeColorlessUntilEndOfTurnEffect", TargetPolarity.NEUTRAL),
             entry("SwitchPowerToughnessEffect", TargetPolarity.NEUTRAL)
     );
 

@@ -4,8 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantColorUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -14,7 +15,7 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 public class AphoticWisps extends Card {
 
     public AphoticWisps() {
-        target(TargetFilters.creature()).addSpellEffect(new GrantColorUntilEndOfTurnEffect(CardColor.BLACK))
+        target(TargetFilters.creature()).addSpellEffect(BecomeColorsEffect.of(CardColor.BLACK, Subjects.target(), Duration.UNTIL_END_OF_TURN))
           .addSpellEffect(new GrantKeywordEffect(Keyword.FEAR, Subjects.target()))
           .addSpellEffect(new DrawCardEffect());
     }

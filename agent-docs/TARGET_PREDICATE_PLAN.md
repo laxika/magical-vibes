@@ -233,7 +233,7 @@ model can silently break rules correctness.
 |---|---|
 | `PredicateEvaluationService.matchesStaticFilter` (line ~926) | A **whitelist** that `throw`s on unsupported predicates, plus a CR 613.6 memo `LayerSystemService.activeL4FilterVerdict` keyed by *filter instance*. Layer 4 is type-changing, so a new leaf reaching this path can recurse through `computeStaticBonus`. New leaves must not widen what reaches it. |
 | `TargetLegalityService.matchesStackEntryPredicate` (line ~1918 region) | An `if/instanceof` chain ending in `return false;` — no compile-time exhaustiveness, unlike every other evaluator. Stack predicates are evaluated in **two** services with a deliberate split (`PredicateEvaluationService` returns hard-coded `false` for the targeting-only ones). Do not make this the fallback for the new hierarchy. |
-| `EffectResolution.targetsSpellOnStack` | Special-cases four effect classes by `instanceof` (`ChangeColorTextEffect`, `SetTargetColorEffect`, `GrantColorUntilEndOfTurnEffect`, `PutTargetSpellOrPermanentIntoLibraryNFromTopEffect`) because they target a spell *or* a permanent. These become honest `AnyOf(spells(...), permanents(...))` — but the `instanceof` list must be deleted in the same step, not left as a parallel truth. |
+| `EffectResolution.targetsSpellOnStack` | Special-cases four effect classes by `instanceof` (`ChangeColorTextEffect`, `PutTargetSpellOrPermanentIntoLibraryNFromTopEffect`; the colour ones are now `BecomeColorsEffect.orTargetSpell()`, an honest `anyOf`) because they target a spell *or* a permanent. These become honest `AnyOf(spells(...), permanents(...))` — but the `instanceof` list must be deleted in the same step, not left as a parallel truth. |
 | `PutCountersEffect` | Carries **three** `PermanentPredicate` components with different semantics (`predicate` = resolution-time chooser, `targetPredicate` = target legality with no cast-time gate, `resolutionCondition` = placement gate) and is read through `EffectResolution.targetPredicateOf`. Do not collapse these. |
 | Card-level `TargetFilter` vs effect-level `TargetSpec` | Both are enforced, independently. Unifying them is **out of scope** for this plan — it is a second, larger refactor. Keep both paths working. |
 | CR 608.2b resolution recheck | Verified: targets are re-checked on resolution using last known information if the source has left its zone. `FilterContext.sourcePermanentSnapshot` exists for exactly this. Any new evaluation path must carry the snapshot through. |
@@ -786,7 +786,7 @@ showing both specs answer the `admits` pair identically while `declares` separat
 **The two `SPELL_ON_STACK` rows deliberately did NOT become `!admits(PERMANENT)`**, even though
 `isSpellOnlyTarget`'s own javadoc ("no effect offers a permanent target as an alternative") reads
 that way. The set those two see is `{declares spellOnStack()} ∪ {the four `instanceof` duals}`, and
-`GrantColorUntilEndOfTurnEffect` with `scope == TARGET_PLAYERS_CREATURES` declares `player()` — so
+the then colour effect with `scope == TARGET_PLAYERS_CREATURES` declared `player()` — so
 `!admits(PERMANENT)` would call it spell-only where the enum did not. `admits(SPELL)` is exactly
 equivalent for every effect in the set. Checked all four duals' specs individually; none declares
 `NONE`, which is the other way the two spellings could have diverged.

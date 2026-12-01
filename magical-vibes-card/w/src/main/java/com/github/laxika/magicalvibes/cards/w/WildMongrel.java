@@ -3,9 +3,11 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
-import com.github.laxika.magicalvibes.model.effect.SetChosenColorUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 import java.util.List;
 
@@ -23,7 +25,7 @@ public class WildMongrel extends Card {
                 List.of(
                         new DiscardCardTypeCost(null, null),
                         BoostEffect.self(1, 1),
-                        new SetChosenColorUntilEndOfTurnEffect(false, false)
+                        BecomeColorsEffect.chosenColor(Subjects.source(), Duration.UNTIL_END_OF_TURN)
                 ),
                 "Discard a card: This creature gets +1/+1 and becomes the color of your choice until end of turn."
         ));

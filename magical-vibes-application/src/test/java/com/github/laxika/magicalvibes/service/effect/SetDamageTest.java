@@ -18,7 +18,8 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantColorUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -242,7 +243,7 @@ class SetDamageTest extends BaseCardTest {
         private Permanent blueRedCreature() {
             Prevention.add(gd, PreventDamageEffect.fromColors(Set.of(CardColor.RED)));
             Permanent dealer = addCreatureReady(player1, new ProdigalPyromancer());
-            resolveFrom(dealer, null, new GrantColorUntilEndOfTurnEffect(CardColor.BLUE, Subjects.source()));
+            resolveFrom(dealer, null, BecomeColorsEffect.of(CardColor.BLUE, Subjects.source(), Duration.UNTIL_END_OF_TURN));
             return dealer;
         }
 

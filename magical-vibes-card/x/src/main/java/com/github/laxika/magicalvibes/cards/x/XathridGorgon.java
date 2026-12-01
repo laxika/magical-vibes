@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
 import java.util.Set;
-import com.github.laxika.magicalvibes.model.effect.BecomeChosenColorsUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 
 @CardRegistration(set = "M13", collectorNumber = "118")
 public class XathridGorgon extends Card {
@@ -32,7 +32,7 @@ public class XathridGorgon extends Card {
                         new PutCountersEffect(CounterType.PETRIFICATION, 1),
                         new GrantKeywordEffect(Keyword.DEFENDER, Subjects.target(), Duration.PERMANENT),
                         new AddCardTypeToTargetPermanentEffect(CardType.ARTIFACT, true),
-                        BecomeChosenColorsUntilEndOfTurnEffect.fixed(Set.of(), Subjects.target(), Duration.PERMANENT),
+                        BecomeColorsEffect.fixed(Set.of(), Subjects.target(), Duration.PERMANENT),
                         new LockTargetPermanentEffect(false, false, true, Duration.PERMANENT)
                 ),
                 "{2}{B}, {T}: Put a petrification counter on target creature. It gains defender and "

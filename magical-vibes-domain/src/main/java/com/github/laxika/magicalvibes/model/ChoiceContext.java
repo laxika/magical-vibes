@@ -1594,16 +1594,6 @@ public sealed interface ChoiceContext {
     record PreventDamageToTargetFromChosenColorChoice(UUID targetId) implements ChoiceContext {}
 
     /**
-     * The controller chooses a color at resolution; the target permanent then becomes that color
-     * until end of turn (CR 105.3 / layer 5). Used by Distorting Lens.
-     *
-     * @param targetId       the permanent that becomes the chosen color
-     * @param controllerId   controller of the ability that created the effect
-     * @param sourceCardName name of the card whose ability created the effect
-     */
-    record ColorSetChoice(UUID targetId, UUID controllerId, String sourceCardName) implements ChoiceContext {}
-
-    /**
      * A single color choice that grants the chosen controller and each permanent they control
      * protection from the chosen color until end of turn (e.g. Faith's Shield fateful hour).
      */
@@ -2105,7 +2095,7 @@ public sealed interface ChoiceContext {
 
     /**
      * The controller chooses the colors {@code targetIds} become for {@code duration}, one choice for all of them
-     * ({@code BecomeChosenColorsUntilEndOfTurnEffect}). With {@code oneColor} one color is picked ("the color of your
+     * ({@code BecomeColorsEffect}). With {@code oneColor} one color is picked ("the color of your
      * choice"); otherwise colors are picked one at a time, with a "DONE" option once at least one is chosen ("the color
      * or colors of your choice"), and {@code chosen} accumulates the picks so far.
      *

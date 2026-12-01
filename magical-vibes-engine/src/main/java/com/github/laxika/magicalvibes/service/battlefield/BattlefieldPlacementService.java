@@ -63,7 +63,7 @@ import com.github.laxika.magicalvibes.model.effect.RiotEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.TextChangeEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
-import com.github.laxika.magicalvibes.model.effect.SetTargetColorEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.NextControlledEnchantmentCreatureEntryWithAdditionalCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterMysticReflectionEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -1212,7 +1212,7 @@ public class BattlefieldPlacementService {
      * white", or Ersatz Gnomes' "becomes colorless") carries onto the permanent that spell resolves
      * into. The override was recorded keyed by the spell's card id — an empty set meaning colorless;
      * the entering permanent shares that card id, so seed its colors and float an indefinite layer-5
-     * color setter (mirroring {@code SetTargetColorEffectHandler}'s permanent path).
+     * color setter (as {@code BecomeColorsEffectHandler} does for a permanent).
      */
     private void carrySpellColorOverride(GameData gameData, UUID controllerId, Permanent permanent) {
         UUID cardId = permanent.getCard().getId();
@@ -1223,17 +1223,15 @@ public class BattlefieldPlacementService {
             return;
         }
         if (colors != null) {
-            CardColor color = colors.stream().findFirst().orElse(null);
-            gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
-                    FaceDownVisibility.publicName(gameData, permanent), null, controllerId, new SetTargetColorEffect(color),
-                    permanent.getId(), null, null, Duration.PERMANENT, 0));
-        }
-        if (temporaryColors != null && !temporaryColors.isEmpty()) {
-            CardColor color = temporaryColors.iterator().next();
             gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
                     FaceDownVisibility.publicName(gameData, permanent), null, controllerId,
-                    new com.github.laxika.magicalvibes.model.effect.GrantColorUntilEndOfTurnEffect(color),
-                    permanent.getId(), null, null, Duration.UNTIL_END_OF_TURN, 0));
+                    new BecomeColorsEffect(colors), permanent.getId(), null, null, Duration.PERMANENT, 0));
+        }
+        if (temporaryColors != null) {
+            gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
+                    FaceDownVisibility.publicName(gameData, permanent), null, controllerId,
+                    new BecomeColorsEffect(temporaryColors), permanent.getId(), null, null,
+                    Duration.UNTIL_END_OF_TURN, 0));
         }
     }
 

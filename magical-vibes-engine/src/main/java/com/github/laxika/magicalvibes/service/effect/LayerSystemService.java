@@ -27,8 +27,7 @@ import com.github.laxika.magicalvibes.model.effect.AllLandsAreCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.AnimateControlledEnchantmentsEffect;
 import com.github.laxika.magicalvibes.model.effect.AnimateNoncreatureArtifactsEffect;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.BecomeChosenColorsUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.BecomeColorlessUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.CantHaveOrGainKeywordEffect;
@@ -51,12 +50,10 @@ import com.github.laxika.magicalvibes.model.effect.GrantSubtypeToOwnLandsAndLand
 import com.github.laxika.magicalvibes.model.effect.GrantSupertypeToOwnLandsAndLandCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantChosenBasicLandTypeToOwnLandsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantColorUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.ToxicEffect;
-import com.github.laxika.magicalvibes.model.effect.SetTargetColorEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardStaticEffect;
 import com.github.laxika.magicalvibes.model.effect.WrappedStackStaticEffect;
@@ -3191,34 +3188,23 @@ public class LayerSystemService {
         }
         Map<UUID, CharacteristicState> states = board.states();
         if (instance.floating() != null) {
-            // "Becomes [colors]" (Scrapbasket, Prismwake Merrow once the colors are chosen): a floating
-            // setter carrying its full color set, none for colorless, applied as an override at its own
-            // timestamp.
-            if (instance.effect() instanceof BecomeChosenColorsUntilEndOfTurnEffect becomes) {
-                if (becomes.choice() != BecomeChosenColorsUntilEndOfTurnEffect.ColorChoice.FIXED) return;
+            // "Becomes [colors]" (Scrapbasket, Incite, Prismwake Merrow once the colors are chosen; none for
+            // colorless): a floating instance carrying its full color set, applied at its own timestamp as an
+            // override (CR 105.3), or added to the colors for "in addition to its other colors" (Indigo Faerie).
+            if (instance.effect() instanceof BecomeColorsEffect becomes) {
+                if (becomes.choice() != BecomeColorsEffect.ColorChoice.FIXED) return;
                 for (PermanentSlot target : floatingTargets(gameData, instance, slots, slotsById, board)) {
-                    states.get(target.permanent().getId()).overrideColors(Set.copyOf(becomes.colors()));
+                    CharacteristicState state = states.get(target.permanent().getId());
+                    if (becomes.additive()) {
+                        becomes.colors().forEach(state::addColor);
+                    } else {
+                        state.overrideColors(Set.copyOf(becomes.colors()));
+                    }
                     board.l56Touched().add(target.permanent().getId());
                 }
                 return;
             }
-            // "Becomes colorless" — until end of turn (Raging Spirit, Ersatz Gnomes' second ability)
-            // or indefinitely (Ersatz Gnomes' first ability, carried off a spell): an override with
-            // no colors.
-            if (instance.effect() instanceof BecomeColorlessUntilEndOfTurnEffect
-                    || (instance.effect() instanceof SetTargetColorEffect colorless && colorless.color() == null)) {
-                for (PermanentSlot target : floatingTargets(gameData, instance, slots, slotsById, board)) {
-                    states.get(target.permanent().getId()).overrideColors(Set.of());
-                    board.l56Touched().add(target.permanent().getId());
-                }
-                return;
-            }
-            CardColor color = switch (instance.effect()) {
-                case GrantColorUntilEndOfTurnEffect becomes -> becomes.color();
-                case GrantColorEffect grant -> grant.color();
-                case SetTargetColorEffect set -> set.color();
-                default -> null;
-            };
+            CardColor color = instance.effect() instanceof GrantColorEffect grant ? grant.color() : null;
             if (color == null) return;
             boolean setting = LayerClassifier.classify(instance.effect(), false).colorSetting();
             for (PermanentSlot target : floatingTargets(gameData, instance, slots, slotsById, board)) {

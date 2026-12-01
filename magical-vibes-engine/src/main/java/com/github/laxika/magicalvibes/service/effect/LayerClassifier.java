@@ -55,9 +55,8 @@ import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetAuraEffect
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetCreatureWhileMonarchEffect;
 import com.github.laxika.magicalvibes.model.effect.GainKeywordsOfCreatureCardsExiledWithSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.BecomeChosenColorsUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.BecomeColorlessEffect;
-import com.github.laxika.magicalvibes.model.effect.BecomeColorlessUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.BecomeCreatureOutsideBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAllCreatureTypesToOwnCreaturesEffect;
@@ -70,8 +69,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantSubtypeToOwnLandsAndLand
 import com.github.laxika.magicalvibes.model.effect.GrantSupertypeToOwnLandsAndLandCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantChosenBasicLandTypeToOwnLandsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantColorUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.SetTargetColorEffect;
 import com.github.laxika.magicalvibes.model.effect.SetChosenNameAndCreatureTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantNonAbilityEffectEffect;
@@ -354,13 +351,6 @@ public final class LayerClassifier {
         // "Becomes colorless" — color-setting with an empty replacement set (CR 105.3).
         map.put(BecomeColorlessEffect.class, new Entry(Set.of(Layer.L5_COLOR),
                 (effect, fromOwnStaticSlot) -> new LayerClassification(Set.of(Layer.L5_COLOR), false, true)));
-        // Setting ("becomes red" — Incite, "becomes blue" — Grand Architect) unless the effect is
-        // additive ("becomes blue in addition to its other colors" — Indigo Faerie).
-        map.put(GrantColorUntilEndOfTurnEffect.class, new Entry(Set.of(Layer.L5_COLOR), (effect, fromOwnStaticSlot) ->
-                new LayerClassification(Set.of(Layer.L5_COLOR), false, !((GrantColorUntilEndOfTurnEffect) effect).additive())));
-        // "Target spell or permanent becomes [color]" indefinitely (Purelace) — replaces colors (CR 105.3).
-        map.put(SetTargetColorEffect.class, new Entry(Set.of(Layer.L5_COLOR),
-                (effect, fromOwnStaticSlot) -> new LayerClassification(Set.of(Layer.L5_COLOR), false, true)));
         // "All permanents are the chosen color in addition to their other colors" (Painter's Servant)
         // — additive, not replacing (CR 105.3 / 613.1e).
         map.put(AllPermanentsGainChosenColorEffect.class, new Entry(Set.of(Layer.L5_COLOR),
@@ -370,12 +360,10 @@ public final class LayerClassifier {
         // "Nonland permanents you control are white" (Celestial Dawn) replaces colors (CR 105.3).
         map.put(ControlledNonlandPermanentsAreColorEffect.class, new Entry(Set.of(Layer.L5_COLOR),
                 (effect, fromOwnStaticSlot) -> new LayerClassification(Set.of(Layer.L5_COLOR), false, true)));
-        // "Becomes the color or colors of your choice" (Prismwake Merrow) — setting (CR 105.3).
-        map.put(BecomeChosenColorsUntilEndOfTurnEffect.class, new Entry(Set.of(Layer.L5_COLOR), (effect, fromOwnStaticSlot) ->
-                new LayerClassification(Set.of(Layer.L5_COLOR), false, true)));
-        // "This creature becomes colorless until end of turn" (Raging Spirit) — setting (CR 105.3).
-        map.put(BecomeColorlessUntilEndOfTurnEffect.class, new Entry(Set.of(Layer.L5_COLOR),
-                (effect, fromOwnStaticSlot) -> new LayerClassification(Set.of(Layer.L5_COLOR), false, true)));
+        // "Becomes [colors]" (Incite, Prismwake Merrow, Raging Spirit's colorless) replaces colors (CR 105.3) unless
+        // it is "in addition to its other colors" (Indigo Faerie).
+        map.put(BecomeColorsEffect.class, new Entry(Set.of(Layer.L5_COLOR), (effect, fromOwnStaticSlot) ->
+                new LayerClassification(Set.of(Layer.L5_COLOR), false, !((BecomeColorsEffect) effect).additive())));
 
         // Layer 6 — ability adding/removing. A changeling grant ("gains all creature types")
         // is ALSO a layer-4 contribution: the keyword defines the object's creature types

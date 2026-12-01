@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.ChangeColorTextEffect;
-import com.github.laxika.magicalvibes.model.effect.SetTargetColorEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
@@ -27,7 +26,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantColorUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTargetSpellOrPermanentIntoLibraryNFromTopEffect;
@@ -353,7 +351,7 @@ public final class EffectResolution {
      * Whether the effect can target a spell on the stack — the successor to the deleted
      * {@code CardEffect.canTargetSpell()}. Almost every effect answers this from its
      * {@link CardEffect#targetSpec()} declaring a {@link TargetPredicate.Kind#SPELL} leaf.
-     * Dual spell-or-permanent effects ({@link ChangeColorTextEffect}, {@link SetTargetColorEffect},
+     * Dual spell-or-permanent effects ({@link ChangeColorTextEffect},
      * {@link PutTargetSpellOrPermanentIntoLibraryNFromTopEffect}) ALSO target a spell independently
      * of their permanent spec; spell targets are validated on the stack path, never by the spec
      * interpreter.
@@ -361,8 +359,6 @@ public final class EffectResolution {
     public static boolean targetsSpellOnStack(CardEffect e) {
         return e.targetSpec().admits(TargetPredicate.Kind.SPELL)
                 || (e instanceof ChangeColorTextEffect c && c.canTargetSpell())
-                || e instanceof SetTargetColorEffect
-                || (e instanceof GrantColorUntilEndOfTurnEffect c && c.canTargetSpell())
                 || e instanceof PutTargetSpellOrPermanentIntoLibraryNFromTopEffect;
     }
 

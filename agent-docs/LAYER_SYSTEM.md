@@ -645,7 +645,7 @@ Reasoning behind the non-obvious mappings:
   was wrong; the card class's `overriding=false` matches the oracle — SevenLayerTest's
   `colorSetterReplacesNaturalColor` was corrected in step 5 to use Nim Deathmantle, the true
   setter, instead). Incite "becomes red" and Grand Architect "becomes blue" replace colors
-  (CR 105.3) → `GrantColorUntilEndOfTurnEffect` is always setting. Nim Deathmantle "is black"
+  (CR 105.3) → `BecomeColorsEffect` is setting unless `additive` ("in addition", Indigo Faerie). Nim Deathmantle "is black"
   (no "in addition") → setting (`overriding=true`).
 - **`AllLandsAreCreaturesEffect` is L4, plus L5 when it names a colour.** The creature type is a
   layer-4 contribution; the fixed base P/T and creature-ness are filled by the effect's handler in

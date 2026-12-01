@@ -4,7 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.effect.SetTargetColorEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate;
 
@@ -18,7 +20,7 @@ public class VodalianMystic extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(SetTargetColorEffect.chosenColorForSpell()),
+                List.of(BecomeColorsEffect.chosenColor(Subjects.targetSpell(), Duration.PERMANENT)),
                 "{T}: Target instant or sorcery spell becomes the color of your choice.",
                 new StackEntryPredicateTargetFilter(
                         new StackEntryTypeInPredicate(Set.of(

@@ -5560,7 +5560,7 @@ public class GameData {
     /** The colors the spell {@code cardId} has become until end of turn, if some effect made it one. */
     public final Optional<Set<CardColor>> spellColorUntilEndOfTurn(UUID cardId) {
         return newestCardEffect(cardId, SpellColorUntilEndOfTurnEffect.class)
-                .map(effect -> Set.of(effect.color()));
+                .map(SpellColorUntilEndOfTurnEffect::colors);
     }
 
     /** Ends what made the spell {@code cardId} a color until end of turn: it resolved, was countered or was cast again. */

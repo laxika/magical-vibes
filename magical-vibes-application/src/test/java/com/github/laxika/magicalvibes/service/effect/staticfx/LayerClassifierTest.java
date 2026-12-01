@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentConditional
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GainKeywordsOfCreatureCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantColorUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseAllCreatureTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
@@ -163,13 +163,18 @@ class LayerClassifierTest {
         }
 
         @Test
-        @DisplayName("GrantColorUntilEndOfTurn is setting (\"becomes red\" — Incite)")
-        void untilEndOfTurnColorIsSetting() {
-            LayerClassification classification = LayerClassifier.classify(
-                    new GrantColorUntilEndOfTurnEffect(CardColor.RED), false);
+        @DisplayName("\"Becomes red\" (Incite) is setting; \"in addition to its other colors\" is additive")
+        void becomeColorsIsSettingUnlessInAddition() {
+            LayerClassification setting = LayerClassifier.classify(
+                    BecomeColorsEffect.of(CardColor.RED, Subjects.target(), Duration.UNTIL_END_OF_TURN), false);
+            LayerClassification additive = LayerClassifier.classify(
+                    BecomeColorsEffect.inAddition(CardColor.BLUE, Subjects.target(), Duration.UNTIL_END_OF_TURN),
+                    false);
 
-            assertThat(classification.layers()).containsExactly(Layer.L5_COLOR);
-            assertThat(classification.colorSetting()).isTrue();
+            assertThat(setting.layers()).containsExactly(Layer.L5_COLOR);
+            assertThat(setting.colorSetting()).isTrue();
+            assertThat(additive.layers()).containsExactly(Layer.L5_COLOR);
+            assertThat(additive.colorSetting()).isFalse();
         }
     }
 

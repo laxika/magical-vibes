@@ -6,13 +6,13 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantColorUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -45,8 +45,7 @@ public class ShadowPuppeteers extends Card {
                                 new AnimatePermanentsEffect(4, 4,
                                         List.of(CardSubtype.DRAGON), Set.of(), null, Set.of(),
                                         Subjects.triggering(), Duration.UNTIL_END_OF_TURN),
-                                new GrantColorUntilEndOfTurnEffect(
-                                        CardColor.RED, true, Subjects.triggering())),
+                                BecomeColorsEffect.inAddition(CardColor.RED, Subjects.triggering(), Duration.UNTIL_END_OF_TURN)),
                         "Have it become a red Dragon with base power and toughness 4/4 until end of turn?"));
     }
 }

@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.effect.GrantColorUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantHexproofFromOwnColorsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -20,11 +22,11 @@ public class TamMindfulFirstYear extends Card {
                 true,
                 null,
                 List.of(
-                        new GrantColorUntilEndOfTurnEffect(CardColor.WHITE, true),
-                        new GrantColorUntilEndOfTurnEffect(CardColor.BLUE, true),
-                        new GrantColorUntilEndOfTurnEffect(CardColor.BLACK, true),
-                        new GrantColorUntilEndOfTurnEffect(CardColor.RED, true),
-                        new GrantColorUntilEndOfTurnEffect(CardColor.GREEN, true)
+                        BecomeColorsEffect.inAddition(CardColor.WHITE, Subjects.target(), Duration.UNTIL_END_OF_TURN),
+                        BecomeColorsEffect.inAddition(CardColor.BLUE, Subjects.target(), Duration.UNTIL_END_OF_TURN),
+                        BecomeColorsEffect.inAddition(CardColor.BLACK, Subjects.target(), Duration.UNTIL_END_OF_TURN),
+                        BecomeColorsEffect.inAddition(CardColor.RED, Subjects.target(), Duration.UNTIL_END_OF_TURN),
+                        BecomeColorsEffect.inAddition(CardColor.GREEN, Subjects.target(), Duration.UNTIL_END_OF_TURN)
                 ),
                 "{T}: Target creature you control becomes all colors until end of turn.",
                 TargetFilters.creatureYouControl()

@@ -2170,7 +2170,7 @@ class PredicateEvaluationServiceTest {
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
             gd.addFloatingEffect(com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect.onPermanent(
                     "Test", null, player1Id,
-                    new com.github.laxika.magicalvibes.model.effect.BecomeChosenColorsUntilEndOfTurnEffect(
+                    new com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect(
                             EnumSet.of(CardColor.BLUE)),
                     perm.getId(), com.github.laxika.magicalvibes.model.effect.Duration.UNTIL_END_OF_TURN));
 

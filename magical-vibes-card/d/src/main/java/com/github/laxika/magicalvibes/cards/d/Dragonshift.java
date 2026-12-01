@@ -8,9 +8,9 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantColorUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.SetAllOwnCreaturesBasePowerToughnessEffect;
@@ -42,12 +42,12 @@ public class Dragonshift extends Card {
                 new LosesAllAbilitiesEffect(Subjects.creaturesYouControl(), Duration.UNTIL_END_OF_TURN)));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
-                new GrantColorUntilEndOfTurnEffect(CardColor.BLUE),
-                new GrantColorUntilEndOfTurnEffect(CardColor.BLUE, Subjects.creaturesYouControl())));
+                BecomeColorsEffect.of(CardColor.BLUE, Subjects.target(), Duration.UNTIL_END_OF_TURN),
+                BecomeColorsEffect.of(CardColor.BLUE, Subjects.creaturesYouControl(), Duration.UNTIL_END_OF_TURN)));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
-                new GrantColorUntilEndOfTurnEffect(CardColor.RED, true, Subjects.target(), false),
-                new GrantColorUntilEndOfTurnEffect(CardColor.RED, true, Subjects.creaturesYouControl(), false)));
+                BecomeColorsEffect.inAddition(CardColor.RED, Subjects.target(), Duration.UNTIL_END_OF_TURN),
+                BecomeColorsEffect.inAddition(CardColor.RED, Subjects.creaturesYouControl(), Duration.UNTIL_END_OF_TURN)));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
                 new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.DRAGON),
