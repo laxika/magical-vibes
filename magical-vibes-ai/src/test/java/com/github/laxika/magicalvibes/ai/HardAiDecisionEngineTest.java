@@ -71,6 +71,7 @@ import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.l.LivingInferno;
 import com.github.laxika.magicalvibes.cards.r.RatsFeast;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SaidDone;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.i.IslandSanctuary;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
@@ -3018,6 +3019,35 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         gd.landsPlayedThisTurn.put(player1.getId(), 1);
 
         assertThat(ai.prepareModalSpellCast(gd, disruption)).isNull();
+    }
+
+    @Test
+    @DisplayName("Hard AI casts only the instant half of a sorcery // instant split card during its upkeep")
+    void castsOnlyInstantHalfOfSplitCardOutsideMainPhase() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        harness.forceStep(TurnStep.UPKEEP);
+        givePlayerIslands(player1, 3);
+        SaidDone saidDone = new SaidDone();
+        harness.setHand(player1, List.of(saidDone));
+        harness.setGraveyard(player1, List.of(new Shock()));
+
+        HardAiDecisionEngine ai = createHardAi(player1);
+        assertThat(ai.prepareModalSpellCast(gd, saidDone)).isNull();
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(saidDone);
+        assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(Permanent::isTapped);
+
+        giveAiPriority(player1);
+        harness.forceStep(TurnStep.UPKEEP);
+        givePlayerIslands(player1, 1);
+        assertThat(ai.prepareModalSpellCast(gd, saidDone).modeIndex()).isEqualTo(1);
+
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        assertThat(ai.prepareModalSpellCast(gd, saidDone).modeIndex()).isZero();
     }
 
     @Test

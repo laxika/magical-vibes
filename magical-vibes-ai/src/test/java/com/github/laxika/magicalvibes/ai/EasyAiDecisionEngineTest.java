@@ -93,6 +93,7 @@ import com.github.laxika.magicalvibes.cards.s.SelectiveSnare;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.SheerDrop;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SaidDone;
 import com.github.laxika.magicalvibes.cards.s.SpiritFlare;
 import com.github.laxika.magicalvibes.cards.s.StrengthOfTheTajuru;
 import com.github.laxika.magicalvibes.cards.t.Tromokratis;
@@ -1086,6 +1087,33 @@ class EasyAiDecisionEngineTest {
             testGd.landsPlayedThisTurn.put(aiTestPlayer.getId(), 1);
 
             assertThat(easyAi.prepareModalSpellCast(testGd, disruption)).isNull();
+        }
+
+        @Test
+        @DisplayName("Easy AI casts only the instant half of a sorcery // instant split card during its upkeep")
+        void castsOnlyInstantHalfOfSplitCardOutsideMainPhase() {
+            giveAiPriority();
+            testHarness.forceStep(TurnStep.UPKEEP);
+            giveManaSources(Island::new, 3);
+            SaidDone saidDone = new SaidDone();
+            testHarness.setHand(aiTestPlayer, List.of(saidDone));
+            testHarness.setGraveyard(aiTestPlayer, List.of(new Shock()));
+
+            assertThat(easyAi.prepareModalSpellCast(testGd, saidDone)).isNull();
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).isEmpty();
+            assertThat(testGd.playerHands.get(aiTestPlayer.getId())).containsExactly(saidDone);
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId())).noneMatch(Permanent::isTapped);
+
+            giveAiPriority();
+            testHarness.forceStep(TurnStep.UPKEEP);
+            giveManaSources(Island::new, 1);
+            assertThat(easyAi.prepareModalSpellCast(testGd, saidDone).modeIndex()).isEqualTo(1);
+
+            testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            assertThat(easyAi.prepareModalSpellCast(testGd, saidDone).modeIndex()).isZero();
         }
 
         @Test

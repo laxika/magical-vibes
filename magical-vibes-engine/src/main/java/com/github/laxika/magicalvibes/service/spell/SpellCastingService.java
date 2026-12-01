@@ -1672,11 +1672,12 @@ public class SpellCastingService {
     }
 
     /**
-     * Characteristics that decide casting timing for the chosen mode. A split card uses its chosen half; a
-     * modal double-faced card whose single chosen mode declares its own cost or spell type (e.g. the back
-     * face of Flamescroll Celebrant, an instant) is timed as that mode.
+     * Characteristics that decide casting timing for the chosen mode. A split card uses its chosen half
+     * (CR 709.3a); a modal double-faced card whose single chosen mode declares its own cost or spell type
+     * (e.g. the back face of Flamescroll Celebrant, an instant) is timed as that mode. Returns {@code card}
+     * itself when the mode doesn't change its timing characteristics, otherwise a runtime copy.
      */
-    private static Card selectedModeTimingCharacteristics(Card card, int modeEncoding) {
+    public static Card selectedModeTimingCharacteristics(Card card, int modeEncoding) {
         Card split = selectedSplitModeCharacteristics(card, modeEncoding);
         if (split != card || !card.isModalDoubleFaced()) {
             return split;

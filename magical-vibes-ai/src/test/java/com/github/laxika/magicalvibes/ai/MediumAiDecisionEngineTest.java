@@ -97,6 +97,7 @@ import com.github.laxika.magicalvibes.cards.o.Okk;
 import com.github.laxika.magicalvibes.cards.o.Opportunity;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SaidDone;
 import com.github.laxika.magicalvibes.cards.u.Unbury;
 import com.github.laxika.magicalvibes.cards.u.UrgentNecropsy;
 import com.github.laxika.magicalvibes.cards.v.VanishIntoEternity;
@@ -2259,6 +2260,33 @@ class MediumAiDecisionEngineTest {
         gd.landsPlayedThisTurn.put(aiPlayer.getId(), 1);
 
         assertThat(ai.prepareModalSpellCast(gd, disruption)).isNull();
+    }
+
+    @Test
+    @DisplayName("Medium AI casts only the instant half of a sorcery // instant split card during its upkeep")
+    void castsOnlyInstantHalfOfSplitCardOutsideMainPhase() {
+        giveAiPriority();
+        harness.forceStep(TurnStep.UPKEEP);
+        giveAiIslands(3);
+        SaidDone saidDone = new SaidDone();
+        harness.setHand(aiPlayer, List.of(saidDone));
+        harness.setGraveyard(aiPlayer, List.of(new Shock()));
+
+        assertThat(ai.prepareModalSpellCast(gd, saidDone)).isNull();
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(aiPlayer.getId())).containsExactly(saidDone);
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).noneMatch(Permanent::isTapped);
+
+        giveAiPriority();
+        harness.forceStep(TurnStep.UPKEEP);
+        giveAiIslands(1);
+        assertThat(ai.prepareModalSpellCast(gd, saidDone).modeIndex()).isEqualTo(1);
+
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        assertThat(ai.prepareModalSpellCast(gd, saidDone).modeIndex()).isZero();
     }
 
     @Test

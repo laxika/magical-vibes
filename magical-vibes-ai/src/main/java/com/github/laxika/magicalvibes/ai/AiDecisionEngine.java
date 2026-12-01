@@ -104,6 +104,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
+import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameService;
@@ -3977,12 +3978,16 @@ public abstract class AiDecisionEngine {
      * land play (main phase of the AI's own turn, empty stack, a land drop left), and a spell
      * face needs its own timing and cost. Without this, an instant // land MDFC whose front face
      * has no target was "cast" as its land face during the draw step and refused by the engine.
+     * Likewise a split card's half is only valid when that half's own timing allows casting it now.
      */
     private boolean isModalModeValid(GameData gameData, Card card, int optionIndex,
                                      ChooseOneEffect.ChooseOneOption option) {
         if (isModalDoubleFacedBackFaceOption(card, optionIndex)
                 && !actionAvailabilityService.isCardPlayable(gameData, aiPlayer.getId(), card.getBackFaceCard(),
                 manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()), 0)) {
+            return false;
+        }
+        if (!canCastModeWithTimingNow(gameData, card, optionIndex)) {
             return false;
         }
         for (CardEffect modeEffect : option.effects()) {
@@ -4000,6 +4005,31 @@ public abstract class AiDecisionEngine {
             return !targetSelector.findValidGraveyardTargets(gameData, card, aiPlayer.getId()).isEmpty();
         }
         return true;
+    }
+
+    /**
+     * Whether the timing of the single mode {@code optionIndex} lets the AI cast it now. Only the chosen half of
+     * a split card is evaluated to see if it can be cast (CR 709.3a), so the whole card being castable — Said //
+     * Done is, during an upkeep, through its instant half — says nothing about its sorcery half. Modes that don't
+     * change the card's timing characteristics were already judged with the card itself.
+     */
+    private boolean canCastModeWithTimingNow(GameData gameData, Card card, int optionIndex) {
+        ChooseOneEffect coe = findChooseOneEffect(card);
+        if (coe == null || coe.choicesRequired() > 1) {
+            return true;
+        }
+        int encoded = coe.variableModeCount()
+                ? ChooseOneEffect.encodeModeSelection(coe.choicesRequired(), coe.choicesMax(), new int[]{optionIndex})
+                : optionIndex;
+        Card timing = SpellCastingService.selectedModeTimingCharacteristics(card, encoded);
+        if (timing == card) {
+            return true;
+        }
+        UUID playerId = aiPlayer.getId();
+        return castingPermissionService.canCastWithTiming(gameData, playerId, timing,
+                playerId.equals(gameData.activePlayerId),
+                gameData.currentStep == TurnStep.PRECOMBAT_MAIN || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN,
+                gameData.stack.isEmpty(), encoded);
     }
 
     /** True when {@code optionIndex} is the option of a modal double-faced card that selects its back face. */
