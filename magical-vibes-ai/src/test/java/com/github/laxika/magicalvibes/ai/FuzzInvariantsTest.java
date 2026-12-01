@@ -2,12 +2,17 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
+import com.github.laxika.magicalvibes.cards.b.BlurryVisionary;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -448,6 +453,62 @@ class FuzzInvariantsTest {
 
         assertThat(invariants.check(gd)).isNull();
         assertThat(invariants.check(gd)).contains("Essence of Ajani").contains("found 2 times");
+    }
+
+    @Test
+    @DisplayName("A card Blurry Visionary fuses behind another as its back face is counted by conservation")
+    void cardFusedAsBackFaceIsCountedByConservation() {
+        Card front = new GrizzlyBears();
+        Card back = new LlanowarElves();
+        fuseTopTwoWithBlurryVisionary(front, back);
+
+        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId).containsExactly(front.getId());
+        assertThat(checkTwice()).isNull();
+    }
+
+    @Test
+    @DisplayName("A fused card's back face is still counted after its front face is cast onto the battlefield")
+    void fusedBackFaceIsCountedOnTheBattlefield() {
+        Card front = new GrizzlyBears();
+        Card back = new LlanowarElves();
+        fuseTopTwoWithBlurryVisionary(front, back);
+
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castCreature(player1, 0, 0);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        assertThat(checkTwice()).isNull();
+    }
+
+    @Test
+    @DisplayName("A card that is both a fused back face and a separate card is reported by conservation")
+    void fusedBackFaceAlsoInAnotherZoneIsReported() {
+        Card front = new GrizzlyBears();
+        Card back = new LlanowarElves();
+        fuseTopTwoWithBlurryVisionary(front, back);
+
+        gd.playerGraveyards.get(player1.getId()).add(back);
+
+        assertThat(invariants.check(gd)).isNull();
+        assertThat(invariants.check(gd)).contains("Llanowar Elves").contains("found 2 times");
+    }
+
+    /** Resolves Blurry Visionary over a two-card library, putting {@code front} in front of {@code back}. */
+    private void fuseTopTwoWithBlurryVisionary(Card front, Card back) {
+        harness.setLibrary(player1, List.of(front, back));
+        harness.setHand(player1, List.of());
+        Card visionary = new BlurryVisionary();
+        invariants = new FuzzInvariants(harness.getGameQueryService(), Map.of(
+                visionary.getId(), visionary.getName(),
+                front.getId(), front.getName(),
+                back.getId(), back.getName()));
+
+        harness.castFromHand(player1, visionary, "{3}{U}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test

@@ -175,7 +175,11 @@ final class FuzzInvariants {
      * Token and copy cards created mid-game are ignored (they may legitimately
      * cease to exist). Permanents are counted via {@link Permanent#getOriginalCard()}
      * because that is the object the engine moves between zones (transformed
-     * permanents carry a different face on {@code getCard()}).
+     * permanents carry a different face on {@code getCard()}). A card's back face is counted
+     * too, because two physical cards can become one modal double-faced card for the rest of
+     * the game (Blurry Visionary): the card put behind lives on only as the fused card's back
+     * face. Ordinary double-faced cards get a fresh id for their back face, so counting it
+     * never touches the initial pool.
      */
     private String findConservationViolation(GameData gd) {
         Map<UUID, Integer> counts = new HashMap<>();
@@ -192,7 +196,7 @@ final class FuzzInvariants {
             }
         }
         for (ExiledCardEntry entry : gd.exiledCards) {
-            counts.merge(entry.card().getId(), 1, Integer::sum);
+            countCard(entry.card(), counts);
         }
         for (StackEntry entry : gd.stack) {
             // Ability entries reference a source card that is already counted in its
@@ -203,7 +207,7 @@ final class FuzzInvariants {
                 continue;
             }
             if (entry.getCard() != null) {
-                counts.merge(entry.getCard().getId(), 1, Integer::sum);
+                countCard(entry.getCard(), counts);
             }
         }
 
@@ -221,7 +225,7 @@ final class FuzzInvariants {
 
     private void countPermanentCard(Permanent permanent, Map<UUID, Integer> counts) {
         if (permanent.getOriginalCard() != null) {
-            counts.merge(permanent.getOriginalCard().getId(), 1, Integer::sum);
+            countCard(permanent.getOriginalCard(), counts);
         }
     }
 
@@ -230,7 +234,16 @@ final class FuzzInvariants {
             return;
         }
         for (Card c : cards) {
-            counts.merge(c.getId(), 1, Integer::sum);
+            countCard(c, counts);
+        }
+    }
+
+    /** Counts a card and, when it is a different object id, the card fused behind it as its back face. */
+    private void countCard(Card card, Map<UUID, Integer> counts) {
+        counts.merge(card.getId(), 1, Integer::sum);
+        Card backFace = card.getBackFaceCard();
+        if (backFace != null && !backFace.getId().equals(card.getId())) {
+            counts.merge(backFace.getId(), 1, Integer::sum);
         }
     }
 
