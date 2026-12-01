@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.ControllerMainPhase;
-import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhasesAfterMainEffect;
+import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhaseEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostByAttackCountEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
@@ -20,7 +20,7 @@ public class MoraugFuryOfAkoum extends Card {
         addStaticEffect(new BoostByAttackCountEffect(1, 0, Subjects.creaturesYouControl()));
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
                 TriggerOptions.DEFAULT.withInterveningIf(new ControllerMainPhase()),
-                new AdditionalCombatPhasesAfterMainEffect(1,
+                new AdditionalCombatPhaseEffect(1,
                         new UntapPermanentsEffect(Subjects.controlledBy(Subjects.you(),
                                 new PermanentIsCreaturePredicate()))));
     }

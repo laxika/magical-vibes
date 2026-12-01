@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.ControllerMainPhase;
 import com.github.laxika.magicalvibes.model.condition.Freerunning;
-import com.github.laxika.magicalvibes.model.effect.AdditionalCombatMainPhaseEffect;
+import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhaseEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
@@ -27,6 +27,6 @@ public class OverpoweringAttack extends Card {
                         new PermanentIsCreaturePredicate(),
                         new PermanentAttackedThisTurnPredicate())))));
         addSpellEffect(new ConditionalEffect(new ControllerMainPhase(),
-                new AdditionalCombatMainPhaseEffect(1)));
+                AdditionalCombatPhaseEffect.followedByMainPhase(1)));
     }
 }

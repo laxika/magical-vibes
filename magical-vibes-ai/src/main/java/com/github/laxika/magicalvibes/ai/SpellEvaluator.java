@@ -44,7 +44,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.ChosenCreatureOrWarpedCardPower;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
-import com.github.laxika.magicalvibes.model.effect.AdditionalCombatMainPhaseEffect;
+import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhaseEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayMatchingCardsFromGraveyardThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.AirbendTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.BoardWipeEffect;
@@ -1057,7 +1057,7 @@ public class SpellEvaluator {
 
         // Extra combat phase (Relentless Assault) — worth the attack damage it adds;
         // 0 when nothing gets an additional attack, so the cast is never a pure waste.
-        if (effect instanceof AdditionalCombatMainPhaseEffect) {
+        if (effect instanceof AdditionalCombatPhaseEffect extraCombat && extraCombat.followedByMainPhase()) {
             return extraCombatDamageGain(gameData, card, aiPlayerId) * 1.2;
         }
 

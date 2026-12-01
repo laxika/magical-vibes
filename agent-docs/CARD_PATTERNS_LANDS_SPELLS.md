@@ -371,7 +371,7 @@ on what the mana may pay for.
 | Steal creature (permanent, tap ability, power check) | `b/BeguilerOfWills.java` | Tap ability + GainControlOfTargetEffect(PERMANENT) + PermanentAllOfPredicate(PermanentIsCreaturePredicate, PermanentPowerAtMostControlledCreatureCountPredicate) target filter — gain control of creature with power <= your creature count |
 | Steal creature while tapped (source-relative power condition) | `o/OldManOfTheSea.java` | MayNotUntapDuringUntapStepEffect + tap ability + `GainControlOfTargetEffect.whileSourceRemainsTappedAndTargetMatches(...)` with `anyOf(not creature, PermanentPowerAtMostSourcePowerPredicate)` — control ends when the target's power exceeds the source's |
 | Extra turn | `t/TimeStretch.java` | ExtraTurnEffect |
-| Extra combat | `r/RelentlessAssault.java` | AdditionalCombatMainPhaseEffect |
+| Extra combat | `r/RelentlessAssault.java` | `AdditionalCombatPhaseEffect.followedByMainPhase(1).afterThisMainPhase()` |
 | Mill half library (spell) | `t/Traumatize.java` | MillEffect(Divided(CardsInLibrary(TARGET_PLAYER), 2), targetPlayer()) |
 | Mill seven, then exile seven from your graveyard at the next end step | `f/FalseMemories.java` | `MillEffect(7, CONTROLLER)` + `RegisterDelayedStepTriggerEffect.atNext(endStep(ANY), ExileGraveyardCardsEffect(7, OWN))` |
 | Shuffle own GY into library, mill that many | `p/PsychicSpiral.java` | EachPlayerShufflesZonesIntoLibraryEffect(you(), {GRAVEYARD}) + MillEffect(AmountThisWay.shuffledAwayByYou(), targetPlayer()) — the mill reads the shuffle step's count, not MillEffect(CardsInGraveyard) |

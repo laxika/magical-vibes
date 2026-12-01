@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.AdditionalCombatMainPhaseEffect;
+import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhaseEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -36,7 +36,7 @@ public class ResponseResurgence extends Card {
         CardEffect response = DealDamageEffect.toTargetCreature(5);
         CardEffect firstStrikeAndVigilance = new GrantKeywordEffect(
                 Set.of(Keyword.FIRST_STRIKE, Keyword.VIGILANCE), Subjects.otherCreaturesYouControl());
-        CardEffect additionalCombatAndMainPhase = new AdditionalCombatMainPhaseEffect(1, null, true);
+        CardEffect additionalCombatAndMainPhase = AdditionalCombatPhaseEffect.followedByMainPhase(1).afterThisMainPhase();
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

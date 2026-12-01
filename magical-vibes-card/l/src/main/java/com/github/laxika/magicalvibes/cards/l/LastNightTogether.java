@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhasesAfterMainEffect;
+import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhaseEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -31,6 +31,6 @@ public class LastNightTogether extends Card {
                 .addSpellEffect(new GrantKeywordEffect(
                         Set.of(Keyword.VIGILANCE, Keyword.INDESTRUCTIBLE, Keyword.HASTE), Subjects.target()));
 
-        addSpellEffect(new AdditionalCombatPhasesAfterMainEffect(1, true));
+        addSpellEffect(new AdditionalCombatPhaseEffect(1).afterThisMainPhase().onlyTargetsCanAttack());
     }
 }

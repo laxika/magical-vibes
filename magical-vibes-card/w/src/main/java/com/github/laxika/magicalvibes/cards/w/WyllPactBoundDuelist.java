@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.AdditionalCombatMainPhaseEffect;
+import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhaseEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantKeywordsToTriggeringCardEffect;
@@ -110,7 +110,7 @@ public class WyllPactBoundDuelist extends Card {
                     .withPrompt("Pay 5 life to prevent drawing?");
             case RED -> SequenceEffect.of(
                     new UntapPermanentsEffect(Subjects.source()),
-                    new AdditionalCombatMainPhaseEffect(1));
+                    AdditionalCombatPhaseEffect.followedByMainPhase(1));
             case GREEN -> SequenceEffect.of(
                     PerpetuallyBoostCardEffect.toCards(Subjects.sourceObjectCard(), 3, 3),
                     PerpetuallyGrantKeywordsToTriggeringCardEffect.toCards(Subjects.sourceObjectCard(), Keyword.TRAMPLE));

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.ControllerMainPhase;
-import com.github.laxika.magicalvibes.model.effect.AdditionalCombatMainPhaseEffect;
+import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhaseEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -29,6 +29,6 @@ public class Sokenzan extends Card {
                 new UntapPermanentsEffect(Subjects.controlledBy(Subjects.eachPlayer(),
                         new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
                                 new PermanentAttackedThisTurnPredicate())))),
-                new ConditionalEffect(new ControllerMainPhase(), new AdditionalCombatMainPhaseEffect(1))));
+                new ConditionalEffect(new ControllerMainPhase(), AdditionalCombatPhaseEffect.followedByMainPhase(1))));
     }
 }

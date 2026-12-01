@@ -34,7 +34,7 @@ import com.github.laxika.magicalvibes.model.TargetType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.AddManaOnEnchantedLandTapEffect;
-import com.github.laxika.magicalvibes.model.effect.AdditionalCombatMainPhaseEffect;
+import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhaseEffect;
 import com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrRevealCreatureCardCost;
 import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
@@ -582,7 +582,8 @@ public class GameSimulator {
             // surviving attackers to untap, nothing held back after combat) is a dead
             // cast — the few rollout iterations can't reliably punish it, so skip it.
             if (card.getSpellEffects().stream()
-                        .anyMatch(AdditionalCombatMainPhaseEffect.class::isInstance)
+                        .anyMatch(effect -> effect instanceof AdditionalCombatPhaseEffect extraCombat
+                                && extraCombat.followedByMainPhase())
                     && spellEvaluator.extraCombatDamageGain(gd, card, playerId) <= 0) {
                 continue;
             }

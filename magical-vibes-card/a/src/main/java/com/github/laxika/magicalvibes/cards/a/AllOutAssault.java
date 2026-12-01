@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.ControllerMainPhase;
-import com.github.laxika.magicalvibes.model.effect.AdditionalCombatMainPhaseEffect;
+import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhaseEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedAttackUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -21,7 +21,7 @@ public class AllOutAssault extends Card {
         addStaticEffect(new StaticBoostEffect(1, 1, Set.of(Keyword.DEATHTOUCH), Subjects.creaturesYouControl()));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new ControllerMainPhase()),
-                new AdditionalCombatMainPhaseEffect(1),
+                AdditionalCombatPhaseEffect.followedByMainPhase(1),
                 new RegisterDelayedAttackUntapEffect());
     }
 }
