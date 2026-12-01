@@ -19,9 +19,9 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 586 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 584 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
-ledger steps `entry 16 F1` to `entry 16 F5`); 25 step-10 leftovers stay on their own records; and 16 sibling merges are left from
+ledger steps `entry 16 F1` to `entry 16 F5`); 24 step-10 leftovers stay on their own records; and 16 sibling merges are left from
 the retired effect merge plan. One line each: the class or card, what it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
 
 **Why it matters.** Each is a record a new card can't reuse and a handler that copies rules knowledge the shared pieces already
@@ -72,7 +72,6 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Other: `SacrificeEachMatchingPermanentEffect` (7 cards), `RegenerateAllOwnCreaturesEffect` (6), the reveal heads, Mirrorform's copier set (`EachControlledPermanentBecomesCopyOfTargetNonAuraPermanentEffect`): not audited for a fold yet.
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files).
 - Confiscation Coup and Behemoth of Vault 0 keep their pay-energy records: Coup is now `UnlessPaysEffect.youMayPay(new PayEnergyCost(new TargetManaValue()), new GainControlOfTargetEffect(Duration.PERMANENT))` (a fold run; mind the AI's control-stealing view); Behemoth's reflexive "that permanent" was fixed by rules-fixes run MC-2e (2026-11-28).
-- Demonic Hordes' `OpponentChoosesPermanentToSacrificeEffect` and Infernal Denizen's `OpponentMayGainControlOfCreatureYouControlEffect` were `blocked-other` on the old forced-cost fallback list; both are now ordinary steps of their resolution (U4a), so their folds (`ChoosePlayerEffect` + `ChoosePermanentsEffect.chosenBy(playersThisWay(CHOOSE))` + the verb) are open for a fold run. Sure of the code.
 - Eye for an Eye, Harm's Way, Jade Monolith, Shaman en-Kor, General's Regalia, Nova Pentacle: their chosen-source handlers now ask `DamageSourceChoiceSupport.choosable` (rules-fixes DM-3); fold them onto `ChooseDamageSourceEffect` plus a step that reads the choice.
 
 #### Sibling merges left from the effect merge plan (16)
@@ -126,7 +125,7 @@ plan's evidence and gotchas are in `git show de9189717c8:agent-docs/EFFECT_MERGE
 - `TapCreatureCost` into `TapMultiplePermanentsCost`: its own prompt and error strings, the creature check in its handler, and
   `trackTappedCreaturePower`, read by `instanceof` in `AbilityActivationService` and only defined for one creature (step 11).
 
-#### Blocked records by cause (586)
+#### Blocked records by cause (584)
 
 #### The first half prompts mid-step (blocked-step-model) (24)
 
@@ -396,7 +395,7 @@ Folding would add a component only this card sets (the guard rail "never add a p
 - `SuspectChosenOtherCreatureEffect`: Frantic Scapegoat: 'if you do, this creature is no longer suspected' needs a verb that removes the suspected designation, which only this card has.
 - `TargetCreatureDealsPowerDamageToEachTargetEffect`: Spinning Wheel Kick; the bite would need every recipient of its group, and the AI scores this record as creature damage (canDamageCreatures, TargetPower) where the bite's group form is not; one card.
 
-#### Costs, "unless" and payments (50)
+#### Costs, "unless" and payments (48)
 
 - `AllowPlayExiledCostCardThisTurnEffect`: Primordial Mist moved to AllowPlayCardsFromExileEffect.thisTurn(exiledAsCost()) and the this-turn mode deleted; Chitinous Crawler's undurationed 'you may play it' (CR 608.2g, a land too) needs a normal-cost play-now offer over a card subject.
 - `AllureOfTheUnknownEffect`: 'That opponent may cast the exiled card without paying its mana cost' has its cast-now step (`CastCardEffect.of(cards).withoutPayingItsManaCost().castBy(player)`), but needs a subject for the player who made a card choice (`playersThisWay(CHOOSE)` names the cards' owners).
@@ -421,9 +420,7 @@ Folding would add a component only this card sets (the guard rail "never add a p
 - `MayHaveThisLandEnterTappedForRadCountersEffect`: Mariposa Military Base: owner's decision 2026-11-23 (run 25): one of May's 11 cost combinators, step 10's cost-combinator merge; cost-shape.
 - `MayPayLifeForColorlessManaUntilEndOfTurnEffect`: Channel: owner's decision 2026-11-23 (run 25): listed with May's 11 for step 10 (a timed special action, read by AbilityActivationService); cost-shape.
 - `MayReturnPermanentToHandAndEnterWithCountersEffect`: Rescuer Sphinx: owner's decision 2026-11-23 (run 25): one of May's 11 cost combinators (an as-enters return), step 10; cost-shape.
-- `OpponentChoosesPermanentToSacrificeEffect`: Demonic Hordes, cost-shape: the sacrifice is a ForcedCostOrElseEffect fallback run through DestructionSupport.resolveForcedCostElseEffects' per-class list on a carrier entry, where a ChoosePlayerEffect + ChoosePermanentsEffect.chosenBy(playersThisWay(CHOOSE)) ….
 - `OpponentGainsControlOfSourceCreatureEffect`: "an opponent" is a choice at resolution (CR 608.2d) with no subject; the handler takes the first opponent by seat (right for two players) and DestructionSupport calls it as a forced-cost fallback.
-- `OpponentMayGainControlOfCreatureYouControlEffect`: Infernal Denizen, cost-shape: a ForcedCostOrElseEffect fallback (DestructionSupport's per-class list returns once its may prompt starts).
 - `PayLifeOrPayManaCost`: Redirect Lightning: a choice between two costs (5 life or {2}) as an additional cost, with payment units for waived base costs.
 - `PerpetuallyReduceCostForHandCardsSharingTargetSpellEffect`: Absorb Energy: 'that spell' is the target spell, read also when it can't be countered (CR 608.2h); CardSharesCardTypeWithCardsPredicate binds a CardSubject and cardsThisWay(COUNTER_SPELL) names nothing when the counter fails.
 - `ProtectionRacketEffect`: Protection Racket: repeat a process for each opponent in turn order (reveal the top card, that opponent may pay life equal to its mana value, exile it, else into your hand): no for-each-player repeat over a step sequence; one card.

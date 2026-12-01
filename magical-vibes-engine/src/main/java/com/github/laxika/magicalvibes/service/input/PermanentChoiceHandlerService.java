@@ -404,7 +404,6 @@ public class PermanentChoiceHandlerService {
                         && !destroy.exile()
                 || context instanceof PermanentChoiceContext.EachOpponentChoosesGreatestPowerCreatureToDestroy
                 || context instanceof PermanentChoiceContext.EachPlayerChoosesCreatureToDestroy
-                || context instanceof PermanentChoiceContext.OpponentChoosesPermanentToSacrifice
                 || context instanceof PermanentChoiceContext.SacrificePermanentAndReturnTargetCards
                 || context instanceof PermanentChoiceContext.SacrificeCreatureCreateSizedTokenEqualToPower
                 || context instanceof PermanentChoiceContext.SacrificeArtifactForDividedDamage
@@ -415,8 +414,7 @@ public class PermanentChoiceHandlerService {
                 || context instanceof PermanentChoiceContext.LandEquilibriumSacrifice
                 || context instanceof PermanentChoiceContext.FreeCastSacrificeCost freeCast
                         && paysOnlySacrificeCosts(freeCast.entry())
-                || context instanceof PermanentChoiceContext.CelestialJudgmentChoice
-                || context instanceof PermanentChoiceContext.ChooseOpponentForPermanentSacrifice;
+                || context instanceof PermanentChoiceContext.CelestialJudgmentChoice;
     }
 
     /**
@@ -458,8 +456,6 @@ public class PermanentChoiceHandlerService {
                             gameData, permanentId, destroy);
             case PermanentChoiceContext.EachPlayerChoosesCreatureToDestroy destroy ->
                     battlefieldHandler.handleEachPlayerChoosesCreatureToDestroy(gameData, permanentId, destroy);
-            case PermanentChoiceContext.OpponentChoosesPermanentToSacrifice sacrificeChoice ->
-                    battlefieldHandler.handleOpponentChoosesPermanentToSacrifice(gameData, permanentId, sacrificeChoice);
             case PermanentChoiceContext.SacrificePermanentAndReturnTargetCards spar ->
                     battlefieldHandler.handleSacrificePermanentAndReturnTargetCards(gameData, permanentId, spar);
             case PermanentChoiceContext.SacrificeCreatureCreateSizedTokenEqualToPower scsp ->
@@ -482,8 +478,6 @@ public class PermanentChoiceHandlerService {
                     inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
                 }
             }
-            case PermanentChoiceContext.ChooseOpponentForPermanentSacrifice chooseOpponent ->
-                    battlefieldHandler.handleChooseOpponentForPermanentSacrifice(gameData, permanentId, chooseOpponent);
             default -> throw new IllegalStateException("Not a sacrifice or destroy choice: " + choice.context());
         }
     }
@@ -675,8 +669,6 @@ public class PermanentChoiceHandlerService {
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
         } else if (context instanceof PermanentChoiceContext.AwakenTheMaelstromCounterCreatureChoice) {
             battlefieldHandler.handleAwakenTheMaelstromCounterCreatureChoice(gameData, permanentId);
-        } else if (context instanceof PermanentChoiceContext.OpponentMayGainControlOfCreatureYouControl opponentSteal) {
-            battlefieldHandler.handleOpponentMayGainControlOfCreatureYouControl(gameData, permanentId, opponentSteal);
         } else if (context instanceof PermanentChoiceContext.GainControlOfDefendingPlayerCreatureAndAttack gainControl) {
             battlefieldHandler.handleGainControlOfDefendingPlayerCreatureAndAttack(gameData, permanentId, gainControl);
         } else if (context instanceof PermanentChoiceContext.ActivatedAbilityCostChoice costChoice) {

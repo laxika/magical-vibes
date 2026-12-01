@@ -1,22 +1,25 @@
 package com.github.laxika.magicalvibes.cards.i;
 
-import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
-import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
-import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.condition.NotCondition;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.EachPlayerMayEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
-import com.github.laxika.magicalvibes.model.effect.OpponentMayGainControlOfCreatureYouControlEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -34,7 +37,20 @@ public class InfernalDenizen extends Card {
                 new ConditionalEffect(new ControlsPermanentCount(2, new PermanentHasSubtypePredicate(CardSubtype.SWAMP)),
                         new SacrificePermanentsEffect(2, new PermanentHasSubtypePredicate(CardSubtype.SWAMP), Subjects.you())),
                 new ConditionalEffect(new NotCondition(HappenedThisWay.atLeast(StepKind.SACRIFICE, 2)),
-                        SequenceEffect.of(new TapPermanentsEffect(Subjects.source()), new OpponentMayGainControlOfCreatureYouControlEffect(Duration.WHILE_SOURCE_REMAINS)))));
+                        SequenceEffect.of(
+                                new TapPermanentsEffect(Subjects.source()),
+                                ChoosePlayerEffect.opponent(),
+                                EachPlayerMayEffect.of(Subjects.playersThisWay(StepKind.CHOOSE),
+                                        "Gain control of a creature its controller controls?",
+                                        opponent -> SequenceEffect.of(
+                                                ChoosePermanentsEffect.exactly(1,
+                                                                Subjects.controlledBy(Subjects.you(),
+                                                                        new PermanentIsCreaturePredicate()),
+                                                                "a creature to gain control of")
+                                                        .chosenBy(opponent),
+                                                GainControlOfTargetEffect.of(Subjects.thisWay(StepKind.CHOOSE),
+                                                                Duration.WHILE_SOURCE_REMAINS)
+                                                        .gainedBy(opponent)))))));
 
         // {T}: Gain control of target creature for as long as this creature remains on the battlefield.
         addActivatedAbility(new ActivatedAbility(

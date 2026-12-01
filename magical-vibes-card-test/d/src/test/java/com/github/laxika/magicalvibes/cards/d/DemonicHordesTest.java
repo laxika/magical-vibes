@@ -132,6 +132,37 @@ class DemonicHordesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With two opponents, the opponent its controller chooses picks which land is sacrificed")
+    void chosenOpponentPicksTheLand() {
+        Player player3 = harness.addOpponent("Charlie");
+        Permanent hordes = addCreatureReady(player1, new DemonicHordes());
+        Permanent firstLand = harness.addToBattlefieldAndReturn(player1, new Island());
+        Permanent secondLand = harness.addToBattlefieldAndReturn(player1, new Island());
+        harness.addToBattlefield(player3, new Island());
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+
+        PendingInteraction.PermanentChoice opponentChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(opponentChoice.playerId()).isEqualTo(player1.getId());
+        harness.handlePermanentChosen(player1, player3.getId());
+
+        PendingInteraction.PermanentChoice landChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(landChoice.playerId()).isEqualTo(player3.getId());
+        assertThat(landChoice.validIds()).containsExactlyInAnyOrder(firstLand.getId(), secondLand.getId());
+        harness.handlePermanentChosen(player3, secondLand.getId());
+
+        assertThat(hordes.isTapped()).isTrue();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .contains(firstLand)
+                .doesNotContain(secondLand);
+        harness.assertOnBattlefield(player3, "Island");
+    }
+
+    @Test
     @DisplayName("Unpaid upkeep still sacrifices a land when Demonic Hordes is already tapped")
     void unpaidUpkeepWhileTappedStillSacrificesLand() {
         Permanent hordes = addCreatureReady(player1, new DemonicHordes());

@@ -434,15 +434,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             List<UUID> chosenPermanentIds
     ) implements PermanentChoiceContext {}
 
-    /** The controller chooses the opponent who will choose a matching permanent to sacrifice. */
-    record ChooseOpponentForPermanentSacrifice(UUID sacrificingPlayerId, String sourceCardName,
-                                                PermanentPredicate filter) implements PermanentChoiceContext {}
-
-    /** The chosen opponent chooses a matching permanent controlled by the sacrificing player. */
-    record OpponentChoosesPermanentToSacrifice(UUID choosingPlayerId, UUID sacrificingPlayerId,
-                                               String sourceCardName, PermanentPredicate filter)
-            implements PermanentChoiceContext {}
-
     /** The controller chooses the opponent who will choose a permanent to exile until the source leaves. */
     record ChooseOpponentForPermanentExile(Card sourceCard, UUID sourcePermanentId,
                                            UUID controllerId, PermanentPredicate filter)
@@ -717,18 +708,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
     /** Awaken the Maelstrom: choose a creature for the next counter allocation. */
     record AwakenTheMaelstromCounterCreatureChoice() implements PermanentChoiceContext {}
-
-    /**
-     * Opponent accepted Infernal Denizen's upkeep may and is picking which creature of
-     * {@code victimControllerId}'s to gain control of for {@code duration}, keyed to {@code sourcePermanentId}.
-     */
-    record OpponentMayGainControlOfCreatureYouControl(
-            UUID choosingOpponentId,
-            UUID victimControllerId,
-            UUID sourcePermanentId,
-            String sourceCardName,
-            com.github.laxika.magicalvibes.model.effect.Duration duration
-    ) implements PermanentChoiceContext {}
 
     /** The attacking player chooses a defending player's creature to gain control of until end of turn. */
     record GainControlOfDefendingPlayerCreatureAndAttack(

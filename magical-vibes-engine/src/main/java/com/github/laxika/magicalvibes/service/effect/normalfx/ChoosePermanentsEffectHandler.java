@@ -60,9 +60,11 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         List<Permanent> candidates = attachFits(gameData, entry, choose,
                 subjectResolutionService.permanents(gameData, entry, effect, choose.candidates()).stream()
                         .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent)).toList());
-        entry.recordStep(StepKind.CHOOSE, StepOutcome.NONE);
+        // The chooser and sacrificer may be the players an earlier CHOOSE step chose ("of an opponent's choice"): this
+        // step's own outcome replaces that one only once it is made (record), or here when nothing is chosen.
         UUID chooserId = chooserId(gameData, entry, choose);
         if (chooserId == null) {
+            entry.recordStep(StepKind.CHOOSE, StepOutcome.NONE);
             return;
         }
         if (choose.sacrificing() && choose.chosenByEach()) {
@@ -71,12 +73,14 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                     .filter(permanent -> !gameQueryService.cantBeChosenToSacrifice(gameData, permanent))
                     .toList();
         } else if (choose.sacrificing()) {
-            // One to sacrifice: a permanent the chooser couldn't sacrifice is no option (CR 608.2d, 701.21a). When
-            // they could sacrifice none of theirs, a required choice is still made among them, as the rest of the
-            // instruction reads it ("return the other", Barrin's Spite); the sacrifice then does nothing.
+            // One to sacrifice: a permanent its sacrificer (the chooser unless named) couldn't sacrifice is no option
+            // (CR 608.2d, 701.21a). When they could sacrifice none of theirs, a required choice is still made among
+            // them, as the rest of the instruction reads it ("return the other", Barrin's Spite); the sacrifice then
+            // does nothing.
+            UUID sacrificerId = sacrificerId(gameData, entry, choose, chooserId);
             List<Permanent> theirs = candidates.stream()
-                    .filter(permanent -> chooserId.equals(gameQueryService.findPermanentController(gameData,
-                            permanent.getId())))
+                    .filter(permanent -> sacrificerId != null && sacrificerId.equals(
+                            gameQueryService.findPermanentController(gameData, permanent.getId())))
                     .toList();
             List<Permanent> sacrificeable = theirs.stream()
                     .filter(permanent -> !gameQueryService.cantBeChosenToSacrifice(gameData, permanent))
@@ -87,6 +91,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         int maximum = choose.maximum() == null ? candidates.size() : Math.min(candidates.size(),
                 amountEvaluationService.evaluate(gameData, choose.maximum(), context));
         if (maximum <= 0) {
+            entry.recordStep(StepKind.CHOOSE, StepOutcome.NONE);
             gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), ": there is nothing to choose."));
             return;
         }
@@ -287,21 +292,31 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         return present;
     }
 
-    /** The player who chooses: the controller, or the one the effect names as it resolves; {@code null} for none. */
     /**
-     * Whether the chooser of a {@link ChoosePermanentsEffect#sacrificing()} choice controls a candidate they could
+     * Whether the sacrificer of a {@link ChoosePermanentsEffect#sacrificing()} choice controls a candidate they could
      * sacrifice. "You may sacrifice one of them" with none of them sacrificeable offers no sacrifice option
      * (CR 608.2d), so the "may" isn't asked.
      */
     public boolean couldSacrificeAny(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose) {
         UUID chooserId = chooserId(gameData, entry, choose);
-        return chooserId != null && attachFits(gameData, entry, choose,
+        UUID sacrificerId = chooserId == null ? null : sacrificerId(gameData, entry, choose, chooserId);
+        return sacrificerId != null && attachFits(gameData, entry, choose,
                 subjectResolutionService.permanents(gameData, entry, choose, choose.candidates())).stream()
                 .anyMatch(permanent -> !gameQueryService.cantBeChosen(gameData, permanent)
-                        && chooserId.equals(gameQueryService.findPermanentController(gameData, permanent.getId()))
+                        && sacrificerId.equals(gameQueryService.findPermanentController(gameData, permanent.getId()))
                         && !gameQueryService.cantBeChosenToSacrifice(gameData, permanent));
     }
 
+    /** Who sacrifices the one chosen: the {@link ChoosePermanentsEffect#sacrificer()}, else the chooser. */
+    private UUID sacrificerId(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose, UUID chooserId) {
+        if (choose.sacrificer() == null) {
+            return chooserId;
+        }
+        List<UUID> players = subjectResolutionService.players(gameData, entry, choose, choose.sacrificer());
+        return players.isEmpty() ? null : players.getFirst();
+    }
+
+    /** The player who chooses: the controller, or the one the effect names as it resolves; {@code null} for none. */
     private UUID chooserId(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose) {
         if (choose.chooser() == null) {
             return entry.getControllerId();
@@ -314,6 +329,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         UUID chooserId = chooserId(gameData, entry, choose);
         String chooser = gameData.playerIdToName.get(chooserId != null ? chooserId : entry.getControllerId());
         if (chosen.isEmpty()) {
+            entry.recordStep(StepKind.CHOOSE, StepOutcome.NONE);
             gameLogService.append(gameData, GameLog.text(chooser + " chooses nothing."));
             return;
         }

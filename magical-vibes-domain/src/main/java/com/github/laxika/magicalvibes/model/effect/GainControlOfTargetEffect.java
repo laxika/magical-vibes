@@ -37,8 +37,10 @@ import java.util.Objects;
  *                           player it names ("target player gains control of up to three target creatures until end
  *                           of turn", "target opponent gains control of all other permanents you control", "target
  *                           opponent chosen at random gains control of this enchantment" with
- *                           {@code targetPlayerChosenAtRandom()}); another
- *                           player gains control only permanently or until end of turn, with no rider
+ *                           {@code targetPlayerChosenAtRandom()}, "an opponent may gain control of a creature you
+ *                           control of their choice for as long as this creature remains on the battlefield" with
+ *                           {@code acceptedPlayers()}); another player gains control only permanently, until end of
+ *                           turn or while the source remains on the battlefield, with no rider
  */
 public record GainControlOfTargetEffect(Duration duration, CardSubtype grantedSubtype,
                                         boolean tapWhenControlLost,
@@ -53,10 +55,11 @@ public record GainControlOfTargetEffect(Duration duration, CardSubtype grantedSu
             throw new IllegalArgumentException("Control is gained of the target or of no target: " + subject);
         }
         if (gainer != null && !(gainer instanceof PlayerSubject.You)
-                && (!(Duration.PERMANENT.equals(duration) || Duration.UNTIL_END_OF_TURN.equals(duration))
+                && (!(Duration.PERMANENT.equals(duration) || Duration.UNTIL_END_OF_TURN.equals(duration)
+                        || Duration.WHILE_SOURCE_REMAINS.equals(duration))
                         || grantedSubtype != null || tapWhenControlLost || opponentChoosesTarget)) {
-            throw new IllegalArgumentException("Another player gains control permanently or until end of turn: "
-                    + gainer + " " + duration);
+            throw new IllegalArgumentException("Another player gains control permanently, until end of turn or "
+                    + "while the source remains: " + gainer + " " + duration);
         }
     }
 

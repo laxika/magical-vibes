@@ -114,6 +114,20 @@ class InfernalDenizenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An accepting opponent takes the Denizen, its controller's only creature, without a choice prompt")
+    void loneCreatureIsTakenUnasked() {
+        Permanent denizen = harness.addToBattlefieldAndReturn(player1, new InfernalDenizen());
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(denizen);
+        assertThat(denizen.isTapped()).isTrue();
+    }
+
+    @Test
     @DisplayName("Opponent may decline the steal after Denizen taps")
     void opponentMayDeclineSteal() {
         harness.addToBattlefield(player1, new InfernalDenizen());

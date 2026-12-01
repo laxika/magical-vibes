@@ -454,6 +454,35 @@ class GainControlOfTargetEffectHandlerTest {
         }
 
         @Test
+        @DisplayName("Another player the effect names gains control of a chosen permanent while the source remains")
+        void anotherPlayerGainsControlWhileSourceRemains() {
+            Card card = createCard("Infernal Denizen");
+            Permanent source = createCreature("Infernal Denizen");
+            Permanent chosen = createCreature("Grizzly Bears");
+            gd.playerBattlefields.get(player1Id).add(source);
+            gd.playerBattlefields.get(player1Id).add(chosen);
+            GainControlOfTargetEffect effect = GainControlOfTargetEffect.of(Subjects.thisWay(StepKind.CHOOSE),
+                    Duration.WHILE_SOURCE_REMAINS).gainedBy(Subjects.acceptedPlayers());
+            StackEntry entry = entryWithTargetAndSource(card, player1Id, List.of(effect), null, source.getId());
+            when(subjectResolutionService.players(gd, entry, effect, Subjects.acceptedPlayers()))
+                    .thenReturn(List.of(player2Id));
+            when(subjectResolutionService.permanents(gd, entry, effect, Subjects.thisWay(StepKind.CHOOSE)))
+                    .thenReturn(List.of(chosen));
+            when(gameQueryService.findPermanentById(gd, source.getId())).thenReturn(source);
+            when(gameQueryService.findPermanentById(gd, chosen.getId())).thenReturn(chosen);
+            when(gameQueryService.findPermanentController(gd, chosen.getId())).thenReturn(player1Id, player2Id);
+            when(creatureControlService.applyControlEffect(gd, player2Id, chosen, effect,
+                    Duration.WHILE_SOURCE_REMAINS, source.getId(), "Infernal Denizen")).thenReturn(true);
+
+            handler.resolve(gd, entry, effect);
+
+            verify(creatureControlService).applyControlEffect(gd, player2Id, chosen, effect,
+                    Duration.WHILE_SOURCE_REMAINS, source.getId(), "Infernal Denizen");
+            assertThat(entry.getResolutionResults().outcome(StepKind.GAIN_CONTROL).objectIds())
+                    .containsExactly(chosen.getId());
+        }
+
+        @Test
         @DisplayName("Records only the permanents whose controller changed")
         void recordsOnlyChangedPermanents() {
             Card card = createCard("Steal");

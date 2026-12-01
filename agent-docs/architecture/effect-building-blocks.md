@@ -342,7 +342,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 - `ChooseCardEffect` (`oneOf`, `upTo`, `oneOfEach`, `atRandom`, `fromEachOwner()`, a chooser `.by(...)`) records CHOOSE over cards;
   `ChoosePermanentsEffect` (`exactly`, `upTo`, `anyNumber`, `atRandom`, `chosenBy(player)`, `oneForEach`, `eachChoosesOne`, `forEachVote`, `toSacrifice()`
   (only candidates the chooser could sacrifice, CR 608.2d, 701.21a; a `MayEffect` it leads isn't asked when none could be,
-  `ChoosePermanentsEffectHandler.couldSacrificeAny`), `thatCanBeAttachedTo` / `thatCanHost`,
+  `ChoosePermanentsEffectHandler.couldSacrificeAny`), `toBeSacrificedBy(player)` (another player chooses which of their
+  permanents `player` sacrifices, "a land of an opponent's choice"), `thatCanBeAttachedTo` / `thatCanHost`,
   `thatTheTriggeringSpellCouldTarget()`) over permanents; `ChoosePlayerEffect` (`opponent()`, `chosenBy(player)`) /
   `ChoosePlayerAtRandomEffect` (`playersThisWay(CHOOSE)`); in a bespoke handler or completion, "an opponent" after an exile or reveal is
   `ChosenOpponentSupport.chooseThen` (a `ChosenOpponentFollowUp` record and its `ChosenOpponentContinuation`; CR 608.2d); `ChooseCardNameAtResolutionEffect` + `CardHasNameChosenThisResolutionPredicate`;

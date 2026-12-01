@@ -48,7 +48,6 @@ import com.github.laxika.magicalvibes.model.effect.ControlEnchantedCreatureEffec
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -92,7 +91,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.GainControlOfDefen
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.MayReturnPermanentToHandAndEnterWithCountersEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.OpponentChoosesPermanentToExileUntilSourceLeavesEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.OpponentChoosesPermanentToSacrificeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PopulateSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PreventCombatDamageByTargetCreatureIfSharesColorWithChosenPermanentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutCounterOnEitherTargetPermanentEffectHandler;
@@ -302,7 +300,6 @@ public class PermanentChoiceBattlefieldHandlerService {
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.TapAndChooseOpponentGainsControlOfSourceAndMatchingPermanentsEffectHandler tapAndChooseOpponentGainsControlHandler;
 
-    private final OpponentChoosesPermanentToSacrificeEffectHandler opponentChoosesPermanentToSacrificeEffectHandler;
 
     private final OpponentChoosesPermanentToExileUntilSourceLeavesEffectHandler opponentChoosesPermanentToExileUntilSourceLeavesEffectHandler;
 
@@ -903,20 +900,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
-    public void handleChooseOpponentForPermanentSacrifice(GameData gameData, UUID playerId,
-            PermanentChoiceContext.ChooseOpponentForPermanentSacrifice context) {
-        opponentChoosesPermanentToSacrificeEffectHandler.completeOpponentChoice(gameData, playerId, context);
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
-    }
-
-    public void handleOpponentChoosesPermanentToSacrifice(GameData gameData, UUID permanentId,
-            PermanentChoiceContext.OpponentChoosesPermanentToSacrifice context) {
-        opponentChoosesPermanentToSacrificeEffectHandler.completePermanentChoice(gameData, permanentId, context);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
     public void handleChooseOpponentForPermanentExile(GameData gameData, UUID playerId,
             PermanentChoiceContext.ChooseOpponentForPermanentExile context) {
         opponentChoosesPermanentToExileUntilSourceLeavesEffectHandler.completeOpponentChoice(
@@ -1032,27 +1015,6 @@ public class PermanentChoiceBattlefieldHandlerService {
             gameData.pendingEffectResolutionEntry.setChosenPermanentId(permanentId);
         }
         gameData.rerunCurrentEffectAfterInteraction = true;
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleOpponentMayGainControlOfCreatureYouControl(GameData gameData, UUID permanentId,
-            PermanentChoiceContext.OpponentMayGainControlOfCreatureYouControl context) {
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-        if (target == null) {
-            throw new IllegalStateException("Target creature no longer exists");
-        }
-        Permanent source = gameQueryService.findPermanentById(gameData, context.sourcePermanentId());
-        if (source == null) {
-            gameLogService.append(gameData,
-                    GameLog.text(context.sourceCardName() + "'s ability has no effect (source left the battlefield)."));
-        } else {
-            var controlEffect = new GainControlOfTargetEffect(context.duration());
-            creatureControlService.applyControlEffect(gameData, context.choosingOpponentId(), target,
-                    controlEffect, context.duration(), context.sourcePermanentId(), context.sourceCardName());
-            log.info("Game {} - {} gains control of {} via {}", gameData.id,
-                    gameData.playerIdToName.get(context.choosingOpponentId()),
-                    target.getCard().getName(), context.sourceCardName());
-        }
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
