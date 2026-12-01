@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentAndTrackWithSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.KarnRestartGameEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerExilesFromHandEffect;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -34,7 +34,7 @@ public class KarnLiberated extends Card {
         // −3: Exile target permanent.
         addActivatedAbility(new ActivatedAbility(
                 -3,
-                List.of(new ExileTargetPermanentAndTrackWithSourceEffect()),
+                List.of(new ExileTargetPermanentEffect().withSource()),
                 "\u22123: Exile target permanent."
         ));
 

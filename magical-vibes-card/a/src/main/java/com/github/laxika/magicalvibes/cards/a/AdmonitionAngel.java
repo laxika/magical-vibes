@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentAndTrackWithSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnAllCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -29,7 +29,7 @@ public class AdmonitionAngel extends Card {
         target(new PermanentPredicateTargetFilter(TARGET,
                 "Target must be another nonland permanent"))
                 .addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
-                        new MayEffect(new ExileTargetPermanentAndTrackWithSourceEffect(),
+                        new MayEffect(new ExileTargetPermanentEffect().withSource(),
                                 "Exile target nonland permanent other than Admonition Angel?"));
 
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),

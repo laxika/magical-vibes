@@ -28,7 +28,8 @@ import org.springframework.stereotype.Component;
 /**
  * Resolves {@link ExileTargetPermanentEffect}. A plain {@code target()} keeps the target path: every chosen target of
  * the effect's group, its controller and last-known card, power and toughness recorded for later steps, and the token for its
- * controller. "That creature" ({@code triggering()}) takes the same path. Every other subject ("this permanent",
+ * controller. "That creature" ({@code triggering()}) takes the same path, which also links the exiled cards to the
+ * source permanent when the effect has a {@link ExileTargetPermanentEffect.SourceLink} (CR 607.2a). Every other subject ("this permanent",
  * "enchanted creature") is found by {@link SubjectResolutionService}; a permanent that already left is not exiled.
  */
 @Slf4j
@@ -41,6 +42,7 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
     private final PermanentRemovalService permanentRemovalService;
     private final DestructionSupport destructionSupport;
     private final SubjectResolutionService subjectResolutionService;
+    private final ExileSupport exileSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -81,6 +83,7 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
                 targets.add(target);
             }
         }
+        UUID linkedSourceId = exile.sourceLink() == null ? null : sourcePermanentId(gameData, entry);
         List<UUID> tokenControllers = new java.util.ArrayList<>();
         List<MovedCard> moved = new java.util.ArrayList<>();
         List<LastKnownCardStats> known = new java.util.ArrayList<>();
@@ -103,7 +106,13 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
                 UUID targetId = target.getId();
                 UUID controllerId = entry.getRemovedPermanentControllers().get(targetId);
                 List<Card> cards = leavingCards(target);
-                if (permanentRemovalService.removePermanentToExile(gameData, target)) {
+                boolean removed = linkedSourceId == null
+                        ? permanentRemovalService.removePermanentToExile(gameData, target)
+                        : permanentRemovalService.removePermanentToExile(gameData, target, linkedSourceId);
+                if (removed) {
+                    if (linkedSourceId != null) {
+                        linkToSource(gameData, entry, exile.sourceLink(), linkedSourceId, target, cards);
+                    }
                     exiled.add(targetId);
                     known.add(lastKnown.get(targetId));
                     if (controllerId != null) {
@@ -128,6 +137,46 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
         for (UUID controllerId : tokenControllers) {
             destructionSupport.createTokenForPlayer(gameData, controllerId, exile.tokenForController(),
                     FaceDownVisibility.sourceName(gameData, entry), entry.getCard().getSetCode());
+        }
+    }
+
+    /**
+     * The source permanent the exiled cards are linked to: the entry's source, else the permanent of the entry's card on
+     * its controller's battlefield; {@code null} when there is none, and the cards are exiled unlinked.
+     */
+    private static UUID sourcePermanentId(GameData gameData, StackEntry entry) {
+        if (entry.getSourcePermanentId() != null) {
+            return entry.getSourcePermanentId();
+        }
+        List<Permanent> battlefield = gameData.playerBattlefields.get(entry.getControllerId());
+        if (battlefield == null) {
+            return null;
+        }
+        return battlefield.stream().filter(permanent -> permanent.getCard() == entry.getCard())
+                .map(Permanent::getId).findFirst().orElse(null);
+    }
+
+    /**
+     * Links the cards {@code target} became in exile to the source (CR 607.2a): each records {@code link}'s ability
+     * link and gets the play permission of a source whose "you may play cards exiled with it" outlives it; with an
+     * imprint, the permanent's card becomes the imprinted card of the source while the source is on the battlefield.
+     */
+    private void linkToSource(GameData gameData, StackEntry entry, ExileTargetPermanentEffect.SourceLink link,
+                              UUID sourceId, Permanent target, List<Card> cards) {
+        for (Card card : cards) {
+            if (card.isToken() || gameData.findExiledCard(card.getId()) == null) {
+                continue;
+            }
+            if (link.abilityLink() != null) {
+                gameData.linkExiledCardToAbility(card.getId(), link.abilityLink());
+            }
+            exileSupport.grantPersistentCastPermission(gameData, card, entry.getCard(), sourceId);
+        }
+        Permanent source = gameQueryService.findPermanentById(gameData, sourceId);
+        Card exiledCard = target.getOriginalCard();
+        if (link.imprint() && source != null && exiledCard != null && !exiledCard.isToken()
+                && gameData.findExiledCard(exiledCard.getId()) != null) {
+            gameData.setImprintedCard(source.getCard(), exiledCard);
         }
     }
 

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentAndTrackWithSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnAllCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -16,15 +16,15 @@ import java.util.List;
 public class Petradon extends Card {
 
     public Petradon() {
-        var exileTargetPermanentAndTrackWithSource = new ExileTargetPermanentAndTrackWithSourceEffect();
+        var exileFirstLand = new ExileTargetPermanentEffect().withSource();
         target(TargetFilters.land())
-                .bindEffect(exileTargetPermanentAndTrackWithSource);
-        var exileTargetPermanentAndTrackWithSource2 = new ExileTargetPermanentAndTrackWithSourceEffect();
+                .bindEffect(exileFirstLand);
+        var exileSecondLand = new ExileTargetPermanentEffect().withSource();
         target(TargetFilters.land())
-                .bindEffect(exileTargetPermanentAndTrackWithSource2);
+                .bindEffect(exileSecondLand);
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                exileTargetPermanentAndTrackWithSource,
-                exileTargetPermanentAndTrackWithSource2);
+                exileFirstLand,
+                exileSecondLand);
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
                 new ReturnAllCardsExiledWithSourceEffect());
         addActivatedAbility(new ActivatedAbility(

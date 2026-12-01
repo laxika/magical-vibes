@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentAndImprintEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.condition.ImprintedCardNameMatchesEnteringPermanent;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -17,7 +17,7 @@ public class InvaderParasite extends Card {
     public InvaderParasite() {
         // Imprint — When Invader Parasite enters the battlefield, exile target land.
         target(TargetFilters.land()).addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new ExileTargetPermanentAndImprintEffect());
+                new ExileTargetPermanentEffect().imprintedOnSource());
 
         // Whenever a land with the same name as the exiled card enters the battlefield
         // under an opponent's control, Invader Parasite deals 2 damage to that player.

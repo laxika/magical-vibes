@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CantCastSpellsWithSameNameAsExiledCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentAndImprintEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
@@ -18,7 +18,7 @@ public class ExclusionRitual extends Card {
                 new PermanentNotPredicate(new PermanentIsLandPredicate()),
                 "Target must be a nonland permanent"
         ))
-                .addTrigger(Triggers.enters(ObjectRelation.THIS), new ExileTargetPermanentAndImprintEffect())
+                .addTrigger(Triggers.enters(ObjectRelation.THIS), new ExileTargetPermanentEffect().imprintedOnSource())
                 .addStaticEffect(new CantCastSpellsWithSameNameAsExiledCardEffect());
     }
 }

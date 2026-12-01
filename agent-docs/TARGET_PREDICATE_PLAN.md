@@ -1301,8 +1301,8 @@ watcher *is* the damaged permanent, so "whenever this is dealt damage" is correc
 
 ## Do not regress these
 
-- `TargetSpec.harmful` drives `checkProtection` (CR 702.16b). `ExileTargetPermanentAndImprintEffect`
-  is `harmful`, not `benign` — this was fixed in commit `9b8147333`.
+- `TargetSpec.harmful` drives `checkProtection` (CR 702.16b). The imprint exile (now
+  `ExileTargetPermanentEffect().imprintedOnSource()`) is `harmful`, not `benign` — this was fixed in commit `9b8147333`.
 - `RedirectNextDamageEffect` derives harmfulness from `destinationRole == TARGET` (CR 702.16b), set
   in commit `9933614c2`. Its declared target is a genuine record component; so is
   `DestroyAttachmentsOnTargetCreatureEffect`'s, `GrantProtectionFromColorUntilEndOfTurnEffect`'s,

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.AddOneOfEachManaTypeProducedByLandEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentAndImprintEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentSharesNameWithImprintedCardPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -19,7 +19,7 @@ public class ExtraplanarLens extends Card {
 
     public ExtraplanarLens() {
         target(TargetFilters.landYouControl()).addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new MayEffect(new ExileTargetPermanentAndImprintEffect(),
+                new MayEffect(new ExileTargetPermanentEffect().imprintedOnSource(),
                         "Exile target land you control?"));
         addTrigger(Triggers.playerTapsLandForMana().withFilter(new PermanentSharesNameWithImprintedCardPredicate()),
                 new AddOneOfEachManaTypeProducedByLandEffect());

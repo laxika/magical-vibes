@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentAndTrackWithSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnAllCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -22,7 +22,7 @@ public class ColdStorage extends Card {
         // {3}: Exile target creature you control.
         addActivatedAbility(new ActivatedAbility(
                 false, "{3}",
-                List.of(new ExileTargetPermanentAndTrackWithSourceEffect()),
+                List.of(new ExileTargetPermanentEffect().withSource()),
                 "{3}: Exile target creature you control.",
                 new PermanentPredicateTargetFilter(
                         new PermanentAllOfPredicate(List.of(

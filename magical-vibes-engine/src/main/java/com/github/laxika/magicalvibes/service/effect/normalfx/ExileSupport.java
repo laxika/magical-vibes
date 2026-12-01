@@ -151,8 +151,8 @@ public class ExileSupport {
      * static "you may play cards exiled with this" effect when that permission outlives the source
      * (Tibalt, Cosmic Impostor's emblem).
      */
-    private void grantPersistentCastPermission(GameData gameData, Card exiledCard, Card sourceCard,
-                                               UUID sourcePermanentId) {
+    void grantPersistentCastPermission(GameData gameData, Card exiledCard, Card sourceCard,
+                                       UUID sourcePermanentId) {
         UUID sourceControllerId = gameQueryService.findPermanentController(gameData, sourcePermanentId);
         if (sourceControllerId == null) {
             return;

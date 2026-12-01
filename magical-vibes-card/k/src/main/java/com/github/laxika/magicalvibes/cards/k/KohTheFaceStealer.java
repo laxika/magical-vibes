@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureCardExiledWithSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentAndTrackWithSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTriggeringCreatureAndTrackWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.GainAbilitiesOfLastChosenExiledCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -30,7 +30,7 @@ public class KohTheFaceStealer extends Card {
                 )),
                 "Target must be another creature"), 0, 1)
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        new ExileTargetPermanentAndTrackWithSourceEffect());
+                        new ExileTargetPermanentEffect().withSource());
         addTrigger(Triggers.nontokenCreatureDies(ObjectRelation.ANOTHER),
                 new MayEffect(new ExileTriggeringCreatureAndTrackWithSourceEffect(),
                         "Exile that creature with Koh?"));

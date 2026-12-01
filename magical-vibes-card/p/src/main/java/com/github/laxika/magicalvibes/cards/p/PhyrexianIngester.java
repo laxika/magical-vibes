@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.ImprintedCreaturePower;
 import com.github.laxika.magicalvibes.model.amount.ImprintedCreatureToughness;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentAndImprintEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -32,7 +32,7 @@ public class PhyrexianIngester extends Card {
                 "Target must be a nontoken creature"
         ))
                 .addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                        new ExileTargetPermanentAndImprintEffect(),
+                        new ExileTargetPermanentEffect().imprintedOnSource(),
                         "Exile target nontoken creature?"
                 ));
         // Phyrexian Ingester gets +X/+Y, where X is the exiled creature card's power

@@ -409,7 +409,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   effects), `PutCardsIntoHandEffect`, `PutCardsIntoLibraryEffect` (`shuffledIn`, `alwaysShuffling`, `onBottomInRandomOrder`; each library
   shuffled once, CR 701.24c, 701.24d), `ShuffleTargetPermanentIntoLibraryEffect.of(subject)`, `ReturnChosenPermanentsToHandEffect`,
   `ExileChosenPermanentsEffect`, `ExileCardFromHandEffect`, `ExileCardsWithSameNameEffect`, `ExileCardAtRandomEffect` / 
-  `ExileCardsFromTopUntilEffect` (`.withSource()`, CR 607.2a), `ExileGraveyardCardsEffect.cards(...)` (`.imprintingOnSource()`),
+  `ExileCardsFromTopUntilEffect` (`.withSource()`, CR 607.2a), `ExileTargetPermanentEffect` (`.withSource([link])`,
+  `.imprintedOnSource()`), `ExileGraveyardCardsEffect.cards(...)` (`.imprintingOnSource()`),
   `ExileTargetSpellEffect` (`.triggeringSpellWithSource()`), `ExileTopCardOfOwnLibraryEffect.exiledFaceDown()`, `RevealCardsFromTopUntilEffect`,
   `RevealCardsFromHandEffect`, `RevealTopCardOfLibraryEffect` (shown to every player, CR 701.20a), `DiscardCardsEffect`,
   `DiscardEffect.matching` / `.eachEvaluatedFor`, `DiscardHandEffectHandler.discardHand` (the one discard-hand primitive),

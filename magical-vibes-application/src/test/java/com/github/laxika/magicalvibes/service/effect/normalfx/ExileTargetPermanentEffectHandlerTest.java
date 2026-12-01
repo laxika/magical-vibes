@@ -24,6 +24,8 @@ import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -92,7 +94,7 @@ class ExileTargetPermanentEffectHandlerTest {
         gd.playerDecks.put(player1Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerDecks.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
         exileTargetPermanentHandler = new ExileTargetPermanentEffectHandler(gameQueryService, gameLogService, permanentRemovalService, destructionSupport,
-                subjectResolutionService);
+                subjectResolutionService, exileSupport);
 
     }
 
@@ -277,5 +279,145 @@ class ExileTargetPermanentEffectHandlerTest {
         order.verify(permanentRemovalService).removePermanentToExile(gd, source);
         order.verify(permanentRemovalService).removePermanentToExile(gd, target);
         assertThat(entry.lastKnownPermanentController(target.getId())).isEqualTo(player2Id);
+    }
+
+    @Nested
+    @DisplayName("Exile linked to the source")
+    class LinkedToSource {
+
+        private Permanent target;
+        private Card targetCard;
+
+        @BeforeEach
+        void addTarget() {
+            targetCard = createCreatureCard("Grizzly Bears");
+            target = addPermanent(player2Id, targetCard);
+            lenient().when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target);
+        }
+
+        private void stubExileWithSource(UUID sourceId) {
+            when(permanentRemovalService.removePermanentToExile(gd, target, sourceId)).thenAnswer(inv -> {
+                gd.addToExile(player2Id, targetCard, sourceId);
+                return true;
+            });
+        }
+
+        private StackEntry entry(Card sourceCard, ExileTargetPermanentEffect effect, UUID sourceId) {
+            return new StackEntry(StackEntryType.ACTIVATED_ABILITY, sourceCard, player1Id, sourceCard.getName(),
+                    List.of(effect), target.getId(), sourceId);
+        }
+
+        @Test
+        @DisplayName("Exiles the target with the source permanent")
+        void exilesWithSource() {
+            Permanent source = addPermanent(player1Id, createCard("Karn Liberated"));
+            stubExileWithSource(source.getId());
+            var effect = new ExileTargetPermanentEffect().withSource();
+            StackEntry entry = entry(source.getCard(), effect, source.getId());
+
+            exileTargetPermanentHandler.resolve(gd, entry, effect);
+
+            assertThat(gd.getCardsExiledByPermanent(source.getId())).containsExactly(targetCard);
+            assertThat(gd.findExiledCard(targetCard.getId()).abilityLink()).isNull();
+            verify(permanentRemovalService).removeOrphanedAuras(gd);
+        }
+
+        @Test
+        @DisplayName("Links to the permanent of the entry's card when the entry names no source permanent")
+        void fallsBackToSourceCardPermanent() {
+            Permanent source = addPermanent(player1Id, createCard("Karn Liberated"));
+            stubExileWithSource(source.getId());
+            var effect = new ExileTargetPermanentEffect().withSource();
+            StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(), player1Id,
+                    "Karn Liberated", List.of(effect), 0, target.getId(), null);
+
+            exileTargetPermanentHandler.resolve(gd, entry, effect);
+
+            assertThat(gd.getCardsExiledByPermanent(source.getId())).containsExactly(targetCard);
+        }
+
+        @Test
+        @DisplayName("Records the ability link on the exiled card")
+        void recordsAbilityLink() {
+            Permanent source = addPermanent(player1Id, createCard("Dark Impostor"));
+            stubExileWithSource(source.getId());
+            var effect = new ExileTargetPermanentEffect().withSource("printed-exile");
+
+            exileTargetPermanentHandler.resolve(gd, entry(source.getCard(), effect, source.getId()), effect);
+
+            assertThat(gd.findExiledCard(targetCard.getId()).abilityLink()).isEqualTo("printed-exile");
+        }
+
+        @Test
+        @DisplayName("Imprints the exiled card on the source under the imprint link")
+        void imprintsOnSource() {
+            Permanent source = addPermanent(player1Id, createCard("Exclusion Ritual"));
+            lenient().when(gameQueryService.findPermanentById(gd, source.getId())).thenReturn(source);
+            stubExileWithSource(source.getId());
+            var effect = new ExileTargetPermanentEffect().imprintedOnSource();
+
+            exileTargetPermanentHandler.resolve(gd, entry(source.getCard(), effect, source.getId()), effect);
+
+            assertThat(gd.getImprintedCard(source.getCard())).isSameAs(targetCard);
+            assertThat(gd.getCardsExiledByPermanent(source.getId())).containsExactly(targetCard);
+            assertThat(gd.findExiledCard(targetCard.getId()).abilityLink())
+                    .isEqualTo(CardSubject.ExiledWithSource.IMPRINT);
+        }
+
+        @Test
+        @DisplayName("Still exiles the target, unlinked and not imprinted, when no source permanent is left")
+        void exilesUnlinkedWithoutSource() {
+            Card sourceCard = createCard("Exclusion Ritual");
+            var effect = new ExileTargetPermanentEffect().imprintedOnSource();
+            StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, sourceCard, player1Id,
+                    "Exclusion Ritual", List.of(effect), 0, target.getId(), null);
+
+            exileTargetPermanentHandler.resolve(gd, entry, effect);
+
+            verify(permanentRemovalService).removePermanentToExile(gd, target);
+            assertThat(gd.getImprintedCard(sourceCard)).isNull();
+        }
+
+        @Test
+        @DisplayName("Links but does not imprint when the source left the battlefield before resolution")
+        void doesNotImprintWhenSourceLeft() {
+            Card sourceCard = createCard("Exclusion Ritual");
+            UUID departedSourceId = UUID.randomUUID();
+            stubExileWithSource(departedSourceId);
+            var effect = new ExileTargetPermanentEffect().imprintedOnSource();
+
+            exileTargetPermanentHandler.resolve(gd, entry(sourceCard, effect, departedSourceId), effect);
+
+            assertThat(gd.findExiledCard(targetCard.getId())).isNotNull();
+            assertThat(gd.getImprintedCard(sourceCard)).isNull();
+        }
+
+        @Test
+        @DisplayName("Does not imprint a token, which ceases to exist in exile")
+        void doesNotImprintToken() {
+            Card tokenCard = createCreatureCard("Soldier");
+            tokenCard.setToken(true);
+            Permanent token = addPermanent(player2Id, tokenCard);
+            lenient().when(gameQueryService.findPermanentById(gd, token.getId())).thenReturn(token);
+            Permanent source = addPermanent(player1Id, createCard("Exclusion Ritual"));
+            lenient().when(gameQueryService.findPermanentById(gd, source.getId())).thenReturn(source);
+            when(permanentRemovalService.removePermanentToExile(gd, token, source.getId())).thenReturn(true);
+            var effect = new ExileTargetPermanentEffect().imprintedOnSource();
+            StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(), player1Id,
+                    "Exclusion Ritual", List.of(effect), token.getId(), source.getId());
+
+            exileTargetPermanentHandler.resolve(gd, entry, effect);
+
+            verify(permanentRemovalService).removePermanentToExile(gd, token, source.getId());
+            assertThat(gd.getImprintedCard(source.getCard())).isNull();
+        }
+
+        @Test
+        @DisplayName("Rejects a source link on a subject that is neither a target nor the triggering permanent")
+        void rejectsLinkOnOtherSubject() {
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> new ExileTargetPermanentEffect(
+                            null, null, Subjects.source(), false, new ExileTargetPermanentEffect.SourceLink(null, false)))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
     }
 }

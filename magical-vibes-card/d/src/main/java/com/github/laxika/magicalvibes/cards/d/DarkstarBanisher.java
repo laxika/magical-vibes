@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentAndTrackWithSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.SeekLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithCardsPredicate;
@@ -30,7 +30,7 @@ public class DarkstarBanisher extends Card {
                 targetPredicate,
                 "Target must be a nonland permanent an opponent controls with mana value 4 or less"
         )).addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new ExileTargetPermanentAndTrackWithSourceEffect());
+                new ExileTargetPermanentEffect().withSource());
 
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
                 new SeekLibraryEffect(1, new CardSharesCardTypeWithCardsPredicate(Subjects.exiledWithSource()))

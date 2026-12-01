@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.amount.ImprintedCreaturePower;
 import com.github.laxika.magicalvibes.model.amount.ImprintedCreatureToughness;
 import com.github.laxika.magicalvibes.model.condition.ImprintedCardMatches;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentAndImprintEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SetCreatureTypesToImprintedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
@@ -44,7 +44,7 @@ public class Duplicant extends Card {
                 )),
                 "Target must be a nontoken creature"
         )).addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                new ExileTargetPermanentAndImprintEffect(),
+                new ExileTargetPermanentEffect().imprintedOnSource(),
                 "Exile target nontoken creature?"
         ));
 

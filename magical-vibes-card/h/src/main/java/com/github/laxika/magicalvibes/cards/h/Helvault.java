@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentAndTrackWithSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnAllCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -24,7 +24,7 @@ public class Helvault extends Card {
         // {1}, {T}: Exile target creature you control.
         addActivatedAbility(new ActivatedAbility(
                 true, "{1}",
-                List.of(new ExileTargetPermanentAndTrackWithSourceEffect()),
+                List.of(new ExileTargetPermanentEffect().withSource()),
                 "{1}, {T}: Exile target creature you control.",
                 new PermanentPredicateTargetFilter(
                         new PermanentAllOfPredicate(List.of(
@@ -35,7 +35,7 @@ public class Helvault extends Card {
         // {7}, {T}: Exile target creature you don't control.
         addActivatedAbility(new ActivatedAbility(
                 true, "{7}",
-                List.of(new ExileTargetPermanentAndTrackWithSourceEffect()),
+                List.of(new ExileTargetPermanentEffect().withSource()),
                 "{7}, {T}: Exile target creature you don't control.",
                 new PermanentPredicateTargetFilter(
                         new PermanentAllOfPredicate(List.of(

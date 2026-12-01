@@ -21,7 +21,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 
 **Problem.** 581 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
-ledger steps `entry 16 F1` to `entry 16 F5`); 27 step-10 lines stay on their own records; and 11 sibling merges are left from
+ledger steps `entry 16 F1` to `entry 16 F5`); 27 step-10 lines stay on their own records; and 10 sibling merges are left from
 the retired effect merge plan. One line each: the class or card, what it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
 
 **Why it matters.** Each is a record a new card can't reuse and a handler that copies rules knowledge the shared pieces already
@@ -72,15 +72,12 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Other: `SacrificeEachMatchingPermanentEffect` (7 cards), `RegenerateAllOwnCreaturesEffect` (6), the reveal heads, Mirrorform's copier set (`EachControlledPermanentBecomesCopyOfTargetNonAuraPermanentEffect`): not audited for a fold yet.
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files).
 
-#### Sibling merges left from the effect merge plan (11)
+#### Sibling merges left from the effect merge plan (10)
 
 `agent-docs/EFFECT_MERGE_PLAN.md` was retired on 2026-11-29; its rows were done, done another way, moot or tracked
 above, except these. Its audit predates the effect cleanup, so check each premise against the records and handlers again; the
 plan's evidence and gotchas are in `git show de9189717c8:agent-docs/EFFECT_MERGE_PLAN.md` (the step named on each line).
 
-- `ExileTargetPermanentAndImprintEffect` and `ExileTargetPermanentAndTrackWithSourceEffect`: the link (imprint, "exiled with"
-  tracking, CR 607.2a) as a component of the exile record. Their ledger notes left that to step 9, which closed without doing
-  it. Merging makes source tracking reach the imprint cards; keep the imprint target harmful (step 27).
 - `PutTargetSpellOrPermanentIntoLibraryNFromTopEffect` (Commit // Memory) into `PutTargetPermanentIntoLibraryNFromTopEffect`: the spell
   half is validated by a class-keyed stack check that would have to read a component (step 28).
 - `ShuffleTargetCardsFromGraveyardIntoLibraryEffect` (target player's graveyard) and
@@ -640,7 +637,7 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `ExileTargetNonlandPermanentIfManaValueAtMostConvergeEffect`: ConditionalEffect(TargetPermanentManaValueAtMostColorsSpent, exile) expresses it, but the AI's removal scoring does not look inside a ConditionalEffect (Prismatic Ending).
 - `ExileTargetPermanentAndCreateTokenCopyEffect`: token copy of a departed target needs CreateTokenCopyOfTargetPermanentEffect to read the exiled card's last-known copiable values; Dedicated Dollmaker, Kaya, Nemesis Trap.
 - `ExileTargetPermanentAndGrantControllerCastPermissionUntilNextTurnEffect`: needs a cast-permission grant on the cards exiled this way; Hurl Through Hell.
-- `ExileTargetPermanentAndTrackWithSourceAndAllowPlayEffect`: needs the source link on ExileTargetPermanentEffect the step-8 closing summary names, then AllowPlayCardsFromExileEffect.whileExiled(...).playableByOwner() (Prowl, Stoic Strategist).
+- `ExileTargetPermanentAndTrackWithSourceAndAllowPlayEffect`: the source link exists now (`new ExileTargetPermanentEffect().withSource()`, entry 16 M6); needs AllowPlayCardsFromExileEffect.whileExiled(...).playableByOwner() after it (Prowl, Stoic Strategist).
 - `ExileTargetPermanentThenEffect`: 20 of 25 cards split (runs 2-3); 5 left: seek (Fragment Reality, Obscura Polymorphist), incubate (Excise the Imperfect), counters LKI (Flay Essence), dealt-damage LKI (Sold Out).
 - `ExileTargetPlayerAttackingCreaturesAndSearchBasicLandsToBattlefieldTappedEffect`: SearchLibraryEffect has no "that player may search for that many" that may search at zero and skips the shuffle when declined; with Winds of Abandon two cards (Settle the Wreckage).
 - `ExileTargetPlayerGraveyardCardsEffect`: X cards targeted in one target player's graveyard plus per-card life riders; no exile step targets 'cards from target player's graveyard' (Suffer the Past).

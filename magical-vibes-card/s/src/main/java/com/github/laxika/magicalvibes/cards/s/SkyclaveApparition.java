@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokensForExiledCardsWithSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentAndTrackWithSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -39,7 +39,7 @@ public class SkyclaveApparition extends Card {
                 targetPredicate,
                 "Target must be a nonland, nontoken permanent you don't control with mana value 4 or less"
         ), 0, 1).addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new ExileTargetPermanentAndTrackWithSourceEffect());
+                new ExileTargetPermanentEffect().withSource());
 
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
                 new CreateTokensForExiledCardsWithSourceEffect(new CreateTokenEffect(

@@ -17,7 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.GainAbilitiesOfLastChosenExil
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetCreatureCardFromGraveyardPutCounterOnSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentAndTrackWithSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardExiledWithSourceToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -80,6 +80,7 @@ public class GainAbilitiesOfLastChosenExiledCardSelfEffectHandler implements Sta
     private static boolean hasImprintExile(CardEffect effect) {
         return switch (effect) {
             case ExileGraveyardCardsEffect exile -> exile.imprint();
+            case ExileTargetPermanentEffect exile -> exile.sourceLink() != null && exile.sourceLink().imprint();
             case MayEffect may -> hasImprintExile(may.wrapped());
             case SequenceEffect sequence -> sequence.steps().stream()
                     .anyMatch(GainAbilitiesOfLastChosenExiledCardSelfEffectHandler::hasImprintExile);
@@ -130,8 +131,8 @@ public class GainAbilitiesOfLastChosenExiledCardSelfEffectHandler implements Sta
         if (effect instanceof CreateTokenCopyOfImprintedCardEffect copy && !copy.requiresImprintedXCost()) {
             return copy.ofCardExiledBy(link);
         }
-        if (effect instanceof ExileTargetPermanentAndTrackWithSourceEffect) {
-            return new ExileTargetPermanentAndTrackWithSourceEffect(link);
+        if (effect instanceof ExileTargetPermanentEffect exile && exile.sourceLink() != null) {
+            return exile.withSource(link);
         }
         if (effect instanceof ReturnCardExiledWithSourceToBattlefieldEffect returnEffect) {
             return returnEffect.withAbilityLink(link);

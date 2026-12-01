@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentAndTrackWithSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnAllCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -19,7 +19,7 @@ import java.util.Set;
 public class ThePrincessTakesFlight extends Card {
 
     public ThePrincessTakesFlight() {
-        addTrigger(Triggers.chapter(1), new ExileTargetPermanentAndTrackWithSourceEffect());
+        addTrigger(Triggers.chapter(1), new ExileTargetPermanentEffect().withSource());
         setSagaChapterTargetFilter(1, Set.of(TargetFilters.creature()));
 
         addTrigger(Triggers.chapter(2),
