@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveya
 public class KrosanReclamation extends Card {
 
     public KrosanReclamation() {
-        addSpellEffect(new ShuffleTargetCardsFromGraveyardIntoLibraryEffect(null, 2));
+        addSpellEffect(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.fromTargetPlayersGraveyard(null, 2));
         addCastingOption(new FlashbackCast("{1}{G}"));
     }
 }

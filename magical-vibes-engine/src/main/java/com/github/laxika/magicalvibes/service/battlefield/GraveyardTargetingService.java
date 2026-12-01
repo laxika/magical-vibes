@@ -744,7 +744,7 @@ public class GraveyardTargetingService {
                 if (!matchingCards.isEmpty()) {
                     handleUpToNTargetPlayerGraveyardSpellTargeting(gameData, operation.controllerId,
                             targetPlayerId, operation.card, operation.entryType, shuffleEffect.filter(),
-                            shuffleEffect.maxTargets(), operation.effects);
+                            shuffleEffect.graveyardChoiceMaxTargets(), operation.effects);
                     return true;
                 }
             } else {

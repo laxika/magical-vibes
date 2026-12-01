@@ -13,7 +13,7 @@ public class RiteOfRenewal extends Card {
     public RiteOfRenewal() {
         addSpellEffect(new ReturnTargetCardsFromGraveyardToHandEffect(
                 new CardIsPermanentPredicate(), 2));
-        addSpellEffect(new ShuffleTargetCardsFromGraveyardIntoLibraryEffect(null, 4));
+        addSpellEffect(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.fromTargetPlayersGraveyard(null, 4));
         addSpellEffect(new ExileSpellEffect());
     }
 }

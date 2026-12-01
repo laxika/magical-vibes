@@ -9,6 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveya
 public class StreamOfConsciousness extends Card {
 
     public StreamOfConsciousness() {
-        addSpellEffect(new ShuffleTargetCardsFromGraveyardIntoLibraryEffect(null, 4));
+        addSpellEffect(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.fromTargetPlayersGraveyard(null, 4));
     }
 }

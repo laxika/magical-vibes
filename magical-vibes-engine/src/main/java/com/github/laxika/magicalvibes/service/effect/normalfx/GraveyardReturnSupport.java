@@ -2016,8 +2016,19 @@ public class GraveyardReturnSupport {
     public int processTargetedGraveyardTargets(GameData gameData, StackEntry entry, List<UUID> targetIds,
                                                 BiConsumer<List<Card>, Card> cardConsumer,
                                                 String logVerbPhrase, String logSuffix) {
-        UUID controllerId = entry.getControllerId();
+        return processTargetedGraveyardTargets(gameData, entry, targetIds, entry.getControllerId(), cardConsumer,
+                logVerbPhrase, logSuffix);
+    }
 
+    /**
+     * Moves each of {@code targetIds} still in a graveyard as the same object it was targeted as, handing it to
+     * {@code cardConsumer}, and logs the moved cards as done by {@code actingPlayerId} ("target player shuffles ...":
+     * the target player, not the controller). Returns how many cards moved.
+     */
+    public int processTargetedGraveyardTargets(GameData gameData, StackEntry entry, List<UUID> targetIds,
+                                                UUID actingPlayerId,
+                                                BiConsumer<List<Card>, Card> cardConsumer,
+                                                String logVerbPhrase, String logSuffix) {
         if (targetIds == null || targetIds.isEmpty()) {
             return 0;
         }
@@ -2058,7 +2069,7 @@ public class GraveyardReturnSupport {
         }
 
         if (!movedCards.isEmpty()) {
-            String playerName = gameData.playerIdToName.get(controllerId);
+            String playerName = gameData.playerIdToName.get(actingPlayerId);
             GameLog.Builder builder = GameLog.builder().text(playerName + logVerbPhrase);
             appendCardList(builder, movedCards);
             builder.text(logSuffix);

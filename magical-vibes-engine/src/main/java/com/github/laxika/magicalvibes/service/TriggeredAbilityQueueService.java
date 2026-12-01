@@ -1213,7 +1213,7 @@ public class TriggeredAbilityQueueService {
                     scope = returnEffect.targetSpec().graveyardScope()
                             .orElse(GraveyardSearchScope.CONTROLLERS_GRAVEYARD);
                     break;
-                } else if (effect instanceof TargetedGraveyardCardsEffect targetEffect) {
+                } else if (effect instanceof TargetedGraveyardCardsEffect targetEffect && !targetEffect.targetPlayer()) {
                     filter = targetEffect.filter();
                     maxTargets = targetEffect.maxTargets() == 0
                             ? Integer.MAX_VALUE : targetEffect.maxTargets();

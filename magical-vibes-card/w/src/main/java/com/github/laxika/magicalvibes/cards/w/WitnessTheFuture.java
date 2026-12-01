@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveya
 public class WitnessTheFuture extends Card {
 
     public WitnessTheFuture() {
-        addSpellEffect(new ShuffleTargetCardsFromGraveyardIntoLibraryEffect(null, 4));
+        addSpellEffect(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.fromTargetPlayersGraveyard(null, 4));
         addSpellEffect(LookAtTopCardsEffect.chooseNToHandRestOnBottomRandom(
                 new Fixed(4), 1));
     }

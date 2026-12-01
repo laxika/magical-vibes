@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromControllerGraveyardIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveyardIntoLibraryEffect;
 
 import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -28,8 +28,8 @@ public class PerpetualTimepiece extends Card {
                 "{2}",
                 List.of(
                         new ExileSelfCost(),
-                        new ShuffleTargetCardsFromControllerGraveyardIntoLibraryEffect(null,
-                                ShuffleTargetCardsFromControllerGraveyardIntoLibraryEffect.ANY_NUMBER, false, true)
+                        ShuffleTargetCardsFromGraveyardIntoLibraryEffect.fromYourGraveyardAlwaysShuffling(
+                                null, ShuffleTargetCardsFromGraveyardIntoLibraryEffect.ANY_NUMBER)
                 ),
                 "{2}, Exile this artifact: Shuffle any number of target cards from your graveyard into your library."
         ));

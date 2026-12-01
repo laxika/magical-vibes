@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.cards.g.GroundSeal;
+import com.github.laxika.magicalvibes.cards.l.LeylineOfSanctity;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +20,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({MemorysJourney.class, AbbeyGriffin.class, BumpInTheNight.class, GroundSeal.class})
+@CardUsed({MemorysJourney.class, AbbeyGriffin.class, BumpInTheNight.class, GroundSeal.class, LeylineOfSanctity.class})
 class MemorysJourneyTest extends BaseCardTest {
 
     @Test
@@ -397,4 +398,42 @@ class MemorysJourneyTest extends BaseCardTest {
                 .anyMatch(c -> c.getName().equals("Memory's Journey"));
     }
 
+    @Test
+    @DisplayName("A target player who gains hexproof before resolution shuffles nothing, even with legal card targets")
+    void illegalTargetPlayerShufflesNothing() {
+        Card target = new AbbeyGriffin();
+        harness.setGraveyard(player2, List.of(target));
+        harness.setHand(player1, List.of(new MemorysJourney()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        int librarySize = gd.playerDecks.get(player2.getId()).size();
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
+        harness.addToBattlefield(player2, new LeylineOfSanctity());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(target);
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(librarySize);
+        harness.assertInGraveyard(player1, "Memory's Journey");
+    }
+
+    @Test
+    @DisplayName("The resolution log names the target player as the one who shuffles")
+    void resolutionLogNamesTheTargetPlayer() {
+        Card target = new AbbeyGriffin();
+        harness.setGraveyard(player2, List.of(target));
+        harness.setHand(player1, List.of(new MemorysJourney()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
+        harness.passBothPriorities();
+
+        String player2Name = gd.playerIdToName.get(player2.getId());
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .anyMatch(entry -> entry.startsWith(player2Name + " shuffles")
+                        && entry.contains("from graveyard into their library"));
+    }
 }

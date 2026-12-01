@@ -757,7 +757,8 @@ public class GameActionAvailabilityService {
                 .toList();
         boolean allEffectTargetsOptional = !declaredTargetEffects.isEmpty()
                 && declaredTargetEffects.stream()
-                        .allMatch(effect -> effect instanceof TargetedGraveyardCardsEffect
+                        .allMatch(effect -> effect instanceof TargetedGraveyardCardsEffect targetCards
+                        && !targetCards.targetPlayer()
                         || effect instanceof IndependentlyTargetedGraveyardCardsEffect
                         && effect.hasOptionalTarget()
                         || effect instanceof ReturnCardFromGraveyardEffect returnEffect

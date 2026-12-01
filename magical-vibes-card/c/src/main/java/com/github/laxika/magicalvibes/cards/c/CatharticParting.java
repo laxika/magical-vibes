@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromControllerGraveyardIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveyardIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleTargetPermanentIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -30,6 +30,6 @@ public class CatharticParting extends Card {
                 artifactOrEnchantmentOpponentControls,
                 "Target must be an artifact or enchantment an opponent controls"
         )).addSpellEffect(new ShuffleTargetPermanentIntoLibraryEffect());
-        addSpellEffect(ShuffleTargetCardsFromControllerGraveyardIntoLibraryEffect.optional(null, 4));
+        addSpellEffect(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.optional(null, 4));
     }
 }

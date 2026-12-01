@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CounteredSpellDestination;
-import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromControllerGraveyardIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveyardIntoLibraryEffect;
 
 @CardRegistration(set = "GRN", collectorNumber = "35")
 @CardRegistration(set = "MID", collectorNumber = "48")
@@ -13,6 +13,6 @@ public class DeviousCoverUp extends Card {
 
     public DeviousCoverUp() {
         addSpellEffect(new CounterSpellEffect(CounteredSpellDestination.EXILE));
-        addSpellEffect(ShuffleTargetCardsFromControllerGraveyardIntoLibraryEffect.optional(null, 4));
+        addSpellEffect(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.optional(null, 4));
     }
 }

@@ -1142,7 +1142,7 @@ public class ValidTargetService {
 
         // Multi-target graveyard ability (e.g. "exile two target cards")
         for (CardEffect effect : targetingEffects) {
-            if (effect instanceof TargetedGraveyardCardsEffect graveyardEffect) {
+            if (effect instanceof TargetedGraveyardCardsEffect graveyardEffect && !graveyardEffect.targetPlayer()) {
                 minTargets = 0;
                 maxTargets = graveyardEffect.maxTargets() == 0
                         ? validGraveyardCardIds.size()

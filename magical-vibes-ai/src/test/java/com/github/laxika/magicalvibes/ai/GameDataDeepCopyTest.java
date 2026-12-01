@@ -1508,8 +1508,8 @@ class GameDataDeepCopyTest {
         StackEntry record = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Enters ability", List.of());
         gd.interaction.setPermanentChoiceContext(new PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger(
                 record.getCard(), player1.getId(), record,
-                new com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveyardIntoLibraryEffect(
-                        null, Integer.MAX_VALUE)));
+                com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveyardIntoLibraryEffect
+                        .fromTargetPlayersGraveyard(null, 0)));
 
         GameData copy = gd.simulationCopy();
         var copied = (PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger) copy.interaction.permanentChoiceContext();

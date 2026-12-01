@@ -1541,8 +1541,8 @@ class TriggeredAbilityStackServiceTest {
         Permanent source = new Permanent(card);
 
         stackService.put(gd, ownEntry(new TriggeredAbility(Triggers.enters(ObjectRelation.THIS),
-                new com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveyardIntoLibraryEffect(
-                        null, Integer.MAX_VALUE)), source));
+                com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveyardIntoLibraryEffect
+                        .fromTargetPlayersGraveyard(null, 0)), source));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();

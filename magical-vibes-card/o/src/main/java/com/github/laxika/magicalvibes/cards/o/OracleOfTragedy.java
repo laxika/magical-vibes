@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromControllerGraveyardIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveyardIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardMinManaValuePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -24,8 +24,8 @@ public class OracleOfTragedy extends Card {
                         List.of(new DrawCardEffect(1), new DiscardEffect(1, Subjects.you()))),
                 new ChooseOneEffect.ChooseOneOption(
                         "Shuffle up to four target cards with mana value 3 or greater from your graveyard into your library",
-                        new ShuffleTargetCardsFromControllerGraveyardIntoLibraryEffect(
-                                new CardMinManaValuePredicate(3), 4, false, true))
+                        ShuffleTargetCardsFromGraveyardIntoLibraryEffect.fromYourGraveyardAlwaysShuffling(
+                                new CardMinManaValuePredicate(3), 4))
         )));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), triggeredAbility);

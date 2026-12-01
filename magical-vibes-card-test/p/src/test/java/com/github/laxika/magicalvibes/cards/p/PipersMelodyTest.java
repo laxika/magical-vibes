@@ -238,4 +238,22 @@ class PipersMelodyTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
         harness.assertInGraveyard(player1, "Piper's Melody");
     }
+
+    @Test
+    @DisplayName("Cards that become untargetable before resolution stay in the graveyard")
+    void cardsBecomingUntargetableAreNotShuffled() {
+        Card creature = new Werebear();
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setHand(player1, List.of(new PipersMelody()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        int librarySize = gd.playerDecks.get(player1.getId()).size();
+
+        harness.castSorcery(player1, 0, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        harness.addToBattlefield(player1, new GroundSeal());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Werebear");
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(librarySize);
+    }
 }

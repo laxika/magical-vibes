@@ -166,7 +166,7 @@ public class GraveyardTargetingSupport {
                     returnTargets.graveyardChoiceMinTargets(), null, false,
                     returnTargets.graveyardChoiceMaxTotalPower());
         }
-        if (effect instanceof TargetedGraveyardCardsEffect targetCards) {
+        if (effect instanceof TargetedGraveyardCardsEffect targetCards && !targetCards.targetPlayer()) {
             int maxTargets = targetCards.maxTargets() == 0
                     ? Integer.MAX_VALUE : targetCards.maxTargets();
             return new Target(targetCards.filter(), targetCards.source(),

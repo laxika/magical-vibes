@@ -21,6 +21,15 @@ public interface TargetedGraveyardCardsEffect extends CardEffect {
         return GraveyardSearchScope.CONTROLLERS_GRAVEYARD;
     }
 
+    /**
+     * Whether the graveyard is a target player's, declared before the cards ("target player shuffles up to three
+     * target cards from their graveyard"). Such an effect picks its cards from that player's graveyard after the
+     * player target, not through the scope-driven graveyard-card flows that read this interface.
+     */
+    default boolean targetPlayer() {
+        return false;
+    }
+
     /** Whether the effect targets a graveyard other than the controller's own. */
     default boolean fromOtherGraveyards() {
         return source() != GraveyardSearchScope.CONTROLLERS_GRAVEYARD;

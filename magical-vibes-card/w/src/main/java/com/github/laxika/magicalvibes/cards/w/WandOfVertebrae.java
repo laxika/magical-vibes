@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromControllerGraveyardIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveyardIntoLibraryEffect;
 
 import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -26,7 +26,7 @@ public class WandOfVertebrae extends Card {
                 "{2}",
                 List.of(
                         new ExileSelfCost(),
-                        new ShuffleTargetCardsFromControllerGraveyardIntoLibraryEffect(null, 5, false, true)
+                        ShuffleTargetCardsFromGraveyardIntoLibraryEffect.fromYourGraveyardAlwaysShuffling(null, 5)
                 ),
                 "{2}, {T}, Exile this artifact: Shuffle up to five target cards from your graveyard into your library."
         ));

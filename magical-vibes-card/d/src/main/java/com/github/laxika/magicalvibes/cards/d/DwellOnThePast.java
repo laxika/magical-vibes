@@ -8,6 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveya
 public class DwellOnThePast extends Card {
 
     public DwellOnThePast() {
-        addSpellEffect(new ShuffleTargetCardsFromGraveyardIntoLibraryEffect(null, 4));
+        addSpellEffect(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.fromTargetPlayersGraveyard(null, 4));
     }
 }

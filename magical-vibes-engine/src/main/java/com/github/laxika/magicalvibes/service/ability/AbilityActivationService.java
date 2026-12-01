@@ -1737,7 +1737,7 @@ public class AbilityActivationService {
 
     private boolean targetsGraveyardCards(ActivatedAbility ability) {
         return ability.getEffects().stream().anyMatch(effect ->
-                effect instanceof TargetedGraveyardCardsEffect
+                effect instanceof TargetedGraveyardCardsEffect targetCards && !targetCards.targetPlayer()
                         || effect instanceof ReturnTargetCardsFromGraveyardToHandEffect
                         || effect instanceof ExileCardsFromGraveyardEffect
                         || effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));

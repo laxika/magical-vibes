@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveya
 public class MemorysJourney extends Card {
 
     public MemorysJourney() {
-        addSpellEffect(new ShuffleTargetCardsFromGraveyardIntoLibraryEffect(null, 3));
+        addSpellEffect(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.fromTargetPlayersGraveyard(null, 3));
         addCastingOption(new FlashbackCast("{G}"));
     }
 }

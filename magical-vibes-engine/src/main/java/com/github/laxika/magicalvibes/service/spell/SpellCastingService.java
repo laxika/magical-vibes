@@ -153,7 +153,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCo
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentAndReturnTargetCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfIfEvokedEffect;
-import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromControllerGraveyardIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveyardIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
@@ -6687,16 +6686,18 @@ public class SpellCastingService {
                             .findFirst().orElse(null);
 
             // Check for "target player shuffles up to N cards from their graveyard" spells (e.g. Memory's Journey)
-            ShuffleTargetCardsFromGraveyardIntoLibraryEffect shuffleGraveyardCardsEffect =
-                    (ShuffleTargetCardsFromGraveyardIntoLibraryEffect) filteredSpellEffects.stream()
-                            .filter(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.class::isInstance)
-                            .findFirst().orElse(null);
+            ShuffleTargetCardsFromGraveyardIntoLibraryEffect shuffleGraveyardCardsEffect = filteredSpellEffects.stream()
+                    .filter(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.class::isInstance)
+                    .map(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.class::cast)
+                    .filter(ShuffleTargetCardsFromGraveyardIntoLibraryEffect::targetPlayer)
+                    .findFirst().orElse(null);
 
             // Check for "any number of target creature cards from your graveyard" spells (e.g. Piper's Melody)
-            ShuffleTargetCardsFromControllerGraveyardIntoLibraryEffect shuffleOwnGraveyardCardsEffect =
-                    (ShuffleTargetCardsFromControllerGraveyardIntoLibraryEffect) filteredSpellEffects.stream()
-                            .filter(ShuffleTargetCardsFromControllerGraveyardIntoLibraryEffect.class::isInstance)
-                            .findFirst().orElse(null);
+            ShuffleTargetCardsFromGraveyardIntoLibraryEffect shuffleOwnGraveyardCardsEffect = filteredSpellEffects.stream()
+                    .filter(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.class::isInstance)
+                    .map(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.class::cast)
+                    .filter(shuffle -> !shuffle.targetPlayer())
+                    .findFirst().orElse(null);
 
             // Check for "exile up to N target cards from a single graveyard" spells (e.g. Scarab Feast)
             ExileCardsFromGraveyardEffect exileFromGraveyardEffect =
@@ -6778,7 +6779,7 @@ public class SpellCastingService {
                     gameData.graveyardTargetOperation.spellCounterTargetId = spellCounterTargetId;
                     gameData.graveyardTargetOperation.permanentTargetIds = permanentTargetIds;
                     if (shuffleOwnGraveyardCardsEffect.maxTargets()
-                            == ShuffleTargetCardsFromControllerGraveyardIntoLibraryEffect.ANY_NUMBER) {
+                            == ShuffleTargetCardsFromGraveyardIntoLibraryEffect.ANY_NUMBER) {
                         graveyardTargetingService.handleAnyNumberGraveyardSpellTargeting(gameData, playerId, card,
                                 entryType, shuffleOwnGraveyardCardsEffect.filter(), filteredSpellEffects);
                     } else {
@@ -6823,7 +6824,7 @@ public class SpellCastingService {
                             ? carriedTargetIds : null;
                     graveyardTargetingService.handleUpToNTargetPlayerGraveyardSpellTargeting(gameData, playerId,
                             targetGraveyardOwner, card, entryType, shuffleGraveyardCardsEffect.filter(),
-                            shuffleGraveyardCardsEffect.maxTargets(), filteredSpellEffects);
+                            shuffleGraveyardCardsEffect.graveyardChoiceMaxTargets(), filteredSpellEffects);
                     return; // finishSpellCast handled in handleMultipleCardsChosen
                 }
                 // No matching cards in target player's graveyard — put spell on stack with 0 targets
@@ -11519,10 +11520,11 @@ public class SpellCastingService {
         String spellName = castHalf.getName() != null ? castHalf.getName() : card.getName();
 
         // Check for "target player shuffles up to N cards from their graveyard" flashback spells (e.g. Memory's Journey)
-        ShuffleTargetCardsFromGraveyardIntoLibraryEffect shuffleGraveyardCardsEffect =
-                (ShuffleTargetCardsFromGraveyardIntoLibraryEffect) spellEffects.stream()
-                        .filter(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.class::isInstance)
-                        .findFirst().orElse(null);
+        ShuffleTargetCardsFromGraveyardIntoLibraryEffect shuffleGraveyardCardsEffect = spellEffects.stream()
+                .filter(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.class::isInstance)
+                .map(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.class::cast)
+                .filter(ShuffleTargetCardsFromGraveyardIntoLibraryEffect::targetPlayer)
+                .findFirst().orElse(null);
 
         if (shuffleGraveyardCardsEffect != null) {
             UUID targetGraveyardOwner = targetId;
@@ -11536,7 +11538,7 @@ public class SpellCastingService {
             if (matchingCount > 0) {
                 graveyardTargetingService.handleUpToNTargetPlayerGraveyardSpellTargeting(gameData, playerId,
                         targetGraveyardOwner, card, entryType, shuffleGraveyardCardsEffect.filter(),
-                        shuffleGraveyardCardsEffect.maxTargets(), spellEffects);
+                        shuffleGraveyardCardsEffect.graveyardChoiceMaxTargets(), spellEffects);
                 gameData.graveyardTargetOperation.flashback = true;
                 return; // finishSpellCast handled in handleMultipleCardsChosen
             }

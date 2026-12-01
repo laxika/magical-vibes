@@ -436,7 +436,7 @@ public class TargetLegalityService {
         }
         if (targetCardIds.isEmpty()) {
             boolean zeroTargetsAllowed = effects.stream().anyMatch(effect ->
-                    effect instanceof TargetedGraveyardCardsEffect
+                    effect instanceof TargetedGraveyardCardsEffect targetCards && !targetCards.targetPlayer()
                             || effect instanceof ExileCardsFromGraveyardEffect
                             || effect instanceof ExileGraveyardCardsEffect graveyardEffect
                             && graveyardEffect.allowZeroTargets()
@@ -456,7 +456,7 @@ public class TargetLegalityService {
             }
         }
         for (CardEffect effect : effects) {
-            if (effect instanceof TargetedGraveyardCardsEffect libraryEffect) {
+            if (effect instanceof TargetedGraveyardCardsEffect libraryEffect && !libraryEffect.targetPlayer()) {
                 validateTargetedGraveyardCardLibraryEffect(gameData, playerId, libraryEffect, targetCardIds);
                 break;
             }

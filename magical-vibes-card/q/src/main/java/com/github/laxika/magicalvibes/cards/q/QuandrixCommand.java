@@ -64,7 +64,7 @@ public class QuandrixCommand extends Card {
                         )),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target player shuffles up to three target cards from their graveyard into their library",
-                        new ShuffleTargetCardsFromGraveyardIntoLibraryEffect(null, 3),
+                        ShuffleTargetCardsFromGraveyardIntoLibraryEffect.fromTargetPlayersGraveyard(null, 3),
                         new PlayerPredicateTargetFilter(
                                 new PlayerRelationPredicate(PlayerRelation.ANY),
                                 "Target must be a player."

@@ -15,6 +15,7 @@ public class LoamingShaman extends Card {
 
     public LoamingShaman() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new ShuffleTargetCardsFromGraveyardIntoLibraryEffect(null, Integer.MAX_VALUE));
+                ShuffleTargetCardsFromGraveyardIntoLibraryEffect.fromTargetPlayersGraveyard(
+                        null, ShuffleTargetCardsFromGraveyardIntoLibraryEffect.ANY_NUMBER));
     }
 }
