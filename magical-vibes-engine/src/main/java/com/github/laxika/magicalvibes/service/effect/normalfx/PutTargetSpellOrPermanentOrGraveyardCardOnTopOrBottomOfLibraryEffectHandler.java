@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.PutTargetSpellOrPermanentIntoLibraryNFromTopEffect;
+import com.github.laxika.magicalvibes.model.effect.PutTargetPermanentIntoLibraryNFromTopEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTargetSpellOrPermanentOrGraveyardCardOnTopOrBottomOfLibraryEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -35,7 +35,7 @@ public class PutTargetSpellOrPermanentOrGraveyardCardOnTopOrBottomOfLibraryEffec
     private final PermanentRemovalService permanentRemovalService;
     private final PlayerInputService playerInputService;
     private final StateTriggerService stateTriggerService;
-    private final PutTargetSpellOrPermanentIntoLibraryNFromTopEffectHandler topPlacement;
+    private final PutTargetPermanentIntoLibraryNFromTopEffectHandler topPlacement;
     private final GraveyardReturnSupport graveyardReturnSupport;
 
     @Override
@@ -73,7 +73,7 @@ public class PutTargetSpellOrPermanentOrGraveyardCardOnTopOrBottomOfLibraryEffec
             moveGraveyardCard(gameData, targetId, e.destination());
         } else if (e.destination()
                 == PutTargetSpellOrPermanentOrGraveyardCardOnTopOrBottomOfLibraryEffect.Destination.TOP) {
-            topPlacement.resolve(gameData, entry, new PutTargetSpellOrPermanentIntoLibraryNFromTopEffect(0));
+            topPlacement.resolve(gameData, entry, new PutTargetPermanentIntoLibraryNFromTopEffect(0).orTargetSpell());
         } else {
             putSpellOrPermanentOnBottom(gameData, targetId);
         }

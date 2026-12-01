@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.m.Memory;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.PutTargetSpellOrPermanentIntoLibraryNFromTopEffect;
+import com.github.laxika.magicalvibes.model.effect.PutTargetPermanentIntoLibraryNFromTopEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
 /**
  * Commit // Memory — front half (Commit).
@@ -21,7 +23,9 @@ public class CommitMemory extends Card {
         setBackFaceCard(new Memory());
 
         // Put target spell or nonland permanent into its owner's library second from the top.
-        addSpellEffect(new PutTargetSpellOrPermanentIntoLibraryNFromTopEffect(1));
+        addSpellEffect(new PutTargetPermanentIntoLibraryNFromTopEffect(1)
+                .withTargetFilter(new PermanentNotPredicate(new PermanentIsLandPredicate()))
+                .orTargetSpell());
     }
 
     @Override

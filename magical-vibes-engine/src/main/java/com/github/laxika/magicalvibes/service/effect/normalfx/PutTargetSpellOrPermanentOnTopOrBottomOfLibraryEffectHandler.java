@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.PutTargetSpellOrPermanentIntoLibraryNFromTopEffect;
+import com.github.laxika.magicalvibes.model.effect.PutTargetPermanentIntoLibraryNFromTopEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -34,7 +34,7 @@ public class PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffectHandler
     private final PermanentRemovalService permanentRemovalService;
     private final PlayerInputService playerInputService;
     private final StateTriggerService stateTriggerService;
-    private final PutTargetSpellOrPermanentIntoLibraryNFromTopEffectHandler topPlacement;
+    private final PutTargetPermanentIntoLibraryNFromTopEffectHandler topPlacement;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -70,7 +70,7 @@ public class PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffectHandler
         }
 
         if (e.destination() == PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffect.Destination.TOP) {
-            topPlacement.resolve(gameData, entry, new PutTargetSpellOrPermanentIntoLibraryNFromTopEffect(0));
+            topPlacement.resolve(gameData, entry, new PutTargetPermanentIntoLibraryNFromTopEffect(0).orTargetSpell());
         } else {
             putOnBottom(gameData, entry, targetId);
         }

@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.PutTargetSpellOrPermanentIntoLibraryNFromTopEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerDiscardsByConvergeEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
@@ -351,15 +350,13 @@ public final class EffectResolution {
      * Whether the effect can target a spell on the stack — the successor to the deleted
      * {@code CardEffect.canTargetSpell()}. Almost every effect answers this from its
      * {@link CardEffect#targetSpec()} declaring a {@link TargetPredicate.Kind#SPELL} leaf.
-     * Dual spell-or-permanent effects ({@link ChangeColorTextEffect},
-     * {@link PutTargetSpellOrPermanentIntoLibraryNFromTopEffect}) ALSO target a spell independently
-     * of their permanent spec; spell targets are validated on the stack path, never by the spec
+     * The dual spell-or-permanent {@link ChangeColorTextEffect} ALSO targets a spell independently
+     * of its permanent spec; spell targets are validated on the stack path, never by the spec
      * interpreter.
      */
     public static boolean targetsSpellOnStack(CardEffect e) {
         return e.targetSpec().admits(TargetPredicate.Kind.SPELL)
-                || (e instanceof ChangeColorTextEffect c && c.canTargetSpell())
-                || e instanceof PutTargetSpellOrPermanentIntoLibraryNFromTopEffect;
+                || (e instanceof ChangeColorTextEffect c && c.canTargetSpell());
     }
 
     /**

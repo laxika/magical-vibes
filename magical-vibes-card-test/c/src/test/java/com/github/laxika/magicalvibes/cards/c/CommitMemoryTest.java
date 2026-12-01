@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.a.AbruptDecay;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -19,7 +20,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CommitMemory.class, GrizzlyBears.class, Island.class, Shock.class})
+@CardUsed({CommitMemory.class, AbruptDecay.class, GrizzlyBears.class, Island.class, Shock.class})
 class CommitMemoryTest extends BaseCardTest {
 
     @Test
@@ -79,6 +80,34 @@ class CommitMemoryTest extends BaseCardTest {
         assertThat(library.get(1).getName()).isEqualTo("Shock");
         harness.assertNotInGraveyard(player2, "Shock");
         harness.assertInGraveyard(player1, "Commit // Memory");
+    }
+
+    @Test
+    @DisplayName("Commit removes a spell that can't be countered, which then never resolves")
+    void commitRemovesUncounterableSpell() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Card topCard = new Island();
+        harness.setLibrary(player2, List.of(topCard, new Island()));
+
+        harness.setHand(player2, List.of(new AbruptDecay()));
+        harness.setHand(player1, List.of(new CommitMemory()));
+        harness.addMana(player2, ManaColor.BLACK, 1);
+        harness.addMana(player2, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.forceActivePlayer(player2);
+        harness.castInstant(player2, 0, bears.getId());
+        UUID decayId = gd.stack.getFirst().getCard().getId();
+
+        harness.forceActivePlayer(player1);
+        harness.castAndResolveInstant(player1, 0, decayId);
+
+        assertThat(gd.stack).isEmpty();
+        List<Card> library = gd.playerDecks.get(player2.getId());
+        assertThat(library.get(0)).isSameAs(topCard);
+        assertThat(library.get(1).getName()).isEqualTo("Abrupt Decay");
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
     }
 
     @Test
