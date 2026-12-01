@@ -29,6 +29,7 @@ import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.f.FieryJustice;
 import com.github.laxika.magicalvibes.cards.f.FinaleOfPromise;
 import com.github.laxika.magicalvibes.cards.f.FlameblastDragon;
+import com.github.laxika.magicalvibes.cards.d.DefilerOfVigor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.h.HootingMandrills;
@@ -3852,6 +3853,97 @@ class EasyAiDecisionEngineTest {
 
             assertThat(testGd.stack).hasSize(1);
             assertThat(testGd.stack.getFirst().getCard().getName()).isEqualTo("Twice Upon a Time");
+        }
+    }
+
+    @Nested
+    @DisplayName("Defiler of Vigor's pay-life cost reduction")
+    class PayLifeCostReductionTests {
+
+        private GameTestHarness testHarness;
+        private Player aiTestPlayer;
+        private GameData testGd;
+        private EasyAiDecisionEngine easyAi;
+
+        @BeforeEach
+        void setUpHarness() {
+            testHarness = new GameTestHarness();
+            aiTestPlayer = testHarness.getPlayer2();
+            testGd = testHarness.getGameData();
+            testHarness.skipMulligan();
+            testHarness.clearMessages();
+
+            FakeConnection aiConn = new FakeConnection("ai-easy-defiler-test");
+            testHarness.getSessionManager().registerPlayer(aiConn, aiTestPlayer.getId(), "Bob");
+            easyAi = new EasyAiDecisionEngine(testGd.id, aiTestPlayer, testHarness.getGameRegistry(),
+                    testHarness.getGameService(), testHarness.getGameQueryService(),
+                    testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(),
+                    testHarness.getGameActionAvailabilityService(), testHarness.getCastingCostService(),
+                    testHarness.getCastingPermissionService(), testHarness.getTargetValidationService(),
+                    testHarness.getTargetLegalityService());
+
+            testHarness.forceActivePlayer(aiTestPlayer);
+            testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            testHarness.clearPriorityPassed();
+            testGd.status = GameStatus.RUNNING;
+            testGd.interaction.clearAwaitingInput();
+            testGd.stack.clear();
+            testHarness.addToBattlefield(aiTestPlayer, new DefilerOfVigor());
+        }
+
+        private List<Permanent> giveForests(int count) {
+            List<Permanent> forests = new ArrayList<>();
+            for (int i = 0; i < count; i++) {
+                Permanent forest = testHarness.addToBattlefieldAndReturn(aiTestPlayer, new Forest());
+                forest.setSummoningSick(false);
+                forests.add(forest);
+            }
+            return forests;
+        }
+
+        @Test
+        @DisplayName("Easy AI pays 2 life to cast a green creature it can afford only with the reduction")
+        void paysLifeWhenOnlyTheReducedCostIsAffordable() {
+            List<Permanent> forests = giveForests(1);
+            GrizzlyBears bears = new GrizzlyBears();
+            testHarness.setHand(aiTestPlayer, List.of(bears));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).anyMatch(entry -> entry.getCard() == bears);
+            assertThat(testGd.playerHands.get(aiTestPlayer.getId())).doesNotContain(bears);
+            assertThat(testGd.getLife(aiTestPlayer.getId())).isEqualTo(18);
+            assertThat(forests).allMatch(Permanent::isTapped);
+        }
+
+        @Test
+        @DisplayName("Easy AI at 2 life pays the full mana cost instead of the life")
+        void paysFullManaCostWhenLifeWouldDropToZero() {
+            testHarness.setLife(aiTestPlayer, 2);
+            List<Permanent> forests = giveForests(2);
+            GrizzlyBears bears = new GrizzlyBears();
+            testHarness.setHand(aiTestPlayer, List.of(bears));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).anyMatch(entry -> entry.getCard() == bears);
+            assertThat(testGd.getLife(aiTestPlayer.getId())).isEqualTo(2);
+            assertThat(forests).allMatch(Permanent::isTapped);
+        }
+
+        @Test
+        @DisplayName("Easy AI at 2 life does not try to cast a green creature only the reduction makes affordable")
+        void skipsSpellWhenOnlyTheLifePaymentWouldMakeItAffordable() {
+            testHarness.setLife(aiTestPlayer, 2);
+            giveForests(1);
+            GrizzlyBears bears = new GrizzlyBears();
+            testHarness.setHand(aiTestPlayer, List.of(bears));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).isEmpty();
+            assertThat(testGd.playerHands.get(aiTestPlayer.getId())).containsExactly(bears);
+            assertThat(testGd.getLife(aiTestPlayer.getId())).isEqualTo(2);
         }
     }
 

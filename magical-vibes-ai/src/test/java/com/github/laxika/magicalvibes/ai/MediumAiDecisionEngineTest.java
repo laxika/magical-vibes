@@ -52,6 +52,7 @@ import com.github.laxika.magicalvibes.cards.f.FinalShowdown;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.f.FieryJustice;
 import com.github.laxika.magicalvibes.cards.f.FinaleOfPromise;
+import com.github.laxika.magicalvibes.cards.d.DefilerOfVigor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GideonJura;
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
@@ -3117,6 +3118,45 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.stack).isEmpty();
     }
 
+
+    @Test
+    @DisplayName("Medium AI pays Defiler of Vigor's 2 life when only the reduced cost is affordable")
+    void paysDefilerLifeWhenOnlyTheReducedCostIsAffordable() {
+        giveAiPriority();
+        harness.addToBattlefield(aiPlayer, new DefilerOfVigor());
+        Permanent forest = harness.addToBattlefieldAndReturn(aiPlayer, new Forest());
+        forest.setSummoningSick(false);
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(aiPlayer, List.of(bears));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == bears);
+        assertThat(gd.getLife(aiPlayer.getId())).isEqualTo(18);
+        assertThat(forest.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Medium AI at 2 life pays Defiler of Vigor's mana instead of its life")
+    void paysDefilerManaWhenLifeWouldDropToZero() {
+        giveAiPriority();
+        harness.setLife(aiPlayer, 2);
+        harness.addToBattlefield(aiPlayer, new DefilerOfVigor());
+        List<Permanent> forests = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            Permanent forest = harness.addToBattlefieldAndReturn(aiPlayer, new Forest());
+            forest.setSummoningSick(false);
+            forests.add(forest);
+        }
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(aiPlayer, List.of(bears));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == bears);
+        assertThat(gd.getLife(aiPlayer.getId())).isEqualTo(2);
+        assertThat(forests).allMatch(Permanent::isTapped);
+    }
 
     @Test
     @DisplayName("Medium AI chooses its greatest-power creature for Close Encounter's additional cost")

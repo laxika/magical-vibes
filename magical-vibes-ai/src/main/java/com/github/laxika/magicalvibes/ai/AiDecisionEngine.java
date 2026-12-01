@@ -39,6 +39,7 @@ import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.effect.EachControlledCreatureCanBeBlockedByAtMostNCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
+import com.github.laxika.magicalvibes.model.effect.PayLifeToReduceColoredCastCostEffect;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreaturesCastingCost;
 import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
@@ -2920,7 +2921,7 @@ public abstract class AiDecisionEngine {
                 null, selection.permanentId(), selection.handCardIndex(), null, null, null,
                 chosenAdditionalCostCreatureType == null ? null : chosenAdditionalCostCreatureType.name(), null,
                 chosenCreatureType == null ? null : chosenCreatureType.name(), null, null,
-                chosenAdditionalCostObjectId);
+                payLifeForManaReductions(gameData, card), null, null, null, chosenAdditionalCostObjectId);
     }
 
     /**
@@ -3671,9 +3672,79 @@ public abstract class AiDecisionEngine {
         return baseManaCost + additionalModeManaCost;
     }
 
+    /**
+     * The mana cost the AI pays for {@code card}. Battlefield "you may pay N life; those spells cost {C} less"
+     * reductions (the Defilers) only apply when the AI announces that life payment (CR 601.2b); when it won't pay
+     * the life, the colored mana those reductions removed is owed again (CR 601.2f).
+     */
     private ManaCost effectiveManaCost(GameData gameData, Card card, String manaCost) {
-        return castingCostService.applyColoredManaCostReductions(
+        ManaCost reduced = castingCostService.applyColoredManaCostReductions(
                 gameData, aiPlayer.getId(), card, new ManaCost(manaCost));
+        List<PayLifeToReduceColoredCastCostEffect> lifeReductions = lifeForManaReductions(gameData, card);
+        if (lifeReductions.isEmpty() || paysLifeForManaReductions(gameData, lifeReductions)) {
+            return reduced;
+        }
+        ManaCost remaining = new ManaCost(manaCost);
+        StringBuilder restored = new StringBuilder();
+        for (PayLifeToReduceColoredCastCostEffect reduction : lifeReductions) {
+            ManaCost afterReduction = remaining.reducedByColoredOnly(new ManaCost(reduction.reductionManaCost()));
+            for (var color : remaining.getColoredCosts().entrySet()) {
+                int removed = color.getValue() - afterReduction.getColoredCosts().getOrDefault(color.getKey(), 0);
+                restored.append(("{" + color.getKey().getCode() + "}").repeat(Math.max(0, removed)));
+            }
+            remaining = afterReduction;
+        }
+        return restored.isEmpty() ? reduced : reduced.increasedBy(new ManaCost(restored.toString()));
+    }
+
+    /**
+     * The "you may pay N life; those spells cost {C} less" effects that offer their life payment for {@code card}
+     * cast by the AI, read the way the engine grants them as cast-time life-or-mana costs.
+     */
+    private List<PayLifeToReduceColoredCastCostEffect> lifeForManaReductions(GameData gameData, Card card) {
+        UUID casterId = aiPlayer.getId();
+        List<PayLifeToReduceColoredCastCostEffect> reductions = new ArrayList<>();
+        for (var entry : gameData.playerBattlefields.entrySet()) {
+            for (Permanent permanent : entry.getValue()) {
+                if (!gameQueryService.hasActiveStaticEffect(
+                        gameData, permanent, PayLifeToReduceColoredCastCostEffect.class)) {
+                    continue;
+                }
+                for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+                    if (effect instanceof PayLifeToReduceColoredCastCostEffect reduction
+                            && switch (reduction.scope()) {
+                                case SELF -> entry.getKey().equals(casterId);
+                                case OPPONENT -> !entry.getKey().equals(casterId);
+                                case ALL -> true;
+                            }
+                            && predicateEvaluationService.matchesCardPredicate(card, reduction.spellFilter(),
+                                    permanent.getCard().getId(), gameData, casterId)) {
+                        reductions.add(reduction);
+                    }
+                }
+            }
+        }
+        return reductions;
+    }
+
+    /**
+     * Whether the AI pays the life of every applicable life-for-mana reduction: it must be allowed to pay life
+     * (CR 119.8) and, as with other life costs, never pays itself down to 0 (stricter than CR 119.4).
+     */
+    private boolean paysLifeForManaReductions(GameData gameData,
+                                              List<PayLifeToReduceColoredCastCostEffect> reductions) {
+        int life = reductions.stream().mapToInt(PayLifeToReduceColoredCastCostEffect::lifeAmount).sum();
+        return gameQueryService.canPayLifeForCosts(gameData, aiPlayer.getId())
+                && gameData.getLife(aiPlayer.getId()) > life;
+    }
+
+    /**
+     * The {@code payLifeForAdditionalCost} answer of a cast request, matching the cost {@link #effectiveManaCost}
+     * priced and tapped for: {@code true} when a life-for-mana reduction applies and the AI pays its life.
+     */
+    private Boolean payLifeForManaReductions(GameData gameData, Card card) {
+        List<PayLifeToReduceColoredCastCostEffect> reductions = lifeForManaReductions(gameData, card);
+        return !reductions.isEmpty() && paysLifeForManaReductions(gameData, reductions) ? Boolean.TRUE : null;
     }
 
     private String selectedSpreeManaCost(Card card, Integer modeEncoding) {

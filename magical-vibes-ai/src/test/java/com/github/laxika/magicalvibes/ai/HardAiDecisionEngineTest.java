@@ -55,6 +55,7 @@ import com.github.laxika.magicalvibes.cards.f.FinalShowdown;
 import com.github.laxika.magicalvibes.cards.f.FaithOfTheDevoted;
 import com.github.laxika.magicalvibes.cards.f.FinaleOfPromise;
 import com.github.laxika.magicalvibes.cards.f.FitOfRage;
+import com.github.laxika.magicalvibes.cards.d.DefilerOfVigor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HootingMandrills;
 import com.github.laxika.magicalvibes.cards.g.GideonJura;
@@ -627,6 +628,63 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
+    }
+
+    @Test
+    @DisplayName("Hard AI pays Defiler of Vigor's 2 life and taps only the reduced cost")
+    void paysDefilerLifeAndTapsOnlyTheReducedCost() {
+        pinLibrariesAndHands();
+        harness.addToBattlefield(player1, new DefilerOfVigor());
+        List<Permanent> forests = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+            forest.setSummoningSick(false);
+            forests.add(forest);
+        }
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(bears));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        gd.status = GameStatus.RUNNING;
+        gd.interaction.clearAwaitingInput();
+        gd.stack.clear();
+
+        HardAiDecisionEngine ai = createHardAi(player1);
+        assertThat(ai.tryCastSpell(gd)).isTrue();
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == bears);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(18);
+        assertThat(forests).filteredOn(Permanent::isTapped).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Hard AI at 2 life pays Defiler of Vigor's mana instead of its life")
+    void paysDefilerManaWhenLifeWouldDropToZero() {
+        pinLibrariesAndHands();
+        harness.setLife(player1, 2);
+        harness.addToBattlefield(player1, new DefilerOfVigor());
+        List<Permanent> forests = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+            forest.setSummoningSick(false);
+            forests.add(forest);
+        }
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(bears));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        gd.status = GameStatus.RUNNING;
+        gd.interaction.clearAwaitingInput();
+        gd.stack.clear();
+
+        HardAiDecisionEngine ai = createHardAi(player1);
+        assertThat(ai.tryCastSpell(gd)).isTrue();
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == bears);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(2);
+        assertThat(forests).allMatch(Permanent::isTapped);
     }
 
     @Test
