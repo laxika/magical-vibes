@@ -431,6 +431,18 @@ public class ChoiceHandlerService {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
+        if (colorChoice.context() instanceof ChoiceContext.GraveyardExileReplacementChoice choice) {
+            if (!player.getId().equals(colorChoice.playerId())) {
+                throw new IllegalStateException("Not your turn to choose");
+            }
+            if (!colorChoice.options().contains(colorName)) {
+                throw new IllegalArgumentException("Invalid graveyard exile replacement choice");
+            }
+            gameData.interaction.clearAwaitingInput();
+            graveyardService.resolveGraveyardExileReplacementChoice(gameData, choice, colorName);
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            return;
+        }
         if (colorChoice.context() instanceof ChoiceContext.MadnessCostChoice choice) {
             if (!player.getId().equals(colorChoice.playerId())) {
                 throw new IllegalStateException("Not your turn to choose");

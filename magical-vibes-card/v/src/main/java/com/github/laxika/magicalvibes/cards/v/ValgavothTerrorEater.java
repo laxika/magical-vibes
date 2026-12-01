@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileOpponentCardsInsteadOfGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
@@ -20,7 +20,8 @@ public class ValgavothTerrorEater extends Card {
                 new PermanentNotPredicate(new PermanentIsLandPredicate())));
         addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(),
                 UnlessPaysEffect.counterUnlessSacrifices(3, nonland, "nonland permanents"));
-        addStaticEffect(ExileOpponentCardsInsteadOfGraveyardEffect.forCardsYouDidntControl(true));
+        addStaticEffect(GraveyardExileReplacementEffect.cards(GraveyardExileReplacementEffect.Graveyards.OPPONENTS)
+                .forCardsYouDidntControl().with(GraveyardExileReplacementEffect.Rider.EXILED_WITH_SOURCE));
         addStaticEffect(AllowCastFromCardsExiledWithSourceEffect
                 .payingLifeEqualToManaValue());
     }

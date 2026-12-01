@@ -105,6 +105,30 @@ public sealed interface ChoiceContext {
     record GraveyardShuffleOrExileReplacementChoice(UUID ownerId, Card card) implements ChoiceContext {}
 
     /**
+     * CR 616.1: two or more graveyard exile replacements would exile {@code card}, on its way to {@code ownerId}'s
+     * graveyard, with different outcomes, so the card's controller (its owner when it has none) chooses the one
+     * that applies.
+     */
+    record GraveyardExileReplacementChoice(UUID ownerId, Card card, List<Option> options) implements ChoiceContext {
+
+        public GraveyardExileReplacementChoice {
+            options = List.copyOf(options);
+        }
+
+        /**
+         * One outcome on offer.
+         *
+         * @param label             the option shown to the owner
+         * @param rider             what happens to the card besides being exiled
+         * @param sourcePermanentId the permanent the card is exiled with, for
+         *                          {@link com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect.Rider#EXILED_WITH_SOURCE}
+         */
+        public record Option(String label,
+                             com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect.Rider rider,
+                             UUID sourcePermanentId) {}
+    }
+
+    /**
      * A discarded card with both its own madness ability and a granted one (CR 702.35a) is discarded
      * into exile under the madness cost its owner picks. {@code nativeCost} and {@code grantedCost} are
      * the two mana costs, in the order the choice offers them.

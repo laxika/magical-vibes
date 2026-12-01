@@ -1,10 +1,9 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileOpponentCardsInsteadOfGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileOwnCardsInsteadOfGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -25,9 +24,6 @@ public class RestInPeace extends Card {
     public RestInPeace() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new ExileGraveyardCardsEffect(GraveyardExileScope.ALL_PLAYERS));
-        // "If a card or token would be put into a graveyard from anywhere, exile it instead" —
-        // the controller-side and opponent-side halves of the replacement together cover every player.
-        addStaticEffect(new ExileOwnCardsInsteadOfGraveyardEffect(true));
-        addStaticEffect(new ExileOpponentCardsInsteadOfGraveyardEffect());
+        addStaticEffect(GraveyardExileReplacementEffect.cardsAndTokens(GraveyardExileReplacementEffect.Graveyards.ANY));
     }
 }

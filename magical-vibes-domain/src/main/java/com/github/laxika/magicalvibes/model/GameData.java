@@ -857,7 +857,7 @@ public class GameData {
     public boolean nonlandPermanentLeftBattlefieldThisTurn;
     /**
      * When non-null, the card with this ID is currently being put into a graveyard as the discard cost
-     * of activating a cycling ability. Read by {@link com.github.laxika.magicalvibes.model.effect.OwnGraveyardExileReplacement}
+     * of activating a cycling ability. Read by {@link com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect#exemptWhenCycled()}
      * (Abandoned Sarcophagus "and it wasn't cycled").
      */
     public UUID cardEnteringGraveyardByCycling;

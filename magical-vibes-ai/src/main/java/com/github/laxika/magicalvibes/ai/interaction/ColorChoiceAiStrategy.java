@@ -104,6 +104,14 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             return;
         }
 
+        if (context instanceof ChoiceContext.GraveyardExileReplacementChoice) {
+            // The plain exile, which gives no rider to anyone, comes first.
+            String chosen = interaction.options().getFirst();
+            log.info("AI: Choosing graveyard exile replacement \"{}\" in game {}", chosen, gameId);
+            answerWith(ctx, interaction, chosen);
+            return;
+        }
+
         if (context instanceof ChoiceContext.SplitFreeCastMoreTargetsChoice) {
             // Optional extra targets of a free split half: cast with the targets already chosen.
             String done = interaction.options().getLast();

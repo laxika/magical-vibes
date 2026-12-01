@@ -1,8 +1,8 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ExileOwnCardsInsteadOfGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnFromGraveyardInsteadOfDrawEffect;
 
 @CardRegistration(set = "6ED", collectorNumber = "132")
@@ -14,6 +14,6 @@ public class ForbiddenCrypt extends Card {
         //  If you can't, you lose the game."
         addStaticEffect(new ReturnFromGraveyardInsteadOfDrawEffect());
         // "If a card would be put into your graveyard from anywhere, exile that card instead."
-        addStaticEffect(new ExileOwnCardsInsteadOfGraveyardEffect());
+        addStaticEffect(GraveyardExileReplacementEffect.cards(GraveyardExileReplacementEffect.Graveyards.YOURS));
     }
 }

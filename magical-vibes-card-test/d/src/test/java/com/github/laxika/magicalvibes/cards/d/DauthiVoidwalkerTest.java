@@ -6,7 +6,11 @@ import com.github.laxika.magicalvibes.cards.c.CruelEdict;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.w.WalkingBallista;
+import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
+import com.github.laxika.magicalvibes.cards.r.RestInPeace;
+import com.github.laxika.magicalvibes.cards.v.ValgavothTerrorEater;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -15,13 +19,15 @@ import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({KalitasTraitorOfGhet.class, CruelEdict.class, DauthiVoidwalker.class, Shock.class, GrizzlyBears.class, DressDown.class, DreyKeeper.class,
-        WalkingBallista.class})
+        WalkingBallista.class, LeylineOfTheVoid.class, RestInPeace.class, ValgavothTerrorEater.class})
 class DauthiVoidwalkerTest extends BaseCardTest {
 
     @Test
@@ -219,5 +225,146 @@ class DauthiVoidwalkerTest extends BaseCardTest {
         assertThat(gd.findExiledCard(bears.getCard().getId())).isNotNull();
         assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).containsExactly(bears.getCard().getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(permanent -> permanent.getCard().isToken());
+    }
+
+    @Nested
+    @DisplayName("Competing graveyard exile replacements (CR 616.1)")
+    class CompetingGraveyardExileReplacements {
+
+        @Test
+        @DisplayName("An opponent's resolved spell with Rest in Peace out asks its controller, who may exile it plainly")
+        void ownerChoosesPlainExileOverVoidCounter() {
+            harness.addToBattlefield(player1, new DauthiVoidwalker());
+            harness.addToBattlefield(player1, new RestInPeace());
+            Shock shock = castShockAtPlayer1();
+
+            PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+            assertThat(choice.playerId()).isEqualTo(player2.getId());
+            assertThat(choice.context()).isInstanceOf(ChoiceContext.GraveyardExileReplacementChoice.class);
+            assertThat(choice.options())
+                    .containsExactly("Exile it", "Exile it with a void counter (Dauthi Voidwalker)");
+            assertThat(gd.findExiledCard(shock.getId())).isNull();
+
+            harness.handleListChoice(player2, "Exile it");
+
+            assertThat(gd.findExiledCard(shock.getId())).isNotNull();
+            assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).doesNotContain(shock.getId());
+            assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(shock);
+        }
+
+        @Test
+        @DisplayName("Its controller may instead apply Dauthi Voidwalker's replacement, exiling it with a void counter")
+        void ownerChoosesVoidCounter() {
+            harness.addToBattlefield(player1, new DauthiVoidwalker());
+            harness.addToBattlefield(player2, new RestInPeace());
+            Shock shock = castShockAtPlayer1();
+
+            harness.handleListChoice(player2, "Exile it with a void counter (Dauthi Voidwalker)");
+
+            assertThat(gd.findExiledCard(shock.getId())).isNotNull();
+            assertThat(gd.exiledCardsWithCounter(CounterType.VOID)).containsEntry(shock.getId(), 1);
+        }
+
+        @Test
+        @DisplayName("Leyline of the Void and Rest in Peace only exile, so no choice is asked")
+        void identicalOutcomesAskNothing() {
+            harness.addToBattlefield(player1, new LeylineOfTheVoid());
+            harness.addToBattlefield(player1, new RestInPeace());
+            Shock shock = castShockAtPlayer1();
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+            assertThat(gd.findExiledCard(shock.getId())).isNotNull();
+            assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).doesNotContain(shock.getId());
+        }
+
+        @Test
+        @DisplayName("With Valgavoth also out, its controller may have the card exiled with Valgavoth instead")
+        void ownerChoosesBetweenTwoRiders() {
+            harness.addToBattlefield(player1, new DauthiVoidwalker());
+            Permanent valgavoth = harness.addToBattlefieldAndReturn(player1, new ValgavothTerrorEater());
+            Shock shock = castShockAtPlayer1();
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                    .containsExactlyInAnyOrder("Exile it with a void counter (Dauthi Voidwalker)",
+                            "Exile it with Valgavoth, Terror Eater");
+
+            harness.handleListChoice(player2, "Exile it with Valgavoth, Terror Eater");
+
+            assertThat(gd.getCardsExiledByPermanent(valgavoth.getId()))
+                    .anyMatch(card -> card.getId().equals(shock.getId()));
+            assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).doesNotContain(shock.getId());
+        }
+
+        @Test
+        @DisplayName("A dying creature's controller is offered the plain exile first and the void counter after it")
+        void dyingCreatureOffersPlainExileAndVoidCounter() {
+            harness.addToBattlefield(player1, new DauthiVoidwalker());
+            harness.addToBattlefield(player1, new RestInPeace());
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.setHand(player1, List.of(new CruelEdict()));
+            harness.addMana(player1, ManaColor.BLACK, 2);
+
+            harness.castAndResolveSorcery(player1, 0, player2.getId());
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                    .containsExactly("Exile it", "Exile it with a void counter (Dauthi Voidwalker)");
+
+            harness.handleListChoice(player2, "Exile it with a void counter (Dauthi Voidwalker)");
+
+            assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).containsExactly(bears.getCard().getId());
+        }
+
+        @Test
+        @DisplayName("A stolen creature dying under competing replacements asks its controller, not its owner")
+        void stolenCreatureAsksItsController() {
+            harness.addToBattlefield(player1, new DauthiVoidwalker());
+            harness.addToBattlefield(player1, new RestInPeace());
+            Card bears = new GrizzlyBears();
+            bears.setOwnerId(player2.getId());
+            Permanent stolen = harness.addToBattlefieldAndReturn(player1, bears);
+            harness.setHand(player1, List.of(new Shock()));
+            harness.addMana(player1, ManaColor.RED, 1);
+
+            harness.castAndResolveInstant(player1, 0, stolen.getId());
+
+            PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+            assertThat(choice.playerId()).isEqualTo(player1.getId());
+            assertThat(choice.options()).containsExactly("Exile it", "Exile it with a void counter (Dauthi Voidwalker)");
+
+            harness.handleListChoice(player1, "Exile it with a void counter (Dauthi Voidwalker)");
+
+            assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).containsExactly(bears.getId());
+            assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(bears);
+        }
+
+        @Test
+        @DisplayName("A resolved spell owned by an opponent asks the spell's controller, not its owner")
+        void resolvedSpellAsksItsController() {
+            harness.addToBattlefield(player1, new DauthiVoidwalker());
+            harness.addToBattlefield(player1, new RestInPeace());
+            Shock shock = new Shock();
+            shock.setOwnerId(player2.getId());
+            harness.setHand(player1, List.of(shock));
+            harness.addMana(player1, ManaColor.RED, 1);
+
+            harness.castAndResolveInstant(player1, 0, player2.getId());
+
+            PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+            assertThat(choice.playerId()).isEqualTo(player1.getId());
+            assertThat(choice.context()).isInstanceOf(ChoiceContext.GraveyardExileReplacementChoice.class);
+
+            harness.handleListChoice(player1, "Exile it");
+
+            assertThat(gd.findExiledCard(shock.getId())).isNotNull();
+            assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).doesNotContain(shock.getId());
+        }
+
+        private Shock castShockAtPlayer1() {
+            Shock shock = new Shock();
+            harness.setHand(player2, List.of(shock));
+            harness.addMana(player2, ManaColor.RED, 1);
+            harness.castAndResolveInstant(player2, 0, player1.getId());
+            return shock;
+        }
     }
 }

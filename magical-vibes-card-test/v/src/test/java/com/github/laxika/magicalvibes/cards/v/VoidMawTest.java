@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GristleGrinner;
 import com.github.laxika.magicalvibes.cards.k.KrovikanScoundrel;
 import com.github.laxika.magicalvibes.cards.m.MishrasBauble;
 import com.github.laxika.magicalvibes.cards.o.Ovinize;
+import com.github.laxika.magicalvibes.cards.s.SamuraiOfThePaleCurtain;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -20,7 +21,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({VoidMaw.class, KrovikanScoundrel.class, MishrasBauble.class, GristleGrinner.class, Ovinize.class})
+@CardUsed({VoidMaw.class, KrovikanScoundrel.class, MishrasBauble.class, GristleGrinner.class, Ovinize.class,
+        SamuraiOfThePaleCurtain.class})
 class VoidMawTest extends BaseCardTest {
 
     @Test
@@ -178,6 +180,26 @@ class VoidMawTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Void Maw");
         harness.assertNotInGraveyard(player1, "Krovikan Scoundrel");
         assertThat(gd.findExiledCard(victim.getCard().getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("With Samurai of the Pale Curtain out, the dying creature's controller may exile it without Void Maw")
+    void samuraiPlainExileCompetesWithMaw() {
+        Permanent maw = addMaw();
+        harness.addToBattlefield(player2, new SamuraiOfThePaleCurtain());
+        Permanent victim = harness.addToBattlefieldAndReturn(player2, new KrovikanScoundrel());
+        victim.setMarkedDamage(1);
+
+        harness.runStateBasedActions();
+
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+        assertThat(choice.options()).containsExactly("Exile it", "Exile it with Void Maw");
+
+        harness.handleListChoice(player2, "Exile it");
+
+        assertThat(gd.findExiledCard(victim.getCard().getId())).isNotNull();
+        assertThat(gd.getCardsExiledByPermanent(maw.getId())).isEmpty();
     }
 
     @Test

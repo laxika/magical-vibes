@@ -1,11 +1,11 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect;
 import com.github.laxika.magicalvibes.cards.e.EmetSelchUnsundered;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
 import com.github.laxika.magicalvibes.model.effect.CastSpellsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileOwnCardsInsteadOfGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayLandsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 
@@ -17,6 +17,6 @@ public class HadesSorcererOfEld extends Card {
                 new ControllerTurn(), new CastSpellsFromGraveyardEffect(new CardTruePredicate())));
         addStaticEffect(new ConditionalEffect(
                 new ControllerTurn(), new PlayLandsFromGraveyardEffect()));
-        addStaticEffect(new ExileOwnCardsInsteadOfGraveyardEffect(true));
+        addStaticEffect(GraveyardExileReplacementEffect.cardsAndTokens(GraveyardExileReplacementEffect.Graveyards.YOURS));
     }
 }

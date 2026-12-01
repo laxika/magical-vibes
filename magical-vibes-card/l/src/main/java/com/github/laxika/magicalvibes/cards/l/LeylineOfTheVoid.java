@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ExileOpponentCardsInsteadOfGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.LeylineStartOnBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
@@ -20,6 +20,6 @@ public class LeylineOfTheVoid extends Card {
                 new LeylineStartOnBattlefieldEffect(),
                 "Begin the game with Leyline of the Void on the battlefield?"
         ));
-        addStaticEffect(new ExileOpponentCardsInsteadOfGraveyardEffect());
+        addStaticEffect(GraveyardExileReplacementEffect.cards(GraveyardExileReplacementEffect.Graveyards.OPPONENTS));
     }
 }

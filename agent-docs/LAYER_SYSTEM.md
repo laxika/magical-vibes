@@ -955,7 +955,7 @@ questions inside one scope (both change nothing; the questions are asked once it
 permanent's lookups scan the whole board, so a 100-creature V.A.T.S. paid a fingerprint and an
 assembly per permanent looked at, per creature. Performing the batch can't share one scope, since
 the board changes between removals; instead each removal's read-only source scans
-(`findReturnToHandReplacement`, `exilesBattlefieldCardWithSources`, the lost-printed-ability
+(`findReturnToHandReplacement`, `graveyardExileReplacements`, the lost-printed-ability
 watcher record, the battlefield exile replacement's ability-loss reads) open their own, as do
 `deathExileReplacementOptions` as a whole, the batch's snapshot loop (`DepartureService.perform`,
 before anything is published or removed) and the look-back reads `removePermanentToGraveyard` takes

@@ -117,6 +117,27 @@ class ColorChoiceAiStrategyTest {
     }
 
     @Test
+    @DisplayName("Competing graveyard exile replacements pick the plain exile listed first")
+    void graveyardExileReplacementChoicePicksFirstOption() {
+        List<ChoiceContext.GraveyardExileReplacementChoice.Option> options = List.of(
+                new ChoiceContext.GraveyardExileReplacementChoice.Option("Exile it",
+                        com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect.Rider.NONE, null),
+                new ChoiceContext.GraveyardExileReplacementChoice.Option("Exile it with a void counter (Dauthi Voidwalker)",
+                        com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect.Rider.VOID_COUNTER,
+                        UUID.randomUUID()));
+        PendingInteraction.ColorChoice interaction = new PendingInteraction.ColorChoice(aiPlayerId, null, null,
+                new ChoiceContext.GraveyardExileReplacementChoice(UUID.randomUUID(), null, options),
+                List.of("Exile it", "Exile it with a void counter (Dauthi Voidwalker)"), "Choose");
+
+        strategy.answer(interaction, new AiInteractionContext(
+                gameData, gameData.id, aiPlayerId, gameQueryService, gameActions));
+
+        ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
+        verify(gameActions).answerInteraction(captor.capture());
+        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListChoiceMade("Exile it"));
+    }
+
+    @Test
     @DisplayName("Competing death replacements pick the plain exile listed first")
     void deathExileReplacementChoicePicksFirstOption() {
         List<ChoiceContext.DeathExileReplacement> options = List.of(

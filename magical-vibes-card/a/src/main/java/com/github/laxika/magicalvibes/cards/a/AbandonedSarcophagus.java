@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CastSpellsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardHasCyclingPredicate;
-import com.github.laxika.magicalvibes.model.effect.ExileOwnCyclingCardsUnlessCycledEffect;
 
 @CardRegistration(set = "HOU", collectorNumber = "158")
 @CardRegistration(set = "AKR", collectorNumber = "268")
@@ -16,6 +16,7 @@ public class AbandonedSarcophagus extends Card {
         addStaticEffect(new CastSpellsFromGraveyardEffect(new CardHasCyclingPredicate()));
         // If a card that has a cycling ability would be put into your graveyard from anywhere
         // and it wasn't cycled, exile it instead.
-        addStaticEffect(new ExileOwnCyclingCardsUnlessCycledEffect());
+        addStaticEffect(GraveyardExileReplacementEffect.cards(GraveyardExileReplacementEffect.Graveyards.YOURS,
+                new CardHasCyclingPredicate()).unlessCycled());
     }
 }

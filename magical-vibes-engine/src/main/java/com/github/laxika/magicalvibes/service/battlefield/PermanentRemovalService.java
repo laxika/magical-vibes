@@ -55,6 +55,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileCreaturesDamagedByControlledSourceInsteadOfDyingEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCreaturesDamagedBySourceInsteadOfDyingEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantExileIfLeavesBattlefieldUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCreaturesInsteadOfDyingWithLifeLossEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileNontokenCreaturesInsteadOfDyingWithBloodCounterEffect;
@@ -697,22 +698,16 @@ public class PermanentRemovalService {
             }
         }
 
-        for (GraveyardService.OpponentGraveyardExileRider rider : graveyardService.opponentGraveyardExileRiders(
-                gameData, ownerId, target.getCard(), controllerId)) {
+        for (GraveyardService.GraveyardExile rider : graveyardService.graveyardExileRiders(
+                gameData, ownerId, controllerId, target)) {
             String sourceName = rider.sourceCard().getName();
-            riders.add(rider.voidCounter()
+            riders.add(rider.effect().rider() == GraveyardExileReplacementEffect.Rider.VOID_COUNTER
                     ? new DeathExileReplacement("Exile it with a void counter (" + sourceName + ")",
                             DeathExileReplacement.Kind.VOID_COUNTER, null, rider.sourceCard(), null,
                             rider.sourcePermanentId())
                     : new DeathExileReplacement("Exile it with " + sourceName,
                             DeathExileReplacement.Kind.EXILED_WITH_PERMANENT, null, rider.sourceCard(), null,
                             rider.sourcePermanentId()));
-        }
-
-        for (Permanent source : graveyardService.exilesBattlefieldCardWithSources(gameData, target)) {
-            riders.add(new DeathExileReplacement("Exile it with " + FaceDownVisibility.publicName(gameData, source),
-                    DeathExileReplacement.Kind.EXILED_WITH_PERMANENT, null, source.getCard(), null,
-                    source.getId()));
         }
 
         PlanarCreatureExileReplacement planar = creature ? planarCreatureExileReplacement(gameData) : null;
@@ -2207,7 +2202,7 @@ public class PermanentRemovalService {
                                                    boolean checkExileInsteadOfDie) {
         boolean permanentGraveyardReplacement = checkExileInsteadOfDie
                 && !gameQueryService.hasLostPrintedAbilities(gameData, target)
-                && (GraveyardService.hasExilePermanentsInsteadOfGraveyardReplacementEffect(target.getCard())
+                && (GraveyardService.exilesItsOwnPermanentInsteadOfGraveyard(target.getCard())
                         || GraveyardService.hasExileInsteadOfGraveyardReplacementEffect(target.getCard()));
         // A perpetual change is made to the card; a face-down permanent has none of its card's text (CR 708.2a).
         boolean perpetualGraveyardReplacement = !gameQueryService.hasLostAllAbilities(gameData, target)
