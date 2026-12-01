@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.d.DrownInDreams;
 import com.github.laxika.magicalvibes.cards.d.DoomsdayConfluence;
 import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
+import com.github.laxika.magicalvibes.cards.a.ArmoredPegasus;
 import com.github.laxika.magicalvibes.cards.a.AwesomePresence;
 import com.github.laxika.magicalvibes.cards.a.AfterlifeFromTheLoam;
 import com.github.laxika.magicalvibes.cards.a.AlphaAuthority;
@@ -25,6 +26,7 @@ import com.github.laxika.magicalvibes.cards.d.Derelor;
 import com.github.laxika.magicalvibes.cards.d.DeathsDuet;
 import com.github.laxika.magicalvibes.cards.d.DuelingGrounds;
 import com.github.laxika.magicalvibes.cards.d.DauthiMercenary;
+import com.github.laxika.magicalvibes.cards.d.DampingSphere;
 import com.github.laxika.magicalvibes.cards.d.Dominate;
 import com.github.laxika.magicalvibes.cards.d.Drought;
 import com.github.laxika.magicalvibes.cards.e.EnragingLicid;
@@ -79,6 +81,7 @@ import com.github.laxika.magicalvibes.cards.o.OpenTheWay;
 import com.github.laxika.magicalvibes.cards.o.Opportunity;
 import com.github.laxika.magicalvibes.cards.o.OrcishConscripts;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.cards.o.OverlaidTerrain;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.p.PullFromTheDeep;
 import com.github.laxika.magicalvibes.cards.p.PhyrexianTribute;
@@ -190,6 +193,38 @@ class RandomAiDecisionEngineTest {
                     .filteredOn(permanent -> permanent.getCard().hasType(CardType.LAND))
                     .hasSize(6)
                     .allMatch(Permanent::isTapped);
+        } finally {
+            watcher.uninstall();
+        }
+    }
+
+    @Test
+    @DisplayName("Random AI casts with a land's granted two-mana ability planned as the single {C} Damping Sphere makes it")
+    void castsWithGrantedTwoManaLandAbilityUnderDampingSphere() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.addToBattlefield(aiPlayer, new OverlaidTerrain());
+        harness.addToBattlefield(harness.getPlayer1(), new DampingSphere());
+        Permanent forest = harness.addToBattlefieldAndReturn(aiPlayer, new Forest());
+        Permanent plains = harness.addToBattlefieldAndReturn(aiPlayer, new Plains());
+        Card pegasus = new ArmoredPegasus();
+        harness.setHand(aiPlayer, List.of(pegasus));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            assertThat(gameData.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard()).isSameAs(pegasus));
+            assertThat(forest.isTapped()).isTrue();
+            assertThat(plains.isTapped()).isTrue();
         } finally {
             watcher.uninstall();
         }

@@ -170,6 +170,38 @@ public class LandManaReplacementService {
     }
 
     /**
+     * What one mana ability of {@code land} producing {@code baseAmount} mana of {@code baseColors}
+     * yields for {@code playerId} under the active replacements, computed without changing the game.
+     * Unlike {@link #preview}, a replacement that only lowers the amount counts as a change (Damping
+     * Sphere turning a land's two mana into one {C}), and the reported amount is the smallest any
+     * order produces, capped at {@code baseAmount}: a multiplier is applied by the tap paths
+     * themselves, so a planner must not count it here.
+     *
+     * @return {@code null} when every order keeps the ability's colors and at least its amount
+     */
+    public Preview previewAbility(GameData gameData, UUID playerId, Permanent land, Set<ManaColor> baseColors,
+                                  int baseAmount) {
+        if (baseAmount <= 0) {
+            return null;
+        }
+        LandManaEvent event = new LandManaEvent(playerId, land.getId(), baseColors, baseAmount,
+                new ChoiceContext.ManaColorChoice(playerId, false, 0), Set.of(), false);
+        Set<LandManaEvent> outcomes = replacementOrderService.possibleOutcomes(gameData, event);
+        Set<ManaColor> colors = EnumSet.noneOf(ManaColor.class);
+        int amount = baseAmount;
+        boolean severalColors = false;
+        for (LandManaEvent outcome : outcomes) {
+            colors.addAll(outcome.colors());
+            amount = Math.min(amount, outcome.amount());
+            severalColors |= outcome.colors().size() > 1;
+        }
+        if (colors.isEmpty() || (colors.equals(Set.copyOf(baseColors)) && amount >= baseAmount)) {
+            return null;
+        }
+        return new Preview(colors, amount, outcomes.size() > 1 || severalColors);
+    }
+
+    /**
      * Finishes an event whose last replacement was chosen through a prompt. Returns the single
      * color to add through the mana-color choice handler, or {@code null} after asking the player
      * to choose among several colors. Either way the event's copy and spend riders go on the mana it adds.

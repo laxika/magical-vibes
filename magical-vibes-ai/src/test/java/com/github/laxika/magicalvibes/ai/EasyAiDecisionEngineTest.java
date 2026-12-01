@@ -40,6 +40,7 @@ import com.github.laxika.magicalvibes.cards.b.BorrowedHostility;
 import com.github.laxika.magicalvibes.cards.b.BasalThrull;
 import com.github.laxika.magicalvibes.cards.b.BlindingBeam;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
+import com.github.laxika.magicalvibes.cards.a.ArmoredPegasus;
 import com.github.laxika.magicalvibes.cards.a.AlphaAuthority;
 import com.github.laxika.magicalvibes.cards.a.ArchangelOfTithes;
 import com.github.laxika.magicalvibes.cards.a.AshlingsCommand;
@@ -51,6 +52,7 @@ import com.github.laxika.magicalvibes.cards.c.CrypticCommand;
 import com.github.laxika.magicalvibes.cards.c.CostlyPlunder;
 import com.github.laxika.magicalvibes.cards.c.CurseOfEchoes;
 import com.github.laxika.magicalvibes.cards.c.Crawlspace;
+import com.github.laxika.magicalvibes.cards.d.DampingSphere;
 import com.github.laxika.magicalvibes.cards.d.Dominate;
 import com.github.laxika.magicalvibes.cards.d.DauthiMercenary;
 import com.github.laxika.magicalvibes.cards.d.Derelor;
@@ -71,6 +73,7 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Mindslaver;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.o.OrcishConscripts;
+import com.github.laxika.magicalvibes.cards.o.OverlaidTerrain;
 import com.github.laxika.magicalvibes.cards.o.Okk;
 import com.github.laxika.magicalvibes.cards.o.OpenTheWay;
 import com.github.laxika.magicalvibes.cards.o.Opportunity;
@@ -522,6 +525,62 @@ class EasyAiDecisionEngineTest {
         assertThat(testGameData.stack.getFirst().getCard()).isSameAs(costlyPlunder);
         assertThat(testGameData.playerHands.get(testAiPlayer.getId())).doesNotContain(costlyPlunder);
         assertThat(testGameData.playerBattlefields.get(testAiPlayer.getId())).doesNotContain(basalThrull);
+    }
+
+    @Nested
+    @DisplayName("Land mana replacement payment")
+    class LandManaReplacementPaymentTests {
+
+        private GameTestHarness testHarness;
+        private Player human;
+        private Player aiTestPlayer;
+        private GameData testGd;
+        private EasyAiDecisionEngine easyAi;
+
+        @BeforeEach
+        void setUpHarness() {
+            testHarness = new GameTestHarness();
+            human = testHarness.getPlayer1();
+            aiTestPlayer = testHarness.getPlayer2();
+            testGd = testHarness.getGameData();
+            testHarness.skipMulligan();
+            testHarness.clearMessages();
+
+            FakeConnection aiConn = new FakeConnection("ai-easy-land-mana-test");
+            testHarness.getSessionManager().registerPlayer(aiConn, aiTestPlayer.getId(), "Bob");
+            easyAi = new EasyAiDecisionEngine(testGd.id, aiTestPlayer, testHarness.getGameRegistry(),
+                    testHarness.getGameService(), testHarness.getGameQueryService(),
+                    testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(), testHarness.getGameActionAvailabilityService(),
+                    testHarness.getCastingCostService(), testHarness.getCastingPermissionService(),
+                    testHarness.getTargetValidationService(), testHarness.getTargetLegalityService());
+        }
+
+        @Test
+        @CardUsed({OverlaidTerrain.class, DampingSphere.class, Forest.class, Plains.class, ArmoredPegasus.class})
+        @DisplayName("Easy AI plans a land's granted two-mana ability as the single {C} Damping Sphere makes it")
+        void plansGrantedTwoManaLandAbilityUnderDampingSphere() {
+            testHarness.forceActivePlayer(aiTestPlayer);
+            testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            testHarness.clearPriorityPassed();
+            testGd.status = GameStatus.RUNNING;
+            testGd.interaction.clearAwaitingInput();
+            testGd.stack.clear();
+            testHarness.addToBattlefield(aiTestPlayer, new OverlaidTerrain());
+            testHarness.addToBattlefield(human, new DampingSphere());
+            Permanent forest = testHarness.addToBattlefieldAndReturn(aiTestPlayer, new Forest());
+            Permanent plains = testHarness.addToBattlefieldAndReturn(aiTestPlayer, new Plains());
+            forest.setSummoningSick(false);
+            plains.setSummoningSick(false);
+            Card spell = new ArmoredPegasus();
+            testHarness.setHand(aiTestPlayer, List.of(spell));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).hasSize(1);
+            assertThat(testGd.stack.getFirst().getCard()).isSameAs(spell);
+            assertThat(forest.isTapped()).isTrue();
+            assertThat(plains.isTapped()).isTrue();
+        }
     }
 
     @Nested

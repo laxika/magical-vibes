@@ -26,6 +26,7 @@ import com.github.laxika.magicalvibes.cards.t.TolarianScholar;
 import com.github.laxika.magicalvibes.cards.t.ToralfGodOfFury;
 import com.github.laxika.magicalvibes.cards.t.TorgaarFamineIncarnate;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
+import com.github.laxika.magicalvibes.cards.a.ArmoredPegasus;
 import com.github.laxika.magicalvibes.cards.b.BasalThrull;
 import com.github.laxika.magicalvibes.cards.b.BairdStewardOfArgive;
 import com.github.laxika.magicalvibes.cards.b.BlindingBeam;
@@ -37,7 +38,9 @@ import com.github.laxika.magicalvibes.cards.c.CrypticCommand;
 import com.github.laxika.magicalvibes.cards.c.CostlyPlunder;
 import com.github.laxika.magicalvibes.cards.c.CurseOfEchoes;
 import com.github.laxika.magicalvibes.cards.c.Crawlspace;
+import com.github.laxika.magicalvibes.cards.d.DampingSphere;
 import com.github.laxika.magicalvibes.cards.d.Dominate;
+import com.github.laxika.magicalvibes.cards.o.OverlaidTerrain;
 import com.github.laxika.magicalvibes.cards.d.DauthiMercenary;
 import com.github.laxika.magicalvibes.cards.d.Derelor;
 import com.github.laxika.magicalvibes.cards.d.Drought;
@@ -297,6 +300,28 @@ class MediumAiDecisionEngineTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(gated);
+    }
+
+    @Test
+    @CardUsed({OverlaidTerrain.class, DampingSphere.class, Forest.class, Plains.class, ArmoredPegasus.class})
+    @DisplayName("Medium AI plans a land's granted two-mana ability as the single {C} Damping Sphere makes it")
+    void plansGrantedTwoManaLandAbilityUnderDampingSphere() {
+        giveAiPriority();
+        harness.addToBattlefield(aiPlayer, new OverlaidTerrain());
+        harness.addToBattlefield(human, new DampingSphere());
+        Permanent forest = harness.addToBattlefieldAndReturn(aiPlayer, new Forest());
+        Permanent plains = harness.addToBattlefieldAndReturn(aiPlayer, new Plains());
+        forest.setSummoningSick(false);
+        plains.setSummoningSick(false);
+        Card spell = new ArmoredPegasus();
+        harness.setHand(aiPlayer, List.of(spell));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(spell);
+        assertThat(forest.isTapped()).isTrue();
+        assertThat(plains.isTapped()).isTrue();
     }
 
     @Test

@@ -305,6 +305,33 @@ public class PotentialManaService {
     }
 
     /**
+     * The mana one mana ability of {@code land} would produce for {@code playerId} once the
+     * land-mana replacements are applied, or {@code null} when none changes its type or lowers its
+     * amount. Mirrors {@code ActivatedAbilityExecutionService}, which runs each land mana ability's
+     * own mana through the replacements — fixed colors as they are, "any color" mana as every color
+     * — so a granted ability (Overlaid Terrain's "two mana of any one color") under Damping Sphere
+     * is planned as the single {C} the engine adds, not as two colored mana.
+     */
+    public LandManaReplacementService.Preview landManaAbilityPreview(GameData gameData, UUID playerId,
+                                                                     Permanent land, List<CardEffect> effects,
+                                                                     int amount) {
+        if (landManaReplacementService == null || playerId == null || amount <= 0
+                || !gameQueryService.isLand(gameData, land)) {
+            return null;
+        }
+        Set<ManaColor> baseColors = EnumSet.noneOf(ManaColor.class);
+        for (CardEffect effect : effects) {
+            if (effect instanceof ManaProducingEffect manaEffect && manaEffect.estimatedManaColor() != null) {
+                baseColors.add(manaEffect.estimatedManaColor());
+            }
+        }
+        if (baseColors.isEmpty()) {
+            baseColors.addAll(ManaColor.COLORS);
+        }
+        return landManaReplacementService.previewAbility(gameData, playerId, land, baseColors, amount);
+    }
+
+    /**
      * The mana tapping {@code land} would produce for {@code playerId} once the land-mana
      * replacements are applied in any order the player may choose (CR 616.1), or {@code null} when
      * no replacement changes its type, so the land's own mana abilities describe it.

@@ -867,11 +867,42 @@ public class AiManaManager {
             boolean painful = ability.getEffects().stream()
                     .anyMatch(e -> e instanceof DealDamageEffect dmg
                             && dmg.players() instanceof PlayerSubject.You);
-            options.addAll(manaOptionsForEffects(permanent.getId(), i,
+            List<ManaOption> abilityOptions = manaOptionsForEffects(permanent.getId(), i,
                     ability.getEffects(), triggerCost, versatilityCost, painful,
-                    permanent, gameData, playerId));
+                    permanent, gameData, playerId);
+            options.addAll(applyLandManaAbilityReplacement(gameData, playerId, permanent, ability, abilityOptions));
         }
         return applyLandManaReplacement(replacementColors, options);
+    }
+
+    /**
+     * Rewrites one land mana ability's options into what the land-mana replacements turn its own
+     * mana into ({@link PotentialManaService#landManaAbilityPreview}): the engine runs each ability's
+     * output through them, so Overlaid Terrain's granted "two mana of any one color" under Damping
+     * Sphere adds a single {C}. Planning it as two colored mana tapped too few sources and sent a
+     * cast the engine refused. The whole-land color rewrite that follows keeps the amount set here.
+     */
+    private List<ManaOption> applyLandManaAbilityReplacement(GameData gameData, UUID playerId, Permanent permanent,
+                                                             ActivatedAbility ability, List<ManaOption> options) {
+        if (options.isEmpty()) {
+            return options;
+        }
+        int total = options.getFirst().output().values().stream().mapToInt(Integer::intValue).sum();
+        LandManaReplacementService.Preview preview = potentialManaService.landManaAbilityPreview(
+                gameData, playerId, permanent, ability.getEffects(), total);
+        if (preview == null) {
+            return options;
+        }
+        if (preview.amount() <= 0) {
+            return List.of();
+        }
+        Set<ManaOption> replaced = new LinkedHashSet<>();
+        for (ManaOption option : options) {
+            for (ManaColor color : preview.colors()) {
+                replaced.add(new ManaOption(option.activation(), Map.of(color, preview.amount()), option.cost()));
+            }
+        }
+        return new ArrayList<>(replaced);
     }
 
     /**
