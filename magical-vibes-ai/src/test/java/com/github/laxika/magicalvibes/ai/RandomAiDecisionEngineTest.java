@@ -117,6 +117,7 @@ import com.github.laxika.magicalvibes.cards.t.TolarianScholar;
 import com.github.laxika.magicalvibes.cards.t.ToralfGodOfFury;
 import com.github.laxika.magicalvibes.cards.t.TorgaarFamineIncarnate;
 import com.github.laxika.magicalvibes.cards.t.TheIndomitable;
+import com.github.laxika.magicalvibes.cards.t.TectonicSplit;
 import com.github.laxika.magicalvibes.cards.t.TheSkullsporeNexus;
 import com.github.laxika.magicalvibes.cards.u.UrgentNecropsy;
 import com.github.laxika.magicalvibes.cards.v.VanishIntoEternity;
@@ -2986,6 +2987,45 @@ class RandomAiDecisionEngineTest {
             assertThat(gameData.playerGraveyards.get(aiPlayer.getId()))
                     .extracting(Card::getName)
                     .containsExactly("Grizzly Bears", "Grizzly Bears");
+        } finally {
+            watcher.uninstall();
+        }
+    }
+
+    @Test
+    @DisplayName("Sacrifices half its lands, rounded up, as the additional cost of casting Tectonic Split")
+    void castsSpellWithFractionRoundedUpLandSacrificeCost() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(aiPlayer, new Forest());
+        }
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(aiPlayer, new Island());
+        }
+        harness.setHand(aiPlayer, List.of(new TectonicSplit()));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            assertThat(gameData.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Tectonic Split"));
+            assertThat(gameData.playerGraveyards.get(aiPlayer.getId()))
+                    .hasSize(4)
+                    .allMatch(card -> card.hasType(CardType.LAND));
+            assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
+                    .filteredOn(permanent -> permanent.getCard().hasType(CardType.LAND))
+                    .hasSize(3);
         } finally {
             watcher.uninstall();
         }

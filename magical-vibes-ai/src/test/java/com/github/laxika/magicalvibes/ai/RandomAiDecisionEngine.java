@@ -25,6 +25,7 @@ import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.EachControlledCreatureCanBeBlockedByAtMostNCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeFractionRoundedUpCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -964,6 +965,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
         for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
             if (!(effect instanceof CostEffect cost)
                     || effect instanceof SacrificeMultiplePermanentsCost
+                    || effect instanceof SacrificeFractionRoundedUpCost
                     || effect instanceof TapMultiplePermanentsCost) {
                 continue;
             }
@@ -987,7 +989,9 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
 
     /**
      * Selects random distinct permanents to pay a multi-permanent sacrifice additional cast cost
-     * (Phyrexian Tribute's "sacrifice two creatures"). Returns an empty list when the card has no
+     * (Phyrexian Tribute's "sacrifice two creatures", or Tectonic Split's "sacrifice half the lands
+     * you control, rounded up", whose count is taken from the matching permanents controlled after
+     * mana payment). Returns an empty list when the card has no
      * such cost, and null when it has one but too few matching permanents remain — the engine
      * rejects the whole cast unless exactly {@code count} ids are supplied.
      */
@@ -1005,6 +1009,19 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 }
                 Collections.shuffle(matching, rng);
                 return matching.subList(0, fixed.value()).stream().map(Permanent::getId).toList();
+            }
+            if (effect instanceof SacrificeFractionRoundedUpCost fractionCost) {
+                List<Permanent> matching = new ArrayList<>(battlefield.stream()
+                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(
+                                gameData, p, fractionCost.filter()))
+                        .toList());
+                int required = (matching.size() + fractionCost.divisor() - 1) / fractionCost.divisor();
+                matching.removeIf(p -> !gameQueryService.canChooseToSacrificeForCosts(gameData, p));
+                if (matching.size() < required) {
+                    return null;
+                }
+                Collections.shuffle(matching, rng);
+                return matching.subList(0, required).stream().map(Permanent::getId).toList();
             }
             if (!(effect instanceof SacrificeMultiplePermanentsCost cost)) {
                 continue;
