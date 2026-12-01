@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StaticAbility;
+import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -87,11 +88,22 @@ public class GrantEffectToTargetEffectHandler implements NormalEffectHandlerBean
             return;
         }
 
+        if (e.delayedTrigger()) {
+            // "When it dies under your control this turn": a delayed triggered ability about the target, controlled by
+            // the effect's controller, not an ability the permanent gains (CR 603.7c).
+            gameData.temporaryGlobalTriggeredAbilities.add(new TemporaryGlobalTriggeredAbility(
+                    entry.getControllerId(), entry.getCard(), (TriggeredAbility) e.grantedAbility(),
+                    null, false, false, gameData.turnNumber, null, target.getId()));
+            return;
+        }
+
         // "Until your next upkeep" ends at the upkeep of the effect's controller; with no stated duration the
         // grant lasts until the permanent leaves (CR 611.2a).
-        gameData.grantAbilityToPermanent(entry, e.grantedAbility(), target.getId(), e.duration());
+        gameData.grantAbilityToPermanent(entry, grantedBySource(entry, e.grantedAbility()), target.getId(),
+                e.duration());
 
         String durationText = Duration.UNTIL_END_OF_TURN.equals(e.duration()) ? " until end of turn"
+                : Duration.UNTIL_END_OF_COMBAT.equals(e.duration()) ? " until end of combat"
                 : Duration.UNTIL_CONTROLLERS_NEXT_UPKEEP.equals(e.duration()) ? " until your next upkeep"
                 : Duration.UNTIL_YOUR_NEXT_TURN.equals(e.duration()) ? " until your next turn"
                 : Duration.UNTIL_END_OF_YOUR_NEXT_TURN.equals(e.duration()) ? " until the end of your next turn" : "";
@@ -104,6 +116,17 @@ public class GrantEffectToTargetEffectHandler implements NormalEffectHandlerBean
         log.info("Game {} - {} grants {} effect to {}{}",
                 gameData.id, entry.getCard().getName(), AbilityEffects.label(e.grantedAbility()),
                 target.getCard().getName(), durationText);
+    }
+
+    /**
+     * Names the source of the resolving ability as the granted triggered ability's granting permanent
+     * ({@link TriggeredAbility#grantingPermanentId()}): "transform Optimus Prime" in the ability Optimus Prime gives the
+     * chosen creature.
+     */
+    private static Ability grantedBySource(StackEntry entry, Ability granted) {
+        return granted instanceof TriggeredAbility triggered && entry.getSourcePermanentId() != null
+                ? triggered.withGrantingPermanentId(entry.getSourcePermanentId())
+                : granted;
     }
 
     private boolean alreadyHasGrantedEffect(GameData gameData, Permanent target, Ability ability,

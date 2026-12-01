@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
@@ -19,7 +19,7 @@ public class OgreMarauder extends Card {
         // turn unless defending player sacrifices a creature of their choice.
         addTrigger(Triggers.attacks(), UnlessPaysEffect.unlessPays(Subjects.defendingPlayer(),
                 new SacrificePermanentCost(new PermanentIsCreaturePredicate(), "creature", false),
-                new GrantEffectToTargetUntilEndOfTurnEffect(StaticAbility.of(new CantBeBlockedEffect()),
+                GrantEffectToTargetEffect.untilEndOfTurn(StaticAbility.of(new CantBeBlockedEffect()),
                         Subjects.source())));
     }
 }

@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaUntilEndOfCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
@@ -30,7 +30,7 @@ public class FireNationTurret extends Card {
         target(TargetFilters.creature(), 0, 1)
                 .addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), BoostEffect.target(2, 0),
                         new GrantKeywordEffect(Keyword.FIREBENDING, Subjects.target()),
-                        new GrantEffectToTargetUntilEndOfTurnEffect(
+                        GrantEffectToTargetEffect.untilEndOfTurn(
                                 new TriggeredAbility(Triggers.attacks(),
                                 new AwardManaUntilEndOfCombatEffect(ManaColor.RED, 2))));
 

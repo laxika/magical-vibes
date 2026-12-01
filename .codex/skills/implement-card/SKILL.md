@@ -61,7 +61,7 @@ The constructor contains **only engine logic** — `addSpellEffect()` (an instan
 
 **A triggered "choose one —"** is `ChooseOneAtTriggerTimeEffect(new ChooseOneEffect(…))`: its mode is announced as the ability is put on the stack (CR 603.3c), then its targets are chosen. See `agent-docs/TRIGGERED_ABILITY_TARGETS.md`.
 
-**Granted and delayed abilities** are `Ability` objects: `new TriggeredAbility(Triggers.x(), effects…)` or `StaticAbility.of(effect)`, passed to the grant effect (`GrantEffectToTargetEffect`, `GrantEffectToTargetUntilEndOfTurnEffect`, `GrantTriggeredAbilityEffect`, …) or to `RegisterGlobalTriggeredAbilityUntil…Effect` for a delayed ability a resolution creates for a duration.
+**Granted and delayed abilities** are `Ability` objects: `new TriggeredAbility(Triggers.x(), effects…)` or `StaticAbility.of(effect)`, passed to the grant effect (`GrantEffectToTargetEffect`, `GrantEffectToTargetEffect.untilEndOfTurn`, `GrantTriggeredAbilityEffect`, …) or to `RegisterGlobalTriggeredAbilityUntil…Effect` for a delayed ability a resolution creates for a duration.
 
 ## Step 5 — Only if a new effect is genuinely needed
 

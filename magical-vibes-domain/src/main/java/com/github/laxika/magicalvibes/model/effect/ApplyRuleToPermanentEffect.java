@@ -7,7 +7,7 @@ import java.util.Objects;
  * ability ("it can't be sacrificed this turn", Slicer, Hired Muscle). It is floated on the permanent as a
  * {@link GrantNonAbilityEffectEffect} for {@code duration} (CR 611.2a), so a later "loses all abilities" leaves it.
  * A quoted ability the permanent gains ("it gains 'This creature can't be sacrificed'") is a grant instead
- * ({@link GrantEffectToTargetUntilEndOfTurnEffect}), and a rule over a set covers permanents arriving later
+ * ({@link GrantEffectToTargetEffect}), and a rule over a set covers permanents arriving later
  * (CR 611.2c), so a set subject is refused.
  *
  * @param rule     the restriction, read wherever the layered state's granted effects are read

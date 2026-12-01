@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledByTriggeringPlayerPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -16,7 +16,7 @@ public class CommandoRaid extends Card {
 
     public CommandoRaid() {
         target(TargetFilters.creatureYouControl())
-                .addSpellEffect(new GrantEffectToTargetUntilEndOfTurnEffect(
+                .addSpellEffect(GrantEffectToTargetEffect.untilEndOfTurn(
                         new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
                         new MayEffect(DealDamageEffect.toTargetCreature(new SourcePower(), new PermanentControlledByTriggeringPlayerPredicate()),
                                 "You may have it deal damage equal to its power to target creature that player controls."))));

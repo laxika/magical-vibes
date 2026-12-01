@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -18,7 +18,7 @@ public class RabidAttack extends Card {
         // "When this creature dies, draw a card." Both effects fan over the shared target list.
         target(TargetFilters.creatureYouControl(), 0, 99)
                 .addSpellEffect(BoostEffect.target(1, 0))
-                .addSpellEffect(new GrantEffectToTargetUntilEndOfTurnEffect(
+                .addSpellEffect(GrantEffectToTargetEffect.untilEndOfTurn(
                         new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), new DrawCardEffect())));
     }
 }

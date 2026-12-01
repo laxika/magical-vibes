@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.CreaturesBlockingSource;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -20,9 +20,9 @@ public class BarrelingAttack extends Card {
         // this turn, it gets +1/+1 until end of turn for each creature blocking it.
         target(TargetFilters.creature())
                 .addSpellEffect(new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target()))
-                .addSpellEffect(new GrantEffectToTargetUntilEndOfTurnEffect(
+                .addSpellEffect(GrantEffectToTargetEffect.delayedTriggerAboutTargetThisTurn(
                         new TriggeredAbility(Triggers.becomesBlocked(),
                         BoostEffect.target(new CreaturesBlockingSource(true),
-                                new CreaturesBlockingSource(true))), true));
+                                new CreaturesBlockingSource(true)))));
     }
 }

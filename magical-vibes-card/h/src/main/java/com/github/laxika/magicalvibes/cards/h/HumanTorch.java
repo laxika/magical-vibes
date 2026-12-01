@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.condition.ControllerCastSpellThisTurn;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -30,7 +30,7 @@ public class HumanTorch extends Card {
                         new ControllerCastSpellThisTurn(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)))),
                 new GrantKeywordEffect(Set.of(Keyword.FLYING, Keyword.DOUBLE_STRIKE, Keyword.HASTE), Subjects.source()));
 
-        addTrigger(Triggers.attacks(), UnlessPaysEffect.youMayPay("{R}{G}{W}{U}", new GrantEffectToTargetUntilEndOfTurnEffect(
+        addTrigger(Triggers.attacks(), UnlessPaysEffect.youMayPay("{R}{G}{W}{U}", GrantEffectToTargetEffect.untilEndOfTurn(
                         new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(), TriggerOptions.DEFAULT.withEventCondition(new AttackedTargetIsOpponent()),
                         DealDamageEffect.to(Subjects.except(Subjects.eachOpponent(), Subjects.triggeringPlayer()),
                                 new EventValue())), Subjects.source())).withPrompt("Pay {R}{G}{W}{U} to deal that much damage to each other opponent?"));

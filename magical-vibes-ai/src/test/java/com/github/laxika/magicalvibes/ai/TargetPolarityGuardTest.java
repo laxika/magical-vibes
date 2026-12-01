@@ -13,6 +13,10 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.StaticAbility;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
@@ -111,6 +115,32 @@ class TargetPolarityGuardTest {
                         .isEqualTo(polarity));
         assertThat(classifier.classifyCard(gd, new DimensionXPizzasaur(), aiPlayerId))
                 .isEqualTo(TargetPolarity.BENEFICIAL);
+    }
+
+    @Test
+    @DisplayName("An ability grant is scored by what it grants the target, whatever its duration, and a grant to no target has no polarity")
+    void abilityGrantIsScoredByWhatItGrantsTheTarget() {
+        GameTestHarness harness = new GameTestHarness();
+        TargetPolarityClassifier classifier = createClassifier(harness);
+        GameData gd = harness.getGameData();
+        UUID aiPlayerId = harness.getPlayer2().getId();
+        TriggeredAbility drawOnDeath = new TriggeredAbility(Triggers.dies(ObjectRelation.THIS),
+                new DrawCardEffect(1));
+
+        assertThat(classifier.classify(gd, GrantEffectToTargetEffect.untilEndOfTurn(drawOnDeath), aiPlayerId))
+                .isEqualTo(TargetPolarity.BENEFICIAL);
+        assertThat(classifier.classify(gd, GrantEffectToTargetEffect.untilEndOfCombat(drawOnDeath), aiPlayerId))
+                .isEqualTo(TargetPolarity.BENEFICIAL);
+        assertThat(classifier.classify(gd, new GrantEffectToTargetEffect(drawOnDeath), aiPlayerId))
+                .isEqualTo(TargetPolarity.BENEFICIAL);
+        assertThat(classifier.classify(gd, GrantEffectToTargetEffect.untilEndOfTurn(
+                StaticAbility.of(new CantBlockEffect())), aiPlayerId))
+                .isEqualTo(TargetPolarity.HARMFUL);
+        assertThat(classifier.classify(gd, GrantEffectToTargetEffect.untilEndOfTurn(drawOnDeath,
+                Subjects.creaturesYouControl()), aiPlayerId))
+                .isNull();
+        assertThat(classifier.classify(gd, GrantEffectToTargetEffect.toSourcePermanent(drawOnDeath), aiPlayerId))
+                .isNull();
     }
 
     @Test

@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.amount.TotalToughnessOfControlledCre
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CanAttackAsThoughNoDefenderEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -33,7 +33,7 @@ public class ThePrideOfHullClade extends Card {
                 List.of(
                         BoostEffect.target(1, 0),
                         new CanAttackAsThoughNoDefenderEffect(true),
-                        new GrantEffectToTargetUntilEndOfTurnEffect(
+                        GrantEffectToTargetEffect.untilEndOfTurn(
                                 new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
                                 new DrawCardEffect(new SourceToughness())))),
                 "{2}{U}{U}: Target creature you control gets +1/+0, gains \"Whenever this creature deals combat damage to a player, draw cards equal to its toughness,\" and can attack as though it didn't have defender until end of turn.",

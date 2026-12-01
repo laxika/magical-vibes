@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SourcePermanentDealsPowerDamageToUpToOneTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -23,7 +23,7 @@ public class LegolassQuickReflexes extends Card {
                 .addSpellEffect(new UntapPermanentsEffect(Subjects.target()))
                 .addSpellEffect(new GrantKeywordEffect(
                         Set.of(Keyword.REACH, Keyword.HEXPROOF), Subjects.target()))
-                .addSpellEffect(new GrantEffectToTargetUntilEndOfTurnEffect(
+                .addSpellEffect(GrantEffectToTargetEffect.untilEndOfTurn(
                         new TriggeredAbility(Triggers.becomesTapped(),
                                 new SourcePermanentDealsPowerDamageToUpToOneTargetCreatureEffect())));
     }

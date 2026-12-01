@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
@@ -34,7 +34,7 @@ public class TrashTheTown extends Card {
                         TargetFilters.creature()),
                 new ChooseOneEffect.ChooseOneOption(
                         "Until end of turn, target creature gains \"Whenever this creature deals combat damage to a player, draw two cards.\"",
-                        new GrantEffectToTargetUntilEndOfTurnEffect(
+                        GrantEffectToTargetEffect.untilEndOfTurn(
                                 new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(), new DrawCardEffect(2))),
                         TargetFilters.creature())
         )));

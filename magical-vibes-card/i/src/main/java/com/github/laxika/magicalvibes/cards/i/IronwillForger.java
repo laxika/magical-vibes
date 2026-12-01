@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.ControllerControlsOwnCommander;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfAttackingCreatureForEachOtherOpponentEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
@@ -31,7 +31,7 @@ public class IronwillForger extends Card {
                 "Target must be a nonlegendary creature you control"
         )).addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(new ControllerControlsOwnCommander()),
-                new GrantEffectToTargetUntilEndOfTurnEffect(
+                GrantEffectToTargetEffect.untilEndOfTurn(
                         new TriggeredAbility(Triggers.attacks(),
                         CreateTokenCopyOfAttackingCreatureForEachOtherOpponentEffect.myriad())));
     }

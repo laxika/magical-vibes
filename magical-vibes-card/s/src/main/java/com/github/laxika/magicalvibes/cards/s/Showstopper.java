@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -28,7 +28,7 @@ import java.util.List;
 public class Showstopper extends Card {
 
     public Showstopper() {
-        addSpellEffect(new GrantEffectToTargetUntilEndOfTurnEffect(
+        addSpellEffect(GrantEffectToTargetEffect.untilEndOfTurn(
                 new TriggeredAbility(Triggers.dies(ObjectRelation.THIS),
                 DealDamageEffect.toTargetCreature(2, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),

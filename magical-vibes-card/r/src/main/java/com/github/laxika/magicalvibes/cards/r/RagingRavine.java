@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -46,7 +46,7 @@ public class RagingRavine extends Card {
                         AnimatePermanentsEffect.withAnimatedColors(
                                 3, 3, List.of(CardSubtype.ELEMENTAL), Set.of(),
                                 Set.of(CardColor.RED, CardColor.GREEN)),
-                        new GrantEffectToTargetUntilEndOfTurnEffect(
+                        GrantEffectToTargetEffect.untilEndOfTurn(
                                 new TriggeredAbility(Triggers.attacks(),
                                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)), Subjects.source())
                 ),

@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.ControllerExperienceCounters;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ExperienceCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -45,7 +45,7 @@ public class AzlaskTheSwellingScourge extends Card {
                         BoostEffect.creaturesYouControl(experienceCounters, experienceCounters),
                         new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.creaturesYouControl(),
                                 scionsAndSpawns),
-                        new GrantEffectToTargetUntilEndOfTurnEffect(
+                        GrantEffectToTargetEffect.untilEndOfTurn(
                                 new TriggeredAbility(Triggers.attacks(),
                                 new SacrificePermanentsEffect(
                                         1, new PermanentTruePredicate(), Subjects.defendingPlayer())),

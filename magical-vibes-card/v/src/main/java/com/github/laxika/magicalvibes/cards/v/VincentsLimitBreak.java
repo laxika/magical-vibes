@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.TieredManaCost;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -24,7 +24,7 @@ public class VincentsLimitBreak extends Card {
                         "Galian Beast — {0} — 3/2",
                         List.of(
                                 new SetBasePowerToughnessEffect(3, 2),
-                                new GrantEffectToTargetUntilEndOfTurnEffect(
+                                GrantEffectToTargetEffect.untilEndOfTurn(
                                         new TriggeredAbility(Triggers.dies(ObjectRelation.THIS),
                                         new PutCardsOntoBattlefieldEffect(Subjects.sourceObjectCard()).enteringTapped()))),
                         TargetFilters.creatureYouControl()),
@@ -32,7 +32,7 @@ public class VincentsLimitBreak extends Card {
                         "Death Gigas — {1} — 5/2",
                         List.of(
                                 new SetBasePowerToughnessEffect(5, 2),
-                                new GrantEffectToTargetUntilEndOfTurnEffect(
+                                GrantEffectToTargetEffect.untilEndOfTurn(
                                         new TriggeredAbility(Triggers.dies(ObjectRelation.THIS),
                                         new PutCardsOntoBattlefieldEffect(Subjects.sourceObjectCard()).enteringTapped()))),
                         TargetFilters.creatureYouControl()),
@@ -40,7 +40,7 @@ public class VincentsLimitBreak extends Card {
                         "Hellmasker — {3} — 7/2",
                         List.of(
                                 new SetBasePowerToughnessEffect(7, 2),
-                                new GrantEffectToTargetUntilEndOfTurnEffect(
+                                GrantEffectToTargetEffect.untilEndOfTurn(
                                         new TriggeredAbility(Triggers.dies(ObjectRelation.THIS),
                                         new PutCardsOntoBattlefieldEffect(Subjects.sourceObjectCard()).enteringTapped()))),
                         TargetFilters.creatureYouControl())

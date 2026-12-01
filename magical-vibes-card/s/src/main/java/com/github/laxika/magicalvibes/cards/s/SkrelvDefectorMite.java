@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.ClearChosenColorEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerAndPermanentsHexproofFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.MakeCreatureBlockableOnlyByFilterThisTurnEffect;
@@ -34,7 +34,7 @@ public class SkrelvDefectorMite extends Card {
         addActivatedAbility(new ActivatedAbility(true, "{W/P}", List.of(
                 new ChooseColorAtResolutionEffect(),
                 new GrantKeywordEffect(Keyword.TOXIC, Subjects.target(), new PermanentIsCreaturePredicate()),
-                new GrantEffectToTargetUntilEndOfTurnEffect(StaticAbility.of(new ToxicEffect(1))),
+                GrantEffectToTargetEffect.untilEndOfTurn(StaticAbility.of(new ToxicEffect(1))),
                 GrantControllerAndPermanentsHexproofFromColorsEffect.chosenColor(Subjects.target()),
                 new MakeCreatureBlockableOnlyByFilterThisTurnEffect(
                         new PermanentNotPredicate(new PermanentHasChosenSpellColorPredicate()),

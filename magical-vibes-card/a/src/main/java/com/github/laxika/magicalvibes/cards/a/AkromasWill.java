@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.condition.ControlledCommanderAsCast;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 
@@ -30,7 +30,7 @@ public class AkromasWill extends Card {
                 new ChooseOneEffect.ChooseOneOption("Creatures you control gain lifelink, indestructible, and protection from each color until end of turn.",
                         List.of(
                                 new GrantKeywordEffect(Set.of(Keyword.LIFELINK, Keyword.INDESTRUCTIBLE), Subjects.otherCreaturesYouControl()),
-                                new GrantEffectToTargetUntilEndOfTurnEffect(StaticAbility.of(
+                                GrantEffectToTargetEffect.untilEndOfTurn(StaticAbility.of(
                                         new ProtectionFromColorsEffect(EnumSet.allOf(CardColor.class))), Subjects.creaturesYouControl())))
         ), new ControlledCommanderAsCast()));
     }

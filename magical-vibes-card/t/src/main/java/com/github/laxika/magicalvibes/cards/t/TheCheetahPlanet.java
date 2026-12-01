@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -46,7 +46,7 @@ public class TheCheetahPlanet extends Card {
                         new GrantSubtypeToTargetCreatureEffect(CardSubtype.CAT)));
 
         addTrigger(Triggers.chaosEnsues(),
-                new GrantEffectToTargetUntilEndOfTurnEffect(StaticAbility.of(
+                GrantEffectToTargetEffect.untilEndOfTurn(StaticAbility.of(
                         new GrantTriggeredAbilityEffect(
                                 new TriggeredAbility(Triggers.attacks(),
                                 new MayEffect(

@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.TargetPermanentMatches;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
@@ -58,7 +58,7 @@ public class DoomskarWarrior extends Card {
                         new TargetPermanentMatches(anotherCreature),
                         SequenceEffect.of(
                                 new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target()),
-                                new GrantEffectToTargetUntilEndOfTurnEffect(
+                                GrantEffectToTargetEffect.untilEndOfTurn(
                                         new TriggeredAbility(Triggers.dealsCombatDamageToPlayerOrBattle(),
                                         combatDamageAbility))))
         ));

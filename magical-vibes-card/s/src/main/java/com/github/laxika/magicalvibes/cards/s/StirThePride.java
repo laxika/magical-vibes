@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.EscalateCost;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -26,7 +26,7 @@ public class StirThePride extends Card {
                         BoostEffect.creaturesYouControl(2, 2)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Until end of turn, creatures you control gain \"Whenever this creature deals damage, you gain that much life.\"",
-                        new GrantEffectToTargetUntilEndOfTurnEffect(
+                        GrantEffectToTargetEffect.untilEndOfTurn(
                                 new TriggeredAbility(Triggers.dealsDamage(),
                                 new GainLifeEffect(new EventValue())), Subjects.creaturesYouControl()))
         )));

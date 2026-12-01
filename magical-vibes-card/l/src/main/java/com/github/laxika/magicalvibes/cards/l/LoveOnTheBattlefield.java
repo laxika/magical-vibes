@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.ExactlyAttackers;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfCombatEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -26,7 +26,7 @@ public class LoveOnTheBattlefield extends Card {
                 TriggerOptions.DEFAULT.withEventCondition(new ExactlyAttackers(2)),
                 new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.triggeringAttackers()),
                 new DrawCardEffect(1),
-                new GrantEffectToTargetUntilEndOfCombatEffect(
+                GrantEffectToTargetEffect.untilEndOfCombat(
                         new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)),
                         Subjects.narrowed(Subjects.creaturesYouControl(), new PermanentIsAttackingPredicate())));

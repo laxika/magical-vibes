@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileFaceDownPileEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTargetingRestrictionToTargetUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
@@ -279,7 +279,7 @@ public class TargetPolarityClassifier {
         if (effect instanceof GrantStaticEffectToTargetEffect grant) {
             return classify(gameData, grant.staticEffect(), aiPlayerId);
         }
-        if (effect instanceof GrantEffectToTargetUntilEndOfTurnEffect grant) {
+        if (effect instanceof GrantEffectToTargetEffect grant) {
             if (!grant.subject().declaresTarget()) {
                 return null;
             }
@@ -872,7 +872,6 @@ public class TargetPolarityClassifier {
             entry("CantBeBlockedEffect", TargetPolarity.BENEFICIAL),
             entry("GrantAdditionalBlockToTargetUntilEndOfTurnEffect", TargetPolarity.BENEFICIAL),
             entry("GrantChosenKeywordEffect", TargetPolarity.BENEFICIAL),
-            entry("GrantEffectToTargetEffect", TargetPolarity.BENEFICIAL),
             entry("GrantProtectionChoiceUntilEndOfTurnEffect", TargetPolarity.BENEFICIAL),
             entry("ProtectionFromColorsEffect", TargetPolarity.BENEFICIAL),
             entry("PerpetuallyGrantTriggeredAbilityToTargetCreatureOrGraveyardCardEffect", TargetPolarity.BENEFICIAL),

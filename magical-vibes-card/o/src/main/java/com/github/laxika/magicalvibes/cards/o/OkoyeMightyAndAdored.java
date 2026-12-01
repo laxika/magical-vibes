@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.BecomeMonarchEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -27,14 +27,13 @@ public class OkoyeMightyAndAdored extends Card {
         target(TargetFilters.creature()).addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 SequenceEffect.of(
                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1),
-                        new GrantEffectToTargetUntilEndOfTurnEffect(
+                        GrantEffectToTargetEffect.delayedTriggerAboutTargetThisTurn(
                                 new TriggeredAbility(Triggers.attacks()
                                                 .withFilter(new PermanentIsAttackingMonarchPredicate()),
                                         SequenceEffect.of(
                                                 new GrantKeywordEffect(Keyword.DOUBLE_STRIKE,
                                                         Subjects.triggering()),
                                                 new GrantKeywordEffect(Keyword.TRAMPLE,
-                                                        Subjects.triggering()))),
-                                true)));
+                                                        Subjects.triggering()))))));
     }
 }

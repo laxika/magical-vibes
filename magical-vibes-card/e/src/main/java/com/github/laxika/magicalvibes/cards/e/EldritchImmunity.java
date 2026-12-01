@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -31,8 +31,8 @@ public class EldritchImmunity extends Card {
                 EnumSet.allOf(CardColor.class));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
-                new GrantEffectToTargetUntilEndOfTurnEffect(StaticAbility.of(protection)),
-                new GrantEffectToTargetUntilEndOfTurnEffect(StaticAbility.of(protection), Subjects.creaturesYouControl())));
+                GrantEffectToTargetEffect.untilEndOfTurn(StaticAbility.of(protection)),
+                GrantEffectToTargetEffect.untilEndOfTurn(StaticAbility.of(protection), Subjects.creaturesYouControl())));
         target(TargetFilters.creatureYouControl());
     }
 }

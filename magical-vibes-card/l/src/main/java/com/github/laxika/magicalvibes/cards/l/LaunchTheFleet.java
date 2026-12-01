@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -23,7 +23,7 @@ public class LaunchTheFleet extends Card {
         // Any number of target creatures each gain "Whenever this creature attacks, create a 1/1
         // white Soldier creature token that's tapped and attacking" until end of turn.
         target(TargetFilters.creature(), 0, Integer.MAX_VALUE)
-                .addSpellEffect(new GrantEffectToTargetUntilEndOfTurnEffect(
+                .addSpellEffect(GrantEffectToTargetEffect.untilEndOfTurn(
                         new TriggeredAbility(Triggers.attacks(),
                         new CreateTokenEffect(1, "Soldier", 1, 1, CardColor.WHITE,
                                 List.of(CardSubtype.SOLDIER), true))));

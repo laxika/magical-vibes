@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -22,8 +22,8 @@ public class HuntersInsight extends Card {
         // Delayed trigger watching the chosen creature (controlled by the spell's controller even if the
         // creature changes controller); EventValue reads the damage dealt so that many cards are drawn.
         target(TargetFilters.creatureYouControl())
-                .addSpellEffect(new GrantEffectToTargetUntilEndOfTurnEffect(
+                .addSpellEffect(GrantEffectToTargetEffect.delayedTriggerAboutTargetThisTurn(
                         new TriggeredAbility(Triggers.dealsCombatDamageToPlayerOrPlaneswalker(),
-                        new DrawCardEffect(new EventValue())), true));
+                        new DrawCardEffect(new EventValue()))));
     }
 }

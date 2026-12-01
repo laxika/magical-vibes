@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -80,12 +80,12 @@ public class OddricLunarMarquis extends Card {
                         new GrantKeywordEffect(keyword, Subjects.creaturesYouControl()))),
                 Stream.<CardEffect>of(
                         conditionalSharedEffect(Keyword.INGEST,
-                                new GrantEffectToTargetUntilEndOfTurnEffect(
+                                GrantEffectToTargetEffect.untilEndOfTurn(
                                         new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
                                         ExileTopCardOfOwnLibraryEffect.of(Subjects.triggeringPlayer())), Subjects.creaturesYouControl())),
                         new ConditionalEffect(
                                 sharesNonbasicLandwalk(),
-                                new GrantEffectToTargetUntilEndOfTurnEffect(StaticAbility.of(NONBASIC_LANDWALK), Subjects.creaturesYouControl())),
+                                GrantEffectToTargetEffect.untilEndOfTurn(StaticAbility.of(NONBASIC_LANDWALK), Subjects.creaturesYouControl())),
                         new ConditionalEffect(
                                 sharesManaAbility(),
                                 new GrantActivatedAbilityEffect(

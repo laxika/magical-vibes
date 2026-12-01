@@ -74,7 +74,7 @@ or wording you are changing and read that section.
 
 - A granted ability names its granter (`TriggeredAbility.grantingPermanentId()`: the Aura or Equipment of a static
   grant, set by `GrantTriggeredAbilityEffectHandler`; the resolving source of a one-shot grant,
-  `GrantEffectToTargetUntilEndOfCombatEffect`). The door copies it to the entry (`setGrantingPermanentId`), a "you may"
+  `GrantEffectToTargetEffect`, whatever its duration). The door copies it to the entry (`setGrantingPermanentId`), a "you may"
   carries it (`PendingMayAbility.grantingPermanentId`), and effects that name it ("sacrifice this Equipment",
   "transform Optimus Prime", "other than Animal Friend", `SacrificePermanentThenEffect`,
   `BecomePreparedEffect.ofGrantingPermanent()`) read `StackEntry.requireGrantingPermanentId()`, which throws when it is

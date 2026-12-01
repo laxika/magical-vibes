@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.TargetPermanentMatches;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -48,7 +48,7 @@ public class ConclaveSledgeCaptain extends Card {
                             new ConditionalEffect(
                                     new TargetPermanentMatches(anotherCreature),
                                     SequenceEffect.of(new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target()),
-                                            new GrantEffectToTargetUntilEndOfTurnEffect(
+                                            GrantEffectToTargetEffect.untilEndOfTurn(
                                             new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
                                             combatDamageTrigger)))
                             )

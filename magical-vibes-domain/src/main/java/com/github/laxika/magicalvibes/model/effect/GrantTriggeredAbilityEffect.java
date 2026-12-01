@@ -18,7 +18,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * Lookout's "each of those creatures has 'Whenever this creature deals damage to an opponent, draw
  * a card.'"
  *
- * <p>Unlike {@code GrantEffectToTargetUntilEndOfTurnEffect} the grant is not a one-shot
+ * <p>Unlike {@code GrantEffectToTargetEffect.untilEndOfTurn} the grant is not a one-shot
  * snapshot: it is recomputed by the layer system, so it turns on and off with its condition
  * (e.g. wrapped in {@code ConditionalEffect(new SourceIsPaired(), …)}).
  */

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnSourceCardFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -29,8 +29,8 @@ public class BailOut extends Card {
                 DealDamageEffect.to(Subjects.eachOpponent(), 1));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
-                new GrantEffectToTargetUntilEndOfTurnEffect(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), returnAndDamage)),
-                new GrantEffectToTargetUntilEndOfTurnEffect(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), returnAndDamage), Subjects.creaturesYouControl())));
+                GrantEffectToTargetEffect.untilEndOfTurn(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), returnAndDamage)),
+                GrantEffectToTargetEffect.untilEndOfTurn(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), returnAndDamage), Subjects.creaturesYouControl())));
         target(TargetFilters.creatureYouControl());
     }
 }

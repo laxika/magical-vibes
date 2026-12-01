@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.TopCardOfLibraryType;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
@@ -33,7 +33,7 @@ public class CruelDeceiver extends Card {
                         new RevealTopCardOfLibraryEffect(Subjects.you()),
                         new ConditionalEffect(
                                 new TopCardOfLibraryType(CardType.LAND),
-                                new GrantEffectToTargetUntilEndOfTurnEffect(
+                                GrantEffectToTargetEffect.untilEndOfTurn(
                                         new TriggeredAbility(Triggers.dealsDamageToCreature(),
                                         new DestroyTargetPermanentEffect(Subjects.triggering())), Subjects.source()))),
                 "{2}: Reveal the top card of your library. If it's a land card, this creature gains "

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -26,7 +26,7 @@ public class StormTheCitadel extends Card {
 
     public StormTheCitadel() {
         addSpellEffect(BoostEffect.creaturesYouControl(2, 2));
-        addSpellEffect(new GrantEffectToTargetUntilEndOfTurnEffect(
+        addSpellEffect(GrantEffectToTargetEffect.untilEndOfTurn(
                 new TriggeredAbility(Triggers.dealsCombatDamageToPlayerOrPlaneswalker(),
                 new DestroyTargetPermanentEffect(new PermanentAllOfPredicate(List.of(
                         new PermanentAnyOfPredicate(List.of(

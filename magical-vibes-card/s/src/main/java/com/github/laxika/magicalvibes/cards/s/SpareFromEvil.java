@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.StaticAbility;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromNonSubtypeCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class SpareFromEvil extends Card {
 
     public SpareFromEvil() {
-        addSpellEffect(new GrantEffectToTargetUntilEndOfTurnEffect(
+        addSpellEffect(GrantEffectToTargetEffect.untilEndOfTurn(
                 StaticAbility.of(new ProtectionFromNonSubtypeCreaturesEffect(CardSubtype.HUMAN)),
                 Subjects.creaturesYouControl()));
     }

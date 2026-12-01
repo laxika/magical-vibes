@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealUntilCardPredicateRestOnBottomRandomEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -30,10 +30,9 @@ public class TimeLordRegeneration extends Card {
     public TimeLordRegeneration() {
         target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentHasSubtypePredicate(CardSubtype.TIME_LORD),
-                "Target must be a Time Lord you control")).addSpellEffect(new GrantEffectToTargetUntilEndOfTurnEffect(
+                "Target must be a Time Lord you control")).addSpellEffect(GrantEffectToTargetEffect.untilEndOfTurn(
                         new TriggeredAbility(Triggers.dies(ObjectRelation.THIS),
                         new RevealUntilCardPredicateRestOnBottomRandomEffect(
-                                TIME_LORD_CREATURE_CARD, LibrarySearchDestination.BATTLEFIELD)),
-                        false, true));
+                                TIME_LORD_CREATURE_CARD, LibrarySearchDestination.BATTLEFIELD))).onAnyPermanent());
     }
 }

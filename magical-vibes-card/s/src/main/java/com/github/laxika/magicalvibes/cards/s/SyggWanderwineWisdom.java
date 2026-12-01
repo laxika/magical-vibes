@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -22,8 +22,8 @@ public class SyggWanderwineWisdom extends Card {
 
         addStaticEffect(new CantBeBlockedEffect());
 
-        GrantEffectToTargetUntilEndOfTurnEffect combatDamageDraw =
-                new GrantEffectToTargetUntilEndOfTurnEffect(
+        GrantEffectToTargetEffect combatDamageDraw =
+                GrantEffectToTargetEffect.untilEndOfTurn(
                         new TriggeredAbility(Triggers.dealsCombatDamageToPlayerOrPlaneswalker(),
                                 new DrawCardEffect(1)));
 

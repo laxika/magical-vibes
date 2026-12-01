@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -23,7 +23,7 @@ import java.util.List;
 public class RequiemMonolith extends Card {
 
     public RequiemMonolith() {
-        GrantEffectToTargetUntilEndOfTurnEffect damageDraw = new GrantEffectToTargetUntilEndOfTurnEffect(
+        GrantEffectToTargetEffect damageDraw = GrantEffectToTargetEffect.untilEndOfTurn(
                 new TriggeredAbility(Triggers.dealtDamage(),
                 SequenceEffect.of(
                         new DrawCardEffect(new EventValue()),

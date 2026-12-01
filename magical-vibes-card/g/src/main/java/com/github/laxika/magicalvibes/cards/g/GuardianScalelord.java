@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
@@ -58,7 +58,7 @@ public class GuardianScalelord extends Card {
                         new TargetPermanentMatches(anotherCreature),
                         SequenceEffect.of(
                                 new GrantKeywordEffect(Keyword.FLYING, Subjects.target()),
-                                new GrantEffectToTargetUntilEndOfTurnEffect(new TriggeredAbility(Triggers.attacks(),
+                                GrantEffectToTargetEffect.untilEndOfTurn(new TriggeredAbility(Triggers.attacks(),
                                         attackTrigger))
                         )
                 )

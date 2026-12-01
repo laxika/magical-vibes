@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
@@ -75,6 +75,6 @@ public class BleedingEffect extends Card {
                 new GraveyardCardThreshold(1, new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
                         new CardKeywordPredicate(Keyword.HEXPROOF, restriction)))),
-                new GrantEffectToTargetUntilEndOfTurnEffect(StaticAbility.of(restriction), Subjects.creaturesYouControl()));
+                GrantEffectToTargetEffect.untilEndOfTurn(StaticAbility.of(restriction), Subjects.creaturesYouControl()));
     }
 }

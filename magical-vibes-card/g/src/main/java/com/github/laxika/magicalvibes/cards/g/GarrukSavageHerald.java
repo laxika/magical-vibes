@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.AssignCombatDamageAsThoughUnblockedEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -46,7 +46,7 @@ public class GarrukSavageHerald extends Card {
         // combat damage as though it weren't blocked."
         addActivatedAbility(new ActivatedAbility(
                 -7,
-                List.of(new GrantEffectToTargetUntilEndOfTurnEffect(StaticAbility.of(
+                List.of(GrantEffectToTargetEffect.untilEndOfTurn(StaticAbility.of(
                         new AssignCombatDamageAsThoughUnblockedEffect()), Subjects.creaturesYouControl())),
                 "−7: Until end of turn, creatures you control gain \"You may have this creature assign its combat damage as though it weren't blocked.\""
         ));

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -26,7 +26,7 @@ public class DrivenDespair extends Card {
         // Until end of turn, creatures you control gain trample and
         // "Whenever this creature deals combat damage to a player, draw a card."
         addSpellEffect(new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.otherCreaturesYouControl()));
-        addSpellEffect(new GrantEffectToTargetUntilEndOfTurnEffect(
+        addSpellEffect(GrantEffectToTargetEffect.untilEndOfTurn(
                 new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(), new DrawCardEffect(1)), Subjects.creaturesYouControl()));
     }
 

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBoostCardEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedControllerSpellCastTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -23,11 +23,11 @@ public class ValiantFarewell extends Card {
     public ValiantFarewell() {
         target(TargetFilters.creatureYouControl())
                 .addSpellEffect(BoostEffect.target(2, 0))
-                .addSpellEffect(new GrantEffectToTargetUntilEndOfTurnEffect(
+                .addSpellEffect(GrantEffectToTargetEffect.delayedTriggerAboutTargetThisTurn(
                         new TriggeredAbility(Triggers.leavesBattlefield(ObjectRelation.THIS),
                         RegisterDelayedControllerSpellCastTriggerEffect.boon(
                                 new CardTypePredicate(CardType.CREATURE),
-                                List.of(PerpetuallyBoostCardEffect.toCards(Subjects.cardsOf(Subjects.triggeringSpell()), 2, 0)))), true))
+                                List.of(PerpetuallyBoostCardEffect.toCards(Subjects.cardsOf(Subjects.triggeringSpell()), 2, 0))))))
                 .addSpellEffect(new DrawCardEffect(1));
     }
 }

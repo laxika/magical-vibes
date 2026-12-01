@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantExileIfLeavesBattlefieldUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -32,7 +32,7 @@ public class ElementalExpressionist extends Card {
                 List.of(CardSubtype.ELEMENTAL));
         List<CardEffect> magecraft = List.of(
                 new GrantExileIfLeavesBattlefieldUntilEndOfTurnEffect(),
-                new GrantEffectToTargetUntilEndOfTurnEffect(
+                GrantEffectToTargetEffect.untilEndOfTurn(
                         new TriggeredAbility(Triggers.exiledFrom(Set.of(Zone.BATTLEFIELD), null, ObjectRelation.THIS), elemental)));
 
         target(TargetFilters.creatureYouControl()).addTrigger(Triggers.youCastSpell().withFilter(instantOrSorcery),

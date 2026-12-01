@@ -21,7 +21,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 
 **Problem.** 581 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
-ledger steps `entry 16 F1` to `entry 16 F5`); 27 step-10 lines stay on their own records; and 16 sibling merges are left from
+ledger steps `entry 16 F1` to `entry 16 F5`); 27 step-10 lines stay on their own records; and 15 sibling merges are left from
 the retired effect merge plan. One line each: the class or card, what it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
 
 **Why it matters.** Each is a record a new card can't reuse and a handler that copies rules knowledge the shared pieces already
@@ -78,9 +78,6 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 above, except these. Its audit predates the effect cleanup, so check each premise against the records and handlers again; the
 plan's evidence and gotchas are in `git show de9189717c8:agent-docs/EFFECT_MERGE_PLAN.md` (the step named on each line).
 
-- `GrantEffectToTargetUntilEndOfTurnEffect` (109 cards) into `GrantEffectToTargetEffect` (any duration): the until-end-of-turn
-  record still carries `delayedTrigger` and `anyPermanent`, and the survivor's `skipIfAlreadyPresent` must be off for the
-  migrated cards. `GrantEffectToTargetUntilEndOfCombatEffect` is the same duration axis (step 19b).
 - `AwardOneManaOfEachColorAmongControlledEffect` and `AwardManaOfColorsAmongControlledEffect`: the same predicate component,
   each color vs one chosen color. Their `ActivatedAbilityExecutionService` branches differ: only the each-color one marks
   creature mana when the source is a creature. Decide that deliberately (step 20).

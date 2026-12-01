@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -18,7 +18,7 @@ import java.util.List;
 public class ArmWithAether extends Card {
 
     public ArmWithAether() {
-        addSpellEffect(new GrantEffectToTargetUntilEndOfTurnEffect(
+        addSpellEffect(GrantEffectToTargetEffect.untilEndOfTurn(
                 new TriggeredAbility(Triggers.dealsDamageToOpponent(),
                 new MayEffect(ReturnToHandEffect.target(new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessPaysEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -23,7 +23,7 @@ public class WhipgrassEntangler extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{1}{W}",
-                List.of(new GrantEffectToTargetUntilEndOfTurnEffect(StaticAbility.of(
+                List.of(GrantEffectToTargetEffect.untilEndOfTurn(StaticAbility.of(
                         new CantAttackOrBlockUnlessPaysEffect(clericsOnBattlefield)))),
                 "{1}{W}: Until end of turn, target creature gains \"This creature can't attack or block "
                         + "unless its controller pays {1} for each Cleric on the battlefield.\"",
