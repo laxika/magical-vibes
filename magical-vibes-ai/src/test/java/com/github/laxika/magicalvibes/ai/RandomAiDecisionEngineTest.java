@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.cards.d.DuelingGrounds;
 import com.github.laxika.magicalvibes.cards.d.DauthiMercenary;
 import com.github.laxika.magicalvibes.cards.d.Dominate;
 import com.github.laxika.magicalvibes.cards.d.Drought;
+import com.github.laxika.magicalvibes.cards.e.EnragingLicid;
 import com.github.laxika.magicalvibes.cards.e.Errantry;
 import com.github.laxika.magicalvibes.cards.e.Evangelize;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -266,6 +267,43 @@ class RandomAiDecisionEngineTest {
                 .containsExactly(clearcutter.getId(), attacker.getId());
         assertThat(clearcutter.isTapped()).isFalse();
         assertThat(plains).allMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @DisplayName("Paying to end a Licid's Aura effect counts as a taken action, not a silent activation failure")
+    void endsLicidAuraEffectAsSpecialActionWithoutSilentFailure() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        Permanent licid = harness.addToBattlefieldAndReturn(aiPlayer, new EnragingLicid());
+        licid.setSummoningSick(false);
+        Permanent host = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+        Permanent mountain = harness.addToBattlefieldAndReturn(aiPlayer, new Mountain());
+        harness.setHand(aiPlayer, List.of());
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(aiPlayer, ManaColor.RED, 1);
+        harness.activateAbility(aiPlayer,
+                gameData.playerBattlefields.get(aiPlayer.getId()).indexOf(licid), null, host.getId());
+        harness.passBothPriorities();
+        assertThat(licid.getAttachedTo()).isEqualTo(host.getId());
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            assertThat(gameData.stack).isEmpty();
+            assertThat(licid.getAttachedTo()).isNull();
+            assertThat(licid.getCard().isAura()).isFalse();
+            assertThat(mountain.isTapped()).isTrue();
+        } finally {
+            watcher.uninstall();
+        }
     }
 
     @Test

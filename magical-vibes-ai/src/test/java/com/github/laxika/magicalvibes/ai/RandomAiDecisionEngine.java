@@ -336,6 +336,9 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
             final UUID finalTargetId = targetId;
             int stackSizeBefore = gameData.stack.size();
             boolean tappedBefore = permanent.isTapped();
+            SpecialActionSnapshot specialActionBefore = candidate.ability().isSpecialAction()
+                    ? SpecialActionSnapshot.of(gameData, aiPlayer.getId(), permanent)
+                    : null;
             plannedGraveyardExileCostCardId = plannedGraveyardCard != null
                     ? plannedGraveyardCard.getId()
                     : null;
@@ -350,7 +353,9 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
             boolean activated = gameData.stack.size() > stackSizeBefore
                     || gameData.interaction.isAwaitingInput()
                     || (!tappedBefore && permanent.isTapped())
-                    || gameData.status != GameStatus.RUNNING;
+                    || gameData.status != GameStatus.RUNNING
+                    || (specialActionBefore != null
+                            && specialActionBefore.changed(gameData, aiPlayer.getId(), permanent));
             if (!activated) {
                 plannedGraveyardExileCostCardId = null;
                 log.warn("Random AI: ActivateAbility failed silently in game {}. Permanent='{}' abilityIndex={} step={} activePlayer={}",
@@ -368,6 +373,30 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
             return true;
         }
         return false;
+    }
+
+    /**
+     * State a special action's cost or effect changes. A special action (CR 116.2; paying to end a Licid's Aura
+     * effect is one under CR 116.2c) never uses the stack and need not tap its source, so a successful one is recognised by its paid
+     * mana or by the change it makes to its source; a silently rejected activation changes none of these.
+     */
+    private record SpecialActionSnapshot(int manaInPool, int life, Card sourceCard, UUID attachedTo,
+                                         boolean onBattlefield, int gameLogSize) {
+
+        static SpecialActionSnapshot of(GameData gameData, UUID playerId, Permanent source) {
+            ManaPool pool = gameData.playerManaPools.get(playerId);
+            return new SpecialActionSnapshot(
+                    pool != null ? pool.getTotalAllMana() : 0,
+                    gameData.getLife(playerId),
+                    source.getCard(),
+                    source.getAttachedTo(),
+                    gameData.playerBattlefields.get(playerId).contains(source),
+                    gameData.gameLog.size());
+        }
+
+        boolean changed(GameData gameData, UUID playerId, Permanent source) {
+            return !equals(of(gameData, playerId, source));
+        }
     }
 
     private Integer chooseModalAbilityMode(ActivatedAbility ability) {
