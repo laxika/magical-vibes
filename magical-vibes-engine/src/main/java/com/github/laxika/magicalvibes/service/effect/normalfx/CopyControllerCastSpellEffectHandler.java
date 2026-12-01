@@ -144,7 +144,7 @@ public class CopyControllerCastSpellEffectHandler implements NormalEffectHandler
         PendingMayAbility retargetAbility = null;
         if (e.mayChooseNewTargets() && psychicBattleSupport.targetIds(copyEntry).size() > 1) {
             retargetAbility = psychicBattleSupport.nextChoicePrompt(gameData, entry.getCard(), castingPlayerId,
-                    copyEntry, 0);
+                    copyEntry);
         } else if (e.mayChooseNewTargets()
                 && (copyEntry.getTargetId() != null || copyEntry.getTargetIds().size() == 1
                 || (copyEntry.getTargetCardIds() != null && copyEntry.getTargetCardIds().size() == 1))) {

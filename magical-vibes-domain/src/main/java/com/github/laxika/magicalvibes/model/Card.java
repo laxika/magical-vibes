@@ -1464,7 +1464,9 @@ public class Card {
     }
 
     /**
-     * Copies targeting configuration from another card (used by spell copy effects).
+     * Copies targeting configuration from another card (used by spell copy effects): its target groups and the
+     * constraint between their targets, which is part of the copied text (CR 707.2). A constraint already set
+     * stays when the original has none, so targeting merged in for one retained ability keeps the copy's own.
      */
     public void copyTargetingFrom(Card original) {
         assertMutable();
@@ -1476,6 +1478,10 @@ public class Card {
         opponentChosenSpellTargetIndices = original.opponentChosenSpellTargetIndices;
         castTimeTargetFilter = original.castTimeTargetFilter;
         allowSharedTargets = original.allowSharedTargets;
+        if (original.multiTargetConstraint != null) {
+            multiTargetConstraint = original.multiTargetConstraint;
+            targetControllersFixedAtCast = original.targetControllersFixedAtCast;
+        }
         syncSpellTargets();
     }
 

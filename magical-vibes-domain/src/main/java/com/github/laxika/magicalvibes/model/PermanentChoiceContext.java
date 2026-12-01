@@ -295,23 +295,30 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      * Pending choice of a new target for a spell or ability on the stack. When {@code chooseEachTarget} is set,
      * the choice is one step of a "choose new targets" sequence (CR 115.7d): after the target at
      * {@code targetIndex} is settled, the chooser is offered the next target and may keep it unchanged.
+     * {@code startTargets} are the targets that sequence started with, so the later steps judge only the changes
+     * made since; it is {@code null} outside such a sequence.
      */
     record SpellRetarget(UUID spellCardId, Integer targetIndex, List<UUID> replacementTargets,
-                        UUID chooserId, boolean chooseEachTarget, boolean replaceAllOccurrences)
+                        UUID chooserId, boolean chooseEachTarget, boolean replaceAllOccurrences,
+                        List<UUID> startTargets)
             implements PermanentChoiceContext {
-        public SpellRetarget(UUID spellCardId, Integer targetIndex, List<UUID> replacementTargets,
-                             UUID chooserId, boolean chooseEachTarget) {
-            this(spellCardId, targetIndex, replacementTargets, chooserId, chooseEachTarget, false);
+        public SpellRetarget {
+            startTargets = startTargets == null ? null : List.copyOf(startTargets);
+        }
+        /** One step of a "choose new targets" sequence that started with {@code startTargets}. */
+        public static SpellRetarget eachTarget(UUID spellCardId, int targetIndex, UUID chooserId,
+                                               List<UUID> startTargets) {
+            return new SpellRetarget(spellCardId, targetIndex, null, chooserId, true, false, startTargets);
         }
         public SpellRetarget(UUID spellCardId, Integer targetIndex, List<UUID> replacementTargets, UUID chooserId) {
-            this(spellCardId, targetIndex, replacementTargets, chooserId, false, false);
+            this(spellCardId, targetIndex, replacementTargets, chooserId, false, false, null);
         }
         public SpellRetarget(UUID spellCardId, Integer targetIndex) {
-            this(spellCardId, targetIndex, null, null, false, false);
+            this(spellCardId, targetIndex, null, null, false, false, null);
         }
         /** Changes every occurrence of the target at {@code targetIndex} to the one new target (Silver Wyvern). */
         public static SpellRetarget allOccurrences(UUID spellCardId) {
-            return new SpellRetarget(spellCardId, 0, null, null, false, true);
+            return new SpellRetarget(spellCardId, 0, null, null, false, true, null);
         }
         public SpellRetarget(UUID spellCardId) { this(spellCardId, null); }
     }
@@ -326,8 +333,17 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** Red Herring: choose a controlled permanent or spell to exchange with the revealed hand card. */
     record RedHerringExchange(Card sourceCard, UUID controllerId) implements PermanentChoiceContext {}
 
-    record PsychicBattleRetarget(UUID spellCardId, UUID controllerId, Card sourceCard, int targetIndex)
-            implements PermanentChoiceContext {}
+    /**
+     * Pending choice of the new target at {@code targetIndex}, one step of a per-target "Change the target of ...?"
+     * sequence that started with {@code startTargets} (CR 115.7d).
+     */
+    record PsychicBattleRetarget(UUID spellCardId, UUID controllerId, Card sourceCard, int targetIndex,
+                                 List<UUID> startTargets)
+            implements PermanentChoiceContext {
+        public PsychicBattleRetarget {
+            startTargets = List.copyOf(startTargets);
+        }
+    }
 
     record SacrificeCreature(UUID sacrificingPlayerId) implements PermanentChoiceContext {}
 

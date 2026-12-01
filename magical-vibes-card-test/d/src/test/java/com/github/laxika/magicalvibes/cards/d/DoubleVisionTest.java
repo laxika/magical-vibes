@@ -4,9 +4,11 @@ import com.github.laxika.magicalvibes.cards.a.AetherGale;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
+import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.o.OnakkeOgre;
 import com.github.laxika.magicalvibes.cards.r.Revitalize;
+import com.github.laxika.magicalvibes.cards.s.ShiftingLoyalties;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.TurnToSlag;
 import com.github.laxika.magicalvibes.cards.v.VolcanicGeyser;
@@ -30,7 +32,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 @CardUsed({DoubleVision.class, AetherGale.class, Forest.class, GrizzlyBears.class, LightningBolt.class, Cancel.class,
-        OnakkeOgre.class, Revitalize.class, Shock.class, TurnToSlag.class, VolcanicGeyser.class})
+        Millstone.class, OnakkeOgre.class, Revitalize.class, ShiftingLoyalties.class, Shock.class, TurnToSlag.class,
+        VolcanicGeyser.class})
 class DoubleVisionTest extends BaseCardTest {
 
     @Test
@@ -309,6 +312,50 @@ class DoubleVisionTest extends BaseCardTest {
 
         assertThat(copyTargets()).containsExactly(
                 bears.get(6), bears.get(1), bears.get(2), bears.get(3), bears.get(4), bears.get(5));
+    }
+
+    @Test
+    @DisplayName("Declining a target that a broken shared-type constraint needs changed still asks for its new target")
+    void changeBreakingSharedCardTypeForcesTheOtherTargetToChange() {
+        harness.addToBattlefield(player1, new DoubleVision());
+        Permanent ownBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent theirBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent ownMillstone = harness.addToBattlefieldAndReturn(player1, new Millstone());
+        Permanent theirMillstone = harness.addToBattlefieldAndReturn(player2, new Millstone());
+        harness.setHand(player1, List.of(new ShiftingLoyalties()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        harness.castSorcery(player1, 0, List.of(ownBears.getId(), theirBears.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, ownMillstone.getId());
+
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .containsExactly(theirMillstone.getId());
+        harness.handlePermanentChosen(player1, theirMillstone.getId());
+        declineRemainingTargetChanges();
+
+        assertThat(copyTargets()).containsExactly(ownMillstone.getId(), theirMillstone.getId());
+    }
+
+    @Test
+    @DisplayName("The copy keeps the original's requirement that its targets share a card type")
+    void copyKeepsSharedCardTypeRequirement() {
+        Permanent doubleVision = harness.addToBattlefieldAndReturn(player1, new DoubleVision());
+        Permanent ownBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent theirBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent ownMillstone = harness.addToBattlefieldAndReturn(player1, new Millstone());
+        harness.setHand(player1, List.of(new ShiftingLoyalties()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        harness.castSorcery(player1, 0, List.of(ownBears.getId(), theirBears.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .doesNotContain(doubleVision.getId(), ownMillstone.getId());
     }
 
     private List<UUID> addBears(int count) {

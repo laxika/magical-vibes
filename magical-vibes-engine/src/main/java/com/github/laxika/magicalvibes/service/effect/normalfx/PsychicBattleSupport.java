@@ -80,7 +80,22 @@ public class PsychicBattleSupport {
         return ids;
     }
 
+    /**
+     * The legal new targets for the target at {@code targetIndex} when this change is the only one or starts a
+     * "choose new targets" sequence, so the targets as they stand are the ones it started with.
+     */
     public List<UUID> collectLegalAlternatives(GameData gameData, StackEntry entry, int targetIndex) {
+        return collectLegalAlternatives(gameData, entry, targetIndex, null);
+    }
+
+    /**
+     * The legal new targets for the target at {@code targetIndex}, one step of a "choose new targets" sequence that
+     * started with {@code startTargets} ({@code null} when this step starts it). For a target-group spell a target is
+     * offered only when the later targets can still be kept or changed so that the changes leave the targets legal
+     * together (CR 115.7d).
+     */
+    public List<UUID> collectLegalAlternatives(GameData gameData, StackEntry entry, int targetIndex,
+                                               List<UUID> startTargets) {
         List<UUID> chosen = targetIds(entry);
         if (targetIndex < 0 || targetIndex >= chosen.size()) {
             return List.of();
@@ -89,7 +104,7 @@ public class PsychicBattleSupport {
         Set<UUID> candidates = collectCandidates(gameData, entry);
         List<UUID> valid = gameQueryService.withQueryScope(gameData, () -> {
             GroupRetarget groupRetarget = usesTargetGroups(entry)
-                    ? new GroupRetarget(groupLegality(gameData, entry, chosen.size()), chosen, candidates)
+                    ? groupRetarget(gameData, entry, chosen, startTargets, candidates)
                     : null;
             List<UUID> legal = new ArrayList<>();
             for (UUID candidate : candidates) {
@@ -108,12 +123,14 @@ public class PsychicBattleSupport {
     }
 
     /**
-     * Whether the target at {@code targetIndex} can't stay because the changes already made to earlier targets of
-     * a target-group spell need it changed to keep the targets distinct (CR 115.3), as in the second half of a
-     * swap. Choosing new targets one position at a time passes through such a list; the choice at this position
-     * then has to change the target.
+     * Whether the target at {@code targetIndex} can't stay because the changes already made to earlier targets of a
+     * target-group spell, since the sequence started with {@code startTargets} ({@code null}: the targets as they
+     * stand), need it changed: to keep the targets distinct (CR 115.3), as in the second half of a swap, or to meet
+     * a constraint between the targets that an earlier change broke (CR 115.7d). Choosing new targets one position
+     * at a time passes through such a list; the choice at this position then has to change the target. A target
+     * with no legal new target stays.
      */
-    public boolean mustChangeTarget(GameData gameData, StackEntry entry, int targetIndex) {
+    public boolean mustChangeTarget(GameData gameData, StackEntry entry, int targetIndex, List<UUID> startTargets) {
         if (!usesTargetGroups(entry)) {
             return false;
         }
@@ -121,18 +138,26 @@ public class PsychicBattleSupport {
         if (targetIndex < 0 || targetIndex >= current.size()) {
             return false;
         }
-        return gameQueryService.withQueryScope(gameData, () -> !new GroupRetarget(
-                groupLegality(gameData, entry, current.size()), current, collectCandidates(gameData, entry))
-                .canKeep(targetIndex));
+        boolean canKeep = gameQueryService.withQueryScope(gameData, () ->
+                groupRetarget(gameData, entry, current, startTargets, collectCandidates(gameData, entry))
+                        .canKeep(targetIndex));
+        return !canKeep && !collectLegalAlternatives(gameData, entry, targetIndex, startTargets).isEmpty();
     }
 
+    /**
+     * Queues the "Change the target of ...?" prompt for the first target at or after {@code targetIndex} that can
+     * change, one step of a sequence that started with {@code startTargets} ({@code null} when this step starts it).
+     *
+     * @return whether a prompt was queued
+     */
     public boolean queueNextChoice(GameData gameData, Card sourceCard, UUID controllerId,
-                                   UUID spellCardId, int targetIndex) {
+                                   UUID spellCardId, int targetIndex, List<UUID> startTargets) {
         StackEntry entry = findTargetEntry(gameData, spellCardId);
         if (entry == null) {
             return false;
         }
-        PendingMayAbility prompt = nextChoicePrompt(gameData, sourceCard, controllerId, entry, spellCardId, targetIndex);
+        PendingMayAbility prompt = nextChoicePrompt(gameData, sourceCard, controllerId, entry, spellCardId,
+                targetIndex, startTargets);
         if (prompt == null) {
             return false;
         }
@@ -141,26 +166,28 @@ public class PsychicBattleSupport {
     }
 
     /**
-     * The "Change the target of ...?" prompt for the first target position at or after {@code targetIndex}
-     * that has a legal replacement, or {@code null} when no remaining position can be changed.
+     * The "Change the target of ...?" prompt that starts a per-target sequence for {@code entry}: the prompt for
+     * its first target that has a legal replacement, or {@code null} when none can be changed.
      */
     public PendingMayAbility nextChoicePrompt(GameData gameData, Card sourceCard, UUID controllerId,
-                                              StackEntry entry, int targetIndex) {
-        return nextChoicePrompt(gameData, sourceCard, controllerId, entry, entry.getTargetableId(), targetIndex);
+                                              StackEntry entry) {
+        return nextChoicePrompt(gameData, sourceCard, controllerId, entry, entry.getTargetableId(), 0, null);
     }
 
     private PendingMayAbility nextChoicePrompt(GameData gameData, Card sourceCard, UUID controllerId,
-                                               StackEntry entry, UUID spellCardId, int targetIndex) {
+                                               StackEntry entry, UUID spellCardId, int targetIndex,
+                                               List<UUID> startTargets) {
         if (entry.isNonTargeting()) {
             return null;
         }
         List<UUID> targets = targetIds(entry);
+        List<UUID> start = startTargets != null ? startTargets : targets;
         for (int index = Math.max(0, targetIndex); index < targets.size(); index++) {
-            if (!collectLegalAlternatives(gameData, entry, index).isEmpty()) {
+            if (!collectLegalAlternatives(gameData, entry, index, start).isEmpty()) {
                 return new PendingMayAbility(
                         sourceCard,
                         controllerId,
-                        List.of(new PsychicBattleRetargetEffect(spellCardId, index)),
+                        List.of(new PsychicBattleRetargetEffect(spellCardId, index, start)),
                         "Change the target of " + FaceDownVisibility.nameShownTo(gameData, entry, controllerId) + "?"
                 );
             }
@@ -198,19 +225,25 @@ public class PsychicBattleSupport {
         }
     }
 
+    /**
+     * Asks for the new target at {@code targetIndex}, one step of a per-target sequence that started with
+     * {@code startTargets} ({@code null} when this step starts it). Nothing is asked when there is no legal new
+     * target.
+     */
     public void beginPermanentChoice(GameData gameData, Card sourceCard, UUID controllerId,
-                                     UUID spellCardId, int targetIndex) {
+                                     UUID spellCardId, int targetIndex, List<UUID> startTargets) {
         StackEntry entry = findTargetEntry(gameData, spellCardId);
         if (entry == null) {
             return;
         }
-        List<UUID> validTargets = collectLegalAlternatives(gameData, entry, targetIndex);
+        List<UUID> start = startTargets != null ? startTargets : targetIds(entry);
+        List<UUID> validTargets = collectLegalAlternatives(gameData, entry, targetIndex, start);
         if (validTargets.isEmpty()) {
             return;
         }
         gameData.interaction.setPermanentChoiceContext(
                 new com.github.laxika.magicalvibes.model.PermanentChoiceContext.PsychicBattleRetarget(
-                        spellCardId, controllerId, sourceCard, targetIndex));
+                        spellCardId, controllerId, sourceCard, targetIndex, start));
         playerInputService.beginAnyTargetChoice(gameData, controllerId,
                 validTargets.stream().filter(id -> !gameData.playerIds.contains(id)).toList(),
                 validTargets.stream().filter(gameData.playerIds::contains).toList(),
@@ -218,29 +251,32 @@ public class PsychicBattleSupport {
     }
 
     /**
-     * Starts the next step of a "choose new targets" sequence (CR 115.7d) at the first target position
-     * at or after {@code fromIndex} that has a legal replacement. The chooser may keep the current target
-     * (it is offered alongside the legal replacements) or pick a replacement; the choice is then handled by
-     * the {@code SpellRetarget} context, which continues with the following target.
+     * Starts the next step of a "choose new targets" sequence (CR 115.7d) that started with {@code startTargets}
+     * ({@code null} when this step starts it) at the first target position at or after {@code fromIndex} that has
+     * a legal replacement. The chooser may keep the current target (it is offered alongside the legal replacements
+     * unless the earlier changes need it changed) or pick a replacement; the choice is then handled by the
+     * {@code SpellRetarget} context, which continues with the following target.
      *
      * @return whether a choice was started; false when no remaining position can be changed
      */
-    public boolean beginEachTargetChoice(GameData gameData, StackEntry entry, UUID chooserId, int fromIndex) {
+    public boolean beginEachTargetChoice(GameData gameData, StackEntry entry, UUID chooserId, int fromIndex,
+                                         List<UUID> startTargets) {
         List<UUID> current = targetIds(entry);
+        List<UUID> start = startTargets != null ? startTargets : current;
         for (int index = Math.max(0, fromIndex); index < current.size(); index++) {
-            List<UUID> alternatives = collectLegalAlternatives(gameData, entry, index);
+            List<UUID> alternatives = collectLegalAlternatives(gameData, entry, index, start);
             if (alternatives.isEmpty()) {
                 continue;
             }
-            boolean mustChange = mustChangeTarget(gameData, entry, index);
+            boolean mustChange = mustChangeTarget(gameData, entry, index, start);
             List<UUID> choices = new ArrayList<>();
             if (!mustChange) {
                 choices.add(current.get(index));
             }
             choices.addAll(alternatives);
             gameData.interaction.setPermanentChoiceContext(
-                    new com.github.laxika.magicalvibes.model.PermanentChoiceContext.SpellRetarget(
-                            entry.getTargetableId(), index, null, chooserId, true));
+                    com.github.laxika.magicalvibes.model.PermanentChoiceContext.SpellRetarget.eachTarget(
+                            entry.getTargetableId(), index, chooserId, start));
             playerInputService.beginAnyTargetChoice(gameData, chooserId,
                     choices.stream().filter(id -> !gameData.playerIds.contains(id)).toList(),
                     choices.stream().filter(gameData.playerIds::contains).toList(),
@@ -300,6 +336,18 @@ public class PsychicBattleSupport {
                 .filter(com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect.class::isInstance)
                 .map(com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect.class::cast)
                 .findFirst().orElse(null);
+    }
+
+    /**
+     * The per-position judge of new targets for a target-group spell whose targets are {@code current} after the
+     * changes made since the sequence started with {@code startTargets} ({@code null}: {@code current}). A start of
+     * another length (the spell's targets changed some other way meanwhile) is not comparable, so the current
+     * targets stand in for it.
+     */
+    private GroupRetarget groupRetarget(GameData gameData, StackEntry entry, List<UUID> current,
+                                        List<UUID> startTargets, Set<UUID> candidates) {
+        List<UUID> start = startTargets != null && startTargets.size() == current.size() ? startTargets : current;
+        return new GroupRetarget(groupLegality(gameData, entry, current.size()), current, start, candidates);
     }
 
     private MultiSpellTargetLegality groupLegality(GameData gameData, StackEntry entry, int targetCount) {
@@ -365,11 +413,18 @@ public class PsychicBattleSupport {
     }
 
     /**
-     * Choosing new targets for a target-group spell one position at a time (CR 115.7d, 707.10c). The positions
-     * before the one being chosen are settled. Each later position either keeps its target, which stays even if it
-     * has become illegal, or changes to a target legal at that position on its own. A new target is offered when
-     * such a completion exists that keeps the targets distinct where they must differ (CR 115.3) and meets the
-     * spell's constraints between positions.
+     * Choosing new targets for a target-group spell one position at a time (CR 115.7d, 707.10c). The sequence
+     * started with {@code start}; the positions before the one being chosen are settled, each kept or changed. Each
+     * later position either keeps its target, which stays even if it has become illegal, or changes to a target legal
+     * at that position on its own. A list is acceptable when it is the start, or when its targets are distinct where
+     * they must differ (CR 115.3) and meet the spell's constraints between positions: a change must leave the
+     * targets legal together, while unchanged targets may stay as they are. A new target is offered, and a target
+     * may be kept, when an acceptable completion exists, so the remaining changes a constraint needs are required the
+     * way distinctness requires the second half of a swap.
+     *
+     * <p>When the start itself breaks a constraint between positions (an unchanged target changed type or
+     * controller), a change is acceptable only when the list then meets it, since the constraint is judged on the
+     * whole list.</p>
      *
      * <p>Distinctness alone is a matching of later positions to their options, decided exactly. A list the matching
      * finds that still breaks another constraint is searched further, bounded by
@@ -379,12 +434,15 @@ public class PsychicBattleSupport {
 
         private final MultiSpellTargetLegality legality;
         private final List<UUID> current;
+        private final List<UUID> start;
         private final Set<UUID> candidates;
         private final List<List<UUID>> options;
 
-        private GroupRetarget(MultiSpellTargetLegality legality, List<UUID> current, Set<UUID> candidates) {
+        private GroupRetarget(MultiSpellTargetLegality legality, List<UUID> current, List<UUID> start,
+                              Set<UUID> candidates) {
             this.legality = legality;
             this.current = List.copyOf(current);
+            this.start = List.copyOf(start);
             this.candidates = candidates;
             this.options = new ArrayList<>(java.util.Collections.nCopies(current.size(), null));
         }
@@ -400,24 +458,32 @@ public class PsychicBattleSupport {
         }
 
         /**
-         * Whether the target at {@code index} can stay and the later positions still be chosen so that the targets
-         * are distinct where they must differ. Only distinctness is judged: the targets as they first stood always
-         * meet it, so keeping is refused only to finish a change the player already made.
+         * Whether the target at {@code index} can stay and the later positions still be chosen so that the list is
+         * acceptable. Before any change the start itself is that completion, so keeping is refused only to finish a
+         * change the player already made.
          */
         boolean canKeep(int index) {
-            return distinctCompletion(current, index + 1) != null;
+            return hasCompletion(current, index + 1);
         }
 
         private boolean hasCompletion(List<UUID> targets, int from) {
-            if (legality.allowsTogether(targets)) {
+            if (accepts(targets)) {
                 return true;
             }
             List<UUID> matched = distinctCompletion(targets, from);
             if (matched == null) {
                 return false;
             }
-            return legality.allowsTogether(matched)
-                    || searchCompletion(targets, from, new int[]{MAX_CONSTRAINT_SEARCH_LISTS});
+            return accepts(matched)
+                    || searchCompletion(new ArrayList<>(targets), from, new int[]{MAX_CONSTRAINT_SEARCH_LISTS});
+        }
+
+        /**
+         * Whether a whole list can end the sequence: unchanged from the start, or legal together. The unchanged
+         * start needs no check, as its targets may stay even if illegal (CR 115.7d).
+         */
+        private boolean accepts(List<UUID> targets) {
+            return targets.equals(start) || legality.allowsTogether(targets);
         }
 
         /**
@@ -477,7 +543,7 @@ public class PsychicBattleSupport {
             }
             if (index == targets.size()) {
                 listsLeft[0]--;
-                return legality.allowsTogether(targets);
+                return accepts(targets);
             }
             UUID original = targets.get(index);
             for (UUID option : options(index)) {

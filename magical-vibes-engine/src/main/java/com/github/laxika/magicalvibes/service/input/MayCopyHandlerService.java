@@ -234,7 +234,7 @@ public class MayCopyHandlerService {
         Card copiedCard = copyEntry.getTargetingCard();
         if (!copyEntry.isNonTargeting() && psychicBattleSupport.targetIds(copyEntry).size() > 1) {
             // CR 115.7d: each target may be left unchanged or changed independently.
-            if (!psychicBattleSupport.beginEachTargetChoice(gameData, copyEntry, ability.controllerId(), 0)) {
+            if (!psychicBattleSupport.beginEachTargetChoice(gameData, copyEntry, ability.controllerId(), 0, null)) {
                 gameLogService.append(gameData, GameLog.text("No valid targets available for the copy."));
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             }
@@ -416,7 +416,7 @@ public class MayCopyHandlerService {
                     effect instanceof ChooseNewTargetsForTargetSpellEffect retarget && retarget.mustChangeAllTargets());
             if (!mustChangeAll && targetSpellEntry != null
                     && psychicBattleSupport.queueNextChoice(gameData, ability.sourceCard(), ability.controllerId(),
-                    targetSpellEntry.getTargetableId(), 1)) {
+                    targetSpellEntry.getTargetableId(), 1, null)) {
                 playerInputService.processNextMayAbility(gameData);
                 return;
             }
@@ -435,10 +435,10 @@ public class MayCopyHandlerService {
                 effect instanceof ChooseNewTargetsForTargetSpellEffect retarget && retarget.mustChangeAllTargets());
         if (!requireAllChanges) {
             psychicBattleSupport.beginPermanentChoice(gameData, ability.sourceCard(), ability.controllerId(),
-                    targetSpellEntry.getTargetableId(), 0);
+                    targetSpellEntry.getTargetableId(), 0, null);
             if (!gameData.interaction.isAwaitingInput()) {
                 if (psychicBattleSupport.queueNextChoice(gameData, ability.sourceCard(), ability.controllerId(),
-                        targetSpellEntry.getTargetableId(), 1)) {
+                        targetSpellEntry.getTargetableId(), 1, null)) {
                     playerInputService.processNextMayAbility(gameData);
                 } else {
                     inputCompletionService.processMayAbilitiesThenAutoPass(gameData);

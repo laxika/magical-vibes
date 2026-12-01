@@ -904,34 +904,39 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 46. Choosing new targets doesn't remember which targets it changed
+## 47. New targets beside a constraint the unchanged targets already break, and "change the targets" lists
 
-**Status:** open · **Found:** 2026-12-01, doing entry 45 (new targets judged per position)
+**Status:** open · **Found:** 2026-12-01, doing entry 46 (choose-new-targets sequences remember their start)
 
-**Problem.** `PsychicBattleSupport` offers new targets for a target-group spell one position at a time and keeps no
-record of the targets the sequence started with. Distinctness (CR 115.3) is exact: a target an earlier change took
-must change (`mustChangeTarget`). The other multi-target constraints (`MultiTargetConstraint` such as shared creature
-types or one per controller, aggregate mana value) are judged only as "some completion meets them": a player can stop
-after the first change of a sequence that only a later change makes meet the constraint, and when the unchanged
-targets already break such a constraint, only changes that repair it are offered. The search for those completions
-is also capped (`MAX_CONSTRAINT_SEARCH_LISTS`) and withholds the target when it runs out.
+**Problem.** `PsychicBattleSupport.GroupRetarget` now judges a choose-new-targets sequence against the targets it started
+with: an unchanged list needs no check, and any changed list must meet the constraints between positions
+(`MultiSpellTargetLegality.allowsTogether`). Three gaps remain:
+- When the starting targets already break a constraint (an unchanged target changed type, name or controller), a change
+  is offered only if the list then meets it. For "all share" constraints every change takes part, so that is right;
+  for "all different" constraints with three or more targets (`DIFFERENT_NAMES`, `DIFFERENT_MANA_VALUES`, the
+  one-of-each-type quotas of Urgent Necropsy / Chaotic Transformation) a change that collides with nothing should be
+  allowed. `allowsTogether` is a whole-list predicate, so it can't tell which targets a violation involves.
+- The completion search is still bounded (`MAX_CONSTRAINT_SEARCH_LISTS`) and withholds a target when it runs out.
+- Goblin Flectomancer's "change the targets" (CR 115.7a, `ChooseNewTargetsForTargetSpellEffect.mustChangeAllTargets`)
+  builds `SpellRetarget.replacementTargets` judging each position against the unchanged spell, then replaces them all
+  without checking the constraint between the new targets.
 
-**Why it matters.** CR 115.7d: the new targets must be legal and must not make unchanged targets illegal, but targets
-left unchanged may stay even if illegal. Copying a "two target creatures that share a creature type" spell and
-changing one target to a creature of another type can end with a pair that shares none.
+**Why it matters.** CR 115.7d: new targets must be legal, but unchanged targets may stay even if illegal; which
+targets a broken set-wide constraint makes illegal is a rules question the owner should settle first. A Flectomancer
+on a copied Shifting Loyalties can end with two targets that share no card type.
 
-**Proposed direction.** Carry the targets the sequence started with through the retarget prompts (the
-`PsychicBattleRetargetEffect` / `SpellRetarget` context), judge a constraint only when it held for the starting
-targets or a changed target takes part in it, and require the remaining changes the way distinctness does.
+**Proposed direction.** Have `TargetLegalityService` report, per constraint, which positions a violation involves
+(pairwise for the "different" constraints), and judge a change only against violations it takes part in. Give the
+Flectomancer flow the same `GroupRetarget` with every later position required to change.
 
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 46: make PsychicBattleSupport remember the targets a choose-new-targets sequence started
-with, so constraints beyond distinctness are enforced on the changes only (CR 115.7d — verify with get_rule). Read
-AGENTS.md and agent-docs/ARCHITECTURE.md first, then casting-stack.md. Start with a failing unit test in
-PsychicBattleSupportTest: a two-target constraint that a first change breaks must force the second change. Run only
-the touched test classes by FQCN. Don't commit.
+Do refactors-to-do.md entry 47: decide with me how a change beside a constraint the unchanged targets already break is
+judged (CR 115.7d — verify with get_rule), then make TargetLegalityService report which positions a constraint violation
+involves and use it in PsychicBattleSupport.GroupRetarget; also run Goblin Flectomancer's all-targets list (CR 115.7a)
+through GroupRetarget. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then casting-stack.md. Start with failing
+unit tests in PsychicBattleSupportTest. Run only the touched test classes by FQCN. Don't commit.
 ```
 
 ---

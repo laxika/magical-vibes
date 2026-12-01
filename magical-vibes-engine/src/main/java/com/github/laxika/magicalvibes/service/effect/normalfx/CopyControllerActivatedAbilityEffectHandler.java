@@ -88,7 +88,7 @@ public class CopyControllerActivatedAbilityEffectHandler implements NormalEffect
         if (psychicBattleSupport.targetIds(copyEntry).size() > 1
                 || !singleTarget && !copyEntry.getDeclaredTargetIds().isEmpty()) {
             psychicBattleSupport.queueNextChoice(gameData, entry.getCard(), copyControllerId,
-                    copyEntry.getTargetableId(), 0);
+                    copyEntry.getTargetableId(), 0, null);
             return;
         }
         if (singleTarget) {

@@ -6,14 +6,10 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseNewTargetsForAnyNumberOfOtherSpellsAndAbilitiesEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseNewTargetsForStackEntryEffect;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
@@ -39,17 +35,12 @@ public class ChooseNewTargetsForAnyNumberOfOtherSpellsAndAbilitiesEffectHandler
                 continue;
             }
 
-            List<UUID> targetIds = psychicBattleSupport.targetIds(targetEntry);
-            for (int targetIndex = targetIds.size() - 1; targetIndex >= 0; targetIndex--) {
-                if (!psychicBattleSupport.collectLegalAlternatives(gameData, targetEntry, targetIndex).isEmpty()) {
-                    gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                            entry.getCard(),
-                            entry.getControllerId(),
-                            List.of(new ChooseNewTargetsForStackEntryEffect(
-                                    targetEntry.getTargetableId(), targetIndex)),
-                            "Choose new targets for "
-                                    + FaceDownVisibility.descriptionShownTo(gameData, targetEntry, entry.getControllerId()) + "?"));
-                }
+            // Each spell or ability gets its own per-target sequence, so a change that needs a later target
+            // changed too is finished before the next one is offered (CR 115.7d).
+            PendingMayAbility prompt = psychicBattleSupport.nextChoicePrompt(
+                    gameData, entry.getCard(), entry.getControllerId(), targetEntry);
+            if (prompt != null) {
+                gameData.pendingMayAbilities.addFirst(prompt);
             }
         }
     }

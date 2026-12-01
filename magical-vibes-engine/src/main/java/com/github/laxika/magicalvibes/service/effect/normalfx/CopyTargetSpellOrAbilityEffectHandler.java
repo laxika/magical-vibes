@@ -126,7 +126,7 @@ public class CopyTargetSpellOrAbilityEffectHandler implements NormalEffectHandle
         if (!targetEntry.isSingleTarget()) {
             if (!copyEntry.isNonTargeting() && !copyEntry.getDeclaredTargetIds().isEmpty()) {
                 return psychicBattleSupport.nextChoicePrompt(gameData, entry.getCard(), entry.getControllerId(),
-                        copyEntry, 0);
+                        copyEntry);
             }
             return null;
         }

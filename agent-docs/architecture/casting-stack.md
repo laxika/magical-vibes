@@ -128,9 +128,9 @@ Owner: `CopySupport` (`addCopyToStack`, `commitDecidedStagedCopies`).
 Why: ward sees only the final targets.
 
 ### New targets for a target-group spell are judged per position (CR 115.7d, 115.3)
-A changed target is judged at its own position; the whole list only by the constraints between positions. An unchanged target stays even if illegal, and a target an earlier change took must change.
+A changed target is judged at its own position; the whole list only by the constraints between positions, and only once something changed. Each step carries the targets its sequence started with (`startTargets` on `PsychicBattleRetargetEffect`, `PermanentChoiceContext.PsychicBattleRetarget` and `SpellRetarget`); pass `null` only when the step starts the sequence. An unchanged target stays even if illegal; a target must change when an earlier change took it or broke a constraint only its change can meet. A copy's card keeps the constraint (`Card.copyTargetingFrom`, CR 707.2).
 Owner: `PsychicBattleSupport` (`GroupRetarget`), `TargetLegalityService.multiSpellTargetLegality`.
-Why: whole-list validation refused every change beside an illegal unchanged target, and its lookahead was exponential.
+Why: whole-list validation refused every change beside an illegal unchanged target, and without the start a player could stop after a change that broke a constraint.
 
 ### Copies one effect puts on the stack at once are ordered by their controller
 "Copy it for each other creature it could target" stacks its copies in the order their controller chooses, through the trigger-order prompt (`ChoiceContext.TriggerOrder`).

@@ -4059,7 +4059,7 @@ The `CONTROLLER` form of `GivePoisonCountersEffect` is also supported as a mana-
 - `ChooseNewTargetsForTargetSpellEffect()` / `.ifItHasTargets(spell)` — "[player] may choose new targets for [spell]" inside a `MayEffect` (its chooser is the player); `ifItHasTargets` (after a control change; `targetSpell()` or `triggeringSpell()`) asks nothing for a spell without targets
 - `ChooseNewTargetsForAnyNumberOfOtherSpellsAndAbilitiesEffect()` — queues optional choices to retarget any number of other targeted spells and abilities on the stack, one target occurrence at a time (Boltbender)
 - `PsychicBattleEffect()` — global target-choice trigger: reveal each library's top card and, on a unique highest mana value, let that player change any legal target(s); ties do nothing
-- `PsychicBattleRetargetEffect(UUID spellCardId, int targetIndex)` — internal may-choice payload used by `PsychicBattleEffect`
+- `PsychicBattleRetargetEffect(UUID spellCardId, int targetIndex, List<UUID> startTargets)` — internal may-choice payload used by `PsychicBattleEffect`
 
 ## Spell copies
 

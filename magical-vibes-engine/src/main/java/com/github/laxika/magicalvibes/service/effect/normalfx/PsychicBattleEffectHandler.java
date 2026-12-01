@@ -70,7 +70,8 @@ public class PsychicBattleEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        if (psychicBattleSupport.queueNextChoice(gameData, entry.getCard(), winners.getFirst(), targetCardId, 0)) {
+        if (psychicBattleSupport.queueNextChoice(gameData, entry.getCard(), winners.getFirst(), targetCardId, 0,
+                null)) {
             playerInputService.processNextMayAbility(gameData);
         }
         log.info("Game {} - Psychic Battle winner is {}", gameData.id,

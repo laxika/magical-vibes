@@ -3,10 +3,13 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.PsychicBattleRetargetEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -35,8 +38,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -171,7 +176,7 @@ class PsychicBattleSupportTest {
             StackEntry entry = groupSpell(List.of(y, y));
             legality(List.of(Set.of(x, y), Set.of(x, y)), targets -> true);
 
-            assertThat(sut.mustChangeTarget(gd, entry, 1)).isTrue();
+            assertThat(sut.mustChangeTarget(gd, entry, 1, List.of(x, y))).isTrue();
         }
 
         @Test
@@ -182,8 +187,125 @@ class PsychicBattleSupportTest {
             StackEntry entry = groupSpell(List.of(x, y));
             legality(List.of(Set.of(), Set.of()), targets -> false);
 
-            assertThat(sut.mustChangeTarget(gd, entry, 0)).isFalse();
-            assertThat(sut.mustChangeTarget(gd, entry, 1)).isFalse();
+            assertThat(sut.mustChangeTarget(gd, entry, 0, null)).isFalse();
+            assertThat(sut.mustChangeTarget(gd, entry, 1, null)).isFalse();
         }
+
+        @Test
+        @DisplayName("Requires the second change when the first change broke a constraint between the targets")
+        void requiresChangeThatRepairsAConstraintTheFirstChangeBroke() {
+            UUID x = addPermanent();
+            UUID y = addPermanent();
+            UUID w = addPermanent();
+            UUID v = addPermanent();
+            StackEntry entry = groupSpell(List.of(w, y));
+            legality(List.of(Set.of(x, w), Set.of(y, v)), pairs(x, y, w, v));
+
+            assertThat(sut.mustChangeTarget(gd, entry, 1, List.of(x, y))).isTrue();
+            assertThat(sut.collectLegalAlternatives(gd, entry, 1, List.of(x, y))).containsExactly(v);
+        }
+
+        @Test
+        @DisplayName("Lets a later target stay when the first change keeps the targets legal together")
+        void letsTargetStayWhenTheChangeKeepsTheConstraint() {
+            UUID x = addPermanent();
+            UUID y = addPermanent();
+            UUID w = addPermanent();
+            UUID v = addPermanent();
+            StackEntry entry = groupSpell(List.of(w, y));
+            legality(List.of(Set.of(x, w), Set.of(y, v)), targets -> !targets.equals(List.of(w, v)));
+
+            assertThat(sut.mustChangeTarget(gd, entry, 1, List.of(x, y))).isFalse();
+        }
+
+        @Test
+        @DisplayName("Lets a target stay when it has no legal new target to change to")
+        void letsTargetWithoutAlternativesStay() {
+            UUID x = addPermanent();
+            UUID y = addPermanent();
+            UUID w = addPermanent();
+            StackEntry entry = groupSpell(List.of(w, y));
+            legality(List.of(Set.of(x, w), Set.of(y)), targets -> targets.equals(List.of(x, y)));
+
+            assertThat(sut.mustChangeTarget(gd, entry, 1, List.of(x, y))).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("Remembering the targets a sequence started with")
+    class StartTargets {
+
+        @Test
+        @DisplayName("Offers only changes that meet a constraint the starting targets already break")
+        void offersOnlyRepairsWhenTheStartBreaksAConstraint() {
+            UUID x = addPermanent();
+            UUID y = addPermanent();
+            UUID w = addPermanent();
+            UUID u = addPermanent();
+            StackEntry entry = groupSpell(List.of(x, y));
+            legality(List.of(Set.of(x, w, u), Set.of(y)), targets -> targets.equals(List.of(u, y)));
+
+            assertThat(sut.collectLegalAlternatives(gd, entry, 0)).containsExactly(u);
+            assertThat(sut.mustChangeTarget(gd, entry, 1, null)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Carries the starting targets into the prompt for the next target")
+        void queuesNextPromptWithTheStartingTargets() {
+            UUID x = addPermanent();
+            UUID y = addPermanent();
+            UUID w = addPermanent();
+            UUID v = addPermanent();
+            StackEntry entry = groupSpell(List.of(w, y));
+            gd.stack.add(entry);
+            legality(List.of(Set.of(x, w), Set.of(y, v)), pairs(x, y, w, v));
+
+            boolean queued = sut.queueNextChoice(gd, new Card(), player1Id, entry.getTargetableId(), 1,
+                    List.of(x, y));
+
+            assertThat(queued).isTrue();
+            assertThat(gd.pendingMayAbilities.getFirst().effects()).containsExactly(
+                    new PsychicBattleRetargetEffect(entry.getTargetableId(), 1, List.of(x, y)));
+        }
+
+        @Test
+        @DisplayName("Starts a sequence with the targets as they stand")
+        void startsSequenceWithTheCurrentTargets() {
+            UUID x = addPermanent();
+            UUID y = addPermanent();
+            UUID w = addPermanent();
+            StackEntry entry = groupSpell(List.of(x, y));
+            legality(List.of(Set.of(x, w), Set.of(y)), targets -> true);
+
+            PendingMayAbility prompt = sut.nextChoicePrompt(gd, new Card(), player1Id, entry);
+
+            assertThat(prompt.effects()).containsExactly(
+                    new PsychicBattleRetargetEffect(entry.getTargetableId(), 0, List.of(x, y)));
+        }
+
+        @Test
+        @DisplayName("Offers only the changes the constraint needs in the choose-each-target prompt")
+        void chooseEachTargetPromptLeavesOutKeepingWhenAChangeIsNeeded() {
+            UUID x = addPermanent();
+            UUID y = addPermanent();
+            UUID w = addPermanent();
+            UUID v = addPermanent();
+            StackEntry entry = groupSpell(List.of(w, y));
+            legality(List.of(Set.of(x, w), Set.of(y, v)), pairs(x, y, w, v));
+
+            boolean started = sut.beginEachTargetChoice(gd, entry, player1Id, 1, List.of(x, y));
+
+            assertThat(started).isTrue();
+            verify(playerInputService).beginAnyTargetChoice(eq(gd), eq(player1Id), eq(List.of(v)), eq(List.of()),
+                    anyString());
+            assertThat(gd.interaction.permanentChoiceContext()).isEqualTo(
+                    PermanentChoiceContext.SpellRetarget.eachTarget(entry.getTargetableId(), 1, player1Id,
+                            List.of(x, y)));
+        }
+    }
+
+    /** A constraint met only by the pairs {@code a}/{@code b} and {@code c}/{@code d}. */
+    private static Predicate<List<UUID>> pairs(UUID a, UUID b, UUID c, UUID d) {
+        return targets -> targets.equals(List.of(a, b)) || targets.equals(List.of(c, d));
     }
 }

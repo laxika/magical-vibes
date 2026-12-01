@@ -35,15 +35,16 @@ public class PsychicBattleRetargetHandler implements MayEffectHandlerBean {
 
         StackEntry targetEntry = psychicBattleSupport.findTargetEntry(gameData, retarget.spellCardId());
         if (!accepted) {
-            // Keeping this target would leave an earlier change sharing it (CR 115.3), so it still changes.
-            if (targetEntry != null
-                    && psychicBattleSupport.mustChangeTarget(gameData, targetEntry, retarget.targetIndex())) {
+            // Keeping this target would leave an earlier change sharing it (CR 115.3) or breaking a constraint
+            // between the targets (CR 115.7d), so it still changes.
+            if (targetEntry != null && psychicBattleSupport.mustChangeTarget(
+                    gameData, targetEntry, retarget.targetIndex(), retarget.startTargets())) {
                 psychicBattleSupport.beginPermanentChoice(
                         gameData, ability.sourceCard(), ability.controllerId(),
-                        retarget.spellCardId(), retarget.targetIndex());
+                        retarget.spellCardId(), retarget.targetIndex(), retarget.startTargets());
                 return;
             }
-            continueChoices(gameData, ability, retarget.targetIndex() + 1);
+            continueChoices(gameData, ability, retarget, retarget.targetIndex() + 1);
             return;
         }
 
@@ -53,21 +54,22 @@ public class PsychicBattleRetargetHandler implements MayEffectHandlerBean {
         }
 
         var validTargets = psychicBattleSupport.collectLegalAlternatives(
-                gameData, targetEntry, retarget.targetIndex());
+                gameData, targetEntry, retarget.targetIndex(), retarget.startTargets());
         if (validTargets.isEmpty()) {
-            continueChoices(gameData, ability, retarget.targetIndex() + 1);
+            continueChoices(gameData, ability, retarget, retarget.targetIndex() + 1);
             return;
         }
 
         psychicBattleSupport.beginPermanentChoice(
                 gameData, ability.sourceCard(), ability.controllerId(),
-                retarget.spellCardId(), retarget.targetIndex());
+                retarget.spellCardId(), retarget.targetIndex(), retarget.startTargets());
     }
 
-    private void continueChoices(GameData gameData, PendingMayAbility ability, int nextIndex) {
+    private void continueChoices(GameData gameData, PendingMayAbility ability, PsychicBattleRetargetEffect retarget,
+                                 int nextIndex) {
         boolean queued = psychicBattleSupport.queueNextChoice(
                 gameData, ability.sourceCard(), ability.controllerId(),
-                ((PsychicBattleRetargetEffect) ability.effects().getFirst()).spellCardId(), nextIndex);
+                retarget.spellCardId(), nextIndex, retarget.startTargets());
         if (queued) {
             playerInputService.processNextMayAbility(gameData);
         } else {

@@ -136,8 +136,8 @@ public class PermanentChoiceSpellHandlerService {
                 List<UUID> currentTargets = psychicBattleSupport.targetIds(targetSpell);
                 if (retarget.targetIndex() < currentTargets.size()
                         && currentTargets.get(retarget.targetIndex()).equals(permanentId)) {
-                    if (!psychicBattleSupport.beginEachTargetChoice(
-                            gameData, targetSpell, retarget.chooserId(), retarget.targetIndex() + 1)) {
+                    if (!psychicBattleSupport.beginEachTargetChoice(gameData, targetSpell, retarget.chooserId(),
+                            retarget.targetIndex() + 1, retarget.startTargets())) {
                         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
                     }
                     return;
@@ -201,8 +201,8 @@ public class PermanentChoiceSpellHandlerService {
             fireBecomesTargetTriggersUnlessStaged(gameData, targetSpell);
             if (gameData.interaction.isAwaitingInput()) return;
             if (retarget.chooseEachTarget() && retarget.targetIndex() != null
-                    && psychicBattleSupport.beginEachTargetChoice(
-                    gameData, targetSpell, retarget.chooserId(), retarget.targetIndex() + 1)) {
+                    && psychicBattleSupport.beginEachTargetChoice(gameData, targetSpell, retarget.chooserId(),
+                    retarget.targetIndex() + 1, retarget.startTargets())) {
                 return;
             }
         }
@@ -227,7 +227,7 @@ public class PermanentChoiceSpellHandlerService {
 
         boolean nextChoiceQueued = psychicBattleSupport.queueNextChoice(
                 gameData, retarget.sourceCard(), retarget.controllerId(),
-                retarget.spellCardId(), retarget.targetIndex() + 1);
+                retarget.spellCardId(), retarget.targetIndex() + 1, retarget.startTargets());
 
         fireBecomesTargetTriggersUnlessStaged(gameData, targetSpell);
         if (gameData.interaction.isAwaitingInput()) {
