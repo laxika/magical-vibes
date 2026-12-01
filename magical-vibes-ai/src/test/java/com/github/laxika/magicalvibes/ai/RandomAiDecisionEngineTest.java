@@ -106,6 +106,8 @@ import com.github.laxika.magicalvibes.cards.s.SoulsOfTheLost;
 import com.github.laxika.magicalvibes.cards.s.SpiritFlare;
 import com.github.laxika.magicalvibes.cards.s.StandardBearer;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.v.VoidWinnower;
+import com.github.laxika.magicalvibes.cards.s.SkeletalScrying;
 import com.github.laxika.magicalvibes.cards.s.StormCauldron;
 import com.github.laxika.magicalvibes.cards.s.StirTheGrave;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
@@ -811,6 +813,50 @@ class RandomAiDecisionEngineTest {
             assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(disruption);
             assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
                     .noneMatch(p -> p.getCard().getName().equals("Jwari Ruins"));
+        } finally {
+            watcher.uninstall();
+        }
+    }
+
+    @Test
+    @DisplayName("Random AI announces only an X whose mana value the opponent's Void Winnower allows")
+    void picksXAllowedByOpponentsManaValueParityRestriction() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player opponent = harness.getPlayer1();
+        Player aiPlayer = harness.getPlayer2();
+
+        harness.addToBattlefield(opponent, new VoidWinnower());
+        harness.setGraveyard(aiPlayer, List.of(new GrizzlyBears(), new GrizzlyBears()));
+        SkeletalScrying scrying = new SkeletalScrying();
+        harness.setHand(aiPlayer, List.of(scrying));
+        harness.addMana(aiPlayer, ManaColor.BLACK, 3);
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        // Always picking the first option would announce X=1 (mana value 2) if barred values were offered.
+        RandomAiDecisionEngine engine = createEngine(harness, aiPlayer, new Random() {
+            @Override
+            public boolean nextBoolean() {
+                return true;
+            }
+
+            @Override
+            public int nextInt(int bound) {
+                return 0;
+            }
+        });
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            assertThat(gameData.stack).hasSize(1);
+            assertThat(gameData.stack.getFirst().getCard()).isSameAs(scrying);
+            assertThat(gameData.stack.getFirst().getXValue()).isEqualTo(2);
+            assertThat(gameData.playerGraveyards.get(aiPlayer.getId())).isEmpty();
         } finally {
             watcher.uninstall();
         }

@@ -244,6 +244,7 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
                 int smartX = manaManager.calculateSmartX(gameData, aiPlayer.getId(), card, targetId, virtualPool, costModifier);
                 smartX = Math.min(smartX, getMaxXForGraveyardRequirements(gameData, card, targetId));
                 smartX = Math.min(smartX, getMaxXForDiscardCost(gameData, card));
+                smartX = fitXToCastingRestrictions(gameData, card, smartX);
                 if (smartX <= 0) {
                     return false;
                 }
@@ -476,6 +477,7 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
                 int smartX = manaManager.calculateSmartX(gameData, aiPlayer.getId(), card, targetId, virtualPool, instantCostModifier);
                 smartX = Math.min(smartX, getMaxXForGraveyardRequirements(gameData, card, targetId));
                 smartX = Math.min(smartX, getMaxXForDiscardCost(gameData, card));
+                smartX = fitXToCastingRestrictions(gameData, card, smartX);
                 if (smartX <= 0) return false;
                 xValue = smartX;
             }

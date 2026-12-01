@@ -3212,6 +3212,31 @@ public abstract class AiDecisionEngine {
         return (int) Math.max(0, matching);
     }
 
+    /**
+     * Whether a casting restriction that reads the spell's mana value forbids casting {@code card} with the
+     * announced {@code xValue}. On the stack X counts toward the mana value (CR 202.3e), so Void Winnower stops
+     * an {X}{B} spell at X=1 but not at X=2. These are the same chosen-X checks the engine makes at cast time.
+     */
+    protected boolean isCastingRestrictedAtX(GameData gameData, Card card, int xValue) {
+        UUID playerId = aiPlayer.getId();
+        return castingPermissionService.isOpponentsSpellMatchingPredicateRestricted(gameData, playerId, card, xValue)
+                || castingPermissionService.isSpellCastingRestrictedByMostRecentSpell(gameData, card, xValue)
+                || castingPermissionService.isSpellRestrictedByResolvedFilter(gameData, playerId, card, xValue);
+    }
+
+    /**
+     * Lowers a chosen X to the largest value from 1 to {@code maxX} that no mana-value casting restriction forbids
+     * (see {@link #isCastingRestrictedAtX}). Returns 0 when every such X is forbidden.
+     */
+    protected int fitXToCastingRestrictions(GameData gameData, Card card, int maxX) {
+        for (int x = maxX; x >= 1; x--) {
+            if (!isCastingRestrictedAtX(gameData, card, x)) {
+                return x;
+            }
+        }
+        return 0;
+    }
+
     private DiscardXCardsCost findDiscardXCardsCost(Card card) {
         return card.getCastingCosts().stream()
                 .filter(DiscardXCardsCost.class::isInstance)

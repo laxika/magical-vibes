@@ -1142,6 +1142,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                         gameData, aiPlayer.getId(), card, targetId, virtualPool, costModifier);
                 smartX = Math.min(smartX, getMaxXForGraveyardRequirements(gameData, card, targetId));
                 smartX = Math.min(smartX, getMaxXForDiscardCost(gameData, card));
+                smartX = fitXToCastingRestrictions(gameData, card, smartX);
                 if (smartX <= 0) return null;
                 xValue = smartX;
             }

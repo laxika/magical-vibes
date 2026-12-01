@@ -102,6 +102,8 @@ import com.github.laxika.magicalvibes.cards.o.Okk;
 import com.github.laxika.magicalvibes.cards.o.Opportunity;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.m.MindSpring;
+import com.github.laxika.magicalvibes.cards.v.VoidWinnower;
 import com.github.laxika.magicalvibes.cards.s.SaidDone;
 import com.github.laxika.magicalvibes.cards.u.Unbury;
 import com.github.laxika.magicalvibes.cards.u.UrgentNecropsy;
@@ -3064,6 +3066,30 @@ class MediumAiDecisionEngineTest {
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Medium AI lowers X to the largest value whose mana value Void Winnower allows")
+    void lowersXBelowEvenManaValueUnderVoidWinnower() {
+        giveAiPriority();
+        harness.addToBattlefield(human, new VoidWinnower());
+        MindSpring mindSpring = new MindSpring();
+        // The evaluator scores an X draw before X is chosen; a fixed draw makes the spell worth casting.
+        mindSpring.addSpellEffect(new DrawCardEffect(1));
+        harness.setHand(aiPlayer, List.of(mindSpring));
+        harness.addMana(aiPlayer, ManaColor.BLUE, 6); // X=4 affordable, but mana value 6 is even
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.stack.getFirst().getCard()).isSameAs(mindSpring);
+            assertThat(gd.stack.getFirst().getXValue()).isEqualTo(3);
+        } finally {
+            watcher.uninstall();
+        }
     }
 
     @Test

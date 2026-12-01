@@ -99,6 +99,8 @@ import com.github.laxika.magicalvibes.cards.s.SelectiveSnare;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.SheerDrop;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.v.VoidWinnower;
+import com.github.laxika.magicalvibes.cards.s.SkeletalScrying;
 import com.github.laxika.magicalvibes.cards.s.SaidDone;
 import com.github.laxika.magicalvibes.cards.s.SpiritFlare;
 import com.github.laxika.magicalvibes.cards.s.StrengthOfTheTajuru;
@@ -3371,6 +3373,85 @@ class EasyAiDecisionEngineTest {
     }
 
     // ===== Entrancing Melody (PermanentManaValueEqualsXPredicate) A?€�t harness-based =====
+
+    @Nested
+    @DisplayName("X choice under mana-value casting restrictions")
+    class ManaValueRestrictedXTests {
+
+        private GameTestHarness testHarness;
+        private Player human;
+        private Player aiTestPlayer;
+        private GameData testGd;
+        private EasyAiDecisionEngine easyAi;
+
+        @BeforeEach
+        void setUpHarness() {
+            testHarness = new GameTestHarness();
+            human = testHarness.getPlayer1();
+            aiTestPlayer = testHarness.getPlayer2();
+            testGd = testHarness.getGameData();
+            testHarness.skipMulligan();
+            testHarness.clearMessages();
+
+            FakeConnection aiConn = new FakeConnection("ai-easy-test");
+            testHarness.getSessionManager().registerPlayer(aiConn, aiTestPlayer.getId(), "Bob");
+            easyAi = new EasyAiDecisionEngine(testGd.id, aiTestPlayer, testHarness.getGameRegistry(),
+                    testHarness.getGameService(), testHarness.getGameQueryService(),
+                    testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(), testHarness.getGameActionAvailabilityService(), testHarness.getCastingCostService(), testHarness.getCastingPermissionService(),
+                    testHarness.getTargetValidationService(), testHarness.getTargetLegalityService());
+
+            testHarness.addToBattlefield(human, new VoidWinnower());
+            testHarness.forceActivePlayer(aiTestPlayer);
+            testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            testHarness.clearPriorityPassed();
+            testGd.status = GameStatus.RUNNING;
+            testGd.interaction.clearAwaitingInput();
+            testGd.stack.clear();
+        }
+
+        @Test
+        @DisplayName("Easy AI lowers X to the largest value whose mana value Void Winnower allows")
+        void lowersXBelowEvenManaValue() {
+            testHarness.setGraveyard(aiTestPlayer, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+            SkeletalScrying scrying = new SkeletalScrying();
+            testHarness.setHand(aiTestPlayer, List.of(scrying));
+            testHarness.addMana(aiTestPlayer, ManaColor.BLACK, 4); // X=3 affordable, but mana value 4 is even
+
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+                assertThat(watcher.drainFailures()).isEmpty();
+                assertThat(testGd.stack).hasSize(1);
+                assertThat(testGd.stack.getFirst().getCard()).isSameAs(scrying);
+                assertThat(testGd.stack.getFirst().getXValue()).isEqualTo(2);
+                assertThat(testGd.playerGraveyards.get(aiTestPlayer.getId())).hasSize(1);
+            } finally {
+                watcher.uninstall();
+            }
+        }
+
+        @Test
+        @DisplayName("Easy AI does not announce an X that Void Winnower forbids when no smaller X is allowed")
+        void skipsSpellWhenEveryAffordableXIsForbidden() {
+            testHarness.setGraveyard(aiTestPlayer, List.of(new GrizzlyBears()));
+            SkeletalScrying scrying = new SkeletalScrying();
+            testHarness.setHand(aiTestPlayer, List.of(scrying));
+            testHarness.addMana(aiTestPlayer, ManaColor.BLACK, 2); // only X=1, mana value 2
+
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+                assertThat(watcher.drainFailures()).isEmpty();
+                assertThat(testGd.stack).isEmpty();
+                assertThat(testGd.playerHands.get(aiTestPlayer.getId())).containsExactly(scrying);
+                assertThat(testGd.playerGraveyards.get(aiTestPlayer.getId())).hasSize(1);
+            } finally {
+                watcher.uninstall();
+            }
+        }
+    }
 
     @Nested
     @DisplayName("Entrancing Melody co-selection of X and target")

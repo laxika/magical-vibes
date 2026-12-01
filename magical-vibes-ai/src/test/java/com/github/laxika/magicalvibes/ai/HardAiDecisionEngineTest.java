@@ -74,6 +74,8 @@ import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.l.LivingInferno;
 import com.github.laxika.magicalvibes.cards.r.RatsFeast;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.m.MindSpring;
+import com.github.laxika.magicalvibes.cards.v.VoidWinnower;
 import com.github.laxika.magicalvibes.cards.s.SaidDone;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.i.IslandSanctuary;
@@ -1103,6 +1105,35 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(target.getId());
         assertThat(gd.stack.getFirst().getTargetId()).isNotEqualTo(tooExpensive.getId());
         assertThat(gd.stack.getFirst().getXValue()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Hard AI lowers X to the largest value whose mana value Void Winnower allows")
+    void lowersXBelowEvenManaValueUnderVoidWinnower() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        harness.addToBattlefield(player2, new VoidWinnower());
+        MindSpring mindSpring = new MindSpring();
+        harness.setHand(player1, List.of(mindSpring));
+        harness.addMana(player1, ManaColor.BLUE, 6); // X=4 affordable, but mana value 6 is even
+
+        HardAiDecisionEngine ai = createHardAi(player1);
+        MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
+        Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+        ai.setMctsEngine(mcts);
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.stack.getFirst().getCard()).isSameAs(mindSpring);
+            assertThat(gd.stack.getFirst().getXValue()).isEqualTo(3);
+        } finally {
+            watcher.uninstall();
+        }
     }
 
     @Test

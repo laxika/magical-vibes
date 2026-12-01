@@ -682,8 +682,19 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                             ? chosen.getCard().getManaValue()
                             : Math.max(1, chosen.getCard().getManaValue());
                 } else {
-                    // Pick a random X between 1 and maxX
-                    xValue = rng.nextInt(maxX) + 1;
+                    // Pick a random X between 1 and maxX that no mana-value casting restriction forbids
+                    // (Void Winnower stops an {X}{B} spell at X=1 but not at X=2).
+                    List<Integer> legalXValues = new ArrayList<>();
+                    for (int x = 1; x <= maxX; x++) {
+                        if (!isCastingRestrictedAtX(gameData, card, x)) {
+                            legalXValues.add(x);
+                        }
+                    }
+                    if (legalXValues.isEmpty()) {
+                        telemetry.recordSkip("spell: every X barred by a casting restriction", card.getName());
+                        continue;
+                    }
+                    xValue = legalXValues.get(rng.nextInt(legalXValues.size()));
                 }
             }
 
@@ -758,6 +769,12 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                     telemetry.recordSkip("spell: alternate hand cost selection unavailable", card.getName());
                     continue;
                 }
+            }
+
+            if (xValue != null && castCost.hasX() && modalPlan == null
+                    && isCastingRestrictedAtX(gameData, card, xValue)) {
+                telemetry.recordSkip("spell: chosen X barred by a casting restriction", card.getName());
+                continue;
             }
 
             log.info("Random AI: Casting {}{} in game {}", card.getName(),
