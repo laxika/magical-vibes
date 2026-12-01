@@ -4525,10 +4525,33 @@ public abstract class AiDecisionEngine {
             selectedIds.add(permanent.getId());
             contributions.add(canConvoke && isCreature ? convokeManaColor(gameData, permanent) : null);
             if (cost.canPayWithConvoke(pool, additionalGenericCost, contributions)) {
+                dropRedundantConvokeSources(cost, pool, additionalGenericCost, selectedIds, contributions);
                 return List.copyOf(selectedIds);
             }
         }
         return null;
+    }
+
+    /**
+     * Removes permanents the payment doesn't need from a selection that already pays the cost.
+     * Each convoked creature or improvised artifact pays for one mana of the total cost
+     * (CR 702.51a, CR 702.126a), so the engine rejects a selection whose other members alone
+     * would pay it. A battlefield-order prefix can include such permanents, for example white
+     * creatures picked before the blue ones a {U}{U} cost needs while floating mana already pays
+     * the generic part.
+     */
+    private void dropRedundantConvokeSources(ManaCost cost, ManaPool pool, int additionalGenericCost,
+                                             List<UUID> selectedIds, List<ManaColor> contributions) {
+        for (int i = 0; i < selectedIds.size(); ) {
+            List<ManaColor> withoutSource = new ArrayList<>(contributions);
+            withoutSource.remove(i);
+            if (cost.canPayWithConvoke(pool, additionalGenericCost, withoutSource)) {
+                selectedIds.remove(i);
+                contributions.remove(i);
+            } else {
+                i++;
+            }
+        }
     }
 
     protected int countUntappedConvokeCreatures(GameData gameData, Card card) {

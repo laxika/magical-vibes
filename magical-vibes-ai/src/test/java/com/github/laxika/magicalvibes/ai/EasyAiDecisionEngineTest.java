@@ -71,6 +71,7 @@ import com.github.laxika.magicalvibes.cards.k.KjeldoranRoyalGuard;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.l.Lure;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.m.MerfolkOfThePearlTrident;
 import com.github.laxika.magicalvibes.cards.m.Mindslaver;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.o.OrcishConscripts;
@@ -1463,6 +1464,38 @@ class EasyAiDecisionEngineTest {
             assertThat(testGd.stack.getFirst().getCard()).isSameAs(convokeSpell);
             assertThat(firstCreature.isTapped()).isTrue();
             assertThat(secondCreature.isTapped()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Easy AI convokes only the creatures the cost still needs after floating mana")
+        void convokesOnlyCreaturesTheCostStillNeeds() {
+            giveAiPriority();
+            giveManaSources(Plains::new, 2);
+            List<Permanent> whiteCreatures = List.of(
+                    testHarness.addToBattlefieldAndReturn(aiTestPlayer, new EliteVanguard()),
+                    testHarness.addToBattlefieldAndReturn(aiTestPlayer, new EliteVanguard()),
+                    testHarness.addToBattlefieldAndReturn(aiTestPlayer, new EliteVanguard()));
+            List<Permanent> blueCreatures = List.of(
+                    testHarness.addToBattlefieldAndReturn(aiTestPlayer, new MerfolkOfThePearlTrident()),
+                    testHarness.addToBattlefieldAndReturn(aiTestPlayer, new MerfolkOfThePearlTrident()));
+            whiteCreatures.forEach(creature -> creature.setSummoningSick(false));
+            blueCreatures.forEach(creature -> creature.setSummoningSick(false));
+
+            Card convokeSpell = new Card();
+            convokeSpell.setName("Convoke Test Creature");
+            convokeSpell.setType(CardType.CREATURE);
+            convokeSpell.setManaCost("{2}{U}{U}");
+            convokeSpell.setPower(3);
+            convokeSpell.setToughness(4);
+            convokeSpell.setKeywords(EnumSet.of(Keyword.CONVOKE));
+            testHarness.setHand(aiTestPlayer, List.of(convokeSpell));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).hasSize(1);
+            assertThat(testGd.stack.getFirst().getCard()).isSameAs(convokeSpell);
+            assertThat(blueCreatures).allMatch(Permanent::isTapped);
+            assertThat(whiteCreatures).noneMatch(Permanent::isTapped);
         }
 
         @Test
