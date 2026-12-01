@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.PrimalRage;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -170,6 +171,33 @@ class ThornElementalTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         assertThat(blocker.getMarkedDamage()).isZero();
         assertThat(thornElemental.getMarkedDamage()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Damage prompt for blocked Thorn Elemental marks the all-to-defender alternative")
+    void damagePromptMarksAsThoughUnblockedAlternative() {
+        Permanent thornElemental = addCreatureReady(player1, new ThornElemental());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+        declareBlockers(thornElemental, blocker);
+        resolveCombat();
+
+        assertThat(gd.interaction.activeInteraction())
+                .isInstanceOfSatisfying(PendingInteraction.CombatDamageAssignment.class, prompt ->
+                        assertThat(prompt.asThoughUnblockedAlternative()).isTrue());
+    }
+
+    @Test
+    @DisplayName("Damage prompt for blocked Thorn Elemental with trample allows trample division")
+    void damagePromptWithTrampleDoesNotMarkAsThoughUnblockedAlternative() {
+        Permanent thornElemental = addCreatureReady(player1, new ThornElemental());
+        harness.addToBattlefield(player1, new PrimalRage());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+        declareBlockers(thornElemental, blocker);
+        resolveCombat();
+
+        assertThat(gd.interaction.activeInteraction())
+                .isInstanceOfSatisfying(PendingInteraction.CombatDamageAssignment.class, prompt ->
+                        assertThat(prompt.asThoughUnblockedAlternative()).isFalse());
     }
 
     private void declareBlockers(Permanent attacker, Permanent... blockers) {

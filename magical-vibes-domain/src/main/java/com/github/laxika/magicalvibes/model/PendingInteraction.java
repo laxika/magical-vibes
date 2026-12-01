@@ -5564,15 +5564,29 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * against the combat state on {@code GameData} ({@code combatDamagePendingIndices}, the
      * assignment math), not this record — the record carries exactly the begin-time
      * notification content for the prompt and reconnect replay.
+     *
+     * <p>{@code asThoughUnblockedAlternative} is set for a blocked attacker without trample that
+     * may assign its combat damage as though it weren't blocked (Thorn Elemental, Gurzigost): the
+     * answer must either put all of the damage on the player or planeswalker it's attacking, or
+     * divide it among its blockers only — never both.
      */
     record CombatDamageAssignment(UUID playerId, int attackerIndex, UUID attackerPermanentId,
                                   String attackerName, int totalDamage,
                                   java.util.List<CombatDamageTarget> validTargets,
-                                  boolean isTrample, boolean isDeathtouch, boolean singleRecipient)
+                                  boolean isTrample, boolean isDeathtouch, boolean singleRecipient,
+                                  boolean asThoughUnblockedAlternative)
             implements PendingInteraction {
 
         public CombatDamageAssignment {
             validTargets = java.util.List.copyOf(validTargets);
+        }
+
+        public CombatDamageAssignment(UUID playerId, int attackerIndex, UUID attackerPermanentId,
+                                      String attackerName, int totalDamage,
+                                      java.util.List<CombatDamageTarget> validTargets,
+                                      boolean isTrample, boolean isDeathtouch, boolean singleRecipient) {
+            this(playerId, attackerIndex, attackerPermanentId, attackerName, totalDamage, validTargets,
+                    isTrample, isDeathtouch, singleRecipient, false);
         }
 
         @Override

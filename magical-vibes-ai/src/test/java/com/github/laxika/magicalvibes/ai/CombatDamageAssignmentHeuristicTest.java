@@ -166,6 +166,62 @@ class CombatDamageAssignmentHeuristicTest {
         assertThat(assignments.getOrDefault(indestructibleId, 0)).isEqualTo(2);
     }
 
+    @Test
+    @DisplayName("As though unblocked: kills the blocker with all damage rather than splitting with the player")
+    void asThoughUnblockedKillsBlockerWithoutSplitting() {
+        GameData realGameData = gameDataWithDefender(20);
+        UUID defenderId = realGameData.playerIds.iterator().next();
+        UUID druidId = UUID.randomUUID();
+
+        Map<UUID, Integer> assignments = CombatDamageAssignmentHeuristic.assign(
+                asThoughUnblocked(6, target(druidId, "Druid of the Cowl", 3), defenderId),
+                realGameData, gameQueryService);
+
+        assertThat(assignments).containsExactlyEntriesOf(Map.of(druidId, 6));
+    }
+
+    @Test
+    @DisplayName("As though unblocked: assigns all damage to the player when no blocker can be killed")
+    void asThoughUnblockedGoesFaceWhenNoBlockerDies() {
+        GameData realGameData = gameDataWithDefender(20);
+        UUID defenderId = realGameData.playerIds.iterator().next();
+
+        Map<UUID, Integer> assignments = CombatDamageAssignmentHeuristic.assign(
+                asThoughUnblocked(6, target(UUID.randomUUID(), "Wall", 8), defenderId),
+                realGameData, gameQueryService);
+
+        assertThat(assignments).containsExactlyEntriesOf(Map.of(defenderId, 6));
+    }
+
+    @Test
+    @DisplayName("As though unblocked: assigns all damage to the player when it is lethal")
+    void asThoughUnblockedGoesFaceWhenLethal() {
+        GameData realGameData = gameDataWithDefender(6);
+        UUID defenderId = realGameData.playerIds.iterator().next();
+
+        Map<UUID, Integer> assignments = CombatDamageAssignmentHeuristic.assign(
+                asThoughUnblocked(6, target(UUID.randomUUID(), "Druid of the Cowl", 3), defenderId),
+                realGameData, gameQueryService);
+
+        assertThat(assignments).containsExactlyEntriesOf(Map.of(defenderId, 6));
+    }
+
+    private static GameData gameDataWithDefender(int life) {
+        GameData realGameData = new GameData(UUID.randomUUID(), "test", UUID.randomUUID(), "AI");
+        UUID defenderId = UUID.randomUUID();
+        realGameData.playerIds.add(defenderId);
+        realGameData.playerLifeTotals.put(defenderId, life);
+        return realGameData;
+    }
+
+    private static PendingInteraction.CombatDamageAssignment asThoughUnblocked(int damage, CombatDamageTarget blocker,
+                                                                               UUID defenderId) {
+        return new PendingInteraction.CombatDamageAssignment(
+                UUID.randomUUID(), 0, UUID.randomUUID(), "Gurzigost", damage,
+                List.of(blocker, new CombatDamageTarget(defenderId, "Defender", 0, 0, true)),
+                false, false, false, true);
+    }
+
     private static CombatDamageTarget target(UUID id, String name, int toughness) {
         return new CombatDamageTarget(id, name, toughness, 0, false);
     }

@@ -30,7 +30,15 @@ public final class CombatDamageAssignmentHeuristic {
         if (interaction.singleRecipient()) {
             return assignSingleRecipient(interaction, gameData, gameQueryService);
         }
+        if (interaction.asThoughUnblockedAlternative()) {
+            return assignAsThoughUnblockedAlternative(interaction, gameData, gameQueryService);
+        }
+        return assignDivided(interaction, gameData, gameQueryService);
+    }
 
+    private static Map<UUID, Integer> assignDivided(PendingInteraction.CombatDamageAssignment interaction,
+                                                    GameData gameData,
+                                                    GameQueryService gameQueryService) {
         Map<UUID, Integer> assignments = new HashMap<>();
         int remaining = interaction.totalDamage();
         boolean deathtouch = interaction.isDeathtouch();
@@ -98,6 +106,49 @@ public final class CombatDamageAssignmentHeuristic {
         }
 
         return assignments;
+    }
+
+    /**
+     * A blocked creature without trample that may assign its combat damage as though it weren't
+     * blocked deals either all of it to the player or planeswalker it's attacking, or divides it
+     * among its blockers only. Goes face when that is lethal to the defending player or when the
+     * blockers-only division would kill nothing; otherwise kills blockers.
+     */
+    private static Map<UUID, Integer> assignAsThoughUnblockedAlternative(
+            PendingInteraction.CombatDamageAssignment interaction,
+            GameData gameData,
+            GameQueryService gameQueryService) {
+        CombatDamageTarget attackTarget = null;
+        List<CombatDamageTarget> blockers = new ArrayList<>();
+        for (CombatDamageTarget target : interaction.validTargets()) {
+            if (target.isPlayer()) {
+                attackTarget = target;
+            } else {
+                blockers.add(target);
+            }
+        }
+        if (attackTarget == null) {
+            return assignDivided(interaction, gameData, gameQueryService);
+        }
+        int totalDamage = interaction.totalDamage();
+        if (blockers.isEmpty() || isLethalToPlayer(attackTarget, totalDamage, gameData)) {
+            return Map.of(attackTarget.id(), totalDamage);
+        }
+
+        var blockersOnly = new PendingInteraction.CombatDamageAssignment(
+                interaction.playerId(), interaction.attackerIndex(), interaction.attackerPermanentId(),
+                interaction.attackerName(), totalDamage, blockers,
+                interaction.isTrample(), interaction.isDeathtouch(), false);
+        Map<UUID, Integer> blockerAssignments = assignDivided(blockersOnly, gameData, gameQueryService);
+        boolean killsABlocker = blockers.stream().anyMatch(blocker ->
+                !isIndestructible(blocker, gameData, gameQueryService)
+                        && blockerAssignments.getOrDefault(blocker.id(), 0) >= lethal(blocker, interaction.isDeathtouch()));
+        return killsABlocker ? blockerAssignments : Map.of(attackTarget.id(), totalDamage);
+    }
+
+    private static boolean isLethalToPlayer(CombatDamageTarget target, int damage, GameData gameData) {
+        return gameData != null && gameData.playerIds.contains(target.id())
+                && damage >= gameData.getLife(target.id());
     }
 
     private static Map<UUID, Integer> assignSingleRecipient(PendingInteraction.CombatDamageAssignment interaction,

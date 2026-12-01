@@ -3240,10 +3240,17 @@ public class CombatDamageService {
 
         // CR 702.22j — route the prompt to the defending player when a banding blocker is present.
         UUID assigningPlayer = attackerDamageAssigner(gameData, atk, livingBlockers, defBf, activeId, defenderId);
+        // Mirrors the handler's all-or-nothing check: without trample, damage assigned as though
+        // the creature weren't blocked can't be split between the attack target and blockers.
+        boolean asThoughUnblockedAlternative = !livingBlockers.isEmpty()
+                && assignsCombatDamageAsThoughUnblocked(gameData, atk)
+                && !assignsAmongDefendingPlayerAndCreatures
+                && !isTrample;
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.CombatDamageAssignment(
                 assigningPlayer, atkIdx, atk.getId(), FaceDownVisibility.publicName(gameData, atk), totalDamage,
                 domainTargets, isTrample, isDeathtouch,
-                unblockedRedirect && !assignsAmongDefendingPlayerAndCreatures));
+                unblockedRedirect && !assignsAmongDefendingPlayerAndCreatures,
+                asThoughUnblockedAlternative));
     }
 
     /**
