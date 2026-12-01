@@ -2,6 +2,9 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.g.GraftedGrowth;
+import com.github.laxika.magicalvibes.cards.g.GuffRewritesHistory;
+import com.github.laxika.magicalvibes.cards.b.BlatantThievery;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.cards.n.NurglesConscription;
 import com.github.laxika.magicalvibes.cards.s.SigurdJarlOfRavensthorpe;
 import com.github.laxika.magicalvibes.cards.u.UrzasSaga;
@@ -1713,6 +1716,47 @@ class AiTargetSelectorTest {
             assertThat(targets).isNotNull();
             assertThat(targets).hasSize(2);
             assertThat(targets.get(0)).isNotEqualTo(targets.get(1));
+        }
+
+        @Test
+        @DisplayName("Guff Rewrites History targets a permanent on each board, and the engine accepts the cast")
+        void guffRewritesHistoryTargetsOnePermanentPerPlayer() {
+            Permanent ownCreature = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+            Permanent opponentCreature = harness.addToBattlefieldAndReturn(human, new SerraAngel());
+
+            List<UUID> targets = targetSelector.chooseMultiTargets(gd, new GuffRewritesHistory(), aiPlayer.getId());
+
+            assertThat(targets).containsExactlyInAnyOrder(ownCreature.getId(), opponentCreature.getId());
+
+            harness.forceActivePlayer(aiPlayer);
+            harness.setHand(aiPlayer, List.of(new GuffRewritesHistory()));
+            harness.addMana(aiPlayer, ManaColor.RED, 1);
+            harness.addMana(aiPlayer, ManaColor.COLORLESS, 2);
+            harness.castInstant(aiPlayer, 0, targets);
+
+            assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Guff Rewrites History"));
+        }
+
+        @Test
+        @DisplayName("Guff Rewrites History targets only the opponent when the AI controls no eligible permanent")
+        void guffRewritesHistorySkipsBoardWithoutEligiblePermanent() {
+            harness.addToBattlefield(aiPlayer, new Forest());
+            Permanent opponentCreature = harness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+
+            List<UUID> targets = targetSelector.chooseMultiTargets(gd, new GuffRewritesHistory(), aiPlayer.getId());
+
+            assertThat(targets).containsExactly(opponentCreature.getId());
+        }
+
+        @Test
+        @DisplayName("Blatant Thievery still never targets the AI's own permanents")
+        void blatantThieveryTargetsOnlyOpponentPermanents() {
+            harness.addToBattlefield(aiPlayer, new GrizzlyBears());
+            Permanent opponentCreature = harness.addToBattlefieldAndReturn(human, new SerraAngel());
+
+            List<UUID> targets = targetSelector.chooseMultiTargets(gd, new BlatantThievery(), aiPlayer.getId());
+
+            assertThat(targets).containsExactly(opponentCreature.getId());
         }
     }
 

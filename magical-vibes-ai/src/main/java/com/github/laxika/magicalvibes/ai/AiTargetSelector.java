@@ -947,6 +947,10 @@ class AiTargetSelector {
      * opponent creatures as it legally can and stops, instead of filling the quota with the
      * AI's own permanents. Only an unmet minimum forces picks from the other board (best
      * candidate first, e.g. Pounce's own-fighter group choosing the AI's strongest creature).
+     * A "for each player" restriction is the other exception: the engine rejects an announcement
+     * that leaves out a player who controls a legal target (Guff Rewrites History's "for each
+     * player, choose ... target ... that player controls"), so such a group also takes one
+     * target from the other board whenever it has one.
      */
     private List<UUID> pickPermanentTargetsForGroup(GameData gameData, Card card, UUID aiPlayerId,
                                                     UUID opponentId, TargetGroup st, int maxTargets,
@@ -960,11 +964,27 @@ class AiTargetSelector {
         List<UUID> chosen = new ArrayList<>();
         takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, preferredBoard,
                 maxTargets, alreadyChosen, chosen);
-        if (chosen.size() < st.getMinTargets()) {
+        if (requiresTargetFromEachBoard(card.getMultiTargetConstraint())) {
+            takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, fallbackBoard,
+                    maxTargets, alreadyChosen, chosen);
+        } else if (chosen.size() < st.getMinTargets()) {
             takeGroupTargets(gameData, card, aiPlayerId, opponentId, groupFilter, fallbackBoard,
                     Math.min(st.getMinTargets(), maxTargets), alreadyChosen, chosen);
         }
         return chosen;
+    }
+
+    /**
+     * Whether the constraint obliges the announcement to include a target controlled by every
+     * player (or every opponent) who controls one. The per-controller check in
+     * {@link #satisfiesMultiTargetConstraint} keeps the extra board to a single pick, and the
+     * group filter keeps an opponents-only group off the AI's own board.
+     */
+    private static boolean requiresTargetFromEachBoard(MultiTargetConstraint constraint) {
+        return constraint == MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE
+                || constraint == MultiTargetConstraint.ONE_PER_OPPONENT
+                || constraint == MultiTargetConstraint.ONE_PER_OPPONENT_IF_ABLE
+                || constraint == MultiTargetConstraint.ONE_PER_PLAYER;
     }
 
     /**
