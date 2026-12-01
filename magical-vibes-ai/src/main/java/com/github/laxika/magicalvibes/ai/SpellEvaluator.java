@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardToHand
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPlayerHandEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
+import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -501,9 +502,16 @@ public class SpellEvaluator {
                 gameData.playerBattlefields.getOrDefault(payerId, List.of()));
     }
 
-    /** Whether {@code effect} takes its own source off the battlefield: sacrificed, destroyed, exiled, bounced, phased out. */
+    /**
+     * Whether {@code effect} takes its own source away from its controller: sacrificed, destroyed, exiled, bounced,
+     * phased out or handed to another player ("an opponent gains control of it"), alone or as a step of a sequence.
+     */
     private static boolean removesSource(CardEffect effect) {
+        if (effect instanceof SequenceEffect sequence) {
+            return sequence.steps().stream().anyMatch(SpellEvaluator::removesSource);
+        }
         PermanentSubject subject = switch (effect) {
+            case GainControlOfTargetEffect gain when !(gain.gainingPlayer() instanceof PlayerSubject.You) -> gain.subject();
             case SacrificeSelfEffect sacrifice -> sacrifice.subject();
             case DestroyTargetPermanentEffect destroy -> destroy.subject();
             case ExileTargetPermanentEffect exile -> exile.subject();

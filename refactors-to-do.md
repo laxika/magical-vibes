@@ -21,7 +21,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 
 **Problem.** 581 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
-ledger steps `entry 16 F1` to `entry 16 F5`); 23 step-10 leftovers stay on their own records; and 16 sibling merges are left from
+ledger steps `entry 16 F1` to `entry 16 F5`); 27 step-10 lines stay on their own records; and 16 sibling merges are left from
 the retired effect merge plan. One line each: the class or card, what it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
 
 **Why it matters.** Each is a record a new card can't reuse and a handler that copies rules knowledge the shared pieces already
@@ -71,9 +71,8 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Conjure: `ConjureCardOntoBattlefieldEffect` (the `Supplier` draft path), `ConjureCardOntoBattlefieldForTriggeringPermanentControllerEffect` (one card), `ConjureCardToOpponentBattlefieldEffect` (gift), `ConjureDuplicateOntoBattlefieldEffect` (three cards).
 - Other: `SacrificeEachMatchingPermanentEffect` (7 cards), `RegenerateAllOwnCreaturesEffect` (6), the reveal heads, Mirrorform's copier set (`EachControlledPermanentBecomesCopyOfTargetNonAuraPermanentEffect`): not audited for a fold yet.
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files).
-- Confiscation Coup and Behemoth of Vault 0 keep their pay-energy records: Coup is now `UnlessPaysEffect.youMayPay(new PayEnergyCost(new TargetManaValue()), new GainControlOfTargetEffect(Duration.PERMANENT))` (a fold run; mind the AI's control-stealing view); Behemoth's reflexive "that permanent" was fixed by rules-fixes run MC-2e (2026-11-28).
 
-#### Sibling merges left from the effect merge plan (16)
+#### Sibling merges left from the effect merge plan (15)
 
 `agent-docs/EFFECT_MERGE_PLAN.md` was retired on 2026-11-29; its rows were done, done another way, moot or tracked
 above, except these. Its audit predates the effect cleanup, so check each premise against the records and handlers again; the
@@ -417,7 +416,6 @@ Folding would add a component only this card sets (the guard rail "never add a p
 - `MayHaveThisLandEnterTappedForRadCountersEffect`: Mariposa Military Base: owner's decision 2026-11-23 (run 25): one of May's 11 cost combinators, step 10's cost-combinator merge; cost-shape.
 - `MayPayLifeForColorlessManaUntilEndOfTurnEffect`: Channel: owner's decision 2026-11-23 (run 25): listed with May's 11 for step 10 (a timed special action, read by AbilityActivationService); cost-shape.
 - `MayReturnPermanentToHandAndEnterWithCountersEffect`: Rescuer Sphinx: owner's decision 2026-11-23 (run 25): one of May's 11 cost combinators (an as-enters return), step 10; cost-shape.
-- `OpponentGainsControlOfSourceCreatureEffect`: "an opponent" is a choice at resolution (CR 608.2d) with no subject; the handler takes the first opponent by seat (right for two players) and DestructionSupport calls it as a forced-cost fallback.
 - `PayLifeOrPayManaCost`: Redirect Lightning: a choice between two costs (5 life or {2}) as an additional cost, with payment units for waived base costs.
 - `PerpetuallyReduceCostForHandCardsSharingTargetSpellEffect`: Absorb Energy: 'that spell' is the target spell, read also when it can't be countered (CR 608.2h); CardSharesCardTypeWithCardsPredicate binds a CardSubject and cardsThisWay(COUNTER_SPELL) names nothing when the counter fails.
 - `ProtectionRacketEffect`: Protection Racket: repeat a process for each opponent in turn order (reveal the top card, that opponent may pay life equal to its mana value, exile it, else into your hand): no for-each-player repeat over a step sequence; one card.
