@@ -555,6 +555,40 @@ layered pass. Run only the touched test classes by FQCN. Don't commit.
 
 ---
 
+## 87. A play request can't announce X for a "choose X" modal spell
+
+**Status:** open · **Found:** 2026-12-01, Random AI fuzz failure on Doomsday Confluence
+
+**Failing tests:**
+- None. The AIs now skip such spells (`AiDecisionEngine.prepareModalSpellCast` returns null for
+  `ChooseOneEffect.choicesEqualModalXValue()`); once the request can carry X, replace the four
+  "choose-X-modes" skip tests in `Easy/Medium/Hard/RandomAiDecisionEngineTest` with cast tests.
+
+**What the rules require.** CR 601.2b: the caster announces the mode choice and, for an {X} in the mana
+cost, the value of X. Doomsday Confluence ("Choose X. You may choose the same mode more than once.") needs
+both. The engine supports this only through `GameService.playModalXCard`, which the test harness uses.
+`PlayCardRequest` has a single `xValue` slot, and the AI and client put the mode selection there, so
+`PlayCardRequestDispatchService` never passes a modal X. `SpellCastingService.validateModalXSelection` then
+rejects every cast ("This modal spell requires a paid X value"). Neither a human nor the AI can cast the card.
+
+**Why it's large.** It adds a field to `PlayCardRequest` and its dispatch, a frontend chooser for X plus
+repeated modes, and AI planning that picks X and X modes and pays X at every mana-payment site
+(`paidXValue` currently pays X = 0 for every caster's modal).
+
+**Prompt to start it:**
+
+```
+In magical-vibes, let a play request announce X for a "choose X" modal spell (ChooseOneEffect with
+choicesEqualModalXValue, e.g. Doomsday Confluence) as CR 601.2b requires. Add a modal-X field to
+PlayCardRequest, route it in PlayCardRequestDispatchService to the cast path GameService.playModalXCard
+uses, add a frontend chooser for X and the repeated modes, and teach AiDecisionEngine to plan X modes,
+send X and pay for it (paidXValue). Then remove the choicesEqualModalXValue skip in
+prepareModalSpellCast/hasValidModalMode and turn the "choose-X-modes" skip tests in the
+Easy/Medium/Hard/Random AI tests into cast tests.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

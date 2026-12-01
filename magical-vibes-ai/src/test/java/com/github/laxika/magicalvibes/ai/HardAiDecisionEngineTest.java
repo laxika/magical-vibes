@@ -607,6 +607,39 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         return card;
     }
 
+    /**
+     * A "choose X" spell ("Choose X. You may choose the same mode more than once."): the engine
+     * requires an announced X matching the number of chosen modes, which a play request can't carry.
+     */
+    private Card chooseXModesSpell() {
+        Card card = new Card();
+        card.setName("Choose X modes");
+        card.setType(CardType.SORCERY);
+        card.setManaCost("{X}{B}{B}");
+        card.addSpellEffect(ChooseOneEffect.withRepeatedModesForX(List.of(
+                new ChooseOneEffect.ChooseOneOption("Draw a card", new DrawCardEffect(1)),
+                new ChooseOneEffect.ChooseOneOption("Gain 2 life", new GainLifeEffect(2))
+        )));
+        return card;
+    }
+
+    @Test
+    @DisplayName("Hard AI doesn't cast a choose-X-modes spell it can't announce X for")
+    void skipsChooseXModesSpell() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        givePlayerSwamps(player1, 4);
+        Card spell = chooseXModesSpell();
+        harness.setHand(player1, List.of(spell));
+
+        HardAiDecisionEngine ai = createHardAi(player1);
+
+        assertThat(ai.tryCastSpell(gd)).isFalse();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(spell);
+        assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(Permanent::isTapped);
+    }
+
     @Test
     @DisplayName("Hard AI pays the whole cost of an {X} choose-one-or-more spell, not the mode encoding as X")
     void paysFullCostOfXCostChooseOneOrMoreSpell() {

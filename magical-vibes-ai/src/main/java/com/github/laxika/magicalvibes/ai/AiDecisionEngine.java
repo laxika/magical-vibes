@@ -3632,6 +3632,7 @@ public abstract class AiDecisionEngine {
     protected boolean hasValidModalMode(GameData gameData, Card card) {
         ChooseOneEffect coe = findChooseOneEffect(card);
         if (coe == null) return true;
+        if (coe.choicesEqualModalXValue()) return false;
 
         for (ChooseOneEffect.ChooseOneOption option : coe.options()) {
             if (isModalModeValid(gameData, card, option)) {
@@ -3643,12 +3644,15 @@ public abstract class AiDecisionEngine {
 
     /**
      * For a ChooseOneEffect card, selects the first valid non-spell mode and
-     * finds a target if needed. Returns null if the card is not modal or
-     * if no valid mode exists.
+     * finds a target if needed. Returns null if the card is not modal, if no
+     * valid mode exists, or if the number of modes equals the paid X ("choose X",
+     * Doomsday Confluence): a play request carries the mode selection where X would
+     * go, so it cannot also announce the X that the engine requires the selection
+     * to match, and the engine refuses every such request.
      */
     protected ModalCastPlan prepareModalSpellCast(GameData gameData, Card card) {
         ChooseOneEffect coe = findChooseOneEffect(card);
-        if (coe == null) return null;
+        if (coe == null || coe.choicesEqualModalXValue()) return null;
         ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
 
         // Fixed choose-N (e.g. choose two): pick the first N valid modes.

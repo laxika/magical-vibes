@@ -584,6 +584,37 @@ class EasyAiDecisionEngineTest {
             return card;
         }
 
+        /**
+         * A "choose X" spell ("Choose X. You may choose the same mode more than once."): the engine
+         * requires an announced X matching the number of chosen modes, which a play request can't carry.
+         */
+        private Card chooseXModesSpell() {
+            Card card = new Card();
+            card.setName("Choose X modes");
+            card.setType(CardType.SORCERY);
+            card.setManaCost("{X}{B}{B}");
+            card.addSpellEffect(ChooseOneEffect.withRepeatedModesForX(List.of(
+                    new ChooseOneEffect.ChooseOneOption("Draw a card", new DrawCardEffect(1)),
+                    new ChooseOneEffect.ChooseOneOption("Gain 2 life", new GainLifeEffect(2))
+            )));
+            return card;
+        }
+
+        @Test
+        @DisplayName("Easy AI doesn't cast a choose-X-modes spell it can't announce X for")
+        void skipsChooseXModesSpell() {
+            giveAiPriority();
+            giveManaSources(Swamp::new, 4);
+            Card spell = chooseXModesSpell();
+            testHarness.setHand(aiTestPlayer, List.of(spell));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).isEmpty();
+            assertThat(testGd.playerHands.get(aiTestPlayer.getId())).containsExactly(spell);
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId())).noneMatch(Permanent::isTapped);
+        }
+
         @Test
         @DisplayName("Easy AI pays the whole cost of an {X} choose-one-or-more spell, not the mode encoding as X")
         void paysFullCostOfXCostChooseOneOrMoreSpell() {

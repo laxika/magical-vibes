@@ -2109,6 +2109,37 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(target.getId());
     }
 
+    /**
+     * A "choose X" spell ("Choose X. You may choose the same mode more than once."): the engine
+     * requires an announced X matching the number of chosen modes, which a play request can't carry.
+     */
+    private Card chooseXModesSpell() {
+        Card card = new Card();
+        card.setName("Choose X modes");
+        card.setType(CardType.SORCERY);
+        card.setManaCost("{X}{B}{B}");
+        card.addSpellEffect(ChooseOneEffect.withRepeatedModesForX(List.of(
+                new ChooseOneEffect.ChooseOneOption("Draw a card", new DrawCardEffect(1)),
+                new ChooseOneEffect.ChooseOneOption("Gain 2 life", new GainLifeEffect(2))
+        )));
+        return card;
+    }
+
+    @Test
+    @DisplayName("Medium AI doesn't cast a choose-X-modes spell it can't announce X for")
+    void skipsChooseXModesSpell() {
+        giveAiPriority();
+        giveAiSwamps(4);
+        Card spell = chooseXModesSpell();
+        harness.setHand(aiPlayer, List.of(spell));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(aiPlayer.getId())).containsExactly(spell);
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).noneMatch(Permanent::isTapped);
+    }
+
     @Test
     @DisplayName("Medium AI pays the whole cost of an {X} choose-one-or-more spell, not the mode encoding as X")
     void paysFullCostOfXCostChooseOneOrMoreSpell() {

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.cards.g.GraftedGrowth;
 import com.github.laxika.magicalvibes.cards.d.DrownInDreams;
+import com.github.laxika.magicalvibes.cards.d.DoomsdayConfluence;
 import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.cards.a.AwesomePresence;
@@ -3171,6 +3172,37 @@ class RandomAiDecisionEngineTest {
             assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
                     .filteredOn(Permanent::isTapped)
                     .hasSize(3);
+        } finally {
+            watcher.uninstall();
+        }
+    }
+
+    @Test
+    @DisplayName("Doesn't try to cast Doomsday Confluence, whose X a play request can't announce")
+    @CardUsed({DoomsdayConfluence.class, Swamp.class})
+    void skipsChooseXModesSpell() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(aiPlayer, new Swamp());
+        }
+        DoomsdayConfluence doomsdayConfluence = new DoomsdayConfluence();
+        harness.setHand(aiPlayer, List.of(doomsdayConfluence));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            assertThat(gameData.stack).isEmpty();
+            assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(doomsdayConfluence);
+            assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).noneMatch(Permanent::isTapped);
         } finally {
             watcher.uninstall();
         }
