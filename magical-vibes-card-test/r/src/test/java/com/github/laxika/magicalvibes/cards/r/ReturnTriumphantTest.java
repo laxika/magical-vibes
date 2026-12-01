@@ -168,4 +168,18 @@ class ReturnTriumphantTest extends BaseCardTest {
         Permanent returned = findPermanent(player2, "Centaur Courser");
         assertThat(findPermanent(player1, "Young Hero").getAttachedTo()).isEqualTo(returned.getId());
     }
+
+    @Test
+    @DisplayName("Returns the creature and attaches a Young Hero Role when it is announced as the spell's single target")
+    void returnsCreatureAnnouncedAsTheSingleTarget() {
+        CentaurCourser centaur = new CentaurCourser();
+        harness.setGraveyard(player1, List.of(centaur));
+        harness.setHand(player1, List.of(new ReturnTriumphant()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.castAndResolveSorcery(player1, 0, centaur.getId());
+
+        Permanent returned = findPermanent(player1, "Centaur Courser");
+        assertThat(findPermanent(player1, "Young Hero").getAttachedTo()).isEqualTo(returned.getId());
+    }
 }

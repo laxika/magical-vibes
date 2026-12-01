@@ -90,6 +90,7 @@ import com.github.laxika.magicalvibes.cards.r.RiseFromTheWreck;
 import com.github.laxika.magicalvibes.cards.s.SchemingSymmetry;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.SetessanTactics;
+import com.github.laxika.magicalvibes.cards.s.SevinnesReclamation;
 import com.github.laxika.magicalvibes.cards.s.SoldeviAdnate;
 import com.github.laxika.magicalvibes.cards.s.SoulsOfTheLost;
 import com.github.laxika.magicalvibes.cards.s.SpiritFlare;
@@ -3173,6 +3174,45 @@ class RandomAiDecisionEngineTest {
         } finally {
             watcher.uninstall();
         }
+    }
+
+    @Test
+    @DisplayName("Casts Sevinne's Reclamation from hand with its graveyard target and returns that card")
+    @CardUsed({SevinnesReclamation.class, GrizzlyBears.class, Plains.class})
+    void castsSpellWithBoundGraveyardTargetGroupFromHand() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(aiPlayer, new Plains());
+        }
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setGraveyard(aiPlayer, List.of(bears));
+        SevinnesReclamation reclamation = new SevinnesReclamation();
+        harness.setHand(aiPlayer, List.of(reclamation));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            assertThat(gameData.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard()).isSameAs(reclamation));
+        } finally {
+            watcher.uninstall();
+        }
+
+        harness.passBothPriorities();
+
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
+                .extracting(permanent -> permanent.getCard().getId())
+                .contains(bears.getId());
+        assertThat(gameData.playerGraveyards.get(aiPlayer.getId())).containsExactly(reclamation);
     }
 
     private RandomAiDecisionEngine createAlwaysActivateEngine(

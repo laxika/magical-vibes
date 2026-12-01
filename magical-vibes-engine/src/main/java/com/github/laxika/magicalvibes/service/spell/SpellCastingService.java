@@ -1083,6 +1083,23 @@ public class SpellCastingService {
     }
 
     /**
+     * Whether the spell's first target group selects graveyard cards and one of its cast-time effects is
+     * bound to that group (Sevinne's Reclamation's "return target permanent card ... from your graveyard").
+     * Such a group's choices are validated and carried as the target list, never as the single
+     * permanent-or-player target.
+     */
+    private static boolean firstTargetGroupIsBoundGraveyardGroup(Card card, List<CardEffect> targetingSpellEffects) {
+        List<TargetGroup> groups = card.getTargetGroups();
+        if (groups.isEmpty() || !(groups.getFirst().getFilter() instanceof GraveyardCardPredicateTargetFilter)) {
+            return false;
+        }
+        int groupIndex = groups.getFirst().getIndex();
+        return EffectResolution.expandConditionalTargetingEffects(targetingSpellEffects).stream()
+                .map(SpellCastingService::unwrapConditional)
+                .anyMatch(effect -> card.isEffectBoundToTargetGroup(effect, groupIndex));
+    }
+
+    /**
      * Returns the card at {@code cardIndex}, swapping in an unfrozen runtime copy (replacing the
      * original in hand) first when the spell is modal — see {@link #isModalSpell}.
      */
@@ -4626,6 +4643,14 @@ public class SpellCastingService {
         // list remains on the stack entry so resolution can still evaluate other conditions there.
         List<CardEffect> targetingSpellEffects = EffectResolution.resolveEffects(
                 filteredSpellEffects, kicked, overloaded, null, teamworkCostPaid);
+        if (targetId != null && targetIds.isEmpty() && !wasModal
+                && gameQueryService.findGraveyardOwnerById(gameData, targetId) != null
+                && firstTargetGroupIsBoundGraveyardGroup(card, targetingSpellEffects)) {
+            // A lone graveyard card announced as the single target is the first entry of the target
+            // list, which is how a graveyard target group's choices are validated and carried.
+            targetIds = List.of(targetId);
+            targetId = null;
+        }
         validateCastTimeCreatureTypeChoice(gameData, playerId, targetId, targetIds,
                 targetingSpellEffects, chosenCreatureType);
         rejectEnterTheBattlefieldTargets(card, targetId, targetIds);

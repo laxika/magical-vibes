@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -183,5 +184,33 @@ class SevinnesReclamationTest extends BaseCardTest {
         harness.assertNotInGraveyard(player1, "Ornithopter");
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Returns its target when the graveyard card is announced as the spell's single target")
+    void returnsTargetAnnouncedAsTheSingleTarget() {
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(bears));
+        harness.setHand(player1, List.of(new SevinnesReclamation()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        harness.castAndResolveSorcery(player1, 0, bears.getId());
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertNotInGraveyard(player1, "Grizzly Bears");
+        harness.assertInGraveyard(player1, "Sevinne's Reclamation");
+    }
+
+    @Test
+    @DisplayName("Rejects a card with mana value greater than three announced as the spell's single target")
+    void rejectsTooExpensiveCardAnnouncedAsTheSingleTarget() {
+        AirElemental elemental = new AirElemental();
+        harness.setGraveyard(player1, List.of(elemental));
+        harness.setHand(player1, List.of(new SevinnesReclamation()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, elemental.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
     }
 }
