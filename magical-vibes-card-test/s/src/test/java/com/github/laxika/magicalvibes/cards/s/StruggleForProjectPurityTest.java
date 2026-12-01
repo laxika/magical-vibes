@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.a.AlhammarretsArchive;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.Card;
@@ -15,7 +16,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({StruggleForProjectPurity.class, GrizzlyBears.class, Unsummon.class, SagesOfTheAnima.class})
+@CardUsed({StruggleForProjectPurity.class, GrizzlyBears.class, Unsummon.class, SagesOfTheAnima.class,
+        AlhammarretsArchive.class})
 class StruggleForProjectPurityTest extends BaseCardTest {
 
     @Test
@@ -160,5 +162,27 @@ class StruggleForProjectPurityTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player2.getId())).contains(putIntoHand);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(controllerCard);
+    }
+
+    @Test
+    @DisplayName("Brotherhood counts both cards an opponent draws when a replacement doubles their draw")
+    void brotherhoodCountsAReplacementsExtraDraws() {
+        Card opponentFirst = new GrizzlyBears();
+        Card opponentSecond = new GrizzlyBears();
+        Card controllerFirst = new GrizzlyBears();
+        Card controllerSecond = new GrizzlyBears();
+        Card controllerThird = new GrizzlyBears();
+        harness.addToBattlefield(player2, new AlhammarretsArchive());
+        harness.setLibrary(player1, List.of(controllerFirst, controllerSecond, controllerThird));
+        harness.setLibrary(player2, List.of(opponentFirst, opponentSecond));
+        castCard("Brotherhood");
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player2.getId())).contains(opponentFirst, opponentSecond);
+        assertThat(gd.playerHands.get(player1.getId()))
+                .contains(controllerFirst, controllerSecond)
+                .doesNotContain(controllerThird);
     }
 }

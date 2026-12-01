@@ -43,7 +43,6 @@ import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawDiscardAndConniveEffect;
-import com.github.laxika.magicalvibes.model.effect.EachOpponentDrawsCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.EvolveEffect;
@@ -912,7 +911,7 @@ class TriggerRouteRecordTest extends BaseCardTest {
                 watch("an opponent draws a card except the first in their draw step",
                         "opponentDrawsCardExceptFirstInDrawStep", Triggers::opponentDrawsCardExceptFirstInDrawStep,
                         CardType.ENCHANTMENT,
-                        (test, cards) -> test.helperAbilityResolves(cards, new EachOpponentDrawsCardEffect(1))),
+                        (test, cards) -> test.helperAbilityResolves(cards, new DrawCardEffect(1, Subjects.eachOpponent()))),
                 watch("enchanted player draws a card", "enchantedPlayerDrawsCard", Triggers::enchantedPlayerDrawsCard,
                         CardType.ENCHANTMENT, TriggerRouteRecordTest::enchantedPlayerDraws,
                         CardSubtype.AURA, CardSubtype.CURSE),

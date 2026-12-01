@@ -19,7 +19,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 582 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 581 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
 ledger steps `entry 16 F1` to `entry 16 F5`); 23 step-10 leftovers stay on their own records; and 16 sibling merges are left from
 the retired effect merge plan. One line each: the class or card, what it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
@@ -66,7 +66,7 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Boost: the `StaticBoostEffect` family (per-creature amounts, a layered set), the while-tapped record, the chosen-type and Hand of Vecna records (a choice at resolution); `BoostOpponentCreaturesByPoisonCountersEffect` and `BoostOwnCreaturesAttackingPlayersByDefendingPlayerCreatureCountEffect` fold onto `BoostEffect.each` once its `BOOSTED` amounts read per permanent of a set.
 - Counters: `RemoveAllCountersFromTargetPermanentEffect` (every kind and player counters: its own verb), `RemoveAllCountersAsCostEffect` (a cost), Bomb Squad's fused record, the as-enters removals (Thief of Blood, Sin), `PutCounterOnEachControlledPermanentOfChosenSubtypeEffect` (a choice at resolution, one card): stay.
 - Damage: `DealDamageToEachPlayerAndTheirCreaturesEqualToControlledCreatureCountEffect` (an amount per recipient's controller), `DiscardRandomCardThenMassDamageEffect` (its own repeat loop), `EachCreatureDealsPowerDamageToItselfEffect`, the one-card dealer records (Mage Slayer, Aura Barbs, Grim Contest, Spinning Wheel Kick, the target-land, enchanted-creature and up-to-one-source records), `DealDividedDamageEffect` (divided at cast, CR 601.2d), fight (CR 701.14b): stay out of `DealDamageEffect` until a second user of each part.
-- Draw: `EachOpponentDrawsCardEffect` (Struggle for Project Purity counts a replaced draw's extra cards: right, the replaced-draw question was settled in DR-1 by The Royal Scions' and Ancient Excavation's rulings; the move is unblocked), `EachOtherPlayerDrawsCardEffect` (the gift files: the owner's gift opponent).
+- Draw: `EachOtherPlayerDrawsCardEffect` (the gift files: the owner's gift opponent).
 - Destroy and exile: `DestroyAllPermanentsEffect` (Seeds of Innocence's and Stench of Evil's per-destroyed riders), `ExileAllPermanentsEffect` (five one-card riders: source tracking, the upkeep return, perpetual changes, play permissions), `DestroyTargetPermanentThenEffect`, `ExileChosenPermanentsEffect`.
 - Conjure: `ConjureCardOntoBattlefieldEffect` (the `Supplier` draft path), `ConjureCardOntoBattlefieldForTriggeringPermanentControllerEffect` (one card), `ConjureCardToOpponentBattlefieldEffect` (gift), `ConjureDuplicateOntoBattlefieldEffect` (three cards).
 - Other: `SacrificeEachMatchingPermanentEffect` (7 cards), `RegenerateAllOwnCreaturesEffect` (6), the reveal heads, Mirrorform's copier set (`EachControlledPermanentBecomesCopyOfTargetNonAuraPermanentEffect`): not audited for a fold yet.
@@ -124,7 +124,7 @@ plan's evidence and gotchas are in `git show de9189717c8:agent-docs/EFFECT_MERGE
 - `TapCreatureCost` into `TapMultiplePermanentsCost`: its own prompt and error strings, the creature check in its handler, and
   `trackTappedCreaturePower`, read by `instanceof` in `AbilityActivationService` and only defined for one creature (step 11).
 
-#### Blocked records by cause (582)
+#### Blocked records by cause (581)
 
 #### The first half prompts mid-step (blocked-step-model) (24)
 
@@ -473,7 +473,7 @@ Unblocked by putting the old delayed mechanisms onto `RegisterDelayedStepTrigger
 - `SacrificeSelfAtNextCleanupEffect`: delayed cleanup-step sacrifice.
 - `SacrificeTargetPermanentThenDealPowerDamageToAnyTargetEffect`: the delayed trigger's 'that Vehicle' rides as the entry's targetId; SacrificeSelfEffect's target() would declare a target; Goblin Crash Pilot.
 
-#### Next-draw replacement payloads (DrawService) (24)
+#### Next-draw replacement payloads (DrawService) (23)
 
 The payload is read inline by `DrawService`; unblocked by a "this draw was replaced" record there.
 
@@ -482,7 +482,6 @@ The payload is read inline by `DrawService`; unblocked by a "this draw was repla
 - `BreathstealersCryptDrawReplacementEffect`: Breathstealer's Crypt: every player's draw is followed by a reveal and a pay-3-life-or-discard for a creature, run inline by DrawService and BreathstealersCryptDrawReplacementHandler.
 - `ChainsOfMephistophelesDrawReplacementEffect`: Chains of Mephistopheles, Magus of the Chains: a draw replacement (discard then draw, else mill) on every draw but the first of a draw step, run inline by DrawService with its per-player application count; run 32's DrawService replacement-pass redesign.
 - `DrawPerSourceCounterThenDamageEffect`: 'the number of cards they drew this way' is AmountThisWay(DRAW), but DrawCardEffectHandler records no cards when a draw is replaced by more draws (Alhammarret's Archive), so the damage would be 0 where the old cardsDrawnThisTurn count deals it. Unblocked by DR-1: the DRAW step now records a replacement's draws.
-- `EachOpponentDrawsCardEffect`: 4 card files moved to DrawCardEffect(1, eachOpponent()); Struggle for Project Purity stays: its "for each card drawn this way" counts a replacement's extra cards here, the survivor records none for a replaced draw (the owner's replaced-draw question, D14 ….
 - `EachPlayerReturnsPermanentToHandEffect`: record unused but its handler's beginReplacement/completeChoice serve Words of Wind via DrawService, MultiPermanentChoiceHandlerService.
 - `IslandSanctuaryEffect`: Island Sanctuary: a draw-step 'instead you may skip that draw. If you do, [payload]' marker dispatched by DrawReplacementKind in MayMiscHandlerService (the payload: a floated CreaturesCantAttackControllerUnlessPredicateEffect, flying or islandwalk, ….
 - `ObstinateFamiliarDrawReplacementEffect`: Obstinate Familiar: 'if you would draw a card, you may skip that draw instead', a MaySkipDrawReplacementEffect marker dispatched by DrawReplacementKind in MayMiscHandlerService.
@@ -791,7 +790,7 @@ questions under "The owner's open questions", the decisions under "The owner's d
 #### Open questions
 
 - 2026-11-25, face-down board views (`missing-features-to-do.md` entry 81): a player can't tell their own face-down permanents apart on the board or in id-only prompts; needs a per-viewer permanent view and client work.
-- 2026-11-25, "if you do" after a replaced draw (defect run D14, line 17): a draw replaced by drawing more (Alhammarret's Archive) records no cards, so `HappenedThisWay.drew()` and `AmountThisWay(DRAW)` read nothing; `EachOpponentDrawsCardEffect` waits for it. Answered by rulings in DR-1 (2026-11-27): The Royal Scions ("If replacement effects cause you to draw five or more cards ... still triggers") and Ancient Excavation ("The number of cards that you actually drew") count a replacement's draws, so the DRAW step and `CardsDrawnThisResolution` now record them; Pact Weapon's ruling keeps "that card" for a draw no replacement changed. Nothing left to decide unless the owner disagrees.
+- 2026-11-25, "if you do" after a replaced draw (defect run D14, line 17): a draw replaced by drawing more (Alhammarret's Archive) records no cards, so `HappenedThisWay.drew()` and `AmountThisWay(DRAW)` read nothing; `EachOpponentDrawsCardEffect` waited for it (folded onto `DrawCardEffect` in entry 16 S6). Answered by rulings in DR-1 (2026-11-27): The Royal Scions ("If replacement effects cause you to draw five or more cards ... still triggers") and Ancient Excavation ("The number of cards that you actually drew") count a replacement's draws, so the DRAW step and `CardsDrawnThisResolution` now record them; Pact Weapon's ruling keeps "that card" for a draw no replacement changed. Nothing left to decide unless the owner disagrees.
 - 2026-11-27, TK-1 (entry 18, lines S16 and L5): Asinine Antics and Twisted Sewer-Witch create one Role "attached to" each creature; when a replacement creates fewer Roles than creatures (the caster's Halving Season), which creatures get them? The engine spreads the Roles over the creatures in battlefield order (`AttachCreatedTokensToHostsEffectHandler`: Role i goes to creature i × creatures / Roles); neither CR 616.1 nor the Asinine Antics rulings say whether the creating player chooses.
 - 2026-11-27, DR-1 (entry 18, line E6): "draw N cards, then discard one of them" (Casting of Bones, Krovikan Sorcerer, Soldevi Sage: `DiscardEffect`'s `onlyCardsDrawnThisResolution`) and `MayCastAnySpellFromHandWithoutPayingManaCostEffect.drawnCardsOnly` now offer every card the instruction drew, a replacement's draws included (a doubled draw used to offer none). That follows the count rulings (The Royal Scions, Ancient Excavation) and CR 614.6; only the singular "that card" readers (Pact Weapon, Jace, Mirror Mage) leave a replaced draw out (Pact Weapon's ruling). Is "them" right that way?
 - 2026-11-27, PL-1 (entry 18, line S5): Gilded Ambusher "deals damage to them equal to the total mana value of the cards exiled

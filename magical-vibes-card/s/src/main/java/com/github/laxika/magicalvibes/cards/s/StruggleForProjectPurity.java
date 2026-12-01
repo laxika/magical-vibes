@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.condition.OpponentAttacksWithAtLeast
 import com.github.laxika.magicalvibes.model.condition.SourceHasChosenMode;
 import com.github.laxika.magicalvibes.model.effect.ChooseModeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.EachOpponentDrawsCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GiveRadCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -35,7 +34,7 @@ public class StruggleForProjectPurity extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withEventCondition(new SourceHasChosenMode(BROTHERHOOD)),
                 SequenceEffect.of(
-                        new EachOpponentDrawsCardEffect(1),
+                        new DrawCardEffect(1, Subjects.eachOpponent()),
                         new DrawCardEffect(new CardsDrawnThisResolution())));
 
         // "Whenever a player attacks you with one or more creatures" is the trigger event itself, so the
