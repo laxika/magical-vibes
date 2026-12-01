@@ -22,7 +22,7 @@ public class MoxAmber extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new AwardManaOfColorsAmongControlledEffect(
+                List.of(AwardManaOfColorsAmongControlledEffect.oneChosenColor(
                         new PermanentAnyOfPredicate(List.of(
                                 new PermanentAllOfPredicate(List.of(
                                         new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY),

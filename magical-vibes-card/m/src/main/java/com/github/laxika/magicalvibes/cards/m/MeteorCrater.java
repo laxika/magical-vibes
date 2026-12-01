@@ -19,7 +19,7 @@ public class MeteorCrater extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new AwardManaOfColorsAmongControlledEffect(new PermanentTruePredicate())),
+                List.of(AwardManaOfColorsAmongControlledEffect.oneChosenColor(new PermanentTruePredicate())),
                 "{T}: Choose a color of a permanent you control. Add one mana of that color."
         ));
     }

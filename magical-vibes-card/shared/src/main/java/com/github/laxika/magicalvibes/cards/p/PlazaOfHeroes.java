@@ -41,7 +41,7 @@ public class PlazaOfHeroes extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new AwardManaOfColorsAmongControlledEffect(
+                List.of(AwardManaOfColorsAmongControlledEffect.oneChosenColor(
                         new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY))),
                 "{T}: Add one mana of any color among legendary permanents you control."
         ));

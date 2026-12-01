@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.AwardChosenColorManaEffect;
-import com.github.laxika.magicalvibes.model.effect.AwardOneManaOfEachColorAmongControlledEffect;
+import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsAmongControlledEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsMonocoloredPredicate;
@@ -27,7 +27,7 @@ public class TarnationVista extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{1}",
-                List.of(new AwardOneManaOfEachColorAmongControlledEffect(new PermanentIsMonocoloredPredicate())),
+                List.of(AwardManaOfColorsAmongControlledEffect.oneOfEachColor(new PermanentIsMonocoloredPredicate())),
                 "{1}, {T}: For each color among monocolored permanents you control, add one mana of that color."
         ));
     }

@@ -49,7 +49,6 @@ import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsAmongControl
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsLandsCouldProduceEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaToChosenPlayerEffect;
-import com.github.laxika.magicalvibes.model.effect.AwardOneManaOfEachColorAmongControlledEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardRestrictedManaEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardRestrictedManaOfColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockSourceEffect;
@@ -1726,23 +1725,40 @@ public class ActivatedAbilityExecutionService {
             } else if (effect instanceof AddNotedManaEffect) {
                 addNotedMana(gameData, player, permanent, manaMultiplier);
             } else if (effect instanceof AwardManaOfColorsAmongControlledEffect manaAmong) {
-                Set<CardColor> availableColors = collectColorsAmongControlled(gameData, playerId, manaAmong);
-                if (availableColors.size() == 1) {
-                    CardColor onlyColor = availableColors.iterator().next();
-                    ManaColor manaColor = ManaProductionSupport.effectiveColor(gameData, playerId,
-                            permanent, ManaColor.valueOf(onlyColor.name()));
-                    gameData.playerManaPools.get(playerId).add(manaColor, manaMultiplier);
-                    if (caveSource) {
-                        gameData.playerManaPools.get(playerId).addCaveManaTag(manaColor, manaMultiplier);
+                Set<CardColor> availableColors = collectColorsAmongControlled(gameData, playerId, manaAmong.predicate());
+                if (availableColors.isEmpty()) {
+                    gameLogService.append(gameData, GameLog.builder()
+                            .text(player.getUsername() + " activates ")
+                            .card(permanent.getCard())
+                            .text(" but produces no mana (no colors among the permanents it counts).")
+                            .build());
+                } else if (manaAmong.oneOfEach() || availableColors.size() == 1) {
+                    // Every color found at once, or the only color there is to choose; mana a creature
+                    // produces is creature mana whichever form produced it.
+                    ManaPool pool = gameData.playerManaPools.get(playerId);
+                    for (CardColor color : availableColors) {
+                        ManaColor manaColor = ManaProductionSupport.effectiveColor(gameData, playerId,
+                                permanent, ManaColor.valueOf(color.name()));
+                        pool.add(manaColor, manaMultiplier);
+                        if (caveSource) {
+                            pool.addCaveManaTag(manaColor, manaMultiplier);
+                        }
+                        if (desertSource) {
+                            pool.addDesertManaTag(manaColor, manaMultiplier);
+                        }
+                        if (isCreatureSource) {
+                            pool.addCreatureMana(manaColor, manaMultiplier);
+                        }
                     }
-                    if (desertSource) {
-                        gameData.playerManaPools.get(playerId).addDesertManaTag(manaColor, manaMultiplier);
-                    }
-                    
-                    gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " adds {" + onlyColor.getCode() + "} from " , permanent.getCard(), "."));
-                } else if (availableColors.size() > 1) {
+                    gameLogService.append(gameData, GameLog.builder()
+                            .text(player.getUsername() + " adds " + availableColors.stream().sorted()
+                                    .map(c -> "{" + c.getCode() + "}").reduce("", String::concat) + " from ")
+                            .card(permanent.getCard()).text(".").build());
+                } else {
                     ChoiceContext.ManaColorChoice choiceContext = new ChoiceContext.ManaColorChoice(
                             playerId, isCreatureSource, manaMultiplier)
+                            .withCaveSource(caveSource)
+                            .withDesertSource(desertSource)
                             .withArtifactSource(nonTreasureArtifactSource);
                     List<String> colors = availableColors.stream()
                             .map(Enum::name)
@@ -1750,41 +1766,8 @@ public class ActivatedAbilityExecutionService {
                             .toList();
                     interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                             playerId, null, null, choiceContext, colors, "Choose a color of mana to add."));
-                    log.info("Game {} - Awaiting {} to choose a mana color from legendary colors", gameData.id, player.getUsername());
-                } else {
-                    
-                    gameLogService.append(gameData, GameLog.builder()
-                            .text(player.getUsername() + " activates ")
-                            .card(permanent.getCard())
-                            .text(" but produces no mana (no colors among legendary creatures and planeswalkers).")
-                            .build());
-                }
-            } else if (effect instanceof AwardOneManaOfEachColorAmongControlledEffect eachColor) {
-                // "For each color among permanents you control, add one mana of that color." Adds
-                // one mana of every color found simultaneously (no player choice), respecting the
-                // mana-production multiplier and marking it as creature mana when the source is one.
-                Set<CardColor> availableColors = collectColorsAmongControlled(gameData, playerId, eachColor.predicate());
-                ManaPool pool = gameData.playerManaPools.get(playerId);
-                for (CardColor color : availableColors) {
-                    ManaColor manaColor = ManaProductionSupport.effectiveColor(gameData, playerId,
-                            permanent, ManaColor.valueOf(color.name()));
-                    pool.add(manaColor, manaMultiplier);
-                    if (caveSource) {
-                        pool.addCaveManaTag(manaColor, manaMultiplier);
-                    }
-                    if (desertSource) {
-                        pool.addDesertManaTag(manaColor, manaMultiplier);
-                    }
-                    if (isCreatureSource) {
-                        pool.addCreatureMana(manaColor, manaMultiplier);
-                    }
-                }
-                if (availableColors.isEmpty()) {
-                    
-                    gameLogService.append(gameData, GameLog.builder().text(player.getUsername() + " activates ").card(permanent.getCard()).text(" but produces no mana (no colors among permanents controlled).").build());
-                } else {
-                    
-                    gameLogService.append(gameData, GameLog.builder().text(player.getUsername() + " adds " + availableColors.stream() .sorted().map(c -> "{" + c.getCode() + "}").reduce("", String::concat) + " from ").card(permanent.getCard()).text(".").build());
+                    log.info("Game {} - Awaiting {} to choose a mana color among controlled permanents",
+                            gameData.id, player.getUsername());
                 }
             } else if (effect instanceof AwardManaOfColorsLandsCouldProduceEffect landColors) {
                 Set<ManaColor> availableColors = collectColorsLandsCouldProduce(gameData, playerId, landColors);
@@ -2000,12 +1983,8 @@ public class ActivatedAbilityExecutionService {
             } else if (effect instanceof AwardHasteGrantingManaEffect ahg) {
                 total += ahg.amount();
             } else if (effect instanceof AwardManaOfColorsAmongControlledEffect manaAmong) {
-                Set<CardColor> colors = collectColorsAmongControlled(gameData, playerId, manaAmong);
-                if (!colors.isEmpty()) {
-                    total += 1;
-                }
-            } else if (effect instanceof AwardOneManaOfEachColorAmongControlledEffect eachColor) {
-                total += collectColorsAmongControlled(gameData, playerId, eachColor.predicate()).size();
+                Set<CardColor> colors = collectColorsAmongControlled(gameData, playerId, manaAmong.predicate());
+                total += manaAmong.oneOfEach() ? colors.size() : Math.min(colors.size(), 1);
             } else if (effect instanceof AwardManaOfColorsLandsCouldProduceEffect landColors) {
                 if (!collectColorsLandsCouldProduce(gameData, playerId, landColors).isEmpty()) {
                     total += 1;
@@ -2099,11 +2078,6 @@ public class ActivatedAbilityExecutionService {
                 permanent.getCard(), "."));
         log.info("Game {} - {} adds noted mana {} from {}", gameData.id, player.getUsername(), notedColor,
                 permanent.getCard().getName());
-    }
-
-    private Set<CardColor> collectColorsAmongControlled(GameData gameData, UUID playerId,
-                                                         AwardManaOfColorsAmongControlledEffect effect) {
-        return collectColorsAmongControlled(gameData, playerId, effect.predicate());
     }
 
     private Set<CardColor> collectColorsAmongControlled(GameData gameData, UUID playerId,

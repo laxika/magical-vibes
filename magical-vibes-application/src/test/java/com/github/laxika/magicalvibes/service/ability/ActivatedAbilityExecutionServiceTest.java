@@ -25,6 +25,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
+import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsAmongControlledEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardRestrictedManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.CantBlockSourceEffect;
@@ -1659,6 +1660,88 @@ class ActivatedAbilityExecutionServiceTest {
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.ACTIVATED_ABILITY);
             assertThat(gameData.pendingManaAbilityTriggers).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("mana of colors among permanents you control")
+    class ManaOfColorsAmongControlled {
+
+        private final com.github.laxika.magicalvibes.model.filter.PermanentPredicate counted =
+                new com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate();
+
+        private Permanent activateWithColors(boolean creatureSource, AwardManaOfColorsAmongControlledEffect effect,
+                                             Set<CardColor> colors) {
+            Permanent source = addReadyPermanent(player1Id, createCreature("Mana source"));
+            Permanent countedPermanent = addReadyPermanent(player1Id, createCard("Counted permanent", CardType.ENCHANTMENT));
+            lenient().when(predicateEvaluationService.matchesPermanentPredicate(eq(gameData), any(), any()))
+                    .thenAnswer(inv -> inv.getArgument(2) == effect.predicate() && inv.getArgument(1) == countedPermanent);
+            lenient().when(gameQueryService.getEffectiveColors(gameData, countedPermanent)).thenReturn(colors);
+            stubIsCreature(source, creatureSource);
+            List<CardEffect> effects = List.of(effect);
+            service.completeActivationAfterCosts(gameData, player1, source,
+                    new ActivatedAbility(true, null, effects, "Add mana."), effects, 0, null, null, false);
+            return source;
+        }
+
+        @Test
+        @DisplayName("One of each adds one mana of every color found, as creature mana from a creature")
+        void oneOfEachAddsEveryColor() {
+            activateWithColors(true, AwardManaOfColorsAmongControlledEffect.oneOfEachColor(counted),
+                    Set.of(CardColor.WHITE, CardColor.GREEN));
+
+            ManaPool pool = gameData.playerManaPools.get(player1Id);
+            assertThat(pool.get(ManaColor.WHITE)).isEqualTo(1);
+            assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
+            assertThat(pool.getCreatureMana(ManaColor.WHITE)).isEqualTo(1);
+            assertThat(pool.getCreatureMana(ManaColor.GREEN)).isEqualTo(1);
+            verify(interactionHandlerRegistry, never()).begin(any(), any());
+        }
+
+        @Test
+        @DisplayName("One chosen color with a single color found adds it as creature mana from a creature")
+        void oneChosenColorWithOneColorMarksCreatureMana() {
+            activateWithColors(true, AwardManaOfColorsAmongControlledEffect.oneChosenColor(counted),
+                    Set.of(CardColor.RED));
+
+            ManaPool pool = gameData.playerManaPools.get(player1Id);
+            assertThat(pool.get(ManaColor.RED)).isEqualTo(1);
+            assertThat(pool.getCreatureMana(ManaColor.RED)).isEqualTo(1);
+            verify(interactionHandlerRegistry, never()).begin(any(), any());
+        }
+
+        @Test
+        @DisplayName("One chosen color from a noncreature source is not creature mana")
+        void oneChosenColorFromNoncreatureIsNotCreatureMana() {
+            activateWithColors(false, AwardManaOfColorsAmongControlledEffect.oneChosenColor(counted),
+                    Set.of(CardColor.RED));
+
+            ManaPool pool = gameData.playerManaPools.get(player1Id);
+            assertThat(pool.get(ManaColor.RED)).isEqualTo(1);
+            assertThat(pool.getCreatureMana(ManaColor.RED)).isZero();
+        }
+
+        @Test
+        @DisplayName("One chosen color with several colors found asks for one of them, keeping the creature source")
+        void oneChosenColorWithSeveralColorsAsks() {
+            activateWithColors(true, AwardManaOfColorsAmongControlledEffect.oneChosenColor(counted),
+                    Set.of(CardColor.BLUE, CardColor.BLACK));
+
+            verify(interactionHandlerRegistry).begin(eq(gameData), argThat(interaction ->
+                    interaction instanceof com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice choice
+                            && choice.context() instanceof com.github.laxika.magicalvibes.model.ChoiceContext.ManaColorChoice context
+                            && context.fromCreature() && context.amount() == 1
+                            && choice.options().equals(List.of("BLACK", "BLUE"))));
+            assertThat(gameData.playerManaPools.get(player1Id).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("No color among the counted permanents adds no mana")
+        void noColorAddsNoMana() {
+            activateWithColors(true, AwardManaOfColorsAmongControlledEffect.oneOfEachColor(counted), Set.of());
+
+            assertThat(gameData.playerManaPools.get(player1Id).getTotalAllMana()).isZero();
+            verify(interactionHandlerRegistry, never()).begin(any(), any());
         }
     }
 

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.ColorsAmongControlledPermanents;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.AwardOneManaOfEachColorAmongControlledEffect;
+import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsAmongControlledEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 
 import java.util.List;
@@ -25,7 +25,7 @@ public class FaeburrowElder extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new AwardOneManaOfEachColorAmongControlledEffect(new PermanentTruePredicate())),
+                List.of(AwardManaOfColorsAmongControlledEffect.oneOfEachColor(new PermanentTruePredicate())),
                 "{T}: For each color among permanents you control, add one mana of that color."
         ));
     }
