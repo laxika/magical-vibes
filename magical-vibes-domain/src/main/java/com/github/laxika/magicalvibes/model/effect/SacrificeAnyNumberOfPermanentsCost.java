@@ -17,7 +17,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * {@code SpellCastingService} before any mana is spent. Activated abilities use the same filter
  * with the engine's multi-permanent activation choice flow.
  *
- * <p>Contrast {@link SacrificeMultiplePermanentsCost} (exact count) and
+ * <p>Contrast {@link SacrificePermanentCost} (exact count) and
  * {@link SacrificeXPermanentsCost} (activated-ability only, announced X).
  *
  * @param filter the permanents eligible to be sacrificed

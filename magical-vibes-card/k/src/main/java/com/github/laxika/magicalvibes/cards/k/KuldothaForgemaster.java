@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -22,7 +22,7 @@ public class KuldothaForgemaster extends Card {
                 true,
                 null,
                 List.of(
-                        new SacrificeMultiplePermanentsCost(3, new PermanentIsArtifactPredicate()),
+                        SacrificePermanentCost.of(3, new PermanentIsArtifactPredicate()),
                         new SearchLibraryEffect(
                                 new CardTypePredicate(CardType.ARTIFACT), LibrarySearchDestination.BATTLEFIELD)
                 ),

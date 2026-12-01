@@ -52,7 +52,7 @@ import com.github.laxika.magicalvibes.model.effect.ReturnAnyNumberOfPermanentsTo
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeFractionRoundedUpCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.StaticCreatureBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
@@ -1453,7 +1453,7 @@ public class GameSimulator {
     private UUID computeSacrificeTarget(GameData gd, UUID playerId, Card card) {
         List<Permanent> battlefield = gd.playerBattlefields.getOrDefault(playerId, List.of());
         for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
-            if (effect instanceof SacrificeMultiplePermanentsCost
+            if (effect instanceof SacrificePermanentCost multipleSacrifice && multipleSacrifice.multiple()
                     || effect instanceof SacrificeFractionRoundedUpCost
                     || effect instanceof SacrificeAnyNumberOfPermanentsCost
                     || effect instanceof TapAnyNumberOfPermanentsCost
@@ -1491,7 +1491,7 @@ public class GameSimulator {
     private List<UUID> computeMultiSacrificeTargets(GameData gd, UUID playerId, Card card) {
         List<Permanent> battlefield = gd.playerBattlefields.getOrDefault(playerId, List.of());
         for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
-            if (effect instanceof SacrificeMultiplePermanentsCost cost) {
+            if (effect instanceof SacrificePermanentCost cost && cost.multiple()) {
                 List<UUID> chosen = battlefield.stream()
                         .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gd, p, cost.filter()))
                         .limit(cost.count())

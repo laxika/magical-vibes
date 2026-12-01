@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -31,7 +31,7 @@ public class HedronDetonator extends Card {
                 true,
                 null,
                 List.of(
-                        new SacrificeMultiplePermanentsCost(2, new PermanentIsArtifactPredicate()),
+                        SacrificePermanentCost.of(2, new PermanentIsArtifactPredicate()),
                         new ExileTopCardMayPlayThisTurnEffect(false)
                 ),
                 "{T}, Sacrifice two artifacts: Exile the top card of your library. You may play that card this turn."

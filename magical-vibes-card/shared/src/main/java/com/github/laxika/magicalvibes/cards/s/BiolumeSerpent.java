@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.MakeCreatureUnblockableEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
@@ -20,7 +20,7 @@ public class BiolumeSerpent extends Card {
                 false,
                 null,
                 List.of(
-                        new SacrificeMultiplePermanentsCost(2, new PermanentHasSubtypePredicate(CardSubtype.ISLAND)),
+                        SacrificePermanentCost.of(2, new PermanentHasSubtypePredicate(CardSubtype.ISLAND)),
                         MakeCreatureUnblockableEffect.self()
                 ),
                 "Sacrifice two Islands: This creature can't be blocked this turn."

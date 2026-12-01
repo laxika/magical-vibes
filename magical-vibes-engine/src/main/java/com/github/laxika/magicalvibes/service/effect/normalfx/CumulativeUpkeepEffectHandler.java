@@ -24,7 +24,7 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsFromSingleGraveyardOn
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnOpponentCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.PutTypedCounterOnSourceCost;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -101,7 +101,7 @@ public class CumulativeUpkeepEffectHandler implements NormalEffectHandlerBean {
         }
         if (e.isSacrificeCost()) {
             // Different permanents for each age counter, sacrificed together (CR 702.24a's example).
-            return new SacrificeMultiplePermanentsCost(ageCounters, e.sacrificeFilter(),
+            return SacrificePermanentCost.of(ageCounters, e.sacrificeFilter(),
                     ageCounters == 1 ? e.sacrificeNoun() : e.sacrificeNoun() + "s");
         }
         if (e.opponentTokenPerAge() != null) {

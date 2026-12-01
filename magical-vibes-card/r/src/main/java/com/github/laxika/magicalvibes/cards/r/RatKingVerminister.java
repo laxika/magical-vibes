@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.condition.PermanentLeftBattlefieldUn
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCreatureAndSameNameCardsFromGraveyardToBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -36,7 +36,7 @@ public class RatKingVerminister extends Card {
                 true,
                 null,
                 List.of(
-                        new SacrificeMultiplePermanentsCost(3,
+                        SacrificePermanentCost.of(3,
                                 new PermanentHasSubtypePredicate(CardSubtype.RAT)),
                         new ReturnTargetCreatureAndSameNameCardsFromGraveyardToBattlefieldEffect()),
                 "{T}, Sacrifice three Rats: Return target creature card and all other cards with the same name as that card from your graveyard to the battlefield tapped."

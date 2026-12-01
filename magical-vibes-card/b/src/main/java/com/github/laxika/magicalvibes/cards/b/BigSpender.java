@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -38,7 +38,7 @@ public class BigSpender extends Card {
                 false,
                 null,
                 List.of(
-                        new SacrificeMultiplePermanentsCost(2, new PermanentIsArtifactPredicate()),
+                        SacrificePermanentCost.of(2, new PermanentIsArtifactPredicate()),
                         new DraftCardFromSpellbookEffect(SPELLBOOK)
                 ),
                 "Sacrifice two artifacts: Draft a card from Big Spender's spellbook."

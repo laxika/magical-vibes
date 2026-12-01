@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -24,7 +24,7 @@ public class Hecatomb extends Card {
 
     public Hecatomb() {
         // When Hecatomb enters, sacrifice it unless you sacrifice four creatures.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), UnlessPaysEffect.unlessYouPay(new SacrificeMultiplePermanentsCost(4, new PermanentIsCreaturePredicate(), "creatures"), new SacrificeSelfEffect()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), UnlessPaysEffect.unlessYouPay(SacrificePermanentCost.of(4, new PermanentIsCreaturePredicate(), "creatures"), new SacrificeSelfEffect()));
 
         // Tap an untapped Swamp you control: This enchantment deals 1 damage to any target.
         addActivatedAbility(new ActivatedAbility(

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
@@ -22,7 +22,7 @@ public class ToothAndClaw extends Card {
                 false,
                 null,
                 List.of(
-                        new SacrificeMultiplePermanentsCost(2, new PermanentIsCreaturePredicate()),
+                        SacrificePermanentCost.of(2, new PermanentIsCreaturePredicate()),
                         new CreateTokenEffect(
                                 "Carnivore", 3, 1, CardColor.RED, List.of(CardSubtype.BEAST), Set.of(), Set.of())
                 ),

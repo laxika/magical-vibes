@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
@@ -26,7 +26,7 @@ public class GoblinWarrens extends Card {
                 false,
                 "{2}{R}",
                 List.of(
-                        new SacrificeMultiplePermanentsCost(2, new PermanentHasSubtypePredicate(CardSubtype.GOBLIN)),
+                        SacrificePermanentCost.of(2, new PermanentHasSubtypePredicate(CardSubtype.GOBLIN)),
                         new CreateTokenEffect(3, "Goblin", 1, 1, CardColor.RED,
                                 List.of(CardSubtype.GOBLIN), Set.of(), Set.of())
                 ),

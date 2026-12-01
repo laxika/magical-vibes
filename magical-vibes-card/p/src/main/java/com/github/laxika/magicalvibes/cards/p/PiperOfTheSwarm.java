@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -48,7 +48,7 @@ public class PiperOfTheSwarm extends Card {
                 true,
                 "{2}{B}{B}",
                 List.of(
-                        new SacrificeMultiplePermanentsCost(3, new PermanentHasSubtypePredicate(CardSubtype.RAT)),
+                        SacrificePermanentCost.of(3, new PermanentHasSubtypePredicate(CardSubtype.RAT)),
                         new GainControlOfTargetEffect(Duration.PERMANENT)),
                 "{2}{B}{B}, {T}, Sacrifice three Rats: Gain control of target creature.",
                 TargetFilters.creature()));

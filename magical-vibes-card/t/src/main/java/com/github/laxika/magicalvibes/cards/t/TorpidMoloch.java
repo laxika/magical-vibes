@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.RemoveKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
@@ -19,7 +19,7 @@ public class TorpidMoloch extends Card {
                 false,
                 null,
                 List.of(
-                        new SacrificeMultiplePermanentsCost(3, new PermanentIsLandPredicate()),
+                        SacrificePermanentCost.of(3, new PermanentIsLandPredicate()),
                         new RemoveKeywordEffect(Keyword.DEFENDER, Subjects.source())
                 ),
                 "Sacrifice three lands: This creature loses defender until end of turn."

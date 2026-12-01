@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
@@ -45,7 +45,7 @@ public class IzoniCenterOfTheWeb extends Card {
                 false,
                 null,
                 List.of(
-                        new SacrificeMultiplePermanentsCost(4, new PermanentIsTokenPredicate()),
+                        SacrificePermanentCost.of(4, new PermanentIsTokenPredicate()),
                         new SurveilEffect(2),
                         new DrawCardEffect(2),
                         new GainLifeEffect(2)

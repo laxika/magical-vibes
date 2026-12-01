@@ -75,7 +75,6 @@ import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.PayXManaCost;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
 import com.github.laxika.magicalvibes.model.HandToLibraryPlacement;
@@ -142,11 +141,11 @@ import org.springframework.stereotype.Component;
  *   another player (CR 701.9); paid as a cost ({@link GameData#discardPaidAsCost}), so Library of Leng's "if an effect
  *   causes you to discard" doesn't apply. Not payable to an opponent's spell or ability that can't cause the payer to
  *   discard (Tamiyo, Collector of Tales' ruling).</li>
- *   <li>{@link SacrificePermanentCost}: the shared sacrifice choice, through the sacrifice action (sacrifice triggers,
+ *   <li>{@link SacrificePermanentCost} of one permanent: the shared sacrifice choice, through the sacrifice action (sacrifice triggers,
  *   death replacements); the one permanent that could be sacrificed is sacrificed unasked (CR 608.2d), unless its
  *   move to the graveyard has a death replacement question, which its pick's completion asks first (CR 616.1). The
  *   permanent is recorded on the entry as it was ("this way", CR 608.2h).</li>
- *   <li>{@link SacrificeMultiplePermanentsCost}: exactly that many chosen permanents, sacrificed together with their
+ *   <li>{@link SacrificePermanentCost} of several permanents: exactly that many chosen permanents, sacrificed together with their
  *   death replacements asked first (CR 616.1); when only that many could be sacrificed and none has a death
  *   replacement question, they are sacrificed together unasked (CR 608.2d).</li>
  *   <li>{@link DiscardHandCost}: the discard-hand action, caused like the other discards (CR 118.12a); payable with
@@ -380,10 +379,7 @@ public class ResolutionCostPaymentService {
             case DiscardRandomCardCost discard -> canDiscardFor(gameData, payerId, entry)
                     && handSize(gameData, payerId) >= discard.count();
             case SacrificePermanentCost sacrifice ->
-                    !sacrificeCandidates(gameData, payerId, sacrifice.filter(), sacrifice.excludeSource(), entry)
-                            .isEmpty();
-            case SacrificeMultiplePermanentsCost sacrifice ->
-                    sacrificeCandidates(gameData, payerId, sacrifice.filter(), false, entry).size()
+                    sacrificeCandidates(gameData, payerId, sacrifice.filter(), sacrifice.excludeSource(), entry).size()
                             >= sacrifice.count();
             case DiscardHandCost ignored -> canDiscardFor(gameData, payerId, entry);
             case PutCounterOnControlledCreatureCost ignored -> !blightCandidates(gameData, payerId).isEmpty();
@@ -608,31 +604,7 @@ public class ResolutionCostPaymentService {
                 }
                 yield Outcome.PAID;
             }
-            case SacrificePermanentCost sacrifice -> {
-                List<UUID> candidates = sacrificeCandidates(gameData, payerId, sacrifice.filter(),
-                        sacrifice.excludeSource(), payment.entry());
-                if (candidates.isEmpty()) {
-                    yield Outcome.NOT_PAID;
-                }
-                Permanent only = candidates.size() == 1
-                        ? gameQueryService.findPermanentById(gameData, candidates.getFirst()) : null;
-                if (only != null && !permanentRemovalService.hasDeathReplacementQuestion(gameData, only)) {
-                    // The one possible answer is made unasked (CR 608.2d); one with a death replacement question
-                    // is picked, as the pick's completion asks the question before it leaves (CR 616.1).
-                    if (payment.entry() != null) {
-                        destructionSupport.recordSacrificedOn(gameData, payment.entry(), only);
-                    }
-                    destructionSupport.sacrificeAndLog(gameData, only, payerId);
-                    yield afterImmediatePayment(gameData);
-                }
-                gameData.interaction.setPermanentChoiceContext(
-                        new PermanentChoiceContext.SacrificePermanentThen(payerId, payment.sourceCard(), null));
-                playerInputService.beginPermanentChoice(gameData, payerId, candidates,
-                        "Choose " + (sacrifice.description() == null ? "a permanent" : withArticle(sacrifice.description()))
-                                + " to sacrifice.");
-                yield Outcome.ASKING;
-            }
-            case SacrificeMultiplePermanentsCost sacrifice -> {
+            case SacrificePermanentCost sacrifice when sacrifice.multiple() -> {
                 List<UUID> candidates = sacrificeCandidates(gameData, payerId, sacrifice.filter(), false,
                         payment.entry());
                 if (candidates.size() < sacrifice.count()) {
@@ -654,9 +626,29 @@ public class ResolutionCostPaymentService {
                 playerInputService.beginMultiPermanentChoice(gameData, payerId, candidates, sacrifice.count(),
                         new MultiPermanentChoiceContext.ResolutionCostPayment(sacrifice, payerId, payment.sourceCard(),
                                 payment.sourceControllerId(), sacrifice.count()),
-                        "Choose " + sacrifice.count() + " "
-                                + (sacrifice.description() == null ? "permanents" : sacrifice.description())
-                                + " to sacrifice.");
+                        sacrificePrompt(sacrifice));
+                yield Outcome.ASKING;
+            }
+            case SacrificePermanentCost sacrifice -> {
+                List<UUID> candidates = sacrificeCandidates(gameData, payerId, sacrifice.filter(),
+                        sacrifice.excludeSource(), payment.entry());
+                if (candidates.isEmpty()) {
+                    yield Outcome.NOT_PAID;
+                }
+                Permanent only = candidates.size() == 1
+                        ? gameQueryService.findPermanentById(gameData, candidates.getFirst()) : null;
+                if (only != null && !permanentRemovalService.hasDeathReplacementQuestion(gameData, only)) {
+                    // The one possible answer is made unasked (CR 608.2d); one with a death replacement question
+                    // is picked, as the pick's completion asks the question before it leaves (CR 616.1).
+                    if (payment.entry() != null) {
+                        destructionSupport.recordSacrificedOn(gameData, payment.entry(), only);
+                    }
+                    destructionSupport.sacrificeAndLog(gameData, only, payerId);
+                    yield afterImmediatePayment(gameData);
+                }
+                gameData.interaction.setPermanentChoiceContext(
+                        new PermanentChoiceContext.SacrificePermanentThen(payerId, payment.sourceCard(), null));
+                playerInputService.beginPermanentChoice(gameData, payerId, candidates, sacrificePrompt(sacrifice));
                 yield Outcome.ASKING;
             }
             case DiscardHandCost ignored -> {
@@ -1018,14 +1010,8 @@ public class ResolutionCostPaymentService {
         StackEntry entry = payment.entry();
         return switch (cost) {
             case SacrificePermanentCost sacrifice -> pick(gameData, payerId,
-                    sacrificeCandidates(gameData, payerId, sacrifice.filter(), sacrifice.excludeSource(), entry), 1,
-                    "Choose " + (sacrifice.description() == null ? "a permanent" : withArticle(sacrifice.description()))
-                            + " to sacrifice.");
-            case SacrificeMultiplePermanentsCost sacrifice -> pick(gameData, payerId,
-                    sacrificeCandidates(gameData, payerId, sacrifice.filter(), false, entry), sacrifice.count(),
-                    "Choose " + sacrifice.count() + " "
-                            + (sacrifice.description() == null ? "permanents" : sacrifice.description())
-                            + " to sacrifice.");
+                    sacrificeCandidates(gameData, payerId, sacrifice.filter(), sacrifice.excludeSource(), entry),
+                    sacrifice.count(), sacrificePrompt(sacrifice));
             case TapMultiplePermanentsCost tap -> {
                 int count = tapCount(gameData, tap, entry);
                 List<UUID> candidates = tapHandler(gameData, tap, entry).getValidChoiceIds(gameData, payerId).stream()
@@ -1111,7 +1097,6 @@ public class ResolutionCostPaymentService {
         }
         return switch (cost) {
             case SacrificePermanentCost ignored -> sacrificeTogether(entry, payers, chosen);
-            case SacrificeMultiplePermanentsCost ignored -> sacrificeTogether(entry, payers, chosen);
             case TapMultiplePermanentsCost ignored -> {
                 entry.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(chosen, payers));
                 yield List.of(new TapPermanentsEffect(Subjects.thisWay(StepKind.CHOOSE)));
@@ -1337,11 +1322,12 @@ public class ResolutionCostPaymentService {
             throw new IllegalStateException("A permanent was chosen twice");
         }
         switch (context.cost()) {
-            case SacrificeMultiplePermanentsCost sacrifice -> {
+            case SacrificePermanentCost sacrifice -> {
                 if (permanentIds.size() != sacrifice.count()) {
                     throw new IllegalStateException("Must select exactly " + sacrifice.count() + " permanents");
                 }
-                List<UUID> candidates = sacrificeCandidates(gameData, playerId, sacrifice.filter(), false,
+                List<UUID> candidates = sacrificeCandidates(gameData, playerId, sacrifice.filter(),
+                        sacrifice.excludeSource(),
                         gameData.pendingEffectResolutionEntry);
                 if (!candidates.containsAll(permanentIds)) {
                     throw new IllegalStateException("A selected permanent can't be sacrificed for this cost");
@@ -1389,7 +1375,7 @@ public class ResolutionCostPaymentService {
     public void completeMultiPermanentChoice(GameData gameData, UUID playerId, List<UUID> permanentIds,
                                              MultiPermanentChoiceContext.ResolutionCostPayment context) {
         switch (context.cost()) {
-            case SacrificeMultiplePermanentsCost ignored -> {
+            case SacrificePermanentCost ignored -> {
                 List<Permanent> chosen = permanentIds.stream()
                         .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
                         .filter(permanent -> permanent != null && playerId.equals(
@@ -1802,6 +1788,16 @@ public class ResolutionCostPaymentService {
     }
 
     /** "a creature", "an Island"; a description that reads with its determiner ("another creature") as it is. */
+    /** "Choose a land to sacrifice.", "Choose 2 Mountains to sacrifice.": the prompt for {@code sacrifice}'s pick. */
+    private static String sacrificePrompt(SacrificePermanentCost sacrifice) {
+        if (sacrifice.multiple()) {
+            return "Choose " + sacrifice.count() + " "
+                    + (sacrifice.description() == null ? "permanents" : sacrifice.description()) + " to sacrifice.";
+        }
+        return "Choose " + (sacrifice.description() == null ? "a permanent" : withArticle(sacrifice.description()))
+                + " to sacrifice.";
+    }
+
     private static String withArticle(String noun) {
         if (noun.startsWith("another ") || noun.startsWith("a ") || noun.startsWith("an ")) {
             return noun;

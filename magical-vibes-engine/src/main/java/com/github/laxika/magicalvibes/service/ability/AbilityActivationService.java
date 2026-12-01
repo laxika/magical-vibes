@@ -126,7 +126,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeAllMatchingPermanent
 import com.github.laxika.magicalvibes.model.effect.SacrificeAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeDistinctNamePermanentsCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsSequenceCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
@@ -4378,7 +4377,7 @@ public class AbilityActivationService {
                 : castingCostService.getImposedSacrificeRequirementForAbility(gameData, abilityCost);
         if (!imposedTax.isEmpty()) {
             PermanentChoiceCostHandler imposedHandler = toPermanentChoiceCostHandler(
-                    gameData, new SacrificeMultiplePermanentsCost(imposedTax.count(), imposedTax.filter()),
+                    gameData, SacrificePermanentCost.of(imposedTax.count(), imposedTax.filter()),
                     sourceId, xValueForCost);
             if (imposedHandler != null) {
                 permanentChoiceCosts.add(imposedHandler);
@@ -5871,7 +5870,6 @@ public class AbilityActivationService {
         if (effect instanceof SacrificeCreatureCost c) return new CreatureSacrificeCostHandler(c, gameQueryService, sacAction, sourcePermanentId);
         if (effect instanceof SacrificePermanentCost c) return new MultiplePermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction, sourcePermanentId);
         if (effect instanceof ExilePermanentCost c) return new MultiplePermanentExileCostHandler(c, predicateEvaluationService, gameQueryService, exileAction, sourcePermanentId);
-        if (effect instanceof SacrificeMultiplePermanentsCost c) return new MultiplePermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction);
         if (effect instanceof SacrificeDistinctNamePermanentsCost c) return new DistinctNamePermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction, chosenSoFar);
         if (effect instanceof SacrificeAllMatchingPermanentsCost c) return new AllMatchingPermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction);
         if (effect instanceof SacrificePermanentsSequenceCost c) return new SequencePermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction, chosenSoFar, sourcePermanentId);
@@ -5985,7 +5983,7 @@ public class AbilityActivationService {
             source.setChosenSacrificedToughness(gameQueryService.getEffectiveToughness(gameData, sacrificed));
             source.setChosenSacrificedColorCount(gameQueryService.getEffectiveColors(gameData, sacrificed).size());
         }
-        if (!(costEffect instanceof SacrificePermanentCost)
+        if (!(costEffect instanceof SacrificePermanentCost sacrificeCost) || sacrificeCost.multiple()
                 || sacrificed == null
                 || !sacrificed.getCard().hasType(CardType.LAND)) {
             return;
@@ -7267,7 +7265,7 @@ public class AbilityActivationService {
                 : castingCostService.getImposedSacrificeRequirementForAbility(gameData, abilityCost);
         if (!imposedTax.isEmpty()) {
             PermanentChoiceCostHandler imposedHandler = toPermanentChoiceCostHandler(
-                    gameData, new SacrificeMultiplePermanentsCost(imposedTax.count(), imposedTax.filter()),
+                    gameData, SacrificePermanentCost.of(imposedTax.count(), imposedTax.filter()),
                     sourceId, xValue);
             if (imposedHandler != null) {
                 imposedHandler.validateCanPay(gameData, playerId);

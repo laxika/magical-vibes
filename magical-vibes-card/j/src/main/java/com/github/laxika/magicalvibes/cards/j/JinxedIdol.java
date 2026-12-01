@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerGainsControlOfSourceCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -28,7 +28,7 @@ public class JinxedIdol extends Card {
                 false,
                 null,
                 List.of(
-                        new SacrificeMultiplePermanentsCost(1, new PermanentIsCreaturePredicate()),
+                        SacrificePermanentCost.of(1, new PermanentIsCreaturePredicate()),
                         new TargetPlayerGainsControlOfSourceCreatureEffect()
                 ),
                 "Sacrifice a creature: Target opponent gains control of Jinxed Idol.",

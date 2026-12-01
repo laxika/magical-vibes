@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -25,7 +25,7 @@ public class TamiyosJournal extends Card {
                 true,
                 null,
                 List.of(
-                        new SacrificeMultiplePermanentsCost(3, new PermanentHasSubtypePredicate(CardSubtype.CLUE)),
+                        SacrificePermanentCost.of(3, new PermanentHasSubtypePredicate(CardSubtype.CLUE)),
                         new SearchLibraryEffect()
                 ),
                 "{T}, Sacrifice three Clues: Search your library for a card, put that card into your hand, then shuffle."

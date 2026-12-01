@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -43,7 +43,7 @@ public class GeneralKudroOfDrannith extends Card {
                 false,
                 "{2}",
                 List.of(
-                        new SacrificeMultiplePermanentsCost(2, humanCreatureFilter),
+                        SacrificePermanentCost.of(2, humanCreatureFilter),
                         new DestroyTargetPermanentEffect(false)
                 ),
                 "{2}, Sacrifice two Humans: Destroy target creature with power 4 or greater.",

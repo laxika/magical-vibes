@@ -1486,7 +1486,7 @@ public class MultiPermanentChoiceHandlerService {
                 || context instanceof MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice
                 || context instanceof MultiPermanentChoiceContext.DestroyUpToOneNonbasicLandPerPlayerChoice
                 || context instanceof MultiPermanentChoiceContext.ResolutionCostPayment payment
-                        && (payment.cost() instanceof com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost
+                        && (payment.cost() instanceof com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost
                         || payment.cost() instanceof com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesWithTotalPowerCost)
                 || context instanceof MultiPermanentChoiceContext.ForcedDestroy
                 || context instanceof MultiPermanentChoiceContext.SacrificeAnyNumberAndRecordCount

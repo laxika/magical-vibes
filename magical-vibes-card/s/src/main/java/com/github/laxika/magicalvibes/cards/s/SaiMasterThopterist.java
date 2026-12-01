@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -34,7 +34,7 @@ public class SaiMasterThopterist extends Card {
 
         // {1}{U}, Sacrifice two artifacts: Draw a card.
         addActivatedAbility(new ActivatedAbility(false, "{1}{U}", List.of(
-                new SacrificeMultiplePermanentsCost(2, new PermanentIsArtifactPredicate()),
+                SacrificePermanentCost.of(2, new PermanentIsArtifactPredicate()),
                 new DrawCardEffect(1)),
                 "{1}{U}, Sacrifice two artifacts: Draw a card."));
     }

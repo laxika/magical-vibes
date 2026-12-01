@@ -51,10 +51,10 @@ class PhyrexianSoulgorgerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(choice.validIds()).containsExactlyInAnyOrder(soulgorger.getId(), centaur.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(centaur.getId()));
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.validPermanentIds()).containsExactlyInAnyOrder(soulgorger.getId(), centaur.getId());
+        harness.handlePermanentChosen(player1, centaur.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(soulgorger).doesNotContain(centaur);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opponentCentaur);
@@ -93,7 +93,7 @@ class PhyrexianSoulgorgerTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(centaur.getId()));
+        harness.handlePermanentChosen(player1, centaur.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(soulgorger).doesNotContain(centaur);
         harness.assertInGraveyard(player1, "Boreal Centaur");
@@ -137,7 +137,7 @@ class PhyrexianSoulgorgerTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(firstCentaur.getId()));
+        harness.handlePermanentChosen(player1, firstCentaur.getId());
 
         assertThat(soulgorger.getCounterCount(CounterType.AGE)).isEqualTo(1);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(firstCentaur);
@@ -188,11 +188,11 @@ class PhyrexianSoulgorgerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(choice.validIds()).containsExactlyInAnyOrder(soulgorger.getId(), centaur.getId());
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.validPermanentIds()).containsExactlyInAnyOrder(soulgorger.getId(), centaur.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(centaur.getId()));
+        harness.handlePermanentChosen(player1, centaur.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .contains(soulgorger, shelf)

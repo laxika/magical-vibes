@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.DoesntUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
@@ -24,7 +24,7 @@ public class Jokulmorder extends Card {
         addStaticEffect(new EntersTappedEffect());
         addStaticEffect(DoesntUntapEffect.self());
 
-        addTrigger(Triggers.enters(ObjectRelation.THIS), UnlessPaysEffect.unlessYouPay(new SacrificeMultiplePermanentsCost(5, new PermanentIsLandPredicate(), "lands"), new SacrificeSelfEffect()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), UnlessPaysEffect.unlessYouPay(SacrificePermanentCost.of(5, new PermanentIsLandPredicate(), "lands"), new SacrificeSelfEffect()));
 
         addTrigger(Triggers.youPlayLand().withFilter(new CardSubtypePredicate(CardSubtype.ISLAND)),
                 new MayEffect(new UntapPermanentsEffect(Subjects.source()), "Untap Jokulmorder?"));

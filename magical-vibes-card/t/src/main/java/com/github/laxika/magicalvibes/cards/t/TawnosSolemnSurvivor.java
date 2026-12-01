@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfImprintedCar
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -51,7 +51,7 @@ public class TawnosSolemnSurvivor extends Card {
                 true,
                 "{1}{W}{U}{B}",
                 List.of(
-                        new SacrificeMultiplePermanentsCost(2, new PermanentAllOfPredicate(List.of(
+                        SacrificePermanentCost.of(2, new PermanentAllOfPredicate(List.of(
                                 new PermanentIsArtifactPredicate(),
                                 new PermanentIsTokenPredicate()
                         ))),

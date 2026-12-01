@@ -4,6 +4,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +18,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,6 +40,36 @@ class AdditionalSpellCostServiceTest {
         svc = new AdditionalSpellCostService(gameQueryService, predicateEvaluationService);
         gd = new GameData(UUID.randomUUID(), "test", UUID.randomUUID(), "Player1");
         permanent = new Permanent(new Card());
+    }
+
+    @Nested
+    @DisplayName("extractAndRemove")
+    class ExtractAndRemove {
+
+        @Test
+        @DisplayName("A one-permanent sacrifice and a several-permanent sacrifice are extracted as separate costs")
+        void splitsSingleAndMultipleSacrifices() {
+            SacrificePermanentCost single = new SacrificePermanentCost(new PermanentIsCreaturePredicate(), "a creature");
+            SacrificePermanentCost several = SacrificePermanentCost.of(2, new PermanentIsLandPredicate());
+            List<CardEffect> effects = new ArrayList<>(List.of(several, single));
+
+            AdditionalSpellCostService.ExtractedCosts costs = svc.extractAndRemove(effects);
+
+            assertThat(costs.sacrificePermanentCost()).isSameAs(single);
+            assertThat(costs.sacrificeMultiplePermanentsCost()).isSameAs(several);
+            assertThat(effects).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A several-permanent sacrifice alone leaves the one-permanent sacrifice empty")
+        void multipleSacrificeAloneIsNotTheSingleSacrifice() {
+            SacrificePermanentCost several = SacrificePermanentCost.of(3, new PermanentIsLandPredicate());
+
+            AdditionalSpellCostService.ExtractedCosts costs = svc.extractAndRemove(new ArrayList<>(List.of(several)));
+
+            assertThat(costs.sacrificePermanentCost()).isNull();
+            assertThat(costs.sacrificeMultiplePermanentsCost()).isSameAs(several);
+        }
     }
 
     @Nested

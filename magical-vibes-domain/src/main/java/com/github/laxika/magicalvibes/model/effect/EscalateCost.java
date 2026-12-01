@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  *   (CR 702.42a).</li>
  * </ul>
  * One payment is {@code perModeCost}, one of: a mana cost ({@link PayManaCost}, Escalate {1}); "discard a card"
- * ({@link DiscardCardTypeCost} of any one card); "sacrifice N [permanents]" ({@link SacrificeMultiplePermanentsCost},
+ * ({@link DiscardCardTypeCost} of any one card); "sacrifice N [permanents]" (a plain {@link SacrificePermanentCost},
  * Entwine—Sacrifice three lands); "tap an untapped [permanent] you control" ({@link TapMultiplePermanentsCost} of
  * one). Mana is paid with the spell's mana; the hand and permanent payments are chosen by the caster and carried by
  * the cast request ({@code discardHandCardIndices}, {@code additionalCostSacrificePermanentIds}). A spell cast
@@ -39,7 +39,7 @@ public record EscalateCost(CostEffect perModeCost, Kind kind) implements CostEff
             case PayManaCost mana -> mana.manaCost() != null && !mana.manaCost().isEmpty();
             case DiscardCardTypeCost discard -> discard.predicate() == null && discard.count() == 1
                     && !discard.manaValueEqualsX() && !discard.sameName();
-            case SacrificeMultiplePermanentsCost sacrifice -> sacrifice.count() >= 1;
+            case SacrificePermanentCost sacrifice -> sacrifice.plain() && !sacrifice.excludeSource();
             case TapMultiplePermanentsCost tap -> tap.count() instanceof Fixed fixed && fixed.value() == 1
                     && !tap.excludeSource();
             case null, default -> false;
@@ -92,7 +92,7 @@ public record EscalateCost(CostEffect perModeCost, Kind kind) implements CostEff
 
     /** Whether one payment sacrifices permanents. */
     public boolean sacrifices() {
-        return perModeCost instanceof SacrificeMultiplePermanentsCost;
+        return perModeCost instanceof SacrificePermanentCost;
     }
 
     /** Whether one payment taps a permanent. */
@@ -103,7 +103,7 @@ public record EscalateCost(CostEffect perModeCost, Kind kind) implements CostEff
     /** How many permanents one payment sacrifices or taps (0 for mana and discard). */
     public int permanentsPerPayment() {
         return switch (perModeCost) {
-            case SacrificeMultiplePermanentsCost sacrifice -> sacrifice.count();
+            case SacrificePermanentCost sacrifice -> sacrifice.count();
             case TapMultiplePermanentsCost ignored -> 1;
             default -> 0;
         };

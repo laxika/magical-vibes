@@ -25,7 +25,7 @@ import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeFractionRoundedUpCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.MustBeBlockedByAllCreaturesEffect;
@@ -983,7 +983,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
         List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(aiPlayer.getId(), List.of());
         for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
             if (!(effect instanceof CostEffect cost)
-                    || effect instanceof SacrificeMultiplePermanentsCost
+                    || effect instanceof SacrificePermanentCost multipleSacrifice && multipleSacrifice.multiple()
                     || effect instanceof SacrificeFractionRoundedUpCost
                     || effect instanceof TapMultiplePermanentsCost) {
                 continue;
@@ -1042,7 +1042,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 Collections.shuffle(matching, rng);
                 return matching.subList(0, required).stream().map(Permanent::getId).toList();
             }
-            if (!(effect instanceof SacrificeMultiplePermanentsCost cost)) {
+            if (!(effect instanceof SacrificePermanentCost cost) || !cost.multiple()) {
                 continue;
             }
             List<Permanent> matching = new ArrayList<>(battlefield.stream()

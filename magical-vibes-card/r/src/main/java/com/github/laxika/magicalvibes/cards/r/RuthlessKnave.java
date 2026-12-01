@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -37,7 +36,7 @@ public class RuthlessKnave extends Card {
                 false,
                 null,
                 List.of(
-                        new SacrificeMultiplePermanentsCost(3,
+                        SacrificePermanentCost.of(3,
                                 new PermanentHasSubtypePredicate(CardSubtype.TREASURE)
                         ),
                         new DrawCardEffect(1)

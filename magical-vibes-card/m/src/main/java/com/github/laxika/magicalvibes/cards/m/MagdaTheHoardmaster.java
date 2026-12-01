@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -29,7 +29,7 @@ public class MagdaTheHoardmaster extends Card {
                 false,
                 null,
                 List.of(
-                        new SacrificeMultiplePermanentsCost(3,
+                        SacrificePermanentCost.of(3,
                                 new PermanentHasSubtypePredicate(CardSubtype.TREASURE)),
                         new CreateTokenEffect("Scorpion Dragon", 4, 4, CardColor.RED,
                                 List.of(CardSubtype.SCORPION, CardSubtype.DRAGON), Set.of(Keyword.FLYING, Keyword.HASTE), Set.of())

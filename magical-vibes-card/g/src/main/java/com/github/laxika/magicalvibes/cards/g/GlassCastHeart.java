@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -55,7 +55,7 @@ public class GlassCastHeart extends Card {
                 "{B}{B}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new SacrificeMultiplePermanentsCost(13, new PermanentAllOfPredicate(List.of(
+                        SacrificePermanentCost.of(13, new PermanentAllOfPredicate(List.of(
                                 new PermanentIsTokenPredicate(),
                                 new PermanentHasSubtypePredicate(CardSubtype.BLOOD)
                         ))),

@@ -2043,6 +2043,23 @@ class CastingCostServiceTest {
         }
 
         @Test
+        @DisplayName("Sacrifice two lands — false with one sacrificeable land, true with two")
+        void sacrificeSeveralPermanentsCost() {
+            var filter = new com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate();
+            Card spell = spellWith(SacrificePermanentCost.of(2, filter));
+            Permanent first = new Permanent(graveyardCard("Forest", CardType.LAND));
+            gd.playerBattlefields.get(player1Id).add(first);
+            when(predicateEvaluationService.matchesPermanentPredicate(gd, first, filter)).thenReturn(true);
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
+
+            Permanent second = new Permanent(graveyardCard("Island", CardType.LAND));
+            gd.playerBattlefields.get(player1Id).add(second);
+            when(predicateEvaluationService.matchesPermanentPredicate(gd, second, filter)).thenReturn(true);
+
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+        }
+
+        @Test
         @DisplayName("SacrificePermanentCost — uses the predicate to find a matching sacrifice")
         void sacrificePermanentCost() {
             var filter = new com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate();

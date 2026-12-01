@@ -35,7 +35,6 @@ import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.SacrificeXPermanentsCastingCost;
 import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.RevealCardsFromHandCastingCost;
@@ -1310,15 +1309,11 @@ public class CastingCostService {
         List<CostEffect> combined = new ArrayList<>();
         for (int i = 0; i < costs.size(); i++) {
             CostEffect cost = costs.get(i);
-            if (cost instanceof SacrificePermanentCost sacrifice
-                    && !sacrifice.excludeSource() && !sacrifice.optional()
-                    && !sacrifice.trackSacrificedPower() && !sacrifice.trackSacrificedManaValue()
-                    && !sacrifice.trackSacrificedToughness()
-                    && !sacrifice.recordsSacrificedPermanentSnapshot()) {
+            if (cost instanceof SacrificePermanentCost sacrifice && !sacrifice.excludeSource() && sacrifice.plain()) {
                 if (costs.indexOf(cost) != i) continue;
-                int count = (int) costs.stream().filter(cost::equals).count();
-                combined.add(count > 1
-                        ? new SacrificeMultiplePermanentsCost(count, sacrifice.filter()) : cost);
+                List<CostEffect> same = costs.stream().filter(cost::equals).toList();
+                combined.add(same.size() > 1
+                        ? SacrificePermanentCost.of(same.size() * sacrifice.count(), sacrifice.filter()) : cost);
             } else {
                 combined.add(cost);
             }

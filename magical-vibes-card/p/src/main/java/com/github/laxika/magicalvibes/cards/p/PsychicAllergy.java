@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSourceChosenColorPredicate;
@@ -34,6 +34,6 @@ public class PsychicAllergy extends Card {
                 DealDamageEffect.to(Subjects.targetPlayer(),
                         new PermanentCount(nontokenPermanentOfChosenColor, CountScope.TARGET_PLAYER)));
 
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU), UnlessPaysEffect.unlessYouPay(new SacrificeMultiplePermanentsCost(2, new PermanentHasSubtypePredicate(CardSubtype.ISLAND), "Islands"), new DestroyTargetPermanentEffect(Subjects.source())));
+        addTrigger(Triggers.upkeep(ActivePlayer.YOU), UnlessPaysEffect.unlessYouPay(SacrificePermanentCost.of(2, new PermanentHasSubtypePredicate(CardSubtype.ISLAND), "Islands"), new DestroyTargetPermanentEffect(Subjects.source())));
     }
 }

@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -36,7 +36,7 @@ public class Asmoranomardicadaistinaculdacar extends Card {
                 false,
                 null,
                 List.of(
-                        new SacrificeMultiplePermanentsCost(2,
+                        SacrificePermanentCost.of(2,
                                 new PermanentHasSubtypePredicate(CardSubtype.FOOD)),
                         DealDamageEffect.toTargetCreature(6).dealtBy(Subjects.target())),
                 "Sacrifice two Foods: Target creature deals 6 damage to itself."

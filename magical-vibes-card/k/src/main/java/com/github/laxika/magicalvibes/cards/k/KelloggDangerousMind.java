@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -28,7 +28,7 @@ public class KelloggDangerousMind extends Card {
                 false,
                 null,
                 List.of(
-                        new SacrificeMultiplePermanentsCost(5,
+                        SacrificePermanentCost.of(5,
                                 new PermanentHasSubtypePredicate(CardSubtype.TREASURE)),
                         new GainControlOfTargetEffect(Duration.WHILE_SOURCE_ON_BATTLEFIELD)
                 ),

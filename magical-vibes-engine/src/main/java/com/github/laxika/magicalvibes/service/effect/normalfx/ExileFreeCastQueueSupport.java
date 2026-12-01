@@ -904,7 +904,7 @@ public class ExileFreeCastQueueSupport {
             return true;
         }
         if (costs.size() == 1 && costs.getFirst() instanceof SacrificePermanentCost sacrificeCost
-                && !sacrificeCost.optional()) {
+                && !sacrificeCost.optional() && !sacrificeCost.multiple()) {
             List<UUID> candidates = gameData.playerBattlefields.getOrDefault(entry.getControllerId(), List.of()).stream()
                     .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
                             gameData, permanent, sacrificeCost.filter())
@@ -975,7 +975,7 @@ public class ExileFreeCastQueueSupport {
             case PutCounterOnControlledCreatureCost ignored -> true;
             case TapMultiplePermanentsCost ignored -> true;
             case ReturnPermanentToHandCost ignored -> true;
-            case SacrificePermanentCost ignored -> true;
+            case SacrificePermanentCost sacrifice -> !sacrifice.multiple();
             case SacrificeAllMatchingPermanentsCost ignored -> true;
             default -> false;
         };

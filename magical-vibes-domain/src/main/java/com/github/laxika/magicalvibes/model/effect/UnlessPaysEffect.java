@@ -32,7 +32,7 @@ import java.util.Objects;
  * PayManaCost#x()} for the announced X, {@link PayXManaCost} for an X chosen while paying, {@link PayManaCost#ofTriggeringSpell()} for "that spell's mana cost",
  * {@code lifeAmount} for "{2} and 2 life"), {@link PayLifeCost}, a discard
  * ({@link DiscardCardTypeCost} of one or more cards, {@link DiscardRandomCardCost}, {@link DiscardHandCost}), a sacrifice
- * ({@link SacrificePermanentCost}, {@link SacrificeMultiplePermanentsCost}), a blight
+ * ({@link SacrificePermanentCost} of one or more permanents), a blight
  * ({@link PutCounterOnControlledCreatureCost#blight}), {@link CollectEvidenceCost}, {@link ExileGraveyardCost},
  * {@link GetPoisonCountersCost}, {@link DamageFromSourceCost}, {@link WaterbendCost}, {@link SacrificeSelfCost},
  * {@link ExileNCardsFromGraveyardCost}, {@link TapMultiplePermanentsCost} with a fixed count, {@link ExileCardsCost},
@@ -150,7 +150,7 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
      * (the cards picked by every payer who chose it, in APNAP order, and discarded at once).
      */
     private static boolean payableTogether(CostEffect ransom) {
-        return ransom instanceof SacrificePermanentCost || ransom instanceof SacrificeMultiplePermanentsCost
+        return ransom instanceof SacrificePermanentCost
                 || ransom instanceof TapMultiplePermanentsCost || ransom instanceof DamageFromSourceCost
                 || ransom instanceof SourceControllerDrawsCost || ransom instanceof DiscardCardTypeCost;
     }
@@ -173,7 +173,6 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
             case DiscardRandomCardCost ignored -> true;
             case DiscardHandCost ignored -> true;
             case SacrificePermanentCost ignored -> true;
-            case SacrificeMultiplePermanentsCost ignored -> true;
             case PutCounterOnControlledCreatureCost counters ->
                     counters.counterType() == CounterType.MINUS_ONE_MINUS_ONE
                             && counters.amount() instanceof Fixed && !counters.optional();
@@ -295,7 +294,7 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
 
     /** "Ward—Sacrifice {@code count} {@code description}" ("three nonland permanents"), all together. */
     public static UnlessPaysEffect counterUnlessSacrifices(int count, PermanentPredicate filter, String description) {
-        return counter(new SacrificeMultiplePermanentsCost(count, filter, description));
+        return counter(SacrificePermanentCost.of(count, filter, description));
     }
 
     /**

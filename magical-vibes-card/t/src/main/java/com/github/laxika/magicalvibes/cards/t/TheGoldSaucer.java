@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.FlipCoinWinEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 
 import java.util.List;
@@ -30,7 +30,7 @@ public class TheGoldSaucer extends Card {
                 true,
                 "{3}",
                 List.of(
-                        new SacrificeMultiplePermanentsCost(2, new PermanentIsArtifactPredicate()),
+                        SacrificePermanentCost.of(2, new PermanentIsArtifactPredicate()),
                         new DrawCardEffect(1)
                 ),
                 "{3}, {T}, Sacrifice two artifacts: Draw a card."

@@ -56,7 +56,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeFractionRoundedUpCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TapCreaturesForManaCost;
@@ -123,7 +122,6 @@ public class AdditionalSpellCostService {
             ForageCost.class,
             SacrificePermanentCost.class,
             ExileCreatureCost.class,
-            SacrificeMultiplePermanentsCost.class,
             SacrificeFractionRoundedUpCost.class,
             EscalateCost.class,
             SacrificeAnyNumberOfPermanentsCost.class,
@@ -248,7 +246,7 @@ public class AdditionalSpellCostService {
             CasualtyCost casualtyCost,
             SacrificePermanentCost sacrificePermanentCost,
             ExileCreatureCost exileCreatureCost,
-            SacrificeMultiplePermanentsCost sacrificeMultiplePermanentsCost,
+            SacrificePermanentCost sacrificeMultiplePermanentsCost,
             SacrificeFractionRoundedUpCost sacrificeFractionRoundedUpCost,
             EscalateCost escalateCost,
             SacrificeAnyNumberOfPermanentsCost sacrificeAnyNumberCost,
@@ -480,9 +478,10 @@ public class AdditionalSpellCostService {
         SacrificeAllMatchingPermanentsCost sacAllCost = removeFirst(effects, SacrificeAllMatchingPermanentsCost.class);
         SacrificeCreatureCost sacCreature = removeFirst(effects, SacrificeCreatureCost.class);
         CasualtyCost casualtyCost = removeFirst(effects, CasualtyCost.class);
-        SacrificePermanentCost permCost = removeFirst(effects, SacrificePermanentCost.class);
+        SacrificePermanentCost permCost = removeFirst(effects, SacrificePermanentCost.class, cost -> !cost.multiple());
         ExileCreatureCost exileCreatureCost = removeFirst(effects, ExileCreatureCost.class);
-        SacrificeMultiplePermanentsCost multiPermCost = removeFirst(effects, SacrificeMultiplePermanentsCost.class);
+        SacrificePermanentCost multiPermCost = removeFirst(effects, SacrificePermanentCost.class,
+                SacrificePermanentCost::multiple);
         SacrificeFractionRoundedUpCost fractionRoundedUpCost =
                 removeFirst(effects, SacrificeFractionRoundedUpCost.class);
         EscalateCost escalateCost = removeFirst(effects, EscalateCost.class);
@@ -755,9 +754,15 @@ public class AdditionalSpellCostService {
     }
 
     private <T extends CardEffect> T removeFirst(List<CardEffect> effects, Class<T> type) {
-        T cost = effects.stream().filter(type::isInstance).map(type::cast).findFirst().orElse(null);
+        return removeFirst(effects, type, cost -> true);
+    }
+
+    /** The first of {@code effects} of {@code type} that {@code which} accepts, after removing every one it accepts. */
+    private <T extends CardEffect> T removeFirst(List<CardEffect> effects, Class<T> type,
+                                                 java.util.function.Predicate<T> which) {
+        T cost = effects.stream().filter(type::isInstance).map(type::cast).filter(which).findFirst().orElse(null);
         if (cost != null) {
-            effects.removeIf(type::isInstance);
+            effects.removeIf(effect -> type.isInstance(effect) && which.test(type.cast(effect)));
         }
         return cost;
     }
@@ -876,11 +881,6 @@ public class AdditionalSpellCostService {
                 if (cost.optional()) {
                     return true;
                 }
-                if (battlefield.stream().noneMatch(p ->
-                        gameQueryService.canChooseToSacrificeForCosts(gameData, p)
-                                && predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))) return false;
-            }
-            case SacrificeMultiplePermanentsCost cost -> {
                 long matching = battlefield.stream()
                         .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
                         .filter(p -> gameQueryService.canChooseToSacrificeForCosts(gameData, p))
@@ -2046,7 +2046,7 @@ public class AdditionalSpellCostService {
      * order so payment cannot re-resolve a different set.
      */
     public List<Permanent> validateMultipleSacrificeCost(GameData gameData, Player player, Card card,
-                                                         SacrificeMultiplePermanentsCost cost,
+                                                         SacrificePermanentCost cost,
                                                          List<UUID> sacrificePermanentIds) {
         List<UUID> ids = sacrificePermanentIds != null ? sacrificePermanentIds : List.of();
         if (ids.size() != cost.count()) {

@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.DamageFromSourceCost;
@@ -30,7 +30,7 @@ public class WormsOfTheEarth extends Card {
                 new CardTypePredicate(CardType.LAND),
                 EnumSet.complementOf(EnumSet.of(Zone.BATTLEFIELD))));
         addTrigger(Triggers.upkeep(ActivePlayer.ANY), UnlessPaysEffect.mayPay(Subjects.eachPlayer(),
-                AnyOfCost.of(new SacrificeMultiplePermanentsCost(2, new PermanentIsLandPredicate(), "lands"),
+                AnyOfCost.of(SacrificePermanentCost.of(2, new PermanentIsLandPredicate(), "lands"),
                         DamageFromSourceCost.of(5)),
                 new DestroyTargetPermanentEffect(Subjects.source())));
     }

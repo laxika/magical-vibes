@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SearchTargetPlayerLibraryForNamedCardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicate;
@@ -49,7 +49,7 @@ public class PippinWardenOfIsengard extends Card {
                 true,
                 null,
                 List.of(
-                        new SacrificeMultiplePermanentsCost(4,
+                        SacrificePermanentCost.of(4,
                                 new PermanentHasSubtypePredicate(CardSubtype.FOOD)),
                         BoostEffect.creaturesYouControl(3, 3, otherCreatures),
                         new GrantKeywordEffect(Keyword.HASTE, Subjects.otherCreaturesYouControl(), otherCreatures)

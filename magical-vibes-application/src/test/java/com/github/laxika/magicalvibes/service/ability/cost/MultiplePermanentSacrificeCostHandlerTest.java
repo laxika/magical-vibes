@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -41,7 +40,7 @@ class MultiplePermanentSacrificeCostHandlerTest {
     private PermanentSacrificeAction sacrificeAction;
 
     private final PermanentPredicate filter = new PermanentIsArtifactPredicate();
-    private final SacrificeMultiplePermanentsCost cost = new SacrificeMultiplePermanentsCost(3, filter);
+    private final SacrificePermanentCost cost = SacrificePermanentCost.of(3, filter);
     private MultiplePermanentSacrificeCostHandler handler;
 
     private GameData gameData;
@@ -50,7 +49,7 @@ class MultiplePermanentSacrificeCostHandlerTest {
 
     @BeforeEach
     void setUp() {
-        handler = new MultiplePermanentSacrificeCostHandler(cost, predicateEvaluationService, sacrificeAction);
+        handler = new MultiplePermanentSacrificeCostHandler(cost, predicateEvaluationService, sacrificeAction, null);
         playerId = UUID.randomUUID();
         player = new Player(playerId, "TestPlayer");
         gameData = new GameData(UUID.randomUUID(), "test", playerId, "TestPlayer");
@@ -58,7 +57,7 @@ class MultiplePermanentSacrificeCostHandlerTest {
     }
 
     @Test
-    @DisplayName("costEffect returns the SacrificeMultiplePermanentsCost")
+    @DisplayName("costEffect returns the sacrifice cost")
     void costEffectReturnsCost() {
         assertThat(handler.costEffect()).isSameAs(cost);
     }
@@ -73,6 +72,30 @@ class MultiplePermanentSacrificeCostHandlerTest {
     @DisplayName("getPromptMessage includes remaining count")
     void getPromptMessageIncludesRemaining() {
         assertThat(handler.getPromptMessage(2)).isEqualTo("Choose a permanent to sacrifice (2 remaining).");
+    }
+
+    @Test
+    @DisplayName("Several permanents count down in the prompt instead of naming the description")
+    void multiplePermanentCostCountsDownInsteadOfDescription() {
+        MultiplePermanentSacrificeCostHandler landsHandler = new MultiplePermanentSacrificeCostHandler(
+                SacrificePermanentCost.of(2, filter, "lands"), predicateEvaluationService, sacrificeAction, null);
+
+        assertThat(landsHandler.getPromptMessage(2)).isEqualTo("Choose a permanent to sacrifice (2 remaining).");
+    }
+
+    @Test
+    @DisplayName("Several permanents may include the ability's own source")
+    void multiplePermanentCostCanIncludeSource() {
+        Permanent source = createPermanent("Source Artifact");
+        Permanent other = createPermanent("Other Artifact");
+        gameData.playerBattlefields.get(playerId).addAll(List.of(source, other));
+        MultiplePermanentSacrificeCostHandler sourceHandler = new MultiplePermanentSacrificeCostHandler(
+                SacrificePermanentCost.of(2, filter), predicateEvaluationService, sacrificeAction, source.getId());
+        when(predicateEvaluationService.matchesPermanentPredicate(any(Permanent.class), eq(filter),
+                any(FilterContext.class))).thenReturn(true);
+
+        assertThat(sourceHandler.getValidChoiceIds(gameData, playerId))
+                .containsExactly(source.getId(), other.getId());
     }
 
     @Test

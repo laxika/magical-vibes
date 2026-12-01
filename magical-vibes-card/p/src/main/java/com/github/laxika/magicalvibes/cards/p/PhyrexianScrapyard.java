@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.ConjureCardNamedIntoHandEffec
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNamedPredicate;
@@ -41,7 +41,7 @@ public class PhyrexianScrapyard extends Card {
                 true,
                 "{2}",
                 List.of(
-                        new SacrificeMultiplePermanentsCost(
+                        SacrificePermanentCost.of(
                                 3, new PermanentAllOfPredicate(List.of(
                                         new PermanentIsLandPredicate(),
                                         new PermanentNamedPredicate("Phyrexian Scrapyard")

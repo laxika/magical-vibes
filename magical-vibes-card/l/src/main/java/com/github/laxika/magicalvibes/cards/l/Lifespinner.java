@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
@@ -24,7 +24,7 @@ public class Lifespinner extends Card {
                 true,
                 null,
                 List.of(
-                        new SacrificeMultiplePermanentsCost(3, new PermanentHasSubtypePredicate(CardSubtype.SPIRIT)),
+                        SacrificePermanentCost.of(3, new PermanentHasSubtypePredicate(CardSubtype.SPIRIT)),
                         new SearchLibraryEffect(
                                 new CardAllOfPredicate(List.of(
                                         new CardIsPermanentPredicate(),

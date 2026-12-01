@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardOfOwnLibraryEffe
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PlayLandsFromTopOfLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
@@ -29,7 +29,7 @@ public class BolassCitadel extends Card {
                 true,
                 null,
                 List.of(
-                        new SacrificeMultiplePermanentsCost(10,
+                        SacrificePermanentCost.of(10,
                                 new PermanentNotPredicate(new PermanentIsLandPredicate())),
                         new LoseLifeEffect(10, Subjects.eachOpponent())
                 ),

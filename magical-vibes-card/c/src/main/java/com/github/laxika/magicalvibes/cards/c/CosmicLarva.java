@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -15,6 +15,6 @@ public class CosmicLarva extends Card {
 
     public CosmicLarva() {
         // At the beginning of your upkeep, sacrifice this creature unless you sacrifice two lands.
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU), UnlessPaysEffect.unlessYouPay(new SacrificeMultiplePermanentsCost(2, new PermanentIsLandPredicate(), "lands"), new SacrificeSelfEffect()));
+        addTrigger(Triggers.upkeep(ActivePlayer.YOU), UnlessPaysEffect.unlessYouPay(SacrificePermanentCost.of(2, new PermanentIsLandPredicate(), "lands"), new SacrificeSelfEffect()));
     }
 }

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -18,7 +18,7 @@ public class KeldonArsonist extends Card {
                 false,
                 "{1}",
                 List.of(
-                        new SacrificeMultiplePermanentsCost(2, new PermanentIsLandPredicate()),
+                        SacrificePermanentCost.of(2, new PermanentIsLandPredicate()),
                         new DestroyTargetPermanentEffect()
                 ),
                 "{1}, Sacrifice two lands: Destroy target land.",

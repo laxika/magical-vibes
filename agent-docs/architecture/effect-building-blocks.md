@@ -291,7 +291,7 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   cost unpayable, CR 708.2, 118.6), fixed `PayLifeCost`, `DiscardCardTypeCost`, `DiscardRandomCardCost`, `DiscardHandCost`,
   `SacrificePermanentCost` (candidates judged from the entry's source, `excludeSource`; a lone candidate is sacrificed unasked unless it has
   a death replacement question, `PermanentRemovalService.hasDeathReplacementQuestion`, and recorded on the entry,
-  `DestructionSupport.recordSacrificedOn`), `SacrificeMultiplePermanentsCost` (exactly N,
+  `DestructionSupport.recordSacrificedOn`), `SacrificePermanentCost.of(n, …)` (exactly N,
   death replacements first, CR 616.1), `SacrificeSelfCost`, blight (`PutCounterOnControlledCreatureCost.blight`, CR 701.68), plain
   `CollectEvidenceCost` (CR 701.59), `ExileGraveyardCost`, `ExileNCardsFromGraveyardCost`, `ExileCardsCost`, `GetPoisonCountersCost`,
   `DamageFromSourceCost` (dealt by `Payment.entry`, CR 608.2h), fixed `WaterbendCost` (CR 701.67a; its mana is a tax),

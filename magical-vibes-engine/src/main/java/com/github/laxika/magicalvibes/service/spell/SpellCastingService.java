@@ -149,7 +149,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeAnyNumberOfPermanent
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesForCostReductionEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeFractionRoundedUpCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentAndReturnTargetCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfIfEvokedEffect;
@@ -8707,7 +8706,7 @@ public class SpellCastingService {
      * is consumed, so each sacrifice here is already known to be legal.
      */
     private void payMultipleSacrificeCost(GameData gameData, Player player, Card card,
-                                          SacrificeMultiplePermanentsCost cost, List<UUID> sacrificePermanentIds) {
+                                          SacrificePermanentCost cost, List<UUID> sacrificePermanentIds) {
         if (cost == null) {
             return;
         }
@@ -12467,7 +12466,7 @@ public class SpellCastingService {
         boolean supportedSacrificePermanentCost = additionalCosts.sacrificePermanentCost() != null
                 && !additionalCosts.sacrificePermanentCost().optional()
                 && card.getCastingCosts().stream()
-                .allMatch(SacrificePermanentCost.class::isInstance);
+                .allMatch(cost -> cost instanceof SacrificePermanentCost sacrifice && !sacrifice.multiple());
         if (supportedSacrificePermanentCost && !additionalSpellCostService.satisfiable(gameData, playerId, card)) {
             throw new IllegalStateException("No permanent can pay the sacrifice cost");
         }
@@ -13740,7 +13739,7 @@ public class SpellCastingService {
                 additionalSpellCostService.peek(gameData, playerId, card);
         List<CardEffect> otherAdditionalEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
         otherAdditionalEffects.removeIf(effect -> effect instanceof SacrificeCreatureCost
-                || effect instanceof SacrificePermanentCost
+                || effect instanceof SacrificePermanentCost sacrifice && !sacrifice.multiple()
                 || isLibraryTopAlternativeCost(effect));
         boolean hasOnlySupportedAdditionalCosts = !additionalSpellCostService
                 .extractAndRemove(gameData, playerId, card, otherAdditionalEffects).any();
@@ -16405,7 +16404,7 @@ public class SpellCastingService {
             return;
         }
         additionalSpellCostService.validateMultipleSacrificeCost(gameData, player, card,
-                new SacrificeMultiplePermanentsCost(kickerEffect.sacrificeCount(), kickerEffect.sacrificePredicate()),
+                SacrificePermanentCost.of(kickerEffect.sacrificeCount(), kickerEffect.sacrificePredicate()),
                 sacrificePermanentIds);
     }
 
@@ -16513,7 +16512,7 @@ public class SpellCastingService {
                         p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, kickerEffect.sacrificePredicate()));
             } else {
                 payMultipleSacrificeCost(gameData, player, card,
-                        new SacrificeMultiplePermanentsCost(kickerEffect.sacrificeCount(), kickerEffect.sacrificePredicate()),
+                        SacrificePermanentCost.of(kickerEffect.sacrificeCount(), kickerEffect.sacrificePredicate()),
                         sacrificePermanentIds);
             }
         }

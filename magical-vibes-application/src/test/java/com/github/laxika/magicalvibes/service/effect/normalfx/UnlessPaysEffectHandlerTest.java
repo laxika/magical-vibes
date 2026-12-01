@@ -558,8 +558,8 @@ class UnlessPaysEffectHandlerTest {
         assertThat(action.apply(UnlessPaysEffect.unlessYouPay(new com.github.laxika.magicalvibes.model.effect
                 .SacrificePermanentCost(new com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate(),
                 "another creature"), new SacrificeSelfEffect()))).isEqualTo("Sacrifice another creature");
-        assertThat(action.apply(UnlessPaysEffect.unlessYouPay(new com.github.laxika.magicalvibes.model.effect
-                .SacrificeMultiplePermanentsCost(2, new com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate(),
+        assertThat(action.apply(UnlessPaysEffect.unlessYouPay(com.github.laxika.magicalvibes.model.effect
+                .SacrificePermanentCost.of(2, new com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate(),
                 "Swamps"), new SacrificeSelfEffect()))).isEqualTo("Sacrifice two Swamps");
     }
 
@@ -612,7 +612,7 @@ class UnlessPaysEffectHandlerTest {
                 new com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost(null, null))))
                 .containsExactly("Discard a card");
         assertThat(actions.apply(new com.github.laxika.magicalvibes.model.effect.PayEchoCost(
-                new com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost(2,
+                com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost.of(2,
                         new com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate(), "lands"))))
                 .containsExactly("Sacrifice two lands");
 
@@ -648,7 +648,7 @@ class UnlessPaysEffectHandlerTest {
                 .isEqualTo("Gain control of two permanents you don't control");
         assertThat(action.apply(new com.github.laxika.magicalvibes.model.effect.PutCardsFromSingleGraveyardOnBottomOfLibraryCost(2, 1)))
                 .isEqualTo("Put two cards from a single graveyard on the bottom of their owner's library");
-        assertThat(action.apply(new com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost(1,
+        assertThat(action.apply(com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost.of(1,
                 new com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate(), "land")))
                 .isEqualTo("Sacrifice a land");
     }

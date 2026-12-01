@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
@@ -49,7 +49,7 @@ public class WestvaleAbbey extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true, "{5}",
                 List.of(
-                        new SacrificeMultiplePermanentsCost(5, new PermanentIsCreaturePredicate()),
+                        SacrificePermanentCost.of(5, new PermanentIsCreaturePredicate()),
                         new TransformSelfEffect(),
                         new UntapPermanentsEffect(Subjects.source())
                 ),

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryForOneCardOfEachSubtypeEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
@@ -15,7 +15,7 @@ import java.util.List;
 public class GaeasBalance extends Card {
 
     public GaeasBalance() {
-        addCastingCost(new SacrificeMultiplePermanentsCost(5, new PermanentIsLandPredicate()));
+        addCastingCost(SacrificePermanentCost.of(5, new PermanentIsLandPredicate()));
         // One search for a land card of each basic land type; the found lands enter together.
         addSpellEffect(new SearchLibraryForOneCardOfEachSubtypeEffect(
                 List.of(CardSubtype.PLAINS, CardSubtype.ISLAND, CardSubtype.SWAMP,

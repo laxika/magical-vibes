@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -15,9 +14,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Handles predicate-based permanent sacrifice costs — both {@link SacrificeMultiplePermanentsCost}
- * (e.g. "Sacrifice three artifacts") and {@link SacrificePermanentCost}
- * (e.g. "Sacrifice an artifact or creature"). Filters the battlefield using
+ * Handles predicate-based permanent sacrifice costs, {@link SacrificePermanentCost} of one permanent ("Sacrifice an
+ * artifact or creature") or several ("Sacrifice three artifacts"). Filters the battlefield using
  * {@link com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService#matchesPermanentPredicate} and delegates sacrifice to the provided action.
  */
 public class MultiplePermanentSacrificeCostHandler implements PermanentChoiceCostHandler {
@@ -32,37 +30,22 @@ public class MultiplePermanentSacrificeCostHandler implements PermanentChoiceCos
     private final UUID sourcePermanentId;
     private final UUID excludedSourcePermanentId;
 
-    /**
-     * Constructor for {@link SacrificeMultiplePermanentsCost} — sacrifice N permanents matching a filter.
-     */
-    public MultiplePermanentSacrificeCostHandler(SacrificeMultiplePermanentsCost cost, PredicateEvaluationService predicateEvaluationService, PermanentSacrificeAction sacrificeAction) {
-        this(cost, cost.filter(), cost.count(), null, predicateEvaluationService, null, sacrificeAction, null, null);
-    }
-
-    public MultiplePermanentSacrificeCostHandler(SacrificeMultiplePermanentsCost cost,
-                                                  PredicateEvaluationService predicateEvaluationService,
-                                                  GameQueryService gameQueryService,
-                                                  PermanentSacrificeAction sacrificeAction) {
-        this(cost, cost.filter(), cost.count(), null, predicateEvaluationService, gameQueryService,
-                sacrificeAction, null, null);
-    }
-
-    /**
-     * Constructor for {@link SacrificePermanentCost} — sacrifice one permanent matching a filter.
-     */
     public MultiplePermanentSacrificeCostHandler(SacrificePermanentCost cost, PredicateEvaluationService predicateEvaluationService,
                                                   PermanentSacrificeAction sacrificeAction, UUID sourcePermanentId) {
-        this(cost, cost.filter(), 1, cost.description(), predicateEvaluationService, null, sacrificeAction,
-                sourcePermanentId, cost.excludeSource() ? sourcePermanentId : null);
+        this(cost, predicateEvaluationService, null, sacrificeAction, sourcePermanentId);
     }
 
+    /**
+     * The prompt names the permanents by the cost's description only for a single sacrifice; several are counted down
+     * instead.
+     */
     public MultiplePermanentSacrificeCostHandler(SacrificePermanentCost cost,
                                                   PredicateEvaluationService predicateEvaluationService,
                                                   GameQueryService gameQueryService,
                                                   PermanentSacrificeAction sacrificeAction,
                                                   UUID sourcePermanentId) {
-        this(cost, cost.filter(), 1, cost.description(), predicateEvaluationService, gameQueryService,
-                sacrificeAction, sourcePermanentId, cost.excludeSource() ? sourcePermanentId : null);
+        this(cost, cost.filter(), cost.count(), cost.multiple() ? null : cost.description(), predicateEvaluationService,
+                gameQueryService, sacrificeAction, sourcePermanentId, cost.excludeSource() ? sourcePermanentId : null);
     }
 
     private MultiplePermanentSacrificeCostHandler(CardEffect cost, PermanentPredicate filter, int count, String description,

@@ -48,7 +48,7 @@ import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEf
 import com.github.laxika.magicalvibes.model.effect.SacrificeAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeFractionRoundedUpCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesForCostReductionEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.TieredManaCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnAnyNumberOfPermanentsToHandCost;
@@ -3295,7 +3295,7 @@ public abstract class AiDecisionEngine {
             }
             // Multi-permanent costs ride on additionalCostSacrificePermanentIds — see
             // selectMultiPermanentCostIds.
-            if (effect instanceof SacrificeMultiplePermanentsCost
+            if (effect instanceof SacrificePermanentCost multipleSacrifice && multipleSacrifice.multiple()
                     || effect instanceof SacrificeFractionRoundedUpCost
                     || effect instanceof SacrificeAnyNumberOfPermanentsCost
                     || effect instanceof TapAnyNumberOfPermanentsCost
@@ -3395,7 +3395,7 @@ public abstract class AiDecisionEngine {
     protected List<UUID> selectMultiPermanentCostIds(GameData gameData, Card card) {
         List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(aiPlayer.getId(), List.of());
         for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
-            if (effect instanceof SacrificeMultiplePermanentsCost cost) {
+            if (effect instanceof SacrificePermanentCost cost && cost.multiple()) {
                 List<UUID> chosen = battlefield.stream()
                         .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
                         .sorted(Comparator.comparingInt(p -> gameQueryService.getEffectivePower(gameData, p)

@@ -55,7 +55,6 @@ import com.github.laxika.magicalvibes.model.effect.LandDropCost;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOnTopOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesWithTotalPowerCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SourceControllerDrawsCost;
@@ -745,14 +744,10 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             case DiscardHandCost ignored ->
                     new Ransom(cost, "Discard your hand", "discards their hand", "discard their hand");
             case SacrificePermanentCost sacrifice -> {
-                String what = article(sacrifice.description() == null ? "permanent" : sacrifice.description());
-                yield new Ransom(cost, "Sacrifice " + what, "sacrifices " + what, "sacrifice " + what);
-            }
-            case SacrificeMultiplePermanentsCost sacrifice -> {
-                String what = sacrifice.count() == 1 && sacrifice.description() != null
-                        ? article(sacrifice.description())
-                        : countWord(sacrifice.count()) + " "
-                                + (sacrifice.description() == null ? "permanents" : sacrifice.description());
+                String what = sacrifice.multiple()
+                        ? countWord(sacrifice.count()) + " "
+                                + (sacrifice.description() == null ? "permanents" : sacrifice.description())
+                        : article(sacrifice.description() == null ? "permanent" : sacrifice.description());
                 yield new Ransom(cost, "Sacrifice " + what, "sacrifices " + what, "sacrifice " + what);
             }
             case PutCounterOnControlledCreatureCost blight -> new Ransom(cost, "Blight " + blight.count(),

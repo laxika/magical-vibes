@@ -61,7 +61,6 @@ import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.LandDropCost;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOnTopOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
@@ -298,8 +297,6 @@ public class SpellEvaluator {
                 yield amount > 0 && amount >= life ? Double.POSITIVE_INFINITY : amount * 1.5;
             }
             case SacrificePermanentCost sacrifice -> cheapestSacrifices(gameData, payerId, opponentId,
-                    sacrifice.filter(), 1);
-            case SacrificeMultiplePermanentsCost sacrifice -> cheapestSacrifices(gameData, payerId, opponentId,
                     sacrifice.filter(), sacrifice.count());
             case TapMultiplePermanentsCost tap -> amountEvaluationService.evaluate(gameData, tap.count(), context);
             case DiscardCardTypeCost discard -> discard.count() * 2.0;

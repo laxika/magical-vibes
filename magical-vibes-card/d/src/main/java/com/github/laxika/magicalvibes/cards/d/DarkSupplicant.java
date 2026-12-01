@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardForCardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -19,7 +19,7 @@ public class DarkSupplicant extends Card {
                 true,
                 null,
                 List.of(
-                        new SacrificeMultiplePermanentsCost(3,
+                        SacrificePermanentCost.of(3,
                                 new PermanentHasSubtypePredicate(CardSubtype.CLERIC)),
                         new SearchLibraryAndOrGraveyardForCardToBattlefieldEffect(
                                 new CardNamedPredicate("Scion of Darkness"), true, false)

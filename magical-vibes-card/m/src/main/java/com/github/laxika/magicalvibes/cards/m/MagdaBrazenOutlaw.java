@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -34,7 +34,7 @@ public class MagdaBrazenOutlaw extends Card {
                 false,
                 null,
                 List.of(
-                        new SacrificeMultiplePermanentsCost(5,
+                        SacrificePermanentCost.of(5,
                                 new PermanentHasSubtypePredicate(CardSubtype.TREASURE)),
                         new SearchLibraryEffect(
                                 new CardAnyOfPredicate(List.of(
