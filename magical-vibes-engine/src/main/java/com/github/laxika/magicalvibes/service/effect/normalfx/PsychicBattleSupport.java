@@ -28,6 +28,12 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PsychicBattleSupport {
 
+    /**
+     * How many later target positions a lookahead may change to make a new target legal. One covers a swap or any
+     * single conflict that the new target creates; the player still makes every change through its own prompt.
+     */
+    private static final int MAX_FOLLOW_UP_TARGET_CHANGES = 1;
+
     private final TargetLegalityService targetLegalityService;
     private final PlayerInputService playerInputService;
     private final PredicateEvaluationService predicateEvaluationService;
@@ -280,7 +286,7 @@ public class PsychicBattleSupport {
             List<UUID> replacement = new ArrayList<>(entry.getDeclaredTargetIds());
             replacement.set(targetIndex, candidate);
             return hasLegalCompletion(gameData, entry, replacement, targetIndex + 1,
-                    collectCandidates(gameData, entry));
+                    collectCandidates(gameData, entry), MAX_FOLLOW_UP_TARGET_CHANGES);
         }
 
         if (entry.getTargetZone() == Zone.STACK) {
@@ -308,14 +314,19 @@ public class PsychicBattleSupport {
     }
 
     /**
-     * Whether the targets from {@code fromIndex} on can each be kept or changed so that the whole
-     * target list is legal. Choosing new targets one position at a time (CR 115.7d) may pass through
-     * an intermediate list that is illegal, such as a target swap between two "other target" slots.
+     * Whether the targets from {@code fromIndex} on can be kept, or up to {@code changesLeft} of them changed, so
+     * that the whole target list is legal. Choosing new targets one position at a time (CR 115.7d) may pass through
+     * an intermediate list that is illegal, such as a target swap between two "other target" slots, which one later
+     * change completes. The bound keeps the search polynomial: an unbounded search tries every candidate at every
+     * remaining position, which for a six-target spell copied on a crowded board never finishes.
      */
     private boolean hasLegalCompletion(GameData gameData, StackEntry entry, List<UUID> targets,
-                                       int fromIndex, Set<UUID> candidates) {
+                                       int fromIndex, Set<UUID> candidates, int changesLeft) {
         if (isLegalMultiSpellTargets(gameData, entry, targets)) {
             return true;
+        }
+        if (changesLeft <= 0) {
+            return false;
         }
         for (int index = fromIndex; index < targets.size(); index++) {
             UUID original = targets.get(index);
@@ -324,7 +335,7 @@ public class PsychicBattleSupport {
                     continue;
                 }
                 targets.set(index, candidate);
-                boolean legal = hasLegalCompletion(gameData, entry, targets, index + 1, candidates);
+                boolean legal = hasLegalCompletion(gameData, entry, targets, index + 1, candidates, changesLeft - 1);
                 targets.set(index, original);
                 if (legal) {
                     return true;

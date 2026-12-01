@@ -904,6 +904,36 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
+## 45. Multi-target retargeting checks whole target lists, not per-position legality
+
+**Status:** open · **Found:** 2026-12-01, fixing a fuzz hang (Double Vision copying Aether Gale on a crowded board)
+
+**Problem.** `PsychicBattleSupport.isLegalReplacement` judges a new target for a target-group spell by asking
+`TargetLegalityService.validateMultiSpellTargets` about the whole list, and `hasLegalCompletion` looks ahead for later
+changes that would make that list legal. The validator is a black box with no per-position answer, so the lookahead is
+capped at one later change (`MAX_FOLLOW_UP_TARGET_CHANGES`); the uncapped search tried every candidate at every later
+position and hung the game. Two gaps remain: a new target that is legal only when two or more later targets also change
+(a three-way rotation between differently filtered slots) is not offered, and an unchanged target that has already
+become illegal makes every replacement fail, although CR 115.7d lets unchanged targets stay even if illegal.
+
+**Why it matters.** The player may be denied a legal new target for a copy (Double Vision, Twincast-style effects) or a
+Psychic Battle-style change.
+
+**Proposed direction.** Expose per-position legality from `TargetLegalityService` (the loop body of
+`validateMultiSpellTargetsInScope`) plus the cross-position constraints separately, then decide changes with a matching
+over per-position legal sets that ignores unchanged positions.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 45: make PsychicBattleSupport judge new targets for target-group spells per position
+instead of by whole-list validation with a bounded lookahead. Verify CR 115.7d and 707.10c with get_rule. Read AGENTS.md
+and agent-docs/ARCHITECTURE.md first. Keep DoubleVisionTest's crowded-board and swap tests passing and fast. Run only
+the touched test classes by FQCN. Don't commit.
+```
+
+---
+
 ## 38. A resolving permanent spell whose entry pauses skips its after-entry bookkeeping
 
 **Status:** open · **Found:** 2026-11-30, doing entry 36 (devour and the as-enters sacrifices asked before entry)

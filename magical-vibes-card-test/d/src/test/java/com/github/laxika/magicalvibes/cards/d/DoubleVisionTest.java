@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.a.AetherGale;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.c.Cancel;
@@ -10,6 +12,7 @@ import com.github.laxika.magicalvibes.cards.t.TurnToSlag;
 import com.github.laxika.magicalvibes.cards.v.VolcanicGeyser;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -18,11 +21,15 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
-@CardUsed({DoubleVision.class, GrizzlyBears.class, LightningBolt.class, Cancel.class,
+@CardUsed({DoubleVision.class, AetherGale.class, Forest.class, GrizzlyBears.class, LightningBolt.class, Cancel.class,
         OnakkeOgre.class, Revitalize.class, Shock.class, TurnToSlag.class, VolcanicGeyser.class})
 class DoubleVisionTest extends BaseCardTest {
 
@@ -206,5 +213,79 @@ class DoubleVisionTest extends BaseCardTest {
 
         assertThat(gd.stack).filteredOn(entry -> entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY)
                 .hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Offers new targets for a six-target copy promptly on a crowded board")
+    void retargetsSixTargetCopyOnCrowdedBoard() {
+        harness.addToBattlefield(player1, new DoubleVision());
+        List<UUID> bears = addBears(7);
+        List<UUID> forests = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            forests.add(harness.addToBattlefieldAndReturn(player2, new Forest()).getId());
+        }
+        castAetherGale(bears.subList(0, 6));
+
+        assertTimeoutPreemptively(Duration.ofSeconds(30), () -> harness.passBothPriorities());
+        harness.handleMayAbilityChosen(player1, true);
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.validPermanentIds()).contains(bears.get(6)).doesNotContainAnyElementsOf(forests);
+        assertThat(choice.validPlayerIds()).isEmpty();
+
+        harness.handlePermanentChosen(player1, bears.get(6));
+        declineRemainingTargetChanges();
+
+        assertThat(copyTargets()).containsExactly(
+                bears.get(6), bears.get(1), bears.get(2), bears.get(3), bears.get(4), bears.get(5));
+    }
+
+    @Test
+    @DisplayName("Lets a multi-target copy swap two of its targets")
+    void swapsTwoTargetsOfCopy() {
+        harness.addToBattlefield(player1, new DoubleVision());
+        List<UUID> bears = addBears(6);
+        Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+        castAetherGale(bears);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .contains(bears.get(1))
+                .doesNotContain(forest.getId());
+
+        harness.handlePermanentChosen(player1, bears.get(1));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.get(0));
+        declineRemainingTargetChanges();
+
+        assertThat(copyTargets()).containsExactly(
+                bears.get(1), bears.get(0), bears.get(2), bears.get(3), bears.get(4), bears.get(5));
+    }
+
+    private List<UUID> addBears(int count) {
+        List<UUID> bears = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            bears.add(harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getId());
+        }
+        return bears;
+    }
+
+    private void castAetherGale(List<UUID> targets) {
+        harness.setHand(player1, List.of(new AetherGale()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castSorcery(player1, 0, new ArrayList<>(targets));
+    }
+
+    private void declineRemainingTargetChanges() {
+        while (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
+            harness.handleMayAbilityChosen(player1, false);
+        }
+    }
+
+    private List<UUID> copyTargets() {
+        return gd.stack.stream().filter(StackEntry::isCopy).findFirst().orElseThrow().getDeclaredTargetIds();
     }
 }
