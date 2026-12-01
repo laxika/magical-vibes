@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.effect.ReturnMultiplePermanentsToHandCost;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -24,8 +24,8 @@ public class WirewoodSymbiote extends Card {
                 false,
                 null,
                 List.of(
-                        new ReturnMultiplePermanentsToHandCost(
-                                1, new PermanentHasSubtypePredicate(CardSubtype.ELF)),
+                        ReturnPermanentToHandCost.youControl(
+                                new PermanentHasSubtypePredicate(CardSubtype.ELF), "Elf you control"),
                         new UntapPermanentsEffect(Subjects.target())),
                 "Return an Elf you control to its owner's hand: Untap target creature. "
                         + "Activate only once each turn.",

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.MakeCreatureUnblockableEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnMultiplePermanentsToHandCost;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -20,7 +20,7 @@ public class SoratamiMirrorGuard extends Card {
         // {2}, Return a land you control to its owner's hand: Target creature with power 2 or less
         // can't be blocked this turn.
         addActivatedAbility(new ActivatedAbility(false, "{2}",
-                List.of(new ReturnMultiplePermanentsToHandCost(1, new PermanentIsLandPredicate()),
+                List.of(ReturnPermanentToHandCost.youControl(new PermanentIsLandPredicate(), "land you control"),
                         new MakeCreatureUnblockableEffect()),
                 "{2}, Return a land you control to its owner's hand: Target creature with power 2 or less can't be blocked this turn.",
                 new PermanentPredicateTargetFilter(

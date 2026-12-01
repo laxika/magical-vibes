@@ -889,7 +889,8 @@ public class ExileFreeCastQueueSupport {
                             + entry.getCard().getName() + ".");
             return true;
         }
-        if (costs.size() == 1 && costs.getFirst() instanceof ReturnPermanentToHandCost returnCost) {
+        if (costs.size() == 1 && costs.getFirst() instanceof ReturnPermanentToHandCost returnCost
+                && !returnCost.multiple()) {
             // "As an additional cost to cast this spell, return a land you control to its owner's hand"
             // (Devour in Flames) still has to be paid when the spell is cast without paying its mana cost.
             List<UUID> candidates = gameData.playerBattlefields.getOrDefault(entry.getControllerId(), List.of()).stream()
@@ -974,7 +975,7 @@ public class ExileFreeCastQueueSupport {
             case PayManaCost ignored -> true;
             case PutCounterOnControlledCreatureCost ignored -> true;
             case TapMultiplePermanentsCost ignored -> true;
-            case ReturnPermanentToHandCost ignored -> true;
+            case ReturnPermanentToHandCost toHand -> !toHand.multiple();
             case SacrificePermanentCost sacrifice -> !sacrifice.multiple();
             case SacrificeAllMatchingPermanentsCost ignored -> true;
             default -> false;

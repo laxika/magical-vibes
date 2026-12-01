@@ -3,8 +3,10 @@ package com.github.laxika.magicalvibes.service.effect.cost;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -23,6 +25,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -69,6 +72,25 @@ class AdditionalSpellCostServiceTest {
 
             assertThat(costs.sacrificePermanentCost()).isNull();
             assertThat(costs.sacrificeMultiplePermanentsCost()).isSameAs(several);
+        }
+    }
+
+    @Nested
+    @DisplayName("validateReturnPermanentToHandCost")
+    class ValidateReturnPermanentToHandCost {
+
+        @Test
+        @DisplayName("A spell's return cost of several permanents is refused: a spell returns one")
+        void severalPermanentsAreRefused() {
+            Card spell = new Card();
+            spell.setName("Test Spell");
+            ReturnPermanentToHandCost two = ReturnPermanentToHandCost.youControl(
+                    2, new PermanentIsLandPredicate(), "lands you control");
+
+            assertThatThrownBy(() -> svc.validateReturnPermanentToHandCost(
+                    gd, new Player(UUID.randomUUID(), "Player1"), spell, two, permanent.getId()))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("returns one permanent");
         }
     }
 

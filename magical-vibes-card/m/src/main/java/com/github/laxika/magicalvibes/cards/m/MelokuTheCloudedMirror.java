@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnMultiplePermanentsToHandCost;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
@@ -21,7 +21,7 @@ public class MelokuTheCloudedMirror extends Card {
         // {1}, Return a land you control to its owner's hand: Create a 1/1 blue Illusion
         // creature token with flying.
         addActivatedAbility(new ActivatedAbility(false, "{1}",
-                List.of(new ReturnMultiplePermanentsToHandCost(1, new PermanentIsLandPredicate()),
+                List.of(ReturnPermanentToHandCost.youControl(new PermanentIsLandPredicate(), "land you control"),
                         new CreateTokenEffect("Illusion", 1, 1, CardColor.BLUE,
                                 List.of(CardSubtype.ILLUSION), Set.of(Keyword.FLYING), Set.of())),
                 "{1}, Return a land you control to its owner's hand: Create a 1/1 blue Illusion creature token with flying."));

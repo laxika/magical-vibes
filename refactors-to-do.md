@@ -19,9 +19,9 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 578 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 577 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
-ledger steps `entry 16 F1` to `entry 16 F5`); and 26 step-10 lines stay on their own records. The retired effect merge
+ledger steps `entry 16 F1` to `entry 16 F5`); and 25 step-10 lines stay on their own records. The retired effect merge
 plan's sibling merges are all done (the last, `TapCreatureCost`, ledger step `entry 16 M16`). One line each: the class or
 card, what it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
 
@@ -56,7 +56,6 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Fade Away, Killing Wave (`EachCreatureControllerSacrificesPermanentUnlessPaysEffect`, `KillingWaveEffect`): stay (a chosen subset paid as one event, their rulings).
 - Enchanter's Bane, Star Athlete (`TargetPermanentControllerMaySacrificeOrDamageEffect`): an "unless" whose damage is dealt by the target; fold onto `UnlessPaysEffect` with a `DamageFromSourceCost` dealt by another permanent.
 - Unnatural Hunger (`SacrificeOtherCreatureOrDamageEffect`): a sacrifice ransom; the record's other cards are "if you can't" steps already.
-- `ReturnMultiplePermanentsToHandCost` (26 activation-cost cards): fold into `ReturnPermanentToHandCost.youControl(count, filter, words)` with the activation-cost path.
 - The cost pairs beside `MayEffect` (`Sacrifice…Cost`, `Exile…Cost`, `Return…ToHandCost`, `PutCounterOn…Cost`): one cost per verb with a subject, CR 118.12's "if you do" being the choice to pay.
 - `PayLifeOrPayManaCost` (Redirect Lightning, the Defiler units): stays beside `AnyOfCost` (orchestrator's decision U7 Q5).
 - Rescuer Sphinx, Mariposa Military Base, Channel (the last of May's 11): unique (as-enters choices; Channel is a timed special action).
@@ -72,7 +71,7 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Other: `SacrificeEachMatchingPermanentEffect` (7 cards), `RegenerateAllOwnCreaturesEffect` (6), the reveal heads, Mirrorform's copier set (`EachControlledPermanentBecomesCopyOfTargetNonAuraPermanentEffect`): not audited for a fold yet.
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files).
 
-#### Blocked records by cause (578)
+#### Blocked records by cause (577)
 
 #### The first half prompts mid-step (blocked-step-model) (24)
 
@@ -339,7 +338,7 @@ Folding would add a component only this card sets (the guard rail "never add a p
 - `SuspectChosenOtherCreatureEffect`: Frantic Scapegoat: 'if you do, this creature is no longer suspected' needs a verb that removes the suspected designation, which only this card has.
 - `TargetCreatureDealsPowerDamageToEachTargetEffect`: Spinning Wheel Kick; the bite would need every recipient of its group, and the AI scores this record as creature damage (canDamageCreatures, TargetPower) where the bite's group form is not; one card.
 
-#### Costs, "unless" and payments (48)
+#### Costs, "unless" and payments (47)
 
 - `AllowPlayExiledCostCardThisTurnEffect`: Primordial Mist moved to AllowPlayCardsFromExileEffect.thisTurn(exiledAsCost()) and the this-turn mode deleted; Chitinous Crawler's undurationed 'you may play it' (CR 608.2g, a land too) needs a normal-cost play-now offer over a card subject.
 - `AllureOfTheUnknownEffect`: 'That opponent may cast the exiled card without paying its mana cost' has its cast-now step (`CastCardEffect.of(cards).withoutPayingItsManaCost().castBy(player)`), but needs a subject for the player who made a card choice (`playersThisWay(CHOOSE)` names the cards' owners).
@@ -377,7 +376,6 @@ Folding would add a component only this card sets (the guard rail "never add a p
 - `ReduceOwnCastCostIfTargetingGraveyardCardEffect`: left with targets-x (No One Left Behind): a graveyard-card target kind on ReduceOwnCastCostIfTargetingPermanentEffect is read by a different branch of computeTargetBasedCostReduction; waits for the target-cost reader redesign.
 - `ReduceTargetedCostEffect`: left with targets-x (High Troller, spells and activated abilities): read by getTargetingSpellCostModifier and the activated-ability reducers; waits for the target-cost reader redesign (see ReduceOpponentCostForTargetingControlledPermanentEffect).
 - `ReturnCreatureToHandCost`: a payment: the self cost is paid automatically by the ability, the creature cost is a chosen spell or ability cost; merge with the cost heads in step 10.
-- `ReturnMultiplePermanentsToHandCost`: its 14 ransom cards moved to ReturnPermanentToHandCost.youControl(count, filter, description); left: 26 activation-cost cards, which need the activation-cost path to read ReturnPermanentToHandCost.count.
 - `ReturnSelfToHandCost`: a payment: the self cost is paid automatically by the ability, the creature cost is a chosen spell or ability cost; merge with the cost heads in step 10.
 - `ReturnTargetCreatureCardToHandAndPerpetuallyModifyEffect`: Veko's 'becomes a Spirit' replaces the creature types (CR 205.1a) through PerpetuallyGrantCardCharacteristicsEffect.becomingCreatureTypes; base P/T and the alternative cost go to the perpetual stores, the card is no longer exchanged (CR 707.2); one card.
 - `ReturnTargetSpellOrNonlandPermanentToHandAndPerpetuallyIncreaseCastCostEffect`: the cost step and cardsThisWay(RETURN) exist now; left: the spell-or-nonland-permanent return records no step and its sibling has another target form (Nightclub Bouncer, Talion).

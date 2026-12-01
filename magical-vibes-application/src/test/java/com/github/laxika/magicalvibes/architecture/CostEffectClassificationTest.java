@@ -99,7 +99,6 @@ class CostEffectClassificationTest {
             "RemoveOneOrMoreCountersFromControlledPermanentsCost",
             "RemoveOneOrMoreCountersFromSourceCost",
             "RemoveXCountersFromSourceCost",
-            "ReturnMultiplePermanentsToHandCost",
             "ReturnCardFromGraveyardToHandCost",
             "ReturnSelfToHandCost",
             "RevealHandCost",

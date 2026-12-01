@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * {@code SpellCastingService} before any mana is spent.
  *
  * <p>Contrast {@link ReturnCreatureToHandCost} (exactly one creature) and
- * {@link ReturnMultiplePermanentsToHandCost} (activated-ability only, fixed count).
+ * {@link ReturnPermanentToHandCost} (a fixed count: one as a spell cost, any as an activation cost or ransom).
  */
 public record ReturnAnyNumberOfPermanentsToHandCost(PermanentPredicate filter) implements CostEffect {
 

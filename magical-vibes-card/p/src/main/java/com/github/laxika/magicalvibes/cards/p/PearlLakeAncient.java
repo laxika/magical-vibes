@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CantBeCounteredEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnMultiplePermanentsToHandCost;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
@@ -20,7 +20,7 @@ public class PearlLakeAncient extends Card {
                 false,
                 null,
                 List.of(
-                        new ReturnMultiplePermanentsToHandCost(3, new PermanentIsLandPredicate()),
+                        ReturnPermanentToHandCost.youControl(3, new PermanentIsLandPredicate(), "lands you control"),
                         ReturnToHandEffect.self()
                 ),
                 "Return three lands you control to their owner's hand: Return this creature to its owner's hand."

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnMultiplePermanentsToHandCost;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -20,7 +20,7 @@ public class SoratamiRainshaper extends Card {
         // {3}, Return a land you control to its owner's hand: Target creature you control gains
         // shroud until end of turn.
         addActivatedAbility(new ActivatedAbility(false, "{3}",
-                List.of(new ReturnMultiplePermanentsToHandCost(1, new PermanentIsLandPredicate()),
+                List.of(ReturnPermanentToHandCost.youControl(new PermanentIsLandPredicate(), "land you control"),
                         new GrantKeywordEffect(Keyword.SHROUD, Subjects.target())),
                 "{3}, Return a land you control to its owner's hand: Target creature you control gains shroud until end of turn.",
                 new ControlledPermanentPredicateTargetFilter(

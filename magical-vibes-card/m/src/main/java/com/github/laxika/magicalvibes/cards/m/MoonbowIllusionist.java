@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantBasicLandTypeToTargetEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnMultiplePermanentsToHandCost;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -18,7 +18,7 @@ public class MoonbowIllusionist extends Card {
         // {2}, Return a land you control to its owner's hand: Target land becomes the basic land
         // type of your choice until end of turn.
         addActivatedAbility(new ActivatedAbility(false, "{2}",
-                List.of(new ReturnMultiplePermanentsToHandCost(1, new PermanentIsLandPredicate()),
+                List.of(ReturnPermanentToHandCost.youControl(new PermanentIsLandPredicate(), "land you control"),
                         new GrantBasicLandTypeToTargetEffect(Duration.UNTIL_END_OF_TURN, null, true)),
                 "{2}, Return a land you control to its owner's hand: Target land becomes the basic land type of your choice until end of turn.",
                 TargetFilters.land()));

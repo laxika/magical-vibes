@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnMultiplePermanentsToHandCost;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
@@ -17,7 +17,7 @@ public class SoratamiCloudskater extends Card {
     public SoratamiCloudskater() {
         // {2}, Return a land you control to its owner's hand: Draw a card, then discard a card.
         addActivatedAbility(new ActivatedAbility(false, "{2}",
-                List.of(new ReturnMultiplePermanentsToHandCost(1, new PermanentIsLandPredicate()),
+                List.of(ReturnPermanentToHandCost.youControl(new PermanentIsLandPredicate(), "land you control"),
                         new DrawCardEffect(1),
                         new DiscardEffect(1, Subjects.you())),
                 "{2}, Return a land you control to its owner's hand: Draw a card, then discard a card."));

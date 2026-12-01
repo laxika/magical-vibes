@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnMultiplePermanentsToHandCost;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
@@ -23,7 +23,7 @@ public class SoramaroFirstToDream extends Card {
                 false,
                 "{4}",
                 List.of(
-                        new ReturnMultiplePermanentsToHandCost(1, new PermanentIsLandPredicate()),
+                        ReturnPermanentToHandCost.youControl(new PermanentIsLandPredicate(), "land you control"),
                         new DrawCardEffect(1)
                 ),
                 "{4}, Return a land you control to its owner's hand: Draw a card."

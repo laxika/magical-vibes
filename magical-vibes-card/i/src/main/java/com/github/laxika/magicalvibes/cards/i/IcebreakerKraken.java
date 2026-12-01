@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnMultiplePermanentsToHandCost;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -51,7 +51,8 @@ public class IcebreakerKraken extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 null,
-                List.of(new ReturnMultiplePermanentsToHandCost(3, SNOW_LAND), ReturnToHandEffect.self()),
+                List.of(ReturnPermanentToHandCost.youControl(3, SNOW_LAND, "snow lands you control"),
+                        ReturnToHandEffect.self()),
                 "Return three snow lands you control to their owner's hand: Return this creature to its owner's hand."
         ));
     }

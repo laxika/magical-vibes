@@ -4,22 +4,32 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 
 /**
- * Cost: return a matching permanent to its owner's hand. As an additional cost to cast a spell it is a permanent the
- * caster controls, supplied via {@code PlayCardRequest.sacrificePermanentId} and returned before mana is paid. As the
- * ransom of an {@code UnlessPaysEffect} ("sacrifice it unless you return an artifact you control to its owner's
- * hand") the payer chooses it as the effect resolves: one they control, or, with {@code anyController}, any matching
- * permanent on the battlefield ("unless you return an enchantment to its owner's hand": not targeted, so an
- * opponent's or an untargetable one may be returned).
+ * Cost: return matching permanents to their owner's hand. As an additional cost to cast a spell it is one permanent
+ * the caster controls, supplied via {@code PlayCardRequest.sacrificePermanentId} and returned before mana is paid. As
+ * an activation cost ("Return two lands you control to their owner's hand: …") the activator chooses {@code count}
+ * permanents they control as the ability is activated, the source among them when it matches. As the ransom of an
+ * {@code UnlessPaysEffect} ("sacrifice it unless you return an artifact you control to its owner's hand") the payer
+ * chooses them as the effect resolves: ones they control, or, with {@code anyController}, any matching permanent on
+ * the battlefield ("unless you return an enchantment to its owner's hand": not targeted, so an opponent's or an
+ * untargetable one may be returned).
  *
- * @param filter        the permanents that may be returned, judged by their current characteristics (CR 613)
- * @param description   the noun the ransom's prompt and log name ("artifact you control", "another creature you
- *                      control"), or {@code null} for "permanent you control"
- * @param anyController whether a permanent any player controls may be returned (a resolution ransom only)
- * @param count         how many are returned ("return two Forests you control to their owner's hand"), all of them
- *                      by the one instruction; more than one only as a resolution ransom
+ * @param filter                      the permanents that may be returned, judged by their current characteristics
+ *                                    (CR 613)
+ * @param description                 the noun prompts and log lines name: singular for one permanent ("artifact you
+ *                                    control", "another creature you control"), plural for several ("basic lands you
+ *                                    control"); {@code null} for "permanent you control"
+ * @param anyController               whether a permanent any player controls may be returned (a resolution ransom
+ *                                    only)
+ * @param count                       how many are returned ("return two Forests you control to their owner's hand"),
+ *                                    all of them by the one instruction; more than one as an activation cost or a
+ *                                    resolution ransom, not as a spell's additional cost
+ * @param tracksReturnedPermanentCard whether the returned permanent's card, with its land types as it last existed on
+ *                                    the battlefield, is kept on the ability's source for the ability's effect to read
+ *                                    (Wonderscape Sage's "unless that land had a nonbasic land type"); a single
+ *                                    activation-cost return only
  */
 public record ReturnPermanentToHandCost(PermanentPredicate filter, String description, boolean anyController,
-                                        int count)
+                                        int count, boolean tracksReturnedPermanentCard)
         implements CostEffect {
 
     private static final PermanentPredicate PERMANENT_FILTER = new PermanentTruePredicate();
@@ -28,10 +38,13 @@ public record ReturnPermanentToHandCost(PermanentPredicate filter, String descri
         if (count < 1) {
             throw new IllegalArgumentException("count must be positive");
         }
+        if (tracksReturnedPermanentCard && (count > 1 || anyController)) {
+            throw new IllegalArgumentException("Tracking the returned card is for one permanent the payer controls");
+        }
     }
 
     public ReturnPermanentToHandCost(PermanentPredicate filter, String description, boolean anyController) {
-        this(filter, description, anyController, 1);
+        this(filter, description, anyController, 1, false);
     }
 
     public ReturnPermanentToHandCost(PermanentPredicate filter) {
@@ -49,15 +62,26 @@ public record ReturnPermanentToHandCost(PermanentPredicate filter, String descri
 
     /**
      * "Return {@code count} {@code description} to their owner's hand" ("two Forests you control", "three basic lands
-     * you control"), the payer's own.
+     * you control"), the payer's own; {@code description} is the plural noun, or the singular one when {@code count}
+     * is 1.
      */
     public static ReturnPermanentToHandCost youControl(int count, PermanentPredicate filter, String description) {
-        return new ReturnPermanentToHandCost(filter, description, false, count);
+        return new ReturnPermanentToHandCost(filter, description, false, count, false);
     }
 
     /** "Return a {@code description} to its owner's hand", any player's ("return an enchantment"). */
     public static ReturnPermanentToHandCost anyPlayers(PermanentPredicate filter, String description) {
         return new ReturnPermanentToHandCost(filter, description, true);
+    }
+
+    /** This cost, keeping the returned permanent's card on the ability's source (see the record component). */
+    public ReturnPermanentToHandCost withReturnedCardTracked() {
+        return new ReturnPermanentToHandCost(filter, description, anyController, count, true);
+    }
+
+    /** True when this returns several permanents, chosen and paid as a group. */
+    public boolean multiple() {
+        return count > 1;
     }
 
     @Override

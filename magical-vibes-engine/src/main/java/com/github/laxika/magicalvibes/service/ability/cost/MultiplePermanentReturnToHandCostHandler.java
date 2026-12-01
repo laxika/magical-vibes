@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnMultiplePermanentsToHandCost;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 
@@ -12,27 +12,31 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Handles the {@link ReturnMultiplePermanentsToHandCost} — the player must return N permanents
- * matching a {@link com.github.laxika.magicalvibes.model.filter.PermanentPredicate} filter from
- * the battlefield to their owner's hand (e.g. "Return two lands you control to their owner's hand").
+ * Pays a {@link ReturnPermanentToHandCost} as an activation cost: the activator returns {@code count} permanents they
+ * control matching its filter to their owner's hand ("Return a land you control to its owner's hand", "Return two
+ * lands you control to their owner's hand"), the ability's source among the candidates when it matches. Only the
+ * activator's own permanents can pay it; a cost any player's permanent can pay is a resolution ransom only.
  */
 public class MultiplePermanentReturnToHandCostHandler implements PermanentChoiceCostHandler {
 
-    private final ReturnMultiplePermanentsToHandCost cost;
+    private final ReturnPermanentToHandCost cost;
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameQueryService gameQueryService;
     private final PermanentBounceAction bounceAction;
 
     /**
-     * @param cost            the cost effect record specifying the count and filter predicate
+     * @param cost                       the return cost: its count and filter
      * @param predicateEvaluationService used to evaluate the permanent predicate
-     * @param gameQueryService used to leave out permanents that can't be chosen
-     * @param bounceAction    callback that performs the actual return-to-hand
+     * @param gameQueryService           used to leave out permanents that can't be chosen
+     * @param bounceAction               callback that performs the actual return-to-hand
      */
-    public MultiplePermanentReturnToHandCostHandler(ReturnMultiplePermanentsToHandCost cost,
+    public MultiplePermanentReturnToHandCostHandler(ReturnPermanentToHandCost cost,
                                                      PredicateEvaluationService predicateEvaluationService,
                                                      GameQueryService gameQueryService,
                                                      PermanentBounceAction bounceAction) {
+        if (cost.anyController()) {
+            throw new IllegalArgumentException("An activation cost returns only permanents its activator controls");
+        }
         this.cost = cost;
         this.predicateEvaluationService = predicateEvaluationService;
         this.gameQueryService = gameQueryService;
@@ -74,6 +78,9 @@ public class MultiplePermanentReturnToHandCostHandler implements PermanentChoice
 
     @Override
     public String getPromptMessage(int remaining) {
-        return "Choose a permanent to return to hand (" + remaining + " remaining).";
+        if (cost.multiple() || cost.description() == null) {
+            return "Choose a permanent to return to its owner's hand (" + remaining + " remaining).";
+        }
+        return "Choose a permanent to return to its owner's hand (" + cost.description() + ").";
     }
 }

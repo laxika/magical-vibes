@@ -2472,6 +2472,9 @@ public class AdditionalSpellCostService {
      */
     public Permanent validateReturnPermanentToHandCost(GameData gameData, Player player, Card card,
                                                        ReturnPermanentToHandCost cost, UUID returnPermanentId) {
+        if (cost.multiple()) {
+            throw new IllegalStateException("A spell's return cost returns one permanent: " + card.getName());
+        }
         if (returnPermanentId == null) {
             throw new IllegalStateException("Must return a permanent you control to cast " + card.getName());
         }

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnMultiplePermanentsToHandCost;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -27,8 +27,8 @@ public class ScrybRanger extends Card {
                 false,
                 null,
                 List.of(
-                        new ReturnMultiplePermanentsToHandCost(
-                                1, new PermanentHasSubtypePredicate(CardSubtype.FOREST)),
+                        ReturnPermanentToHandCost.youControl(
+                                new PermanentHasSubtypePredicate(CardSubtype.FOREST), "Forest you control"),
                         new UntapPermanentsEffect(Subjects.target())),
                 "Return a Forest you control to its owner's hand: Untap target creature. "
                         + "Activate only once each turn.",
