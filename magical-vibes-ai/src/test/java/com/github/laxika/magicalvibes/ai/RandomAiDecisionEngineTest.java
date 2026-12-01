@@ -67,6 +67,7 @@ import com.github.laxika.magicalvibes.cards.m.MishrasBauble;
 import com.github.laxika.magicalvibes.cards.m.MogissMarauder;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.m.MultanisHarmony;
+import com.github.laxika.magicalvibes.cards.m.MysteriousStranger;
 import com.github.laxika.magicalvibes.cards.n.NahirisWarcrafting;
 import com.github.laxika.magicalvibes.cards.o.Okk;
 import com.github.laxika.magicalvibes.cards.o.OpenTheWay;
@@ -3245,6 +3246,49 @@ class RandomAiDecisionEngineTest {
                 .extracting(permanent -> permanent.getCard().getId())
                 .contains(bears.getId());
         assertThat(gameData.playerGraveyards.get(aiPlayer.getId())).containsExactly(reclamation);
+    }
+
+    @Test
+    @DisplayName("Targets exactly one instant or sorcery card in each graveyard for Mysterious Stranger's ETB")
+    @CardUsed({MysteriousStranger.class, Shock.class, LightningBolt.class})
+    void targetsOneCardPerGraveyardForMysteriousStranger() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player opponent = harness.getPlayer1();
+        Player aiPlayer = harness.getPlayer2();
+        Shock ownFirst = new Shock();
+        LightningBolt ownSecond = new LightningBolt();
+        Shock opponentFirst = new Shock();
+        LightningBolt opponentSecond = new LightningBolt();
+        harness.setGraveyard(aiPlayer, List.of(ownFirst, ownSecond));
+        harness.setGraveyard(opponent, List.of(opponentFirst, opponentSecond));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castFromHand(aiPlayer, new MysteriousStranger(), "{2}{R}{R}");
+        harness.passBothPriorities();
+
+        assertThat(gameData.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class))
+                .isNotNull();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.INTERACTION);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        StackEntry trigger = gameData.stack.stream()
+                .filter(entry -> entry.getCard().getName().equals("Mysterious Stranger"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(trigger.getTargetCardIds())
+                .containsExactlyInAnyOrder(ownFirst.getId(), opponentFirst.getId());
     }
 
     private RandomAiDecisionEngine createAlwaysActivateEngine(

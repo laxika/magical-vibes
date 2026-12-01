@@ -6,8 +6,10 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -359,6 +361,49 @@ class MultiPermanentChoiceAiStrategyTest {
         assertChosen(List.of(first));
     }
 
+    @Test
+    @DisplayName("A one-per-graveyard ETB graveyard target group takes the first card of each graveyard")
+    void onePerGraveyardIfAbleTakesOneCardFromEachGraveyard() throws Exception {
+        UUID aiFirst = UUID.randomUUID();
+        UUID aiSecond = UUID.randomUUID();
+        UUID opponentFirst = UUID.randomUUID();
+        UUID opponentSecond = UUID.randomUUID();
+        when(gameQueryService.findGraveyardOwnerById(gameData, aiFirst)).thenReturn(aiPlayerId);
+        when(gameQueryService.findGraveyardOwnerById(gameData, aiSecond)).thenReturn(aiPlayerId);
+        when(gameQueryService.findGraveyardOwnerById(gameData, opponentFirst)).thenReturn(opponentId);
+        when(gameQueryService.findGraveyardOwnerById(gameData, opponentSecond)).thenReturn(opponentId);
+
+        strategy.answer(etbGraveyardGroupChoice(MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE,
+                List.of(aiFirst, aiSecond, opponentFirst, opponentSecond)), context());
+
+        assertChosen(List.of(aiFirst, opponentFirst));
+    }
+
+    @Test
+    @DisplayName("An at-most-one-per-graveyard ETB graveyard target group never takes two cards of one graveyard")
+    void atMostOnePerGraveyardKeepsOneCardPerGraveyard() throws Exception {
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        when(gameQueryService.findGraveyardOwnerById(gameData, first)).thenReturn(opponentId);
+        when(gameQueryService.findGraveyardOwnerById(gameData, second)).thenReturn(opponentId);
+
+        strategy.answer(etbGraveyardGroupChoice(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER,
+                List.of(first, second)), context());
+
+        assertChosen(List.of(first));
+    }
+
+    @Test
+    @DisplayName("An unconstrained ETB graveyard target group may take several cards of one graveyard")
+    void unconstrainedGraveyardGroupTakesSeveralCards() throws Exception {
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+
+        strategy.answer(etbGraveyardGroupChoice(null, List.of(first, second)), context());
+
+        assertChosen(List.of(first, second));
+    }
+
     private void assertChosen(List<UUID> expectedIds) throws Exception {
         ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(captor.capture());
@@ -408,6 +453,19 @@ class MultiPermanentChoiceAiStrategyTest {
                 new MultiPermanentChoiceContext.EachPlayerChoosesCreaturesWithTotalPowerAtMostChoice(
                         aiPlayerId, maxPower, List.of(), List.of(), "Power-limited choice"),
                 "Choose creatures to keep.");
+    }
+
+    private PendingInteraction.MultiPermanentChoice etbGraveyardGroupChoice(MultiTargetConstraint constraint,
+            List<UUID> cardIds) {
+        Card source = new Card();
+        source.setName("Graveyard-targeting source");
+        source.setMultiTargetConstraint(constraint);
+        var pending = new PermanentChoiceContext.ETBTokenMultiTargetTrigger(source, aiPlayerId, List.of(),
+                UUID.randomUUID(), List.of(), 0, 0, List.of(), 0, List.of(), false, null, null);
+        return new PendingInteraction.MultiPermanentChoice(
+                aiPlayerId, List.of(), List.of(), cardIds, cardIds.size(),
+                new MultiPermanentChoiceContext.EtbGraveyardCardTargetGroup(pending),
+                "Choose target cards.");
     }
 
     private static Permanent creature(String name, int power) {

@@ -4,20 +4,25 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import lombok.extern.slf4j.Slf4j;
 
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesWithTotalPowerCost;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * Answers multi-permanent-or-player selections: the AI prefers the opponent's strongest
  * permanents (by effective power), falling back to the first valid targets (permanents, players, then cards, as
- * in a vote over graveyard cards) when none are the opponent's permanents. Exact-count untap choices fill any remaining mandatory slots from the
+ * in a vote over graveyard cards) when none are the opponent's permanents; an ETB target group limited to one card
+ * per graveyard falls back to the first offered card of each graveyard. Exact-count untap choices fill any remaining mandatory slots from the
  * valid permanents. Power-limited keep choices use the permanents' effective power and never
  * submit a selection above the limit.
  */
@@ -106,7 +111,7 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
                     validTargets.addAll(validPlayerIds);
                 }
                 if (validCardIds != null) {
-                    validTargets.addAll(validCardIds);
+                    validTargets.addAll(onePerGraveyardIfLimited(interaction, validCardIds, ctx));
                 }
                 chosen = validTargets.stream().limit(interaction.maxCount()).toList();
             }
@@ -114,6 +119,38 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
 
         log.info("AI: Choosing {} permanents or players in game {}", chosen.size(), ctx.gameId());
         ctx.gameActions().answerInteraction(new InteractionAnswer.PermanentsChosen(chosen));
+    }
+
+    /**
+     * The offered graveyard cards an ETB target group may take together: a source limited to one target per
+     * graveyard (Mysterious Stranger's {@link MultiTargetConstraint#ONE_PER_CONTROLLER_IF_ABLE}, or
+     * {@link MultiTargetConstraint#AT_MOST_ONE_PER_CONTROLLER}) keeps only the first offered card of each
+     * graveyard, which still covers every graveyard holding an offered card.
+     */
+    private static List<UUID> onePerGraveyardIfLimited(PendingInteraction.MultiPermanentChoice interaction,
+            List<UUID> validCardIds, AiInteractionContext ctx) {
+        PermanentChoiceContext.ETBTokenMultiTargetTrigger pending = switch (interaction.context()) {
+            case MultiPermanentChoiceContext.EtbGraveyardCardTargetGroup group -> group.pending();
+            case MultiPermanentChoiceContext.EtbPlayerTargetGroup group -> group.pending();
+            case null, default -> null;
+        };
+        if (pending == null || pending.sourceCard() == null) {
+            return validCardIds;
+        }
+        MultiTargetConstraint constraint = pending.sourceCard().getMultiTargetConstraint();
+        if (constraint != MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER
+                && constraint != MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE) {
+            return validCardIds;
+        }
+        Set<UUID> graveyardOwners = new HashSet<>();
+        List<UUID> kept = new ArrayList<>();
+        for (UUID cardId : validCardIds) {
+            UUID owner = ctx.gameQueryService().findGraveyardOwnerById(ctx.gameData(), cardId);
+            if (owner == null || graveyardOwners.add(owner)) {
+                kept.add(cardId);
+            }
+        }
+        return kept;
     }
 
     /** The fewest of the valid creatures whose total power reaches {@code totalPower}: the most powerful first. */
