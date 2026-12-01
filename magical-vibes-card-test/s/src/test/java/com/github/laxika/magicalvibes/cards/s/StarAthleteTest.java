@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class StarAthleteTest extends BaseCardTest {
 
     @Test
+    @DisplayName("The target's controller may sacrifice it instead of being dealt damage")
     void controllerMaySacrificeTheTarget() {
         addCreatureReady(player1, new StarAthlete());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
@@ -34,6 +36,7 @@ class StarAthleteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Deals 5 damage to the target's controller when they keep it")
     void controllerMayDeclineAndTakeDamage() {
         addCreatureReady(player1, new StarAthlete());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
@@ -48,6 +51,23 @@ class StarAthleteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nothing happens when the target left before the ability resolves")
+    void nothingHappensWhenTheTargetLeft() {
+        addCreatureReady(player1, new StarAthlete());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
+
+        declareAttackers(List.of(0));
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        // Only Star Athlete's 3 combat damage: the ability deals none.
+        harness.assertLife(player2, 17);
+    }
+
+    @Test
+    @DisplayName("Blitz grants haste, draws on death and sacrifices it at the next end step")
     void blitzGrantsHasteDrawsOnDeathAndSacrificesAtTheNextEndStep() {
         harness.setHand(player1, List.of(new StarAthlete()));
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
@@ -70,6 +90,7 @@ class StarAthleteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Blitz grants haste as soon as the spell resolves")
     @CardUsed(StarAthlete.class)
     void blitzHasHasteImmediatelyWhenTheSpellResolves() {
         harness.setHand(player1, List.of(new StarAthlete()));
@@ -84,6 +105,7 @@ class StarAthleteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A normal cast neither grants haste nor schedules the sacrifice")
     @CardUsed(StarAthlete.class)
     void normalCastingDoesNotGrantHasteOrScheduleSacrifice() {
         harness.setHand(player1, List.of(new StarAthlete()));
@@ -106,6 +128,7 @@ class StarAthleteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target your own permanent, and you take the damage when you keep it")
     @CardUsed(StarAthlete.class)
     void canTargetYourOwnNonlandPermanentAndDeclineSacrifice() {
         addCreatureReady(player1, new StarAthlete());
@@ -121,6 +144,7 @@ class StarAthleteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A blitzed Star Athlete sacrificed to its own ability draws a card")
     @CardUsed(StarAthlete.class)
     void blitzDrawsWhenSacrificedBeforeTheEndStep() {
         harness.setHand(player1, List.of(new StarAthlete()));
@@ -143,6 +167,7 @@ class StarAthleteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A normally cast Star Athlete draws nothing when it dies")
     @CardUsed(StarAthlete.class)
     void normallyCastCreatureDoesNotDrawWhenItDies() {
         harness.setHand(player1, List.of(new StarAthlete()));

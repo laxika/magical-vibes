@@ -157,11 +157,11 @@ class ThePitTest extends BaseCardTest {
         advanceToUpkeep(player1);
         resolveAllTriggers();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(choice.validIds()).containsExactlyInAnyOrder(bears.getId(), thopter.getId());
-        harness.handlePermanentChosen(player1, thopter.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(thopter.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(demon, bears).doesNotContain(thopter);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(thopter.getCard());

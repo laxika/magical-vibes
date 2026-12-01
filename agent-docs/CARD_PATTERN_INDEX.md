@@ -446,7 +446,7 @@ This index has been split into smaller files for faster lookup. Each file is und
 | Squad, repeatable additional cost, token copies, attacking tokens | CARD_PATTERNS_PERMANENTS_STATIC.md |
 | buyback, return spell to hand | CARD_PATTERNS_LANDS_SPELLS.md |
 | attack trigger, death trigger, upkeep trigger | CARD_PATTERNS_CREATURES_TRIGGERED.md |
-| attack trigger, target controller may sacrifice or take damage | `s/StarAthlete.java` + `TargetPermanentControllerMaySacrificeOrDamageEffect` |
+| attack trigger, target controller may sacrifice or take damage | `s/StarAthlete.java` + `UnlessPaysEffect` with a `SacrificePermanentCost` of the target |
 | attack trigger, memory counter, copy exiled creature cards | CARD_PATTERNS_CREATURES_TRIGGERED.md and EFFECTS_QUICK_REFERENCE.md |
 | controller end-step trigger, memory counter, copy creature card in exile | `t/TheAnimus.java` and EFFECTS_QUICK_REFERENCE.md |
 | combat damage mill + energy, brain counter, copy activated abilities from marked exiled cards | `r/RexCyberHound.java` and EFFECTS_QUICK_REFERENCE.md |

@@ -214,7 +214,7 @@ class RiteOfBelzenlokTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, chosen.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(demon, other).doesNotContain(chosen);
         harness.assertInGraveyard(player1, "Baloth Gorger");

@@ -1799,7 +1799,7 @@ public class ResolutionCostPaymentService {
     }
 
     private static String withArticle(String noun) {
-        if (noun.startsWith("another ") || noun.startsWith("a ") || noun.startsWith("an ")) {
+        if (noun.startsWith("another ") || noun.startsWith("a ") || noun.startsWith("an ") || noun.startsWith("that ")) {
             return noun;
         }
         return ("aeiou".indexOf(Character.toLowerCase(noun.charAt(0))) >= 0 ? "an " : "a ") + noun;
@@ -2131,7 +2131,9 @@ public class ResolutionCostPaymentService {
 
     /**
      * The filter context of a resolving entry's source, or {@code null} without an entry; it names the card of the
-     * permanent the entry targets, so "another" than that one ({@code PermanentIsTargetCardPredicate}) can be judged.
+     * permanent the entry targets, so "another" than that one ({@code PermanentIsTargetCardPredicate}) can be judged,
+     * and carries the source as it last existed, so an Aura that left still names the creature it enchanted
+     * ("another creature" than that one, {@code PermanentIsHostOfSourceAuraPredicate}; CR 608.2h).
      */
     private FilterContext filterContext(GameData gameData, StackEntry entry) {
         if (entry == null) {
@@ -2143,6 +2145,7 @@ public class ResolutionCostPaymentService {
                 .withSourceCardId(entry.getCard() == null ? null : entry.getCard().getId())
                 .withSourceControllerId(entry.getControllerId())
                 .withSourcePermanentId(entry.getSourcePermanentId())
+                .withSourcePermanentSnapshot(entry.getSourcePermanentSnapshot())
                 .withTargetCardId(target == null ? null : target.getOriginalCard().getId());
     }
 

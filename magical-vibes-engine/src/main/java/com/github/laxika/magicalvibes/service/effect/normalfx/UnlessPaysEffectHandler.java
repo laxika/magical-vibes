@@ -1009,7 +1009,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
 
     /** "a creature", "an Island"; a description that already reads with its determiner ("another creature") as it is. */
     private static String article(String noun) {
-        if (noun.startsWith("another ") || noun.startsWith("a ") || noun.startsWith("an ")) {
+        if (noun.startsWith("another ") || noun.startsWith("a ") || noun.startsWith("an ") || noun.startsWith("that ")) {
             return noun;
         }
         return ("aeiou".indexOf(Character.toLowerCase(noun.charAt(0))) >= 0 ? "an " : "a ") + noun;

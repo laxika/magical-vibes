@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.j.JhovallRider;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -81,8 +80,6 @@ class UnnaturalHungerTest extends BaseCardTest {
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.SacrificeCreature.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(volunteers.getId(), rider.getId());
         assertThat(choice.validIds()).doesNotContain(enchanted.getId());
     }
@@ -217,6 +214,38 @@ class UnnaturalHungerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore);
+    }
+
+    @Test
+    @DisplayName("The creature it enchanted stays out of the sacrifice choices after the Aura leaves")
+    void enchantedCreatureStaysExcludedAfterAuraLeaves() {
+        Permanent enchanted = attachToOpponentCreature(new HiredGiant());
+        Permanent volunteers = addCreatureReady(player2, new FreshVolunteers());
+        Permanent aura = findPermanent(player1, "Unnatural Hunger");
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        advanceToUpkeep(player2);
+        gd.playerBattlefields.get(player1.getId()).remove(aura);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(enchanted).doesNotContain(volunteers);
+        harness.assertInGraveyard(player2, "Fresh Volunteers");
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore);
+    }
+
+    @Test
+    @DisplayName("Its controller isn't asked when the enchanted creature is their only creature")
+    void notAskedWithoutAnotherCreature() {
+        attachToOpponentCreature(new HiredGiant());
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        advanceToUpkeep(player2);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        harness.assertOnBattlefield(player2, "Hired Giant");
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 4);
     }
 
     private Permanent attachToOpponentCreature(Card creatureCard) {

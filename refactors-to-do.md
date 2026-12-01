@@ -19,9 +19,9 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 577 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 576 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
-ledger steps `entry 16 F1` to `entry 16 F5`); and 25 step-10 lines stay on their own records. The retired effect merge
+ledger steps `entry 16 F1` to `entry 16 F5`); and 23 step-10 lines stay on their own records. The retired effect merge
 plan's sibling merges are all done (the last, `TapCreatureCost`, ledger step `entry 16 M16`). One line each: the class or
 card, what it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
 
@@ -54,8 +54,6 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Tariff (`EachPlayerSacrificesGreatestManaValueCreatureUnlessPaysEffect`): needs a ransom read from the object (its mana cost).
 - Whirlwind Denial (`CounterOpponentsSpellsAndAbilitiesUnlessPaysEffect`): stays its own record (owner's decision U2: APNAP choices, then one counter); its payment is on `ResolutionCostPaymentService`.
 - Fade Away, Killing Wave (`EachCreatureControllerSacrificesPermanentUnlessPaysEffect`, `KillingWaveEffect`): stay (a chosen subset paid as one event, their rulings).
-- Enchanter's Bane, Star Athlete (`TargetPermanentControllerMaySacrificeOrDamageEffect`): an "unless" whose damage is dealt by the target; fold onto `UnlessPaysEffect` with a `DamageFromSourceCost` dealt by another permanent.
-- Unnatural Hunger (`SacrificeOtherCreatureOrDamageEffect`): a sacrifice ransom; the record's other cards are "if you can't" steps already.
 - The cost pairs beside `MayEffect` (`Sacrifice…Cost`, `Exile…Cost`, `Return…ToHandCost`, `PutCounterOn…Cost`): one cost per verb with a subject, CR 118.12's "if you do" being the choice to pay.
 - `PayLifeOrPayManaCost` (Redirect Lightning, the Defiler units): stays beside `AnyOfCost` (orchestrator's decision U7 Q5).
 - Rescuer Sphinx, Mariposa Military Base, Channel (the last of May's 11): unique (as-enters choices; Channel is a timed special action).
@@ -71,7 +69,7 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Other: `SacrificeEachMatchingPermanentEffect` (7 cards), `RegenerateAllOwnCreaturesEffect` (6), the reveal heads, Mirrorform's copier set (`EachControlledPermanentBecomesCopyOfTargetNonAuraPermanentEffect`): not audited for a fold yet.
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files).
 
-#### Blocked records by cause (577)
+#### Blocked records by cause (576)
 
 #### The first half prompts mid-step (blocked-step-model) (24)
 
@@ -507,7 +505,7 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `EachOtherPlayerDrawsCardEffect`: the 4 non-gift files moved (Words of Wisdom, Deadpool Trading Card, Master of the Feast to DrawCardEffect(1, eachOpponent()); Baleful Mastery to ChoosePlayerEffect.opponent() + DrawCardEffect(1, playersThisWay(CHOOSE)), its multiplayer ruling).
 - `TargetOpponentCreatesTokenEffect`: declares no target and derives the opponent (two players): the target or promised opponent must reach the entry before it can be a subject; also fires the gift-given event.
 
-#### Other (each note names the missing part) (199)
+#### Other (each note names the missing part) (198)
 
 - `ActivePlayerDiscardsHandThenDrawsEffect`: not a step-model problem (draw is a fixed 3, reads no step); the record survives only to declare Oath of Scholars' player target. MayEffect(SequenceEffect.of(DiscardHandEffect(activePlayer()), DrawCardEffect(3, activePlayer())), ACTIVE_PLAYER) works once a target-only declaration exists; missing: a no-op player-target step/TargetSpec (sibling Oaths need it too)
 - `ActivePlayerExilesCardFromGraveyardEffect`: "if the player doesn't" also covers an accepted exile from an empty graveyard: needs the player graveyard choice to record an EXILE step (Web of Inertia).
@@ -692,7 +690,6 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `RevealUntilNonlandBottomThenDealManaValueDamageEffect`: the reveal-until step and the library step exist (Erratic Explosion and Calibrated Blast would split); left: Kaboom!'s repeat of the whole process for each target in turn order, which keeps the record.
 - `RiskyMoveEffect`: Risky Move: 'choose a creature you control and an opponent' is two CHOOSE steps (ChoosePermanentsEffect, ChoosePlayerEffect).
 - `SacrificeEnchantedPermanentAndReattachSourceAuraEffect`: no 'attach the source Aura to a permanent that player controls' primitive after the sacrifice.
-- `SacrificeOtherCreatureOrDamageEffect`: different verb (sacrifice or be dealt damage, asks); its recipient became a PlayerSubject player (you() or triggeringPlayer()).
 - `SacrificePermanentAndReturnTargetCardsFromGraveyardEffect`: its cast-time graveyard targets are special-cased by class in SpellCastingService, TargetLegalityService and GameActionAvailabilityService; Victimize.
 - `SacrificePermanentThenEffect`: run 7 split 111 of its 121 cards (SacrificePermanentsEffect + ConditionalEffect(sacrificed(), X | QueueReflexiveAbilityEffect(X))); kept for engine-internal uses (Forage, MayPayTapAndSacrificePermanent.
 - `SacrificeSelfUnlessEscapedEffect`: conditional (not escaped) wrapper around SacrificeSelfEffect: a ConditionalEffect once an escaped condition exists (step 9).

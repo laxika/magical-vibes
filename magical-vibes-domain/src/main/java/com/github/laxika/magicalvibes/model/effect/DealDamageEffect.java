@@ -989,9 +989,10 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
      * groups declares a benign spec over any player or permanent (its groups' filters say what each target may be;
      * protection stops either target whatever the polarity, CR 702.16b; a harmful flag would make the AI's
      * activated-ability ranking aim the dealer, its own creature, as an opposing target); a target creature dealing
-     * damage to players or to each other creature declares the creature, harmful when the creatures dealt damage are
-     * its own controller's (Alpha Brawl); "deals damage to target player" is harmful; a non-target dealer's set
-     * declares nothing. {@code null}: the recipient's spec.
+     * damage to each other creature declares the creature, harmful when the creatures dealt damage are its own
+     * controller's (Alpha Brawl); a target permanent dealing damage to players declares a permanent, harmful,
+     * the card's target filter naming which (a creature; Enchanter's Bane's enchantment); "deals damage to target
+     * player" is harmful; a non-target dealer's set declares nothing. {@code null}: the recipient's spec.
      */
     private TargetSpec dealerTargetSpec() {
         if (readsTwoTargetGroups() && recipient == Recipient.CREATURE) {
@@ -1011,7 +1012,7 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
         }
         if (recipient == Recipient.PLAYERS) {
             if (dealers.declaresTarget()) {
-                return TargetSpec.harmful(TargetPredicates.creature());
+                return TargetSpec.harmful(TargetPredicates.permanent());
             }
             if (players.declaresTarget()) {
                 return TargetSpec.harmful(TargetPredicates.player());
