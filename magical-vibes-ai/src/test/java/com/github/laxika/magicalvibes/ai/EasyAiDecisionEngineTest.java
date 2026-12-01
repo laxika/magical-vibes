@@ -87,6 +87,9 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SpiritFlare;
 import com.github.laxika.magicalvibes.cards.s.StrengthOfTheTajuru;
 import com.github.laxika.magicalvibes.cards.t.Tromokratis;
+import com.github.laxika.magicalvibes.cards.t.TheFourthDoctor;
+import com.github.laxika.magicalvibes.cards.t.TheTenthDoctor;
+import com.github.laxika.magicalvibes.cards.t.TwiceUponATimeUnlikelyMeeting;
 import com.github.laxika.magicalvibes.cards.t.TolarianScholar;
 import com.github.laxika.magicalvibes.cards.t.ToralfGodOfFury;
 import com.github.laxika.magicalvibes.cards.t.TorgaarFamineIncarnate;
@@ -3661,6 +3664,76 @@ class EasyAiDecisionEngineTest {
             assertThat(target.getMarkedDamage()).isEqualTo(3);
             assertThat(testGd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNull();
             assertThat(testGd.playerManaPools.get(aiTestPlayer.getId()).getTotal()).isZero();
+        }
+    }
+
+    @Nested
+    @DisplayName("Cast-only-if conditions (Twice Upon a Time)")
+    class CastConditionTests {
+
+        private GameTestHarness testHarness;
+        private Player aiTestPlayer;
+        private GameData testGd;
+        private EasyAiDecisionEngine easyAi;
+
+        @BeforeEach
+        void setUpHarness() {
+            testHarness = new GameTestHarness();
+            aiTestPlayer = testHarness.getPlayer2();
+            testGd = testHarness.getGameData();
+            testHarness.skipMulligan();
+            testHarness.clearMessages();
+
+            FakeConnection aiConn = new FakeConnection("ai-easy-cast-condition-test");
+            testHarness.getSessionManager().registerPlayer(aiConn, aiTestPlayer.getId(), "Bob");
+            easyAi = new EasyAiDecisionEngine(testGd.id, aiTestPlayer, testHarness.getGameRegistry(),
+                    testHarness.getGameService(), testHarness.getGameQueryService(),
+                    testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(),
+                    testHarness.getGameActionAvailabilityService(), testHarness.getCastingCostService(),
+                    testHarness.getCastingPermissionService(), testHarness.getTargetValidationService(),
+                    testHarness.getTargetLegalityService());
+
+            testHarness.forceActivePlayer(aiTestPlayer);
+            testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            testHarness.clearPriorityPassed();
+            testGd.status = GameStatus.RUNNING;
+            testGd.interaction.clearAwaitingInput();
+            testGd.stack.clear();
+            for (int i = 0; i < 6; i++) {
+                testHarness.addToBattlefieldAndReturn(aiTestPlayer, new Island()).setSummoningSick(false);
+            }
+        }
+
+        @Test
+        @CardUsed({TwiceUponATimeUnlikelyMeeting.class, Island.class})
+        @DisplayName("Easy AI does not cast Twice Upon a Time without two Doctors even though its Adventure is castable")
+        void doesNotCastMainFaceWhoseCastConditionFails() {
+            TwiceUponATimeUnlikelyMeeting twice = new TwiceUponATimeUnlikelyMeeting();
+            testHarness.setHand(aiTestPlayer, List.of(twice));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).isEmpty();
+            assertThat(testGd.playerHands.get(aiTestPlayer.getId())).containsExactly(twice);
+            assertThat(testGd.playerManaPools.get(aiTestPlayer.getId()).getTotal()).isZero();
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId()))
+                    .allMatch(permanent -> !permanent.isTapped());
+        }
+
+        @Test
+        @CardUsed({TwiceUponATimeUnlikelyMeeting.class, TheFourthDoctor.class, TheTenthDoctor.class,
+                Island.class})
+        @DisplayName("Easy AI casts Twice Upon a Time while it controls two Doctors")
+        void castsMainFaceWhenCastConditionHolds() {
+            testHarness.addToBattlefield(aiTestPlayer, new TheFourthDoctor());
+            testHarness.addToBattlefield(aiTestPlayer, new TheTenthDoctor());
+            TwiceUponATimeUnlikelyMeeting twice = new TwiceUponATimeUnlikelyMeeting();
+            testHarness.setHand(aiTestPlayer, List.of(twice));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).hasSize(1);
+            assertThat(testGd.stack.getFirst().getCard().getName()).isEqualTo("Twice Upon a Time");
         }
     }
 

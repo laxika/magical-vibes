@@ -2390,6 +2390,13 @@ public abstract class AiDecisionEngine {
         if (!canAffordSpell(gameData, card, virtualPool)) {
             return false;
         }
+        // The engine query also accepts a card through its Adventure or Omen face, but the AI only
+        // casts the main face, so that face's own "cast this spell only if …" condition must hold
+        // (Twice Upon a Time without two Doctors).
+        if (card.getCastCondition() != null
+                && !castingPermissionService.canCastWithCastCondition(gameData, aiPlayer.getId(), card)) {
+            return false;
+        }
         if (isUnsupportedAlternateHandOnlyRoute(gameData, card, virtualPool)) {
             return false;
         }

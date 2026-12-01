@@ -96,7 +96,9 @@ import com.github.laxika.magicalvibes.cards.v.Victimize;
 import com.github.laxika.magicalvibes.cards.w.WearTear;
 
 import com.github.laxika.magicalvibes.cards.v.Vivisection;
+import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -230,6 +232,62 @@ class MediumAiDecisionEngineTest {
             mountain.setSummoningSick(false);
             gd.playerBattlefields.get(aiPlayer.getId()).add(mountain);
         }
+    }
+
+    /**
+     * An Adventure card whose main face ({3}{U}: draw two) may be cast only while its caster controls
+     * a creature, and whose Adventure face ({U}: draw a card) has no such condition — the engine's
+     * playability query accepts it through the Adventure face even when the main face is barred.
+     */
+    private static Card creatureGatedAdventureCard() {
+        Card adventure = new Card();
+        adventure.setName("Small Insight");
+        adventure.setType(CardType.SORCERY);
+        adventure.setManaCost("{U}");
+        adventure.addSpellEffect(new DrawCardEffect(1));
+
+        Card card = new Card();
+        card.setName("Gated Insight");
+        card.setType(CardType.SORCERY);
+        card.setManaCost("{3}{U}");
+        card.setBackFaceCard(adventure);
+        card.addCastingOption(new AdventureCast("{U}"));
+        card.setCastCondition(new ControlsPermanentCount(1, new PermanentIsCreaturePredicate()));
+        card.addSpellEffect(new DrawCardEffect(2));
+        return card;
+    }
+
+    @Test
+    @CardUsed(Island.class)
+    @DisplayName("Medium AI does not cast a main face whose cast condition fails even though its Adventure is castable")
+    void doesNotCastMainFaceWhoseCastConditionFails() {
+        giveAiPriority();
+        giveAiIslands(4);
+        Card gated = creatureGatedAdventureCard();
+        harness.setHand(aiPlayer, List.of(gated));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(aiPlayer.getId())).containsExactly(gated);
+        assertThat(gd.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).allMatch(permanent -> !permanent.isTapped());
+    }
+
+    @Test
+    @CardUsed({GrizzlyBears.class, Island.class})
+    @DisplayName("Medium AI casts a main face once its cast condition holds")
+    void castsMainFaceWhenCastConditionHolds() {
+        giveAiPriority();
+        giveAiIslands(4);
+        harness.addToBattlefield(aiPlayer, new GrizzlyBears());
+        Card gated = creatureGatedAdventureCard();
+        harness.setHand(aiPlayer, List.of(gated));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(gated);
     }
 
     @Test
