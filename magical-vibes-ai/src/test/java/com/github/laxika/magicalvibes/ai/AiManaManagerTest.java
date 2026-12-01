@@ -37,7 +37,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerGainsControlOfSourceCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.TapCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -276,7 +275,7 @@ class AiManaManagerTest {
                 true,
                 null,
                 List.of(
-                        new TapCreatureCost(new PermanentIsCreaturePredicate(), true, false),
+                        new TapMultiplePermanentsCost(1, new PermanentIsCreaturePredicate(), true),
                         new AwardAnyColorManaEffect()),
                 "{T}, Tap an untapped creature you control: Add one mana of any color."));
         Permanent perm = new Permanent(card);

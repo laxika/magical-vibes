@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TapCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -22,7 +22,8 @@ public class ZulaportChainmage extends Card {
                 true,
                 null,
                 List.of(
-                        new TapCreatureCost(new PermanentHasSubtypePredicate(CardSubtype.ALLY), true, false),
+                        new TapMultiplePermanentsCost(1, new PermanentHasSubtypePredicate(CardSubtype.ALLY), true)
+                                .withDescription("Ally"),
                         new LoseLifeEffect(2, Subjects.targetPlayer())
                 ),
                 "{T}, Tap an untapped Ally you control: Target opponent loses 2 life.",

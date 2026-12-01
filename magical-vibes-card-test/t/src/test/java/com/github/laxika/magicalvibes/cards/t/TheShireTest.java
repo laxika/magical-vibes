@@ -70,7 +70,7 @@ class TheShireTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(shire), 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
     }
 
     @Test
@@ -134,7 +134,7 @@ class TheShireTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(shire), 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(creature.isTapped()).isFalse();
         assertThat(countPermanents(player1, "Food")).isZero();
     }
@@ -149,7 +149,7 @@ class TheShireTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(shire), 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(countPermanents(player1, "Food")).isZero();
     }
 

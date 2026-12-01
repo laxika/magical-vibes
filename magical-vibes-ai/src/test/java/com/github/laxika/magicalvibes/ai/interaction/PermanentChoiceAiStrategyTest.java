@@ -20,7 +20,7 @@ import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
-import com.github.laxika.magicalvibes.model.effect.TapCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -238,7 +238,7 @@ class PermanentChoiceAiStrategyTest {
             when(gameQueryService.isCreature(gameData, oppThreat)).thenReturn(true);
 
             var tapCost = sacrificeCostChoice(source.getId(),
-                    new TapCreatureCost(new PermanentIsCreaturePredicate()));
+                    new TapMultiplePermanentsCost(1, new PermanentIsCreaturePredicate()));
             strategy.answer(permanentChoice(aiPlayerId,
                     List.of(source.getId(), other.getId(), oppThreat.getId()), tapCost), context());
             assertChosen(oppThreat.getId());

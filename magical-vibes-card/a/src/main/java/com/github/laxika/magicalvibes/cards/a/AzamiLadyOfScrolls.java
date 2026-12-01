@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.TapCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
@@ -25,7 +25,8 @@ public class AzamiLadyOfScrolls extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false, null,
                 List.of(
-                        new TapCreatureCost(new PermanentHasSubtypePredicate(CardSubtype.WIZARD)),
+                        new TapMultiplePermanentsCost(1, new PermanentHasSubtypePredicate(CardSubtype.WIZARD))
+                                .withDescription("Wizard"),
                         new DrawCardEffect()),
                 "Tap an untapped Wizard you control: Draw a card."
         ));

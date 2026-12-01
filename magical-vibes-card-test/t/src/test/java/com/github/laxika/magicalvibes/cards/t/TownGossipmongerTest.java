@@ -38,7 +38,7 @@ class TownGossipmongerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(gossipmonger), null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature");
+                .hasMessageContaining("Not enough untapped permanents");
     }
 
     @Test
@@ -117,7 +117,7 @@ class TownGossipmongerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(gossipmonger), null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature");
+                .hasMessageContaining("Not enough untapped permanents");
 
         assertThat(gossipmonger.isTapped()).isFalse();
         assertThat(opponent.isTapped()).isFalse();

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TapCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -22,7 +22,8 @@ public class ShadowStinger extends Card {
                 false,
                 null,
                 List.of(
-                        new TapCreatureCost(new PermanentHasSubtypePredicate(CardSubtype.ROGUE), true, false),
+                        new TapMultiplePermanentsCost(1, new PermanentHasSubtypePredicate(CardSubtype.ROGUE), true)
+                                .withDescription("Rogue"),
                         new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.source())
                 ),
                 "Tap another untapped Rogue you control: This creature gains deathtouch until end of turn."

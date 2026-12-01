@@ -45,7 +45,7 @@ class DranasChosenTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(chosen), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(chosen.isTapped()).isFalse();
         assertThat(nonAlly.isTapped()).isFalse();
     }
@@ -104,7 +104,7 @@ class DranasChosenTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(chosen), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
 
         assertThat(chosen.isTapped()).isFalse();
         assertThat(tappedAlly.isTapped()).isTrue();

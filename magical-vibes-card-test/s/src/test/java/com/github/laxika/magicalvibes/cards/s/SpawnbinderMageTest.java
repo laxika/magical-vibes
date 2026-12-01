@@ -37,7 +37,7 @@ class SpawnbinderMageTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(mage), 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(mage.isTapped()).isFalse();
         assertThat(nonAlly.isTapped()).isFalse();
     }
@@ -85,7 +85,7 @@ class SpawnbinderMageTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(mage), 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
 
         assertThat(mage.isTapped()).isFalse();
         assertThat(target.isTapped()).isFalse();
@@ -98,7 +98,7 @@ class SpawnbinderMageTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(mage), 0, null, opposingAlly.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
 
         assertThat(mage.isTapped()).isFalse();
         assertThat(opposingAlly.isTapped()).isFalse();

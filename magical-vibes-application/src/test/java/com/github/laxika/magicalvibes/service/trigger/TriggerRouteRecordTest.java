@@ -67,7 +67,7 @@ import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
-import com.github.laxika.magicalvibes.model.effect.TapCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.TrainEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -2445,7 +2445,7 @@ class TriggerRouteRecordTest extends BaseCardTest {
     private void fixturesAreStationed(List<Card> cards) {
         for (Card card : cards) {
             card.addActivatedAbility(new ActivatedAbility(false, null,
-                    List.of(new TapCreatureCost(new PermanentIsCreaturePredicate(), true, true, false, true),
+                    List.of(new TapMultiplePermanentsCost(1, new PermanentIsCreaturePredicate(), true, true).asStation(),
                             new GainLifeEffect(1)), "Station"));
             Permanent spacecraft = harness.addToBattlefieldAndReturn(player1, card);
             rememberPermanents();

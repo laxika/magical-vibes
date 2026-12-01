@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
-import com.github.laxika.magicalvibes.model.effect.TapCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
@@ -31,7 +31,8 @@ public class SusurSecundiVoidAltar extends Card {
                 false,
                 null,
                 List.of(
-                        new TapCreatureCost(new PermanentIsCreaturePredicate(), true, true),
+                        new TapMultiplePermanentsCost(1, new PermanentIsCreaturePredicate(), true, true)
+                                .withDescription("creature"),
                         PutCountersEffect.onSelf(CounterType.CHARGE, new ChosenPermanentPower())
                 ),
                 "Tap another creature you control: Put charge counters equal to its power on Susur Secundi, Void Altar.",

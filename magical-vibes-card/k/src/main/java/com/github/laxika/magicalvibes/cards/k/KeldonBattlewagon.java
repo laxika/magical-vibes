@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeAtEndOfCombatEffect;
-import com.github.laxika.magicalvibes.model.effect.TapCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -24,7 +24,8 @@ public class KeldonBattlewagon extends Card {
                 false,
                 null,
                 List.of(
-                        new TapCreatureCost(new PermanentIsCreaturePredicate(), false, true),
+                        new TapMultiplePermanentsCost(1, new PermanentIsCreaturePredicate(), false, true)
+                                .withDescription("creature"),
                         BoostEffect.self(new ChosenPermanentPower(), new Fixed(0))),
                 "Tap an untapped creature you control: This creature gets +X/+0 until end of turn, "
                         + "where X is the power of the creature tapped this way."

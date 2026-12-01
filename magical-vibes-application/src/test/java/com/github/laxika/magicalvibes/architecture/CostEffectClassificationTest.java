@@ -112,7 +112,6 @@ class CostEffectClassificationTest {
             "SacrificeSelfCost",
             "SacrificeSourceEquipmentCost",
             "SacrificeXPermanentsCost",
-            "TapCreatureCost",
             "TapEnchantedPermanentCost",
             "TapGrantingEquipmentCost",
             "TapTwoCreaturesSharingTypeCost",

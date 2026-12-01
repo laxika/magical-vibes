@@ -19,7 +19,7 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TapCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -46,7 +46,8 @@ public class RescueSkiff extends Card {
                 false,
                 null,
                 List.of(
-                        new TapCreatureCost(new PermanentIsCreaturePredicate(), true, true),
+                        new TapMultiplePermanentsCost(1, new PermanentIsCreaturePredicate(), true, true)
+                                .withDescription("creature"),
                         PutCountersEffect.onSelf(CounterType.CHARGE, new ChosenPermanentPower())
                 ),
                 "Tap another untapped creature you control: Put charge counters equal to its power "

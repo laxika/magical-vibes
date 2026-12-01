@@ -86,14 +86,6 @@ public interface CostEffect extends CardEffect {
     }
 
     /**
-     * True when permanents tapped through {@link #tappedPermanentCount()} must be creatures in
-     * addition to matching {@link #consumedPermanentFilter()}.
-     */
-    default boolean tappedPermanentMustBeCreature() {
-        return false;
-    }
-
-    /**
      * True when the ability's source cannot be chosen through
      * {@link #consumedPermanentFilter()} to pay this cost.
      */

@@ -1019,8 +1019,6 @@ public class AiManaManager {
                     .filter(candidate -> !candidate.isTapped())
                     .filter(candidate -> !cost.excludesSourceFromConsumedPermanents()
                             || !candidate.getId().equals(source.getId()))
-                    .filter(candidate -> !cost.tappedPermanentMustBeCreature()
-                            || gameQueryService.isCreature(gameData, candidate))
                     .filter(candidate -> cost.consumedPermanentFilter() != null
                             && predicateEvaluationService.matchesPermanentPredicate(
                             gameData, candidate, cost.consumedPermanentFilter()))

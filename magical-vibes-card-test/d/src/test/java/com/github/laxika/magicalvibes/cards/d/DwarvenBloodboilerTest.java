@@ -39,7 +39,7 @@ class DwarvenBloodboilerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
     }
 
     @Test
@@ -67,7 +67,7 @@ class DwarvenBloodboilerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, opponentDwarf.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
     }
 
     @Test
@@ -80,7 +80,7 @@ class DwarvenBloodboilerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(nonDwarf.isTapped()).isFalse();
     }
 
@@ -137,7 +137,7 @@ class DwarvenBloodboilerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
     }
 
     @Test

@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.TapCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
@@ -32,7 +32,8 @@ public class TheEternityElevator extends Card {
                 false,
                 null,
                 List.of(
-                        new TapCreatureCost(new PermanentIsCreaturePredicate(), true, true),
+                        new TapMultiplePermanentsCost(1, new PermanentIsCreaturePredicate(), true, true)
+                                .withDescription("creature"),
                         PutCountersEffect.onSelf(CounterType.CHARGE, new ChosenPermanentPower())
                 ),
                 "Tap another creature you control: Put charge counters equal to its power on The Eternity Elevator.",

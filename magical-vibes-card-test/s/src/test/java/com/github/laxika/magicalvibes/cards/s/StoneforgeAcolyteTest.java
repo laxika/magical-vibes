@@ -62,7 +62,7 @@ class StoneforgeAcolyteTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(acolyte), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
     }
 
     @Test
@@ -201,7 +201,7 @@ class StoneforgeAcolyteTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(acolyte), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(acolyte.isTapped()).isFalse();
         assertThat(opposingAlly.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -215,7 +215,7 @@ class StoneforgeAcolyteTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(acolyte), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(acolyte.isTapped()).isFalse();
         assertThat(nonAlly.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();

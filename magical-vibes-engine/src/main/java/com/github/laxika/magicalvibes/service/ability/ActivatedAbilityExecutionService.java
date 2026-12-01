@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.service.ability;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfTypeLandsCouldProduceEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.TapCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RegisterDrawCardsAtNextUpkeepEffectHandler;
@@ -2330,7 +2330,7 @@ public class ActivatedAbilityExecutionService {
                 gameData.abilityActivationUsedTreasureMana.getOrDefault(permanent.getCard().getId(), false));
         // "The creature tapped this way": ChosenPermanentPower reads its power as the ability resolves (Impelled Giant).
         if (!trackedIds.isEmpty() && ability.getEffects().stream().anyMatch(effect ->
-                effect instanceof TapCreatureCost tapCost && tapCost.trackTappedCreaturePower())) {
+                effect instanceof TapMultiplePermanentsCost tapCost && tapCost.tracksSingleTappedPermanent())) {
             stackEntry.setChosenPermanentId(trackedIds.getLast());
         }
         int stackBeforeRollCosts = gameData.stack.size();

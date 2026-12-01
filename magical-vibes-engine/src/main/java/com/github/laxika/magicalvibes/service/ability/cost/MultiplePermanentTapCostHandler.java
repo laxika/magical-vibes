@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.ability.cost;
 
+import com.github.laxika.magicalvibes.model.rules.CrewEvent;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -18,8 +19,9 @@ import java.util.UUID;
  * Handles the {@link TapMultiplePermanentsCost} — the player must tap N untapped permanents
  * matching a {@link com.github.laxika.magicalvibes.model.filter.PermanentPredicate} filter
  * (e.g. "Tap five untapped Myr you control", or "Tap X untapped Knights you control" where X is the
- * value announced at activation). Unlike the single-tap handler, {@link #requiredCount()} returns
- * that count, and the player may be prompted multiple times.
+ * value announced at activation, or "Tap an untapped Ally you control" at a count of one).
+ * {@link #requiredCount()} returns that count, and the player may be prompted multiple times. A station cost
+ * also reports each tapped creature as stationing the source.
  *
  * <p>The cost's {@link com.github.laxika.magicalvibes.model.amount.DynamicAmount} count is evaluated
  * by the caller and passed in, because {@link #requiredCount()} has no game state to evaluate it
@@ -89,7 +91,12 @@ public class MultiplePermanentTapCostHandler implements PermanentChoiceCostHandl
         if (gameQueryService.cantBeChosen(gameData, chosen)) {
             throw new IllegalStateException("That permanent can't be chosen");
         }
+        Permanent sourcePermanent = cost.station() && sourcePermanentId != null
+                ? gameQueryService.findPermanentById(gameData, sourcePermanentId) : null;
         chosen.tap();
+        if (sourcePermanent != null) {
+            gameData.rulesEvents.occur(new CrewEvent.CreatureStations(sourcePermanent, chosen, player.getId()));
+        }
         gameData.rulesEvents.occur(new TapEvent.BecameTapped(chosen, null, true));
         gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " taps " , chosen.getCard(),
                 " as a cost."));

@@ -217,7 +217,7 @@ class GrandArchitectTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
     }
 
     @Test
@@ -286,7 +286,7 @@ class GrandArchitectTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(opponent.isTapped()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isZero();
     }
@@ -300,7 +300,7 @@ class GrandArchitectTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(creature.isTapped()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isZero();
     }

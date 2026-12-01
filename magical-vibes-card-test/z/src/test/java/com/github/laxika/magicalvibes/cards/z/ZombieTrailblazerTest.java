@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.z;
 import com.github.laxika.magicalvibes.cards.c.CabalCoffers;
 import com.github.laxika.magicalvibes.cards.s.SeasClaim;
 import com.github.laxika.magicalvibes.cards.s.SengirVampire;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -84,6 +87,27 @@ class ZombieTrailblazerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A noncreature Kindred Zombie permanent can be tapped to pay the ability")
+    void kindredZombieEnchantmentCanPay() {
+        Permanent trailblazer = addCreatureReady(player1, new ZombieTrailblazer());
+        trailblazer.tap();
+        Card kindredZombie = new Card();
+        kindredZombie.setName("Kindred Zombie enchantment");
+        kindredZombie.setType(CardType.ENCHANTMENT);
+        kindredZombie.setAdditionalTypes(Set.of(CardType.KINDRED));
+        kindredZombie.setSubtypes(List.of(CardSubtype.ZOMBIE));
+        Permanent enchantment = harness.addToBattlefieldAndReturn(player1, kindredZombie);
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new CabalCoffers());
+
+        harness.forceActivePlayer(player1);
+        harness.activateAbility(player1, 0, null, land.getId());
+        harness.passBothPriorities();
+
+        assertThat(enchantment.isTapped()).isTrue();
+        assertThat(gqs.effectiveBasicLandTypes(gd, land)).containsExactly(CardSubtype.SWAMP);
+    }
+
+    @Test
     @DisplayName("A non-Zombie cannot be tapped to pay the ability")
     void requiresAnUntappedZombieToPay() {
         Permanent trailblazer = addCreatureReady(player1, new ZombieTrailblazer());
@@ -98,7 +122,7 @@ class ZombieTrailblazerTest extends BaseCardTest {
         assertThat(trailblazer.isTapped()).isTrue();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, nonZombie.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
     }
 
     @Test
@@ -208,7 +232,7 @@ class ZombieTrailblazerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, land.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(opponentZombie.isTapped()).isFalse();
         assertThat(gqs.effectiveBasicLandTypes(gd, land)).isEmpty();
     }

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
-import com.github.laxika.magicalvibes.model.effect.TapCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
@@ -25,10 +24,10 @@ public class RelicOfLegends extends Card {
                 false,
                 null,
                 List.of(
-                        new TapCreatureCost(new PermanentAllOfPredicate(List.of(
+                        new TapMultiplePermanentsCost(1, new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),
                                 new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY)
-                        ))),
+                        ))).withDescription("legendary creature"),
                         new AwardAnyColorManaEffect()),
                 "Tap an untapped legendary creature you control: Add one mana of any color."
         ));

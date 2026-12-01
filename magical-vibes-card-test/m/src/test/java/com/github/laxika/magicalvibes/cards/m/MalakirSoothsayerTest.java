@@ -42,7 +42,7 @@ class MalakirSoothsayerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(soothsayer), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(soothsayer.isTapped()).isFalse();
     }
 
@@ -91,7 +91,7 @@ class MalakirSoothsayerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(soothsayer), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(soothsayer.isTapped()).isFalse();
     }
 
@@ -103,7 +103,7 @@ class MalakirSoothsayerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(soothsayer), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(soothsayer.isTapped()).isFalse();
         assertThat(ally.isTapped()).isFalse();
     }
@@ -129,7 +129,7 @@ class MalakirSoothsayerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(soothsayer), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(soothsayer.isTapped()).isFalse();
         assertThat(nonAlly.isTapped()).isFalse();
     }

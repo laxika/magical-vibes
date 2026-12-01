@@ -34,7 +34,7 @@ class OnduWarClericTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(cleric), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
     }
 
     @Test
@@ -77,7 +77,7 @@ class OnduWarClericTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(cleric), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(cleric.isTapped()).isFalse();
         harness.assertLife(player1, 20);
         assertThat(gd.stack).isEmpty();
@@ -90,7 +90,7 @@ class OnduWarClericTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(cleric), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(cleric.isTapped()).isFalse();
         assertThat(ally.isTapped()).isFalse();
         harness.assertLife(player1, 20);

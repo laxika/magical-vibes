@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TapCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
@@ -23,7 +23,8 @@ public class Earthcraft extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false, null,
                 List.of(
-                        new TapCreatureCost(new PermanentIsCreaturePredicate()),
+                        new TapMultiplePermanentsCost(1, new PermanentIsCreaturePredicate())
+                                .withDescription("creature"),
                         new UntapPermanentsEffect(Subjects.target())),
                 "Tap an untapped creature you control: Untap target basic land.",
                 new PermanentPredicateTargetFilter(

@@ -1,12 +1,12 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.i.IncitedRabble;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.TapCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 
 import java.util.List;
 
@@ -24,7 +24,8 @@ public class TownGossipmonger extends Card {
                 true,
                 null,
                 List.of(
-                        new TapCreatureCost(new PermanentTruePredicate(), true, false),
+                        new TapMultiplePermanentsCost(1, new PermanentIsCreaturePredicate(), true)
+                                .withDescription("creature"),
                         new TransformSelfEffect()),
                 "{T}, Tap an untapped creature you control: Transform this creature."
         ));

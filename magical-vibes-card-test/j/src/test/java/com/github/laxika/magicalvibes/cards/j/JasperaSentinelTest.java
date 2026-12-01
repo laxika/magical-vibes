@@ -55,7 +55,7 @@ class JasperaSentinelTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(sentinel.isTapped()).isFalse();
         assertThat(opposingHelper.isTapped()).isFalse();
     }
@@ -117,7 +117,7 @@ class JasperaSentinelTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, sentinelIndex, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
     }
 }
 

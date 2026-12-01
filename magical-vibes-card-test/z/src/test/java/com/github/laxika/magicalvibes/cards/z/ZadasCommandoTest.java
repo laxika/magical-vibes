@@ -41,7 +41,7 @@ class ZadasCommandoTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(commando), 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(commando.isTapped()).isFalse();
         assertThat(nonAlly.isTapped()).isFalse();
     }
@@ -92,7 +92,7 @@ class ZadasCommandoTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(commando), 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(commando.isTapped()).isFalse();
         harness.assertLife(player2, 20);
     }
@@ -104,7 +104,7 @@ class ZadasCommandoTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(commando), 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(commando.isTapped()).isFalse();
         assertThat(ally.isTapped()).isFalse();
     }

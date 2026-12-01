@@ -192,7 +192,7 @@ class FieldSurgeonTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, surgeon), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature");
+                .hasMessageContaining("Not enough untapped permanents");
         assertThat(target.isTapped()).isFalse();
     }
 

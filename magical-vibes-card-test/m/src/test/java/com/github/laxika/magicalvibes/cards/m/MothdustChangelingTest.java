@@ -137,7 +137,7 @@ class MothdustChangelingTest extends BaseCardTest {
         int idx = gd.playerBattlefields.get(player1.getId()).indexOf(changeling);
         assertThatThrownBy(() -> harness.activateAbility(player1, idx, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
     }
 
     @Test
@@ -150,6 +150,6 @@ class MothdustChangelingTest extends BaseCardTest {
         int idx = gd.playerBattlefields.get(player1.getId()).indexOf(changeling);
         assertThatThrownBy(() -> harness.activateAbility(player1, idx, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
     }
 }

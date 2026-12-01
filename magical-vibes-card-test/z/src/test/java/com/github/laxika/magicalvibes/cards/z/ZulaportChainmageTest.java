@@ -35,7 +35,7 @@ class ZulaportChainmageTest extends BaseCardTest {
         assertThatThrownBy(() ->
                 harness.activateAbility(player1, battlefieldIndex(chainmage), 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(chainmage.isTapped()).isFalse();
 
         addCreatureReady(player1, new ZulaportChainmage());
@@ -99,7 +99,7 @@ class ZulaportChainmageTest extends BaseCardTest {
         assertThatThrownBy(() ->
                 harness.activateAbility(player1, battlefieldIndex(chainmage), 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
 
         assertThat(chainmage.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -114,7 +114,7 @@ class ZulaportChainmageTest extends BaseCardTest {
         assertThatThrownBy(() ->
                 harness.activateAbility(player1, battlefieldIndex(chainmage), 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("No untapped matching creature to tap");
+                .hasMessageContaining("Not enough untapped permanents to tap");
 
         assertThat(chainmage.isTapped()).isFalse();
         assertThat(ally.isTapped()).isFalse();

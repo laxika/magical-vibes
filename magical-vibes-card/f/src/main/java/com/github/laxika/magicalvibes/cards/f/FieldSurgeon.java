@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.TapCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -18,7 +18,8 @@ public class FieldSurgeon extends Card {
                 false,
                 null,
                 List.of(
-                        new TapCreatureCost(new PermanentIsCreaturePredicate()),
+                        new TapMultiplePermanentsCost(1, new PermanentIsCreaturePredicate())
+                                .withDescription("creature"),
                         PreventDamageEffect.nextToTargetCreature(1)),
                 "Tap an untapped creature you control: Prevent the next 1 damage that would be dealt to target creature this turn.",
                 TargetFilters.creature()

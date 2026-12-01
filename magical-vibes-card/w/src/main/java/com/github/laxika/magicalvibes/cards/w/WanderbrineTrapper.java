@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TapCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -19,7 +19,8 @@ public class WanderbrineTrapper extends Card {
                 true,
                 "{1}",
                 List.of(
-                        new TapCreatureCost(new PermanentIsCreaturePredicate(), true, false),
+                        new TapMultiplePermanentsCost(1, new PermanentIsCreaturePredicate(), true)
+                                .withDescription("creature"),
                         new TapPermanentsEffect(Subjects.target())),
                 "{1}, {T}, Tap another untapped creature you control: Tap target creature an opponent controls.",
                 TargetFilters.creatureAnOpponentControls()
