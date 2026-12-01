@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CreatureDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageShield;
 import com.github.laxika.magicalvibes.model.SourceKeyedRedirectShield;
 import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
@@ -187,8 +186,6 @@ public class DamageSourceChoiceSupport {
         Set<UUID> ids = new LinkedHashSet<>();
         Stream.of(
                 gameData.shields(CreatureDamageRedirectShield.class).stream().map(CreatureDamageRedirectShield::damageSourceId),
-                gameData.shields(PlayerSourceNextDamageRedirectShield.class).stream()
-                        .map(PlayerSourceNextDamageRedirectShield::sourcePermanentId),
                 gameData.shields(PlayerSourceNextDamageShield.class).stream().map(PlayerSourceNextDamageShield::sourceId),
                 gameData.shields(SourceNextDamageToAnyTargetShield.class).stream()
                         .map(SourceNextDamageToAnyTargetShield::sourceId),

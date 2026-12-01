@@ -23,8 +23,8 @@ import java.util.UUID;
 /**
  * Resolves {@link RedirectNextDamageFromChosenSourceToSelfEffect}: one {@link SourceKeyedRedirectShield} until end of
  * turn for each source the effect names, with the recipients and the destination fixed as it resolves. A spell source
- * keeps its card's graveyard stay, so a later cast of that card is not covered (CR 400.7). With its destination
- * permanent gone, or no source, nothing happens.
+ * keeps its card's graveyard stay, so a later cast of that card is not covered (CR 400.7). With its destination or
+ * recipient permanent gone, or no source, nothing happens.
  */
 @Component
 @RequiredArgsConstructor
@@ -60,6 +60,16 @@ public class RedirectNextDamageFromChosenSourceToSelfEffectHandler implements No
             destinationId = players.getFirst();
             destinationName = gameData.playerIdToName.get(destinationId);
         }
+        UUID protectedPermanentId = null;
+        String protectedPermanentName = null;
+        if (e.recipientPermanent() != null) {
+            Permanent recipient = subjectResolutionService.permanent(gameData, entry, effect, e.recipientPermanent());
+            if (recipient == null) {
+                return;
+            }
+            protectedPermanentId = recipient.getId();
+            protectedPermanentName = FaceDownVisibility.publicName(gameData, recipient);
+        }
         Set<UUID> protectedPlayers = e.recipients() == null ? null
                 : Set.copyOf(new LinkedHashSet<>(subjectResolutionService.players(gameData, entry, effect,
                         e.recipients())));
@@ -67,8 +77,8 @@ public class RedirectNextDamageFromChosenSourceToSelfEffectHandler implements No
             boolean spell = gameQueryService.findPermanentById(gameData, sourceId) == null
                     && gameData.stack.stream().anyMatch(onStack -> onStack.isIdentifiedBy(sourceId));
             gameData.addShield(new SourceKeyedRedirectShield(sourceId,
-                    spell ? gameData.graveyardEntryVersion(sourceId) : -1, protectedPlayers, destinationId,
-                    e.wholeTurn(), e.combatOnly()));
+                    spell ? gameData.graveyardEntryVersion(sourceId) : -1, protectedPlayers, protectedPermanentId,
+                    destinationId, e.wholeTurn(), e.combatOnly()));
             Card sourceCard = damageSourceChoiceSupport.sourceCard(gameData, sourceId);
             if (sourceCard == null) {
                 continue;
@@ -78,14 +88,16 @@ public class RedirectNextDamageFromChosenSourceToSelfEffectHandler implements No
             String sourceName = permanent != null ? FaceDownVisibility.publicName(gameData, permanent)
                     : FaceDownVisibility.publicName(gameData, sourceCard);
             gameLogService.append(gameData, GameLog.text(logLine(gameData, e, sourceName, protectedPlayers,
-                    destinationName)));
+                    protectedPermanentName, destinationName)));
         }
     }
 
     private static String logLine(GameData gameData, RedirectNextDamageFromChosenSourceToSelfEffect e,
-                                  String sourceName, Set<UUID> protectedPlayers, String destinationName) {
+                                  String sourceName, Set<UUID> protectedPlayers, String protectedPermanentName,
+                                  String destinationName) {
         String damage = e.combatOnly() ? "combat damage" : "damage";
-        String recipients = protectedPlayers == null ? ""
+        String recipients = protectedPermanentName != null ? " to " + protectedPermanentName
+                : protectedPlayers == null ? ""
                 : " to " + String.join(" or ", protectedPlayers.stream().map(gameData.playerIdToName::get).toList());
         String destination = destinationName != null ? destinationName : sourceName + "'s controller";
         return e.wholeTurn()

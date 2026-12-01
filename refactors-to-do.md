@@ -19,9 +19,9 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 584 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 582 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
-ledger steps `entry 16 F1` to `entry 16 F5`); 24 step-10 leftovers stay on their own records; and 16 sibling merges are left from
+ledger steps `entry 16 F1` to `entry 16 F5`); 23 step-10 leftovers stay on their own records; and 16 sibling merges are left from
 the retired effect merge plan. One line each: the class or card, what it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
 
 **Why it matters.** Each is a record a new card can't reuse and a handler that copies rules knowledge the shared pieces already
@@ -72,7 +72,6 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Other: `SacrificeEachMatchingPermanentEffect` (7 cards), `RegenerateAllOwnCreaturesEffect` (6), the reveal heads, Mirrorform's copier set (`EachControlledPermanentBecomesCopyOfTargetNonAuraPermanentEffect`): not audited for a fold yet.
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files).
 - Confiscation Coup and Behemoth of Vault 0 keep their pay-energy records: Coup is now `UnlessPaysEffect.youMayPay(new PayEnergyCost(new TargetManaValue()), new GainControlOfTargetEffect(Duration.PERMANENT))` (a fold run; mind the AI's control-stealing view); Behemoth's reflexive "that permanent" was fixed by rules-fixes run MC-2e (2026-11-28).
-- Eye for an Eye, Harm's Way, Jade Monolith, Shaman en-Kor, General's Regalia, Nova Pentacle: their chosen-source handlers now ask `DamageSourceChoiceSupport.choosable` (rules-fixes DM-3); fold them onto `ChooseDamageSourceEffect` plus a step that reads the choice.
 
 #### Sibling merges left from the effect merge plan (16)
 
@@ -125,7 +124,7 @@ plan's evidence and gotchas are in `git show de9189717c8:agent-docs/EFFECT_MERGE
 - `TapCreatureCost` into `TapMultiplePermanentsCost`: its own prompt and error strings, the creature check in its handler, and
   `trackTappedCreaturePower`, read by `instanceof` in `AbilityActivationService` and only defined for one creature (step 11).
 
-#### Blocked records by cause (584)
+#### Blocked records by cause (582)
 
 #### The first half prompts mid-step (blocked-step-model) (24)
 
@@ -248,7 +247,7 @@ over `acceptedPlayers()`).
 - `ShuffleTargetPermanentsThenEachControllerMayCastEffect`: Guff Rewrites History: each player who controlled a shuffled permanent may cast the nonland card they exiled for free: a resolution cast offered to several players in turn, which no step does.
 - `TargetPlayerExilesFromHandEffect`: each has its own per-player choose-then-exile loop and riders (play permission, return on leave, face down).
 
-#### A subject or step result that does not exist yet (73)
+#### A subject or step result that does not exist yet (71)
 
 - `ActivePlayerReturnsCardFromGraveyardToHandEffect`: declares the player target the trigger restricts, but the recorded active player returns: no subject for that player, and another return path (Oath of Ghouls).
 - `AnimateChosenOwnPermanentEffect`: Turbocharged Escape's 'it perpetually becomes an artifact creature' needs a card subject naming a chosen permanent's card (cardsThisWay(CHOOSE) names chosen cards only); one user, no ledger row waits for that subject.
@@ -310,8 +309,6 @@ over `acceptedPlayers()`).
 - `PreventCombatDamageFromAttackingCreaturesUnlessPaysEffect`: left: forEach fits but PreventDamageEffect takes scopes, not subjects ('prevent all combat damage that would be dealt by that creature this turn' over thisWay(CHOOSE)); AssignNoCombatDamageEffect differs (unpreventable damage); a one-card subject (Heroism).
 - `PutCardToBattlefieldThenEffect`: the hand subject and the put step's RETURN exist; left: eight cards whose then-effects read the chosen card's id through the carrier entry, and attacking entry, which the put step lacks.
 - `PutChosenCardFromHandOntoBattlefieldEffect`: payload of the spellbook and conjure follow-ups: their chosen object is no step result a CardSubject reads; two cards.
-- `RedirectTargetCreatureNextDamageFromChosenSourceToControllerEffect`: recipient is a player here and a permanent in its sibling: no subject names both.
-- `RedirectTargetCreatureNextDamageFromChosenSourceToSelfEffect`: recipient is a player here and a permanent in its sibling: no subject names both.
 - `ReturnCreaturesBlockingOrBlockedByTargetEffect`: no subject or predicate names what blocks or is blocked by the target; one card (Trial).
 - `ReturnedPermanentFightsTargetCreatureEffect`: left: 'it fights' needs the returned permanent as the reflexive's fighter; no fight verb takes a fighter subject and QueueReflexiveAbilityEffect has no about-returned form (aboutPickedPermanent can't be reused: 7 handlers read picks).
 - `ReturnTargetPermanentToHandThenEffect`: 11 of 12 cards split (runs 2-3); left: Ashiok (TargetPlayerExilesFromHandEffect has no subject).

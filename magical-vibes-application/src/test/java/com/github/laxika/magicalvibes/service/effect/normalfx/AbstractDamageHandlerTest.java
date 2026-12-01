@@ -137,9 +137,6 @@ abstract class AbstractDamageHandlerTest {
                 .thenAnswer(inv -> inv.getArgument(3));
         lenient().when(damagePreventionService.applySourceRedirectShields(eq(gd), any(), any(), anyInt()))
                 .thenAnswer(inv -> inv.getArgument(3));
-        lenient().when(damagePreventionService.applyPlayerSourceNextDamageRedirectShield(
-                        eq(gd), any(), any(), anyInt()))
-                .thenAnswer(inv -> inv.getArgument(3));
         lenient().when(damagePreventionService.applyPlayerNextSourceDamageShield(
                         eq(gd), any(), any(), anyInt()))
                 .thenAnswer(inv -> inv.getArgument(3));

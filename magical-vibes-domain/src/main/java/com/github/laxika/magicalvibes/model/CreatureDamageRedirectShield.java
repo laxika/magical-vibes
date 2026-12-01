@@ -15,8 +15,7 @@ import java.util.UUID;
  *       consumed. Used by Zealous Inquisitor.</li>
  *   <li><b>Next-event</b> ({@link #NEXT_EVENT} amount): the next single damage event matching the
  *       source filter would deal to the protected creature this turn is redirected in full, then the
- *       shield is consumed. A non-null {@code damageSourceId} is used by Jade Monolith; a null source
- *       matches any source and is used by Mirrorwood Treefolk.</li>
+ *       shield is consumed. A null source matches any source (Mirrorwood Treefolk).</li>
  *   <li><b>Combat-only</b> ({@code combatOnly} set): the shield is checked only for combat damage.
  *       Used by Shield Dancer.</li>
  * </ul>

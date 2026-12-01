@@ -1,26 +1,38 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.SourceDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import java.util.List;
-import java.util.UUID;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.UUID;
+
+/**
+ * Resolves {@link PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect}: a {@link SourceDamageRedirectShield} over
+ * its controller and their permanents for each source the effect names, sized by the evaluated amount, sending the
+ * damage to the entry's target. Nothing happens without a target, a positive amount or a source.
+ */
 @Component
 @RequiredArgsConstructor
 public class PreventDamageFromChosenSourceAndRedirectToAnyTargetEffectHandler implements NormalEffectHandlerBean {
 
-    private final PreventionSupport preventionSupport;
-    private final DamageSourceChoiceSupport damageSourceChoiceSupport;
-    private final PlayerInputService playerInputService;
     private final AmountEvaluationService amountEvaluationService;
+    private final SubjectResolutionService subjectResolutionService;
+    private final DamageSourceChoiceSupport damageSourceChoiceSupport;
+    private final GameQueryService gameQueryService;
+    private final GameLogService gameLogService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -37,16 +49,16 @@ public class PreventDamageFromChosenSourceAndRedirectToAnyTargetEffectHandler im
         int amount = amountEvaluationService.evaluate(gameData, e.amount(), AmountContext.forStackEntry(entry, null));
         if (amount <= 0) return;
 
-        List<UUID> validIds = damageSourceChoiceSupport.choosable(gameData, entry);
-
-        if (validIds.isEmpty()) {
-            preventionSupport.broadcastNoDamageSourcesForChoice(gameData);
-            return;
+        String playerName = gameData.playerIdToName.get(controllerId);
+        for (UUID sourceId : subjectResolutionService.damageSourceIds(gameData, entry, effect, e.source())) {
+            gameData.addShield(new SourceDamageRedirectShield(controllerId, sourceId, amount, redirectTargetId));
+            Permanent permanent = gameQueryService.findPermanentById(gameData, sourceId);
+            Card sourceCard = permanent == null ? damageSourceChoiceSupport.sourceCard(gameData, sourceId) : null;
+            String sourceName = permanent != null ? FaceDownVisibility.publicName(gameData, permanent)
+                    : sourceCard != null ? FaceDownVisibility.publicName(gameData, sourceCard) : "the chosen source";
+            gameLogService.append(gameData, GameLog.text("The next " + amount + " damage " + sourceName
+                    + " would deal to " + playerName + " or permanents " + playerName
+                    + " controls is dealt to another target instead."));
         }
-
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.RedirectDamageSourceChoice(controllerId, amount, redirectTargetId));
-        playerInputService.beginPermanentChoice(gameData, controllerId, validIds,
-                "Choose a source. The next " + amount + " damage it would deal to you or your permanents is redirected.");
     }
 }

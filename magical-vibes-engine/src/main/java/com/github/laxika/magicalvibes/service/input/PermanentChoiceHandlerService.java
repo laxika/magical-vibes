@@ -758,8 +758,6 @@ public class PermanentChoiceHandlerService {
             battlefieldHandler.handlePreventDamageSourceChoice(gameData, permanentId, preventSource);
         } else if (context instanceof PermanentChoiceContext.GuardDogsPermanentChoice) {
             battlefieldHandler.handleGuardDogsPermanentChoice(gameData, permanentId);
-        } else if (context instanceof PermanentChoiceContext.RedirectDamageSourceChoice redirectSource) {
-            battlefieldHandler.handleRedirectDamageSourceChoice(gameData, permanentId, redirectSource);
         } else if (context instanceof PermanentChoiceContext.RedirectCreatureDamageSourceChoice redirectCreatureSource) {
             battlefieldHandler.handleRedirectCreatureDamageSourceChoice(gameData, permanentId, redirectCreatureSource);
         } else if (context instanceof PermanentChoiceContext.PreventDamageToTargetFromSourceChoice preventTargetSource) {
@@ -774,10 +772,6 @@ public class PermanentChoiceHandlerService {
             battlefieldHandler.handlePreventNextDamageFromSourceToPermanentChoice(gameData, permanentId, preventNextPermanent);
         } else if (context instanceof PermanentChoiceContext.PreventNextDamageFromSourceToYouAndYourCreaturesChoice preventNextYouAndCreatures) {
             battlefieldHandler.handlePreventNextDamageFromSourceToYouAndYourCreaturesChoice(gameData, permanentId, preventNextYouAndCreatures);
-        } else if (context instanceof PermanentChoiceContext.EyeForAnEyeSourceChoice eyeForAnEye) {
-            battlefieldHandler.handleEyeForAnEyeSourceChoice(gameData, permanentId, eyeForAnEye);
-        } else if (context instanceof PermanentChoiceContext.RedirectPlayerDamageSourceChoice redirectToPlayer) {
-            battlefieldHandler.handleRedirectPlayerDamageSourceChoice(gameData, permanentId, redirectToPlayer);
         } else if (context instanceof PermanentChoiceContext.RandomOpponentDamageChoice randomDamage) {
             triggerHandler.handleRandomOpponentDamageChoice(gameData, permanentId, randomDamage);
         } else if (context instanceof PermanentChoiceContext.EarthbendThenFightTarget earthbendFight) {

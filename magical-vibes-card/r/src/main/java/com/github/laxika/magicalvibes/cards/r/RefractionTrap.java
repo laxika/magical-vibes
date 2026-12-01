@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.OpponentCastSpellThisTurn;
+import com.github.laxika.magicalvibes.model.effect.ChooseDamageSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -27,6 +28,7 @@ public class RefractionTrap extends Card {
                                 new CardTypePredicate(CardType.SORCERY)))));
         addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{W}")),
                 new OpponentCastSpellThisTurn(redInstantOrSorcery), false));
+        addSpellEffect(ChooseDamageSourceEffect.any());
         addSpellEffect(new PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect(3));
     }
 }

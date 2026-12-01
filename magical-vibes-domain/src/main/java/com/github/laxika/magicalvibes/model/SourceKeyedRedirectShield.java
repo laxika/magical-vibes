@@ -16,7 +16,8 @@ import java.util.UUID;
  * @param sourceStay         for a spell source, its card's graveyard-entry version as the shield was made, so a later
  *                           cast of that card is a new object the shield doesn't cover (CR 400.7); {@code -1} otherwise
  * @param protectedPlayerIds the only recipients whose damage is redirected, all of them players; {@code null} for
- *                           damage to any player or permanent
+ *                           damage to any player or permanent (or to {@code protectedPermanentId})
+ * @param protectedPermanentId the one permanent whose damage is redirected ("to target creature"), or {@code null}
  * @param destinationId      the player or permanent the damage is dealt to instead; {@code null} for the source's
  *                           controller as it deals the damage
  * @param allThisTurn        whether it redirects all such damage this turn rather than the next time only
@@ -26,6 +27,7 @@ public record SourceKeyedRedirectShield(
         UUID sourceId,
         long sourceStay,
         Set<UUID> protectedPlayerIds,
+        UUID protectedPermanentId,
         UUID destinationId,
         boolean allThisTurn,
         boolean combatOnly) implements CardEffect {

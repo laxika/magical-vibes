@@ -18,8 +18,8 @@ import java.util.UUID;
 
 /**
  * Redirection effects (CR 614.9) for damage to a player: Harsh Judgment, the source-keyed redirections
- * (Reflect Damage, Opal-Eye, Mirror Strike, Soltari Guerrillas, Goblin Psychopath, Reverberation), Aegis of
- * Honor, Harm's Way, General's Regalia, Saving Grace, Glarecaster, Martyrdom, Vengeful Archon and the creatures
+ * (Reflect Damage, Opal-Eye, Mirror Strike, Soltari Guerrillas, Goblin Psychopath, Reverberation, General's Regalia),
+ * Aegis of Honor, Harm's Way, Saving Grace, Glarecaster, Martyrdom, Vengeful Archon and the creatures
  * and Auras that absorb their controller's damage. A redirect to another player keeps the same event, so that player's effects
  * now apply to it (CR 616.2) while effects already applied stay spent (CR 614.5); damage redirected
  * to a permanent is dealt to it at once.
@@ -68,12 +68,6 @@ class PlayerDamageRedirects extends PlayerDamageCandidateSource {
                         ctx -> prevention.hasSourceRedirectShield(ctx.gameData(), ctx.playerId(), ctx.damageSourceId()),
                         ctx -> "Redirect damage from " + ctx.sourceName() + " (Harm's Way)",
                         ctx -> redirected(ctx, prevention.applySourceRedirectShields(
-                                ctx.gameData(), ctx.playerId(), ctx.damageSourceId(), ctx.amount()))),
-                effect("PlayerSourceNextRedirect", REDIRECT,
-                        ctx -> prevention.hasPlayerSourceNextDamageRedirectShield(
-                                ctx.gameData(), ctx.playerId(), ctx.damageSourceId()),
-                        ctx -> "Redirect the next damage from " + ctx.sourceName() + " to a creature",
-                        ctx -> redirected(ctx, prevention.applyPlayerSourceNextDamageRedirectShield(
                                 ctx.gameData(), ctx.playerId(), ctx.damageSourceId(), ctx.amount()))),
                 new Rule<PlayerDamageContext>("TurnRedirectToCreature", REDIRECT, false,
                         ctx -> prevention.applicableTurnDamageRedirectToCreatureShields(ctx.gameData(),

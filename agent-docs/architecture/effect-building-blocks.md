@@ -478,7 +478,9 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `fromInstantAndSorcerySpells()`, `fromSourcesOfChosenColor()`, `dealtBy(filter)`, `preventing(amount)`); `PreventNextDamageByTargetCreatureEffect`,
   `PreventDamageAndAddPlusCountersEffect` (CR 615.12), `DamageCantBePreventedEffect` (`GameQueryService.isDamagePreventable`).
 - Redirects: `RedirectYourDamageToTargetCreatureThisTurnEffect.to(destination, RedirectedDamage)`, `RedirectNextDamageEffect.allThisTurn`,
-  `RedirectNextDamageFromChosenSourceToSelfEffect` (one `SourceKeyedRedirectShield` per source, CR 614.9), `RedirectPlayerDamageToSelfEffect`.
+  `RedirectNextDamageFromChosenSourceToSelfEffect` (one `SourceKeyedRedirectShield` per source, CR 614.9; recipients `.dealtTo(players)` or
+  `.dealtToPermanent(permanent)`), `RedirectPlayerDamageToSelfEffect`. "A source of your choice" is `ChooseDamageSourceEffect` then the verb reading
+  `thisWay(CHOOSE)`: these redirects, `PreventNextDamageByTargetCreatureEffect`, `PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect`, `EyeForAnEyeEffect`.
 - Multipliers and plus-N: `DoubleDamageFromCreaturesEffect.fromSourcesYouControl` / `.onlyDoubling(DamageScope)`,
   `DoubleDamageToOpponentsAndTheirPermanentsEffect`, `DoubleControllerDamageEffect`, `BoostControllerDamageThisTurnEffect`,
   `AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect`, read by `GameQueryService.getAdditionalDamageBonuses` (one option per

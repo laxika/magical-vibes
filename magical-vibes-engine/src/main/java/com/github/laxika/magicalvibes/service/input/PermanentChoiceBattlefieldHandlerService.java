@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnStepSupport;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 
 import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
-import com.github.laxika.magicalvibes.model.EyeForAnEyeShield;
 import com.github.laxika.magicalvibes.model.PlayerSourceDamagePrevention;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardPileDisposition;
@@ -27,9 +26,7 @@ import com.github.laxika.magicalvibes.model.PendingPileSeparation;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageShield;
-import com.github.laxika.magicalvibes.model.SourceDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -1316,27 +1313,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
-    public void handleRedirectDamageSourceChoice(GameData gameData, UUID permanentId,
-                                                  PermanentChoiceContext.RedirectDamageSourceChoice redirectSource) {
-        Card chosenSource = findDamageSourceCard(gameData, permanentId);
-        if (chosenSource == null) {
-            throw new IllegalStateException("Chosen damage source no longer exists");
-        }
-
-        UUID controllerId = redirectSource.controllerId();
-        gameData.addShield(new SourceDamageRedirectShield(
-                controllerId, permanentId, redirectSource.amount(), redirectSource.redirectTargetId()));
-
-        String playerName = gameData.playerIdToName.get(controllerId);
-        gameLogService.append(gameData, GameLog.textCardText("The next " + redirectSource.amount() + " damage ",
-                chosenSource,
-                " would deal to " + playerName + " or permanents " + playerName + " controls is dealt to another target instead."));
-        log.info("Game {} - {} chose {} as redirect damage source (up to {} damage redirected)",
-                gameData.id, playerName, chosenSource.getName(), redirectSource.amount());
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
     public void handleRedirectCreatureDamageSourceChoice(GameData gameData, UUID permanentId,
                                                          PermanentChoiceContext.RedirectCreatureDamageSourceChoice redirectSource) {
         Card chosenCard = findDamageSourceCard(gameData, permanentId);
@@ -1344,50 +1320,19 @@ public class PermanentChoiceBattlefieldHandlerService {
             throw new IllegalStateException("Chosen damage source no longer exists");
         }
 
-        int redirectAmount = redirectSource.nextEventOnly()
-                ? CreatureDamageRedirectShield.NEXT_EVENT
-                : CreatureDamageRedirectShield.UNLIMITED;
         gameData.addShield(new CreatureDamageRedirectShield(
                 redirectSource.protectedCreatureId(), permanentId,
-                redirectAmount, redirectSource.redirectTargetId()));
+                CreatureDamageRedirectShield.UNLIMITED, redirectSource.redirectTargetId()));
         gameData.addWaitingDamageSource(permanentId, chosenCard);
 
         Permanent protectedPerm = gameQueryService.findPermanentById(gameData, redirectSource.protectedCreatureId());
         String protectedName = protectedPerm != null ? FaceDownVisibility.publicName(gameData, protectedPerm) : "target creature";
-        // The redirect target may be a player (Jade Monolith) or a permanent (Oracle's Attendants).
-        String redirectName = gameData.playerIdToName.get(redirectSource.redirectTargetId());
-        if (redirectName == null) {
-            Permanent redirectPerm = gameQueryService.findPermanentById(gameData, redirectSource.redirectTargetId());
-            redirectName = redirectPerm != null ? FaceDownVisibility.publicName(gameData, redirectPerm) : "another creature";
-        }
-        String prefix = redirectSource.nextEventOnly() ? "The next time " : "All damage ";
-        String suffix = redirectSource.nextEventOnly()
-                ? " would deal damage to " + protectedName + " this turn, that damage is dealt to " + redirectName + " instead."
-                : " would deal to " + protectedName + " this turn is dealt to " + redirectName + " instead.";
-        gameLogService.append(gameData, GameLog.textCardText(prefix, chosenCard, suffix));
+        Permanent redirectPerm = gameQueryService.findPermanentById(gameData, redirectSource.redirectTargetId());
+        String redirectName = redirectPerm != null ? FaceDownVisibility.publicName(gameData, redirectPerm) : "another creature";
+        gameLogService.append(gameData, GameLog.textCardText("All damage ", chosenCard,
+                " would deal to " + protectedName + " this turn is dealt to " + redirectName + " instead."));
         log.info("Game {} - {} chose {} as creature damage redirect source", gameData.id,
                 gameData.playerIdToName.get(redirectSource.controllerId()), chosenCard.getName());
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleRedirectPlayerDamageSourceChoice(GameData gameData, UUID permanentId,
-                                                       PermanentChoiceContext.RedirectPlayerDamageSourceChoice redirectSource) {
-        Card chosenSource = findDamageSourceCard(gameData, permanentId);
-        if (chosenSource == null) {
-            throw new IllegalStateException("Chosen damage source no longer exists");
-        }
-
-        gameData.addShield(new PlayerSourceNextDamageRedirectShield(
-                redirectSource.controllerId(), permanentId, redirectSource.redirectTargetId()));
-        gameData.addWaitingDamageSource(permanentId, chosenSource);
-
-        Permanent destination = gameQueryService.findPermanentById(gameData, redirectSource.redirectTargetId());
-        String destinationName = destination != null ? FaceDownVisibility.publicName(gameData, destination) : "the target creature";
-        gameLogService.append(gameData, GameLog.textCardText("The next time ", chosenSource,
-                " would deal damage to you this turn, that damage is dealt to " + destinationName + " instead."));
-        log.info("Game {} - {} chose {} as player damage redirect source", gameData.id,
-                gameData.playerIdToName.get(redirectSource.controllerId()), chosenSource.getName());
 
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
@@ -1527,45 +1472,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         gameLogService.append(gameData, GameLog.text("The next time " + sourceName + " would deal damage to "
                 + playerName + " and/or creatures they control this turn, it is prevented."));
         log.info("Game {} - {} chose {} as Shadowbane next-damage prevention source", gameData.id, playerName, sourceName);
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleEyeForAnEyeSourceChoice(GameData gameData, UUID permanentId,
-                                              PermanentChoiceContext.EyeForAnEyeSourceChoice ctx) {
-        Permanent chosenPermanent = gameQueryService.findPermanentById(gameData, permanentId);
-        StackEntry chosenSpell = chosenPermanent == null
-                ? gameQueryService.findStackEntryByCardId(gameData, permanentId) : null;
-        StackEntry chosenAbility = chosenPermanent == null && chosenSpell == null
-                ? gameData.stack.stream()
-                        .filter(entry -> permanentId.equals(entry.getSourcePermanentId()))
-                        .findFirst().orElse(null)
-                : null;
-        Card chosenCard = chosenPermanent != null ? chosenPermanent.getCard()
-                : chosenSpell != null ? chosenSpell.getCard()
-                : chosenAbility != null ? chosenAbility.getCard()
-                : findDamageSourceCard(gameData, permanentId);
-        if (chosenCard == null) {
-            throw new IllegalStateException("Chosen source no longer exists");
-        }
-
-        UUID controllerId = ctx.controllerId();
-        // A card known only as it last was (a graveyard card a spell targets) has no controller.
-        UUID sourceControllerId = chosenPermanent != null
-                ? gameQueryService.findPermanentController(gameData, permanentId)
-                : chosenSpell != null ? chosenSpell.getControllerId()
-                : chosenAbility != null ? chosenAbility.getControllerId() : null;
-        gameData.addShield(new com.github.laxika.magicalvibes.model.EyeForAnEyeShield(
-                controllerId, permanentId, ctx.eyeCard(), controllerId, sourceControllerId));
-
-        String playerName = gameData.playerIdToName.get(controllerId);
-        String sourceName = chosenPermanent != null
-                ? FaceDownVisibility.publicName(gameData, chosenPermanent.getCard())
-                : FaceDownVisibility.publicName(gameData, chosenCard);
-        String logEntry = "The next time " + sourceName + " would deal damage to " + playerName
-                + " this turn, that much damage is also dealt to " + sourceName + "'s controller.";
-        gameLogService.append(gameData, GameLog.text(logEntry));
-        log.info("Game {} - {} chose {} as Eye for an Eye reflection source", gameData.id, playerName, sourceName);
 
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }

@@ -35,7 +35,6 @@ import com.github.laxika.magicalvibes.model.PlayerCounterType;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PlayerNextDamageRedirectShield;
-import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.SourceKeyedRedirectShield;
@@ -2079,6 +2078,9 @@ public class DamagePreventionService {
                 || !shield.protectedPlayerIds().contains(recipientPlayerId))) {
             return false;
         }
+        if (shield.protectedPermanentId() != null && !shield.protectedPermanentId().equals(recipientPermanentId)) {
+            return false;
+        }
         UUID destinationId = destination(shield, sourceControllerId);
         if (!isRedirectDestination(gameData, destinationId)) {
             return false;
@@ -2271,7 +2273,7 @@ public class DamagePreventionService {
             }
 
             if (shield.isNextEvent()) {
-                // Next-event (Jade Monolith, Mirrorwood Treefolk): redirect all of this one damage event,
+                // Next-event (Mirrorwood Treefolk): redirect all of this one damage event,
                 // then consume the shield.
                 gameData.endFloatingEffect(fe);
                 gameData.pendingSourceRedirectDamage.add(new SourceDamageRedirectShield(
@@ -2508,33 +2510,6 @@ public class DamagePreventionService {
         }
         return remaining;
     }
-
-    /**
-     * General's Regalia: redirect the next damage event from a chosen source that would be dealt to
-     * the controller onto a fixed creature. This protects only the player, not their permanents.
-     */
-    public int applyPlayerSourceNextDamageRedirectShield(GameData gameData, UUID protectedPlayerId,
-                                                         UUID sourcePermanentId, int damage) {
-        if (damage <= 0 || protectedPlayerId == null || sourcePermanentId == null
-                || !gameData.hasShields(PlayerSourceNextDamageRedirectShield.class)) return damage;
-
-        for (FloatingContinuousEffect fe : gameData.shieldEffects(PlayerSourceNextDamageRedirectShield.class)) {
-            PlayerSourceNextDamageRedirectShield shield = (PlayerSourceNextDamageRedirectShield) fe.effect();
-            if (!shield.protectedPlayerId().equals(protectedPlayerId)
-                    || !shield.sourcePermanentId().equals(sourcePermanentId)) continue;
-
-            Permanent destination = gameQueryService.findPermanentById(gameData,
-                    shield.redirectTargetPermanentId());
-            if (destination == null || !gameQueryService.isCreature(gameData, destination)) continue;
-
-            gameData.endFloatingEffect(fe);
-            gameData.pendingSourceRedirectDamage.add(new SourceDamageRedirectShield(
-                    protectedPlayerId, sourcePermanentId, damage, destination.getId()));
-            return 0;
-        }
-        return damage;
-    }
-
     /**
      * The positions in the turn-long redirect shields of the shields that would
      * redirect this damage. Each shield is its own replacement effect (CR 616.1), so two Gideon's
@@ -3280,17 +3255,6 @@ public class DamagePreventionService {
                         && shield.damageSourceId().equals(sourcePermanentId)
                         && isRedirectDestination(gameData, shield.redirectTargetId()));
     }
-
-    /** Whether General's Regalia redirects the next damage from {@code sourcePermanentId} to this player. */
-    public boolean hasPlayerSourceNextDamageRedirectShield(GameData gameData, UUID protectedPlayerId,
-                                                           UUID sourcePermanentId) {
-        if (protectedPlayerId == null || sourcePermanentId == null) return false;
-        return gameData.shields(PlayerSourceNextDamageRedirectShield.class).stream()
-                .anyMatch(shield -> shield.protectedPlayerId().equals(protectedPlayerId)
-                        && shield.sourcePermanentId().equals(sourcePermanentId)
-                        && isCreatureOnBattlefield(gameData, shield.redirectTargetPermanentId()));
-    }
-
     /** Whether Glarecaster's shared shield redirects the next damage to this player. */
     public boolean hasSourcePermanentAndControllerNextDamageRedirectToPlayer(GameData gameData,
                                                                              UUID protectedPlayerId) {

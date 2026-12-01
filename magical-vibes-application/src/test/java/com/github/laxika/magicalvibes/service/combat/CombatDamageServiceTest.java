@@ -358,9 +358,6 @@ class CombatDamageServiceTest {
         lenient().when(damagePreventionService.applySourceRedirectShields(
                 eq(gameData), any(UUID.class), any(UUID.class), anyInt()))
                 .thenAnswer(inv -> (int) inv.getArgument(3));
-        lenient().when(damagePreventionService.applyPlayerSourceNextDamageRedirectShield(
-                        eq(gameData), any(UUID.class), any(UUID.class), anyInt()))
-                .thenAnswer(inv -> (int) inv.getArgument(3));
         lenient().when(damagePreventionService.applyChannelHarmPrevention(
                         eq(gameData), any(UUID.class), any(UUID.class), anyInt()))
                 .thenAnswer(inv -> (int) inv.getArgument(3));

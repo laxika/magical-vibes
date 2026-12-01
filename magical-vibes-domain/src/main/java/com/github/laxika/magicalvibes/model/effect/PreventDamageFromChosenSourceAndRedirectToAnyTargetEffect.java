@@ -1,27 +1,36 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 
 /**
- * Prevents the next N damage that a chosen source would deal to the controller and/or
- * permanents they control this turn, and deals that damage to any target instead.
- * The source is chosen on resolution (not a target). The redirect target is the spell's target.
- * Used by Harm's Way and Shining Shoal.
+ * "The next N damage that [source] would deal to you and/or permanents you control this turn is dealt to any target
+ * instead": one {@code SourceDamageRedirectShield} per source, sized N, whose redirected damage the source still deals
+ * to the spell's target. The source is the one a {@link ChooseDamageSourceEffect} before it chose
+ * ({@code thisWay(CHOOSE)}). Harm's Way, Shining Shoal, Refraction Trap. Known defects: Shining Shoal covers only
+ * "creatures you control", and Refraction Trap prevents the damage and deals that much itself, neither of which this
+ * models.
  *
- * @param amount the maximum amount of damage to prevent and redirect
+ * @param amount the most damage it redirects, evaluated as it resolves
+ * @param source whose damage is redirected
  */
-public record PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect(DynamicAmount amount) implements CardEffect {
+public record PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect(DynamicAmount amount, PermanentSubject source)
+        implements CardEffect {
 
-    /** Fixed amount ("the next 2 damage" — Harm's Way). */
+    /** "The next N damage that a source of your choice would deal …" (Harm's Way), after a {@link ChooseDamageSourceEffect}. */
     public PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect(int amount) {
-        this(new Fixed(amount));
+        this(new Fixed(amount), Subjects.thisWay(StepKind.CHOOSE));
     }
 
-    /** "The next X damage …" — X as chosen when the spell was cast (Shining Shoal). */
+    /**
+     * "The next X damage …": X as chosen when the spell was cast (Shining Shoal), after a
+     * {@link ChooseDamageSourceEffect}.
+     */
     public static PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect forX() {
-        return new PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect(new XValue());
+        return new PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect(new XValue(),
+                Subjects.thisWay(StepKind.CHOOSE));
     }
 
     @Override

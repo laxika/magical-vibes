@@ -128,12 +128,13 @@ class ShiningShoalTest extends BaseCardTest {
     @Test
     @DisplayName("A zero-X cast resolves without creating a damage redirect shield")
     void zeroXCreatesNoShield() {
-        addCreatureReady(player2, new GnarledMass());
+        Permanent source = addCreatureReady(player2, new GnarledMass());
         harness.setHand(player1, List.of(new ShiningShoal()));
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.castInstant(player1, 0, 0, player2.getId());
         harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, source.getId());
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.shields(SourceDamageRedirectShield.class)).isEmpty();

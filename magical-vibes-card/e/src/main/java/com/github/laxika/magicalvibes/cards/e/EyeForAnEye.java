@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.ChooseDamageSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.EyeForAnEyeEffect;
 
 @CardRegistration(set = "5ED", collectorNumber = "30")
@@ -13,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.EyeForAnEyeEffect;
 public class EyeForAnEye extends Card {
 
     public EyeForAnEye() {
+        addSpellEffect(ChooseDamageSourceEffect.any());
         addSpellEffect(new EyeForAnEyeEffect());
     }
 }

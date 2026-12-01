@@ -872,20 +872,11 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** Guard Dogs: choose a permanent you control to compare with the targeted creature's colors. */
     record GuardDogsPermanentChoice(UUID controllerId) implements PermanentChoiceContext {}
 
-    record RedirectDamageSourceChoice(UUID controllerId, int amount, UUID redirectTargetId) implements PermanentChoiceContext {}
-
     /** "All damage that would be dealt to target creature this turn by a source of your choice is dealt to
      *  this creature instead." Chooses the source permanent; {@code protectedCreatureId} is the ability's
-     *  target and {@code redirectTargetId} is where redirected damage goes (Oracle's Attendants). When
-     *  {@code nextEventOnly} is true, only the next single damage event from the chosen source is
-     *  redirected before the shield is consumed (Jade Monolith); otherwise all such damage this turn. */
-    record RedirectCreatureDamageSourceChoice(UUID controllerId, UUID protectedCreatureId, UUID redirectTargetId,
-                                              boolean nextEventOnly) implements PermanentChoiceContext {}
-
-    /** "The next time a source of your choice would deal damage to you this turn, that damage is dealt
-     *  to target creature you control instead." Chooses the source permanent; the target creature is
-     *  stored as the redirect destination. */
-    record RedirectPlayerDamageSourceChoice(UUID controllerId, UUID redirectTargetId) implements PermanentChoiceContext {}
+     *  target and {@code redirectTargetId} is where redirected damage goes (Oracle's Attendants). */
+    record RedirectCreatureDamageSourceChoice(UUID controllerId, UUID protectedCreatureId,
+                                              UUID redirectTargetId) implements PermanentChoiceContext {}
 
     /** {@code cardName}: the card whose shield this becomes, for the damage order prompt. */
     record PreventDamageToTargetFromSourceChoice(UUID controllerId, int amount, UUID targetId,
@@ -966,11 +957,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      *  this turn, prevent that damage. If damage from a black source is prevented this way, you gain
      *  that much life." (Shadowbane). */
     record PreventNextDamageFromSourceToYouAndYourCreaturesChoice(UUID controllerId) implements PermanentChoiceContext {}
-
-    /** "The next time a source of your choice would deal damage to you this turn, instead that source
-     *  deals that much damage to you and Eye for an Eye deals that much damage to that source's
-     *  controller." (Eye for an Eye). */
-    record EyeForAnEyeSourceChoice(UUID controllerId, Card eyeCard) implements PermanentChoiceContext {}
 
     /** A targeted attack trigger. {@code choosingPlayerId} defaults to the ability controller and
      *  differs only for text such as Erithizon's "of defending player's choice". {@code eventValue} is
