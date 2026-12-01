@@ -83,6 +83,7 @@ import com.github.laxika.magicalvibes.cards.k.KuldothaRebirth;
 import com.github.laxika.magicalvibes.cards.k.KjeldoranRoyalGuard;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.l.Lure;
+import com.github.laxika.magicalvibes.cards.k.KolaghansCommand;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.n.Nekrataal;
 import com.github.laxika.magicalvibes.cards.n.NovaPentacle;
@@ -3255,6 +3256,34 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Cryptic Command");
         assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(target.getId());
+    }
+
+    @Test
+    @CardUsed({KolaghansCommand.class, Forest.class})
+    @DisplayName("Hard AI gives Kolaghan's Command a target for each chosen targeted mode")
+    void castsKolaghansCommandWithTargetForEachChosenMode() {
+        HardAiDecisionEngine ai = createHardAi(player1);
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        harness.setGraveyard(player1, List.of());
+        harness.setHand(player2, new ArrayList<>(List.of(new Forest())));
+        KolaghansCommand command = new KolaghansCommand();
+        harness.setHand(player1, List.of(command));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        var plan = ai.prepareModalSpellCast(gd, command);
+
+        assertThat(plan.targetId()).isNull();
+        assertThat(plan.targetIds()).containsExactly(player2.getId(), player2.getId());
+        harness.getGameService().playCard(gd, player1, 0, plan.modeIndex(), plan.targetId(), null,
+                plan.targetIds(), List.of());
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player2, 0);
+        assertThat(gd.getLife(player2.getId())).isEqualTo(18);
+        harness.assertInGraveyard(player2, "Forest");
     }
 
     @Test

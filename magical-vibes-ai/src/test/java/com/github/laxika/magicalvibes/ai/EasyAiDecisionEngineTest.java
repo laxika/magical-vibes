@@ -73,6 +73,7 @@ import com.github.laxika.magicalvibes.cards.l.Lure;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.MerfolkOfThePearlTrident;
 import com.github.laxika.magicalvibes.cards.m.Mindslaver;
+import com.github.laxika.magicalvibes.cards.k.KolaghansCommand;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.o.OrcishConscripts;
 import com.github.laxika.magicalvibes.cards.o.OverlaidTerrain;
@@ -960,6 +961,27 @@ class EasyAiDecisionEngineTest {
             assertThat(testGd.stack.getFirst().getTargetId()).isNull();
             assertThat(testGd.stack.getFirst().getTargetIds())
                     .containsExactly(elemental.getId(), human.getId());
+        }
+
+        @Test
+        @CardUsed({KolaghansCommand.class, Forest.class, Swamp.class, Mountain.class})
+        @DisplayName("Easy AI gives Kolaghan's Command a target for each chosen targeted mode")
+        void castsKolaghansCommandWithTargetForEachChosenMode() {
+            giveAiPriority();
+            giveManaSources(Swamp::new, 2);
+            giveManaSources(Mountain::new, 1);
+            testHarness.setGraveyard(aiTestPlayer, List.of());
+            testHarness.setHand(human, new ArrayList<>(List.of(new Forest())));
+            testHarness.setHand(aiTestPlayer, List.of(new KolaghansCommand()));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).hasSize(1);
+            assertThat(testGd.stack.getFirst().getTargetIds()).containsExactly(human.getId(), human.getId());
+            testHarness.passBothPriorities();
+            testHarness.handleCardChosen(human, 0);
+            assertThat(testGd.getLife(human.getId())).isEqualTo(18);
+            testHarness.assertInGraveyard(human, "Forest");
         }
 
         @Test

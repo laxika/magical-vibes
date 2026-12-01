@@ -81,6 +81,7 @@ import com.github.laxika.magicalvibes.cards.s.SteelSabotage;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.t.TorrentOfSouls;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.k.KolaghansCommand;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -2562,6 +2563,33 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.stack.getFirst().getTargetId()).isNull();
         assertThat(gd.stack.getFirst().getTargetIds())
                 .containsExactly(elemental.getId(), human.getId());
+    }
+
+    @Test
+    @CardUsed({KolaghansCommand.class, Forest.class, Swamp.class, Mountain.class})
+    @DisplayName("Medium AI gives Kolaghan's Command a target for each chosen targeted mode")
+    void castsKolaghansCommandWithTargetForEachChosenMode() {
+        harness.forceActivePlayer(human);
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+        harness.clearPriorityPassed();
+        gd.status = GameStatus.RUNNING;
+        gd.interaction.clearAwaitingInput();
+        gd.stack.clear();
+        gd.priorityPassedBy.add(human.getId());
+        giveAiSwamps(2);
+        giveAiMountains(1);
+        harness.setGraveyard(aiPlayer, List.of());
+        harness.setHand(human, new ArrayList<>(List.of(new Forest())));
+        harness.setHand(aiPlayer, List.of(new KolaghansCommand()));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getTargetIds()).containsExactly(human.getId(), human.getId());
+        harness.passBothPriorities();
+        harness.handleCardChosen(human, 0);
+        assertThat(gd.getLife(human.getId())).isEqualTo(18);
+        harness.assertInGraveyard(human, "Forest");
     }
 
     @Test

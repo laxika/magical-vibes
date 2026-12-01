@@ -3884,21 +3884,25 @@ public abstract class AiDecisionEngine {
         if (coe == null || coe.choicesEqualModalXValue()) return null;
         ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
 
-        // Fixed choose-N (e.g. choose two): pick the first N valid modes.
+        // Fixed choose-N (e.g. choose two): pick the first N valid modes. Every chosen mode that
+        // targets a permanent or player declares its own target slot, in mode order, so those
+        // targets all ride in targetIds; a graveyard-card target is carried in targetId.
         if (coe.choicesRequired() > 1 && coe.choicesRequired() == coe.choicesMax()) {
             List<Integer> validModes = new ArrayList<>();
-            List<UUID> targetIds = new ArrayList<>();
-            UUID targetId = null;
+            List<UUID> slotTargetIds = new ArrayList<>();
+            UUID graveyardTargetId = null;
+            boolean explicitModeFilters = false;
             for (int i = 0; i < coe.options().size(); i++) {
                 ChooseOneEffect.ChooseOneOption option = coe.options().get(i);
                 if (isModalModeValid(gameData, card, i, option)) {
                     validModes.add(i);
                     List<UUID> modeTargets = findModalModeTargets(gameData, card, option);
                     if (!modeTargets.isEmpty()) {
-                        if (option.targetFilter() != null || option.targetFilters() != null) {
-                            targetIds.addAll(modeTargets);
+                        if (usesModalSlotTargets(option)) {
+                            slotTargetIds.addAll(modeTargets);
+                            explicitModeFilters |= option.targetFilter() != null || option.targetFilters() != null;
                         } else {
-                            targetId = modeTargets.getFirst();
+                            graveyardTargetId = modeTargets.getFirst();
                         }
                     }
                     if (validModes.size() == coe.choicesRequired()) {
@@ -3906,9 +3910,11 @@ public abstract class AiDecisionEngine {
                         int modeEncoding = coe.modesMayRepeat()
                                 ? coe.encodeRepeatedSelection(modeIndices)
                                 : ChooseOneEffect.encodeModeSelection(coe.choicesRequired(), modeIndices);
-                        return new ModalCastPlan(
-                                modeEncoding,
-                                targetId, targetIds);
+                        if (graveyardTargetId == null && !explicitModeFilters && slotTargetIds.size() == 1) {
+                            // A lone effect-declared target (Cryptic Command's bounce) is the spell's single target.
+                            return new ModalCastPlan(modeEncoding, slotTargetIds.getFirst());
+                        }
+                        return new ModalCastPlan(modeEncoding, graveyardTargetId, slotTargetIds);
                     }
                 }
             }
@@ -4080,6 +4086,17 @@ public abstract class AiDecisionEngine {
             return true;
         }
         return option.effects().stream().anyMatch(effect -> effect.targetSpec().admits(kind));
+    }
+
+    /**
+     * Whether a chosen mode of a multi-mode cast declares a target slot of its own (filled from
+     * {@code targetIds}): any mode with an explicit target filter, and any mode whose effects target
+     * a permanent or player ("deals 2 damage to any target"). Graveyard-card targets are not slots.
+     */
+    private boolean usesModalSlotTargets(ChooseOneEffect.ChooseOneOption option) {
+        return option.targetFilter() != null || option.targetFilters() != null
+                || modeAdmitsTarget(option, TargetPredicate.Kind.PERMANENT)
+                || modeAdmitsTarget(option, TargetPredicate.Kind.PLAYER);
     }
 
     private int requiredModalTargetCount(ChooseOneEffect.ChooseOneOption option) {
