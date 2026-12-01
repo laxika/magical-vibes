@@ -7188,6 +7188,12 @@ public class AbilityActivationService {
                     + exileArtifactsCost.minimumCount() + " other artifacts to exile as a cost");
         }
 
+        if (abilityEffects.stream().anyMatch(RemoveTimeCounterFromPermanentOrSuspendedCardCost.class::isInstance)) {
+            new RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler(
+                    gameLogService, removeTimeCounterFromExiledCardEffectHandler, permanentCounterSupport,
+                    gameQueryService).validateCanPay(gameData, playerId);
+        }
+
         if (abilityEffects.stream().anyMatch(ExileSourceEquipmentCost.class::isInstance)) {
             Permanent equipment = ability.getGrantSourcePermanentId() == null
                     ? null

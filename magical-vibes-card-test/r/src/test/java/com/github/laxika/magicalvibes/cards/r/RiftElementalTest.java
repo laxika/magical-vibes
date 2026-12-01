@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -96,6 +97,24 @@ class RiftElementalTest extends BaseCardTest {
                 player1, battlefieldIndex(source), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("time counter");
+    }
+
+    @Test
+    @DisplayName("Legality query reports the ability unactivatable until a time counter is available")
+    void legalityQueryRequiresAnEligibleTimeCounter() {
+        Permanent source = readySource();
+        Permanent opponentPermanent = harness.addToBattlefieldAndReturn(player2, new BlindPhantasm());
+        opponentPermanent.setCounterCount(CounterType.TIME, 1);
+        addActivationMana();
+
+        assertThat(gs.canActivateAbility(gd, player1.getId(), source, 0,
+                gd.playerManaPools.get(player1.getId()))).isFalse();
+
+        Permanent ownPermanent = harness.addToBattlefieldAndReturn(player1, new BlindPhantasm());
+        ownPermanent.setCounterCount(CounterType.TIME, 1);
+
+        assertThat(gs.canActivateAbility(gd, player1.getId(), source, 0,
+                gd.playerManaPools.get(player1.getId()))).isTrue();
     }
 
     @Test
