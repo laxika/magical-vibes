@@ -383,18 +383,29 @@ final class FuzzInvariants {
 
     /**
      * CR 704.5m/n — with an empty stack and no pending input, every aura must be attached
-     * to an existing permanent or player, and attached equipment's host must exist.
-     * Attachment <em>legality</em> (enchant restrictions, protection) is deliberately not
-     * re-checked here — that would duplicate {@code AuraAttachmentService} and drift; this
-     * only catches attachments the SBA sweep lost track of entirely.
+     * to an existing object or player, and attached equipment's host must exist. An aura's
+     * object may also be a card in a graveyard or hand, because Auras such as Spellweaver
+     * Volute ("Enchant instant card in a graveyard") enchant cards outside the battlefield
+     * (CR 702.5a). Attachment <em>legality</em> (enchant restrictions, protection) is
+     * deliberately not re-checked here — that would duplicate {@code AuraAttachmentService}
+     * and drift; this only catches attachments the SBA sweep lost track of entirely.
      */
     private String findAttachmentViolation(GameData gd) {
         Set<UUID> permanentIds = new HashSet<>();
+        Set<UUID> auraHostIds = new HashSet<>();
         for (UUID pid : gd.orderedPlayerIds) {
             for (Permanent p : gd.playerBattlefields.getOrDefault(pid, List.of())) {
                 permanentIds.add(p.getId());
             }
+            for (Card c : gd.playerGraveyards.getOrDefault(pid, List.of())) {
+                auraHostIds.add(c.getId());
+            }
+            for (Card c : gd.playerHands.getOrDefault(pid, List.of())) {
+                auraHostIds.add(c.getId());
+            }
         }
+        auraHostIds.addAll(permanentIds);
+        auraHostIds.addAll(gd.playerIds);
 
         List<String> problems = new ArrayList<>();
         for (UUID pid : gd.orderedPlayerIds) {
@@ -406,7 +417,7 @@ final class FuzzInvariants {
                     if (attachedTo == null) {
                         problems.add("aura " + p.getCard().getName() + " (" + p.getId()
                                 + ") is on the battlefield attached to nothing");
-                    } else if (!permanentIds.contains(attachedTo) && !gd.playerIds.contains(attachedTo)) {
+                    } else if (!auraHostIds.contains(attachedTo)) {
                         problems.add("aura " + p.getCard().getName() + " (" + p.getId()
                                 + ") is attached to nonexistent object " + attachedTo);
                     }

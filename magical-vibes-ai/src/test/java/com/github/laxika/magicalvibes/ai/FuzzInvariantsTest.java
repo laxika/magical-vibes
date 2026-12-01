@@ -307,6 +307,34 @@ class FuzzInvariantsTest {
     }
 
     @Test
+    @DisplayName("An aura enchanting a card in a graveyard is attached to an existing object")
+    void auraAttachedToGraveyardCardIsLegal() {
+        Card instant = new Card();
+        instant.setName("Graveyard Instant");
+        instant.setType(CardType.INSTANT);
+        instant.setManaCost("{1}");
+        gd.playerGraveyards.get(player2.getId()).add(instant);
+        Permanent volute = harness.addToBattlefieldAndReturn(player1, aura("Graveyard Aura"));
+        volute.setAttachedTo(instant.getId());
+        assertThat(checkTwice()).isNull();
+    }
+
+    @Test
+    @DisplayName("An aura whose enchanted graveyard card left the graveyard is reported")
+    void auraAttachedToCardThatLeftGraveyardIsReported() {
+        Card instant = new Card();
+        instant.setName("Graveyard Instant");
+        instant.setType(CardType.INSTANT);
+        instant.setManaCost("{1}");
+        gd.playerGraveyards.get(player2.getId()).add(instant);
+        Permanent volute = harness.addToBattlefieldAndReturn(player1, aura("Graveyard Aura"));
+        volute.setAttachedTo(instant.getId());
+        gd.playerGraveyards.get(player2.getId()).remove(instant);
+        assertThat(invariants.check(gd)).isNull();
+        assertThat(invariants.check(gd)).contains("Graveyard Aura");
+    }
+
+    @Test
     void unattachedEquipmentIsLegal() {
         harness.addToBattlefield(player1, equipment("Spare Sword"));
         assertThat(checkTwice()).isNull();
