@@ -240,8 +240,6 @@ import com.github.laxika.magicalvibes.model.effect.OwnEffectsCantAffectSourceEff
 import com.github.laxika.magicalvibes.model.effect.PlaneswalkerLoyaltyAbilitiesCantBeActivatedEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerCantGetPoisonCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCounterReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventAllCombatDamageToAndByEnchantedCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventAllDamageDealtByEnchantedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToCreaturesYouControlEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventArtifactDamageToSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
@@ -13597,9 +13595,9 @@ public class GameQueryService {
 
     /**
      * Returns {@code true} if the given creature is prevented from dealing damage by an effect read before the damage
-     * pools: an Aura's {@link PreventAllDamageDealtByEnchantedCreatureEffect}, a global creature or color prevention,
-     * or a per-permanent flag. A static {@code PreventDamageToRecipientsEffect} over the damage's source
-     * ({@code dealtBy}) is not one of them: it is an option of the recipient's pool (CR 616.1).
+     * pools: a global creature or color prevention or a per-permanent flag. A static
+     * {@code PreventDamageToRecipientsEffect} over the damage's source ({@code dealtBy}: an Aura's "by enchanted
+     * creature", Fog Bank's "by this creature") is not one of them: it is an option of the recipient's pool (CR 616.1).
      */
     public boolean isPreventedFromDealingDamage(GameData gameData, Permanent creature) {
         return isPreventedFromDealingDamage(gameData, creature, false);
@@ -13608,7 +13606,7 @@ public class GameQueryService {
     /**
      * Returns {@code true} if the given creature is prevented from dealing damage.
      * When {@code isCombatDamage} is {@code true}, also checks for combat-specific
-     * prevention effects (e.g. {@link PreventAllCombatDamageToAndByEnchantedCreatureEffect}).
+     * prevention effects (e.g. "prevent all combat damage that would be dealt by attacking creatures").
      */
     public boolean isPreventedFromDealingDamage(GameData gameData, Permanent creature, boolean isCombatDamage) {
         return isPreventedFromDealingDamage(gameData, creature, isCombatDamage, true);
@@ -13636,26 +13634,12 @@ public class GameQueryService {
                 && isDamageByCreaturePrevented(gameData, creature)
                 && !hasCreaturePreventionLifeGain(gameData);
         if (globalCreaturePrevention
-                || hasAuraWithEffect(gameData, creature,
-                effect -> effect instanceof PreventAllDamageDealtByEnchantedCreatureEffect prevented
-                        && (!prevented.combatOnly() || isCombatDamage))
                 || hasTargetCreatureDamagePrevention(gameData, creature)
                 || gameData.isPreventedFromDealingDamage(creature.getId())
                 || isDamageFromChosenPermanentPrevented(gameData, creature)) {
             return true;
         }
         if (isDamageFromPermanentSourcePrevented(gameData, creature)) return true;
-        if (isCombatDamage && hasAuraWithEffect(gameData, creature,
-                effect -> effect instanceof PreventAllCombatDamageToAndByEnchantedCreatureEffect prevented
-                        && prevented.subject() instanceof PermanentSubject.Attached)) {
-            return true;
-        }
-        // Fog Bank: "Prevent all combat damage that would be dealt to and dealt by this creature."
-        if (isCombatDamage && hasActiveStaticEffect(gameData, creature,
-                PreventAllCombatDamageToAndByEnchantedCreatureEffect.class,
-                prevented -> prevented.subject() instanceof PermanentSubject.Source)) {
-            return true;
-        }
         if (isCombatDamage && creature.isAttacking()
                 && gameData.hasPrevention(PreventionScope.ALL_COMBAT_BY_ATTACKING_CREATURES)) {
             return true;
@@ -13965,10 +13949,7 @@ public class GameQueryService {
     /** Returns whether damage from the given permanent is prevented by an active source-based effect. */
     public boolean isDamageFromPermanentSourcePrevented(GameData gameData, Permanent source) {
         if (!isDamagePreventable(gameData) || source == null) return false;
-        if (hasAuraWithEffect(gameData, source,
-                        effect -> effect instanceof PreventAllDamageDealtByEnchantedCreatureEffect prevented
-                                && !prevented.combatOnly())
-                || hasTargetCreatureDamagePrevention(gameData, source)) {
+        if (hasTargetCreatureDamagePrevention(gameData, source)) {
             return true;
         }
         if (gameData.hasPrevention(PreventionScope.ALL_FROM_NON_HUMAN_SOURCES)

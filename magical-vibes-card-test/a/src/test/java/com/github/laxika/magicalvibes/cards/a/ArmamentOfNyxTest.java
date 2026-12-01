@@ -120,7 +120,12 @@ class ArmamentOfNyxTest extends BaseCardTest {
         Permanent armament = findPermanent(player1, "Armament of Nyx");
         assertThat(armament.getAttachedTo()).isEqualTo(bears.getId());
         assertThat(gqs.hasKeyword(gd, bears, Keyword.DOUBLE_STRIKE)).isFalse();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, false)).isTrue();
+
+        bears.setAttacking(true);
+        harness.setLife(player1, 20);
+        resolveCombat(player2);
+
+        harness.assertLife(player1, 20);
     }
 
     @Test

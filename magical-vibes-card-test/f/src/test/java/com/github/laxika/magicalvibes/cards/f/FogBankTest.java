@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.ArgothianWurm;
 import com.github.laxika.magicalvibes.cards.g.GoblinRaider;
 import com.github.laxika.magicalvibes.cards.h.HeatRay;
 import com.github.laxika.magicalvibes.cards.h.Humble;
+import com.github.laxika.magicalvibes.cards.l.LeylineOfPunishment;
 import com.github.laxika.magicalvibes.cards.t.TitaniasBoon;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -18,7 +19,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({FogBank.class, GoblinRaider.class, TitaniasBoon.class, HeatRay.class, Humble.class, ArgothianWurm.class})
+@CardUsed({FogBank.class, GoblinRaider.class, TitaniasBoon.class, HeatRay.class, Humble.class, ArgothianWurm.class,
+        LeylineOfPunishment.class})
 class FogBankTest extends BaseCardTest {
 
     @Test
@@ -150,5 +152,24 @@ class FogBankTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Fog Bank");
         harness.assertInGraveyard(player2, "Fog Bank");
+    }
+
+    @Test
+    @DisplayName("Combat damage to and by Fog Bank is dealt when damage can't be prevented")
+    void unpreventableCombatDamageIsDealtBothWays() {
+        Permanent fogBank = addCreatureReady(player1, new FogBank());
+        harness.castFromHand(player1, new TitaniasBoon(), "{3}{G}");
+        harness.passBothPriorities();
+
+        fogBank.setBlocking(true);
+        fogBank.addBlockingTarget(0);
+        Permanent attacker = addCreatureReady(player2, new GoblinRaider());
+        attacker.setAttacking(true);
+        harness.addToBattlefield(player1, new LeylineOfPunishment());
+
+        resolveCombat(player2);
+
+        assertThat(fogBank.getMarkedDamage()).isEqualTo(2);
+        assertThat(attacker.getMarkedDamage()).isEqualTo(1);
     }
 }

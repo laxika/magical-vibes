@@ -41,7 +41,6 @@ import com.github.laxika.magicalvibes.model.replacement.PendingSimultaneousDamag
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.PreventAllDamageDealtByEnchantedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToControllerAndExileFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToControllerAndMillEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToControllerEffect;
@@ -1034,7 +1033,8 @@ public class DamageSupport {
 
     /**
      * Whether the permanent that deals {@code entry}'s damage, read live or as it last existed, can't deal damage
-     * (Soul Parry, Defang, a combat-only "prevent all combat damage it would deal" when {@code combat}).
+     * (Soul Parry, a combat-only "prevent all combat damage it would deal" when {@code combat}). A static
+     * {@code PreventDamageToRecipientsEffect} over the damage's source (Defang) is the recipient pool's option instead.
      *
      * @param combat {@code true} for combat damage, which the combat-only preventions also apply to
      * @param includeGlobalCreaturePrevention {@code false} leaves out "prevent all damage dealt by creatures"
@@ -1057,16 +1057,10 @@ public class DamageSupport {
             // that granted the ability), so restrictions on the permanent's own damage don't apply.
             return false;
         }
-        if (source != null && (gameQueryService.isPreventedFromDealingDamage(gameData, source, combat)
+        return source != null && (gameQueryService.isPreventedFromDealingDamage(gameData, source, combat)
                 || gameQueryService.isDamageFromPermanentSourcePrevented(gameData, source)
                 || (includeGlobalCreaturePrevention && gameQueryService.isDamageByCreaturePrevented(gameData, source))
-                || gameData.isPreventedFromDealingDamage(entry.getSourcePermanentId()))) return true;
-        // Defang: an aura can blank all damage dealt by the enchanted permanent, including damage from its own
-        // activated and triggered abilities.
-        return source != null
-                && gameQueryService.hasAuraWithEffect(gameData, source,
-                        effect -> effect instanceof PreventAllDamageDealtByEnchantedCreatureEffect prevented
-                                && (combat || !prevented.combatOnly()));
+                || gameData.isPreventedFromDealingDamage(entry.getSourcePermanentId()));
     }
 
     public boolean isGlobalCreaturePreventionForEntry(GameData gameData, StackEntry entry) {

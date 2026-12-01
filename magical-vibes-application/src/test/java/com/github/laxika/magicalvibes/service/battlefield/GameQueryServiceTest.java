@@ -1,8 +1,9 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentIsHostOfSourceAuraPredicate;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayersCantGainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventAllCombatDamageToAndByEnchantedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.CantGetCountersEffect;
 import com.github.laxika.magicalvibes.model.PlayerCounterType;
@@ -92,7 +93,6 @@ import com.github.laxika.magicalvibes.model.effect.ControllerSpellsCantBeCounter
 import com.github.laxika.magicalvibes.model.filter.CardPowerAtLeastPredicate;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.LifeTotalCantChangeEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventAllDamageDealtByEnchantedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerHasProtectionEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromPlayersEffect;
@@ -332,19 +332,6 @@ class GameQueryServiceTest {
         assertThat(gqs.fixedLandManaColor(gd, land)).isEqualTo(ManaColor.BLACK);
         PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, source);
         assertThat(gqs.fixedLandManaColor(gd, land)).isNull();
-    }
-
-    @Test
-    void combatDamagePreventionEndsWhenItsSourceLosesAbilities() {
-        Card card = new Card();
-        card.setType(CardType.CREATURE);
-        card.addStaticEffect(new PreventAllCombatDamageToAndByEnchantedCreatureEffect(Subjects.source()));
-        Permanent source = new Permanent(card);
-        gd.playerBattlefields.get(player1Id).add(source);
-
-        assertThat(gqs.isPreventedFromDealingDamage(gd, source, true)).isTrue();
-        PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, source);
-        assertThat(gqs.isPreventedFromDealingDamage(gd, source, true)).isFalse();
     }
 
     @Test
@@ -3642,7 +3629,7 @@ class GameQueryServiceTest {
         @DisplayName("returns true when aura is attached")
         void returnsTrueWithAura() {
             Permanent creature = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
-            Permanent aura = addPermanent(player1Id, createAura("Heart of Light", new PreventAllDamageDealtByEnchantedCreatureEffect(false)));
+            Permanent aura = addPermanent(player1Id, createAura("Heart of Light", PreventDamageToRecipientsEffect.dealtBy(new PermanentIsHostOfSourceAuraPredicate())));
             aura.setAttachedTo(creature.getId());
 
             assertThat(gqs.isEnchanted(gd, creature)).isTrue();
@@ -3718,10 +3705,10 @@ class GameQueryServiceTest {
         @DisplayName("returns true when aura with matching effect is attached")
         void returnsTrueWithMatchingEffect() {
             Permanent creature = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
-            Permanent aura = addPermanent(player1Id, createAura("Heart of Light", new PreventAllDamageDealtByEnchantedCreatureEffect(false)));
+            Permanent aura = addPermanent(player1Id, createAura("Heart of Light", PreventDamageToRecipientsEffect.dealtBy(new PermanentIsHostOfSourceAuraPredicate())));
             aura.setAttachedTo(creature.getId());
 
-            assertThat(gqs.hasAuraWithEffect(gd, creature, PreventAllDamageDealtByEnchantedCreatureEffect.class)).isTrue();
+            assertThat(gqs.hasAuraWithEffect(gd, creature, PreventDamageToRecipientsEffect.class)).isTrue();
         }
 
         @Test
@@ -3729,14 +3716,14 @@ class GameQueryServiceTest {
         void returnsFalseWhenNoAttachment() {
             Permanent creature = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
-            assertThat(gqs.hasAuraWithEffect(gd, creature, PreventAllDamageDealtByEnchantedCreatureEffect.class)).isFalse();
+            assertThat(gqs.hasAuraWithEffect(gd, creature, PreventDamageToRecipientsEffect.class)).isFalse();
         }
 
         @Test
         @DisplayName("returns false when attached permanent has different effect")
         void returnsFalseWithDifferentEffect() {
             Permanent creature = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
-            Permanent aura = addPermanent(player1Id, createAura("Heart of Light", new PreventAllDamageDealtByEnchantedCreatureEffect(false)));
+            Permanent aura = addPermanent(player1Id, createAura("Heart of Light", PreventDamageToRecipientsEffect.dealtBy(new PermanentIsHostOfSourceAuraPredicate())));
             aura.setAttachedTo(creature.getId());
 
             assertThat(gqs.hasAuraWithEffect(gd, creature, CantBeBlockedEffect.class)).isFalse();
@@ -3749,11 +3736,11 @@ class GameQueryServiceTest {
             Permanent aura = addPermanent(player1Id, createAura("Bonds of Faith",
                     new EnchantedPermanentConditionalEffect(
                             new PermanentHasSubtypePredicate(CardSubtype.HUMAN),
-                            new PreventAllDamageDealtByEnchantedCreatureEffect(false),
+                            PreventDamageToRecipientsEffect.dealtBy(new PermanentIsHostOfSourceAuraPredicate()),
                             new EnchantedCreatureCantAttackOrBlockEffect())));
             aura.setAttachedTo(creature.getId());
 
-            assertThat(gqs.hasAuraWithEffect(gd, creature, PreventAllDamageDealtByEnchantedCreatureEffect.class)).isTrue();
+            assertThat(gqs.hasAuraWithEffect(gd, creature, PreventDamageToRecipientsEffect.class)).isTrue();
             assertThat(gqs.hasAuraWithEffect(gd, creature, EnchantedCreatureCantAttackOrBlockEffect.class)).isFalse();
         }
 
@@ -3764,11 +3751,11 @@ class GameQueryServiceTest {
             Permanent aura = addPermanent(player1Id, createAura("Bonds of Faith",
                     new EnchantedPermanentConditionalEffect(
                             new PermanentHasSubtypePredicate(CardSubtype.HUMAN),
-                            new PreventAllDamageDealtByEnchantedCreatureEffect(false),
+                            PreventDamageToRecipientsEffect.dealtBy(new PermanentIsHostOfSourceAuraPredicate()),
                             new EnchantedCreatureCantAttackOrBlockEffect())));
             aura.setAttachedTo(creature.getId());
 
-            assertThat(gqs.hasAuraWithEffect(gd, creature, PreventAllDamageDealtByEnchantedCreatureEffect.class)).isFalse();
+            assertThat(gqs.hasAuraWithEffect(gd, creature, PreventDamageToRecipientsEffect.class)).isFalse();
             assertThat(gqs.hasAuraWithEffect(gd, creature, EnchantedCreatureCantAttackOrBlockEffect.class)).isTrue();
         }
 
@@ -3795,7 +3782,7 @@ class GameQueryServiceTest {
             Permanent aura = addPermanent(player1Id, createAura("Bonds of Faith",
                     new EnchantedPermanentConditionalEffect(
                             new PermanentHasSubtypePredicate(CardSubtype.HUMAN),
-                            new PreventAllDamageDealtByEnchantedCreatureEffect(false),
+                            PreventDamageToRecipientsEffect.dealtBy(new PermanentIsHostOfSourceAuraPredicate()),
                             new EnchantedCreatureCantAttackOrBlockEffect())));
             aura.setAttachedTo(creature.getId());
 

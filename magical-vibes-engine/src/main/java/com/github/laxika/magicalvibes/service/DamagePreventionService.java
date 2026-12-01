@@ -44,9 +44,6 @@ import com.github.laxika.magicalvibes.model.SourcePermanentAndControllerNextDama
 import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.model.TargetSourceDamagePreventionShield;
 import com.github.laxika.magicalvibes.model.TurnDamageRedirectToCreatureShield;
-import com.github.laxika.magicalvibes.model.effect.PreventAllDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventAllCombatDamageToAndByEnchantedCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventAllCombatDamageToSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToAttachedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCommanderPredicate;
@@ -340,6 +337,10 @@ public class DamagePreventionService {
         List<StaticPreventionHolder> holders = new ArrayList<>();
         for (GameQueryService.ActiveStaticEffect<PreventDamageToRecipientsEffect> active
                 : gameQueryService.activeStaticEffects(gameData, PreventDamageToRecipientsEffect.class)) {
+            if (gameData.removesOwnStaticAbility(active.source().getId(), PreventDamageToRecipientsEffect.class)) {
+                // "Loses 'prevent all damage that would be dealt to this creature'" (Glittering Lion, CR 613.1f).
+                continue;
+            }
             holders.add(new StaticPreventionHolder(active.effect(), active.source(), active.source().getCard(),
                     active.source().getId(), active.controllerId()));
         }
@@ -791,9 +792,6 @@ public class DamagePreventionService {
                         && applyAllButOneDamageToPermanentPrevention(gd, c.permanent(), damage, c.combatDamage()) > 0,
                 (gd, c, damage) -> damage - applyAllButOneDamageToPermanentPrevention(gd, c.permanent(), damage,
                         c.combatDamage())));
-        steps.add(preventAll("PreventAllDamageToSelf", "Prevent all damage to it",
-                (gd, c, damage) -> preventable(gd, c)
-                        && gameQueryService.hasActiveStaticEffect(gd, c.permanent(), PreventAllDamageEffect.class)));
         steps.add(step("SacrificeEquipment", "Sacrifice an attached Equipment to prevent the damage", prevention, false,
                 (gd, c, damage) -> preventable(gd, c) && gameQueryService.hasActiveStaticEffect(
                         gd, c.permanent(), PreventDamageAndSacrificeAttachedEquipmentEffect.class)
@@ -823,22 +821,6 @@ public class DamagePreventionService {
                 (gd, c, damage) -> preventable(gd, c) && gameQueryService.hasAuraWithEffect(
                         gd, c.permanent(), PreventAllDamageToAttachedCreatureEffect.class)
                         && grantedAttachedPreventionSurvives(gd, c.permanent())));
-        steps.add(preventAll("EnchantedCombatToAndBy", "Prevent combat damage to the enchanted creature",
-                (gd, c, damage) -> c.combatDamage() && preventable(gd, c) && gameQueryService.hasAuraWithEffect(
-                        gd, c.permanent(), effect -> effect instanceof PreventAllCombatDamageToAndByEnchantedCreatureEffect prevented
-                                && prevented.subject() instanceof PermanentSubject.Attached)));
-        steps.add(preventAll("AttachedCombat", "Prevent combat damage to the equipped creature",
-                (gd, c, damage) -> c.combatDamage() && preventable(gd, c) && gameQueryService.hasAuraWithEffect(
-                        gd, c.permanent(), effect -> effect instanceof PreventAllCombatDamageToSelfEffect prevented
-                                && prevented.subject() instanceof PermanentSubject.Attached)));
-        steps.add(preventAll("CombatToAndBySelf", "Prevent combat damage to it",
-                (gd, c, damage) -> c.combatDamage() && preventable(gd, c) && gameQueryService.hasActiveStaticEffect(
-                        gd, c.permanent(), PreventAllCombatDamageToAndByEnchantedCreatureEffect.class,
-                        prevented -> prevented.subject() instanceof PermanentSubject.Source)));
-        steps.add(preventAll("CombatToSelf", "Prevent combat damage to it",
-                (gd, c, damage) -> c.combatDamage() && preventable(gd, c) && gameQueryService.hasActiveStaticEffect(
-                        gd, c.permanent(), PreventAllCombatDamageToSelfEffect.class,
-                        prevented -> prevented.subject() instanceof PermanentSubject.Source)));
         steps.add(preventAll("Hope", "Hope: prevent damage to the attacking creature",
                 (gd, c, damage) -> preventable(gd, c) && c.permanent().isAttacking()
                         && gameQueryService.hasKeyword(gd, c.permanent(), Keyword.HOPE)));
