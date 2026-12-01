@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -52,6 +53,35 @@ class NurglesConscriptionTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstant(player1, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("creature card");
+    }
+
+    @Test
+    @DisplayName("Offers only creature cards in an opponent's graveyard as targets")
+    void offersOnlyOpponentCreatureCardsAsTargets() {
+        Card creature = new GrizzlyBears();
+        Card otherCard = new Pacifism();
+        Card ownCreature = new GrizzlyBears();
+        harness.setGraveyard(player2, List.of(creature, otherCard));
+        harness.setGraveyard(player1, List.of(ownCreature));
+        Card spell = new NurglesConscription();
+
+        ValidTargetsResponse response = harness.getValidTargetService()
+                .computeValidTargetsForSpell(gd, spell, player1.getId(), List.of());
+
+        assertThat(response.validGraveyardCardIds()).containsExactly(creature.getId());
+    }
+
+    @Test
+    @DisplayName("Has no legal target when an opponent's graveyard holds only noncreature cards")
+    void hasNoTargetWithoutOpponentCreatureCard() {
+        harness.setGraveyard(player2, List.of(new Pacifism()));
+        Card spell = new NurglesConscription();
+
+        assertThat(harness.getValidTargetService().hasValidTargetsForSpell(gd, spell, player1.getId()))
+                .isFalse();
+        assertThat(harness.getValidTargetService()
+                .computeValidTargetsForSpell(gd, spell, player1.getId(), List.of())
+                .validGraveyardCardIds()).isEmpty();
     }
 
     @Test
