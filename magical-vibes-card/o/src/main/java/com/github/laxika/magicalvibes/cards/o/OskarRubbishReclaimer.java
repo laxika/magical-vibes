@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.DistinctManaValuesAmongCardsInGraveyard;
-import com.github.laxika.magicalvibes.model.effect.CastCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -19,6 +19,6 @@ public class OskarRubbishReclaimer extends Card {
         addStaticEffect(new ReduceOwnCastCostEffect(new DistinctManaValuesAmongCardsInGraveyard()));
         CardNotPredicate nonland = new CardNotPredicate(new CardTypePredicate(CardType.LAND));
         addTrigger(Triggers.youDiscardCard().withFilter(nonland),
-                CastCardFromGraveyardEffect.of(Subjects.triggeringCards(nonland)).allowingAdventure());
+                CastCardEffect.of(Subjects.triggeringCards(nonland)).allowingAdventure());
     }
 }

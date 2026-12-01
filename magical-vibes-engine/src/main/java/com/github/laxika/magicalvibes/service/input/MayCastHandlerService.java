@@ -25,7 +25,7 @@ import com.github.laxika.magicalvibes.model.SplitCardCast;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.CastCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
@@ -1029,7 +1029,7 @@ public class MayCastHandlerService {
             if (!castEffect.exileInsteadOfGraveyard()) {
                 exileFilter = new com.github.laxika.magicalvibes.model.filter.CardNotPredicate(exileFilter);
             }
-            CastCardFromGraveyardEffect delegated = new CastCardFromGraveyardEffect(
+            CastCardEffect delegated = new CastCardEffect(
                     filter, castEffect.scope(), exileFilter, false, false,
                     castEffect.afterSuccessfulCastEffect(), castEffect.anyManaType());
             handleCastCardFromGraveyardChoice(gameData, player, accepted,
@@ -1211,10 +1211,10 @@ public class MayCastHandlerService {
 
     public void handleCastCardFromGraveyardChoice(
             GameData gameData, Player player, boolean accepted, PendingMayAbility ability,
-            CastCardFromGraveyardEffect castEffect) {
+            CastCardEffect castEffect) {
         if (accepted && castEffect.choiceGroupId() != null) {
             gameData.pendingMayAbilities.removeIf(pending -> pending.effects().stream()
-                    .anyMatch(effect -> effect instanceof CastCardFromGraveyardEffect offer
+                    .anyMatch(effect -> effect instanceof CastCardEffect offer
                             && castEffect.choiceGroupId().equals(offer.choiceGroupId())
                             || effect instanceof MayPlayExiledCardWithoutPayingManaCostEffect exiledOffer
                             && castEffect.choiceGroupId().equals(exiledOffer.choiceGroupId())));
@@ -1229,7 +1229,7 @@ public class MayCastHandlerService {
     /** Continues a graveyard cast after its mana-cost X has been announced. */
     public void handleCastCardFromGraveyardChoice(
             GameData gameData, Player player, boolean accepted, PendingMayAbility ability,
-            CastCardFromGraveyardEffect castEffect, Integer chosenX) {
+            CastCardEffect castEffect, Integer chosenX) {
         handleCastCardFromGraveyardChoice(gameData, player, accepted, ability, castEffect, chosenX, null);
     }
 
@@ -1250,7 +1250,7 @@ public class MayCastHandlerService {
      */
     private void handleCastCardFromGraveyardChoice(
             GameData gameData, Player player, boolean accepted, PendingMayAbility ability,
-            CastCardFromGraveyardEffect castEffect, Integer chosenX, Integer chosenMode) {
+            CastCardEffect castEffect, Integer chosenX, Integer chosenMode) {
         Card cardToCast = ability.sourceCard();
         String playerName = player.getUsername();
 

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.condition.ControllerCastSpellThisTurn;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.effect.CastCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestrictionEffect;
@@ -37,7 +37,7 @@ public class ConduitOfWorlds extends Card {
                 true,
                 null,
                 List.of(new ConditionalEffect(new NotCondition(new ControllerCastSpellThisTurn(null)),
-                        CastCardFromGraveyardEffect.of(Subjects.targetCard(
+                        CastCardEffect.of(Subjects.targetCard(
                                         nonlandPermanent, GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
                                 .ifCast(PlayerRestrictionEffect.thisTurn(Subjects.you(),
                                         PlayerRestriction.castingSpells())))),

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.CastCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.condition.SourceCardInGraveyard;
@@ -19,7 +19,7 @@ public class ThunderbladeCharge extends Card {
         addSpellEffect(DealDamageEffect.toAnyTarget(3));
         addTrigger(new TriggerCondition(Triggers.creatureYouControlDealsCombatDamageToPlayer(), AbilityZones.GRAVEYARD),
                 TriggerOptions.ONE_OR_MORE.withInterveningIf(new SourceCardInGraveyard()),
-                UnlessPaysEffect.youMayPay("{2}{R}{R}{R}", CastCardFromGraveyardEffect.of(Subjects.sourceCard()).withoutPayingItsManaCost())
+                UnlessPaysEffect.youMayPay("{2}{R}{R}{R}", CastCardEffect.of(Subjects.sourceCard()).withoutPayingItsManaCost())
                         .withPrompt("Pay {2}{R}{R}{R} to cast Thunderblade Charge without paying its mana cost?"));
     }
 }

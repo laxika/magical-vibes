@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTriggeringSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.MayCastDiscardedCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TriggeringSpellExile;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -36,6 +36,6 @@ public class GoliathDaydreamer extends Card {
                                 new CardHasCounterInExilePredicate(CounterType.DREAM),
                                 new CardNotPredicate(new CardTypePredicate(CardType.LAND))))),
                         "a card you own in exile with a dream counter on it"),
-                new MayCastDiscardedCardWithoutPayingManaCostEffect(Subjects.cardsThisWay(StepKind.CHOOSE)));
+                CastCardEffect.of(Subjects.cardsThisWay(StepKind.CHOOSE)).withoutPayingItsManaCost());
     }
 }

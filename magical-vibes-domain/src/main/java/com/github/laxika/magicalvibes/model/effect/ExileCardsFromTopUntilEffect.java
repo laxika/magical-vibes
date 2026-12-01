@@ -13,7 +13,7 @@ import java.util.Objects;
  * top card of their library one at a time until they exile a card matching {@link #until()}, or the library runs out.
  * Every card stays in exile. The step records every exiled card; "that card" in the steps that follow is the one that
  * matched, {@code Subjects.cardsThisWay(StepKind.EXILE, until)} (no card exiled before it matched): "you may cast that
- * card without paying its mana cost" is {@link MayCastDiscardedCardWithoutPayingManaCostEffect}, "until end of turn,
+ * card without paying its mana cost" is {@link CastCardEffect} (free), "until end of turn,
  * you may cast that card" is {@link AllowPlayCardsFromExileEffect}, "put two time counters on that card" is
  * {@link PutTimeCountersAndGainSuspendEffect}, "damage equal to that card's mana value" is
  * {@code AmountThisWay.exiledManaValue()} when {@code until} is nonland (the lands before it have mana value 0).

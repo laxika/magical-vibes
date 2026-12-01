@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.CastCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostControlledCountPredicate;
@@ -31,7 +31,7 @@ public class SpectralArcanist extends Card {
 
     public SpectralArcanist() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CastCardFromGraveyardEffect(
+                new CastCardEffect(
                         ELIGIBLE_SPELL,
                         GraveyardSearchScope.CONTROLLERS_GRAVEYARD,
                         new CardTruePredicate(),

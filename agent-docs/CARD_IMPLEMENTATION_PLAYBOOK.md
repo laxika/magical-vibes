@@ -304,7 +304,7 @@ Oracle wording and the steps it becomes:
 - "You may pay {X}. When you do, [ability reading X]" → `MayEffect(SequenceEffect.of(EachPlayerPaysAnyManaEffect.byYou(X_MANA),
   QueueReflexiveAbilityEffect.withEventValue(effect, manaPaid())))`.
 - "If you haven't cast a spell this turn, you may cast … If you do, you can't cast additional spells" →
-  `ConditionalEffect(NotCondition(ControllerCastSpellThisTurn(null)), CastCardFromGraveyardEffect.of(…).ifCast(
+  `ConditionalEffect(NotCondition(ControllerCastSpellThisTurn(null)), CastCardEffect.of(…).ifCast(
   PlayerRestrictionEffect.thisTurn(you(), castingSpells())))`.
 - "Return that card to its owner's hand at the beginning of the next end step" → `aboutCardAtNext(endStep(ANY), triggeringCards() |
   sourceCard(), PutCardsIntoHandEffect(same subject))`.

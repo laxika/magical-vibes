@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.MayCastDiscardedCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerPutsCardsFromHandOnTopOfLibraryEffect;
@@ -39,9 +39,9 @@ public class HidetsuguAndKairi extends Card {
                 SequenceEffect.of(
                         new ExileTopCardOfOwnLibraryEffect(false),
                         new LoseLifeEffect(AmountThisWay.exiledManaValue(), Subjects.targetPlayer()),
-                        new MayCastDiscardedCardWithoutPayingManaCostEffect(Subjects.cardsThisWay(StepKind.EXILE),
+                        CastCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
                                 new CardAnyOfPredicate(List.of(
                                         new CardTypePredicate(CardType.INSTANT),
-                                        new CardTypePredicate(CardType.SORCERY))))));
+                                        new CardTypePredicate(CardType.SORCERY)))).withoutPayingItsManaCost()));
     }
 }

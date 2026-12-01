@@ -424,8 +424,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 - Casting now: `CastCardsWithoutPayingManaCostEffect` (`anyNumber`, `upTo`, `withTotalManaValueAtMost`; one ordered choice, CR 608.2g;
   with graveyard cards among those named, one spell at a time over graveyard and exile in one choice group, a total limit only on
   `upTo(1)`: "a spell with mana value X or less from among them", the split half judged as cast, CR 709.3a),
-  `CastCardFromGraveyardEffect.of(CardSubject)` (`.ifCast`), `CastCardWithoutPayingManaCostIfAbleEffect`,
-  `MayCastAnySpellFromHandWithoutPayingManaCostEffect` (`anyNumber`, `upTo`, `orElse`), `MayCastDiscardedCardWithoutPayingManaCostEffect.castBy`,
+  `CastCardEffect.of(CardSubject[, filter])` (`.ifCast`; free, a card in exile too; `.castBy`), `CastCardWithoutPayingManaCostIfAbleEffect`,
+  `MayCastAnySpellFromHandWithoutPayingManaCostEffect` (`anyNumber`, `upTo`, `orElse`),
   `CopyImprintedCardAndMayCastCopyEffect.of(cards)` (`.castingUpTo`, `.castingAnyNumber`), `ExileTopCardsAndMayCastSpellsEffect`
   (`controllerMayPlayUpTo`, CR 305.2, 305.3). A producer of the free-cast queue offers each card through
   `ExileFreeCastQueueSupport.offerFaces`: an adventurer card whose Adventure alone fits is cast as it, one whose faces

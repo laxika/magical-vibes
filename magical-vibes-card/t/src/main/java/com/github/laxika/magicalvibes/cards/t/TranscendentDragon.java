@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.WasCast;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CounteredSpellDestination;
-import com.github.laxika.magicalvibes.model.effect.MayCastDiscardedCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
@@ -38,7 +38,7 @@ public class TranscendentDragon extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(new WasCast(true)),
                 SequenceEffect.of(
                         new CounterSpellEffect(CounteredSpellDestination.EXILE),
-                        new MayCastDiscardedCardWithoutPayingManaCostEffect(
-                                Subjects.cardsThisWay(StepKind.COUNTER_SPELL))));
+                        CastCardEffect.of(
+                                Subjects.cardsThisWay(StepKind.COUNTER_SPELL)).withoutPayingItsManaCost()));
     }
 }

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromTopUntilEffect;
-import com.github.laxika.magicalvibes.model.effect.MayCastDiscardedCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -27,7 +27,7 @@ public class BreachingDragonstorm extends Card {
         CardSubject thatCard = Subjects.cardsThisWay(StepKind.EXILE, ExileCardsFromTopUntilEffect.NONLAND);
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
                 ExileCardsFromTopUntilEffect.untilNonland(Subjects.you()),
-                new MayCastDiscardedCardWithoutPayingManaCostEffect(thatCard, new CardMaxManaValuePredicate(8)),
+                CastCardEffect.of(thatCard, new CardMaxManaValuePredicate(8)).withoutPayingItsManaCost(),
                 new PutCardsIntoHandEffect(thatCard)));
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(

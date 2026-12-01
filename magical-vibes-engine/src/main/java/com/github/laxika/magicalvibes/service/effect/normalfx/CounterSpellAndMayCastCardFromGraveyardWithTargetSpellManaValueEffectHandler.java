@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CastCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellAndMayCastCardFromGraveyardWithTargetSpellManaValueEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -49,7 +49,7 @@ public class CounterSpellAndMayCastCardFromGraveyardWithTargetSpellManaValueEffe
             return;
         }
 
-        CardEffect castEffect = new CastCardFromGraveyardEffect(
+        CardEffect castEffect = new CastCardEffect(
                 new CardAllOfPredicate(List.of(
                         counterEffect.cardFilter(),
                         new CardMaxManaValueXPredicate())),

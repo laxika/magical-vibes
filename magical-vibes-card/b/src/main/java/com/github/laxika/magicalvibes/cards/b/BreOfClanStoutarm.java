@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.MayCastDiscardedCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -56,8 +56,9 @@ public class BreOfClanStoutarm extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(new GainedLifeThisTurn()),
                 SequenceEffect.of(
                         ExileCardsFromTopUntilEffect.untilNonland(Subjects.you()),
-                        new MayCastDiscardedCardWithoutPayingManaCostEffect(THAT_CARD,
-                                new CardManaValueAtMostAmountPredicate(new LifeGainedThisTurn(CountScope.CONTROLLER))),
+                        CastCardEffect.of(THAT_CARD,
+                                new CardManaValueAtMostAmountPredicate(new LifeGainedThisTurn(CountScope.CONTROLLER)))
+                                .withoutPayingItsManaCost(),
                         new PutCardsIntoHandEffect(THAT_CARD)));
     }
 }

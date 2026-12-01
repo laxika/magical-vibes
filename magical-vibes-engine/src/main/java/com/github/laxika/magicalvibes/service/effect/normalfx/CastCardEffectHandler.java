@@ -10,7 +10,11 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CastCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
+import com.github.laxika.magicalvibes.service.effect.AmountContext;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -25,24 +29,29 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
+/**
+ * Resolves {@link CastCardEffect}: offers the cards its subject names, in a graveyard or (a free cast) in exile, to the
+ * caster with a "may"; without a subject, the controller chooses one matching card in the graveyards of its scope.
+ */
 @Component
 @RequiredArgsConstructor
-public class CastCardFromGraveyardEffectHandler implements NormalEffectHandlerBean {
+public class CastCardEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final SubjectResolutionService subjectResolutionService;
+    private final AmountEvaluationService amountEvaluationService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
-        return CastCardFromGraveyardEffect.class;
+        return CastCardEffect.class;
     }
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        CastCardFromGraveyardEffect castEffect = (CastCardFromGraveyardEffect) effect;
+        CastCardEffect castEffect = (CastCardEffect) effect;
         UUID controllerId = entry.getControllerId();
 
         if (castEffect.cards() != null) {
@@ -59,7 +68,7 @@ public class CastCardFromGraveyardEffectHandler implements NormalEffectHandlerBe
                         + " fizzles (the chosen card is no longer legal)."));
                 return;
             }
-            offerCast(gameData, entry, castEffect, selectedCard);
+            offerCast(gameData, entry, castEffect, selectedCard, controllerId);
             return;
         }
 
@@ -77,7 +86,7 @@ public class CastCardFromGraveyardEffectHandler implements NormalEffectHandlerBe
             gameLogService.append(gameData, GameLog.text(entry.getDescription()
                     + " — no matching card in the graveyard."));
         } else if (matchingCards.size() == 1) {
-            offerCast(gameData, entry, castEffect, matchingCards.getFirst());
+            offerCast(gameData, entry, castEffect, matchingCards.getFirst(), controllerId);
         } else {
             entry.setNonTargeting(true);
             gameData.resolvedMayTargetingEntry = entry;
@@ -94,30 +103,74 @@ public class CastCardFromGraveyardEffectHandler implements NormalEffectHandlerBe
     }
 
     /**
-     * The cards the effect's subject names in a graveyard that may be cast: one is offered with a "may", several as
-     * offers of one choice group, of which accepting one withdraws the others.
+     * The cards the effect's subject names that may be cast, offered to the caster (the controller, or the player
+     * {@code castBy} names): one is offered with a "may", several as offers of one choice group, of which accepting one
+     * withdraws the others. A card in a graveyard is cast from there; one in exile, whoever owns it, through the exile
+     * free-cast offer (a card moved to a public zone can be found there, CR 400.7j). The filter is bound once, as the
+     * effect resolves (CR 608.2h).
      */
-    private void offerNamedCards(GameData gameData, StackEntry entry, CastCardFromGraveyardEffect castEffect) {
-        List<Card> named = subjectResolutionService.locatedCards(gameData, entry, castEffect, castEffect.cards())
-                .stream()
-                .filter(located -> located.zone() == Zone.GRAVEYARD)
-                .map(SubjectResolutionService.LocatedCard::card)
-                .filter(card -> isLegal(gameData, entry, castEffect, card))
-                .toList();
-        if (named.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(entry.getDescription()
-                    + " — no card in a graveyard can be cast this way."));
+    private void offerNamedCards(GameData gameData, StackEntry entry, CastCardEffect castEffect) {
+        UUID casterId = castEffect.caster() == null ? entry.getControllerId()
+                : subjectResolutionService.player(gameData, entry, castEffect, castEffect.caster());
+        if (casterId == null) {
             return;
         }
-        CastCardFromGraveyardEffect offer = named.size() == 1 || castEffect.choiceGroupId() != null
-                ? castEffect : castEffect.inChoiceGroup(UUID.randomUUID());
-        for (int i = named.size() - 1; i >= 0; i--) {
-            offerCast(gameData, entry, offer, named.get(i));
+        CastCardEffect bound = castEffect.withFilter(amountEvaluationService.bindAmounts(gameData,
+                subjectResolutionService.bindResolutionFilter(gameData, entry, castEffect, castEffect.filter()),
+                AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot())));
+        List<SubjectResolutionService.LocatedCard> named = new ArrayList<>();
+        for (SubjectResolutionService.LocatedCard located
+                : subjectResolutionService.locatedCards(gameData, entry, castEffect, castEffect.cards())) {
+            if (located.zone() == Zone.GRAVEYARD ? isLegal(gameData, entry, bound, located.card())
+                    : located.zone() == Zone.EXILE && castableFromExile(gameData, entry, bound, located.card())) {
+                named.add(located);
+            }
+        }
+        if (named.isEmpty()) {
+            gameLogService.append(gameData, GameLog.text(entry.getDescription()
+                    + " — no card can be cast this way."));
+            return;
+        }
+        CastCardEffect offer = named.size() == 1 || bound.choiceGroupId() != null
+                ? bound : bound.inChoiceGroup(UUID.randomUUID());
+        for (SubjectResolutionService.LocatedCard located : named.reversed()) {
+            if (located.zone() == Zone.EXILE) {
+                offerCastFromExile(gameData, entry, offer, located.card(), casterId);
+            } else {
+                offerCast(gameData, entry, offer, located.card(), casterId);
+            }
         }
     }
 
+    /**
+     * A nonland card in exile matching the bound filter, for an offer that is a free cast without graveyard riders:
+     * a card a "cast it from your graveyard" offer names that has been exiled instead is a new object and isn't offered
+     * (CR 400.7).
+     */
+    private boolean castableFromExile(GameData gameData, StackEntry entry, CastCardEffect effect,
+                                      Card card) {
+        return effect.withoutPayingManaCost() && effect.afterSuccessfulCastEffect() == null && !effect.anyManaType()
+                && !effect.allowAdventure()
+                && effect.exileInsteadOfGraveyardFilter() instanceof CardAnyOfPredicate none
+                && none.predicates().isEmpty()
+                && !card.hasType(CardType.LAND)
+                && predicateEvaluationService.matchesCardPredicate(card, effect.filter(), entry.getCard().getId(),
+                gameData);
+    }
+
+    private void offerCastFromExile(GameData gameData, StackEntry entry, CastCardEffect effect,
+                                    Card card, UUID casterId) {
+        MayPlayExiledCardWithoutPayingManaCostEffect exileOffer = effect.choiceGroupId() != null
+                ? MayPlayExiledCardWithoutPayingManaCostEffect.inChoiceGroup(effect.choiceGroupId(),
+                effect.maxSpellManaValue(), effect.nextOffers())
+                : new MayPlayExiledCardWithoutPayingManaCostEffect(false, false, false, effect.maxSpellManaValue());
+        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, casterId, List.of(exileOffer),
+                entry.getCard().getName() + " — Cast " + card.getName() + " without paying its mana cost?",
+                card.getId()));
+    }
+
     private boolean isLegal(GameData gameData, StackEntry entry,
-                            CastCardFromGraveyardEffect effect, Card card) {
+                            CastCardEffect effect, Card card) {
         UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, card.getId());
         Card adventureFace = card.getBackFaceCard();
         return graveyardOwnerId != null
@@ -141,21 +194,22 @@ public class CastCardFromGraveyardEffectHandler implements NormalEffectHandlerBe
     }
 
     private void offerCast(GameData gameData, StackEntry entry,
-                           CastCardFromGraveyardEffect effect, Card card) {
+                           CastCardEffect effect, Card card, UUID casterId) {
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 card,
-                entry.getControllerId(),
+                casterId,
                 List.of(effect),
-                entry.getCard().getName() + " — Cast " + card.getName() + " from " + graveyardName(gameData, entry, card)
+                entry.getCard().getName() + " — Cast " + card.getName() + " from "
+                        + graveyardName(gameData, casterId, card)
                         + (effect.withoutPayingManaCost() ? " without paying its mana cost?" : "?"),
                 entry.getSourcePermanentId(),
                 entry.getTriggeringPermanentPowerAtTrigger(),
                 entry.getXValue()));
     }
 
-    private String graveyardName(GameData gameData, StackEntry entry, Card card) {
+    private String graveyardName(GameData gameData, UUID casterId, Card card) {
         UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, card.getId());
-        return ownerId == null || ownerId.equals(entry.getControllerId())
+        return ownerId == null || ownerId.equals(casterId)
                 ? "your graveyard" : gameData.playerIdToName.get(ownerId) + "'s graveyard";
     }
 }

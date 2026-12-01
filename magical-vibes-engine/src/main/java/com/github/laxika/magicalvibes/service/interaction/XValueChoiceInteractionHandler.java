@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.AsEntersDiscardEntry;
-import com.github.laxika.magicalvibes.model.effect.CastCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyDrawnInstantOrSorceryAndMayCastCopyEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastCardFromOutsideGameWithNormalCostEffect;
@@ -134,7 +134,7 @@ public class XValueChoiceInteractionHandler implements InteractionHandler<Pendin
                 asEntersDiscardSupport.getObject().handleCount(gameData, player, ability, chosenValue);
                 return;
             }
-            if (ability.effects().stream().noneMatch(CastCardFromGraveyardEffect.class::isInstance)) {
+            if (ability.effects().stream().noneMatch(CastCardEffect.class::isInstance)) {
                 gameData.interaction.clearAwaitingInput();
                 if (ability.effects().stream().anyMatch(
                         CopyImprintedCardAndMayCastCopyEffect.class::isInstance)) {
@@ -144,9 +144,9 @@ public class XValueChoiceInteractionHandler implements InteractionHandler<Pendin
                 }
                 return;
             }
-            CastCardFromGraveyardEffect castEffect = ability.effects().stream()
-                    .filter(CastCardFromGraveyardEffect.class::isInstance)
-                    .map(CastCardFromGraveyardEffect.class::cast).findFirst().orElseThrow();
+            CastCardEffect castEffect = ability.effects().stream()
+                    .filter(CastCardEffect.class::isInstance)
+                    .map(CastCardEffect.class::cast).findFirst().orElseThrow();
             gameData.interaction.clearAwaitingInput();
             mayCastHandlerService.getObject().handleCastCardFromGraveyardChoice(
                     gameData, player, true, ability, castEffect, chosenValue);

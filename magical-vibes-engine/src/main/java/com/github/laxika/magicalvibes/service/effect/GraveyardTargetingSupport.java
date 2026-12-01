@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileTargetCardFromGraveyardW
 import com.github.laxika.magicalvibes.model.effect.GrantFlashbackToTargetGraveyardCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantUnearthToTargetCreatureCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
-import com.github.laxika.magicalvibes.model.effect.CastCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTargetGraveyardCardCastEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
@@ -124,7 +124,7 @@ public class GraveyardTargetingSupport {
             return new Target(discovery.filter(), GraveyardSearchScope.ALL_GRAVEYARDS,
                     "to exile", 1, 0);
         }
-        if (effect instanceof CastCardFromGraveyardEffect cast
+        if (effect instanceof CastCardEffect cast
                 && cast.cards() instanceof CardSubject.TargetCard castTarget) {
             return new Target(castTarget.filter(), castTarget.scope(), "to cast", 1, 1);
         }

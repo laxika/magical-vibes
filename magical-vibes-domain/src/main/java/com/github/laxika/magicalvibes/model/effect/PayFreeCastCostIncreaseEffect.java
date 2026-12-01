@@ -217,10 +217,10 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
     }
 
     /**
-     * A card cast from a graveyard without paying its mana cost ({@link CastCardFromGraveyardEffect}), with its
+     * A card cast from a graveyard without paying its mana cost ({@link CastCardEffect}), with its
      * announced X and mode; the card stays in the graveyard until it is cast.
      */
-    public record GraveyardCardCast(PendingMayAbility ability, CastCardFromGraveyardEffect castEffect, Integer chosenX,
+    public record GraveyardCardCast(PendingMayAbility ability, CastCardEffect castEffect, Integer chosenX,
                                     Integer chosenMode) implements PausedCast {
         public GraveyardCardCast {
             Objects.requireNonNull(ability, "ability");

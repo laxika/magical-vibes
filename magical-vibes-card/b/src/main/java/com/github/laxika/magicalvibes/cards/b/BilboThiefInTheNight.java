@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.CastCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceNonHandSpellCastCostEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -27,7 +27,7 @@ public class BilboThiefInTheNight extends Card {
 
     public BilboThiefInTheNight() {
         addStaticEffect(new ReduceNonHandSpellCastCostEffect(1));
-        addTrigger(Triggers.attacks(), new CastCardFromGraveyardEffect(
+        addTrigger(Triggers.attacks(), new CastCardEffect(
                 new CardAllOfPredicate(List.of(
                         new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
                         ARTIFACT_INSTANT_OR_SORCERY)),

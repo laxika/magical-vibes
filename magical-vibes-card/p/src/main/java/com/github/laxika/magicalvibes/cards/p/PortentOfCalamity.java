@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.MayCastDiscardedCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
@@ -41,7 +41,8 @@ public class PortentOfCalamity extends Card {
                         SequenceEffect.of(
                                 ChooseCardEffect.upTo(Subjects.cardsThisWay(StepKind.EXILE, new CardNotPredicate(landCard)), 1,
                                         "a spell to cast without paying its mana cost"),
-                                new MayCastDiscardedCardWithoutPayingManaCostEffect(Subjects.cardsThisWay(StepKind.CHOOSE)))));
+                                CastCardEffect.of(Subjects.cardsThisWay(StepKind.CHOOSE))
+                                        .withoutPayingItsManaCost())));
         addSpellEffect(new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.EXILE)));
     }
 }

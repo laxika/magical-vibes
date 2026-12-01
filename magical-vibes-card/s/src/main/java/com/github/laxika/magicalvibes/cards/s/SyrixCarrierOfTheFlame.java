@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.condition.CreatureCardLeftGraveyardThisTurn;
-import com.github.laxika.magicalvibes.model.effect.CastCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
@@ -57,7 +57,7 @@ public class SyrixCarrierOfTheFlame extends Card {
                                 ObjectRelation.ANOTHER_YOU_CONTROL),
                         AbilityZones.GRAVEYARD),
                 TriggerOptions.DEFAULT,
-                new CastCardFromGraveyardEffect(new CardIsSelfPredicate(),
+                new CastCardEffect(new CardIsSelfPredicate(),
                         GraveyardSearchScope.CONTROLLERS_GRAVEYARD,
                         new CardNotPredicate(new CardTruePredicate()), false));
     }

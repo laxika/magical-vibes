@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.MayCastDiscardedCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -22,6 +22,7 @@ public class MindsDilation extends Card {
         addTrigger(Triggers.opponentCastsSpell().nthThisTurn(1),
                 SequenceEffect.of(
                         ExileTopCardOfOwnLibraryEffect.of(Subjects.triggeringPlayer()),
-                        new MayCastDiscardedCardWithoutPayingManaCostEffect(Subjects.cardsThisWay(StepKind.EXILE))));
+                        CastCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE))
+                                .withoutPayingItsManaCost()));
     }
 }

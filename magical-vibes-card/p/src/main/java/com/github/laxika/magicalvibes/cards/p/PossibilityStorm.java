@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.MayCastDiscardedCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -27,7 +27,7 @@ public class PossibilityStorm extends Card {
         addTrigger(Triggers.playerCastsSpell().castFrom(Zone.HAND), SequenceEffect.of(
                 ExileTargetSpellEffect.triggeringSpellWithSource(),
                 new ExileCardsFromTopUntilEffect(caster, sharesAType).withSource(),
-                new MayCastDiscardedCardWithoutPayingManaCostEffect(cardsThisWay(StepKind.EXILE), sharesAType)
+                CastCardEffect.of(cardsThisWay(StepKind.EXILE), sharesAType).withoutPayingItsManaCost()
                         .castBy(caster),
                 PutCardsIntoLibraryEffect.onBottomInRandomOrder(exiledWithSource())));
     }

@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromTopUntilEffect;
-import com.github.laxika.magicalvibes.model.effect.MayCastDiscardedCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
@@ -26,8 +26,9 @@ public class SolsticeRevelations extends Card {
         PermanentCount mountainsYouControl = new PermanentCount(
                 new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN), CountScope.CONTROLLER);
         addSpellEffect(ExileCardsFromTopUntilEffect.untilNonland(Subjects.you()));
-        addSpellEffect(new MayCastDiscardedCardWithoutPayingManaCostEffect(thatCard,
-                new CardManaValueAtMostAmountPredicate(new Sum(mountainsYouControl, new Fixed(-1)))));
+        addSpellEffect(CastCardEffect.of(thatCard,
+                new CardManaValueAtMostAmountPredicate(new Sum(mountainsYouControl, new Fixed(-1))))
+                .withoutPayingItsManaCost());
         addSpellEffect(new PutCardsIntoHandEffect(thatCard));
     }
 }

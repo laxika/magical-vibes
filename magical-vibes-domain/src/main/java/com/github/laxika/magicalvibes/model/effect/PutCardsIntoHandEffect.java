@@ -9,7 +9,7 @@ import java.util.Objects;
  * ("then puts it into their hand": {@code Subjects.cardsThisWay(StepKind.REVEAL)}, Duskmantle Seer), is put into its
  * owner's hand (CR 400.3). It follows a step that exiled the cards and, usually, a step that may have moved them on, read as
  * {@code Subjects.cardsThisWay(StepKind.EXILE, filter)}: "you may cast it without paying its mana cost … If you don't,
- * put that card into your hand" after {@link MayCastDiscardedCardWithoutPayingManaCostEffect} (Breaching Dragonstorm,
+ * put that card into your hand" after a free {@link CastCardEffect} (Breaching Dragonstorm,
  * Bre of Clan Stoutarm, Solstice Revelations: a cast card has left exile, so it is not named, CR 400.7), or the
  * declined half of "put that card onto the battlefield or into your hand" (Ketria, Illuna, Apex of Wishes). A card the
  * subject finds in another zone stays there.

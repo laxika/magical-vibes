@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.MayCastDiscardedCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerChoosesOneEffect;
@@ -31,8 +31,8 @@ public class EnsnaredByTheMara extends Card {
         addSpellEffect(TargetPlayerChoosesOneEffect.villainousChoiceFacedBy(Subjects.eachOpponent(), List.of(
                 new ChooseOneEffect.ChooseOneOption(CAST_OPTION, SequenceEffect.of(
                         ExileCardsFromTopUntilEffect.untilNonland(Subjects.targetPlayerDeclaredElsewhere()),
-                        new MayCastDiscardedCardWithoutPayingManaCostEffect(Subjects.cardsThisWay(
-                                StepKind.EXILE, ExileCardsFromTopUntilEffect.NONLAND)))),
+                        CastCardEffect.of(Subjects.cardsThisWay(
+                                StepKind.EXILE, ExileCardsFromTopUntilEffect.NONLAND)).withoutPayingItsManaCost())),
                 new ChooseOneEffect.ChooseOneOption(DAMAGE_OPTION, SequenceEffect.of(
                         ExileTopCardOfOwnLibraryEffect.of(Subjects.targetPlayerDeclaredElsewhere(), 4),
                         DealDamageEffect.to(Subjects.targetPlayerDeclaredElsewhere(),

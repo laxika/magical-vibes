@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.CastCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.IntensifySourceCardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -22,7 +22,7 @@ public class JarsylDarkAgeScion extends Card {
     public JarsylDarkAgeScion() {
         setStartingIntensity(1);
 
-        addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), new CastCardFromGraveyardEffect(
+        addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), new CastCardEffect(
                 new CardAllOfPredicate(List.of(
                         new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
                         new CardManaValueEqualsSourceIntensityPredicate())),

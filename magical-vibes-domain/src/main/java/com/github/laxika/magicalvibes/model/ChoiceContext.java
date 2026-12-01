@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CastCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeForSourceEffect;
@@ -363,7 +363,7 @@ public sealed interface ChoiceContext {
      * is the graveyard-cast permission being used and {@code chosenX} the X already announced for the cast, if any.
      */
     record GraveyardCastModeChoice(PendingMayAbility ability,
-                                   CastCardFromGraveyardEffect castEffect,
+                                   CastCardEffect castEffect,
                                    Integer chosenX, Map<String, Integer> modes) implements ChoiceContext {
         public GraveyardCastModeChoice {
             modes = Map.copyOf(modes);

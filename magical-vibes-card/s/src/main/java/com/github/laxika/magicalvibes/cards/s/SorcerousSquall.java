@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.CastCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
@@ -19,7 +19,7 @@ public class SorcerousSquall extends Card {
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"))
                 .addSpellEffect(new MillEffect(9, Subjects.targetPlayer()))
-                .addSpellEffect(CastCardFromGraveyardEffect.of(Subjects.cardsInGraveyards(
+                .addSpellEffect(CastCardEffect.of(Subjects.cardsInGraveyards(
                                 Subjects.targetPlayerDeclaredElsewhere(), CardPredicateUtils.instantOrSorcery()))
                         .withoutPayingItsManaCost()
                         .exilingInsteadOfGraveyard());

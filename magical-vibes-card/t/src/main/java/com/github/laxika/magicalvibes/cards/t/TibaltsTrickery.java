@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneAtRandomEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromTopUntilEffect;
-import com.github.laxika.magicalvibes.model.effect.MayCastDiscardedCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
@@ -37,8 +37,8 @@ public class TibaltsTrickery extends Card {
                 new ChooseOneOption("Mill 2", new MillEffect(2, itsController)),
                 new ChooseOneOption("Mill 3", new MillEffect(3, itsController)))));
         addSpellEffect(new ExileCardsFromTopUntilEffect(itsController, differentNameNonland));
-        addSpellEffect(new MayCastDiscardedCardWithoutPayingManaCostEffect(cardsThisWay(StepKind.EXILE),
-                differentNameNonland).castBy(itsController));
+        addSpellEffect(CastCardEffect.of(cardsThisWay(StepKind.EXILE),
+                differentNameNonland).withoutPayingItsManaCost().castBy(itsController));
         addSpellEffect(PutCardsIntoLibraryEffect.onBottomInRandomOrder(cardsThisWay(StepKind.EXILE)));
     }
 }

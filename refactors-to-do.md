@@ -21,7 +21,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 
 **Problem.** 586 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
-ledger steps `entry 16 F1` to `entry 16 F5`); 28 step-10 leftovers stay on their own records; and 16 sibling merges are left from
+ledger steps `entry 16 F1` to `entry 16 F5`); 27 step-10 leftovers stay on their own records; and 16 sibling merges are left from
 the retired effect merge plan. One line each: the class or card, what it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
 
 **Why it matters.** Each is a record a new card can't reuse and a handler that copies rules knowledge the shared pieces already
@@ -71,7 +71,6 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Conjure: `ConjureCardOntoBattlefieldEffect` (the `Supplier` draft path), `ConjureCardOntoBattlefieldForTriggeringPermanentControllerEffect` (one card), `ConjureCardToOpponentBattlefieldEffect` (gift), `ConjureDuplicateOntoBattlefieldEffect` (three cards).
 - Other: `SacrificeEachMatchingPermanentEffect` (7 cards), `RegenerateAllOwnCreaturesEffect` (6), the reveal heads, Mirrorform's copier set (`EachControlledPermanentBecomesCopyOfTargetNonAuraPermanentEffect`): not audited for a fold yet.
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files).
-- `MayCastDiscardedCardWithoutPayingManaCostEffect(CardSubject)` and `CastCardFromGraveyardEffect.of(CardSubject)` are two graveyard free-cast offers over a card subject: a step-10 merge. Sure.
 - `AllPermanentsGainChosenColorEffect` (Painter's Servant) and `ControlledNonlandPermanentsAreColorEffect` (Celestial Dawn) are `GrantColorEffect` parameters now; `BecomeColorlessUntilEndOfTurnEffect`, `SetTargetColorEffect`'s colorless branch, `SetChosenColorUntilEndOfTurnEffect` and `GrantColorUntilEndOfTurnEffect` overlap `BecomeChosenColorsUntilEndOfTurnEffect`: step-10 merges. Sure.
 - Confiscation Coup and Behemoth of Vault 0 keep their pay-energy records: Coup is now `UnlessPaysEffect.youMayPay(new PayEnergyCost(new TargetManaValue()), new GainControlOfTargetEffect(Duration.PERMANENT))` (a fold run; mind the AI's control-stealing view); Behemoth's reflexive "that permanent" was fixed by rules-fixes run MC-2e (2026-11-28).
 - Transcantation (`TargetSpellBecomesCopyOfCardEffectHandler`) queues its own new-targets offer; fold it onto `MayEffect(ChooseNewTargetsForTargetSpellEffect…)` (CR 115.7d). Sure.
@@ -402,7 +401,7 @@ Folding would add a component only this card sets (the guard rail "never add a p
 #### Costs, "unless" and payments (50)
 
 - `AllowPlayExiledCostCardThisTurnEffect`: Primordial Mist moved to AllowPlayCardsFromExileEffect.thisTurn(exiledAsCost()) and the this-turn mode deleted; Chitinous Crawler's undurationed 'you may play it' (CR 608.2g, a land too) needs a normal-cost play-now offer over a card subject.
-- `AllureOfTheUnknownEffect`: 'That opponent may cast the exiled card without paying its mana cost' needs a cast-now step cast by another player (MayCastDiscardedCardWithoutPayingManaCostEffect offers only the controller.
+- `AllureOfTheUnknownEffect`: 'That opponent may cast the exiled card without paying its mana cost' has its cast-now step (`CastCardEffect.of(cards).withoutPayingItsManaCost().castBy(player)`), but needs a subject for the player who made a card choice (`playersThisWay(CHOOSE)` names the cards' owners).
 - `BoostOwnCreaturesByManaSymbolEffect`: a chroma amount of the amount source's own mana cost would be read only by Light from Within.
 - `CantAttackOrBlockUnlessTapEffect`: a non-mana combat cost (tap an untapped creature not declared this combat) through CombatTapCostEffect / CombatTapCostService and the AI; one user, a payment mechanic the mana survivor lacks; step 10's cost-combinator merge.
 - `CantAttackUnlessReturnToHandEffect`: a non-mana attack cost (return N matching permanents) picked and paid by AttackReturnToHandCostService at declaration; the mana survivor has no payment path for it and only this card would set a return cost.
@@ -658,7 +657,7 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `ExileDyingInstantOrSorceryAndMayCastUntilNextTurnEffect`: 'exile it if it's an instant or sorcery card' needs a filter on the triggering-card exile (Cryptic Pursuit).
 - `ExileMatchingCardsFromTargetPlayerHandEffect`: a filter on ExileTargetPlayerHandEffect would be set only by Thought Distortion (guard rail).
 - `ExileOpponentsGraveyardsAndCreateArtifactTokenCopyEffect`: a reflexive target among the cards exiled this way: no target filter over cardsThisWay (Espers to Magicite).
-- `ExileRandomInstantOrSorceryFromGraveyardAndMayCastFreeEffect`: the random step exists; the cast-now step (MayCastDiscardedCardWithoutPayingManaCostEffect) has no exile-instead-of-graveyard rider, which only Storm of Memories would set.
+- `ExileRandomInstantOrSorceryFromGraveyardAndMayCastFreeEffect`: the random step exists; the cast-now step's exile offer (`CastCardEffect` over a card in exile) has no exile-instead-of-graveyard rider, which only Storm of Memories would set.
 - `ExileSacrificedPermanentWithSourceEffect`: ExileTriggeringCardFromGraveyardEffect would express it with a source link and the sacrificed snapshot's card; the token rider is a ConditionalEffect (Prowling Geistcatcher, Bag of Devouring).
 - `ExileSourceAndCreaturesAndPlaneswalkersWithManaValueAtMostSourceCountersEffect`: graveyard cards exiled with the permanents; no graveyard-set exile primitive; Sphere of Annihilation.
 - `ExileSourceAndTopCardChooseOneMayPlayUntilNextTurnEffect`: a choice group on the permission over two exile steps' cards (Flameskull; as Lara Croft).

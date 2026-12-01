@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
-import com.github.laxika.magicalvibes.model.effect.CastCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -113,7 +113,7 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
         UUID choiceGroupId = UUID.randomUUID();
         CardEffect nextRound = remaining <= 0 ? null
                 : new CastCardsWithoutPayingManaCostEffect(cast.cards(), remaining, null);
-        CastCardFromGraveyardEffect graveyardOffer = new CastCardFromGraveyardEffect(new CardTruePredicate(),
+        CastCardEffect graveyardOffer = new CastCardEffect(new CardTruePredicate(),
                 GraveyardSearchScope.ALL_GRAVEYARDS, new CardAnyOfPredicate(List.of()), false, true, null)
                 .inChoiceGroup(choiceGroupId)
                 .thenOffering(nextRound);

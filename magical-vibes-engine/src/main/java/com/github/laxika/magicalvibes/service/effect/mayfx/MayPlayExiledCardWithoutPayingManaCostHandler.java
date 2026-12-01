@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CastCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -97,7 +97,7 @@ public class MayPlayExiledCardWithoutPayingManaCostHandler implements MayEffectH
             return;
         }
         gameData.pendingMayAbilities.removeIf(pending -> pending.effects().stream()
-                .anyMatch(effect -> effect instanceof CastCardFromGraveyardEffect graveyardOffer
+                .anyMatch(effect -> effect instanceof CastCardEffect graveyardOffer
                         && offer.choiceGroupId().equals(graveyardOffer.choiceGroupId())
                         || effect instanceof MayPlayExiledCardWithoutPayingManaCostEffect exiledOffer
                         && offer.choiceGroupId().equals(exiledOffer.choiceGroupId())));

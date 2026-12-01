@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.CastCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -31,7 +31,7 @@ public class DivinerOfMist extends Card {
 
         addTrigger(Triggers.attacks(), SequenceEffect.of(
                 new MillEffect(4, Subjects.you()),
-                new CastCardFromGraveyardEffect(eligibleSpell,
+                new CastCardEffect(eligibleSpell,
                         GraveyardSearchScope.CONTROLLERS_GRAVEYARD,
                         new CardTruePredicate(), false, true)));
     }

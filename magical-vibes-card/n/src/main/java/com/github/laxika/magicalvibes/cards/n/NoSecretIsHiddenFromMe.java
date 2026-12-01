@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromTopUntilEffect;
-import com.github.laxika.magicalvibes.model.effect.MayCastDiscardedCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -17,7 +17,8 @@ public class NoSecretIsHiddenFromMe extends Card {
 
     public NoSecretIsHiddenFromMe() {
         CardEffect exile = ExileCardsFromTopUntilEffect.untilNonland(Subjects.you());
-        CardEffect cast = new MayCastDiscardedCardWithoutPayingManaCostEffect(Subjects.cardsThisWay(StepKind.EXILE));
+        CardEffect cast = CastCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE))
+                .withoutPayingItsManaCost();
         addSpellEffect(exile);
         addSpellEffect(cast);
         addSpellEffect(new ConditionalEffect(new ControlsPermanentCount(6, new PermanentIsLandPredicate()),

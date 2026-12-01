@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.MayCastDiscardedCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -25,7 +25,7 @@ public class MalcolmAlluringScoundrel extends Card {
                         new DrawCardEffect(1),
                         new DiscardEffect(1, Subjects.you()),
                         new ConditionalEffect(new SourceCounterThreshold(4, CounterType.CHORUS),
-                                new MayCastDiscardedCardWithoutPayingManaCostEffect(
-                                        Subjects.cardsThisWay(StepKind.DISCARD)))));
+                                CastCardEffect.of(
+                                        Subjects.cardsThisWay(StepKind.DISCARD)).withoutPayingItsManaCost())));
     }
 }
