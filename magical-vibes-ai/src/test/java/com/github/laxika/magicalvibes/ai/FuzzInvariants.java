@@ -389,8 +389,15 @@ final class FuzzInvariants {
      * (CR 702.5a). Attachment <em>legality</em> (enchant restrictions, protection) is
      * deliberately not re-checked here — that would duplicate {@code AuraAttachmentService}
      * and drift; this only catches attachments the SBA sweep lost track of entirely.
+     * Aura and Equipment status is read from effective characteristics, because a face-down
+     * permanent (a manifested or cloaked Aura card) has no subtypes (CR 708.2a, CR 701.58a) and so is not an
+     * Aura that needs a host.
      */
     private String findAttachmentViolation(GameData gd) {
+        return gameQueryService.withQueryScope(gd, () -> findAttachmentViolationInScope(gd));
+    }
+
+    private String findAttachmentViolationInScope(GameData gd) {
         Set<UUID> permanentIds = new HashSet<>();
         Set<UUID> auraHostIds = new HashSet<>();
         for (UUID pid : gd.orderedPlayerIds) {
@@ -410,8 +417,8 @@ final class FuzzInvariants {
         List<String> problems = new ArrayList<>();
         for (UUID pid : gd.orderedPlayerIds) {
             for (Permanent p : gd.playerBattlefields.getOrDefault(pid, List.of())) {
-                boolean isAura = p.getCard().getSubtypes().contains(CardSubtype.AURA);
-                boolean isEquipment = p.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT);
+                boolean isAura = gameQueryService.hasEffectiveSubtype(gd, p, CardSubtype.AURA);
+                boolean isEquipment = gameQueryService.hasEffectiveSubtype(gd, p, CardSubtype.EQUIPMENT);
                 UUID attachedTo = p.getAttachedTo();
                 if (isAura) {
                     if (attachedTo == null) {

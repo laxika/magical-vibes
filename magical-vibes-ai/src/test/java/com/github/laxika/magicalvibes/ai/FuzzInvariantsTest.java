@@ -335,6 +335,14 @@ class FuzzInvariantsTest {
     }
 
     @Test
+    @DisplayName("A face-down Aura card is a subtypeless creature that needs no host")
+    void faceDownAuraCardAttachedToNothingIsLegal() {
+        Permanent cloaked = harness.addToBattlefieldAndReturn(player1, aura("Cloaked Aura"));
+        cloaked.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+        assertThat(checkTwice()).isNull();
+    }
+
+    @Test
     void unattachedEquipmentIsLegal() {
         harness.addToBattlefield(player1, equipment("Spare Sword"));
         assertThat(checkTwice()).isNull();
