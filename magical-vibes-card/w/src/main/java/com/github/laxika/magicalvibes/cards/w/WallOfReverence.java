@@ -3,8 +3,9 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.TargetPower;
-import com.github.laxika.magicalvibes.model.effect.GainLifeEqualToTargetCreatureStatEffect;
+import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -31,7 +32,7 @@ public class WallOfReverence extends Card {
                 )),
                 "Target must be a creature you control"
         )).addTrigger(Triggers.endStep(ActivePlayer.YOU), new MayEffect(
-                new GainLifeEqualToTargetCreatureStatEffect(new TargetPower()),
+                new GainLifeEffect(new TargetPower(), TargetPredicates.creature()),
                 "Gain life equal to the power of target creature you control?"
         ));
     }

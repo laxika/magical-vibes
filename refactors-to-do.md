@@ -21,7 +21,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 
 **Problem.** 581 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
-ledger steps `entry 16 F1` to `entry 16 F5`); 27 step-10 lines stay on their own records; and 14 sibling merges are left from
+ledger steps `entry 16 F1` to `entry 16 F5`); 27 step-10 lines stay on their own records; and 13 sibling merges are left from
 the retired effect merge plan. One line each: the class or card, what it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
 
 **Why it matters.** Each is a record a new card can't reuse and a handler that copies rules knowledge the shared pieces already
@@ -72,15 +72,12 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Other: `SacrificeEachMatchingPermanentEffect` (7 cards), `RegenerateAllOwnCreaturesEffect` (6), the reveal heads, Mirrorform's copier set (`EachControlledPermanentBecomesCopyOfTargetNonAuraPermanentEffect`): not audited for a fold yet.
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files).
 
-#### Sibling merges left from the effect merge plan (14)
+#### Sibling merges left from the effect merge plan (13)
 
 `agent-docs/EFFECT_MERGE_PLAN.md` was retired on 2026-11-29; its rows were done, done another way, moot or tracked
 above, except these. Its audit predates the effect cleanup, so check each premise against the records and handlers again; the
 plan's evidence and gotchas are in `git show de9189717c8:agent-docs/EFFECT_MERGE_PLAN.md` (the step named on each line).
 
-- `GainLifeEqualToTargetCreatureStatEffect` (Predator's Rapport, Dazzling Reflection, Wall of Reverence): its ledger note says no player subject declares
-  a creature target for an amount; `SetBasePowerToughnessToAmountEffect` already declares one when its amount reads the target,
-  so `GainLifeEffect` could too. It passes a null source permanent into `AmountContext.forStackEntry` (step 20).
 - Static prevention markers `PreventAllDamageEffect`, `PreventAllCombatDamageToSelfEffect`,
   `PreventAllCombatDamageToAndByEnchantedCreatureEffect` and `PreventAllDamageDealtByEnchantedCreatureEffect` onto
   `PreventDamageToRecipientsEffect` (recipients, a dealt-by filter, combat scope), as Heart of Light was. They are probed by

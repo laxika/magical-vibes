@@ -15,12 +15,15 @@ import java.util.Objects;
  * target player with that player as both the amount's controller and its target ("target player gains X life, where X
  * is the greatest power among creatures they control").
  *
- * <p>Only {@link Subjects#targetPlayer()} declares a target (benign, any player). {@code targetsPlayer} also declares
- * one for an amount that reads a target player while you gain the life ("gain 2 life for each Mountain target
- * opponent controls", Renewing Dawn; Keeper of the Light).
+ * <p>{@link Subjects#targetPlayer()} declares a benign player target. {@code declaredTarget}, when not {@code null},
+ * declares a benign target that only the amount reads while the life goes elsewhere: a player for "gain 2 life for each
+ * Mountain target opponent controls" (Renewing Dawn; Keeper of the Light), a creature for "you gain life equal to
+ * target creature's power" (Dazzling Reflection, Predator's Rapport, Wall of Reverence). The amount reads the target as
+ * the effect resolves; a target that is illegal by then makes the spell or ability not resolve (CR 608.2b). Leave it
+ * {@code null} when another effect of the same spell declares the target the amount reads (Chastise's destroy).
  */
 public record GainLifeEffect(DynamicAmount amount, PlayerSubject player,
-                             boolean targetsPlayer) implements LifeGainEffect {
+                             TargetPredicate declaredTarget) implements LifeGainEffect {
 
     public GainLifeEffect {
         Objects.requireNonNull(player, "player");
@@ -28,7 +31,7 @@ public record GainLifeEffect(DynamicAmount amount, PlayerSubject player,
 
     /** {@code player} gains {@code amount} life. */
     public GainLifeEffect(DynamicAmount amount, PlayerSubject player) {
-        this(amount, player, false);
+        this(amount, player, null);
     }
 
     /** {@code player} gains {@code amount} life. */
@@ -38,7 +41,12 @@ public record GainLifeEffect(DynamicAmount amount, PlayerSubject player,
 
     /** You gain {@code amount} life. */
     public GainLifeEffect(DynamicAmount amount) {
-        this(amount, Subjects.you(), false);
+        this(amount, Subjects.you(), null);
+    }
+
+    /** You gain {@code amount} life, where the amount reads a target this effect declares as {@code declaredTarget}. */
+    public GainLifeEffect(DynamicAmount amount, TargetPredicate declaredTarget) {
+        this(amount, Subjects.you(), Objects.requireNonNull(declaredTarget, "declaredTarget"));
     }
 
     /** You gain {@code amount} life. */
@@ -58,8 +66,9 @@ public record GainLifeEffect(DynamicAmount amount, PlayerSubject player,
 
     @Override
     public TargetSpec targetSpec() {
-        return player.declaresTarget() || targetsPlayer
-                ? TargetSpec.benign(TargetPredicates.player())
-                : TargetSpec.NONE;
+        if (player.declaresTarget()) {
+            return TargetSpec.benign(TargetPredicates.player());
+        }
+        return declaredTarget != null ? TargetSpec.benign(declaredTarget) : TargetSpec.NONE;
     }
 }

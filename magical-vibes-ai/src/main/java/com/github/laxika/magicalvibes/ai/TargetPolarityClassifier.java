@@ -40,6 +40,7 @@ import com.github.laxika.magicalvibes.model.effect.FlipUntilLoseOrStopEffect;
 import com.github.laxika.magicalvibes.model.effect.ExchangeControlOfTargetPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExploreEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
+import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.KeywordGrantingEffect;
@@ -659,6 +660,12 @@ public class TargetPolarityClassifier {
             return TargetPolarity.NEUTRAL;
         }
 
+        // "You gain life equal to target creature's power" (Predator's Rapport, Wall of Reverence) only reads the creature
+        // it targets; a gain whose target another effect declares, or a player, leaves it to the card's other effects.
+        if (effect instanceof GainLifeEffect gain) {
+            return gain.targetSpec().admits(TargetPredicate.Kind.PERMANENT) ? TargetPolarity.BENEFICIAL : null;
+        }
+
         return FIXED_BY_CLASS_NAME.get(effect.getClass().getSimpleName());
     }
 
@@ -865,8 +872,6 @@ public class TargetPolarityClassifier {
             entry("ExileTargetPermanentThenDiscardAndReturnToBattlefieldEffect", TargetPolarity.BENEFICIAL),
             entry("GrantFlyingToTargetCreatureOrPlayerEffect", TargetPolarity.BENEFICIAL),
             entry("MakeTargetCreatureCommanderEffect", TargetPolarity.BENEFICIAL),
-            // Predator's Rapport: targets a creature you control and only reads its stats.
-            entry("GainLifeEqualToTargetCreatureStatEffect", TargetPolarity.BENEFICIAL),
             entry("GrantActivatedAbilityEffect", TargetPolarity.BENEFICIAL),
             entry("CanBlockAnyNumberOfCreaturesUntilEndOfTurnEffect", TargetPolarity.BENEFICIAL),
             entry("CantBeBlockedEffect", TargetPolarity.BENEFICIAL),

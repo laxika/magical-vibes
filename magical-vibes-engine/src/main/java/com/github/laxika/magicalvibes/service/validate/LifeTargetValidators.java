@@ -26,8 +26,8 @@ public class LifeTargetValidators {
 
     @ValidatesTarget(GainLifeEffect.class)
     public void validateGainLife(TargetValidationContext ctx, GainLifeEffect effect) {
-        // A declared target player must be a player; a gain for you whose amount reads a target player
-        // (targetsPlayer) keeps the card's own target filter, as before.
+        // A declared target player must be a player; a gain for you whose amount reads a target it declares
+        // (declaredTarget: a player or a creature) keeps the card's own target filter.
         if (effect.player().declaresTarget()) {
             tvs.requireTargetPlayer(ctx);
         }

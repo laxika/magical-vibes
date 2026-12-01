@@ -41,6 +41,9 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PhaseOutEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.amount.TargetPower;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
+import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTargetCreatureOnTopOrOptionalBottomOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -140,6 +143,23 @@ class TargetPolarityGuardTest {
                 Subjects.creaturesYouControl()), aiPlayerId))
                 .isNull();
         assertThat(classifier.classify(gd, GrantEffectToTargetEffect.toSourcePermanent(drawOnDeath), aiPlayerId))
+                .isNull();
+    }
+
+    @Test
+    @DisplayName("A life gain that targets the creature it reads helps that creature; one whose target lies elsewhere has no polarity")
+    void lifeGainReadingItsCreatureTargetIsBeneficial() {
+        GameTestHarness harness = new GameTestHarness();
+        TargetPolarityClassifier classifier = createClassifier(harness);
+        GameData gd = harness.getGameData();
+        UUID aiPlayerId = harness.getPlayer2().getId();
+
+        assertThat(classifier.classify(gd,
+                new GainLifeEffect(new TargetPower(), TargetPredicates.creature()), aiPlayerId))
+                .isEqualTo(TargetPolarity.BENEFICIAL);
+        assertThat(classifier.classify(gd, new GainLifeEffect(new TargetPower()), aiPlayerId)).isNull();
+        assertThat(classifier.classify(gd,
+                new GainLifeEffect(new Fixed(3), TargetPredicates.player()), aiPlayerId))
                 .isNull();
     }
 

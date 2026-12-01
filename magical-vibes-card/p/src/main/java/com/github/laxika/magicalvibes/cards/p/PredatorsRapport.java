@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.amount.TargetPower;
 import com.github.laxika.magicalvibes.model.amount.TargetToughness;
-import com.github.laxika.magicalvibes.model.effect.GainLifeEqualToTargetCreatureStatEffect;
+import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -25,8 +26,7 @@ public class PredatorsRapport extends Card {
                         new PermanentControlledBySourceControllerPredicate()
                 )),
                 "Target must be a creature you control"
-        )).addSpellEffect(new GainLifeEqualToTargetCreatureStatEffect(
-                new Sum(new TargetPower(true), new TargetToughness())
-        ));
+        )).addSpellEffect(new GainLifeEffect(
+                new Sum(new TargetPower(true), new TargetToughness()), TargetPredicates.creature()));
     }
 }
