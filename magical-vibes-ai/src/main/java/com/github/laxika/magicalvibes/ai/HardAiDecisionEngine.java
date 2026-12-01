@@ -2094,8 +2094,10 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
                 // Find target before timing evaluation so pump abilities can verify that the
                 // creature receiving the boost is actually participating in combat.
+                // An opponent chooses the sole target of some abilities (Nova Pentacle), so the AI
+                // announces none and the engine asks that opponent.
                 UUID targetId = null;
-                if (ability.isNeedsTarget()) {
+                if (ability.isNeedsTarget() && !ability.isSoleTargetChosenByOpponent()) {
                     targetId = targetSelector.chooseAbilityTarget(
                             gameData, ability, aiPlayer.getId(), permanent);
                     if (targetId == null) continue;

@@ -157,6 +157,7 @@ import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
+import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
@@ -4224,17 +4225,10 @@ public class AbilityActivationService {
                 if (!ability.isControllerChoosesOpponentForTarget()) {
                     throw new IllegalStateException("The target chooser must be selected by the ability's controller");
                 }
-                if (targetId != null || (targetIds != null && !targetIds.isEmpty())) {
-                    throw new IllegalStateException("The target is chosen by an opponent");
-                }
-
-                var validTargetIds = validTargetService.computeValidTargetsForAbility(
-                        gameData, permanent.getCard(), ability, playerId, permanentIndex, List.of(), effectiveXValue);
+                var validTargetIds = validateOpponentChosenSoleTargetAnnouncement(
+                        gameData, playerId, permanent, ability, permanentIndex, effectiveXValue, targetId, targetIds);
                 List<UUID> validOpponentTargetIds = new ArrayList<>(validTargetIds.validPermanentIds());
                 validOpponentTargetIds.addAll(validTargetIds.validPlayerIds());
-                if (validOpponentTargetIds.isEmpty()) {
-                    throw new IllegalStateException("No legal target");
-                }
 
                 UUID choosingPlayerId = gameData.orderedPlayerIds.stream()
                         .filter(opponentId -> !opponentId.equals(playerId))
@@ -6765,10 +6759,35 @@ public class AbilityActivationService {
             validateActivationLegality(
                     gameData, playerId, permanent, ability, abilityIndex, dryRunXValue, manaPool,
                     additionalGenericCost, false, usesCreatureManaPayment ? targetIds : null);
+            if (ability.isSoleTargetChosenByOpponent()) {
+                int permanentIndex = gameData.playerBattlefields.getOrDefault(playerId, List.of()).indexOf(permanent);
+                validateOpponentChosenSoleTargetAnnouncement(gameData, playerId, permanent, ability,
+                        permanentIndex, dryRunXValue, targetId, abilityTargetIds);
+            }
             return true;
         } catch (IllegalStateException | IllegalArgumentException e) {
             return false;
         }
+    }
+
+    /**
+     * Checks the announcement of an ability whose only target is chosen by an opponent (Nova
+     * Pentacle, Echo Chamber): the activating player names no target of their own, and the ability
+     * can't be activated unless a legal target exists for the opponent to choose (CR 601.2c,
+     * applied to abilities by CR 602.2b). Returns the legal targets; throws when the announcement is illegal.
+     */
+    private ValidTargetsResponse validateOpponentChosenSoleTargetAnnouncement(
+            GameData gameData, UUID playerId, Permanent permanent, ActivatedAbility ability,
+            int permanentIndex, Integer xValue, UUID targetId, List<UUID> targetIds) {
+        if (targetId != null || (targetIds != null && !targetIds.isEmpty())) {
+            throw new IllegalStateException("The target is chosen by an opponent");
+        }
+        ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForAbility(
+                gameData, permanent.getCard(), ability, playerId, permanentIndex, List.of(), xValue);
+        if (validTargets.validPermanentIds().isEmpty() && validTargets.validPlayerIds().isEmpty()) {
+            throw new IllegalStateException("No legal target");
+        }
+        return validTargets;
     }
 
     /**

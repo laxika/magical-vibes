@@ -30,6 +30,7 @@ import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.t.TymaretTheMurderKing;
 import com.github.laxika.magicalvibes.cards.l.LivingInferno;
 import com.github.laxika.magicalvibes.cards.n.NantukoHusk;
+import com.github.laxika.magicalvibes.cards.n.NovaPentacle;
 import com.github.laxika.magicalvibes.cards.o.OpenTheWay;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.r.RodOfRuin;
@@ -384,6 +385,41 @@ class GameSimulatorTest {
 
         assertThat(actions).extracting(SimulationAction.ActivateAbility::targetId)
                 .contains(feaster.getId(), player2.getId());
+    }
+
+    @Test
+    @DisplayName("An ability whose target an opponent chooses is enumerated once, without a target")
+    void opponentChosenTargetAbilityIsEnumeratedWithoutTarget() {
+        Permanent pentacle = harness.addToBattlefieldAndReturn(player1, new NovaPentacle());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.forceActivePlayer(player1);
+        gd.stack.clear();
+
+        List<SimulationAction.ActivateAbility> actions = simulator.getLegalActions(
+                        gd, player1.getId()).stream()
+                .filter(SimulationAction.ActivateAbility.class::isInstance)
+                .map(SimulationAction.ActivateAbility.class::cast)
+                .filter(action -> action.permanentId().equals(pentacle.getId()))
+                .toList();
+
+        assertThat(actions).containsExactly(new SimulationAction.ActivateAbility(pentacle.getId(), 0, null));
+    }
+
+    @Test
+    @DisplayName("An ability whose target an opponent chooses is not enumerated when no target exists")
+    void opponentChosenTargetAbilityNeedsALegalTarget() {
+        Permanent pentacle = harness.addToBattlefieldAndReturn(player1, new NovaPentacle());
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.forceActivePlayer(player1);
+        gd.stack.clear();
+
+        assertThat(simulator.getLegalActions(gd, player1.getId()))
+                .noneMatch(action -> action instanceof SimulationAction.ActivateAbility activation
+                        && activation.permanentId().equals(pentacle.getId()));
     }
 
     @Test

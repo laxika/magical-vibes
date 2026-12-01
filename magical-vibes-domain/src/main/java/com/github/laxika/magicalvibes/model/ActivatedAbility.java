@@ -636,6 +636,14 @@ public non-sealed class ActivatedAbility implements Ability {
         return this;
     }
 
+    /**
+     * Whether the ability's only target is chosen by an opponent rather than by its controller
+     * (Nova Pentacle, Echo Chamber): the controller announces no target when activating it.
+     */
+    public boolean isSoleTargetChosenByOpponent() {
+        return opponentChosenTargetIndex == 0;
+    }
+
     /** Allows one permanent to be selected in more than one target group. */
     public ActivatedAbility withAllowSharedTargets() {
         this.allowSharedTargets = true;

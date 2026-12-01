@@ -75,6 +75,7 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.l.Lure;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.n.Nekrataal;
+import com.github.laxika.magicalvibes.cards.n.NovaPentacle;
 import com.github.laxika.magicalvibes.cards.o.OrcishConscripts;
 import com.github.laxika.magicalvibes.cards.o.Okk;
 import com.github.laxika.magicalvibes.cards.o.OpenTheWay;
@@ -189,6 +190,31 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.stack).isEmpty();
         assertThat(inferno.isTapped()).isFalse();
         assertThat(gd.priorityPassedBy).containsExactly(player1.getId());
+    }
+
+    @Test
+    @DisplayName("Hard AI names no target for an ability whose target an opponent chooses")
+    void namesNoTargetForOpponentChosenTargetAbility() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        harness.addToBattlefield(player1, new NovaPentacle());
+        Permanent ownBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent opponentBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        givePlayerIslands(player1, 3);
+        HardAiDecisionEngine ai = createHardAi(player1);
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        // Either the activation is under way with the opponent choosing the target, or the AI
+        // declined it and passed; a rejected activation would leave it holding priority.
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        if (choice != null) {
+            assertThat(choice.playerId()).isEqualTo(player2.getId());
+            assertThat(choice.validPermanentIds()).contains(ownBears.getId(), opponentBears.getId());
+        } else {
+            assertThat(gd.priorityPassedBy).containsExactly(player1.getId());
+        }
     }
 
     @Test

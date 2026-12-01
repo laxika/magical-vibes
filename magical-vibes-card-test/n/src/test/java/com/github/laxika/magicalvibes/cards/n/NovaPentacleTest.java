@@ -53,6 +53,29 @@ class NovaPentacleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Legality query rejects a target named by the activating player")
+    void legalityQueryRejectsActivatorChosenTarget() {
+        Permanent pentacle = addCreatureReady(player1, new NovaPentacle());
+        Permanent opponentCreature = addCreatureReady(player2, new WallOfEarth());
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        assertThat(gs.canActivateAbility(gd, player1.getId(), pentacle, 0,
+                gd.playerManaPools.get(player1.getId()), opponentCreature.getId(), null)).isFalse();
+        assertThat(gs.canActivateAbility(gd, player1.getId(), pentacle, 0,
+                gd.playerManaPools.get(player1.getId()), null, null)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Legality query rejects the activation when no creature can be chosen as the target")
+    void legalityQueryRequiresALegalTarget() {
+        Permanent pentacle = addCreatureReady(player1, new NovaPentacle());
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        assertThat(gs.canActivateAbility(gd, player1.getId(), pentacle, 0,
+                gd.playerManaPools.get(player1.getId()), null, null)).isFalse();
+    }
+
+    @Test
     @DisplayName("Redirects the next damage from the chosen source to the creature chosen by the opponent")
     void redirectsNextDamageToOpponentChosenCreature() {
         Permanent pentacle = addCreatureReady(player1, new NovaPentacle());

@@ -658,7 +658,7 @@ public class GameSimulator {
                     continue;
                 }
 
-                if (!ability.isNeedsTarget()) {
+                if (!ability.isNeedsTarget() || ability.isSoleTargetChosenByOpponent()) {
                     actions.add(new SimulationAction.ActivateAbility(source.getId(), abilityIndex, null));
                     continue;
                 }

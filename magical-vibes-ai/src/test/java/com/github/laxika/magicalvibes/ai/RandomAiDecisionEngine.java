@@ -256,7 +256,9 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                             EffectResolution.resolveEffects(
                                     candidate.ability().getEffects(), null, candidate.modalChoice()),
                             List.of(), false, false);
-            if (selectedAbilityNeedsTarget) {
+            // An opponent chooses the sole target of some abilities (Nova Pentacle), so the
+            // activation announces none and the engine asks that opponent.
+            if (selectedAbilityNeedsTarget && !candidate.ability().isSoleTargetChosenByOpponent()) {
                 targetId = targetSelector.chooseAbilityTarget(gameData, candidate.ability(),
                         aiPlayer.getId(), permanent);
                 if (targetId == null) {
