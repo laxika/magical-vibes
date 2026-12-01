@@ -1,7 +1,11 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.MillHalfLibraryEffect;
+import com.github.laxika.magicalvibes.model.amount.CardsInLibrary;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.Divided;
+import com.github.laxika.magicalvibes.model.effect.MillEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 
 @CardRegistration(set = "9ED", collectorNumber = "109")
@@ -15,6 +19,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 public class Traumatize extends Card {
 
     public Traumatize() {
-        addSpellEffect(new MillHalfLibraryEffect(false));
+        addSpellEffect(new MillEffect(
+                new Divided(new CardsInLibrary(CountScope.TARGET_PLAYER), 2), Subjects.targetPlayer()));
     }
 }

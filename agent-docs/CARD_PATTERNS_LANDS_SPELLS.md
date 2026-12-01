@@ -372,10 +372,10 @@ on what the mana may pay for.
 | Steal creature while tapped (source-relative power condition) | `o/OldManOfTheSea.java` | MayNotUntapDuringUntapStepEffect + tap ability + `GainControlOfTargetEffect.whileSourceRemainsTappedAndTargetMatches(...)` with `anyOf(not creature, PermanentPowerAtMostSourcePowerPredicate)` — control ends when the target's power exceeds the source's |
 | Extra turn | `t/TimeStretch.java` | ExtraTurnEffect |
 | Extra combat | `r/RelentlessAssault.java` | AdditionalCombatMainPhaseEffect |
-| Mill half library (spell) | `t/Traumatize.java` | MillHalfLibraryEffect(false) |
+| Mill half library (spell) | `t/Traumatize.java` | MillEffect(Divided(CardsInLibrary(TARGET_PLAYER), 2), targetPlayer()) |
 | Mill seven, then exile seven from your graveyard at the next end step | `f/FalseMemories.java` | `MillEffect(7, CONTROLLER)` + `RegisterDelayedStepTriggerEffect.atNext(endStep(ANY), ExileGraveyardCardsEffect(7, OWN))` |
 | Shuffle own GY into library, mill that many | `p/PsychicSpiral.java` | EachPlayerShufflesZonesIntoLibraryEffect(you(), {GRAVEYARD}) + MillEffect(AmountThisWay.shuffledAwayByYou(), targetPlayer()) — the mill reads the shuffle step's count, not MillEffect(CardsInGraveyard) |
-| Mill half library (Triggers.attacks()) | `f/FleetSwallower.java` | Triggers.attacks() MillHalfLibraryEffect(true) — creature attacks, target player mills half library rounded up |
+| Mill half library (Triggers.attacks()) | `f/FleetSwallower.java` | Triggers.attacks() MillEffect(HalvedRoundedUp(CardsInLibrary(TARGET_PLAYER)), targetPlayer()) — creature attacks, target player mills half library rounded up |
 | Mill then mandatory return one matching card | `p/PicklockPranksterFreeTheFae.java` + `f/FreeTheFae.java` | Adventure: `SequenceEffect.of(MillEffect(4, you()), ChooseCardEffect.announced(cardsThisWay(MILL, filter), label), PutCardsIntoHandEffect(cardsThisWay(CHOOSE)))` — controller chooses one matching card that was actually milled by this resolution |
 | Self-mill three + one Zombie for any creature card put into the graveyard from the library | `s/SidisiBroodTyrant.java` | Triggers.enters(ObjectRelation.THIS) and Triggers.attacks() `MillEffect(3, CONTROLLER)` + `Triggers.putIntoGraveyardFrom(Zone.LIBRARY, Triggers.NONTOKEN_CREATURE, ObjectRelation.YOU_OWN) CreateTokenEffect.blackZombie(1)` |
 | Self-mill three + Necron Warrior for each creature milled | `n/NecronMonolith.java` | Triggers.attacks() `MillEffect(3, you())` + `CreateTokenEffect(Necron Warrior).withAmount(AmountThisWay.milledCards(creature))` + Crew 4 |

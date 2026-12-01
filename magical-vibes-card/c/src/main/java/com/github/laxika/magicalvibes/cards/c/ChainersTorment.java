@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
-import com.github.laxika.magicalvibes.model.amount.HalfControllerLifeRoundedUp;
+import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -38,7 +38,7 @@ public class ChainersTorment extends Card {
                 new GainLifeEffect(2));
 
         // Chapter III: create X/X black Nightmare Horror token, it deals X damage to you
-        var halfYourLife = new DeterminedOnce(new HalfControllerLifeRoundedUp());
+        var halfYourLife = new DeterminedOnce(HalvedRoundedUp.ofControllerLife());
         addTrigger(Triggers.chapter(3),
                 new CreateTokenEffect("Nightmare Horror", halfYourLife, halfYourLife, CardColor.BLACK,
                         List.of(CardSubtype.NIGHTMARE, CardSubtype.HORROR), Set.of(), Set.of()),

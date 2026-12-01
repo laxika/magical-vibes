@@ -7,7 +7,8 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Divided;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
-import com.github.laxika.magicalvibes.model.effect.MillHalfLibraryEffect;
+import com.github.laxika.magicalvibes.model.amount.CardsInLibrary;
+import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
@@ -34,7 +35,8 @@ public class LordXanderTheCollector extends Card {
                                 nonland,
                                 Subjects.targetPlayer()));
 
-        addTrigger(Triggers.attacks(), new MillHalfLibraryEffect(false, Subjects.defendingPlayer()));
+        addTrigger(Triggers.attacks(), new MillEffect(
+                new Divided(new CardsInLibrary(CountScope.DEFENDING_PLAYER), 2), Subjects.defendingPlayer()));
     }
 
     private static PlayerPredicateTargetFilter opponentTarget() {

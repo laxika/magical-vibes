@@ -32,7 +32,7 @@ import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
-import com.github.laxika.magicalvibes.model.effect.MillHalfLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
@@ -777,7 +777,7 @@ class TargetLegalityServiceTest {
             spell.setType(CardType.SORCERY);
             spell.setManaCost("{3}{U}{U}");
             spell.setColor(CardColor.BLUE);
-            spell.addSpellEffect(new MillHalfLibraryEffect(false));
+            spell.addSpellEffect(new MillEffect(2, Subjects.targetPlayer()));
 
             assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
                     .isInstanceOf(IllegalStateException.class)
@@ -792,7 +792,7 @@ class TargetLegalityServiceTest {
             spell.setType(CardType.SORCERY);
             spell.setManaCost("{3}{U}{U}");
             spell.setColor(CardColor.BLUE);
-            spell.addSpellEffect(new MillHalfLibraryEffect(false));
+            spell.addSpellEffect(new MillEffect(2, Subjects.targetPlayer()));
 
             sut.validateSpellTargeting(gd, spell, player2Id, null, player1Id);
         }

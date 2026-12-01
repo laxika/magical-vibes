@@ -170,7 +170,6 @@ import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.GreatestPowerAmongControlled;
 import com.github.laxika.magicalvibes.model.amount.GreatestStackSourceCountThisTurn;
 import com.github.laxika.magicalvibes.model.amount.GreatestToughnessAmongControlled;
-import com.github.laxika.magicalvibes.model.amount.HalfControllerLifeRoundedUp;
 import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
 import com.github.laxika.magicalvibes.model.amount.HighestLifeTotalAmongPlayers;
 import com.github.laxika.magicalvibes.model.amount.HighestOpponentLifeTotal;
@@ -865,10 +864,6 @@ public class AmountEvaluationService {
                             : gameData.playerLifeTotals.getOrDefault(ctx.targetPermanentId(), 0);
             case HalvedRoundedUp h ->
                     Math.floorDiv(evaluate(gameData, h.amount(), ctx) + 1, 2);
-            case HalfControllerLifeRoundedUp ignored ->
-                    ctx.controllerId() == null ? 0
-                            : Math.max(0,
-                            (gameData.playerLifeTotals.getOrDefault(ctx.controllerId(), 0) + 1) / 2);
             case IfSourceAttacking a ->
                     ctx.sourcePermanent() != null && ctx.sourcePermanent().isAttacking()
                             ? evaluate(gameData, a.whileAttacking(), ctx)

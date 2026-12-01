@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.CommanderCastsFromCommandZoneThisGame;
-import com.github.laxika.magicalvibes.model.amount.HalfControllerLifeRoundedUp;
+import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
 import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
@@ -20,7 +20,7 @@ public class SkullStorm extends Card {
                 new CopyTriggeringSpellEffect().withCopies(new CommanderCastsFromCommandZoneThisGame()));
         addSpellEffect(new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.eachOpponent()));
         // Half of each one's own life as this resolves (its ruling).
-        addSpellEffect(LoseLifeEffect.eachTheirOwn(new HalfControllerLifeRoundedUp(),
+        addSpellEffect(LoseLifeEffect.eachTheirOwn(HalvedRoundedUp.ofControllerLife(),
                 Subjects.except(Subjects.eachOpponent(), Subjects.playersThisWay(StepKind.SACRIFICE))));
     }
 }

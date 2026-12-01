@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.amount.HalfControllerLifeRoundedUp;
+import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 
@@ -35,7 +35,7 @@ public record PayLifeCost(DynamicAmount amount) implements CostEffect {
 
     /** "Pay half your life, rounded up." */
     public static PayLifeCost halfLife() {
-        return new PayLifeCost(new HalfControllerLifeRoundedUp());
+        return new PayLifeCost(HalvedRoundedUp.ofControllerLife());
     }
 
     /** "Pay {@code amount} life for each {@code counterType} counter on this permanent." */

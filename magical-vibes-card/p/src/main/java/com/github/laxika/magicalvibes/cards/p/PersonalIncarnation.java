@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.amount.HalfControllerLifeRoundedUp;
+import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.RedirectNextDamageEffect;
@@ -31,6 +31,6 @@ public class PersonalIncarnation extends Card {
                 .withActivatableOnlyByOwner());
 
         addTrigger(Triggers.dies(ObjectRelation.THIS),
-                new LoseLifeEffect(new HalfControllerLifeRoundedUp(), Subjects.ownerOf(Subjects.source())));
+                new LoseLifeEffect(HalvedRoundedUp.ofControllerLife(), Subjects.ownerOf(Subjects.source())));
     }
 }

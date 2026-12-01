@@ -11,6 +11,9 @@ import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.CardsInLibrary;
+import com.github.laxika.magicalvibes.model.amount.Divided;
+import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -79,6 +82,12 @@ class MillEffectHandlerTest {
                 new AmountEvaluationService(predicateEvaluationService, gameQueryService),
                 new SubjectResolutionService(gameQueryService, predicateEvaluationService,
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.target.TargetLegalityService.class)));
+    }
+
+    private void addLibraryCards(UUID playerId, int count) {
+        for (int i = 0; i < count; i++) {
+            gd.playerDecks.get(playerId).add(createCard("Card" + i));
+        }
     }
 
     private static Card createCard(String name) {
@@ -185,6 +194,84 @@ class MillEffectHandlerTest {
             handler.resolve(gd, entry, effect);
 
             verify(graveyardService).resolveMillPlayerIncludingExiled(gd, player2Id, 3);
+        }
+
+        @Test
+        @DisplayName("Mills half the target player's library, rounded down (Traumatize)")
+        void millsHalfTargetLibraryRoundedDown() {
+            addLibraryCards(player2Id, 11);
+            MillEffect effect = new MillEffect(new Divided(new CardsInLibrary(CountScope.TARGET_PLAYER), 2),
+                    Subjects.targetPlayer());
+            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Traumatize"),
+                    player1Id, "Traumatize", List.of(effect), 0, player2Id, null);
+
+            handler.resolve(gd, entry, effect);
+
+            verify(graveyardService).resolveMillPlayerIncludingExiled(gd, player2Id, 5);
+        }
+
+        @Test
+        @DisplayName("Mills half the target player's library, rounded up (Fleet Swallower)")
+        void millsHalfTargetLibraryRoundedUp() {
+            addLibraryCards(player2Id, 11);
+            MillEffect effect = new MillEffect(new HalvedRoundedUp(new CardsInLibrary(CountScope.TARGET_PLAYER)),
+                    Subjects.targetPlayer());
+            StackEntry entry = TestStackDoor.triggered(createCard("Fleet Swallower"),
+                    player1Id, "Fleet Swallower", List.of(effect), 0, player2Id, null);
+
+            handler.resolve(gd, entry, effect);
+
+            verify(graveyardService).resolveMillPlayerIncludingExiled(gd, player2Id, 6);
+        }
+
+        @Test
+        @DisplayName("Each target player mills half of their own library (Singularity Rupture)")
+        void eachTargetMillsHalfOfTheirOwnLibrary() {
+            addLibraryCards(player1Id, 11);
+            addLibraryCards(player2Id, 9);
+            MillEffect effect = new MillEffect(new Divided(new CardsInLibrary(CountScope.TARGET_PLAYER), 2),
+                    Subjects.targetPlayer());
+            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Singularity Rupture"),
+                    player1Id, "Singularity Rupture", List.of(effect), 0, List.of(player1Id, player2Id));
+
+            handler.resolve(gd, entry, effect);
+
+            verify(graveyardService).resolveMillPlayerIncludingExiled(gd, player1Id, 5);
+            verify(graveyardService).resolveMillPlayerIncludingExiled(gd, player2Id, 4);
+        }
+
+        @Test
+        @DisplayName("Mills nothing when the target player's library is empty")
+        void millsNothingFromEmptyLibrary() {
+            MillEffect effect = new MillEffect(new HalvedRoundedUp(new CardsInLibrary(CountScope.TARGET_PLAYER)),
+                    Subjects.targetPlayer());
+            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Kitsune's Technique"),
+                    player1Id, "Kitsune's Technique", List.of(effect), 0, player2Id, null);
+
+            handler.resolve(gd, entry, effect);
+
+            verify(graveyardService).resolveMillPlayerIncludingExiled(gd, player2Id, 0);
+        }
+    }
+
+    @Nested
+    @DisplayName("defendingPlayer()")
+    class DefendingPlayer {
+
+        @Test
+        @DisplayName("The defending player mills half their own library, rounded up (Terisian Mindbreaker)")
+        void defendingPlayerMillsHalfTheirLibrary() {
+            addLibraryCards(player1Id, 20);
+            addLibraryCards(player2Id, 7);
+            MillEffect effect = new MillEffect(new HalvedRoundedUp(new CardsInLibrary(CountScope.DEFENDING_PLAYER)),
+                    Subjects.defendingPlayer());
+            StackEntry entry = TestStackDoor.triggered(createCard("Terisian Mindbreaker"),
+                    player1Id, "Terisian Mindbreaker", List.of(effect));
+            entry.setDefendingPlayerId(player2Id);
+
+            handler.resolve(gd, entry, effect);
+
+            verify(graveyardService).resolveMillPlayerIncludingExiled(gd, player2Id, 4);
         }
     }
 

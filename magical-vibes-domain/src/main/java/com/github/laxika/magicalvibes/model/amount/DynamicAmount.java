@@ -163,7 +163,6 @@ public sealed interface DynamicAmount permits
         GreatestPowerAmongControlled,
         GreatestToughnessAmongControlled,
         HalvedRoundedUp,
-        HalfControllerLifeRoundedUp,
         HighestLifeTotalAmongPlayers,
         HighestOpponentLifeTotal,
         IfSourceAttacking,

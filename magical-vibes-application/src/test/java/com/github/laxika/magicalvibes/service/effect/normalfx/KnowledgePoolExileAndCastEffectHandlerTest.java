@@ -21,7 +21,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.KnowledgePoolExileAndCastEffect;
-import com.github.laxika.magicalvibes.model.effect.MillHalfLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.MillEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
@@ -371,7 +372,7 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
             void playerOnlySpellDoesNotOfferCreatureTargets() {
                 Player player = new Player(player1Id, "Player1");
                 Card chosenCard = createSorceryCard("Traumatize");
-                chosenCard.addSpellEffect(new MillHalfLibraryEffect(false));
+                chosenCard.addSpellEffect(new MillEffect(2, Subjects.targetPlayer()));
                 UUID kpId = UUID.randomUUID();
 
                 gd.queueInteraction(new PendingKnowledgePoolCast(kpId));

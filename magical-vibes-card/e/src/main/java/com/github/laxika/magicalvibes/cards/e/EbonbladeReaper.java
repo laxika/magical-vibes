@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.amount.HalfControllerLifeRoundedUp;
 import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
 import com.github.laxika.magicalvibes.model.amount.TargetPlayerLifeTotal;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -15,7 +14,7 @@ public class EbonbladeReaper extends Card {
     public EbonbladeReaper() {
         addMorph("{3}{B}{B}");
         addTrigger(Triggers.attacks(),
-                new LoseLifeEffect(new HalfControllerLifeRoundedUp(), Subjects.you()));
+                new LoseLifeEffect(HalvedRoundedUp.ofControllerLife(), Subjects.you()));
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
                 new LoseLifeEffect(new HalvedRoundedUp(new TargetPlayerLifeTotal()),
                         Subjects.targetPlayer()));
