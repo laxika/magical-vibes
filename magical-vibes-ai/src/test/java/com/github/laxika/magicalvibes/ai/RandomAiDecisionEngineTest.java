@@ -50,6 +50,7 @@ import com.github.laxika.magicalvibes.cards.i.Indicate;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.i.IslandSanctuary;
 import com.github.laxika.magicalvibes.cards.b.BerserkersOfBloodRidge;
+import com.github.laxika.magicalvibes.cards.d.DefenseGrid;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.cards.j.JacesSanctum;
 import com.github.laxika.magicalvibes.cards.k.KjeldoranRoyalGuard;
@@ -1457,6 +1458,43 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack.getFirst().getCard()).isSameAs(pyrokinesis);
         assertThat(gameData.getPlayerExiledCards(aiPlayer.getId())).containsExactly(redCard);
         assertThat(gameData.playerManaPools.get(aiPlayer.getId()).get(ManaColor.RED)).isZero();
+    }
+
+    @Test
+    @DisplayName("Skips Pyrokinesis's hand-exile alternative cost when Defense Grid's increase is unaffordable")
+    void skipsPyrokinesisAlternateCostWhenDefenseGridIncreaseIsUnaffordable() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player opponent = harness.getPlayer1();
+        Player aiPlayer = harness.getPlayer2();
+        harness.forceActivePlayer(opponent);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        gameData.priorityPassedBy.add(opponent.getId());
+
+        harness.addToBattlefield(aiPlayer, new DefenseGrid());
+        harness.addToBattlefield(aiPlayer, new Plains());
+        harness.addToBattlefield(aiPlayer, new Plains());
+        Permanent target = harness.addToBattlefieldAndReturn(opponent, new GrizzlyBears());
+        target.setSummoningSick(false);
+        Pyrokinesis pyrokinesis = new Pyrokinesis();
+        LightningBolt redCard = new LightningBolt();
+        harness.setHand(aiPlayer, List.of(pyrokinesis, redCard));
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).isEmpty();
+        assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(pyrokinesis, redCard);
+        assertThat(gameData.getPlayerExiledCards(aiPlayer.getId())).isEmpty();
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.d.DefenseGrid;
 import com.github.laxika.magicalvibes.cards.g.GuerrillaTactics;
 import com.github.laxika.magicalvibes.cards.s.StormCrow;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -17,7 +18,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Pyrokinesis.class, StormCrow.class, GuerrillaTactics.class})
+@CardUsed({Pyrokinesis.class, StormCrow.class, GuerrillaTactics.class, DefenseGrid.class})
 class PyrokinesisTest extends BaseCardTest {
 
     private void addFullMana() {
@@ -51,6 +52,44 @@ class PyrokinesisTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Storm Crow");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.exiledCards).extracting(e -> e.card().getName()).containsExactly("Guerrilla Tactics");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("Exiling a red card on an opponent's turn under Defense Grid still requires the {3} increase")
+    void alternateCostStillPaysDefenseGridIncrease() {
+        harness.addToBattlefield(player1, new DefenseGrid());
+        harness.forceActivePlayer(player2);
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new StormCrow());
+        harness.setHand(player1, List.of(new Pyrokinesis(), new GuerrillaTactics()));
+        gd.priorityPassedBy.add(player2.getId());
+
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId()))
+                .doesNotContain(0);
+        assertThatThrownBy(() ->
+                harness.castInstantWithAlternateExileFromHand(player1, 0, Map.of(target.getId(), 4), 1)
+        ).isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        assertThat(gd.exiledCards).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Exiling a red card on an opponent's turn under Defense Grid pays the {3} increase from the pool")
+    void alternateCostPaysDefenseGridIncreaseFromPool() {
+        harness.addToBattlefield(player1, new DefenseGrid());
+        harness.forceActivePlayer(player2);
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new StormCrow());
+        harness.setHand(player1, List.of(new Pyrokinesis(), new GuerrillaTactics()));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        gd.priorityPassedBy.add(player2.getId());
+
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId()))
+                .contains(0);
+        harness.castInstantWithAlternateExileFromHand(player1, 0, Map.of(target.getId(), 4), 1);
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Storm Crow");
         assertThat(gd.exiledCards).extracting(e -> e.card().getName()).containsExactly("Guerrilla Tactics");
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }

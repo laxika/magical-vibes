@@ -2331,6 +2331,13 @@ public class CastingCostService {
                             || matchesExileFromHandCostCard(gameData, c, exileHandCost.get().predicate()))
                     .count();
             if (matchingCount < exileHandCost.get().count()) return false;
+            // CR 118.9d: the spell's cost increases still apply to this alternative cost, and the cast pays them
+            // from the pool (Pyrokinesis on an opponent's turn under Defense Grid costs {3}).
+            if (altCast.getCost(ManaCastingCost.class).isEmpty()
+                    && !new ManaCost("{0}").canPay(gameData.playerManaPools.get(playerId),
+                            getCastCostModifier(gameData, playerId, card))) {
+                return false;
+            }
         }
 
         List<DiscardCardCastingCost> discardHandCosts = altCast.getCosts(DiscardCardCastingCost.class);
