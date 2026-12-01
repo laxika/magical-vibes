@@ -24,7 +24,8 @@ import java.util.UUID;
  * in a vote over graveyard cards) when none are the opponent's permanents; an ETB target group limited to one card
  * per graveyard falls back to the first offered card of each graveyard. Exact-count untap choices fill any remaining mandatory slots from the
  * valid permanents. Power-limited keep choices use the permanents' effective power and never
- * submit a selection above the limit.
+ * submit a selection above the limit. A "for each player, target permanent that player controls" trigger takes
+ * exactly one valid permanent of every player.
  */
 @Slf4j
 class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.MultiPermanentChoice> {
@@ -82,6 +83,10 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         } else if (interaction.context()
                 instanceof MultiPermanentChoiceContext.EachPlayerChoosesCreaturesWithTotalPowerAtMostChoice powerChoice) {
             chosen = chooseCreaturesWithinPowerLimit(interaction, ctx, powerChoice.maxPower());
+        } else if (interaction.context() instanceof MultiPermanentChoiceContext.AttackTriggerTargets targets
+                && targets.pending().sourceCard() != null
+                && targets.pending().sourceCard().getMultiTargetConstraint() == MultiTargetConstraint.ONE_PER_PLAYER) {
+            chosen = onePermanentPerPlayer(validPermanentIds, ctx);
         } else {
             chosen = opponentField.stream()
                     .filter(p -> validPermanentIds != null && validPermanentIds.contains(p.getId()))
@@ -151,6 +156,25 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             }
         }
         return kept;
+    }
+
+    /**
+     * "For each player, ... target permanent that player controls" (Turf War, Vaevictis Asmadi, the Dire): exactly one
+     * of the valid permanents of every player, in turn order — each opponent's strongest by effective power and the
+     * AI's own weakest, as the engine rejects any answer that misses a player or doubles one up.
+     */
+    private static List<UUID> onePermanentPerPlayer(List<UUID> validPermanentIds, AiInteractionContext ctx) {
+        GameData gameData = ctx.gameData();
+        List<UUID> chosen = new ArrayList<>();
+        for (UUID playerId : gameData.orderedPlayerIds) {
+            Comparator<Permanent> byPower = Comparator.comparingInt(
+                    (Permanent p) -> ctx.gameQueryService().getEffectivePower(gameData, p));
+            gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
+                    .filter(p -> validPermanentIds != null && validPermanentIds.contains(p.getId()))
+                    .min(playerId.equals(ctx.aiPlayerId()) ? byPower : byPower.reversed())
+                    .ifPresent(p -> chosen.add(p.getId()));
+        }
+        return List.copyOf(chosen);
     }
 
     /** The fewest of the valid creatures whose total power reaches {@code totalPower}: the most powerful first. */

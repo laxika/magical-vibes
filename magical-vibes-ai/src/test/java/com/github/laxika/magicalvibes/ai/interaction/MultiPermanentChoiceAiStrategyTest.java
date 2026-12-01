@@ -404,6 +404,41 @@ class MultiPermanentChoiceAiStrategyTest {
         assertChosen(List.of(first, second));
     }
 
+    @Test
+    @DisplayName("A one-target-per-player trigger takes the AI's weakest and the opponent's strongest permanent")
+    void onePerPlayerTriggerTakesOnePermanentOfEachPlayer() throws Exception {
+        Permanent aiWeak = creature("AI Weak", 1);
+        Permanent aiStrong = creature("AI Strong", 4);
+        Permanent opponentWeak = creature("Opponent Weak", 2);
+        Permanent opponentStrong = creature("Opponent Strong", 5);
+        gameData.playerBattlefields.get(aiPlayerId).addAll(List.of(aiStrong, aiWeak));
+        gameData.playerBattlefields.get(opponentId).addAll(List.of(opponentWeak, opponentStrong));
+        when(gameQueryService.getEffectivePower(gameData, aiWeak)).thenReturn(1);
+        when(gameQueryService.getEffectivePower(gameData, aiStrong)).thenReturn(4);
+        when(gameQueryService.getEffectivePower(gameData, opponentWeak)).thenReturn(2);
+        when(gameQueryService.getEffectivePower(gameData, opponentStrong)).thenReturn(5);
+
+        strategy.answer(onePerPlayerTriggerChoice(List.of(
+                aiStrong.getId(), aiWeak.getId(), opponentWeak.getId(), opponentStrong.getId())), context());
+
+        assertChosen(List.of(aiWeak.getId(), opponentStrong.getId()));
+    }
+
+    @Test
+    @DisplayName("A one-target-per-player trigger never takes two permanents of the opponent")
+    void onePerPlayerTriggerNeverDoublesUpOnTheOpponent() throws Exception {
+        Permanent aiLand = creature("AI Land", 0);
+        Permanent opponentFirst = creature("Opponent First", 0);
+        Permanent opponentSecond = creature("Opponent Second", 0);
+        gameData.playerBattlefields.get(aiPlayerId).add(aiLand);
+        gameData.playerBattlefields.get(opponentId).addAll(List.of(opponentFirst, opponentSecond));
+
+        strategy.answer(onePerPlayerTriggerChoice(List.of(
+                opponentFirst.getId(), opponentSecond.getId(), aiLand.getId())), context());
+
+        assertChosen(List.of(aiLand.getId(), opponentFirst.getId()));
+    }
+
     private void assertChosen(List<UUID> expectedIds) throws Exception {
         ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(captor.capture());
@@ -466,6 +501,18 @@ class MultiPermanentChoiceAiStrategyTest {
                 aiPlayerId, List.of(), List.of(), cardIds, cardIds.size(),
                 new MultiPermanentChoiceContext.EtbGraveyardCardTargetGroup(pending),
                 "Choose target cards.");
+    }
+
+    private PendingInteraction.MultiPermanentChoice onePerPlayerTriggerChoice(List<UUID> validIds) {
+        Card source = new Card();
+        source.setName("One-per-player source");
+        source.setMultiTargetConstraint(MultiTargetConstraint.ONE_PER_PLAYER);
+        var pending = new PermanentChoiceContext.AttackTriggerTarget(source, aiPlayerId, List.of(),
+                UUID.randomUUID(), aiPlayerId, null, null, null, 0, null, -1);
+        return new PendingInteraction.MultiPermanentChoice(
+                aiPlayerId, validIds, List.of(), gameData.orderedPlayerIds.size(),
+                new MultiPermanentChoiceContext.AttackTriggerTargets(pending, gameData.orderedPlayerIds.size()),
+                "Choose target permanents.");
     }
 
     private static Permanent creature(String name, int power) {
