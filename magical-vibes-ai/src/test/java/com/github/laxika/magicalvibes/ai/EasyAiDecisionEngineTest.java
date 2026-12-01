@@ -76,6 +76,7 @@ import com.github.laxika.magicalvibes.cards.o.Opportunity;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.p.PlanarOutburst;
+import com.github.laxika.magicalvibes.cards.w.WildfireHowl;
 import com.github.laxika.magicalvibes.cards.s.SoaringStoneglider;
 import com.github.laxika.magicalvibes.cards.p.PhyrexianPurge;
 import com.github.laxika.magicalvibes.cards.p.PrimitiveJustice;
@@ -4150,6 +4151,56 @@ class EasyAiDecisionEngineTest {
 
         assertThat(testGameData.playerBattlefields.get(human.getId()))
                 .doesNotContain(angel, bears);
+    }
+
+    @Test
+    @DisplayName("Easy AI casts Wildfire Howl with no target, not the any-target only a promised gift allows")
+    void castsWildfireHowlWithoutGiftOnlyTarget() {
+        GameTestHarness testHarness = new GameTestHarness();
+        Player human = testHarness.getPlayer1();
+        Player testAiPlayer = testHarness.getPlayer2();
+        GameData testGameData = testHarness.getGameData();
+        testHarness.skipMulligan();
+        testHarness.clearMessages();
+
+        FakeConnection aiConn = new FakeConnection("ai-easy-gift-target-test");
+        testHarness.getSessionManager().registerPlayer(aiConn, testAiPlayer.getId(), "Bob");
+        EasyAiDecisionEngine easyAi = new EasyAiDecisionEngine(
+                testGameData.id, testAiPlayer, testHarness.getGameRegistry(),
+                testHarness.getGameService(), testHarness.getGameQueryService(),
+                testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(),
+                testHarness.getGameActionAvailabilityService(), testHarness.getCastingCostService(),
+                testHarness.getCastingPermissionService(), testHarness.getTargetValidationService(),
+                testHarness.getTargetLegalityService());
+
+        for (int i = 0; i < 3; i++) {
+            testHarness.addToBattlefieldAndReturn(testAiPlayer, new Mountain()).setSummoningSick(false);
+        }
+        Permanent firstBears = testHarness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+        Permanent secondBears = testHarness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+        WildfireHowl howl = new WildfireHowl();
+        testHarness.setHand(testAiPlayer, List.of(howl));
+
+        testHarness.forceActivePlayer(testAiPlayer);
+        testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        testHarness.clearPriorityPassed();
+        testGameData.status = GameStatus.RUNNING;
+        testGameData.interaction.clearAwaitingInput();
+        testGameData.stack.clear();
+        int opponentLife = testGameData.getLife(human.getId());
+
+        easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(testGameData.stack).hasSize(1);
+        StackEntry entry = testGameData.stack.getFirst();
+        assertThat(entry.getCard()).isSameAs(howl);
+        assertThat(entry.getTargetId()).isNull();
+        assertThat(entry.getTargetIds()).isEmpty();
+
+        testHarness.passBothPriorities();
+
+        assertThat(testGameData.playerBattlefields.get(human.getId())).doesNotContain(firstBears, secondBears);
+        assertThat(testGameData.getLife(human.getId())).isEqualTo(opponentLife);
     }
 
     @Test

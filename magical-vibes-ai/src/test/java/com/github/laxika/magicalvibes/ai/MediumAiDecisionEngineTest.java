@@ -80,6 +80,7 @@ import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.p.PlanarOutburst;
+import com.github.laxika.magicalvibes.cards.w.WildfireHowl;
 import com.github.laxika.magicalvibes.cards.s.SoaringStoneglider;
 import com.github.laxika.magicalvibes.cards.p.Pyrokinesis;
 import com.github.laxika.magicalvibes.cards.p.PyrrhicStrike;
@@ -3246,6 +3247,32 @@ class MediumAiDecisionEngineTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(human.getId())).doesNotContain(angel, bears);
+    }
+
+    @Test
+    @DisplayName("Medium AI casts Wildfire Howl with no target, not the any-target only a promised gift allows")
+    void castsWildfireHowlWithoutGiftOnlyTarget() {
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefieldAndReturn(aiPlayer, new Mountain()).setSummoningSick(false);
+        }
+        Permanent firstBears = harness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+        Permanent secondBears = harness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+        WildfireHowl howl = new WildfireHowl();
+        harness.setHand(aiPlayer, List.of(howl));
+        giveAiPriority();
+        int opponentLife = gd.getLife(human.getId());
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(howl);
+        assertThat(gd.stack.getFirst().getTargetId()).isNull();
+        assertThat(gd.stack.getFirst().getTargetIds()).isEmpty();
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(human.getId())).doesNotContain(firstBears, secondBears);
+        assertThat(gd.getLife(human.getId())).isEqualTo(opponentLife);
     }
 
     @Test

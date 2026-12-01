@@ -33,6 +33,8 @@ import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTarget
 import com.github.laxika.magicalvibes.model.effect.DivisionMode;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.ExtraTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GiftEffect;
+import com.github.laxika.magicalvibes.model.condition.GiftPromised;
 import com.github.laxika.magicalvibes.model.effect.RegenerationEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -461,6 +463,10 @@ class AiTargetSelector {
      * <p>A spell whose one group exists only for its own alternative cost (Planar Outburst's awaken
      * land) also takes this path: {@link #chooseMultiTargets} gives that group no targets, while the
      * single-target line would offer its land and the engine would reject the cast.
+     *
+     * <p>So does a gift spell that allows fewer targets when the gift isn't promised (Sazacap's Brew's
+     * "if the gift was promised, target creature you control", Wear Down's second artifact): the AI
+     * never promises a gift, and the group-by-group line leaves those targets unchosen.
      */
     boolean needsMultiTargetSelection(Card card) {
         return !EffectResolution.isTargetlessPermanentSpell(card) && selectsTargetsGroupByGroup(card);
@@ -493,6 +499,10 @@ class AiTargetSelector {
         if (groups.stream().anyMatch(group -> card.isTargetGroupOnlyForAlternateCost(group.getIndex()))) {
             // Planar Outburst's only group is awaken's land: the group-by-group line skips it, so the
             // spell is cast for its mana cost with no target instead of offering that land.
+            return true;
+        }
+        if (maxTargetsWithoutGift(card) < card.getMaxTargets()) {
+            // Valley Rally's only group is its gift's creature: unpromised, the spell is cast with no target.
             return true;
         }
         if (groups.size() < card.getTargetGroups().size()) {
@@ -617,7 +627,9 @@ class AiTargetSelector {
      * accepts several targets). Returns the flat target list in group order, or null if
      * a group's mandatory targets cannot be satisfied. A group whose effects all wait on the
      * card's own alternative cost ({@link Card#isTargetGroupOnlyForAlternateCost}) gets no
-     * targets: the AI doesn't pay such a cost, so the engine rejects any target in it.
+     * targets: the AI doesn't pay such a cost, so the engine rejects any target in it. The AI never
+     * promises a gift either, so a group whose effects all wait on the gift gets no targets and the
+     * total stays within what the spell allows without the gift.
      */
     List<UUID> chooseMultiTargets(GameData gameData, Card card, UUID aiPlayerId) {
         return chooseMultiTargets(gameData, card, aiPlayerId, null);
@@ -677,16 +689,19 @@ class AiTargetSelector {
         List<TargetGroup> spellTargets = castTimeTargetGroups(card);
         List<UUID> result = new ArrayList<>();
         Set<UUID> alreadyChosen = new HashSet<>(reservedTargets);
-        int maxTargetsAffordable = maxTargetsAffordableWithAdditionalLife(
-                gameData, card, aiPlayerId);
+        int maxTargetsAffordable = Math.min(maxTargetsWithoutGift(card),
+                maxTargetsAffordableWithAdditionalLife(gameData, card, aiPlayerId));
         int maxAdditionalTargetsAffordable = Math.max(0,
                 maxTargetsAffordable - separatelySelectedTargetCount);
 
         for (TargetGroup st : spellTargets) {
             // The AI never pays an alternative cost that gates a target group's effects (awaken's
             // "target land you control"), and without it the engine allows that group no targets.
+            // Likewise for a gift the AI doesn't promise: a spell whose gift wasn't promised ignores the
+            // targets only that gift asks for (Sazacap's Brew's "target creature you control").
             if (skippedTargetGroups.contains(st.getIndex())
-                    || card.isTargetGroupOnlyForAlternateCost(st.getIndex())) {
+                    || card.isTargetGroupOnlyForAlternateCost(st.getIndex())
+                    || isTargetGroupOnlyWhenGiftPromised(card, st.getIndex())) {
                 continue;
             }
             int effectiveMaxTargets = targetLegalityService.getEffectiveMaxTargetsForGroup(
@@ -810,6 +825,32 @@ class AiTargetSelector {
                     && EffectResolution.distributesAmountsAmongTargets(replacement.upgradedEffect());
         }
         return false;
+    }
+
+    /**
+     * Whether every spell effect bound to the target group waits on the spell's gift having been
+     * promised. Those targets exist only for the gift, so a cast without it chooses none.
+     */
+    private boolean isTargetGroupOnlyWhenGiftPromised(Card card, int groupIndex) {
+        List<CardEffect> bound = card.getCastingCostsAndSpellEffects().stream()
+                .filter(effect -> card.isEffectBoundToTargetGroup(effect, groupIndex))
+                .toList();
+        return !bound.isEmpty() && bound.stream().allMatch(effect ->
+                effect instanceof ConditionalEffect conditional
+                        && conditional.condition() instanceof GiftPromised);
+    }
+
+    /**
+     * The most targets the spell allows when its gift isn't promised — the engine's limit for a cast
+     * like the AI's, which never promises one. Unlimited for a spell without gift.
+     */
+    private int maxTargetsWithoutGift(Card card) {
+        return card.getStaticEffects().stream()
+                .filter(GiftEffect.class::isInstance)
+                .map(GiftEffect.class::cast)
+                .mapToInt(GiftEffect::maxTargetsWithoutGift)
+                .min()
+                .orElse(Integer.MAX_VALUE);
     }
 
     private int maxTargetsAffordableWithAdditionalLife(GameData gameData, Card card, UUID playerId) {

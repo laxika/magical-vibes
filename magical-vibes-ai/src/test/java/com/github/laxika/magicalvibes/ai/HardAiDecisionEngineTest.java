@@ -88,6 +88,7 @@ import com.github.laxika.magicalvibes.cards.o.Opportunity;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.p.PlanarOutburst;
+import com.github.laxika.magicalvibes.cards.w.WildfireHowl;
 import com.github.laxika.magicalvibes.cards.s.SoaringStoneglider;
 import com.github.laxika.magicalvibes.cards.p.Pyrokinesis;
 import com.github.laxika.magicalvibes.cards.p.PrimitiveJustice;
@@ -3702,6 +3703,38 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(angel, bears);
+    }
+
+    @Test
+    @DisplayName("Hard AI casts Wildfire Howl with no target, not the any-target only a promised gift allows")
+    void castsWildfireHowlWithoutGiftOnlyTarget() {
+        pinLibrariesAndHands();
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefieldAndReturn(player2, new Mountain()).setSummoningSick(false);
+        }
+        Permanent firstBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent secondBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        WildfireHowl howl = new WildfireHowl();
+        harness.setHand(player2, List.of(howl));
+        HardAiDecisionEngine ai = createHardAi(player2);
+        MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
+        Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+        ai.setMctsEngine(mcts);
+        giveAiPriority(player2);
+        int opponentLife = gd.getLife(player1.getId());
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(howl);
+        assertThat(gd.stack.getFirst().getTargetId()).isNull();
+        assertThat(gd.stack.getFirst().getTargetIds()).isEmpty();
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(firstBears, secondBears);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(opponentLife);
     }
 
     @Test

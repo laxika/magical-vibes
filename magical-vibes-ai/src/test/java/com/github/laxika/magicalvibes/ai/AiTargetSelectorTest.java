@@ -38,6 +38,7 @@ import com.github.laxika.magicalvibes.cards.g.GiantAmbushBeetle;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GoblinBarrage;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.k.KarnsTemporalSundering;
@@ -58,6 +59,9 @@ import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.SheerDrop;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.p.PlanarOutburst;
+import com.github.laxika.magicalvibes.cards.s.SazacapsBrew;
+import com.github.laxika.magicalvibes.cards.v.ValleyRally;
+import com.github.laxika.magicalvibes.cards.w.WearDown;
 import com.github.laxika.magicalvibes.cards.s.SetessanTactics;
 import com.github.laxika.magicalvibes.cards.s.Skulduggery;
 import com.github.laxika.magicalvibes.cards.s.SlaveOfBolas;
@@ -1279,6 +1283,40 @@ class AiTargetSelectorTest {
 
             assertThat(targetSelector.needsMultiTargetSelection(outburst)).isTrue();
             assertThat(targetSelector.chooseMultiTargets(gd, outburst, aiPlayer.getId())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Sazacap's Brew picks only its player target, not the creature its unpromised gift asks for")
+        void sazacapsBrewSkipsGiftOnlyCreatureTarget() {
+            Permanent bears = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+            SazacapsBrew brew = new SazacapsBrew();
+
+            assertThat(targetSelector.needsMultiTargetSelection(brew)).isTrue();
+            List<UUID> targets = targetSelector.chooseMultiTargets(gd, brew, aiPlayer.getId());
+
+            assertThat(targets).hasSize(1).doesNotContain(bears.getId());
+            assertThat(gd.playerIds).contains(targets.getFirst());
+        }
+
+        @Test
+        @DisplayName("Wear Down picks one artifact, the most it may target without promising the gift")
+        void wearDownPicksOneTargetWithoutGift() {
+            harness.addToBattlefield(human, new Ornithopter());
+            harness.addToBattlefield(human, new Ornithopter());
+
+            List<UUID> targets = targetSelector.chooseMultiTargets(gd, new WearDown(), aiPlayer.getId());
+
+            assertThat(targets).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("Valley Rally goes group by group and leaves its only, gift-only creature target unchosen")
+        void valleyRallySkipsItsOnlyGiftTarget() {
+            harness.addToBattlefield(aiPlayer, new GrizzlyBears());
+            ValleyRally rally = new ValleyRally();
+
+            assertThat(targetSelector.needsMultiTargetSelection(rally)).isTrue();
+            assertThat(targetSelector.chooseMultiTargets(gd, rally, aiPlayer.getId())).isEmpty();
         }
 
         @Test

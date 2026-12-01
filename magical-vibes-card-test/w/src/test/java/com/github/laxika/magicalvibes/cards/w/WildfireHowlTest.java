@@ -10,11 +10,13 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({WildfireHowl.class, GrizzlyBears.class, HillGiant.class, ArtistsTalent.class})
 class WildfireHowlTest extends BaseCardTest {
@@ -121,6 +123,18 @@ class WildfireHowlTest extends BaseCardTest {
         assertThat(target.getMarkedDamage()).isEqualTo(5);
         assertThat(other.getMarkedDamage()).isEqualTo(4);
     }
+    @Test
+    @DisplayName("Without the gift, it can't be cast with the any-target only a promised gift asks for")
+    void withoutGiftCannotChooseTheGiftOnlyTarget() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        prepareSpell();
+
+        assertThatThrownBy(() -> harness.castSorceryWithGift(player1, 0, creature.getId(), false))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("gift");
+        assertThat(gd.stack).isEmpty();
+    }
+
     private void castWithoutGift() {
         prepareSpell();
         harness.castSorceryWithGift(player1, 0, List.of(), false);

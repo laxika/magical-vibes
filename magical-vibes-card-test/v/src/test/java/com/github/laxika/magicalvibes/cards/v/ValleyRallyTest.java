@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -53,6 +54,18 @@ class ValleyRallyTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstantWithGift(player1, 0, opponentBear.getId(), true))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("creature you control");
+    }
+
+    @Test
+    @DisplayName("Without the gift, it can't be cast with the creature target only a promised gift asks for")
+    void withoutGiftCannotChooseTheGiftOnlyTarget() {
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new ThreeTreeMascot());
+        prepareSpell();
+
+        assertThatThrownBy(() -> harness.castInstantWithGift(player1, 0, bear.getId(), false))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("gift");
+        assertThat(gd.stack).isEmpty();
     }
 
     private void cast(Permanent target, boolean giftPromised) {

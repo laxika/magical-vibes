@@ -4389,6 +4389,20 @@ public class SpellCastingService {
         if (giftPromised && !hasGiftChoice) {
             throw new IllegalStateException("Gift was promised for a card without Gift");
         }
+        if (hasGiftChoice && !giftPromised && targetId != null) {
+            // Targets a spell asks for only if its gift was promised are ignored when it isn't
+            // (Wildfire Howl's "1 damage to any target"). The multi-target validation already caps a
+            // target list; a lone target bypasses it, so the cap is checked here.
+            int maxTargetsWithoutGift = card.getStaticEffects().stream()
+                    .filter(GiftEffect.class::isInstance)
+                    .map(GiftEffect.class::cast)
+                    .mapToInt(GiftEffect::maxTargetsWithoutGift)
+                    .min()
+                    .orElse(Integer.MAX_VALUE);
+            if (targetIds.size() + 1 > maxTargetsWithoutGift) {
+                throw new IllegalStateException("These targets require the gift to be promised");
+            }
+        }
         effectiveXValue = resolveCastTimeXValue(gameData, card, playerId, effectiveXValue);
         boolean xOnlyInUnpaidKicker = !kicked && (gameData.manaCostOf(card) == null
                 || !gameData.manaCostOf(card).hasX()) && findKickerEffect(card) != null;
