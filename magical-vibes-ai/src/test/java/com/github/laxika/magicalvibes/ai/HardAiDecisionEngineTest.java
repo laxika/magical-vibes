@@ -74,6 +74,7 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.i.IslandSanctuary;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
+import com.github.laxika.magicalvibes.cards.j.JwariDisruption;
 import com.github.laxika.magicalvibes.cards.k.KuldothaRebirth;
 import com.github.laxika.magicalvibes.cards.k.KjeldoranRoyalGuard;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
@@ -2978,6 +2979,45 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getId()).isEqualTo(toralf.getId());
         assertThat(gd.stack.getFirst().getXValue()).isZero();
+    }
+
+    @Test
+    @DisplayName("Hard AI does not play an instant // land card's land face during its draw step")
+    void doesNotPlayModalDoubleFacedLandFaceOutsideMainPhase() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        harness.forceStep(TurnStep.DRAW);
+        givePlayerIslands(player1, 1);
+        givePlayerMountains(player1, 1);
+        JwariDisruption disruption = new JwariDisruption();
+        harness.setHand(player1, List.of(disruption));
+
+        HardAiDecisionEngine ai = createHardAi(player1);
+        assertThat(ai.prepareModalSpellCast(gd, disruption)).isNull();
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(disruption);
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .noneMatch(Permanent::isTapped)
+                .noneMatch(p -> p.getCard().getName().equals("Jwari Ruins"));
+    }
+
+    @Test
+    @DisplayName("Hard AI picks an instant // land card's land face only while it has a land play left")
+    void picksModalDoubleFacedLandFaceOnlyWithLandPlayLeft() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        JwariDisruption disruption = new JwariDisruption();
+        harness.setHand(player1, List.of(disruption));
+
+        HardAiDecisionEngine ai = createHardAi(player1);
+        assertThat(ai.prepareModalSpellCast(gd, disruption).modeIndex()).isEqualTo(1);
+
+        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+
+        assertThat(ai.prepareModalSpellCast(gd, disruption)).isNull();
     }
 
     @Test

@@ -67,6 +67,7 @@ import com.github.laxika.magicalvibes.cards.m.Mindslaver;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.i.IslandSanctuary;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
+import com.github.laxika.magicalvibes.cards.j.JwariDisruption;
 import com.github.laxika.magicalvibes.cards.k.KjeldoranRoyalGuard;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.l.Lure;
@@ -2223,6 +2224,41 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getId()).isEqualTo(toralf.getId());
         assertThat(gd.stack.getFirst().getXValue()).isZero();
+    }
+
+    @Test
+    @DisplayName("Medium AI does not play an instant // land card's land face during its draw step")
+    void doesNotPlayModalDoubleFacedLandFaceOutsideMainPhase() {
+        giveAiPriority();
+        harness.forceStep(TurnStep.DRAW);
+        giveAiIslands(1);
+        giveAiMountains(1);
+        JwariDisruption disruption = new JwariDisruption();
+        harness.setHand(aiPlayer, List.of(disruption));
+
+        assertThat(ai.prepareModalSpellCast(gd, disruption)).isNull();
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(aiPlayer.getId())).containsExactly(disruption);
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId()))
+                .noneMatch(Permanent::isTapped)
+                .noneMatch(p -> p.getCard().getName().equals("Jwari Ruins"));
+    }
+
+    @Test
+    @DisplayName("Medium AI picks an instant // land card's land face only while it has a land play left")
+    void picksModalDoubleFacedLandFaceOnlyWithLandPlayLeft() {
+        giveAiPriority();
+        JwariDisruption disruption = new JwariDisruption();
+        harness.setHand(aiPlayer, List.of(disruption));
+
+        assertThat(ai.prepareModalSpellCast(gd, disruption).modeIndex()).isEqualTo(1);
+
+        gd.landsPlayedThisTurn.put(aiPlayer.getId(), 1);
+
+        assertThat(ai.prepareModalSpellCast(gd, disruption)).isNull();
     }
 
     @Test

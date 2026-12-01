@@ -3829,8 +3829,8 @@ public abstract class AiDecisionEngine {
         if (coe == null) return true;
         if (coe.choicesEqualModalXValue()) return false;
 
-        for (ChooseOneEffect.ChooseOneOption option : coe.options()) {
-            if (isModalModeValid(gameData, card, option)) {
+        for (int i = 0; i < coe.options().size(); i++) {
+            if (isModalModeValid(gameData, card, i, coe.options().get(i))) {
                 return true;
             }
         }
@@ -3857,7 +3857,7 @@ public abstract class AiDecisionEngine {
             UUID targetId = null;
             for (int i = 0; i < coe.options().size(); i++) {
                 ChooseOneEffect.ChooseOneOption option = coe.options().get(i);
-                if (isModalModeValid(gameData, card, option)) {
+                if (isModalModeValid(gameData, card, i, option)) {
                     validModes.add(i);
                     List<UUID> modeTargets = findModalModeTargets(gameData, card, option);
                     if (!modeTargets.isEmpty()) {
@@ -3890,7 +3890,7 @@ public abstract class AiDecisionEngine {
             if (castingPermissionService.isSplitModeForbiddenByName(gameData, aiPlayer.getId(), card, i)) {
                 continue;
             }
-            if (!isModalModeValid(gameData, card, option)
+            if (!isModalModeValid(gameData, card, i, option)
                     || !isModalModeAffordable(gameData, card, encoded, virtualPool)) {
                 continue;
             }
@@ -3970,7 +3970,21 @@ public abstract class AiDecisionEngine {
         return List.of();
     }
 
-    private boolean isModalModeValid(GameData gameData, Card card, ChooseOneEffect.ChooseOneOption option) {
+    /**
+     * Whether the AI may pick {@code option} (at {@code optionIndex}) right now. On a modal
+     * double-faced card the second option is no spell mode: it selects the back face, so it is
+     * only valid when the engine would let the AI play that face itself — a land face needs a
+     * land play (main phase of the AI's own turn, empty stack, a land drop left), and a spell
+     * face needs its own timing and cost. Without this, an instant // land MDFC whose front face
+     * has no target was "cast" as its land face during the draw step and refused by the engine.
+     */
+    private boolean isModalModeValid(GameData gameData, Card card, int optionIndex,
+                                     ChooseOneEffect.ChooseOneOption option) {
+        if (isModalDoubleFacedBackFaceOption(card, optionIndex)
+                && !actionAvailabilityService.isCardPlayable(gameData, aiPlayer.getId(), card.getBackFaceCard(),
+                manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()), 0)) {
+            return false;
+        }
         for (CardEffect modeEffect : option.effects()) {
             if (modeEffect instanceof ReturnTargetCardsFromGraveyardToHandEffect returnEffect
                     && !hasEnoughGraveyardReturnTargets(gameData, card, returnEffect)) {
@@ -3986,6 +4000,11 @@ public abstract class AiDecisionEngine {
             return !targetSelector.findValidGraveyardTargets(gameData, card, aiPlayer.getId()).isEmpty();
         }
         return true;
+    }
+
+    /** True when {@code optionIndex} is the option of a modal double-faced card that selects its back face. */
+    private static boolean isModalDoubleFacedBackFaceOption(Card card, int optionIndex) {
+        return optionIndex == 1 && card.isModalDoubleFaced() && card.getBackFaceCard() != null;
     }
 
     private boolean modeAdmitsTarget(ChooseOneEffect.ChooseOneOption option, TargetPredicate.Kind kind) {

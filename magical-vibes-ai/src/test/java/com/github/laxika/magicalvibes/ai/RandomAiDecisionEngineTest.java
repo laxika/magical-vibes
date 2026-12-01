@@ -52,6 +52,7 @@ import com.github.laxika.magicalvibes.cards.i.IslandSanctuary;
 import com.github.laxika.magicalvibes.cards.b.BerserkersOfBloodRidge;
 import com.github.laxika.magicalvibes.cards.d.DefenseGrid;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
+import com.github.laxika.magicalvibes.cards.j.JwariDisruption;
 import com.github.laxika.magicalvibes.cards.j.JacesSanctum;
 import com.github.laxika.magicalvibes.cards.k.KjeldoranRoyalGuard;
 import com.github.laxika.magicalvibes.cards.l.LavaAxe;
@@ -740,6 +741,40 @@ class RandomAiDecisionEngineTest {
             assertThat(gameData.stack.getFirst().getTargetIds()).isEmpty();
             assertThat(gameData.playerGraveyards.get(aiPlayer.getId()))
                     .containsExactly(insufficientEvidence);
+        } finally {
+            watcher.uninstall();
+        }
+    }
+
+    @Test
+    @DisplayName("Does not play an instant // land card's land face during its draw step")
+    void doesNotPlayModalDoubleFacedLandFaceOutsideMainPhase() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+
+        for (Card land : List.of(new Island(), new Mountain())) {
+            Permanent permanent = new Permanent(land);
+            permanent.setSummoningSick(false);
+            gameData.playerBattlefields.get(aiPlayer.getId()).add(permanent);
+        }
+        JwariDisruption disruption = new JwariDisruption();
+        harness.setHand(aiPlayer, List.of(disruption));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.DRAW);
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            assertThat(gameData.stack).isEmpty();
+            assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(disruption);
+            assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
+                    .noneMatch(p -> p.getCard().getName().equals("Jwari Ruins"));
         } finally {
             watcher.uninstall();
         }
