@@ -31,9 +31,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.CanBlockAnyNumberOfCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockAloneEffect;
 import com.github.laxika.magicalvibes.model.effect.EachOpponentCreatureBlocksThisTurnIfAbleEffect;
-import com.github.laxika.magicalvibes.model.effect.CantBeBlockedByFewerThanNCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.EachControlledCreatureCanBeBlockedByAtMostNCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockPerEquipmentEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBeBlockedIfAbleEffect;
@@ -1134,39 +1132,24 @@ public class CombatBlockService {
             if (gameQueryService.hasKeyword(gameData, attacker, Keyword.MENACE) && blockerCount == 1) {
                 throw new IllegalStateException(FaceDownVisibility.publicName(gameData, attacker) + " can't be blocked except by two or more creatures");
             }
-            int teamMaxBlockers = maximumBlockersForTeam(gameData, attacker, attackerBattlefield);
-            if (blockerCount > teamMaxBlockers) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, attacker)
-                        + " can't be blocked by more than " + teamMaxBlockers
-                        + " creature" + (teamMaxBlockers == 1 ? "" : "s"));
-            }
             // CR 509.1c: a "blocks/is blocked by exactly one if able" requirement is not obeyed by blocking
-            // with one creature when menace forbids it, so the cap it implies does not apply.
+            // with one creature when menace forbids it, so the cap its own static implies does not apply.
             boolean exactlyOneRequirementUnobeyable =
                     gameQueryService.hasKeyword(gameData, attacker, Keyword.MENACE)
                     && gameQueryService.hasActiveStaticEffect(gameData, attacker, MustBeBlockedIfAbleEffect.class,
                             requirement -> requirement.blockerFilter() == null);
             int maxBlockers = exactlyOneRequirementUnobeyable
-                    ? Integer.MAX_VALUE : gameQueryService.getMaxBlockersAllowed(gameData, attacker);
+                    ? gameQueryService.getMaxBlockersAllowedIgnoringOwnStatics(gameData, attacker)
+                    : gameQueryService.getMaxBlockersAllowed(gameData, attacker);
             if (blockerCount > maxBlockers) {
                 throw new IllegalStateException(FaceDownVisibility.publicName(gameData, attacker)
                         + " can't be blocked by more than " + maxBlockers
                         + " creature" + (maxBlockers == 1 ? "" : "s"));
             }
-            for (CardEffect effect : gameQueryService.hasLostAllAbilities(gameData, attacker)
-                    ? List.<CardEffect>of() : attacker.getCard().getStaticEffects()) {
-                if (effect instanceof CantBeBlockedByFewerThanNCreaturesEffect restriction
-                        && blockerCount < restriction.minBlockers()) {
-                    throw new IllegalStateException(FaceDownVisibility.publicName(gameData, attacker)
-                            + " can't be blocked except by " + restriction.minBlockers() + " or more creatures");
-                }
-            }
-            for (CardEffect effect : gameQueryService.getGrantedEffects(gameData, attacker)) {
-                if (effect instanceof CantBeBlockedByFewerThanNCreaturesEffect restriction
-                        && blockerCount < restriction.minBlockers()) {
-                    throw new IllegalStateException(FaceDownVisibility.publicName(gameData, attacker)
-                            + " can't be blocked except by " + restriction.minBlockers() + " or more creatures");
-                }
+            int minBlockers = gameQueryService.getMinBlockersRequired(gameData, attacker);
+            if (blockerCount < minBlockers) {
+                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, attacker)
+                        + " can't be blocked except by " + minBlockers + " or more creatures");
             }
         }
 
@@ -1516,9 +1499,7 @@ public class CombatBlockService {
             int attackerNode = attackerStart + i;
             attackerNodes.put(attackerIdx, attackerNode);
             int capacity = Math.min(
-                    Math.min(gameQueryService.getMaxBlockersAllowed(gameData, attackerBattlefield.get(attackerIdx)),
-                            maximumBlockersForTeam(
-                                    gameData, attackerBattlefield.get(attackerIdx), attackerBattlefield)),
+                    gameQueryService.getMaxBlockersAllowed(gameData, attackerBattlefield.get(attackerIdx)),
                     globalMaxBlockers);
             capacity = Math.min(capacity, blockerIndices.size());
             residual[attackerNode][sink] = capacity;
@@ -2051,22 +2032,10 @@ public class CombatBlockService {
             return false;
         }
 
-        int minimumBlockers = gameQueryService.hasKeyword(gameData, attacker, Keyword.MENACE) ? 2 : 1;
-        for (CardEffect effect : gameQueryService.hasLostAllAbilities(gameData, attacker)
-                ? List.<CardEffect>of() : attacker.getCard().getStaticEffects()) {
-            if (effect instanceof CantBeBlockedByFewerThanNCreaturesEffect restriction) {
-                minimumBlockers = Math.max(minimumBlockers, restriction.minBlockers());
-            }
-        }
-        for (CardEffect effect : gameQueryService.getGrantedEffects(gameData, attacker)) {
-            if (effect instanceof CantBeBlockedByFewerThanNCreaturesEffect restriction) {
-                minimumBlockers = Math.max(minimumBlockers, restriction.minBlockers());
-            }
-        }
+        int minimumBlockers = gameQueryService.getMinBlockersRequired(gameData, attacker);
 
         int maximumBlockers = Math.min(
-                Math.min(gameQueryService.getMaxBlockersAllowed(gameData, attacker),
-                        maximumBlockersForTeam(gameData, attacker, attackerBattlefield)),
+                gameQueryService.getMaxBlockersAllowed(gameData, attacker),
                 CombatHelper.getMaximumBlockers(gameData,
                         controllerIdOf(gameData, defenderBattlefield), staticEffectConditionResolver));
         if (minimumBlockers > maximumBlockers) {
@@ -2151,8 +2120,7 @@ public class CombatBlockService {
                 continue;
             }
             if (attackerIdx != assignedAttackerIdx
-                    || maximumBlockersForAttacker(gameData, attacker, attackerBattlefield,
-                    defenderBattlefield) >= 2) {
+                    || maximumBlockersForAttacker(gameData, attacker, defenderBattlefield) >= 2) {
                 return true;
             }
         }
@@ -2212,8 +2180,7 @@ public class CombatBlockService {
         for (int i = 0; i < attackingIndices.size(); i++) {
             int attackerIdx = attackingIndices.get(i);
             int capacity = maximumBlockersForAttacker(
-                    gameData, attackerBattlefield.get(attackerIdx), attackerBattlefield,
-                    defenderBattlefield);
+                    gameData, attackerBattlefield.get(attackerIdx), defenderBattlefield);
             if (attackerIdx == assignedAttackerIdx) {
                 capacity--;
             }
@@ -2224,11 +2191,9 @@ public class CombatBlockService {
     }
 
     private int maximumBlockersForAttacker(
-            GameData gameData, Permanent attacker, List<Permanent> attackerBattlefield,
-            List<Permanent> defenderBattlefield) {
+            GameData gameData, Permanent attacker, List<Permanent> defenderBattlefield) {
         return Math.min(
-                Math.min(gameQueryService.getMaxBlockersAllowed(gameData, attacker),
-                        maximumBlockersForTeam(gameData, attacker, attackerBattlefield)),
+                gameQueryService.getMaxBlockersAllowed(gameData, attacker),
                 CombatHelper.getMaximumBlockers(gameData,
                         controllerIdOf(gameData, defenderBattlefield), staticEffectConditionResolver));
     }
@@ -2241,23 +2206,6 @@ public class CombatBlockService {
             }
         }
         return null;
-    }
-
-    private int maximumBlockersForTeam(
-            GameData gameData, Permanent attacker, List<Permanent> attackerBattlefield) {
-        int maximumBlockers = Integer.MAX_VALUE;
-        for (Permanent permanent : attackerBattlefield) {
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                if (effect instanceof EachControlledCreatureCanBeBlockedByAtMostNCreaturesEffect restriction
-                        && !gameQueryService.hasLostPrintedAbilities(gameData, permanent)
-                        && (restriction.affectedCreatureFilter() == null
-                        || predicateEvaluationService.matchesPermanentPredicate(
-                        gameData, attacker, restriction.affectedCreatureFilter()))) {
-                    maximumBlockers = Math.min(maximumBlockers, restriction.maxBlockers());
-                }
-            }
-        }
-        return maximumBlockers;
     }
 
     /**

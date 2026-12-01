@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.CanBeBlockedByAtMostNCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -17,6 +17,6 @@ public class AlphaAuthority extends Card {
                 // Enchanted creature has hexproof...
                 .addStaticEffect(new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.attachedCreature()))
                 // ...and can't be blocked by more than one creature.
-                .addStaticEffect(new CanBeBlockedByAtMostNCreaturesEffect(1));
+                .addStaticEffect(BlockerCountRestrictionEffect.atMost(1));
     }
 }

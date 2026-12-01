@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
-import com.github.laxika.magicalvibes.model.effect.CanBeBlockedByAtMostNCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -28,6 +28,6 @@ public class AkawalliTheSeethingTower extends Card {
         addStaticEffect(new ConditionalEffect(
                 descendEight, new StaticBoostEffect(2, 2, Set.of(), Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                descendEight, new CanBeBlockedByAtMostNCreaturesEffect(1)));
+                descendEight, BlockerCountRestrictionEffect.atMost(1)));
     }
 }

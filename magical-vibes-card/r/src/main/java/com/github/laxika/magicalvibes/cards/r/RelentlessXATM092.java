@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.CantBeBlockedByFewerThanNCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 
@@ -16,7 +16,7 @@ import java.util.List;
 public class RelentlessXATM092 extends Card {
 
     public RelentlessXATM092() {
-        addStaticEffect(new CantBeBlockedByFewerThanNCreaturesEffect(3));
+        addStaticEffect(BlockerCountRestrictionEffect.atLeast(3));
 
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
                 false,

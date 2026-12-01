@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.CanBeBlockedByAtMostNCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBlockSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -35,6 +35,6 @@ public class KrosanVorine extends Card {
                 "Have target creature defending player controls untap and block Krosan Vorine if able?"
         ));
 
-        addStaticEffect(new CanBeBlockedByAtMostNCreaturesEffect(1));
+        addStaticEffect(BlockerCountRestrictionEffect.atMost(1));
     }
 }

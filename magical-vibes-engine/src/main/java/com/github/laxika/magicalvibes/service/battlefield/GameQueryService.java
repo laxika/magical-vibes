@@ -95,7 +95,7 @@ import com.github.laxika.magicalvibes.model.effect.PlayersCantLoseLifeThisTurnEf
 import com.github.laxika.magicalvibes.model.effect.RequireFlagbearerTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.PowerToughnessBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
-import com.github.laxika.magicalvibes.model.effect.CanBeBlockedByAtMostNCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
@@ -11516,27 +11516,64 @@ public class GameQueryService {
     }
 
     /**
-     * Smallest "can't be blocked by more than N creatures" cap that applies to {@code attacker},
-     * taking both its own static effects (Stalking Tiger) and the Auras attached to it
-     * (Alpha Authority) into account. Returns {@link Integer#MAX_VALUE} when unrestricted.
+     * Smallest "can't be blocked by more than N creatures" cap that applies to {@code attacker} (CR 509.1b), or
+     * {@link Integer#MAX_VALUE} when unrestricted. See {@link #blockerCountRestrictions} for where the caps come from.
      */
     public int getMaxBlockersAllowed(GameData gameData, Permanent attacker) {
+        return maxBlockers(blockerCountRestrictions(gameData, attacker, true));
+    }
+
+    /**
+     * As {@link #getMaxBlockersAllowed}, leaving out the attacker's own statics: the cap a printed "must be blocked by
+     * exactly one creature if able" (Nacatl War Pride) implies is lifted when menace makes that requirement unobeyable
+     * (CR 509.1c), while caps from Auras, Equipment and other permanents still restrict it.
+     */
+    public int getMaxBlockersAllowedIgnoringOwnStatics(GameData gameData, Permanent attacker) {
+        return maxBlockers(blockerCountRestrictions(gameData, attacker, false));
+    }
+
+    private static int maxBlockers(List<BlockerCountRestrictionEffect> restrictions) {
         int maxBlockers = Integer.MAX_VALUE;
-        UUID attackerControllerId = findPermanentController(gameData, attacker.getId());
+        for (BlockerCountRestrictionEffect restriction : restrictions) {
+            maxBlockers = Math.min(maxBlockers, restriction.maxBlockers());
+        }
+        return maxBlockers;
+    }
+
+    /**
+     * Fewest creatures that may block {@code attacker} (CR 509.1b): two for menace (CR 702.111b), the largest
+     * "can't be blocked except by N or more creatures" minimum that applies (Guile, Sonorous Howlbonder), else one.
+     */
+    public int getMinBlockersRequired(GameData gameData, Permanent attacker) {
+        int minBlockers = hasKeyword(gameData, attacker, Keyword.MENACE) ? 2 : 1;
+        for (BlockerCountRestrictionEffect restriction : blockerCountRestrictions(gameData, attacker, true)) {
+            minBlockers = Math.max(minBlockers, restriction.minBlockers());
+        }
+        return minBlockers;
+    }
+
+    /**
+     * Every {@link BlockerCountRestrictionEffect} that applies to {@code attacker}: its own active statics unless
+     * {@code includeOwnStatics} is off (Stalking Tiger, Akawalli's conditional one), those of the Auras and Equipment attached to it (Alpha Authority,
+     * Wolfrider's Saddle), floating ones on it (Full Steam Ahead's grant, kept only while the grant survives an
+     * ability removal), and those granted by other permanents' statics (Familiar Ground, Challenger Troll).
+     */
+    private List<BlockerCountRestrictionEffect> blockerCountRestrictions(
+            GameData gameData, Permanent attacker, boolean includeOwnStatics) {
+        List<BlockerCountRestrictionEffect> restrictions = new ArrayList<>();
         // An Equipment's "equipped creature can't be blocked by more than N" static belongs to the creature
         // it is attached to (picked up below); it does not restrict the Equipment itself while animated.
-        if (!attacker.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT)) {
-            maxBlockers = Math.min(maxBlockers,
-                    maxBlockersFromStaticEffects(gameData, attacker, attackerControllerId));
+        if (includeOwnStatics && !attacker.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT)) {
+            collectBlockerCountRestrictions(gameData, attacker, findPermanentController(gameData, attacker.getId()),
+                    restrictions);
         }
         for (UUID playerId : gameData.orderedPlayerIds) {
             List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
             if (battlefield == null) continue;
             for (Permanent aura : battlefield) {
                 if (!aura.isAttached() || !attacker.getId().equals(aura.getAttachedTo())) continue;
-                UUID auraControllerId = findPermanentController(gameData, aura.getId());
-                maxBlockers = Math.min(maxBlockers,
-                        maxBlockersFromStaticEffects(gameData, aura, auraControllerId));
+                collectBlockerCountRestrictions(gameData, aura, findPermanentController(gameData, aura.getId()),
+                        restrictions);
             }
         }
         synchronized (gameData.floatingEffects) {
@@ -11544,27 +11581,31 @@ public class GameQueryService {
                 if (!attacker.getId().equals(floating.affectedPermanentId())) continue;
                 CardEffect floatingEffect = floating.effect() instanceof GrantEffectEffect grant
                         ? grant.effect() : floating.effect();
-                if (floatingEffect instanceof CanBeBlockedByAtMostNCreaturesEffect restriction
+                if (floatingEffect instanceof BlockerCountRestrictionEffect restriction
                         && (!(floating.effect() instanceof GrantEffectEffect)
                         || grantedAbilitySurvivesRemoval(gameData, attacker, floating.timestamp()))) {
-                    maxBlockers = Math.min(maxBlockers, restriction.maxBlockers());
+                    restrictions.add(restriction);
                 }
             }
         }
-        return maxBlockers;
+        for (CardEffect effect : getGrantedEffects(gameData, attacker)) {
+            if (effect instanceof BlockerCountRestrictionEffect restriction) {
+                restrictions.add(restriction);
+            }
+        }
+        return restrictions;
     }
 
-    private int maxBlockersFromStaticEffects(GameData gameData, Permanent source, UUID sourceControllerId) {
-        int maxBlockers = Integer.MAX_VALUE;
+    private void collectBlockerCountRestrictions(GameData gameData, Permanent source, UUID sourceControllerId,
+                                                 List<BlockerCountRestrictionEffect> restrictions) {
         for (CardEffect effect : getActiveStaticEffects(gameData, source)) {
             CardEffect activeEffect = sourceControllerId == null
                     ? effect
                     : staticEffectConditionResolver.resolve(gameData, source, sourceControllerId, effect);
-            if (activeEffect instanceof CanBeBlockedByAtMostNCreaturesEffect restriction) {
-                maxBlockers = Math.min(maxBlockers, restriction.maxBlockers());
+            if (activeEffect instanceof BlockerCountRestrictionEffect restriction) {
+                restrictions.add(restriction);
             }
         }
-        return maxBlockers;
     }
 
     /**

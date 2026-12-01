@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.CanBeBlockedByAtMostNCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
 
 @CardRegistration(set = "M19", collectorNumber = "170")
 @CardRegistration(set = "M20", collectorNumber = "338")
@@ -10,6 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CanBeBlockedByAtMostNCreature
 public class BristlingBoar extends Card {
 
     public BristlingBoar() {
-        addStaticEffect(new CanBeBlockedByAtMostNCreaturesEffect(1));
+        addStaticEffect(BlockerCountRestrictionEffect.atMost(1));
     }
 }

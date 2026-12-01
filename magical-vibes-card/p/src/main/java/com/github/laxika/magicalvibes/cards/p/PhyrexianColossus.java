@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.CantBeBlockedByFewerThanNCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.DoesntUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -28,6 +28,6 @@ public class PhyrexianColossus extends Card {
                 "Pay 8 life: Untap this creature."));
 
         // This creature can't be blocked except by three or more creatures.
-        addStaticEffect(new CantBeBlockedByFewerThanNCreaturesEffect(3));
+        addStaticEffect(BlockerCountRestrictionEffect.atLeast(3));
     }
 }

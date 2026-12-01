@@ -4,8 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
+import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.CanBeBlockedByAtMostNCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -16,6 +16,6 @@ public class FullSteamAhead extends Card {
     public FullSteamAhead() {
         addSpellEffect(BoostEffect.creaturesYouControl(2, 2));
         addSpellEffect(new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.otherCreaturesYouControl()));
-        addSpellEffect(GrantEffectToTargetEffect.untilEndOfTurn(StaticAbility.of(new CanBeBlockedByAtMostNCreaturesEffect(1)), Subjects.creaturesYouControl()));
+        addSpellEffect(GrantEffectToTargetEffect.untilEndOfTurn(StaticAbility.of(BlockerCountRestrictionEffect.atMost(1)), Subjects.creaturesYouControl()));
     }
 }

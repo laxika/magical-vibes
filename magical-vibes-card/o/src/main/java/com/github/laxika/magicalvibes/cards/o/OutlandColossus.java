@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.SourceIsRenowned;
-import com.github.laxika.magicalvibes.model.effect.CanBeBlockedByAtMostNCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.RenownEffect;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -18,6 +18,6 @@ public class OutlandColossus extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(new SourceIsRenowned())),
                 new RenownEffect(6));
         // This creature can't be blocked by more than one creature.
-        addStaticEffect(new CanBeBlockedByAtMostNCreaturesEffect(1));
+        addStaticEffect(BlockerCountRestrictionEffect.atMost(1));
     }
 }

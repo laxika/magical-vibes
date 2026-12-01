@@ -172,6 +172,27 @@ class FamiliarGroundTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature that loses all abilities is still restricted, since the restriction isn't its ability")
+    void affectedCreatureLosingAllAbilitiesKeepsRestriction() {
+        harness.addToBattlefield(player1, new FamiliarGround());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, attacker);
+        attacker.setAttacking(true);
+        addCreatureReady(player2, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
+
+        prepareDeclareBlockers();
+
+        int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(0, attackerIndex),
+                new BlockerAssignment(1, attackerIndex)
+        )))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be blocked by more than 1 creature");
+    }
+
+    @Test
     @DisplayName("Each attacking creature can have its own single blocker")
     void separateAttackersCanEachBeBlocked() {
         harness.addToBattlefield(player1, new FamiliarGround());

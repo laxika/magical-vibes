@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.CantBeBlockedByFewerThanNCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardCardsCantBeTargetedEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
@@ -19,7 +19,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class UnderworldCerberus extends Card {
 
     public UnderworldCerberus() {
-        addStaticEffect(new CantBeBlockedByFewerThanNCreaturesEffect(3));
+        addStaticEffect(BlockerCountRestrictionEffect.atLeast(3));
         addStaticEffect(new GraveyardCardsCantBeTargetedEffect());
         addTrigger(Triggers.dies(ObjectRelation.THIS), SequenceEffect.of(
                 ExileGraveyardCardsEffect.cards(Subjects.sourceCard()),

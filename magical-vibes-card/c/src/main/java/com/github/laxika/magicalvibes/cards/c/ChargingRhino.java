@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.CanBeBlockedByAtMostNCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
 
 @CardRegistration(set = "POR", collectorNumber = "161")
 @CardRegistration(set = "M15", collectorNumber = "171")
@@ -10,6 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CanBeBlockedByAtMostNCreature
 public class ChargingRhino extends Card {
 
     public ChargingRhino() {
-        addStaticEffect(new CanBeBlockedByAtMostNCreaturesEffect(1));
+        addStaticEffect(BlockerCountRestrictionEffect.atMost(1));
     }
 }

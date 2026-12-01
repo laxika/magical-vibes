@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
-import com.github.laxika.magicalvibes.model.effect.EachControlledCreatureCanBeBlockedByAtMostNCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeFractionRoundedUpCost;
@@ -1209,14 +1208,12 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
         int blockLifeTaxBudget = gameQueryService.canPlayerLoseLife(gameData, aiPlayer.getId())
                 ? gameData.getLife(aiPlayer.getId())
                 : 0;
-        int teamMaxBlockers = teamMaxBlockersPerAttacker(opponentBattlefield);
 
         for (int attackerIdx : sortedAttackers) {
             Permanent attacker = opponentBattlefield.get(attackerIdx);
             int minimumBlockers = AiUtils.minimumBlockersRequiredToBlock(
                     gameData, gameQueryService, attacker);
-            int maximumBlockers = Math.min(teamMaxBlockers,
-                    gameQueryService.getMaxBlockersAllowed(gameData, attacker));
+            int maximumBlockers = gameQueryService.getMaxBlockersAllowed(gameData, attacker);
             // e.g. menace plus "can't be blocked by more than one creature" — no legal block exists.
             if (minimumBlockers > maximumBlockers) continue;
             boolean lure = lureAttackerIndices.contains(attackerIdx);
@@ -1371,22 +1368,6 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                                                     Set<Integer> selectedBlockers, int blockerIdx) {
         return combatAttackService.hasUnmetCompanionRestriction(gameData, battlefield.get(blockerIdx), false,
                 selectedBlockers.stream().map(battlefield::get).toList());
-    }
-
-    /**
-     * The attacking player's team-wide cap on blockers per creature (Familiar Ground, Yuan Shao,
-     * the Indecisive), or {@link Integer#MAX_VALUE} when nothing on their battlefield imposes one.
-     */
-    private int teamMaxBlockersPerAttacker(List<Permanent> opponentBattlefield) {
-        int maximum = Integer.MAX_VALUE;
-        for (Permanent permanent : opponentBattlefield) {
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                if (effect instanceof EachControlledCreatureCanBeBlockedByAtMostNCreaturesEffect restriction) {
-                    maximum = Math.min(maximum, restriction.maxBlockers());
-                }
-            }
-        }
-        return maximum;
     }
 
     /**

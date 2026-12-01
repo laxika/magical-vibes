@@ -36,7 +36,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.CombatTapCostEffect;
 import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
-import com.github.laxika.magicalvibes.model.effect.EachControlledCreatureCanBeBlockedByAtMostNCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeToReduceColoredCastCostEffect;
@@ -1294,8 +1293,7 @@ public abstract class AiDecisionEngine {
         Permanent attacker = attackerBattlefield.get(attackerIdx);
         List<Integer> defendingCreatureIndices = defendingCreatureIndices(gameData, defenderBattlefield);
         if (!canAllDefendingCreaturesBlock(
-                gameData, blockContext, defenderBattlefield, attackerBattlefield, attacker,
-                defendingCreatureIndices)) {
+                gameData, blockContext, defenderBattlefield, attacker, defendingCreatureIndices)) {
             return false;
         }
         Set<Integer> assignedBlockers = assignments.stream()
@@ -1998,7 +1996,7 @@ public abstract class AiDecisionEngine {
         for (Map.Entry<Integer, List<BlockerAssignment>> entry : assignmentsByAttacker.entrySet()) {
             int attackerIdx = entry.getKey();
             Permanent attacker = attackerBattlefield.get(attackerIdx);
-            int maximumBlockers = maximumLegalBlockersForAttacker(gameData, attacker, attackerBattlefield);
+            int maximumBlockers = maximumLegalBlockersForAttacker(gameData, attacker);
             List<BlockerAssignment> group = entry.getValue();
             if (group.size() <= maximumBlockers) {
                 kept.addAll(group);
@@ -2070,11 +2068,8 @@ public abstract class AiDecisionEngine {
         return fitted;
     }
 
-    private int maximumLegalBlockersForAttacker(
-            GameData gameData, Permanent attacker, List<Permanent> attackerBattlefield) {
-        return Math.min(
-                Math.min(gameQueryService.getMaxBlockersAllowed(gameData, attacker),
-                        maximumBlockersForTeam(gameData, attacker, attackerBattlefield)),
+    private int maximumLegalBlockersForAttacker(GameData gameData, Permanent attacker) {
+        return Math.min(gameQueryService.getMaxBlockersAllowed(gameData, attacker),
                 CombatHelper.getMaximumBlockers(gameData));
     }
 
@@ -2212,7 +2207,7 @@ public abstract class AiDecisionEngine {
                             gameData, attacker, defenderBattlefield.get(blockerIdx)))
                     .toList();
             int target = Math.min(lureBlockers.size(),
-                    maximumLegalBlockersForAttacker(gameData, attacker, attackerBattlefield));
+                    maximumLegalBlockersForAttacker(gameData, attacker));
             while (countLureBlocks(assignments, attackerIdx, lureBlockers) < target) {
                 int blockerIdx = lureBlockers.stream()
                         .filter(candidate -> !hasAssignmentForBlocker(assignments, candidate))
@@ -2258,7 +2253,7 @@ public abstract class AiDecisionEngine {
 
     private boolean canAllDefendingCreaturesBlock(
             GameData gameData, BlockLegalityContext blockContext, List<Permanent> defenderBattlefield,
-            List<Permanent> attackerBattlefield, Permanent attacker, List<Integer> defenderIndices) {
+            Permanent attacker, List<Integer> defenderIndices) {
         if (defenderIndices.isEmpty()
                 || !blockLegalityService.canBeBlockedByAllDefendingCreatures(blockContext, attacker)) {
             return false;
@@ -2266,8 +2261,6 @@ public abstract class AiDecisionEngine {
         int maximumBlockers = Math.min(
                 gameQueryService.getMaxBlockersAllowed(gameData, attacker),
                 CombatHelper.getMaximumBlockers(gameData));
-        maximumBlockers = Math.min(maximumBlockers,
-                maximumBlockersForTeam(gameData, attacker, attackerBattlefield));
         if (defenderIndices.size() > maximumBlockers
                 || defenderIndices.size() < AiUtils.minimumBlockersRequiredToBlock(
                         gameData, gameQueryService, attacker)) {
@@ -2278,22 +2271,6 @@ public abstract class AiDecisionEngine {
             return blockLegalityService.canBlock(blockContext, blocker)
                     && blockLegalityService.canBlockAttacker(blockContext, blocker, attacker);
         });
-    }
-
-    private int maximumBlockersForTeam(
-            GameData gameData, Permanent attacker, List<Permanent> attackerBattlefield) {
-        int maximumBlockers = Integer.MAX_VALUE;
-        for (Permanent permanent : attackerBattlefield) {
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                if (effect instanceof EachControlledCreatureCanBeBlockedByAtMostNCreaturesEffect restriction
-                        && (restriction.affectedCreatureFilter() == null
-                        || predicateEvaluationService.matchesPermanentPredicate(
-                        gameData, attacker, restriction.affectedCreatureFilter()))) {
-                    maximumBlockers = Math.min(maximumBlockers, restriction.maxBlockers());
-                }
-            }
-        }
-        return maximumBlockers;
     }
 
     private List<Integer> attackingCreatureIndices(List<Permanent> battlefield) {

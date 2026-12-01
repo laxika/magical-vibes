@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.CanBeBlockedByAtMostNCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
 
 @CardRegistration(set = "10E", collectorNumber = "299")
 @CardRegistration(set = "POR", collectorNumber = "186")
@@ -13,6 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.CanBeBlockedByAtMostNCreature
 public class StalkingTiger extends Card {
 
     public StalkingTiger() {
-        addStaticEffect(new CanBeBlockedByAtMostNCreaturesEffect(1));
+        addStaticEffect(BlockerCountRestrictionEffect.atMost(1));
     }
 }

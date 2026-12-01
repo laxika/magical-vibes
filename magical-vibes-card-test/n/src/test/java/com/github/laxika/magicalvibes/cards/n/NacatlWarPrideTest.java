@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.n;
 import com.github.laxika.magicalvibes.cards.e.EsixFractalBloom;
 import com.github.laxika.magicalvibes.cards.b.BladeOfTheSixthPride;
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
+import com.github.laxika.magicalvibes.cards.f.FamiliarGround;
 import com.github.laxika.magicalvibes.cards.g.GoblinWarDrums;
 import com.github.laxika.magicalvibes.cards.z.ZoeticCavern;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -221,6 +222,24 @@ class NacatlWarPrideTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .allSatisfy(blocker -> assertThat(blocker.isBlocking()).isTrue());
+    }
+
+    @Test
+    @CardUsed({GoblinWarDrums.class, FamiliarGround.class})
+    @DisplayName("A War-Pride with menace still obeys another permanent's blocker cap")
+    void menaceKeepsAnotherPermanentsBlockerCap() {
+        Permanent warPride = addCreatureReady(player1, new NacatlWarPride());
+        harness.addToBattlefield(player1, new GoblinWarDrums());
+        harness.addToBattlefield(player1, new FamiliarGround());
+        addCreatureReady(player2, new BladeOfTheSixthPride());
+        addCreatureReady(player2, new BladeOfTheSixthPride());
+        warPride.setAttacking(true);
+        prepareDeclareBlockers();
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(0, 0), new BlockerAssignment(1, 0))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be blocked by more than 1 creature");
     }
 
     @Test

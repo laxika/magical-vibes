@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.StaticAbility;
-import com.github.laxika.magicalvibes.model.effect.CanBeBlockedByAtMostNCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 
@@ -23,7 +23,7 @@ public class WhiteTigerAvaAyala extends Card {
                 CardType.CREATURE, 1, "The Tiger God", 4, 4,
                 CardColor.GREEN, null, List.of(CardSubtype.CAT, CardSubtype.GOD), Set.of(), Set.of(),
                 false, false,
-                List.of(StaticAbility.of(new CanBeBlockedByAtMostNCreaturesEffect(1))), List.of(),
+                List.of(StaticAbility.of(BlockerCountRestrictionEffect.atMost(1))), List.of(),
                 false, false, true, 0, Set.of());
 
         addActivatedAbility(new ActivatedAbility(

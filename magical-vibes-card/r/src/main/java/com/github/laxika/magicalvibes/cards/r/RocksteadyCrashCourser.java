@@ -5,9 +5,10 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.effect.CanBeBlockedByAtMostNCreaturesEffect;
-import com.github.laxika.magicalvibes.model.effect.EachControlledCreatureCanBeBlockedByAtMostNCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantNonAbilityEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
@@ -17,9 +18,10 @@ import java.util.List;
 public class RocksteadyCrashCourser extends Card {
 
     public RocksteadyCrashCourser() {
-        addStaticEffect(new CanBeBlockedByAtMostNCreaturesEffect(1));
-        addStaticEffect(new EachControlledCreatureCanBeBlockedByAtMostNCreaturesEffect(
-                1, new PermanentHasSubtypePredicate(CardSubtype.BOAR)));
+        addStaticEffect(BlockerCountRestrictionEffect.atMost(1));
+        addStaticEffect(new GrantNonAbilityEffectEffect(
+                BlockerCountRestrictionEffect.atMost(1), Subjects.creaturesYouControl(),
+                new PermanentHasSubtypePredicate(CardSubtype.BOAR)));
 
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(
                 false,

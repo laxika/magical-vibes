@@ -2,14 +2,16 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.EachControlledCreatureCanBeBlockedByAtMostNCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantNonAbilityEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -22,8 +24,9 @@ import java.util.List;
 public class MichelangeloMutantBFF extends Card {
 
     public MichelangeloMutantBFF() {
-        addStaticEffect(new EachControlledCreatureCanBeBlockedByAtMostNCreaturesEffect(
-                1, new PermanentHasCountersPredicate(CounterType.ANY)));
+        addStaticEffect(new GrantNonAbilityEffectEffect(
+                BlockerCountRestrictionEffect.atMost(1), Subjects.creaturesYouControl(),
+                new PermanentHasCountersPredicate(CounterType.ANY)));
         addTrigger(Triggers.enters(ObjectRelation.THIS), mutagenToken());
         addTrigger(Triggers.attacks(), mutagenToken());
     }

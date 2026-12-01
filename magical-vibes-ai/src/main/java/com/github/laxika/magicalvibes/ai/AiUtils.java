@@ -2,9 +2,7 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.effect.CantBeBlockedByFewerThanNCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.CardDrawingEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
@@ -127,17 +125,11 @@ public final class AiUtils {
 
     /**
      * Minimum number of creatures that must be assigned together for the attacker to become
-     * blocked. Multiple restrictions combine by taking the largest minimum.
+     * blocked: the engine's {@link GameQueryService#getMinBlockersRequired}.
      */
     static int minimumBlockersRequiredToBlock(GameData gameData, GameQueryService gameQueryService,
                                               Permanent attacker) {
-        int minimum = gameQueryService.hasKeyword(gameData, attacker, Keyword.MENACE) ? 2 : 1;
-        for (var effect : attacker.getCard().getStaticEffects()) {
-            if (effect instanceof CantBeBlockedByFewerThanNCreaturesEffect restriction) {
-                minimum = Math.max(minimum, restriction.minBlockers());
-            }
-        }
-        return minimum;
+        return gameQueryService.getMinBlockersRequired(gameData, attacker);
     }
 
     static UUID getOpponentId(GameData gameData, UUID playerId) {
