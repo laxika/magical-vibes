@@ -433,7 +433,11 @@ public class MayCopyHandlerService {
         Card spellCard = targetSpellEntry.getCard();
         boolean requireAllChanges = ability.effects().stream().anyMatch(effect ->
                 effect instanceof ChooseNewTargetsForTargetSpellEffect retarget && retarget.mustChangeAllTargets());
-        if (!requireAllChanges) {
+        // A spell that stopped having targets as it became a copy of a card has its target chosen anew from every
+        // legal target (Transcantation's ruling).
+        boolean anew = ability.effects().stream().anyMatch(effect ->
+                effect instanceof ChooseNewTargetsForTargetSpellEffect retarget && retarget.anew());
+        if (!requireAllChanges && !anew) {
             psychicBattleSupport.beginPermanentChoice(gameData, ability.sourceCard(), ability.controllerId(),
                     targetSpellEntry.getTargetableId(), 0, null);
             if (!gameData.interaction.isAwaitingInput()) {

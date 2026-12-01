@@ -13,9 +13,12 @@ package com.github.laxika.magicalvibes.model.effect;
  * @param onlyIfItHasTargets   whether nothing is asked when the spell has left the stack or has no targets: the
  *                             "you may choose new targets for it" after a control change (Commandeer, Aethersnatch,
  *                             Sudden Substitution, Perplexing Chimera)
+ * @param anew                 the spell stopped having any targets as it became a copy of a card, so its targets are
+ *                             chosen anew from every legal target, the old ones included; declining leaves it without
+ *                             a target, and it won't resolve (Transcantation's ruling)
  */
 public record ChooseNewTargetsForTargetSpellEffect(boolean mustChangeAllTargets, PermanentSubject spell,
-                                                   boolean onlyIfItHasTargets)
+                                                   boolean onlyIfItHasTargets, boolean anew)
         implements CardEffect {
 
     public ChooseNewTargetsForTargetSpellEffect {
@@ -26,7 +29,7 @@ public record ChooseNewTargetsForTargetSpellEffect(boolean mustChangeAllTargets,
     }
 
     public ChooseNewTargetsForTargetSpellEffect(boolean mustChangeAllTargets) {
-        this(mustChangeAllTargets, Subjects.targetSpell(), false);
+        this(mustChangeAllTargets, Subjects.targetSpell(), false, false);
     }
 
     public ChooseNewTargetsForTargetSpellEffect() {
@@ -38,7 +41,15 @@ public record ChooseNewTargetsForTargetSpellEffect(boolean mustChangeAllTargets,
      * is on the stack with targets.
      */
     public static ChooseNewTargetsForTargetSpellEffect ifItHasTargets(PermanentSubject spell) {
-        return new ChooseNewTargetsForTargetSpellEffect(false, spell, true);
+        return new ChooseNewTargetsForTargetSpellEffect(false, spell, true, false);
+    }
+
+    /**
+     * "Its controller may choose new targets for it" after target spell became a copy of a card (Transcantation): the
+     * spell has no targets left, so the player chooses its target anew.
+     */
+    public static ChooseNewTargetsForTargetSpellEffect anewForTargetSpell() {
+        return new ChooseNewTargetsForTargetSpellEffect(false, Subjects.targetSpell(), false, true);
     }
 
     @Override

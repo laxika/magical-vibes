@@ -4,11 +4,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetSpellBecomesCopyOfCardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import lombok.RequiredArgsConstructor;
@@ -55,17 +53,16 @@ public class TargetSpellBecomesCopyOfCardEffectHandler implements NormalEffectHa
         targetSpell.setCastCard(copiedCard);
         targetSpell.setDescription(copiedCard.getName());
         targetSpell.replaceEffectsToResolve(copiedCard.getCastingCostsAndSpellEffects());
+        // As the spell becomes the card it stops having any targets; its controller choosing new targets is what
+        // gives it one (Transcantation's ruling), a step the card composes after this one.
         targetSpell.setTargetFilter(copiedCard.getTargetFilter());
         targetSpell.setTargetFilters(List.of());
         targetSpell.setTargetZone(null);
+        targetSpell.setTargetId(null);
+        targetSpell.setMultiTargetConstraint(null);
         targetSpell.setTargetCardIds(List.of());
         targetSpell.setTargetCardGroupSizes(List.of());
         targetSpell.setPrimaryTargetStoredSeparately(false);
-
-        List<UUID> declaredTargets = targetSpell.getDeclaredTargetIds();
-        if (targetSpell.getTargetId() == null && !declaredTargets.isEmpty()) {
-            targetSpell.setTargetId(declaredTargets.getFirst());
-        }
         targetSpell.setDeclaredTargetIds(List.of());
         if (copiedCard.hasType(CardType.INSTANT)) {
             targetSpell.setEntryType(StackEntryType.INSTANT_SPELL);
@@ -76,15 +73,5 @@ public class TargetSpellBecomesCopyOfCardEffectHandler implements NormalEffectHa
         gameLogService.append(gameData,
                 GameLog.textCardText(originalCard.getName() + " becomes a copy of ", copiedCard, "."));
         log.info("Game {} - {} becomes a copy of {}", gameData.id, originalCard.getName(), copiedCard.getName());
-
-        // CR 115.7d: "choose new targets" lets the player leave the target unchanged or choose any legal
-        // target, including the current one, so reuse the copy-retarget flow rather than the
-        // "change the target" flow that excludes the current target (CR 115.7a).
-        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                entry.getCard(),
-                targetSpell.getControllerId(),
-                List.of(CopySpellEffect.times(1)),
-                "Choose new targets for " + copiedCard.getName() + "?",
-                targetSpell.getTargetableId()));
     }
 }

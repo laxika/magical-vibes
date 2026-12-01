@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -22,8 +23,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class TranscantationTest extends BaseCardTest {
 
     @Test
-    @DisplayName("Declining new target leaves the original target on the transformed spell")
-    void decliningNewTargetLeavesTheOriginalTargetOnTheTransformedSpell() {
+    @DisplayName("Declining new targets leaves the transformed spell without a target, so it does nothing")
+    void decliningNewTargetsLeavesTheTransformedSpellWithoutATarget() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Unsummon unsummon = new Unsummon();
 
@@ -39,16 +40,35 @@ class TranscantationTest extends BaseCardTest {
         GameData gameData = harness.getGameData();
         StackEntry transformed = gameData.stack.getFirst();
         assertThat(transformed.getCard().getName()).isEqualTo("Lightning Bolt");
+        assertThat(transformed.hasAnyTarget()).isFalse();
 
         harness.handleMayAbilityChosen(player1, false);
         harness.passBothPriorities();
 
-        // The target is still legal for Lightning Bolt (CR 608.2b), so the transformed spell resolves
-        // and deals 3 damage to it; the Unsummon card still goes to the graveyard.
-        assertThat(gameData.playerBattlefields.get(player1.getId())).doesNotContain(target);
-        harness.assertInGraveyard(player1, "Grizzly Bears");
+        // As the spell becomes Lightning Bolt it stops having any targets; with none chosen it won't resolve
+        // (Transcantation's ruling), so neither the damage nor the bounce happens.
+        assertThat(gameData.playerBattlefields.get(player1.getId())).contains(target);
+        assertThat(target.getMarkedDamage()).isZero();
         harness.assertInGraveyard(player1, "Unsummon");
         harness.assertNotInHand(player1, "Unsummon");
+    }
+
+    @Test
+    @DisplayName("The transformed spell's controller, not Transcantation's, chooses its new target")
+    void theTransformedSpellsControllerChoosesItsNewTarget() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Unsummon unsummon = new Unsummon();
+        harness.setHand(player1, List.of(unsummon));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.setHand(player2, List.of(new Transcantation()));
+        harness.addMana(player2, ManaColor.RED, 2);
+
+        harness.castInstant(player1, 0, target.getId());
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, unsummon.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+                .isEqualTo(player1.getId());
     }
 
     @Test

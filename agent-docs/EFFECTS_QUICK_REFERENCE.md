@@ -4054,14 +4054,14 @@ The `CONTROLLER` form of `GivePoisonCountersEffect` is also supported as a mana-
 - `ReselectTargetAtRandomEffect()` — global target-choice trigger body: reselect the triggering spell or ability's single target uniformly from all targets that are legal when this effect resolves, including its current target; write "if it has a single target" as the intervening "if" `TriggeringSpellMatches(new StackEntryIsSingleTargetPredicate())` (Grip of Chaos)
 - `ChangeTargetOfTargetSpellToSourceEffect.triggeringSpellToEnchantedCreature()` — non-targeting spell-cast trigger effect: changes the triggering single-target spell's target to the enchanted creature when legal (Captured by the Consulate)
 - `ChangeAllTargetsOfTargetSpellToSourceEffect()` — changes every target occurrence of a target spell to the source creature when all occurrences identify one creature, including repeated occurrences (Muck Drubb)
-- `ChooseNewTargetsForTargetSpellEffect()` / `.ifItHasTargets(spell)` — "[player] may choose new targets for [spell]" inside a `MayEffect` (its chooser is the player); `ifItHasTargets` (after a control change; `targetSpell()` or `triggeringSpell()`) asks nothing for a spell without targets
+- `ChooseNewTargetsForTargetSpellEffect()` / `.ifItHasTargets(spell)` — "[player] may choose new targets for [spell]" inside a `MayEffect` (its chooser is the player); `ifItHasTargets` (after a control change; `targetSpell()` or `triggeringSpell()`) asks nothing for a spell without targets; `.anewForTargetSpell()` chooses a target anew for a spell that lost its targets by becoming a copy of a card (Transcantation)
 - `ChooseNewTargetsForAnyNumberOfOtherSpellsAndAbilitiesEffect()` — queues optional choices to retarget any number of other targeted spells and abilities on the stack, one target occurrence at a time (Boltbender)
 - `PsychicBattleEffect()` — global target-choice trigger: reveal each library's top card and, on a unique highest mana value, let that player change any legal target(s); ties do nothing
 - `PsychicBattleRetargetEffect(UUID spellCardId, int targetIndex, List<UUID> startTargets)` — internal may-choice payload used by `PsychicBattleEffect`
 
 ## Spell copies
 
-- `TargetSpellBecomesCopyOfCardEffect(Card)` — replaces a targeted instant or sorcery spell's stack characteristics/effects with the supplied card, then offers its controller a new-target choice
+- `TargetSpellBecomesCopyOfCardEffect(Card)` — replaces a targeted instant or sorcery spell's stack characteristics/effects with the supplied card and clears its targets; follow with `MayEffect(ChooseNewTargetsForTargetSpellEffect.anewForTargetSpell(), prompt, null, TARGET_SPELL_CONTROLLER)` (Transcantation)
 
 ## Turn / phase
 
