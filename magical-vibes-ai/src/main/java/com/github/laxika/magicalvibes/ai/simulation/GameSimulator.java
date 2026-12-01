@@ -1815,13 +1815,15 @@ public class GameSimulator {
     /**
      * True for an aura whose only benefit accrues to the controller of the enchanted land — a
      * mana-ramp land aura like Wild Growth, Fertile Ground, or Overgrowth (an
-     * {@link AddManaOnEnchantedLandTapEffect} in the land-tap slot). Such auras must be attached
-     * to one of the AI's own lands; enchanting the opponent's land would ramp the opponent.
+     * {@link AddManaOnEnchantedLandTapEffect} in the land-tap slot), or one that grants the enchanted
+     * land a mana ability (Grafted Growth). Such auras must be attached to one of the AI's own
+     * lands; enchanting the opponent's land would ramp the opponent.
      */
     private static boolean isControllerBeneficialLandAura(Card card) {
-        return card.isAura() && WatchedAbilities.rawEffects(
+        return card.isAura() && (WatchedAbilities.rawEffects(
                 WatchedAbilities.printed(card, Triggers.playerTapsLandForMana(), Zone.BATTLEFIELD)).stream()
-                .anyMatch(AddManaOnEnchantedLandTapEffect.class::isInstance);
+                .anyMatch(AddManaOnEnchantedLandTapEffect.class::isInstance)
+                || card.getStaticEffects().stream().anyMatch(GrantSubjectShapes::grantsManaAbilityToAttached));
     }
 
     private UUID findBestGraveyardTarget(GameData gd, Card card, UUID playerId, UUID opponentId) {

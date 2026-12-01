@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.testutil.TestCards;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.g.GraftedGrowth;
 import com.github.laxika.magicalvibes.cards.a.AbandonHope;
 import com.github.laxika.magicalvibes.cards.a.AjanisResponse;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
@@ -3749,5 +3750,51 @@ class EasyAiDecisionEngineTest {
         assertThat(testGameData.stack.getFirst().getCard()).isSameAs(sheerDrop);
         assertThat(testGameData.stack.getFirst().getTargetIds()).containsExactly(angel.getId());
         assertThat(testGameData.stack.getFirst().isAlternateCost()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Easy AI casts Grafted Growth on its own land without its ETB trigger's creature target")
+    void castsGraftedGrowthWithOnlyItsEnchantTarget() {
+        GameTestHarness testHarness = new GameTestHarness();
+        Player human = testHarness.getPlayer1();
+        Player testAiPlayer = testHarness.getPlayer2();
+        GameData testGameData = testHarness.getGameData();
+        testHarness.skipMulligan();
+        testHarness.clearMessages();
+
+        FakeConnection aiConn = new FakeConnection("ai-easy-aura-trigger-target-test");
+        testHarness.getSessionManager().registerPlayer(aiConn, testAiPlayer.getId(), "Bob");
+        EasyAiDecisionEngine easyAi = new EasyAiDecisionEngine(
+                testGameData.id, testAiPlayer, testHarness.getGameRegistry(),
+                testHarness.getGameService(), testHarness.getGameQueryService(),
+                testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(),
+                testHarness.getGameActionAvailabilityService(), testHarness.getCastingCostService(),
+                testHarness.getCastingPermissionService(), testHarness.getTargetValidationService(),
+                testHarness.getTargetLegalityService());
+
+        testHarness.addToBattlefield(human, new Forest());
+        testHarness.addToBattlefieldAndReturn(testAiPlayer, new GrizzlyBears()).setSummoningSick(false);
+        List<UUID> ownForestIds = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            Permanent forest = testHarness.addToBattlefieldAndReturn(testAiPlayer, new Forest());
+            forest.setSummoningSick(false);
+            ownForestIds.add(forest.getId());
+        }
+        GraftedGrowth graftedGrowth = new GraftedGrowth();
+        testHarness.setHand(testAiPlayer, List.of(graftedGrowth));
+        testHarness.forceActivePlayer(testAiPlayer);
+        testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        testHarness.clearPriorityPassed();
+        testGameData.status = GameStatus.RUNNING;
+        testGameData.interaction.clearAwaitingInput();
+        testGameData.stack.clear();
+
+        easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(testGameData.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(graftedGrowth);
+            assertThat(entry.getTargetId()).isIn(ownForestIds);
+            assertThat(entry.getTargetIds()).isNullOrEmpty();
+        });
     }
 }

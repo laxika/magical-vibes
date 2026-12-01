@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.g.GraftedGrowth;
 import com.github.laxika.magicalvibes.cards.s.SigurdJarlOfRavensthorpe;
 import com.github.laxika.magicalvibes.cards.u.UrzasSaga;
 import com.github.laxika.magicalvibes.cards.p.PortentTracker;
@@ -200,6 +201,26 @@ class AiTargetSelectorTest {
         UUID target = targetSelector.chooseTarget(gd, new FertileGround(), aiPlayer.getId());
 
         assertThat(target).isNull();
+    }
+
+    @Test
+    @DisplayName("Grafted Growth is cast with only its enchant-land target, not its ETB trigger's creature target")
+    void auraWithTriggerTargetGroupSelectsOnlyItsEnchantTarget() {
+        GraftedGrowth graftedGrowth = new GraftedGrowth();
+
+        assertThat(targetSelector.needsMultiTargetSelection(graftedGrowth)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Grafted Growth enchants the AI's own land, since only the land's controller can tap it for mana")
+    void manaAbilityGrantingLandAuraTargetsOwnLand() {
+        harness.addToBattlefield(human, new Forest());
+        Permanent ownLand = harness.addToBattlefieldAndReturn(aiPlayer, new Forest());
+        harness.addToBattlefield(aiPlayer, new GrizzlyBears());
+
+        UUID target = targetSelector.chooseTarget(gd, new GraftedGrowth(), aiPlayer.getId());
+
+        assertThat(target).isEqualTo(ownLand.getId());
     }
 
     // ===== chooseTarget: forced own-board removal fallback =====

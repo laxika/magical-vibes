@@ -351,13 +351,15 @@ class AiTargetSelector {
     /**
      * True for an aura whose only benefit accrues to the controller of the enchanted land — a
      * mana-ramp land aura like Wild Growth, Fertile Ground, or Overgrowth (an
-     * {@link AddManaOnEnchantedLandTapEffect} in the land-tap slot). Such auras must be attached
-     * to one of the AI's own lands; enchanting the opponent's land would ramp the opponent.
+     * {@link AddManaOnEnchantedLandTapEffect} in the land-tap slot), or one that grants the enchanted
+     * land a mana ability (Grafted Growth). Such auras must be attached to one of the AI's own
+     * lands; enchanting the opponent's land would ramp the opponent.
      */
     private static boolean isControllerBeneficialLandAura(Card card) {
-        return card.isAura() && WatchedAbilities.rawEffects(
+        return card.isAura() && (WatchedAbilities.rawEffects(
                 WatchedAbilities.printed(card, Triggers.playerTapsLandForMana(), Zone.BATTLEFIELD)).stream()
-                .anyMatch(AddManaOnEnchantedLandTapEffect.class::isInstance);
+                .anyMatch(AddManaOnEnchantedLandTapEffect.class::isInstance)
+                || card.getStaticEffects().stream().anyMatch(GrantSubjectShapes::grantsManaAbilityToAttached));
     }
 
     /**
@@ -480,9 +482,14 @@ class AiTargetSelector {
     }
 
     private boolean selectsTargetsGroupByGroup(Card card) {
-        List<TargetGroup> groups = card.getTargetGroups();
+        List<TargetGroup> groups = castTimeTargetGroups(card);
         if (groups.size() > 1) {
             return true;
+        }
+        if (groups.size() < card.getTargetGroups().size()) {
+            // An Aura whose other groups belong to its triggered abilities: its one cast-time target is
+            // what it enchants, chosen on the single-target line.
+            return false;
         }
         if (groups.size() == 1 && EffectResolution.needsDamageDistribution(card)) {
             TargetGroup group = groups.getFirst();
@@ -498,6 +505,24 @@ class AiTargetSelector {
                 && !card.hasXScaledTargets()
                 && !EffectResolution.needsDamageDistribution(card)
                 && !EffectResolution.needsSpellTarget(card);
+    }
+
+    /**
+     * The target groups chosen while the card is cast. An Aura spell's target is the one its enchant
+     * ability defines (CR 303.4a), its first group; its other groups belong to its triggered abilities
+     * (Grafted Growth's "when this Aura enters, put a +1/+1 counter on target creature"), whose targets
+     * are chosen as they're put on the stack (CR 603.3d), unless one of its spell effects is bound to them.
+     * The engine rejects an Aura spell cast with any of those trigger targets.
+     */
+    private List<TargetGroup> castTimeTargetGroups(Card card) {
+        if (!card.isAura()) {
+            return card.getTargetGroups();
+        }
+        List<CardEffect> spellEffects = card.getCastingCostsAndSpellEffects();
+        return card.getTargetGroups().stream()
+                .filter(group -> group.getIndex() == 0 || spellEffects.stream()
+                        .anyMatch(effect -> card.isEffectBoundToTargetGroup(effect, group.getIndex())))
+                .toList();
     }
 
     /**
@@ -640,7 +665,7 @@ class AiTargetSelector {
                                            Set<Integer> skippedTargetGroups,
                                            Integer xValue) {
         UUID opponentId = AiUtils.getOpponentId(gameData, aiPlayerId);
-        List<TargetGroup> spellTargets = card.getTargetGroups();
+        List<TargetGroup> spellTargets = castTimeTargetGroups(card);
         List<UUID> result = new ArrayList<>();
         Set<UUID> alreadyChosen = new HashSet<>(reservedTargets);
         int maxTargetsAffordable = maxTargetsAffordableWithAdditionalLife(

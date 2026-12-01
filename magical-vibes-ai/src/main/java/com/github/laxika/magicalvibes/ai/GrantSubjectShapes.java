@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
@@ -36,6 +37,17 @@ public final class GrantSubjectShapes {
      */
     public static boolean namesAttachedCreature(PermanentSubject subject) {
         return subject instanceof PermanentSubject.Attached attached && attached.creature();
+    }
+
+    /**
+     * Whether {@code effect} gives the permanent its source Aura or Equipment is attached to a mana ability (Grafted
+     * Growth's enchanted land has "{T}: Add two mana of any one color"), which only that permanent's controller can
+     * activate.
+     */
+    public static boolean grantsManaAbilityToAttached(CardEffect effect) {
+        return effect instanceof GrantActivatedAbilityEffect grant
+                && namesAttached(grant.subject())
+                && grant.ability().isManaAbility();
     }
 
     /**

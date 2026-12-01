@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.g.GraftedGrowth;
 import com.github.laxika.magicalvibes.cards.d.DrownInDreams;
 import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
@@ -3093,6 +3094,48 @@ class RandomAiDecisionEngineTest {
                 gameData.playerBattlefields.get(aiPlayer.getId())
                         .forEach(permanent -> permanentIds.add(permanent.getId()));
                 assertThat(entry.getTargetId()).isIn(permanentIds);
+            });
+        } finally {
+            watcher.uninstall();
+        }
+    }
+
+    @Test
+    @DisplayName("Casts Grafted Growth with only a land target, leaving its ETB creature target to the trigger")
+    void castsAuraWithTriggerTargetGroupWithOnlyItsEnchantTarget() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player opponent = harness.getPlayer1();
+        Player aiPlayer = harness.getPlayer2();
+
+        harness.addToBattlefield(opponent, new Forest());
+        harness.addToBattlefield(aiPlayer, new GrizzlyBears());
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(aiPlayer, new Forest());
+        }
+        GraftedGrowth graftedGrowth = new GraftedGrowth();
+        harness.setHand(aiPlayer, List.of(graftedGrowth));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            List<UUID> landIds = new ArrayList<>();
+            gameData.forEachPermanent((playerId, permanent) -> {
+                if (permanent.getCard().hasType(CardType.LAND)) {
+                    landIds.add(permanent.getId());
+                }
+            });
+            assertThat(gameData.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(graftedGrowth);
+                assertThat(entry.getTargetId()).isIn(landIds);
+                assertThat(entry.getTargetIds()).isNullOrEmpty();
             });
         } finally {
             watcher.uninstall();

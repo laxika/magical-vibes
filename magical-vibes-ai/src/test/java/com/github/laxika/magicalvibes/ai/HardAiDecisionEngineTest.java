@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.ai.simulation.GameSimulator;
 import com.github.laxika.magicalvibes.ai.simulation.HeadlessSimulationContext;
 import com.github.laxika.magicalvibes.ai.simulation.MCTSEngine;
 import com.github.laxika.magicalvibes.ai.simulation.SimulationAction;
+import com.github.laxika.magicalvibes.cards.g.GraftedGrowth;
 import com.github.laxika.magicalvibes.cards.t.TroveOfTemptation;
 import com.github.laxika.magicalvibes.cards.t.Tromokratis;
 import com.github.laxika.magicalvibes.cards.t.TolarianScholar;
@@ -3371,5 +3372,33 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.stack.getFirst().getCard()).isSameAs(sheerDrop);
         assertThat(gd.stack.getFirst().getTargetIds()).containsExactly(angel.getId());
         assertThat(gd.stack.getFirst().isAlternateCost()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Hard AI casts Grafted Growth on its own land without its ETB trigger's creature target")
+    void castsGraftedGrowthWithOnlyItsEnchantTarget() {
+        pinLibrariesAndHands();
+        harness.addToBattlefield(player1, new Forest());
+        // The spell evaluator values this Aura only against an opposing creature, as in the fuzz game that found this.
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).setSummoningSick(false);
+        List<UUID> ownForestIds = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+            forest.setSummoningSick(false);
+            ownForestIds.add(forest.getId());
+        }
+        GraftedGrowth graftedGrowth = new GraftedGrowth();
+        harness.setHand(player2, List.of(graftedGrowth));
+        HardAiDecisionEngine ai = createHardAi(player2);
+        giveAiPriority(player2);
+
+        assertThat(ai.tryCastSpell(gd)).isTrue();
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(graftedGrowth);
+            assertThat(entry.getTargetId()).isIn(ownForestIds);
+            assertThat(entry.getTargetIds()).isNullOrEmpty();
+        });
     }
 }

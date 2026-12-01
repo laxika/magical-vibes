@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.testutil.TestCards;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.g.GraftedGrowth;
 import com.github.laxika.magicalvibes.cards.a.AetherTide;
 import com.github.laxika.magicalvibes.cards.a.AjanisResponse;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
@@ -2977,5 +2978,31 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.stack.getFirst().getCard()).isSameAs(sheerDrop);
         assertThat(gd.stack.getFirst().getTargetIds()).containsExactly(angel.getId());
         assertThat(gd.stack.getFirst().isAlternateCost()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Medium AI casts Grafted Growth on its own land without its ETB trigger's creature target")
+    void castsGraftedGrowthWithOnlyItsEnchantTarget() {
+        harness.addToBattlefield(human, new Forest());
+        // The spell evaluator values this Aura only against an opposing creature, as in the fuzz game that found this.
+        harness.addToBattlefield(human, new GrizzlyBears());
+        harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears()).setSummoningSick(false);
+        List<UUID> ownForestIds = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            Permanent forest = harness.addToBattlefieldAndReturn(aiPlayer, new Forest());
+            forest.setSummoningSick(false);
+            ownForestIds.add(forest.getId());
+        }
+        GraftedGrowth graftedGrowth = new GraftedGrowth();
+        harness.setHand(aiPlayer, List.of(graftedGrowth));
+        giveAiPriority();
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(graftedGrowth);
+            assertThat(entry.getTargetId()).isIn(ownForestIds);
+            assertThat(entry.getTargetIds()).isNullOrEmpty();
+        });
     }
 }
