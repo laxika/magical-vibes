@@ -253,13 +253,16 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
 
         if (xValue != null && targetSelector.needsXScaledTargetSelection(gameData, card)) {
             AiTargetSelector.XScaledTargetSelection selection = targetSelector.chooseXScaledTargets(
-                    gameData, card, aiPlayer.getId(), xValue);
+                    gameData, card, aiPlayer.getId(), xValue, damageAssignments);
             if (selection == null) {
                 return false;
             }
             xValue = selection.xValue();
             targetId = null;
             multiTargetIds = selection.targetIds();
+            if (selection.damageAssignments() != null) {
+                damageAssignments = selection.damageAssignments();
+            }
             targetingTax = computeTargetingTax(gameData, card, null, multiTargetIds);
         } else if (xValue != null && targetSelector.hasOnlyGroupedGraveyardTargets(card)) {
             multiTargetIds = targetSelector.chooseMultiTargets(
@@ -480,13 +483,16 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
 
         if (xValue != null && targetSelector.needsXScaledTargetSelection(gameData, card)) {
             AiTargetSelector.XScaledTargetSelection selection = targetSelector.chooseXScaledTargets(
-                    gameData, card, aiPlayer.getId(), xValue);
+                    gameData, card, aiPlayer.getId(), xValue, damageAssignments);
             if (selection == null) {
                 return false;
             }
             xValue = selection.xValue();
             targetId = null;
             multiTargetIds = selection.targetIds();
+            if (selection.damageAssignments() != null) {
+                damageAssignments = selection.damageAssignments();
+            }
             targetingTax = computeTargetingTax(gameData, card, null, multiTargetIds);
         } else if (xValue != null && targetSelector.hasOnlyGroupedGraveyardTargets(card)) {
             multiTargetIds = targetSelector.chooseMultiTargets(

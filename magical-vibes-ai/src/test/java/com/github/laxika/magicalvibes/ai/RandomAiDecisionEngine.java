@@ -689,7 +689,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
 
             if (xValue != null && targetSelector.needsXScaledTargetSelection(gameData, card)) {
                 AiTargetSelector.XScaledTargetSelection selection = targetSelector.chooseXScaledTargets(
-                        gameData, card, aiPlayer.getId(), xValue);
+                        gameData, card, aiPlayer.getId(), xValue, damageAssignments);
                 if (selection == null) {
                     telemetry.recordSkip("spell: X-scaled targets unsatisfiable", card.getName());
                     continue;
@@ -697,6 +697,9 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 xValue = selection.xValue();
                 targetId = null;
                 multiTargetIds = selection.targetIds();
+                if (selection.damageAssignments() != null) {
+                    damageAssignments = selection.damageAssignments();
+                }
                 targetingTax = computeTargetingTax(gameData, card, null, multiTargetIds);
             } else if (xValue != null && targetSelector.hasOnlyGroupedGraveyardTargets(card)) {
                 multiTargetIds = targetSelector.chooseMultiTargets(

@@ -135,6 +135,8 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
@@ -170,6 +172,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -2270,6 +2273,79 @@ class EasyAiDecisionEngineTest {
         // Should assign 1 to the 1/1 and 2 to the 2/2 (kills both)
         assertThat(request.damageAssignments()).containsEntry(creature1.getId(), 1);
         assertThat(request.damageAssignments()).containsEntry(creature2.getId(), 2);
+    }
+
+    @Test
+    @DisplayName("Easy AI sets X to the number of creatures it divides an X-targets damage spell among")
+    void xTargetsDividedDamageSpellUsesAssignedTargetCountAsX() {
+        gd.playerHands.get(aiPlayer.getId()).add(xTargetsDividedDamageSpell());
+        gd.playerManaPools.get(aiPlayer.getId()).add(ManaColor.RED, 6);
+        Permanent first = addOpponentCreatureWithToughness(4);
+        Permanent second = addOpponentCreatureWithToughness(4);
+        addOpponentCreatureWithToughness(4);
+        Mockito.doAnswer(inv -> {
+            gd.playerHands.get(aiPlayer.getId()).removeFirst();
+            return null;
+        }).when(messageHandler).handlePlayCard(any());
+
+        createEngine().handleEvent(AiDecisionKind.GAME_STATE);
+
+        ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
+        verify(messageHandler).handlePlayCard(captor.capture());
+        PlayCardRequest request = captor.getValue();
+        assertThat(request.xValue()).isEqualTo(2);
+        assertThat(request.damageAssignments()).containsOnlyKeys(first.getId(), second.getId());
+        assertThat(request.damageAssignments().values().stream().mapToInt(Integer::intValue).sum())
+                .isEqualTo(8);
+    }
+
+    @Test
+    @DisplayName("Easy AI divides an X-targets damage spell among no more targets than the X it can afford")
+    void xTargetsDividedDamageSpellKeepsTargetsWithinAffordableX() {
+        gd.playerHands.get(aiPlayer.getId()).add(xTargetsDividedDamageSpell());
+        gd.playerManaPools.get(aiPlayer.getId()).add(ManaColor.RED, 4);
+        Permanent first = addOpponentCreatureWithToughness(1);
+        addOpponentCreatureWithToughness(1);
+        addOpponentCreatureWithToughness(1);
+        Mockito.doAnswer(inv -> {
+            gd.playerHands.get(aiPlayer.getId()).removeFirst();
+            return null;
+        }).when(messageHandler).handlePlayCard(any());
+
+        createEngine().handleEvent(AiDecisionKind.GAME_STATE);
+
+        ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
+        verify(messageHandler).handlePlayCard(captor.capture());
+        PlayCardRequest request = captor.getValue();
+        assertThat(request.xValue()).isEqualTo(1);
+        assertThat(request.damageAssignments()).containsExactly(Map.entry(first.getId(), 8));
+    }
+
+    /** A sorcery shaped like Meteor Swarm: {X}{R}{R}{R}, 8 damage divided among X target creatures. */
+    private Card xTargetsDividedDamageSpell() {
+        Card spell = new Card();
+        spell.setName("Test X-Targets Divided Damage");
+        spell.setType(CardType.SORCERY);
+        spell.setManaCost("{X}{R}{R}{R}");
+        spell.targetExactlyX(new PermanentPredicateTargetFilter(
+                        new PermanentIsCreaturePredicate(), "Targets must be creatures"), 100)
+                .addSpellEffect(DealDividedDamageEffect.chosenAmongTargetCreaturesAndPlaneswalkers(8));
+        return spell;
+    }
+
+    private Permanent addOpponentCreatureWithToughness(int toughness) {
+        Card creatureCard = new Card();
+        creatureCard.setName("Opponent Creature");
+        creatureCard.setType(CardType.CREATURE);
+        creatureCard.setPower(1);
+        creatureCard.setToughness(toughness);
+        Permanent creature = new Permanent(creatureCard);
+        gd.playerBattlefields.get(gd.orderedPlayerIds.get(1)).add(creature);
+        Mockito.lenient().when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
+        Mockito.lenient().when(gameQueryService.getEffectiveToughness(gd, creature)).thenReturn(toughness);
+        Mockito.lenient().when(targetValidationService.checkEffectTargets(any(), any()))
+                .thenReturn(Optional.empty());
+        return creature;
     }
 
     // ===== X-spell cost modifier handling =====

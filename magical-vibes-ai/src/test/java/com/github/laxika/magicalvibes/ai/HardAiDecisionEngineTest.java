@@ -174,6 +174,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -2683,6 +2684,91 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
             PlayCardRequest request = captor.getValue();
             assertThat(request.damageAssignments()).isNotNull();
             assertThat(request.damageAssignments()).containsEntry(creature.getId(), 3);
+        }
+
+        @Test
+        @DisplayName("Hard AI sets X to the number of creatures it divides an X-targets damage spell among")
+        void xTargetsDividedDamageSpellUsesAssignedTargetCountAsX() {
+            mockGd.playerHands.get(mockAiPlayer.getId()).add(xTargetsDividedDamageSpell());
+            mockGd.playerManaPools.get(mockAiPlayer.getId()).add(ManaColor.RED, 6);
+            Permanent first = addOpponentCreatureWithToughness(4);
+            Permanent second = addOpponentCreatureWithToughness(4);
+            addOpponentCreatureWithToughness(4);
+            Mockito.doAnswer(inv -> {
+                mockGd.playerHands.get(mockAiPlayer.getId()).removeFirst();
+                return null;
+            }).when(mockMessageHandler).handlePlayCard(any());
+
+            HardAiDecisionEngine engine = createEngine();
+            MCTSEngine failingMcts = Mockito.mock(MCTSEngine.class);
+            Mockito.when(failingMcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                    .thenThrow(new RuntimeException("MCTS disabled for test"));
+            engine.setMctsEngine(failingMcts);
+
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
+            verify(mockMessageHandler).handlePlayCard(captor.capture());
+            PlayCardRequest request = captor.getValue();
+            assertThat(request.xValue()).isEqualTo(2);
+            assertThat(request.damageAssignments()).containsOnlyKeys(first.getId(), second.getId());
+            assertThat(request.damageAssignments().values().stream().mapToInt(Integer::intValue).sum())
+                    .isEqualTo(8);
+        }
+
+        @Test
+        @DisplayName("Hard AI divides an X-targets damage spell among no more targets than the X it can afford")
+        void xTargetsDividedDamageSpellKeepsTargetsWithinAffordableX() {
+            mockGd.playerHands.get(mockAiPlayer.getId()).add(xTargetsDividedDamageSpell());
+            mockGd.playerManaPools.get(mockAiPlayer.getId()).add(ManaColor.RED, 4);
+            Permanent first = addOpponentCreatureWithToughness(5);
+            addOpponentCreatureWithToughness(5);
+            addOpponentCreatureWithToughness(5);
+            Mockito.doAnswer(inv -> {
+                mockGd.playerHands.get(mockAiPlayer.getId()).removeFirst();
+                return null;
+            }).when(mockMessageHandler).handlePlayCard(any());
+
+            HardAiDecisionEngine engine = createEngine();
+            MCTSEngine failingMcts = Mockito.mock(MCTSEngine.class);
+            Mockito.when(failingMcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                    .thenThrow(new RuntimeException("MCTS disabled for test"));
+            engine.setMctsEngine(failingMcts);
+
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
+            verify(mockMessageHandler).handlePlayCard(captor.capture());
+            PlayCardRequest request = captor.getValue();
+            assertThat(request.xValue()).isEqualTo(1);
+            assertThat(request.damageAssignments()).containsExactly(Map.entry(first.getId(), 8));
+        }
+
+        /** A sorcery shaped like Meteor Swarm: {X}{R}{R}{R}, 8 damage divided among X target creatures. */
+        private Card xTargetsDividedDamageSpell() {
+            Card spell = new Card();
+            spell.setName("Test X-Targets Divided Damage");
+            spell.setType(CardType.SORCERY);
+            spell.setManaCost("{X}{R}{R}{R}");
+            spell.targetExactlyX(new PermanentPredicateTargetFilter(
+                            new PermanentIsCreaturePredicate(), "Targets must be creatures"), 100)
+                    .addSpellEffect(DealDividedDamageEffect.chosenAmongTargetCreaturesAndPlaneswalkers(8));
+            return spell;
+        }
+
+        private Permanent addOpponentCreatureWithToughness(int toughness) {
+            Card creatureCard = new Card();
+            creatureCard.setName("Opponent Creature");
+            creatureCard.setType(CardType.CREATURE);
+            creatureCard.setPower(toughness);
+            creatureCard.setToughness(toughness);
+            Permanent creature = new Permanent(creatureCard);
+            mockGd.playerBattlefields.get(mockGd.orderedPlayerIds.get(1)).add(creature);
+            Mockito.lenient().when(mockGameQueryService.isCreature(mockGd, creature)).thenReturn(true);
+            Mockito.lenient().when(mockGameQueryService.getEffectiveToughness(mockGd, creature)).thenReturn(toughness);
+            Mockito.lenient().when(mockTargetValidationService.checkEffectTargets(any(), any()))
+                    .thenReturn(Optional.empty());
+            return creature;
         }
 
         @Test

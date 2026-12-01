@@ -67,6 +67,7 @@ import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -87,9 +88,20 @@ class AiTargetSelector {
         }
     }
 
-    record XScaledTargetSelection(int xValue, List<UUID> targetIds) {
+    /**
+     * X and the targets chosen for a spell whose target count scales with X. For a spell that
+     * divides an amount among those targets (Meteor Swarm), {@code damageAssignments} is the
+     * assignment refitted to exactly X objects; otherwise it is {@code null}.
+     */
+    record XScaledTargetSelection(int xValue, List<UUID> targetIds, Map<UUID, Integer> damageAssignments) {
         XScaledTargetSelection {
             targetIds = List.copyOf(targetIds);
+            damageAssignments = damageAssignments == null
+                    ? null : Collections.unmodifiableMap(new LinkedHashMap<>(damageAssignments));
+        }
+
+        XScaledTargetSelection(int xValue, List<UUID> targetIds) {
+            this(xValue, targetIds, null);
         }
     }
 
@@ -572,6 +584,48 @@ class AiTargetSelector {
                 && card.hasXScaledTargets()
                 && cost != null
                 && cost.hasX();
+    }
+
+    /**
+     * Chooses X and the targets of a spell whose target count scales with X. When the spell divides an
+     * amount among those X targets, the objects in {@code distributionAssignments} are those targets
+     * (CR 601.2d), so X becomes their number — at most {@code preferredXValue}, keeping the first
+     * assigned objects and moving the dropped objects' share onto the last one kept.
+     */
+    XScaledTargetSelection chooseXScaledTargets(GameData gameData, Card card, UUID aiPlayerId,
+                                                 int preferredXValue,
+                                                 Map<UUID, Integer> distributionAssignments) {
+        if (distributionAssignments == null) {
+            return chooseXScaledTargets(gameData, card, aiPlayerId, preferredXValue);
+        }
+        Map<UUID, Integer> fitted = fitDistributionToTargetCount(distributionAssignments, preferredXValue);
+        if (fitted.isEmpty()) {
+            return null;
+        }
+        List<UUID> otherTargets = chooseMultiTargetsAfterDistribution(gameData, card, aiPlayerId, fitted);
+        if (otherTargets == null) {
+            return null;
+        }
+        return new XScaledTargetSelection(fitted.size(), otherTargets, fitted);
+    }
+
+    private static Map<UUID, Integer> fitDistributionToTargetCount(Map<UUID, Integer> assignments,
+                                                                   int maxTargets) {
+        Map<UUID, Integer> fitted = new LinkedHashMap<>();
+        UUID lastKept = null;
+        int dropped = 0;
+        for (Map.Entry<UUID, Integer> entry : assignments.entrySet()) {
+            if (fitted.size() < maxTargets) {
+                fitted.put(entry.getKey(), entry.getValue());
+                lastKept = entry.getKey();
+            } else {
+                dropped += entry.getValue();
+            }
+        }
+        if (lastKept != null && dropped > 0) {
+            fitted.merge(lastKept, dropped, Integer::sum);
+        }
+        return fitted;
     }
 
     XScaledTargetSelection chooseXScaledTargets(GameData gameData, Card card, UUID aiPlayerId,
