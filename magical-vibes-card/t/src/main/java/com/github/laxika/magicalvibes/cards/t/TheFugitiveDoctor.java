@@ -7,17 +7,17 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantFlashbackToTargetGraveyardCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.Set;
 
 @CardRegistration(set = "WHO", collectorNumber = "130")
 @CardRegistration(set = "WHO", collectorNumber = "417")
@@ -33,8 +33,9 @@ public class TheFugitiveDoctor extends Card {
                 SequenceEffect.of(
                         new SacrificePermanentsEffect(1, new PermanentHasSubtypePredicate(CardSubtype.CLUE), Subjects.you()),
                         new ConditionalEffect(HappenedThisWay.sacrificed(), new QueueReflexiveAbilityEffect(
-                                new GrantFlashbackToTargetGraveyardCardEffect(
-                                Set.of(CardType.INSTANT, CardType.SORCERY), "{2}{R}{G}")))),
+                                GrantAbilityToGraveyardCardsEffect.flashback(Subjects.targetCard(
+                                        CardPredicateUtils.instantOrSorcery(),
+                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD)).withCost("{2}{R}{G}")))),
                 "Sacrifice a Clue?"));
     }
 }

@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -8,7 +10,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
 import com.github.laxika.magicalvibes.model.effect.AwardManaUntilEndOfCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantFlashbackToGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -32,9 +33,10 @@ public class IrohGrandLotus extends Card {
                 new CardNotPredicate(new CardSubtypePredicate(CardSubtype.LESSON))));
 
         addStaticEffect(new ConditionalEffect(new ControllerTurn(),
-                new GrantFlashbackToGraveyardCardsEffect(nonLessonInstantOrSorcery)));
+                GrantAbilityToGraveyardCardsEffect.flashback(Subjects.cardsInYourGraveyard(
+                        nonLessonInstantOrSorcery))));
         addStaticEffect(new ConditionalEffect(new ControllerTurn(),
-                new GrantFlashbackToGraveyardCardsEffect(
-                        new CardSubtypePredicate(CardSubtype.LESSON), "{1}")));
+                GrantAbilityToGraveyardCardsEffect.flashback(
+                        Subjects.cardsInYourGraveyard(new CardSubtypePredicate(CardSubtype.LESSON))).withCost("{1}")));
     }
 }

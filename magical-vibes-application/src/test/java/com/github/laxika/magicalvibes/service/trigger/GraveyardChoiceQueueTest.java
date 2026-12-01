@@ -7,7 +7,10 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantFlashbackToTargetGraveyardCardEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PutTargetCardsFromGraveyardOnTopOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -86,8 +89,8 @@ class GraveyardChoiceQueueTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bears, shock));
 
         assertBothChoseTheirOwnCard(entering("Digger", returnCreatureToHand()),
-                entering("Echo Mage", new GrantFlashbackToTargetGraveyardCardEffect(
-                        Set.of(CardType.INSTANT, CardType.SORCERY))), bears, shock);
+                entering("Echo Mage", GrantAbilityToGraveyardCardsEffect.flashback(Subjects.targetCard(
+                        CardPredicateUtils.instantOrSorcery(), GraveyardSearchScope.CONTROLLERS_GRAVEYARD))), bears, shock);
     }
 
     @Test

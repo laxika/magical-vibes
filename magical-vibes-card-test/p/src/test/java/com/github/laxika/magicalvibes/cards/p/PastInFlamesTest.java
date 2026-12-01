@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.NightbirdsClutches;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.y.YixlidJailer;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -17,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 
-@CardUsed({PastInFlames.class, Shock.class, GrizzlyBears.class, NightbirdsClutches.class})
+@CardUsed({PastInFlames.class, Shock.class, GrizzlyBears.class, NightbirdsClutches.class, YixlidJailer.class})
 class PastInFlamesTest extends BaseCardTest {
 
     @Test
@@ -54,6 +55,23 @@ class PastInFlamesTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Flashback granted while graveyard cards have lost all abilities can still be used")
+    void grantedFlashbackWorksUnderYixlidJailer() {
+        harness.addToBattlefield(player2, new YixlidJailer());
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
+        harness.setGraveyard(player1, List.of(new Shock()));
+        harness.setHand(player1, List.of(new PastInFlames()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.castAndResolveFlashback(player1, 0, creature.getId());
+
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).anyMatch(c -> c.getName().equals("Shock"));
     }
 
     @Test

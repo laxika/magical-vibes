@@ -1,12 +1,13 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.GrantFlashbackToTargetGraveyardCardEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "51")
 @CardRegistration(set = "FDN", collectorNumber = "314")
@@ -15,7 +16,8 @@ import java.util.Set;
 public class SphinxOfForgottenLore extends Card {
 
     public SphinxOfForgottenLore() {
-        addTrigger(Triggers.attacks(), new GrantFlashbackToTargetGraveyardCardEffect(
-                Set.of(CardType.INSTANT, CardType.SORCERY)));
+        addTrigger(Triggers.attacks(), GrantAbilityToGraveyardCardsEffect.flashback(
+                Subjects.targetCard(
+                        CardPredicateUtils.instantOrSorcery(), GraveyardSearchScope.CONTROLLERS_GRAVEYARD)));
     }
 }

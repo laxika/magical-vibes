@@ -1,12 +1,12 @@
 package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
-import com.github.laxika.magicalvibes.model.effect.GrantFlashbackToGraveyardCardsEffect;
 
-import java.util.Set;
 
 @CardRegistration(set = "ISD", collectorNumber = "155")
 @CardRegistration(set = "MM3", collectorNumber = "105")
@@ -20,8 +20,8 @@ import java.util.Set;
 public class PastInFlames extends Card {
 
     public PastInFlames() {
-        addSpellEffect(new GrantFlashbackToGraveyardCardsEffect(
-                Set.of(CardType.INSTANT, CardType.SORCERY)));
+        addSpellEffect(GrantAbilityToGraveyardCardsEffect.flashback(
+                Subjects.cardsInYourGraveyard(CardPredicateUtils.instantOrSorcery())));
         addCastingOption(new FlashbackCast("{4}{R}"));
     }
 }

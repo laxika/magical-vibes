@@ -26,7 +26,7 @@ import com.github.laxika.magicalvibes.model.effect.DestroyCreatureBlockingThisEf
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardWithConditionalBonusEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
-import com.github.laxika.magicalvibes.model.effect.GrantFlashbackToTargetGraveyardCardEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetLibraryAction;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardOntoBattlefieldEffect;
@@ -2062,8 +2062,9 @@ class ValidTargetServiceTest {
                             Set.of("GY Creature", "GY Instant", "GY Sorcery", "GY Artifact", "GY Enchantment", "GY Basic Land")
                     ),
                     Arguments.of(
-                            "GrantFlashbackToTargetGraveyardCard reaches no opponent's graveyard (controller-scoped)",
-                            new GrantFlashbackToTargetGraveyardCardEffect(Set.of(CardType.INSTANT, CardType.SORCERY)),
+                            "GrantAbilityToGraveyardCards over a target card reaches no opponent's graveyard (controller-scoped)",
+                            GrantAbilityToGraveyardCardsEffect.flashback(Subjects.targetCard(
+                                    CardPredicateUtils.instantOrSorcery(), GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                             Set.of()
                     ),
                     Arguments.of(
@@ -2124,7 +2125,8 @@ class ValidTargetServiceTest {
             gameData.playerGraveyards.get(player1Id).add(ownInstant);
 
             Card spell = createCard();
-            spell.addSpellEffect(new GrantFlashbackToTargetGraveyardCardEffect(Set.of(CardType.INSTANT, CardType.SORCERY)));
+            spell.addSpellEffect(GrantAbilityToGraveyardCardsEffect.flashback(Subjects.targetCard(
+                    CardPredicateUtils.instantOrSorcery(), GraveyardSearchScope.CONTROLLERS_GRAVEYARD)));
 
             ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
                     gameData, spell, player1Id, null);

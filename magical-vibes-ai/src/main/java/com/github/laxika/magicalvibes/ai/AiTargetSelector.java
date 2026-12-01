@@ -45,7 +45,6 @@ import com.github.laxika.magicalvibes.model.effect.CastTimeCreatureTypeChoiceEff
 import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
-import com.github.laxika.magicalvibes.model.effect.GrantFlashbackToTargetGraveyardCardEffect;
 import com.github.laxika.magicalvibes.model.effect.KeywordGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
@@ -1391,9 +1390,6 @@ class AiTargetSelector {
                         && e.scope() == GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD && e.filter() != null) {
                     candidates = candidates.stream()
                             .filter(c -> predicateEvaluationService.matchesCardPredicate(c, e.filter(), card.getId(), gameData)).toList();
-                } else if (effect instanceof GrantFlashbackToTargetGraveyardCardEffect e) {
-                    candidates = candidates.stream()
-                            .filter(c -> e.cardTypes().stream().anyMatch(c::hasType)).toList();
                 } else if (effect instanceof PutCardFromOpponentGraveyardOntoBattlefieldEffect) {
                     candidates = candidates.stream()
                             .filter(c -> c.hasType(CardType.ARTIFACT) || c.hasType(CardType.CREATURE)).toList();

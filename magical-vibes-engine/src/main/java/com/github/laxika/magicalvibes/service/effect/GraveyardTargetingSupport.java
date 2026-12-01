@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardWithConditi
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetCardFromGraveyardWithDiscoveryCounterMayPlayThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantFlashbackToTargetGraveyardCardEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantUnearthToTargetCreatureCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
@@ -27,10 +27,8 @@ import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentThenEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetedGraveyardCardsEffect;
-import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -131,12 +129,9 @@ public class GraveyardTargetingSupport {
         if (effect instanceof GrantTargetGraveyardCardCastEffect grantCast) {
             return new Target(grantCast.filter(), grantCast.scope(), "to cast", 1, 1);
         }
-        if (effect instanceof GrantFlashbackToTargetGraveyardCardEffect grantFlashback) {
-            CardPredicate filter = new CardAnyOfPredicate(grantFlashback.cardTypes().stream()
-                    .map(type -> (CardPredicate) new CardTypePredicate(type))
-                    .toList());
-            return new Target(filter, GraveyardSearchScope.CONTROLLERS_GRAVEYARD,
-                    "to gain " + grantFlashback.abilityName(), 1, 1);
+        if (effect instanceof GrantAbilityToGraveyardCardsEffect grant
+                && grant.cards() instanceof CardSubject.TargetCard grantTarget) {
+            return new Target(grantTarget.filter(), grantTarget.scope(), "to gain " + grant.abilityName(), 1, 1);
         }
         if (effect instanceof PerpetuallyGrantUnearthToTargetCreatureCardEffect) {
             return new Target(PerpetuallyGrantUnearthToTargetCreatureCardEffect.targetFilter(),

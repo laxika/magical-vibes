@@ -1517,9 +1517,9 @@ a code change. Branching on one of these interfaces is fine anywhere — it is t
   card and may return `null` to skip it. Impls `GrantGraveyardAbilityToCardsEffect(filter, ability | PerCard)`
   (a fixed ability, or embalm / unearth / scavenge / encore for each card's mana cost or mana value; the engine judges the
   filter by the card's current characteristics: Sedris, Mishra, Dregscape Sliver, Sliver Gravemother, Naktamun,
-  Grixis; `PerCard.SCAVENGE_FOR_MANA_COST`: Varolz, the Scar-Striped, The Cave of Skulls, Young Deathclaws). Temporary grants are `GrantUnearthToGraveyardCardsEffect(CardPredicate, String)`
-  (Ghost Ark) and `GrantFlashbackToTargetGraveyardCardEffect(cardTypes, ability)` (one target: flashback,
-  harmonize, jump-start, embalm)
+  Grixis; `PerCard.SCAVENGE_FOR_MANA_COST`: Varolz, the Scar-Striped, The Cave of Skulls, Young Deathclaws). Temporary grants are `GrantAbilityToGraveyardCardsEffect.granting(ability, cards)`
+  (flashback, harmonize, jump-start, embalm, unearth; a target card or each matching card; `.withCost`: Ghost Ark's
+  unearth {3}), which also is the static "cards in your graveyard have flashback" (Lier)
 - `MadnessGrantingEffect` — static "[filter] cards you own that aren't on the battlefield have madness
   (cost = mana cost)" facts read by `GameQueryService.findGrantedMadnessCost` at discard time:
   `madnessGrantFilter()`. Impl `GrantMadnessEqualToManaCostEffect` (Falkenrath Gorger — Vampire creatures)

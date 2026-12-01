@@ -1,10 +1,11 @@
 package com.github.laxika.magicalvibes.cards.s;
 
-import java.util.Set;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.GrantFlashbackToTargetGraveyardCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -13,7 +14,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class SongcrafterMage extends Card {
 
     public SongcrafterMage() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new GrantFlashbackToTargetGraveyardCardEffect(
-                Set.of(CardType.INSTANT, CardType.SORCERY), GrantedCardAbilityEffect.Ability.HARMONIZE));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), GrantAbilityToGraveyardCardsEffect.granting(
+                GrantedCardAbilityEffect.Ability.HARMONIZE, Subjects.targetCard(
+                        CardPredicateUtils.instantOrSorcery(), GraveyardSearchScope.CONTROLLERS_GRAVEYARD)));
     }
 }

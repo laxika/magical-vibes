@@ -60,7 +60,9 @@ import com.github.laxika.magicalvibes.model.effect.FirstMatchingSpellFlashGrant;
 import com.github.laxika.magicalvibes.model.effect.FlashCastWithCleanupSacrificeEffect;
 import com.github.laxika.magicalvibes.model.effect.GlobalLandPlayRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantFlashToCardTypeEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantFlashbackToGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
+import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantMayhemToGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardPlayPermission;
 import com.github.laxika.magicalvibes.model.effect.LimitSpellsPerTurnEffect;
@@ -2114,10 +2116,8 @@ public class CastingPermissionService {
                 for (CardEffect effect : permanent.getCard().getStaticEffects()) {
                     CardEffect resolved = staticEffectConditionResolver.resolve(
                             gameData, permanent, sourceControllerId, effect);
-                    if (resolved instanceof GrantFlashbackToGraveyardCardsEffect grant
-                            && (grant.allGraveyards() || playerId.equals(sourceControllerId))
-                            && predicateEvaluationService.matchesCardPredicate(
-                            card, grant.filter(), null, gameData, playerId)) {
+                    if (resolved instanceof GrantAbilityToGraveyardCardsEffect grant
+                            && staticGrantNames(gameData, permanent, sourceControllerId, playerId, card, grant)) {
                         Optional<FlashbackCast> option = flashbackOption(gameData, card, grant);
                         if (option.isPresent()) return option;
                     }
@@ -2128,10 +2128,8 @@ public class CastingPermissionService {
             UUID sourceControllerId = gameData.planechase.controllerId;
             for (var planar : gameData.planechase.faceUp) {
                 for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    if (effect instanceof GrantFlashbackToGraveyardCardsEffect grant
-                            && (grant.allGraveyards() || playerId.equals(sourceControllerId))
-                            && predicateEvaluationService.matchesCardPredicate(
-                            card, grant.filter(), null, gameData, playerId)) {
+                    if (effect instanceof GrantAbilityToGraveyardCardsEffect grant
+                            && staticGrantNames(gameData, null, sourceControllerId, playerId, card, grant)) {
                         Optional<FlashbackCast> option = flashbackOption(gameData, card, grant);
                         if (option.isPresent()) return option;
                     }
@@ -2173,9 +2171,23 @@ public class CastingPermissionService {
         return false;
     }
 
+    /**
+     * Whether the static flashback grant {@code grant} of {@code source} (none for a plane) controlled by
+     * {@code sourceControllerId} names {@code card} in {@code ownerId}'s graveyard: only a flashback grant over
+     * {@code cardsInGraveyards(players, filter)} applies statically.
+     */
+    private boolean staticGrantNames(GameData gameData, Permanent source, UUID sourceControllerId, UUID ownerId,
+                                     Card card, GrantAbilityToGraveyardCardsEffect grant) {
+        return grant.ability() == GrantedCardAbilityEffect.Ability.FLASHBACK
+                && grant.cards() instanceof CardSubject.InGraveyards in
+                && SubjectResolutionService.namesPlayer(gameData, source, sourceControllerId, ownerId, in.owners())
+                && (in.filter() == null || predicateEvaluationService.matchesCardPredicate(
+                card, in.filter(), null, gameData, ownerId));
+    }
+
     private Optional<FlashbackCast> flashbackOption(GameData gameData, Card card,
-                                                    GrantFlashbackToGraveyardCardsEffect grant) {
-        String flashbackCost = grant.flashbackCost() != null ? grant.flashbackCost() : gameData.baseManaCostOf(card);
+                                                    GrantAbilityToGraveyardCardsEffect grant) {
+        String flashbackCost = grant.cost() != null ? grant.cost() : gameData.baseManaCostOf(card);
         return flashbackCost == null ? Optional.empty() : Optional.of(new FlashbackCast(flashbackCost));
     }
 
