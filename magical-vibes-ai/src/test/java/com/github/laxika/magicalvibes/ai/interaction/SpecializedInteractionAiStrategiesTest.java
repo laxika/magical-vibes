@@ -258,6 +258,55 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
+    @DisplayName("Library reveal keeps the chosen cards within a total mana value bound")
+    void libraryRevealRespectsTotalManaValueBound() throws Exception {
+        Card threeDrop = card("Three drop", "{2}{B}");
+        Card twoDrop = card("Two drop", "{1}{G}");
+        Card oneDrop = card("One drop", "{W}");
+        Card fourDrop = card("Four drop", "{4}");
+
+        new LibraryRevealChoiceAiStrategy().answer(
+                revealChoice(List.of(threeDrop, twoDrop, oneDrop, fourDrop), 0, 4, 4, false),
+                context);
+
+        assertThat(capturedAnswer())
+                .isEqualTo(new InteractionAnswer.CardsChosen(List.of(fourDrop.getId())));
+    }
+
+    @Test
+    @DisplayName("Library reveal falls back to cheaper cards when the bound would leave it below the minimum")
+    void libraryRevealReachesMinimumUnderTotalManaValueBound() throws Exception {
+        Card fourDrop = card("Four drop", "{4}");
+        Card twoDrop = card("Two drop", "{2}");
+        Card otherTwoDrop = card("Other two drop", "{2}");
+
+        new LibraryRevealChoiceAiStrategy().answer(
+                revealChoice(List.of(fourDrop, twoDrop, otherTwoDrop), 2, 3, 4, false),
+                context);
+
+        assertThat(capturedAnswer())
+                .isEqualTo(new InteractionAnswer.CardsChosen(List.of(twoDrop.getId(), otherTwoDrop.getId())));
+    }
+
+    @Test
+    @DisplayName("Library reveal never chooses two cards with the same power when powers must differ")
+    void libraryRevealRespectsDistinctPowers() throws Exception {
+        Card firstTwoPower = card("First two power", "{1}");
+        Card secondTwoPower = card("Second two power", "{1}");
+        Card threePower = card("Three power", "{1}");
+        when(context.gameQueryService().getEffectiveCardPower(gameData, firstTwoPower)).thenReturn(2);
+        when(context.gameQueryService().getEffectiveCardPower(gameData, secondTwoPower)).thenReturn(2);
+        when(context.gameQueryService().getEffectiveCardPower(gameData, threePower)).thenReturn(3);
+
+        new LibraryRevealChoiceAiStrategy().answer(
+                revealChoice(List.of(firstTwoPower, secondTwoPower, threePower), 0, 3, null, true),
+                context);
+
+        assertThat(capturedAnswer())
+                .isEqualTo(new InteractionAnswer.CardsChosen(List.of(firstTwoPower.getId(), threePower.getId())));
+    }
+
+    @Test
     void multiZoneExileRespectsMaximum() throws Exception {
         UUID first = UUID.randomUUID();
         UUID second = UUID.randomUUID();
@@ -588,6 +637,16 @@ class SpecializedInteractionAiStrategiesTest {
                 PendingInteraction.VividCardChoice.class,
                 PendingInteraction.PutCardFromHandOrGraveyardChoice.class,
                 PendingInteraction.FaceUpExiledCardChoice.class);
+    }
+
+    private PendingInteraction.LibraryRevealChoice revealChoice(List<Card> cards, int minCount, int maxCount,
+                                                                Integer totalManaValueBound,
+                                                                boolean requireDistinctPowers) {
+        return new PendingInteraction.LibraryRevealChoice(
+                aiPlayerId, cards, cards.stream().map(Card::getId).toList(), false, false,
+                false, true, false, 0, null, maxCount, "Choose cards.", false, minCount,
+                false, null, false, false, false, null, false, true, false, false, null, false,
+                totalManaValueBound, null, null, requireDistinctPowers);
     }
 
     private InteractionAnswer capturedAnswer() throws Exception {
