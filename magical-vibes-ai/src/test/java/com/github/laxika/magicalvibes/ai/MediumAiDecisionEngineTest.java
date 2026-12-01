@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.testutil.TestCards;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.c.CloudsLimitBreak;
 import com.github.laxika.magicalvibes.cards.g.GraftedGrowth;
 import com.github.laxika.magicalvibes.cards.a.AetherTide;
 import com.github.laxika.magicalvibes.cards.a.AjanisResponse;
@@ -2067,6 +2068,52 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.playerBattlefields.get(aiPlayer.getId()))
                 .filteredOn(Permanent::isTapped)
                 .hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Medium AI pays the selected tiered mode's additional mana cost")
+    void castsTieredModeWithItsAdditionalManaCost() {
+        harness.forceActivePlayer(human);
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+        harness.clearPriorityPassed();
+        gd.priorityPassedBy.add(human.getId());
+        gd.status = GameStatus.RUNNING;
+        gd.interaction.clearAwaitingInput();
+        gd.stack.clear();
+        giveAiPlains(3);
+        CloudsLimitBreak limitBreak = new CloudsLimitBreak();
+        limitBreak.addSpellEffect(new DrawCardEffect(2));
+        harness.setHand(aiPlayer, List.of(limitBreak));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard().getId()).isEqualTo(limitBreak.getId());
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId()))
+                .filteredOn(Permanent::isTapped)
+                .hasSize(3);
+    }
+
+    @Test
+    @DisplayName("Medium AI does not cast a tiered spell whose only legal mode's tier it cannot afford")
+    void skipsTieredModeWhoseAdditionalManaCostIsUnaffordable() {
+        harness.forceActivePlayer(human);
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+        harness.clearPriorityPassed();
+        gd.priorityPassedBy.add(human.getId());
+        gd.status = GameStatus.RUNNING;
+        gd.interaction.clearAwaitingInput();
+        gd.stack.clear();
+        giveAiPlains(2);
+        CloudsLimitBreak limitBreak = new CloudsLimitBreak();
+        limitBreak.addSpellEffect(new DrawCardEffect(2));
+        harness.setHand(aiPlayer, List.of(limitBreak));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId()))
+                .noneMatch(Permanent::isTapped);
     }
 
     @Test

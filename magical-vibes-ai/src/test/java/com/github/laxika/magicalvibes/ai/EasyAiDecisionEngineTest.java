@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.testutil.TestCards;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.c.CloudsLimitBreak;
 import com.github.laxika.magicalvibes.cards.g.GraftedGrowth;
 import com.github.laxika.magicalvibes.cards.a.AbandonHope;
 import com.github.laxika.magicalvibes.cards.a.AjanisResponse;
@@ -944,6 +945,40 @@ class EasyAiDecisionEngineTest {
             assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId()))
                     .filteredOn(Permanent::isTapped)
                     .hasSize(2);
+        }
+
+        @Test
+        @DisplayName("Easy AI pays the selected tiered mode's additional mana cost")
+        void castsTieredModeWithItsAdditionalManaCost() {
+            giveAiPriority();
+            giveManaSources(Plains::new, 3);
+            CloudsLimitBreak limitBreak = new CloudsLimitBreak();
+            limitBreak.addSpellEffect(new DrawCardEffect(2));
+            testHarness.setHand(aiTestPlayer, List.of(limitBreak));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).hasSize(1);
+            assertThat(testGd.stack.getFirst().getCard().getId()).isEqualTo(limitBreak.getId());
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId()))
+                    .filteredOn(Permanent::isTapped)
+                    .hasSize(3);
+        }
+
+        @Test
+        @DisplayName("Easy AI does not cast a tiered spell whose only legal mode's tier it cannot afford")
+        void skipsTieredModeWhoseAdditionalManaCostIsUnaffordable() {
+            giveAiPriority();
+            giveManaSources(Plains::new, 2);
+            CloudsLimitBreak limitBreak = new CloudsLimitBreak();
+            limitBreak.addSpellEffect(new DrawCardEffect(2));
+            testHarness.setHand(aiTestPlayer, List.of(limitBreak));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).isEmpty();
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId()))
+                    .noneMatch(Permanent::isTapped);
         }
 
         @Test

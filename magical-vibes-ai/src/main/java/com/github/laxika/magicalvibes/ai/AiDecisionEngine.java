@@ -49,6 +49,7 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeFractionRoundedUpCos
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesForCostReductionEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
+import com.github.laxika.magicalvibes.model.effect.TieredManaCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnAnyNumberOfPermanentsToHandCost;
 import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
@@ -3559,15 +3560,19 @@ public abstract class AiDecisionEngine {
         return coe.options().get(selectedModes.getFirst()).manaCost();
     }
 
-    /** Returns the full mana cost of the selected modal cast, including any spree mode costs. */
+    /**
+     * Returns the full mana cost of the selected modal cast, including any spree or tiered mode
+     * costs — both are additional costs the engine adds to the spell's total cost (CR 702.172a,
+     * CR 702.183a), so leaving one out under-taps and gets the cast refused.
+     */
     protected String manaCostForSpell(GameData gameData, Card card, Integer modeEncoding) {
         String selectedModeManaCost = selectedModalManaCost(card, modeEncoding);
         String baseManaCost = selectedModeManaCost != null ? selectedModeManaCost : gameData.baseManaCostOf(card);
-        String spreeManaCost = selectedSpreeManaCost(card, modeEncoding);
+        String additionalModeManaCost = selectedAdditionalModeManaCost(card, modeEncoding);
         if (baseManaCost == null) {
-            return spreeManaCost.isEmpty() ? null : spreeManaCost;
+            return additionalModeManaCost.isEmpty() ? null : additionalModeManaCost;
         }
-        return baseManaCost + spreeManaCost;
+        return baseManaCost + additionalModeManaCost;
     }
 
     private ManaCost effectiveManaCost(GameData gameData, Card card, String manaCost) {
@@ -3601,18 +3606,41 @@ public abstract class AiDecisionEngine {
         return selectedCost.toString();
     }
 
+    /** Returns the selected modes' spree and tiered additional mana costs, or "" when there are none. */
+    private String selectedAdditionalModeManaCost(Card card, Integer modeEncoding) {
+        return selectedSpreeManaCost(card, modeEncoding) + selectedTieredManaCost(card, modeEncoding);
+    }
+
+    private String selectedTieredManaCost(Card card, Integer modeEncoding) {
+        if (modeEncoding == null) {
+            return "";
+        }
+        TieredManaCost tieredCost = card.getCastingCosts().stream()
+                .filter(TieredManaCost.class::isInstance)
+                .map(TieredManaCost.class::cast)
+                .findFirst()
+                .orElse(null);
+        if (tieredCost == null) {
+            return "";
+        }
+        if (modeEncoding < 0 || modeEncoding >= tieredCost.additionalManaCosts().size()) {
+            throw new IllegalStateException("Tiered mode has no matching additional cost");
+        }
+        return tieredCost.additionalManaCosts().get(modeEncoding);
+    }
+
     private boolean isModalModeAffordable(GameData gameData, Card card,
                                           int modeEncoding,
                                           ManaPool virtualPool) {
         String selectedModeManaCost = selectedModalManaCost(card, modeEncoding);
-        String spreeManaCost = selectedSpreeManaCost(card, modeEncoding);
-        if (selectedModeManaCost == null && spreeManaCost.isEmpty()) {
+        String additionalModeManaCost = selectedAdditionalModeManaCost(card, modeEncoding);
+        if (selectedModeManaCost == null && additionalModeManaCost.isEmpty()) {
             return true;
         }
         boolean freeCast = castingCostService.hasAlternativeZeroCostFromBattlefield(
                 gameData, aiPlayer.getId(), card);
         String manaCost = freeCast
-                ? spreeManaCost
+                ? additionalModeManaCost
                 : manaCostForSpell(gameData, card, modeEncoding);
         if (manaCost == null || manaCost.isEmpty()) {
             return true;

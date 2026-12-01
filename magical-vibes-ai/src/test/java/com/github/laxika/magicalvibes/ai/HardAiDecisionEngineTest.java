@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.ai.simulation.GameSimulator;
 import com.github.laxika.magicalvibes.ai.simulation.HeadlessSimulationContext;
 import com.github.laxika.magicalvibes.ai.simulation.MCTSEngine;
 import com.github.laxika.magicalvibes.ai.simulation.SimulationAction;
+import com.github.laxika.magicalvibes.cards.c.CloudsLimitBreak;
 import com.github.laxika.magicalvibes.cards.g.GraftedGrowth;
 import com.github.laxika.magicalvibes.cards.t.TroveOfTemptation;
 import com.github.laxika.magicalvibes.cards.t.Tromokratis;
@@ -2715,6 +2716,59 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(Permanent::isTapped)
                 .hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Hard AI pays the selected tiered mode's additional mana cost")
+    void castsTieredModeWithItsAdditionalManaCost() {
+        CloudsLimitBreak limitBreak = setUpTieredCast(3);
+
+        HardAiDecisionEngine ai = createHardAi(player1);
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard().getId()).isEqualTo(limitBreak.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(Permanent::isTapped)
+                .hasSize(3);
+    }
+
+    @Test
+    @DisplayName("Hard AI does not cast a tiered spell whose only legal mode's tier it cannot afford")
+    void skipsTieredModeWhoseAdditionalManaCostIsUnaffordable() {
+        setUpTieredCast(2);
+
+        HardAiDecisionEngine ai = createHardAi(player1);
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .noneMatch(Permanent::isTapped);
+    }
+
+    /**
+     * Gives player1 priority in player2's end step with {@code plainsCount} Plains and Cloud's Limit
+     * Break (plus a card draw so it is worth casting) in hand. No creature is tapped, so the only
+     * legal mode is Blade Beam with zero targets, whose tier adds {1}.
+     */
+    private CloudsLimitBreak setUpTieredCast(int plainsCount) {
+        pinLibrariesAndHands();
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        gd.priorityPassedBy.add(player2.getId());
+        gd.status = GameStatus.RUNNING;
+        gd.interaction.clearAwaitingInput();
+        gd.stack.clear();
+        for (int i = 0; i < plainsCount; i++) {
+            Permanent plains = new Permanent(plains());
+            plains.setSummoningSick(false);
+            gd.playerBattlefields.get(player1.getId()).add(plains);
+        }
+        CloudsLimitBreak limitBreak = new CloudsLimitBreak();
+        limitBreak.addSpellEffect(new DrawCardEffect(2));
+        harness.setHand(player1, List.of(limitBreak));
+        return limitBreak;
     }
 
     @Test
