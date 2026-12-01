@@ -2326,16 +2326,17 @@ public class TargetLegalityService {
         for (int i = 0; i < targetIds.size(); i++) {
             validateSpellTargetLayoutPosition(gameData, card, layout, i, targetIds.get(i));
         }
-        validateSpellTargetLayoutConstraints(gameData, card, layout, targetIds);
+        validateSpellTargetLayoutConstraints(gameData, card, layout, targetIds, true);
     }
 
     /**
      * The legality of a target-group spell's targets split for choosing new targets (CR 115.7d, 707.10c): an
      * unchanged target stays even if it has become illegal, so each changed position is judged on its own
-     * ({@link MultiSpellTargetLegality#allowsAt}) and the whole list only by the constraints between positions
-     * ({@link MultiSpellTargetLegality#allowsTogether}). Together they are what {@link #validateMultiSpellTargets}
-     * (or, with {@code targetsOnStack}, {@link #validateMultiSpellTargetsOnStack}) checks for {@code targetCount}
-     * targets.
+     * ({@link MultiSpellTargetLegality#allowsAt}) and the list only by the constraints between positions
+     * ({@link MultiSpellTargetLegality#allowsChanged}). A card's {@link MultiTargetConstraint} that holds pair by pair
+     * is judged per pair, so a change is held only to the pairs it takes part in; the rest is judged on the whole
+     * list. Together they are what {@link #validateMultiSpellTargets} (or, with {@code targetsOnStack},
+     * {@link #validateMultiSpellTargetsOnStack}) checks for {@code targetCount} targets.
      */
     public MultiSpellTargetLegality multiSpellTargetLegality(GameData gameData, Card card, int targetCount,
                                                              UUID controllerId, int xValue, boolean kicked,
@@ -2356,15 +2357,54 @@ public class TargetLegalityService {
         List<TargetGroup> targetGroups = spellTargetGroups(card, 0, selectedEffects, false);
         SpellTargetLayout layout = spellTargetLayout(card, targetGroups, targetCount, controllerId, xValue, kicked,
                 0, selectedEffects, null, false);
+        MultiTargetConstraint constraint = card.getMultiTargetConstraint();
+        ConstraintPairs pairs = constraintPairs(constraint);
         return new MultiSpellTargetLegality(
                 (position, targetId) -> position < layout.perPositionGroups().size() && passes(gameData, () ->
                         validateSpellTargetLayoutPosition(gameData, card, layout, position, targetId)),
                 targetIds -> passes(gameData, () -> {
                     validateSpellTargetGroupCounts(gameData, card, targetGroups, targetIds, controllerId, xValue,
                             kicked, null, false);
-                    validateSpellTargetLayoutConstraints(gameData, card, layout, targetIds);
+                    validateSpellTargetLayoutConstraints(gameData, card, layout, targetIds,
+                            pairs == ConstraintPairs.NONE);
                 }),
+                (first, firstTarget, second, secondTarget) -> pairs == ConstraintPairs.NONE
+                        || (pairs == ConstraintPairs.WITH_FIRST_TARGET && first != 0)
+                        || passes(gameData, () -> validateMultiTargetConstraint(
+                                gameData, constraint, List.of(firstTarget, secondTarget))),
                 distinctTargetScopes(card, targetGroups, targetCount));
+    }
+
+    /** Which pairs of targets a {@link MultiTargetConstraint} is judged on, when it holds pair by pair. */
+    private enum ConstraintPairs {
+        /** Judged on the whole list: no constraint, or one that counts or matches the targets as a set. */
+        NONE,
+        /** Every two targets must meet it. */
+        EVERY_PAIR,
+        /** Each later target must meet it with the first target. */
+        WITH_FIRST_TARGET
+    }
+
+    /**
+     * How {@code constraint}'s {@link #validateMultiTargetConstraint} check splits into pairs: it holds for a list
+     * exactly when it holds for every pair (or every pair with the first target). Type quotas a dual-typed permanent
+     * can fill either way, and the "for each opponent" coverage judged beside it, are not pairwise.
+     */
+    private static ConstraintPairs constraintPairs(MultiTargetConstraint constraint) {
+        if (constraint == null) {
+            return ConstraintPairs.NONE;
+        }
+        return switch (constraint) {
+            case DISTINCT_TARGETS, SINGLE_GRAVEYARD, DIFFERENT_NAMES, DIFFERENT_MANA_VALUES, SHARE_TOUGHNESS,
+                 SHARE_CREATURE_TYPES, SHARE_NO_CREATURE_TYPES, SHARE_ARTIFACT_CREATURE_OR_LAND_TYPE,
+                 SHARE_ARTIFACT_OR_CREATURE_TYPE, SHARE_PERMANENT_TYPE, SHARE_CARD_TYPE, AT_MOST_ONE_PER_CONTROLLER,
+                 ONE_PER_CONTROLLER_IF_ABLE, ONE_PER_OPPONENT, ONE_PER_OPPONENT_IF_ABLE,
+                 AT_MOST_ONE_INSTANT_AND_ONE_SORCERY -> ConstraintPairs.EVERY_PAIR;
+            case CONTROLLED_BY_FIRST_TARGET, CONTROLLED_BY_PLAYER_DAMAGED_BY_FIRST_TARGET_THIS_COMBAT,
+                 ATTACHED_TO_FIRST_TARGET, BLOCKED_BY_FIRST_TARGET, SAME_CREATURE_OR_LAND_TYPE_AS_FIRST_AURA_HOST ->
+                    ConstraintPairs.WITH_FIRST_TARGET;
+            default -> ConstraintPairs.NONE;
+        };
     }
 
     private boolean passes(GameData gameData, Runnable validation) {
@@ -2606,9 +2646,13 @@ public class TargetLegalityService {
         }
     }
 
-    /** The constraints between a target-group spell's positions, past counting and distinctness. */
+    /**
+     * The constraints between a target-group spell's positions, past counting and distinctness. Without
+     * {@code includeMultiTargetConstraint} the card's {@link MultiTargetConstraint} check is left to the caller, which
+     * judges it pair by pair; the coverage of a "for each opponent" constraint is still checked here.
+     */
     private void validateSpellTargetLayoutConstraints(GameData gameData, Card card, SpellTargetLayout layout,
-                                                      List<UUID> targetIds) {
+                                                      List<UUID> targetIds, boolean includeMultiTargetConstraint) {
         UUID controllerId = layout.controllerId();
         if (card.getMultiTargetConstraint() == MultiTargetConstraint.AT_MOST_ONE_PER_COLOR) {
             if (targetGroupAssignmentService.assignDistinctColors(gameData, targetIds).isEmpty()) {
@@ -2621,7 +2665,9 @@ public class TargetLegalityService {
 
         validateGraveyardChoicePowerLimit(gameData, card, targetIds, layout.selectedEffects(),
                 layout.targetGroups());
-        validateMultiTargetConstraint(gameData, card.getMultiTargetConstraint(), targetIds);
+        if (includeMultiTargetConstraint) {
+            validateMultiTargetConstraint(gameData, card.getMultiTargetConstraint(), targetIds);
+        }
         MultiTargetConstraint perControllerConstraint = card.getMultiTargetConstraint();
         if (perControllerConstraint == MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE
                 || perControllerConstraint == MultiTargetConstraint.ONE_PER_OPPONENT

@@ -3,8 +3,10 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.c.CausticRain;
 import com.github.laxika.magicalvibes.cards.c.Cremate;
 import com.github.laxika.magicalvibes.cards.e.Electrolyze;
+import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.cards.p.Pyromatics;
 import com.github.laxika.magicalvibes.cards.r.Repeal;
+import com.github.laxika.magicalvibes.cards.s.ShiftingLoyalties;
 import com.github.laxika.magicalvibes.cards.t.TrainOfThought;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -23,8 +25,40 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({GoblinFlectomancer.class, CausticRain.class, GodlessShrine.class,
         Pyromatics.class, GhorClanBloodscale.class, Electrolyze.class, Cremate.class, TrainOfThought.class,
-        Repeal.class})
+        Repeal.class, ShiftingLoyalties.class, GrizzlyBears.class, Millstone.class})
 class GoblinFlectomancerTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Changes every target of a two-target spell so the new targets still share a card type")
+    void changesEveryTargetKeepingSharedCardType() {
+        addCreatureReady(player2, new GoblinFlectomancer());
+        Permanent ownBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent theirBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent ownMillstone = harness.addToBattlefieldAndReturn(player1, new Millstone());
+        Permanent theirMillstone = harness.addToBattlefieldAndReturn(player2, new Millstone());
+        ShiftingLoyalties shiftingLoyalties = new ShiftingLoyalties();
+        harness.setHand(player1, List.of(shiftingLoyalties));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        harness.castSorcery(player1, 0, List.of(ownBears.getId(), theirBears.getId()));
+        harness.passPriority(player1);
+        harness.activateAbility(player2, 0, null, shiftingLoyalties.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .containsExactlyInAnyOrder(theirBears.getId(), ownMillstone.getId(), theirMillstone.getId());
+        harness.handlePermanentChosen(player2, ownMillstone.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .containsExactly(theirMillstone.getId());
+        harness.handlePermanentChosen(player2, theirMillstone.getId());
+
+        StackEntry spell = gd.stack.stream()
+                .filter(entry -> entry.getCard().getId().equals(shiftingLoyalties.getId()))
+                .findFirst().orElseThrow();
+        assertThat(spell.getDeclaredTargetIds()).containsExactly(ownMillstone.getId(), theirMillstone.getId());
+    }
 
     @Test
     @DisplayName("Activating Goblin Flectomancer targets a sorcery spell")

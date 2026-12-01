@@ -304,6 +304,89 @@ class PsychicBattleSupportTest {
         }
     }
 
+    @Nested
+    @DisplayName("A pairwise constraint the unchanged targets already break")
+    class PairwiseConstraint {
+
+        @Test
+        @DisplayName("Offers a new target that clashes with no other target beside two unchanged targets that clash")
+        void offersChangeBesideAnUnchangedClash() {
+            UUID a = addPermanent();
+            UUID b = addPermanent();
+            UUID c = addPermanent();
+            UUID clashesWithA = addPermanent();
+            UUID clashesWithNone = addPermanent();
+            StackEntry entry = groupSpell(List.of(a, b, c));
+            pairLegality(List.of(Set.of(a), Set.of(b), Set.of(c, clashesWithA, clashesWithNone)),
+                    Set.of(Set.of(a, b), Set.of(a, clashesWithA)));
+
+            assertThat(sut.collectLegalAlternatives(gd, entry, 2)).containsExactly(clashesWithNone);
+        }
+
+        @Test
+        @DisplayName("Lets a later target stay when the earlier change clashes with no target")
+        void letsTargetStayBesideAnUnchangedClash() {
+            UUID a = addPermanent();
+            UUID b = addPermanent();
+            UUID c = addPermanent();
+            UUID d = addPermanent();
+            StackEntry entry = groupSpell(List.of(d, b, c));
+            pairLegality(List.of(Set.of(a, d), Set.of(b), Set.of(c)), Set.of(Set.of(b, c)));
+
+            assertThat(sut.mustChangeTarget(gd, entry, 1, List.of(a, b, c))).isFalse();
+            assertThat(sut.mustChangeTarget(gd, entry, 2, List.of(a, b, c))).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("collectAllChangeAlternatives")
+    class AllChange {
+
+        @Test
+        @DisplayName("Offers a first new target only when the other target can change too")
+        void offersFirstTargetOnlyWhenEveryTargetCanChange() {
+            UUID x = addPermanent();
+            UUID y = addPermanent();
+            UUID w = addPermanent();
+            UUID v = addPermanent();
+            UUID u = addPermanent();
+            StackEntry entry = groupSpell(List.of(x, y));
+            legality(List.of(Set.of(x, w, u), Set.of(y, v)), targets -> targets.equals(List.of(x, y))
+                    || targets.equals(List.of(w, v)) || targets.equals(List.of(u, y)));
+
+            assertThat(sut.collectLegalAlternatives(gd, entry, 0)).containsExactlyInAnyOrder(w, u);
+            assertThat(sut.collectAllChangeAlternatives(gd, entry, List.of())).containsExactly(w);
+            assertThat(sut.collectAllChangeAlternatives(gd, entry, List.of(w))).containsExactly(v);
+        }
+
+        @Test
+        @DisplayName("Lets a target take another target's place when that target changes too")
+        void allowsSwapWhenEveryTargetChanges() {
+            UUID x = addPermanent();
+            UUID y = addPermanent();
+            StackEntry entry = groupSpell(List.of(x, y));
+            legality(List.of(Set.of(x, y), Set.of(x, y)), targets -> true);
+
+            assertThat(sut.collectAllChangeAlternatives(gd, entry, List.of())).containsExactly(y);
+            assertThat(sut.collectAllChangeAlternatives(gd, entry, List.of(y))).containsExactly(x);
+        }
+    }
+
+    /**
+     * Mocks the spell's legality with a pairwise constraint: position {@code i} accepts only {@code allowed.get(i)},
+     * every target must differ, and no two targets may form one of the {@code clashes}.
+     */
+    private void pairLegality(List<Set<UUID>> allowed, Set<Set<UUID>> clashes) {
+        when(targetLegalityService.multiSpellTargetLegality(eq(gd), any(), eq(allowed.size()), eq(player1Id),
+                anyInt(), anyBoolean(), eq(false)))
+                .thenReturn(new MultiSpellTargetLegality(
+                        (position, target) -> allowed.get(position).contains(target),
+                        targets -> new HashSet<>(targets).size() == targets.size(),
+                        (first, firstTarget, second, secondTarget) ->
+                                !clashes.contains(Set.of(firstTarget, secondTarget)),
+                        new int[allowed.size()]));
+    }
+
     /** A constraint met only by the pairs {@code a}/{@code b} and {@code c}/{@code d}. */
     private static Predicate<List<UUID>> pairs(UUID a, UUID b, UUID c, UUID d) {
         return targets -> targets.equals(List.of(a, b)) || targets.equals(List.of(c, d));

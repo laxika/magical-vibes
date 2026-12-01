@@ -1750,6 +1750,26 @@ class TargetLegalityServiceTest {
         }
 
         @Test
+        @DisplayName("Holds a pairwise constraint only for the pairs with a changed target")
+        void judgesPairwiseConstraintOnChangedPairs() {
+            Card spell = anyTargetSpell(3);
+            spell.setMultiTargetConstraint(com.github.laxika.magicalvibes.model.MultiTargetConstraint.DIFFERENT_NAMES);
+            Permanent bear = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
+            Permanent otherBear = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
+            Permanent wolf = addPermanent(player2Id, createCreature("Wolf", CardColor.GREEN));
+            Permanent thirdBear = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
+
+            MultiSpellTargetLegality legality =
+                    sut.multiSpellTargetLegality(gd, spell, 3, player1Id, 0, false, false);
+
+            assertThat(legality.allowsTogether(List.of(bear.getId(), otherBear.getId(), wolf.getId()))).isFalse();
+            assertThat(legality.allowsChanged(List.of(bear.getId(), otherBear.getId(), wolf.getId()), Set.of(2)))
+                    .isTrue();
+            assertThat(legality.allowsChanged(List.of(bear.getId(), otherBear.getId(), thirdBear.getId()), Set.of(2)))
+                    .isFalse();
+        }
+
+        @Test
         @DisplayName("Puts every position of a spell without shared targets in one distinct scope")
         void oneScopeWithoutSharedTargets() {
             MultiSpellTargetLegality legality =

@@ -447,8 +447,14 @@ public class MayCopyHandlerService {
             return;
         }
         List<UUID> validTargets = new ArrayList<>();
+        // A target-group spell's first new target is offered only when every later target can change too and the
+        // new targets are legal together (CR 115.7a).
+        boolean targetGroups = psychicBattleSupport.usesTargetGroups(targetSpellEntry);
 
-        if (targetSpellEntry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
+        if (targetGroups) {
+            validTargets.addAll(psychicBattleSupport.collectAllChangeAlternatives(
+                    gameData, targetSpellEntry, List.of()));
+        } else if (targetSpellEntry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
                 || targetSpellEntry.getEntryType() == StackEntryType.TRIGGERED_ABILITY) {
             int permanentIndex = -1;
             UUID sourcePermanentId = targetSpellEntry.getSourcePermanentId();
@@ -538,7 +544,7 @@ public class MayCopyHandlerService {
         boolean mustChangeAllTargets = ability.effects().stream()
                 .anyMatch(effect -> effect instanceof ChooseNewTargetsForTargetSpellEffect retarget
                         && retarget.mustChangeAllTargets());
-        if (validTargets.isEmpty() || (mustChangeAllTargets
+        if (validTargets.isEmpty() || (mustChangeAllTargets && !targetGroups
                 && validTargets.size() < targetSpellEntry.getDeclaredTargetIds().size())) {
 
             gameLogService.append(gameData, GameLog.textCardText("No valid new targets for ", spellCard, "."));

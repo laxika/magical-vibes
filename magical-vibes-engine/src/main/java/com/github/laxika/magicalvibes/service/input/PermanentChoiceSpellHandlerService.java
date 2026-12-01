@@ -148,9 +148,8 @@ public class PermanentChoiceSpellHandlerService {
                 replacements.add(permanentId);
                 int targetCount = targetSpell.getDeclaredTargetIds().size();
                 if (replacements.size() < targetCount) {
-                    List<UUID> candidates = psychicBattleSupport.collectLegalAlternatives(
-                            gameData, targetSpell, replacements.size()).stream()
-                            .filter(id -> !replacements.contains(id)).toList();
+                    List<UUID> candidates = psychicBattleSupport.collectAllChangeAlternatives(
+                            gameData, targetSpell, replacements);
                     if (!candidates.isEmpty()) {
                         gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.SpellRetarget(
                                 retarget.spellCardId(), replacements.size(), List.copyOf(replacements),

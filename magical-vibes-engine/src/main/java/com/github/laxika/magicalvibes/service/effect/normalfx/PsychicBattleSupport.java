@@ -123,6 +123,34 @@ public class PsychicBattleSupport {
     }
 
     /**
+     * The new targets for the next position of a "change the targets" list (CR 115.7a), whose earlier positions
+     * already hold {@code replacements}: each target changes to another legal target, or none changes. For a
+     * target-group spell a target is offered only when every later target can change too and the new targets are
+     * legal together; otherwise each position is judged on its own, apart from targets already chosen for the list.
+     */
+    public List<UUID> collectAllChangeAlternatives(GameData gameData, StackEntry entry, List<UUID> replacements) {
+        List<UUID> start = targetIds(entry);
+        int index = replacements.size();
+        if (index >= start.size()) {
+            return List.of();
+        }
+        if (!usesTargetGroups(entry)) {
+            return collectLegalAlternatives(gameData, entry, index).stream()
+                    .filter(id -> !replacements.contains(id))
+                    .toList();
+        }
+        List<UUID> current = new ArrayList<>(replacements);
+        current.addAll(start.subList(index, start.size()));
+        Set<UUID> candidates = collectCandidates(gameData, entry);
+        List<UUID> valid = gameQueryService.withQueryScope(gameData, () -> {
+            GroupRetarget groupRetarget = new GroupRetarget(
+                    groupLegality(gameData, entry, start.size()), current, start, candidates, true);
+            return candidates.stream().filter(candidate -> groupRetarget.offers(index, candidate)).toList();
+        });
+        return gameQueryService.choosablePermanentIds(gameData, valid);
+    }
+
+    /**
      * Whether the target at {@code targetIndex} can't stay because the changes already made to earlier targets of a
      * target-group spell, since the sequence started with {@code startTargets} ({@code null}: the targets as they
      * stand), need it changed: to keep the targets distinct (CR 115.3), as in the second half of a swap, or to meet
@@ -319,7 +347,7 @@ public class PsychicBattleSupport {
      * spell whose targets are a target-group list, rather than an ability, a divided-damage spell or a spell with
      * a separately stored primary target.
      */
-    private boolean usesTargetGroups(StackEntry entry) {
+    public boolean usesTargetGroups(StackEntry entry) {
         return entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY
                 && entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY
                 && dividedDamage(entry) == null
@@ -347,7 +375,7 @@ public class PsychicBattleSupport {
     private GroupRetarget groupRetarget(GameData gameData, StackEntry entry, List<UUID> current,
                                         List<UUID> startTargets, Set<UUID> candidates) {
         List<UUID> start = startTargets != null && startTargets.size() == current.size() ? startTargets : current;
-        return new GroupRetarget(groupLegality(gameData, entry, current.size()), current, start, candidates);
+        return new GroupRetarget(groupLegality(gameData, entry, current.size()), current, start, candidates, false);
     }
 
     private MultiSpellTargetLegality groupLegality(GameData gameData, StackEntry entry, int targetCount) {
@@ -417,17 +445,18 @@ public class PsychicBattleSupport {
      * started with {@code start}; the positions before the one being chosen are settled, each kept or changed. Each
      * later position either keeps its target, which stays even if it has become illegal, or changes to a target legal
      * at that position on its own. A list is acceptable when it is the start, or when its targets are distinct where
-     * they must differ (CR 115.3) and meet the spell's constraints between positions: a change must leave the
-     * targets legal together, while unchanged targets may stay as they are. A new target is offered, and a target
-     * may be kept, when an acceptable completion exists, so the remaining changes a constraint needs are required the
-     * way distinctness requires the second half of a swap.
+     * they must differ (CR 115.3), meet the constraints judged on the whole list, and meet a pairwise constraint in
+     * every pair with a changed target ({@link MultiSpellTargetLegality#allowsChanged}): a change must leave the
+     * targets it takes part in legal together, while unchanged targets may stay as they are, even beside each other
+     * when they already break it. A new target is offered, and a target may be kept, when an acceptable completion
+     * exists, so the remaining changes a constraint needs are required the way distinctness requires the second half
+     * of a swap.
      *
-     * <p>When the start itself breaks a constraint between positions (an unchanged target changed type or
-     * controller), a change is acceptable only when the list then meets it, since the constraint is judged on the
-     * whole list.</p>
+     * <p>With {@code changeAll} ("change the targets", CR 115.7a) no later position may keep its target: every target
+     * changes to another legal one, or none does.</p>
      *
      * <p>Distinctness alone is a matching of later positions to their options, decided exactly. A list the matching
-     * finds that still breaks another constraint is searched further, bounded by
+     * finds that still breaks another constraint is searched further, pruning each pair as it is filled, bounded by
      * {@link #MAX_CONSTRAINT_SEARCH_LISTS}; a search that runs out withholds the new target.</p>
      */
     private static final class GroupRetarget {
@@ -436,20 +465,23 @@ public class PsychicBattleSupport {
         private final List<UUID> current;
         private final List<UUID> start;
         private final Set<UUID> candidates;
+        private final boolean changeAll;
         private final List<List<UUID>> options;
 
         private GroupRetarget(MultiSpellTargetLegality legality, List<UUID> current, List<UUID> start,
-                              Set<UUID> candidates) {
+                              Set<UUID> candidates, boolean changeAll) {
             this.legality = legality;
             this.current = List.copyOf(current);
             this.start = List.copyOf(start);
             this.candidates = candidates;
+            this.changeAll = changeAll;
             this.options = new ArrayList<>(java.util.Collections.nCopies(current.size(), null));
         }
 
         /** Whether {@code candidate} can replace the target at {@code index}. */
         boolean offers(int index, UUID candidate) {
-            if (candidate.equals(current.get(index)) || !legality.allowsAt(index, candidate)) {
+            if (candidate.equals(current.get(index)) || candidate.equals(start.get(index))
+                    || !legality.allowsAt(index, candidate)) {
                 return false;
             }
             List<UUID> targets = new ArrayList<>(current);
@@ -463,7 +495,7 @@ public class PsychicBattleSupport {
          * change the player already made.
          */
         boolean canKeep(int index) {
-            return hasCompletion(current, index + 1);
+            return !changeAll && hasCompletion(current, index + 1);
         }
 
         private boolean hasCompletion(List<UUID> targets, int from) {
@@ -479,11 +511,26 @@ public class PsychicBattleSupport {
         }
 
         /**
-         * Whether a whole list can end the sequence: unchanged from the start, or legal together. The unchanged
-         * start needs no check, as its targets may stay even if illegal (CR 115.7d).
+         * Whether a whole list can end the sequence: unchanged from the start, or legal for the targets it changes.
+         * The unchanged start needs no check, as its targets may stay even if illegal (CR 115.7d). With
+         * {@code changeAll} every target must have changed.
          */
         private boolean accepts(List<UUID> targets) {
-            return targets.equals(start) || legality.allowsTogether(targets);
+            Set<Integer> changed = changedPositions(targets);
+            if (changeAll) {
+                return changed.size() == targets.size() && legality.allowsChanged(targets, changed);
+            }
+            return changed.isEmpty() || legality.allowsChanged(targets, changed);
+        }
+
+        private Set<Integer> changedPositions(List<UUID> targets) {
+            Set<Integer> changed = new java.util.HashSet<>();
+            for (int index = 0; index < targets.size(); index++) {
+                if (!targets.get(index).equals(start.get(index))) {
+                    changed.add(index);
+                }
+            }
+            return changed;
         }
 
         /**
@@ -547,7 +594,7 @@ public class PsychicBattleSupport {
             }
             UUID original = targets.get(index);
             for (UUID option : options(index)) {
-                if (collidesWithEarlier(targets, index, option)) {
+                if (collidesWithEarlier(targets, index, option) || breaksPairWithEarlier(targets, index, option)) {
                     continue;
                 }
                 targets.set(index, option);
@@ -576,16 +623,37 @@ public class PsychicBattleSupport {
             return false;
         }
 
-        /** The targets {@code index} can hold: its current target first, then each target legal there on its own. */
+        /**
+         * Whether {@code option} at {@code index} breaks the pairwise constraint with an earlier position, in a pair
+         * where either target changed.
+         */
+        private boolean breaksPairWithEarlier(List<UUID> targets, int index, UUID option) {
+            boolean optionChanged = !option.equals(start.get(index));
+            for (int earlier = 0; earlier < index; earlier++) {
+                if ((optionChanged || !targets.get(earlier).equals(start.get(earlier)))
+                        && !legality.allowsPair(earlier, targets.get(earlier), index, option)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /**
+         * The targets {@code index} can hold: its current target first (unless {@code changeAll}), then each target
+         * legal there on its own.
+         */
         private List<UUID> options(int index) {
             List<UUID> cached = options.get(index);
             if (cached != null) {
                 return cached;
             }
             List<UUID> found = new ArrayList<>();
-            found.add(current.get(index));
+            if (!changeAll) {
+                found.add(current.get(index));
+            }
             for (UUID candidate : candidates) {
-                if (!candidate.equals(current.get(index)) && legality.allowsAt(index, candidate)) {
+                if (!candidate.equals(current.get(index)) && !candidate.equals(start.get(index))
+                        && legality.allowsAt(index, candidate)) {
                     found.add(candidate);
                 }
             }
