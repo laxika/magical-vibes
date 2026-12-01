@@ -75,6 +75,7 @@ import com.github.laxika.magicalvibes.cards.o.OpenTheWay;
 import com.github.laxika.magicalvibes.cards.o.Opportunity;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.p.PlanarOutburst;
 import com.github.laxika.magicalvibes.cards.s.SoaringStoneglider;
 import com.github.laxika.magicalvibes.cards.p.PhyrexianPurge;
 import com.github.laxika.magicalvibes.cards.p.PrimitiveJustice;
@@ -4099,6 +4100,56 @@ class EasyAiDecisionEngineTest {
         assertThat(testGameData.stack.getFirst().getCard()).isSameAs(sheerDrop);
         assertThat(testGameData.stack.getFirst().getTargetIds()).containsExactly(angel.getId());
         assertThat(testGameData.stack.getFirst().isAlternateCost()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Easy AI casts Planar Outburst for its mana cost with no target, not awaken's land target")
+    void castsPlanarOutburstWithoutAwakenLandTarget() {
+        GameTestHarness testHarness = new GameTestHarness();
+        Player human = testHarness.getPlayer1();
+        Player testAiPlayer = testHarness.getPlayer2();
+        GameData testGameData = testHarness.getGameData();
+        testHarness.skipMulligan();
+        testHarness.clearMessages();
+
+        FakeConnection aiConn = new FakeConnection("ai-easy-awaken-only-test");
+        testHarness.getSessionManager().registerPlayer(aiConn, testAiPlayer.getId(), "Bob");
+        EasyAiDecisionEngine easyAi = new EasyAiDecisionEngine(
+                testGameData.id, testAiPlayer, testHarness.getGameRegistry(),
+                testHarness.getGameService(), testHarness.getGameQueryService(),
+                testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(),
+                testHarness.getGameActionAvailabilityService(), testHarness.getCastingCostService(),
+                testHarness.getCastingPermissionService(), testHarness.getTargetValidationService(),
+                testHarness.getTargetLegalityService());
+
+        for (int i = 0; i < 5; i++) {
+            testHarness.addToBattlefieldAndReturn(testAiPlayer, new Plains()).setSummoningSick(false);
+        }
+        Permanent angel = testHarness.addToBattlefieldAndReturn(human, new SerraAngel());
+        Permanent bears = testHarness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+        PlanarOutburst outburst = new PlanarOutburst();
+        testHarness.setHand(testAiPlayer, List.of(outburst));
+
+        testHarness.forceActivePlayer(testAiPlayer);
+        testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        testHarness.clearPriorityPassed();
+        testGameData.status = GameStatus.RUNNING;
+        testGameData.interaction.clearAwaitingInput();
+        testGameData.stack.clear();
+
+        easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(testGameData.stack).hasSize(1);
+        StackEntry entry = testGameData.stack.getFirst();
+        assertThat(entry.getCard()).isSameAs(outburst);
+        assertThat(entry.getTargetId()).isNull();
+        assertThat(entry.getTargetIds()).isEmpty();
+        assertThat(entry.isAlternateCost()).isFalse();
+
+        testHarness.passBothPriorities();
+
+        assertThat(testGameData.playerBattlefields.get(human.getId()))
+                .doesNotContain(angel, bears);
     }
 
     @Test

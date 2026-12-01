@@ -56,6 +56,7 @@ import com.github.laxika.magicalvibes.cards.s.SchemingSymmetry;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.SheerDrop;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.p.PlanarOutburst;
 import com.github.laxika.magicalvibes.cards.s.SetessanTactics;
 import com.github.laxika.magicalvibes.cards.s.Skulduggery;
 import com.github.laxika.magicalvibes.cards.s.SlaveOfBolas;
@@ -1241,6 +1242,16 @@ class AiTargetSelectorTest {
             List<UUID> targets = targetSelector.chooseMultiTargets(gd, new SheerDrop(), aiPlayer.getId());
 
             assertThat(targets).containsExactly(angel.getId());
+        }
+
+        @Test
+        @DisplayName("Planar Outburst goes group by group and leaves its only, awaken-only land target unchosen")
+        void planarOutburstSkipsItsOnlyAwakenLandTarget() {
+            harness.addToBattlefield(aiPlayer, new Plains());
+            PlanarOutburst outburst = new PlanarOutburst();
+
+            assertThat(targetSelector.needsMultiTargetSelection(outburst)).isTrue();
+            assertThat(targetSelector.chooseMultiTargets(gd, outburst, aiPlayer.getId())).isEmpty();
         }
 
         @Test

@@ -457,6 +457,10 @@ class AiTargetSelector {
      * the first would be mana it never taps and the engine would reject the cast. Those spells take
      * the single-target line — one target, no extra cost, and for an evenly divided burn spell the
      * hardest hit available.
+     *
+     * <p>A spell whose one group exists only for its own alternative cost (Planar Outburst's awaken
+     * land) also takes this path: {@link #chooseMultiTargets} gives that group no targets, while the
+     * single-target line would offer its land and the engine would reject the cast.
      */
     boolean needsMultiTargetSelection(Card card) {
         return !EffectResolution.isTargetlessPermanentSpell(card) && selectsTargetsGroupByGroup(card);
@@ -484,6 +488,11 @@ class AiTargetSelector {
     private boolean selectsTargetsGroupByGroup(Card card) {
         List<TargetGroup> groups = castTimeTargetGroups(card);
         if (groups.size() > 1) {
+            return true;
+        }
+        if (groups.stream().anyMatch(group -> card.isTargetGroupOnlyForAlternateCost(group.getIndex()))) {
+            // Planar Outburst's only group is awaken's land: the group-by-group line skips it, so the
+            // spell is cast for its mana cost with no target instead of offering that land.
             return true;
         }
         if (groups.size() < card.getTargetGroups().size()) {

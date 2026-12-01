@@ -87,6 +87,7 @@ import com.github.laxika.magicalvibes.cards.o.OpenTheWay;
 import com.github.laxika.magicalvibes.cards.o.Opportunity;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.p.PlanarOutburst;
 import com.github.laxika.magicalvibes.cards.s.SoaringStoneglider;
 import com.github.laxika.magicalvibes.cards.p.Pyrokinesis;
 import com.github.laxika.magicalvibes.cards.p.PrimitiveJustice;
@@ -3674,6 +3675,33 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.stack.getFirst().getCard()).isSameAs(sheerDrop);
         assertThat(gd.stack.getFirst().getTargetIds()).containsExactly(angel.getId());
         assertThat(gd.stack.getFirst().isAlternateCost()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Hard AI casts Planar Outburst for its mana cost with no target, not awaken's land target")
+    void castsPlanarOutburstWithoutAwakenLandTarget() {
+        pinLibrariesAndHands();
+        for (int i = 0; i < 5; i++) {
+            harness.addToBattlefieldAndReturn(player2, new Plains()).setSummoningSick(false);
+        }
+        Permanent angel = harness.addToBattlefieldAndReturn(player1, new SerraAngel());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        PlanarOutburst outburst = new PlanarOutburst();
+        harness.setHand(player2, List.of(outburst));
+        HardAiDecisionEngine ai = createHardAi(player2);
+        giveAiPriority(player2);
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(outburst);
+        assertThat(gd.stack.getFirst().getTargetId()).isNull();
+        assertThat(gd.stack.getFirst().getTargetIds()).isEmpty();
+        assertThat(gd.stack.getFirst().isAlternateCost()).isFalse();
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(angel, bears);
     }
 
     @Test

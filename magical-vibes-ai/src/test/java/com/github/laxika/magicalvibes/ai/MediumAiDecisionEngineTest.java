@@ -79,6 +79,7 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.p.PlanarOutburst;
 import com.github.laxika.magicalvibes.cards.s.SoaringStoneglider;
 import com.github.laxika.magicalvibes.cards.p.Pyrokinesis;
 import com.github.laxika.magicalvibes.cards.p.PyrrhicStrike;
@@ -3220,6 +3221,31 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.stack.getFirst().getCard()).isSameAs(sheerDrop);
         assertThat(gd.stack.getFirst().getTargetIds()).containsExactly(angel.getId());
         assertThat(gd.stack.getFirst().isAlternateCost()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Medium AI casts Planar Outburst for its mana cost with no target, not awaken's land target")
+    void castsPlanarOutburstWithoutAwakenLandTarget() {
+        for (int i = 0; i < 5; i++) {
+            harness.addToBattlefieldAndReturn(aiPlayer, new Plains()).setSummoningSick(false);
+        }
+        Permanent angel = harness.addToBattlefieldAndReturn(human, new SerraAngel());
+        Permanent bears = harness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+        PlanarOutburst outburst = new PlanarOutburst();
+        harness.setHand(aiPlayer, List.of(outburst));
+        giveAiPriority();
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(outburst);
+        assertThat(gd.stack.getFirst().getTargetId()).isNull();
+        assertThat(gd.stack.getFirst().getTargetIds()).isEmpty();
+        assertThat(gd.stack.getFirst().isAlternateCost()).isFalse();
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(human.getId())).doesNotContain(angel, bears);
     }
 
     @Test
