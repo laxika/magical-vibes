@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class EffectCountRatchetTest {
 
-    private static final int RECORD_BASELINE = 2701;
+    private static final int RECORD_BASELINE = 2698;
     private static final int HANDLER_BASELINE = 2096;
 
     private static final String EFFECT_PKG =

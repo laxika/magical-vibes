@@ -6,9 +6,10 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ExileCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 @CardRegistration(set = "FEM", collectorNumber = "43")
 @CardRegistration(set = "FEM", collectorNumber = "148")
@@ -16,7 +17,7 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 public class SoulExchange extends Card {
 
     public SoulExchange() {
-        addCastingCost(new ExileCreatureCost());
+        addCastingCost(new ExilePermanentCost(new PermanentIsCreaturePredicate(), "a creature", false));
         addSpellEffect(ReturnCardFromGraveyardEffect.builder()
                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                 .filter(new CardTypePredicate(CardType.CREATURE))

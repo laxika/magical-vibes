@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.PutTypedCounterOnSourceCost;
+import com.github.laxika.magicalvibes.model.effect.PutCounterOnSourceCost;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
@@ -27,14 +27,14 @@ public class MazemindTome extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new PutTypedCounterOnSourceCost(CounterType.PAGE), new ScryEffect(1)),
+                List.of(new PutCounterOnSourceCost(CounterType.PAGE), new ScryEffect(1)),
                 "{T}, Put a page counter on this artifact: Scry 1."
         ));
 
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}",
-                List.of(new PutTypedCounterOnSourceCost(CounterType.PAGE), new DrawCardEffect(1)),
+                List.of(new PutCounterOnSourceCost(CounterType.PAGE), new DrawCardEffect(1)),
                 "{2}, {T}, Put a page counter on this artifact: Draw a card."
         ));
 

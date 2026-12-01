@@ -32,10 +32,10 @@ import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
 import com.github.laxika.magicalvibes.model.effect.DelveCost;
 import com.github.laxika.magicalvibes.model.effect.EscalateCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.ExileCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.ExileAnyNumberOfCardsFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ExileAnyNumberOfCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import com.github.laxika.magicalvibes.model.effect.LandDropCost;
@@ -47,7 +47,6 @@ import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnAnyNumberOfPermanentsToHandCost;
-import com.github.laxika.magicalvibes.model.effect.ReturnCreatureToHandCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersForCostReductionEffect;
@@ -121,7 +120,7 @@ public class AdditionalSpellCostService {
             CasualtyCost.class,
             ForageCost.class,
             SacrificePermanentCost.class,
-            ExileCreatureCost.class,
+            ExilePermanentCost.class,
             SacrificeFractionRoundedUpCost.class,
             EscalateCost.class,
             SacrificeAnyNumberOfPermanentsCost.class,
@@ -131,7 +130,6 @@ public class AdditionalSpellCostService {
             TeamworkCost.class,
             ReturnAnyNumberOfPermanentsToHandCost.class,
             ReturnPermanentToHandCost.class,
-            ReturnCreatureToHandCost.class,
             PutCounterOnControlledCreatureCost.class,
             PayLifeCost.class,
             PayManaCost.class,
@@ -245,7 +243,7 @@ public class AdditionalSpellCostService {
             SacrificeCreatureCost sacrificeCreatureCost,
             CasualtyCost casualtyCost,
             SacrificePermanentCost sacrificePermanentCost,
-            ExileCreatureCost exileCreatureCost,
+            ExilePermanentCost exilePermanentCost,
             SacrificePermanentCost sacrificeMultiplePermanentsCost,
             SacrificeFractionRoundedUpCost sacrificeFractionRoundedUpCost,
             EscalateCost escalateCost,
@@ -256,7 +254,6 @@ public class AdditionalSpellCostService {
             TeamworkCost teamworkCost,
             ReturnAnyNumberOfPermanentsToHandCost returnAnyNumberCost,
             ReturnPermanentToHandCost returnPermanentToHand,
-            boolean returnCreatureToHand,
             PutCounterOnControlledCreatureCost putCounterCost,
             PayLifeCost payLifeCost,
             PayLifeOrPayManaCost payLifeOrPayManaCost,
@@ -303,7 +300,7 @@ public class AdditionalSpellCostService {
         public boolean hasNonEscalateCost() {
             return sacrificeAllCost != null || sacrificeCreatureCost != null
                     || casualtyCost != null
-                    || sacrificePermanentCost != null || exileCreatureCost != null
+                    || sacrificePermanentCost != null || exilePermanentCost != null
                     || sacrificeMultiplePermanentsCost != null
                     || sacrificeFractionRoundedUpCost != null
                     || sacrificeAnyNumberCost != null
@@ -311,7 +308,7 @@ public class AdditionalSpellCostService {
                     || tapMultipleCost != null || returnAnyNumberCost != null
                     || teamworkCost != null
                     || returnPermanentToHand != null
-                    || returnCreatureToHand || putCounterCost != null
+                    || putCounterCost != null
                     || payLifeCost != null || payLifeOrPayManaCost != null
                     || exileAnyNumberOfCardsFromHandCost != null
                     || exileAnyNumberOfCardsFromGraveyardCost != null
@@ -479,7 +476,7 @@ public class AdditionalSpellCostService {
         SacrificeCreatureCost sacCreature = removeFirst(effects, SacrificeCreatureCost.class);
         CasualtyCost casualtyCost = removeFirst(effects, CasualtyCost.class);
         SacrificePermanentCost permCost = removeFirst(effects, SacrificePermanentCost.class, cost -> !cost.multiple());
-        ExileCreatureCost exileCreatureCost = removeFirst(effects, ExileCreatureCost.class);
+        ExilePermanentCost exilePermanentCost = removeFirst(effects, ExilePermanentCost.class);
         SacrificePermanentCost multiPermCost = removeFirst(effects, SacrificePermanentCost.class,
                 SacrificePermanentCost::multiple);
         SacrificeFractionRoundedUpCost fractionRoundedUpCost =
@@ -494,7 +491,6 @@ public class AdditionalSpellCostService {
         ReturnAnyNumberOfPermanentsToHandCost returnAnyNumberCost =
                 removeFirst(effects, ReturnAnyNumberOfPermanentsToHandCost.class);
         ReturnPermanentToHandCost returnPermanentToHand = removeFirst(effects, ReturnPermanentToHandCost.class);
-        boolean returnCreature = effects.removeIf(ReturnCreatureToHandCost.class::isInstance);
         PutCounterOnControlledCreatureCost putCounterCost = removeFirst(effects, PutCounterOnControlledCreatureCost.class);
         PayLifeCost payLifeCost = removeFirst(effects, PayLifeCost.class);
         List<PayLifeOrPayManaCost> lifeOrManaCosts = effects.stream()
@@ -552,10 +548,10 @@ public class AdditionalSpellCostService {
         List<CardEffect> extracted = before.stream().filter(effect -> !remaining.contains(effect)).toList();
         return new ExtractedCosts(sacAllCost, sacCreature,
                 casualtyCost,
-                permCost, exileCreatureCost, multiPermCost,
+                permCost, exilePermanentCost, multiPermCost,
                 fractionRoundedUpCost, escalateCost,
                 sacAnyNumberCost, tapAnyNumberCost, tapCreaturesForManaCost, tapMultipleCost, teamworkCost, returnAnyNumberCost,
-                returnPermanentToHand, returnCreature,
+                returnPermanentToHand,
                 putCounterCost,
                 payLifeCost, payLifeOrPayManaCost, exileAnyNumberOfCardsFromHandCost,
                 exileAnyNumberOfCardsFromGraveyardCost,
@@ -849,8 +845,12 @@ public class AdditionalSpellCostService {
                     return false;
                 }
             }
-            case ExileCreatureCost ignored -> {
-                if (battlefield.stream().noneMatch(p -> isChoosableCreature(gameData, p))) return false;
+            case ExilePermanentCost cost -> {
+                if (battlefield.stream().noneMatch(p ->
+                        predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter())
+                                && !gameQueryService.cantBeChosen(gameData, p))) {
+                    return false;
+                }
             }
             case PayManaCost cost -> {
                 ManaPool pool = gameData.playerManaPools.get(playerId);
@@ -860,9 +860,6 @@ public class AdditionalSpellCostService {
                 if (!canPayMana) {
                     return false;
                 }
-            }
-            case ReturnCreatureToHandCost ignored -> {
-                if (battlefield.stream().noneMatch(p -> isChoosableCreature(gameData, p))) return false;
             }
             case ReturnPermanentToHandCost cost -> {
                 if (battlefield.stream().noneMatch(p ->
@@ -1230,9 +1227,9 @@ public class AdditionalSpellCostService {
                 validateCanSacrificeCreatureForCost(gameData, card);
             }
         }
-        if (costs.exileCreatureCost() != null) {
-            validateSinglePermanentCost(gameData, player, card, selection.sacrificePermanentId(),
-                    "a creature", p -> isChoosableCreature(gameData, p));
+        if (costs.exilePermanentCost() != null) {
+            validateExilePermanentCost(gameData, player, card, costs.exilePermanentCost(),
+                    selection.sacrificePermanentId());
         }
         if (costs.sacrificeMultiplePermanentsCost() != null) {
             validateMultipleSacrificeCost(gameData, player, card, costs.sacrificeMultiplePermanentsCost(),
@@ -1286,9 +1283,6 @@ public class AdditionalSpellCostService {
         }
         // Sacrificing all creatures / permanents you control has no failure mode (zero is legal).
         // Discarding your entire hand has no failure mode (empty hand is legal).
-        if (costs.returnCreatureToHand()) {
-            validateReturnCreatureToHandCost(gameData, player, card, selection.sacrificePermanentId());
-        }
         if (costs.putCounterCost() != null
                 && (!costs.putCounterCost().optional() || selection.sacrificePermanentId() != null)) {
             validatePutCounterOnControlledCreatureCost(gameData, player, card, costs.putCounterCost(),
@@ -1941,6 +1935,17 @@ public class AdditionalSpellCostService {
         return toSacrifice;
     }
 
+    /**
+     * Validates a spell's "as an additional cost to cast this spell, exile a [permanent] you control" cost (Necrotic
+     * Fumes: "exile a creature you control") without mutating anything. Returns the permanent that would be exiled.
+     */
+    public Permanent validateExilePermanentCost(GameData gameData, Player player, Card card, ExilePermanentCost cost,
+                                                UUID permanentId) {
+        return validateSinglePermanentCost(gameData, player, card, permanentId, cost.description(),
+                p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter())
+                        && !gameQueryService.cantBeChosen(gameData, p));
+    }
+
     /** Validates a graveyard casting cost that removes counters from controlled creatures. */
     public void validateRemoveCountersFromControlledCreaturesCost(
             GameData gameData, Player player, Card card,
@@ -2439,31 +2444,6 @@ public class AdditionalSpellCostService {
             chosen.add(permanent);
         }
         return chosen;
-    }
-
-    /**
-     * Validates the "return a creature you control to its owner's hand" cost (e.g. Familiar's
-     * Ruse) without mutating anything. Returns the creature that would be returned.
-     */
-    public Permanent validateReturnCreatureToHandCost(GameData gameData, Player player, Card card, UUID returnPermanentId) {
-        if (returnPermanentId == null) {
-            throw new IllegalStateException("Must return a creature you control to cast " + card.getName());
-        }
-        Permanent toReturn = gameQueryService.findPermanentById(gameData, returnPermanentId);
-        if (toReturn == null) {
-            throw new IllegalStateException("Return target not found on battlefield");
-        }
-        UUID controllerId = gameQueryService.findPermanentController(gameData, returnPermanentId);
-        if (!player.getId().equals(controllerId)) {
-            throw new IllegalStateException("Can only return creatures you control");
-        }
-        if (!gameQueryService.isCreature(gameData, toReturn)) {
-            throw new IllegalStateException("Return target must be a creature");
-        }
-        if (gameQueryService.cantBeChosen(gameData, toReturn)) {
-            throw new IllegalStateException(FaceDownVisibility.publicName(gameData, toReturn) + " can't be chosen");
-        }
-        return toReturn;
     }
 
     /**

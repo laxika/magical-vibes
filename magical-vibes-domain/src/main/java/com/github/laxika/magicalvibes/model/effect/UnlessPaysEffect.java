@@ -40,7 +40,7 @@ import java.util.Objects;
  * {@link LandDropCost}, {@link SacrificeCreaturesWithTotalPowerCost}, {@link PayEnergyCost} (an amount read as it
  * resolves, CR 608.2h), {@link ExileTopCardOfGraveyardCost}, {@link RemoveCounterFromSourceCost} of one kind,
  * {@link RemoveCounterFromControlledPermanentCost}, {@link PutCardsFromGraveyardOnBottomOfLibraryCost},
- * {@link ReturnCardFromGraveyardToHandCost}, {@link MillControllerCost}, {@link PutTypedCounterOnSourceCost},
+ * {@link ReturnCardFromGraveyardToHandCost}, {@link MillControllerCost}, {@link PutCounterOnSourceCost},
  * {@link PayEchoCost} (echo's cost, paid as the cost it names as it resolves, with a "rather than pay the echo cost"
  * alternative as an any-of choice), the cumulative upkeep costs ({@link FlipCoinsCost}, {@link OpponentCreatesTokensCost},
  * {@link PutCounterOnOpponentCreatureCost}, {@link DrawCardsCost}, {@link ExileTopCardOfLibraryCost},
@@ -198,7 +198,7 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
             case PutCardsFromGraveyardOnBottomOfLibraryCost ignored -> true;
             case ReturnCardFromGraveyardToHandCost ignored -> true;
             case MillControllerCost ignored -> true;
-            case PutTypedCounterOnSourceCost ignored -> true;
+            case PutCounterOnSourceCost ignored -> true;
             case PayEchoCost echo -> echoPayable(echo);
             case FlipCoinsCost ignored -> true;
             case OpponentCreatesTokensCost ignored -> true;

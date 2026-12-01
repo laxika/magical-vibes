@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnSourceCost;
@@ -19,7 +20,7 @@ public class WallOfRoots extends Card {
 
     public WallOfRoots() {
         addActivatedAbility(new ActivatedAbility(false, null,
-                List.of(new PutCounterOnSourceCost(0, -1, 1), new AwardManaEffect(ManaColor.GREEN)),
+                List.of(new PutCounterOnSourceCost(CounterType.MINUS_ZERO_MINUS_ONE), new AwardManaEffect(ManaColor.GREEN)),
                 "Put a -0/-1 counter on this creature: Add {G}. Activate only once each turn.",
                 1));
     }

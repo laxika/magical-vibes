@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.DoesntUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnSourceCost;
@@ -24,7 +25,7 @@ public class SinkingFeeling extends Card {
                         new ActivatedAbility(
                                 false,
                                 "{1}",
-                                List.of(new PutCounterOnSourceCost(), new UntapPermanentsEffect(Subjects.source())),
+                                List.of(new PutCounterOnSourceCost(CounterType.MINUS_ONE_MINUS_ONE), new UntapPermanentsEffect(Subjects.source())),
                                 "{1}, Put a -1/-1 counter on this creature: Untap this creature."
                         ),
                         Subjects.attachedCreature()

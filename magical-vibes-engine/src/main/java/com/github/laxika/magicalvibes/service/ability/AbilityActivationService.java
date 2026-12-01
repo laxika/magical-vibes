@@ -107,7 +107,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCardExiledWithSourceIntoGr
 import com.github.laxika.magicalvibes.model.effect.PutCardsFromGraveyardOnBottomOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnSourceCost;
-import com.github.laxika.magicalvibes.model.effect.PutTypedCounterOnSourceCost;
 import com.github.laxika.magicalvibes.model.effect.RegisterDrawCardsAtNextUpkeepEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledPermanentCost;
@@ -5379,60 +5378,13 @@ public class AbilityActivationService {
 
         deferActivatedAbilityCostTriggers(gameData, stackSizeBeforeCounterRemovalCosts);
 
-        // Pay put-counter cost: put counters on the source (e.g. "Put a -1/-1 counter on this creature: ...")
+        // Pay put-counter cost (e.g. "Put a -1/-1 counter on this creature: ...", "Put a verse counter on Yisan: ...")
         Optional<PutCounterOnSourceCost> putCounterCost = abilityEffects.stream()
                 .filter(e -> e instanceof PutCounterOnSourceCost)
                 .map(e -> (PutCounterOnSourceCost) e)
                 .findFirst();
         if (putCounterCost.isPresent() && !gameQueryService.cantHaveCounters(gameData, permanent)) {
             PutCounterOnSourceCost c = putCounterCost.get();
-            int placedCount = c.count();
-            boolean placed = false;
-            if (c.powerModifier() > 0) {
-                placedCount = gameQueryService.doublePlusOnePlusOneCounters(gameData, permanent, placedCount);
-                if (placedCount > 0) {
-                    permanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + placedCount);
-                    permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
-                            gameData, permanent, playerId, placedCount);
-                    permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnCreature(
-                            gameData, permanent, playerId);
-                    placed = true;
-                }
-            } else if (c.powerModifier() == 0 && c.toughnessModifier() < 0) {
-                // -0/-1 counters (Wall of Roots) are a different kind from -1/-1, so -1/-1 replacement effects do not apply.
-                placedCount = gameQueryService.replaceCounters(
-                        gameData, permanent, CounterType.MINUS_ZERO_MINUS_ONE, placedCount);
-                permanent.setCounterCount(CounterType.MINUS_ZERO_MINUS_ONE, permanent.getCounterCount(CounterType.MINUS_ZERO_MINUS_ONE) + placedCount);
-                placed = placedCount > 0;
-            } else if (!gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent)) {
-                // Vizier of Remedies reduces the -1/-1 counters put on as a cost (e.g. Devoted Druid).
-                placedCount = gameQueryService.reduceMinusOneMinusOneCounters(gameData, permanent, placedCount);
-                if (placedCount > 0) {
-                    permanent.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, permanent.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE) + placedCount);
-                    placed = true;
-                }
-            }
-            if (placed) {
-                gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.YOU_PUT_COUNTERS,
-                        playerId, placedCount));
-                if (gameQueryService.isCreature(gameData, permanent)) {
-                    gameData.playersWhoPutCountersOnCreaturesThisTurn.add(playerId);
-                }
-                String counterLabel = c.powerModifier() == 0 && c.toughnessModifier() < 0
-                        ? "-0/" + c.toughnessModifier()
-                        : String.format("%+d/%+d", c.powerModifier(), c.toughnessModifier());
-                String counterWord = placedCount == 1 ? "a " + counterLabel + " counter" : placedCount + " " + counterLabel + " counters";
-                gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " puts " + counterWord + " on ", permanent.getCard(), "."));
-            }
-        }
-
-        // Pay put-typed-counter cost (e.g. "Put a verse counter on this creature: ...")
-        Optional<PutTypedCounterOnSourceCost> typedCounterCost = abilityEffects.stream()
-                .filter(e -> e instanceof PutTypedCounterOnSourceCost)
-                .map(e -> (PutTypedCounterOnSourceCost) e)
-                .findFirst();
-        if (typedCounterCost.isPresent() && !gameQueryService.cantHaveCounters(gameData, permanent)) {
-            PutTypedCounterOnSourceCost c = typedCounterCost.get();
             int placedCount = gameQueryService.replaceCounters(gameData, permanent, c.counterType(), c.count());
             permanent.setCounterCount(c.counterType(), permanent.getCounterCount(c.counterType()) + placedCount);
             if (placedCount > 0) {
@@ -5449,9 +5401,17 @@ public class AbilityActivationService {
                 permanentCounterSupport.recordPlusOnePlusOneCountersPutOnControlledCreaturesThisTurn(
                         gameData, permanent, placedCount, playerId);
             }
-            String counterLabel = c.counterType().name().toLowerCase().replace('_', ' ');
+            String counterLabel = switch (c.counterType()) {
+                case PLUS_ONE_PLUS_ONE -> "+1/+1";
+                case MINUS_ONE_MINUS_ONE -> "-1/-1";
+                case MINUS_ZERO_MINUS_ONE -> "-0/-1";
+                default -> c.counterType().name().toLowerCase().replace('_', ' ');
+            };
             String counterWord = placedCount == 1 ? "a " + counterLabel + " counter" : placedCount + " " + counterLabel + " counters";
-            gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " puts " + counterWord + " on ", permanent.getCard(), "."));
+            if (placedCount > 0) {
+                gameLogService.append(gameData, GameLog.textCardText(
+                        player.getUsername() + " puts " + counterWord + " on ", permanent.getCard(), "."));
+            }
         }
 
         // Pay "tap enchanted permanent" cost (Earthlore): the Aura's target, not the Aura, taps.
@@ -7105,19 +7065,14 @@ public class AbilityActivationService {
             throw new IllegalStateException("Activate only if this creature has another activated ability");
         }
 
-        if (abilityEffects.stream().anyMatch(effect -> effect instanceof PutCounterOnSourceCost
-                || effect instanceof PutTypedCounterOnSourceCost)
+        if (abilityEffects.stream().anyMatch(PutCounterOnSourceCost.class::isInstance)
                 && gameQueryService.cantHaveCounters(gameData, permanent)) {
             throw new IllegalStateException("Counters can't be put on this permanent");
         }
         boolean requiresMinusCounters = abilityEffects.stream().anyMatch(effect ->
-                effect instanceof PutCounterOnSourceCost cost && cost.powerModifier() < 0
-                        || effect instanceof PutTypedCounterOnSourceCost typedCost
-                        && typedCost.counterType() == CounterType.MINUS_ONE_MINUS_ONE);
+                effect instanceof PutCounterOnSourceCost cost && cost.counterType() == CounterType.MINUS_ONE_MINUS_ONE);
         boolean requiresPlusCounters = abilityEffects.stream().anyMatch(effect ->
-                effect instanceof PutCounterOnSourceCost cost && cost.powerModifier() > 0
-                        || effect instanceof PutTypedCounterOnSourceCost typedCost
-                        && typedCost.counterType() == CounterType.PLUS_ONE_PLUS_ONE);
+                effect instanceof PutCounterOnSourceCost cost && cost.counterType() == CounterType.PLUS_ONE_PLUS_ONE);
         if ((requiresMinusCounters && gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent))
                 || (requiresPlusCounters && gameQueryService.cantHavePlusOnePlusOneCounters(gameData, permanent))) {
             throw new IllegalStateException("Required counters can't be put on this permanent");

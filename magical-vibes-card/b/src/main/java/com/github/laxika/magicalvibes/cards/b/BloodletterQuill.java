@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.PutTypedCounterOnSourceCost;
+import com.github.laxika.magicalvibes.model.effect.PutCounterOnSourceCost;
 
 import java.util.List;
 
@@ -21,7 +21,7 @@ public class BloodletterQuill extends Card {
                 true,
                 "{2}",
                 List.of(
-                        new PutTypedCounterOnSourceCost(CounterType.BLOOD),
+                        new PutCounterOnSourceCost(CounterType.BLOOD),
                         new DrawCardEffect(1),
                         new LoseLifeEffect(new CountersOnSource(CounterType.BLOOD), Subjects.you())
                 ),

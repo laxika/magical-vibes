@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.MillControllerCost;
 import com.github.laxika.magicalvibes.model.effect.PayEchoCost;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.PutCardsFromGraveyardOnBottomOfLibraryCost;
-import com.github.laxika.magicalvibes.model.effect.PutTypedCounterOnSourceCost;
+import com.github.laxika.magicalvibes.model.effect.PutCounterOnSourceCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledPermanentCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardToHandCost;
@@ -849,7 +849,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                 String cards = mill.count() == 1 ? "a card" : countWord(mill.count()) + " cards";
                 yield new Ransom(cost, "Mill " + cards, "mills " + cards, "mill " + cards);
             }
-            case PutTypedCounterOnSourceCost counter -> {
+            case PutCounterOnSourceCost counter -> {
                 String what = counters(counter.count(), counter.counterType()) + " on "
                         + FaceDownVisibility.sourceName(gameData, entry);
                 yield new Ransom(cost, "Put " + what, "puts " + what, "put " + what);

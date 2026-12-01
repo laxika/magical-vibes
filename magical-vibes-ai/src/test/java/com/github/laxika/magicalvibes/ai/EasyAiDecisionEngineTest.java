@@ -143,7 +143,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
-import com.github.laxika.magicalvibes.model.effect.ReturnCreatureToHandCost;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
@@ -1821,12 +1821,13 @@ class EasyAiDecisionEngineTest {
 
     @Test
     @DisplayName("Easy AI passes sacrificePermanentId for a return-to-hand additional cast cost")
-    void passesSacrificePermanentIdForReturnCreatureToHandCost() throws Exception {
+    void passesSacrificePermanentIdForReturnPermanentToHandCost() throws Exception {
         Card bounceSpell = new Card();
         bounceSpell.setName("Test Bounce Cost Spell");
         bounceSpell.setType(CardType.SORCERY);
         bounceSpell.setManaCost("{R}");
-        bounceSpell.addCastingCost(new ReturnCreatureToHandCost());
+        bounceSpell.addCastingCost(ReturnPermanentToHandCost.youControl(
+                new PermanentIsCreaturePredicate(), "creature you control"));
         gd.playerHands.get(aiPlayer.getId()).add(bounceSpell);
 
         ManaPool pool = gd.playerManaPools.get(aiPlayer.getId());

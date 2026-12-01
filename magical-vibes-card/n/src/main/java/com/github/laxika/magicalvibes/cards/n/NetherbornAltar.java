@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.PutTypedCounterOnSourceCost;
+import com.github.laxika.magicalvibes.model.effect.PutCounterOnSourceCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsCommanderPredicate;
 
@@ -24,7 +24,7 @@ public class NetherbornAltar extends Card {
                 true,
                 null,
                 List.of(
-                        new PutTypedCounterOnSourceCost(CounterType.SOUL),
+                        new PutCounterOnSourceCost(CounterType.SOUL),
                         ChooseCardEffect.oneOf(Subjects.cardsInYourCommandZone(new CardIsCommanderPredicate()),
                                 "a commander to put into your hand"),
                         new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.CHOOSE)),

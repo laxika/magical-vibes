@@ -22,7 +22,7 @@ import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.PutCardsFromSingleGraveyardOnBottomOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnOpponentCreatureCost;
-import com.github.laxika.magicalvibes.model.effect.PutTypedCounterOnSourceCost;
+import com.github.laxika.magicalvibes.model.effect.PutCounterOnSourceCost;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
@@ -108,7 +108,7 @@ public class CumulativeUpkeepEffectHandler implements NormalEffectHandlerBean {
             return new OpponentCreatesTokensCost(ageCounters, e.opponentTokenPerAge());
         }
         if (e.counterTypePerAge() != null) {
-            return new PutTypedCounterOnSourceCost(e.counterTypePerAge(), ageCounters);
+            return new PutCounterOnSourceCost(e.counterTypePerAge(), ageCounters);
         }
         if (e.opponentCreatureCounterTypePerAge() != null) {
             return new PutCounterOnOpponentCreatureCost(e.opponentCreatureCounterTypePerAge(), ageCounters);

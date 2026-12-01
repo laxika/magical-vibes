@@ -107,7 +107,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileAnyNumberOfCardsFromGrav
 import com.github.laxika.magicalvibes.model.effect.ExileAnyNumberOfCardsFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetGraveyardCardsAndSeparateIntoPilesEffect;
@@ -665,22 +665,6 @@ public class SpellCastingService {
             case CHARGE -> "charge";
             default -> counterType.name().toLowerCase();
         };
-    }
-
-    /**
-     * Pays a spell's "as an additional cost to cast this spell, return a creature you control to its
-     * owner's hand" cost (e.g. Familiar's Ruse). The creature is supplied via {@code sacrificePermanentId}.
-     */
-    private void payReturnCreatureToHandCost(GameData gameData, Player player, Card card, UUID returnPermanentId) {
-        Permanent toReturn = additionalSpellCostService.validateReturnCreatureToHandCost(gameData, player, card, returnPermanentId);
-        permanentRemovalService.removePermanentToHand(gameData, toReturn);
-        gameLogService.append(gameData, GameLog.builder()
-                .text(player.getUsername() + " returns ")
-                .card(toReturn.getCard())
-                .text(" to hand for ")
-                .card(card)
-                .text(".")
-                .build());
     }
 
     /**
@@ -8242,8 +8226,8 @@ public class SpellCastingService {
                 gameData, player, card, selection.sacrificePermanentId(), costs, resolvedXValue,
                 announcedXValue);
         resolvedXValue = sacrificeCostPayment.resolvedXValue();
-        ExiledCostPayment exiledCostPayment = payExileCreatureCost(
-                gameData, player, card, costs.exileCreatureCost(), selection.sacrificePermanentId());
+        ExiledCostPayment exiledCostPayment = payExilePermanentCost(
+                gameData, player, card, costs.exilePermanentCost(), selection.sacrificePermanentId());
         payMultipleSacrificeCost(gameData, player, card, costs.sacrificeMultiplePermanentsCost(),
                 selection.sacrificePermanentIds());
         paySacrificeFractionRoundedUpCost(gameData, player, card, costs.sacrificeFractionRoundedUpCost(),
@@ -8288,9 +8272,6 @@ public class SpellCastingService {
             }
         }
         payForageCost(gameData, player, card, costs.forageCost(), selection);
-        if (costs.returnCreatureToHand()) {
-            payReturnCreatureToHandCost(gameData, player, card, selection.sacrificePermanentId());
-        }
         payPutCounterOnControlledCreatureCost(gameData, player, card, costs.putCounterCost(), selection.sacrificePermanentId(),
                 announcedXValue);
         if (costs.exileGraveyardCost() != null && costs.exileGraveyardCost().trackExiledPower()) {
@@ -8347,19 +8328,24 @@ public class SpellCastingService {
                 exiledCostPayment.cardSnapshot(), tappedPermanentIds, delvedCardIds);
     }
 
-    private ExiledCostPayment payExileCreatureCost(GameData gameData, Player player, Card card,
-                                                    ExileCreatureCost cost, UUID permanentId) {
+    /**
+     * Pays a spell's "exile a [permanent] you control" additional cost: the permanent is exiled linked to the spell's
+     * card, so a permanent spell's "until this leaves the battlefield" or "cards exiled with it" finds it (Fear of
+     * Abduction), and its last characteristics are kept for the spell's effects (Soul Exchange's Thrull check).
+     */
+    private ExiledCostPayment payExilePermanentCost(GameData gameData, Player player, Card card,
+                                                    ExilePermanentCost cost, UUID permanentId) {
         if (cost == null) {
             return new ExiledCostPayment(null, null);
         }
-        Permanent toExile = additionalSpellCostService.validateSinglePermanentCost(gameData, player, card,
-                permanentId, "a creature", p -> gameQueryService.isCreature(gameData, p));
+        Permanent toExile = additionalSpellCostService.validateExilePermanentCost(gameData, player, card, cost,
+                permanentId);
         Card exiledCard = toExile.getCard();
         Card exiledCostSnapshot = permanentRemovalService.snapshotEffectivePermanentCard(gameData, toExile);
         // Linked to the spell's card id so the battlefield entry moves the link onto the new permanent
         // (see StackResolutionService), letting "until this leaves the battlefield" return it later.
         if (!permanentRemovalService.removePermanentToExile(gameData, toExile, card.getId())) {
-            throw new IllegalStateException("Creature is no longer on the battlefield");
+            throw new IllegalStateException("Permanent is no longer on the battlefield");
         }
         gameLogService.append(gameData, GameLog.builder()
                 .text(player.getUsername() + " exiles ")
@@ -10828,7 +10814,6 @@ public class SpellCastingService {
         boolean hasUnsupportedAdditionalCost = additionalCosts.sacrificeAllCost() != null
                 || additionalCosts.anyOfCost() != null && graveyardForageOrMana == null
                 || additionalCosts.returnPermanentToHand() != null
-                || additionalCosts.returnCreatureToHand()
                 || additionalCosts.putCounterCost() != null
                 || additionalCosts.exileAnyNumberOfCardsFromHandCost() != null
                 || additionalCosts.exileGraveyardCost() != null

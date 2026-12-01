@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -72,6 +73,54 @@ class AdditionalSpellCostServiceTest {
 
             assertThat(costs.sacrificePermanentCost()).isNull();
             assertThat(costs.sacrificeMultiplePermanentsCost()).isSameAs(several);
+        }
+    }
+
+    @Nested
+    @DisplayName("validateExilePermanentCost")
+    class ValidateExilePermanentCost {
+
+        private final ExilePermanentCost exileCreature =
+                new ExilePermanentCost(new PermanentIsCreaturePredicate(), "a creature", false);
+        private final Player player = new Player(UUID.randomUUID(), "Player1");
+        private final Card spell = new Card();
+
+        @Test
+        @DisplayName("A spell's exile cost is paid with a matching permanent its caster controls")
+        void matchingControlledPermanentIsTheOneExiled() {
+            when(gameQueryService.findPermanentById(gd, permanent.getId())).thenReturn(permanent);
+            when(gameQueryService.findPermanentController(gd, permanent.getId())).thenReturn(player.getId());
+            when(predicateEvaluationService.matchesPermanentPredicate(gd, permanent, exileCreature.filter()))
+                    .thenReturn(true);
+
+            assertThat(svc.validateExilePermanentCost(gd, player, spell, exileCreature, permanent.getId()))
+                    .isSameAs(permanent);
+        }
+
+        @Test
+        @DisplayName("A permanent that doesn't match the cost's filter can't pay it")
+        void nonMatchingPermanentIsRefused() {
+            when(gameQueryService.findPermanentById(gd, permanent.getId())).thenReturn(permanent);
+            when(gameQueryService.findPermanentController(gd, permanent.getId())).thenReturn(player.getId());
+            when(predicateEvaluationService.matchesPermanentPredicate(gd, permanent, exileCreature.filter()))
+                    .thenReturn(false);
+
+            assertThatThrownBy(() -> svc.validateExilePermanentCost(gd, player, spell, exileCreature,
+                    permanent.getId()))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("a creature");
+        }
+
+        @Test
+        @DisplayName("A permanent another player controls can't pay it")
+        void opponentsPermanentIsRefused() {
+            when(gameQueryService.findPermanentById(gd, permanent.getId())).thenReturn(permanent);
+            when(gameQueryService.findPermanentController(gd, permanent.getId())).thenReturn(UUID.randomUUID());
+
+            assertThatThrownBy(() -> svc.validateExilePermanentCost(gd, player, spell, exileCreature,
+                    permanent.getId()))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("you control");
         }
     }
 

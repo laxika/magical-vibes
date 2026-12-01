@@ -17,7 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.MillControllerCost;
 import com.github.laxika.magicalvibes.model.effect.PayEchoCost;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.PutCardsFromGraveyardOnBottomOfLibraryCost;
-import com.github.laxika.magicalvibes.model.effect.PutTypedCounterOnSourceCost;
+import com.github.laxika.magicalvibes.model.effect.PutCounterOnSourceCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledPermanentCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardToHandCost;
@@ -317,7 +317,7 @@ public class SpellEvaluator {
             case MillControllerCost mill -> mill.count() * 0.25;
             case RemoveCounterFromSourceCost counters -> counters.count() * 1.0;
             case RemoveCounterFromControlledPermanentCost counters -> counters.count() * 1.0;
-            case PutTypedCounterOnSourceCost ignored -> 0;
+            case PutCounterOnSourceCost ignored -> 0;
             case FlipCoinsCost flip -> flip.count() * 0.5;
             case OpponentCreatesTokensCost tokens -> tokens.count() * 2.0;
             case PutCounterOnOpponentCreatureCost counters -> counters.count() * 1.0;

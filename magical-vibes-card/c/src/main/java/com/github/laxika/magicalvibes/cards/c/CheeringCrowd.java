@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.TotalCountersOnSource;
 import com.github.laxika.magicalvibes.model.effect.AwardManaToActivePlayerEffect;
-import com.github.laxika.magicalvibes.model.effect.PutTypedCounterOnSourceCost;
+import com.github.laxika.magicalvibes.model.effect.PutCounterOnSourceCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -20,7 +20,7 @@ public class CheeringCrowd extends Card {
     public CheeringCrowd() {
         addTrigger(Triggers.precombatMainPhase(ActivePlayer.ANY),
                 UnlessPaysEffect.mayPay(Subjects.activePlayer(),
-                        new PutTypedCounterOnSourceCost(CounterType.PLUS_ONE_PLUS_ONE),
+                        new PutCounterOnSourceCost(CounterType.PLUS_ONE_PLUS_ONE),
                         new AwardManaToActivePlayerEffect(ManaColor.COLORLESS, new TotalCountersOnSource())));
     }
 }

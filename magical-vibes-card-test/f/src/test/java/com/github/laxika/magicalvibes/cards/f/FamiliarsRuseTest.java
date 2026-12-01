@@ -107,7 +107,7 @@ class FamiliarsRuseTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstantWithSacrifice(player2, 0, target.getId(), artifact.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must be a creature");
+                .hasMessageContaining("does not match the return cost");
     }
 
     @Test

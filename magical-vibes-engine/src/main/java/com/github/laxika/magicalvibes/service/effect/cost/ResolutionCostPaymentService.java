@@ -19,7 +19,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.LibraryExileSuppor
 import com.github.laxika.magicalvibes.model.effect.MillControllerCost;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.PutCardsFromGraveyardOnBottomOfLibraryCost;
-import com.github.laxika.magicalvibes.model.effect.PutTypedCounterOnSourceCost;
+import com.github.laxika.magicalvibes.model.effect.PutCounterOnSourceCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledPermanentCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardToHandCost;
@@ -411,7 +411,7 @@ public class ResolutionCostPaymentService {
                     !graveyardReturnIndices(gameData, payerId, toHand, entry).isEmpty();
             case MillControllerCost mill -> gameData.playerDecks.getOrDefault(payerId, List.of()).size()
                     >= mill.count();
-            case PutTypedCounterOnSourceCost counter -> sourceForCounter(gameData, entry, counter) != null;
+            case PutCounterOnSourceCost counter -> sourceForCounter(gameData, entry, counter) != null;
             case LandDropCost ignored -> hasLandDropLeft(gameData, payerId);
             case SacrificeCreaturesWithTotalPowerCost power ->
                     reachablePower(gameData, powerCandidates(gameData, payerId, entry)) >= power.totalPower();
@@ -879,7 +879,7 @@ public class ResolutionCostPaymentService {
                 graveyardService.resolveMillPlayer(gameData, payerId, mill.count());
                 yield afterImmediatePayment(gameData);
             }
-            case PutTypedCounterOnSourceCost counter -> {
+            case PutCounterOnSourceCost counter -> {
                 Permanent source = sourceForCounter(gameData, payment.entry(), counter);
                 if (source == null) {
                     yield Outcome.NOT_PAID;
@@ -1444,7 +1444,7 @@ public class ResolutionCostPaymentService {
     }
 
     /** The resolving entry's source while it is that permanent and can get {@code counter}'s kind of counter. */
-    private Permanent sourceForCounter(GameData gameData, StackEntry entry, PutTypedCounterOnSourceCost counter) {
+    private Permanent sourceForCounter(GameData gameData, StackEntry entry, PutCounterOnSourceCost counter) {
         Permanent source = entry == null || entry.getSourcePermanentId() == null ? null
                 : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         if (source == null || gameQueryService.cantHaveCounters(gameData, source)) {

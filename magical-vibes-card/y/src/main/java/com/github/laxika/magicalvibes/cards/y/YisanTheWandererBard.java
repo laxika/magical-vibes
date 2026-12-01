@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.effect.ManaValueBound;
-import com.github.laxika.magicalvibes.model.effect.PutTypedCounterOnSourceCost;
+import com.github.laxika.magicalvibes.model.effect.PutCounterOnSourceCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -25,7 +25,7 @@ public class YisanTheWandererBard extends Card {
                 true,
                 "{2}{G}",
                 List.of(
-                        new PutTypedCounterOnSourceCost(CounterType.VERSE),
+                        new PutCounterOnSourceCost(CounterType.VERSE),
                         // The verse counter is paid as a cost, so it already counts toward the mana value.
                         new SearchLibraryEffect(
                                 new CardTypePredicate(CardType.CREATURE),
