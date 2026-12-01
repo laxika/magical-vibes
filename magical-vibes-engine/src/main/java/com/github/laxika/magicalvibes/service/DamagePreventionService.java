@@ -904,9 +904,18 @@ public class DamagePreventionService {
                 }));
         steps.add(step("ControlledPermanentRedirectShield", "Redirect the damage (Divine Deflection)", ReplacementOption.Kind.REDIRECT, false,
                 (gd, c, damage) -> preventable(gd, c) && controllerOf(gd, c.permanent()) != null
-                        && hasControlledPermanentRedirectShield(gd, controllerOf(gd, c.permanent()), c.permanent().getId()),
+                        && hasControlledPermanentRedirectShield(gd, controllerOf(gd, c.permanent()), c.permanent().getId(),
+                        null),
                 (gd, c, damage) -> applyRedirectShields(gd, controllerOf(gd, c.permanent()), c.permanent().getId(),
-                        damage, true, c.combatDamage())));
+                        null, damage, true, c.combatDamage())));
+        steps.add(step("ChosenSourceControlledPermanentRedirectShield",
+                "Prevent the damage from the chosen source (Refraction Trap)", prevention, false,
+                (gd, c, damage) -> preventable(gd, c) && c.damageSourceKey() != null
+                        && controllerOf(gd, c.permanent()) != null
+                        && hasControlledPermanentRedirectShield(gd, controllerOf(gd, c.permanent()), c.permanent().getId(),
+                        c.damageSourceKey()),
+                (gd, c, damage) -> applyRedirectShields(gd, controllerOf(gd, c.permanent()), c.permanent().getId(),
+                        c.damageSourceKey(), damage, true, c.combatDamage())));
         steps.add(step("GlobalPreventionShield", "Prevent damage with the shared shield", prevention, false,
                 (gd, c, damage) -> preventable(gd, c) && gd.globalDamagePreventionShield() > 0,
                 (gd, c, damage) -> applyGlobalPreventionShield(gd, damage, c.combatDamage())));
@@ -1003,10 +1012,22 @@ public class DamagePreventionService {
                 && GameQueryService.permanentHasSubtype(permanent, CardSubtype.EQUIPMENT));
     }
 
-    private boolean hasControlledPermanentRedirectShield(GameData gameData, UUID controllerId, UUID permanentId) {
-        return gameData.shields(DamageRedirectShield.class).stream().anyMatch(shield -> shield.protectedPermanentId() != null
-                ? shield.protectedPermanentId().equals(permanentId)
-                : shield.protectedPlayerId().equals(controllerId) && shield.coversControlledPermanents());
+    private boolean hasControlledPermanentRedirectShield(GameData gameData, UUID controllerId, UUID permanentId,
+                                                         UUID sourceId) {
+        return gameData.shields(DamageRedirectShield.class).stream().anyMatch(shield ->
+                redirectShieldMatchesSource(gameData, shield, sourceId) && (shield.protectedPermanentId() != null
+                        ? shield.protectedPermanentId().equals(permanentId)
+                        : shield.protectedPlayerId().equals(controllerId) && shield.coversControlledPermanents()));
+    }
+
+    /**
+     * Which {@link DamageRedirectShield}s a lookup is about: with a {@code null} {@code sourceId} those against any
+     * source's damage, asked once about all the damage the recipient is dealt; otherwise those against only that
+     * source's damage, asked about each source's portion, which a chosen spell's permanent still is (CR 609.7a).
+     */
+    private boolean redirectShieldMatchesSource(GameData gameData, DamageRedirectShield shield, UUID sourceId) {
+        return sourceId == null ? shield.damageSourceId() == null
+                : shield.damageSourceId() != null && chosenSourceMatches(gameData, shield.damageSourceId(), sourceId);
     }
 
     /**
@@ -1511,21 +1532,14 @@ public class DamagePreventionService {
      * in {@link GameData#pendingRedirectDamage} for the caller to deal after damage processing.
      * Returns the remaining damage after redirect shield prevention.
      */
-    private int applyRedirectShields(GameData gameData, UUID playerId, int damage) {
-        return applyRedirectShields(gameData, playerId, null, damage, false, false);
-    }
-
     /**
+     * @param sourceId               the identity of the damage's source for the shields naming one, or {@code null}
+     *                               for the shields against any source
      * @param forControlledPermanent when {@code true} the damage is being dealt to a permanent the
      *                               player controls, so only shields that cover their permanents
      *                               (Divine Deflection) apply
      */
-    private int applyRedirectShields(GameData gameData, UUID playerId, UUID permanentId, int damage,
-                                     boolean forControlledPermanent) {
-        return applyRedirectShields(gameData, playerId, permanentId, damage, forControlledPermanent, false);
-    }
-
-    private int applyRedirectShields(GameData gameData, UUID playerId, UUID permanentId, int damage,
+    private int applyRedirectShields(GameData gameData, UUID playerId, UUID permanentId, UUID sourceId, int damage,
                                      boolean forControlledPermanent, boolean combatDamage) {
         if (!gameQueryService.isDamagePreventable(gameData, combatDamage)) return damage;
         if (damage <= 0 || !gameData.hasShields(DamageRedirectShield.class)) return damage;
@@ -1534,6 +1548,7 @@ public class DamagePreventionService {
         for (FloatingContinuousEffect fe : gameData.shieldEffects(DamageRedirectShield.class)) {
             if (remaining <= 0) break;
             DamageRedirectShield shield = (DamageRedirectShield) fe.effect();
+            if (!redirectShieldMatchesSource(gameData, shield, sourceId)) continue;
             if (shield.protectedPermanentId() != null) {
                 if (!shield.protectedPermanentId().equals(permanentId)) continue;
             } else {
@@ -1553,7 +1568,8 @@ public class DamagePreventionService {
             if (prevented > 0) {
                 gameData.pendingRedirectDamage.add(new DamageRedirectShield(
                         shield.protectedPlayerId(), prevented, shield.sourcePermanentId(), shield.sourceCard(),
-                        shield.redirectTargetId(), shield.coversControlledPermanents(), shield.protectedPermanentId()));
+                        shield.redirectTargetId(), shield.coversControlledPermanents(), shield.protectedPermanentId(),
+                        shield.damageSourceId()));
             }
         }
 
@@ -2181,6 +2197,17 @@ public class DamagePreventionService {
      * @return the remaining damage after redirection
      */
     public int applySourceRedirectShields(GameData gameData, UUID protectedPlayerId, UUID sourcePermanentId, int damage) {
+        return applySourceRedirectShields(gameData, protectedPlayerId, sourcePermanentId, damage, null);
+    }
+
+    /**
+     * As {@link #applySourceRedirectShields(GameData, UUID, UUID, int)}, for damage dealt to
+     * {@code recipientPermanent} (a permanent {@code protectedPlayerId} controls), or to the player when it is
+     * {@code null}. A shield limited to some of the player's permanents (Shining Shoal's "creatures you control")
+     * covers only those, judged as the damage would be dealt.
+     */
+    public int applySourceRedirectShields(GameData gameData, UUID protectedPlayerId, UUID sourcePermanentId, int damage,
+                                          Permanent recipientPermanent) {
         // No isDamagePreventable check — this is redirection (replacement), not prevention
         if (damage <= 0 || sourcePermanentId == null || !gameData.hasShields(SourceDamageRedirectShield.class)) return damage;
 
@@ -2188,8 +2215,7 @@ public class DamagePreventionService {
         for (FloatingContinuousEffect fe : gameData.shieldEffects(SourceDamageRedirectShield.class)) {
             if (remaining <= 0) break;
             SourceDamageRedirectShield shield = (SourceDamageRedirectShield) fe.effect();
-            if (!shield.protectedPlayerId().equals(protectedPlayerId) || !shield.damageSourceId().equals(sourcePermanentId)
-                    || !isRedirectDestination(gameData, shield.redirectTargetId()))
+            if (!sourceRedirectShieldCovers(gameData, shield, protectedPlayerId, sourcePermanentId, recipientPermanent))
                 continue;
 
             int prevented = Math.min(shield.remainingAmount(), remaining);
@@ -3102,15 +3128,19 @@ public class DamagePreventionService {
     }
 
     /** Vengeful Archon-style shields protecting a player; the absorbed damage is dealt elsewhere later. */
-    public int applyPlayerRedirectShields(GameData gameData, UUID playerId, int damage) {
-        return applyRedirectShields(gameData, playerId, null, damage, false, false);
+    public int applyPlayerRedirectShields(GameData gameData, UUID playerId, UUID sourceId, int damage) {
+        return applyRedirectShields(gameData, playerId, null, sourceId, damage, false, false);
     }
 
-    /** Whether a Vengeful Archon-style shield protects {@code playerId}. */
-    public boolean hasPlayerRedirectShield(GameData gameData, UUID playerId) {
+    /**
+     * Whether a Vengeful Archon-style shield protects {@code playerId}: one against any source with a {@code null}
+     * {@code sourceId}, else one against only that source's damage (Refraction Trap).
+     */
+    public boolean hasPlayerRedirectShield(GameData gameData, UUID playerId, UUID sourceId) {
         return gameData.shields(DamageRedirectShield.class).stream()
                 .anyMatch(shield -> shield.protectedPermanentId() == null
-                        && playerId.equals(shield.protectedPlayerId()));
+                        && playerId.equals(shield.protectedPlayerId())
+                        && redirectShieldMatchesSource(gameData, shield, sourceId));
     }
 
     /** Whether a Candles' Glow-style shield protects {@code targetId}. */
@@ -3250,10 +3280,29 @@ public class DamagePreventionService {
 
     /** Whether a Harm's Way-style shield redirects damage from {@code sourcePermanentId} to this player. */
     public boolean hasSourceRedirectShield(GameData gameData, UUID protectedPlayerId, UUID sourcePermanentId) {
+        return hasSourceRedirectShield(gameData, protectedPlayerId, sourcePermanentId, null);
+    }
+
+    /**
+     * Whether a Harm's Way-style shield redirects damage from {@code sourcePermanentId} to {@code recipientPermanent},
+     * a permanent {@code protectedPlayerId} controls, or to the player when it is {@code null}.
+     */
+    public boolean hasSourceRedirectShield(GameData gameData, UUID protectedPlayerId, UUID sourcePermanentId,
+                                           Permanent recipientPermanent) {
         return sourcePermanentId != null && gameData.shields(SourceDamageRedirectShield.class).stream()
-                .anyMatch(shield -> shield.protectedPlayerId().equals(protectedPlayerId)
-                        && shield.damageSourceId().equals(sourcePermanentId)
-                        && isRedirectDestination(gameData, shield.redirectTargetId()));
+                .anyMatch(shield -> sourceRedirectShieldCovers(gameData, shield, protectedPlayerId, sourcePermanentId,
+                        recipientPermanent));
+    }
+
+    private boolean sourceRedirectShieldCovers(GameData gameData, SourceDamageRedirectShield shield,
+                                               UUID protectedPlayerId, UUID sourcePermanentId,
+                                               Permanent recipientPermanent) {
+        return shield.protectedPlayerId().equals(protectedPlayerId)
+                && shield.damageSourceId().equals(sourcePermanentId)
+                && (recipientPermanent == null || shield.protectedPermanentFilter() == null
+                        || predicateEvaluationService.matchesPermanentPredicate(gameData, recipientPermanent,
+                                shield.protectedPermanentFilter()))
+                && isRedirectDestination(gameData, shield.redirectTargetId());
     }
     /** Whether Glarecaster's shared shield redirects the next damage to this player. */
     public boolean hasSourcePermanentAndControllerNextDamageRedirectToPlayer(GameData gameData,
@@ -3453,8 +3502,9 @@ public class DamagePreventionService {
     }
 
     /** Vengeful Archon-style shields protecting a player from combat or noncombat damage. */
-    public int applyPlayerRedirectShields(GameData gameData, UUID playerId, int damage, boolean combatDamage) {
-        return applyRedirectShields(gameData, playerId, null, damage, false, combatDamage);
+    public int applyPlayerRedirectShields(GameData gameData, UUID playerId, UUID sourceId, int damage,
+                                          boolean combatDamage) {
+        return applyRedirectShields(gameData, playerId, null, sourceId, damage, false, combatDamage);
     }
 
     /** Fixed per-source prevention covering a player and their creatures, for damage from {@code damageSource}. */

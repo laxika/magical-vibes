@@ -16,7 +16,7 @@ public class ShiningShoal extends Card {
 
     public ShiningShoal() {
         addSpellEffect(ChooseDamageSourceEffect.any());
-        addSpellEffect(PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect.forX());
+        addSpellEffect(PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect.forXToYouAndYourCreatures());
         addCastingOption(new AlternateHandCast(List.of(
                 ExileCardsFromHandCastingCost.withManaValueX(new CardColorPredicate(CardColor.WHITE), "white"))));
     }

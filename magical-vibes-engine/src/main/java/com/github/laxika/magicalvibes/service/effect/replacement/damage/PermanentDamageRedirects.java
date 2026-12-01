@@ -62,9 +62,9 @@ class PermanentDamageRedirects extends PermanentDamageCandidateSource {
                         ctx -> ctx.targetControllerId() != null
                                 && (ctx.sourcePermanentId() != null || ctx.entry() != null)
                                 && prevention.hasSourceRedirectShield(
-                                ctx.gameData(), ctx.targetControllerId(), chosenSourceId(ctx)),
+                                ctx.gameData(), ctx.targetControllerId(), chosenSourceId(ctx), ctx.target()),
                         ctx -> prevention.applySourceRedirectShields(ctx.gameData(), ctx.targetControllerId(),
-                                chosenSourceId(ctx), ctx.amount())),
+                                chosenSourceId(ctx), ctx.amount(), ctx.target())),
                 new Rule<PermanentDamageContext>("TurnRedirectToCreature", REDIRECT, false,
                         ctx -> redirectable(ctx) && !turnRedirectAlreadyMoved(ctx)
                                 ? prevention.applicableTurnDamageRedirectToCreatureShields(ctx.gameData(),

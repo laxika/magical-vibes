@@ -21,8 +21,8 @@ import java.util.UUID;
 
 /**
  * Resolves {@link PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect}: a {@link SourceDamageRedirectShield} over
- * its controller and their permanents for each source the effect names, sized by the evaluated amount, sending the
- * damage to the entry's target. Nothing happens without a target, a positive amount or a source.
+ * its controller and the permanents they control that the effect covers, for each source the effect names, sized by
+ * the evaluated amount, sending the damage to the entry's target. Nothing happens without a target, a positive amount or a source.
  */
 @Component
 @RequiredArgsConstructor
@@ -51,13 +51,15 @@ public class PreventDamageFromChosenSourceAndRedirectToAnyTargetEffectHandler im
 
         String playerName = gameData.playerIdToName.get(controllerId);
         for (UUID sourceId : subjectResolutionService.damageSourceIds(gameData, entry, effect, e.source())) {
-            gameData.addShield(new SourceDamageRedirectShield(controllerId, sourceId, amount, redirectTargetId));
+            gameData.addShield(new SourceDamageRedirectShield(controllerId, sourceId, amount, redirectTargetId,
+                    e.protectedPermanents()));
             Permanent permanent = gameQueryService.findPermanentById(gameData, sourceId);
             Card sourceCard = permanent == null ? damageSourceChoiceSupport.sourceCard(gameData, sourceId) : null;
             String sourceName = permanent != null ? FaceDownVisibility.publicName(gameData, permanent)
                     : sourceCard != null ? FaceDownVisibility.publicName(gameData, sourceCard) : "the chosen source";
             gameLogService.append(gameData, GameLog.text("The next " + amount + " damage " + sourceName
-                    + " would deal to " + playerName + " or permanents " + playerName
+                    + " would deal to " + playerName + " or " + (e.protectedPermanents() == null ? "permanents"
+                    : "creatures") + " " + playerName
                     + " controls is dealt to another target instead."));
         }
     }

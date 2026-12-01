@@ -2,8 +2,11 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.c.ChainReaction;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
+import com.github.laxika.magicalvibes.cards.g.GnarledMass;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LeylineOfPunishment;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.v.VampireNighthawk;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -18,7 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({RefractionTrap.class, GrizzlyBears.class, Shock.class, GiantGrowth.class, ChainReaction.class})
+@CardUsed({RefractionTrap.class, GrizzlyBears.class, Shock.class, GiantGrowth.class, ChainReaction.class,
+        GnarledMass.class, LeylineOfPunishment.class, VampireNighthawk.class})
 class RefractionTrapTest extends BaseCardTest {
 
     @Test
@@ -177,6 +181,91 @@ class RefractionTrapTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(target.getCard());
     }
 
+    @Test
+    @DisplayName("The damage is dealt by Refraction Trap, so the chosen source's lifelink gains its controller nothing")
+    void preventedDamageIsNotTheChosenSourcesLifelinkDamage() {
+        Permanent attacker = addAttacker(player2, new VampireNighthawk());
+        castForMana(player2.getId());
+        harness.handlePermanentChosen(player1, attacker.getId());
+
+        runCombatDamage();
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("The damage is dealt by Refraction Trap, so the chosen source's deathtouch doesn't apply to it")
+    void preventedDamageIsNotTheChosenSourcesDeathtouchDamage() {
+        Permanent target = addCreatureReady(player2, new GnarledMass());
+        Permanent attacker = addAttacker(player2, new VampireNighthawk());
+        castForMana(target.getId());
+        harness.handlePermanentChosen(player1, attacker.getId());
+
+        runCombatDamage();
+
+        harness.assertLife(player1, 20);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
+        assertThat(target.getMarkedDamage()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Damage that can't be prevented is dealt normally and Refraction Trap deals none")
+    void unpreventableDamageIsNeitherPreventedNorDealtByTheTrap() {
+        harness.addToBattlefield(player2, new LeylineOfPunishment());
+        Permanent attacker = addAttacker(player2);
+        castForMana(player2.getId());
+        harness.handlePermanentChosen(player1, attacker.getId());
+
+        runCombatDamage();
+
+        harness.assertLife(player1, 18);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("A chosen burn spell's damage to you is prevented and Refraction Trap deals that much")
+    void preventsChosenSpellDamageToYou() {
+        Shock shock = new Shock();
+        harness.setHand(player2, List.of(shock));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castInstant(player2, 0, player1.getId());
+
+        castInResponse(player2.getId());
+        harness.handlePermanentChosen(player1, shock.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 18);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A chosen burn spell's damage to a creature you control is prevented and dealt by Refraction Trap")
+    void preventsChosenSpellDamageToYourCreature() {
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        Shock shock = new Shock();
+        harness.setHand(player2, List.of(shock));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castInstant(player2, 0, bears.getId());
+
+        castInResponse(player2.getId());
+        harness.handlePermanentChosen(player1, shock.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears);
+        assertThat(bears.getMarkedDamage()).isZero();
+        harness.assertLife(player2, 18);
+    }
+
+    private void castInResponse(java.util.UUID targetId) {
+        harness.setHand(player1, List.of(new RefractionTrap()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castInstant(player1, 0, targetId);
+        harness.passBothPriorities();
+    }
+
     private void castForMana(java.util.UUID targetId) {
         harness.setHand(player1, List.of(new RefractionTrap()));
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -192,7 +281,12 @@ class RefractionTrapTest extends BaseCardTest {
     }
 
     private Permanent addAttacker(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent attacker = addCreatureReady(player, new GrizzlyBears());
+        return addAttacker(player, new GrizzlyBears());
+    }
+
+    private Permanent addAttacker(com.github.laxika.magicalvibes.model.Player player,
+                                  com.github.laxika.magicalvibes.model.Card card) {
+        Permanent attacker = addCreatureReady(player, card);
         attacker.setAttacking(true);
         harness.forceActivePlayer(player);
         return attacker;

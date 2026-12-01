@@ -2,9 +2,11 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.model.SourceDamageRedirectShield;
 import com.github.laxika.magicalvibes.cards.a.AkkiRaider;
+import com.github.laxika.magicalvibes.cards.c.ChandraPyromaster;
 import com.github.laxika.magicalvibes.cards.f.FirstVolley;
 import com.github.laxika.magicalvibes.cards.f.FrostOgre;
 import com.github.laxika.magicalvibes.cards.g.GnarledMass;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -20,7 +22,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ShiningShoal.class, AkkiRaider.class, FirstVolley.class, FrostOgre.class, GnarledMass.class})
+@CardUsed({ShiningShoal.class, AkkiRaider.class, FirstVolley.class, FrostOgre.class, GnarledMass.class,
+        ChandraPyromaster.class, Shock.class})
 class ShiningShoalTest extends BaseCardTest {
 
     @Test
@@ -287,6 +290,28 @@ class ShiningShoalTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(17);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
+        assertThat(gd.shields(SourceDamageRedirectShield.class)).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Damage the chosen source would deal to a planeswalker you control is not redirected")
+    void doesNotRedirectDamageToControlledPlaneswalker() {
+        Permanent chandra = harness.addToBattlefieldAndReturn(player1, new ChandraPyromaster());
+        chandra.setCounterCount(CounterType.LOYALTY, 5);
+        Shock shock = new Shock();
+        harness.setHand(player2, List.of(shock));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castInstant(player2, 0, chandra.getId());
+
+        harness.setHand(player1, List.of(new ShiningShoal()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        harness.castInstant(player1, 0, 2, player2.getId());
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, shock.getId());
+        harness.passBothPriorities();
+
+        assertThat(chandra.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
+        harness.assertLife(player2, 20);
         assertThat(gd.shields(SourceDamageRedirectShield.class)).hasSize(1);
     }
 }

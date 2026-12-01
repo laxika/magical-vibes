@@ -20,8 +20,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Resolves {@link PreventNextDamageAndRedirectEffect}: adds a {@link DamageRedirectShield} for the evaluated amount
- * over its controller (and their permanents) or over the target creature; each point it prevents is dealt by the
- * ability's source to the redirect target. Nothing happens without a positive amount, when the protected creature is
+ * over its controller (and their permanents) or over the target creature, against any source's damage or one shield per
+ * source the effect names; each point it prevents is dealt by the ability's source to the redirect target. Nothing
+ * happens when the effect names sources but none was chosen. Nothing happens without a positive amount, when the protected creature is
  * no longer a creature on the battlefield, or when the entry's own target is gone; a shield on a target creature
  * still prevents when its separate redirect target became illegal (CR 608.2b), and then deals nothing.
  */
@@ -72,9 +73,22 @@ public class PreventNextDamageAndRedirectEffectHandler implements NormalEffectHa
             return;
         }
 
-        gameData.addShield(new DamageRedirectShield(controllerId, amount, entry.getSourcePermanentId(),
-                entry.getCard(), redirectTargetId, shield.andPermanentsYouControl(),
-                protectedCreature == null ? null : protectedCreature.getId()));
+        UUID protectedPermanentId = protectedCreature == null ? null : protectedCreature.getId();
+        List<UUID> damageSourceIds = shield.damageSource() == null ? null
+                : subjectResolutionService.damageSourceIds(gameData, entry, effect, shield.damageSource());
+        if (damageSourceIds == null) {
+            gameData.addShield(new DamageRedirectShield(controllerId, amount, entry.getSourcePermanentId(),
+                    entry.getCard(), redirectTargetId, shield.andPermanentsYouControl(), protectedPermanentId));
+        } else {
+            for (UUID damageSourceId : damageSourceIds) {
+                gameData.addShield(new DamageRedirectShield(controllerId, amount, entry.getSourcePermanentId(),
+                        entry.getCard(), redirectTargetId, shield.andPermanentsYouControl(), protectedPermanentId,
+                        damageSourceId));
+            }
+            if (damageSourceIds.isEmpty()) {
+                return;
+            }
+        }
 
         String sourceName = FaceDownVisibility.sourceName(gameData, entry);
         String protectedName = protectedCreature != null
@@ -82,7 +96,8 @@ public class PreventNextDamageAndRedirectEffectHandler implements NormalEffectHa
                 : gameData.playerIdToName.get(controllerId)
                         + (shield.andPermanentsYouControl() ? " and/or the permanents they control" : "");
         gameLogService.append(gameData, GameLog.text(sourceName + " — the next " + amount
-                + " damage that would be dealt to " + protectedName + " this turn is prevented. If damage is"
+                + " damage that " + (damageSourceIds == null ? "would be dealt" : "the chosen source would deal")
+                + " to " + protectedName + " this turn is prevented. If damage is"
                 + " prevented this way, " + sourceName + " deals that much damage to " + redirectName(gameData,
                 redirectTargetId) + "."));
     }

@@ -40,7 +40,7 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
             "ControllerAndCreaturesPerSource", "AllButOneToHero",
             "ArtifactToEnchantedCreature", "ArtifactToSelf", "CreatureSourceToSelf", "DesertsToCamelOrBanded",
             "SelfDamagePrevention", "ControlledCreaturesReduction", "HalfDamage",
-            "ControlledCreatureDamageLimit");
+            "ControlledCreatureDamageLimit", "ChosenSourceControlledPermanentRedirectShield");
 
     PermanentDamagePreventions(GameQueryService gameQueryService, GameLogService gameLogService,
                                DamagePreventionService prevention, ObjectProvider<DamageSupport> damageSupport,
@@ -312,7 +312,7 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
     }
 
     private static CreatureDamageStep.Context stepContext(PermanentDamageContext ctx) {
-        return new CreatureDamageStep.Context(ctx.target(), ctx.combat(), ctx.damageSource());
+        return new CreatureDamageStep.Context(ctx.target(), ctx.combat(), ctx.damageSource(), ctx.damageSourceKey());
     }
 
     /** A spell-only prevention, skipped when "damage can't be prevented" protects the permanent. */

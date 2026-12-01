@@ -141,6 +141,16 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource {
                             damageSupport.getObject().processEyeForAnEyeReflections(ctx.gameData());
                             return ctx.event().withAmount(remaining);
                         }),
+                effect("ChosenSourcePreventAndDealShield", PREVENTION,
+                        ctx -> preventable(ctx) && prevention.hasPlayerRedirectShield(
+                                ctx.gameData(), ctx.playerId(), ctx.damageSourceId()),
+                        ctx -> "Prevent damage from " + ctx.sourceName() + " (Refraction Trap)",
+                        ctx -> {
+                            int remaining = prevention.applyPlayerRedirectShields(ctx.gameData(), ctx.playerId(),
+                                    ctx.damageSourceId(), ctx.amount(), ctx.combat());
+                            damageSupport.getObject().processPendingRedirectDamage(ctx.gameData());
+                            return ctx.event().withAmount(remaining);
+                        }),
                 effect("ChannelHarm", PREVENTION,
                         ctx -> prevention.hasChannelHarmShield(ctx.gameData(), ctx.playerId(),
                                 ctx.sourceControllerId()),

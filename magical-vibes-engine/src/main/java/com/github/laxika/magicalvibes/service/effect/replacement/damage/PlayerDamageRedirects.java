@@ -92,11 +92,11 @@ class PlayerDamageRedirects extends PlayerDamageCandidateSource {
                                 ctx.gameData(), ctx.playerId(), ctx.entry().getSourcePermanentId(), ctx.amount()))),
                 effect("PlayerRedirectShield", REDIRECT,
                         ctx -> gameQueryService.isDamagePreventable(ctx.gameData(), ctx.combat())
-                                && prevention.hasPlayerRedirectShield(ctx.gameData(), ctx.playerId()),
+                                && prevention.hasPlayerRedirectShield(ctx.gameData(), ctx.playerId(), null),
                         ctx -> "Redirect the damage (Vengeful Archon)",
                         ctx -> {
                             int remaining = prevention.applyPlayerRedirectShields(
-                                    ctx.gameData(), ctx.playerId(), ctx.amount(), ctx.combat());
+                                    ctx.gameData(), ctx.playerId(), null, ctx.amount(), ctx.combat());
                             damageSupport.getObject().processPendingRedirectDamage(ctx.gameData());
                             return ctx.event().withAmount(remaining);
                         }).whole(),

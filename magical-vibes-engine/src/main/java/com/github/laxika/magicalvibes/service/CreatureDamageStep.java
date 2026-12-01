@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
 
+import java.util.UUID;
+
 /**
  * One replacement or prevention effect that can apply to damage dealt to a permanent, as
  * {@link DamagePreventionService#creatureDamageSteps()} lists them. The CR 616.1 ordering
@@ -30,8 +32,18 @@ public record CreatureDamageStep(String family, String label, ReplacementOption.
         this(family, label, kind, pure, applies, apply, (gameData, context, damage) -> null);
     }
 
-    /** Who the damage is dealt to and how, for the steps. */
-    public record Context(Permanent permanent, boolean combatDamage, Permanent damageSource) {}
+    /**
+     * Who the damage is dealt to and how, for the steps.
+     *
+     * @param damageSourceKey the identity source-keyed shields use: the source permanent, or the spell's card
+     */
+    public record Context(Permanent permanent, boolean combatDamage, Permanent damageSource, UUID damageSourceKey) {
+
+        /** Damage whose source is {@code damageSource}, or a spell no shield names when it is {@code null}. */
+        public Context(Permanent permanent, boolean combatDamage, Permanent damageSource) {
+            this(permanent, combatDamage, damageSource, damageSource == null ? null : damageSource.getId());
+        }
+    }
 
     @FunctionalInterface
     public interface Applies {
