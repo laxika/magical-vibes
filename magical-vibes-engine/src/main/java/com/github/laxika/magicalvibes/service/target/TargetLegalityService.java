@@ -282,8 +282,9 @@ public class TargetLegalityService {
                 .ifPresent(reason -> { throw new IllegalStateException(reason); });
     }
 
+    /** {@link #checkSpellTargetOnStack(GameData, UUID, TargetFilter, UUID, Permanent, Integer)}, thrown; a {@code null} X is not yet known. */
     public void validateSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter,
-                                           UUID controllerId, Permanent source, int xValue) {
+                                           UUID controllerId, Permanent source, Integer xValue) {
         checkSpellTargetOnStack(gameData, targetId, targetFilter, controllerId, source, xValue)
                 .ifPresent(reason -> { throw new IllegalStateException(reason); });
     }

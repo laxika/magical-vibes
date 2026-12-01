@@ -5,8 +5,11 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
-import com.github.laxika.magicalvibes.model.effect.CounterSpellIfManaValueEqualsXEffect;
+import com.github.laxika.magicalvibes.model.condition.TargetSpellMatches;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
+import com.github.laxika.magicalvibes.model.filter.StackEntryManaValueEqualsXPredicate;
 
 import java.util.List;
 
@@ -15,7 +18,9 @@ import java.util.List;
 public class DisruptingShoal extends Card {
 
     public DisruptingShoal() {
-        addSpellEffect(new CounterSpellIfManaValueEqualsXEffect());
+        // Any spell may be targeted; its mana value is checked against X as this spell resolves.
+        addSpellEffect(new ConditionalEffect(new TargetSpellMatches(new StackEntryManaValueEqualsXPredicate()),
+                new CounterSpellEffect()));
         addCastingOption(new AlternateHandCast(List.of(
                 ExileCardsFromHandCastingCost.withManaValueX(new CardColorPredicate(CardColor.BLUE), "blue"))));
     }

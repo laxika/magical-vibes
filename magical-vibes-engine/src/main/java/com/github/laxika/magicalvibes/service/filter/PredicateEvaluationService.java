@@ -5535,14 +5535,27 @@ public class PredicateEvaluationService {
      */
     public boolean matchesStackEntryPredicate(StackEntry entry, StackEntryPredicate predicate, UUID enchantedPlayerId,
                                               GameData gameData, Permanent liveSource) {
+        return matchesStackEntryPredicate(entry, predicate, enchantedPlayerId, gameData, liveSource, null);
+    }
+
+    /**
+     * Same as {@link #matchesStackEntryPredicate(StackEntry, StackEntryPredicate, UUID, GameData, Permanent)}, with the
+     * X of the spell or ability doing the checking, so {@link StackEntryManaValueEqualsXPredicate} can be answered as it
+     * resolves ("counter target spell if its mana value is X", Disrupting Shoal).
+     *
+     * @param xValue the checking spell's or ability's X, or {@code null} when there is none; with no X the
+     *               mana-value-equals-X predicate never matches
+     */
+    public boolean matchesStackEntryPredicate(StackEntry entry, StackEntryPredicate predicate, UUID enchantedPlayerId,
+                                              GameData gameData, Permanent liveSource, Integer xValue) {
         if (predicate == null) return false;
         return matchesSeenEntry(CastingPermissionService.spellAsEffectsSeeIt(entry), predicate, enchantedPlayerId,
-                gameData, liveSource);
+                gameData, liveSource, xValue);
     }
 
     /** {@link #matchesStackEntryPredicate} on the entry as effects see it (CR 708.4). */
     private boolean matchesSeenEntry(StackEntry entry, StackEntryPredicate predicate, UUID enchantedPlayerId,
-                                     GameData gameData, Permanent liveSource) {
+                                     GameData gameData, Permanent liveSource, Integer xValue) {
         if (predicate == null) return false;
         return switch (predicate) {
             case StackEntryControlledByEnchantedPlayerPredicate ignored ->
@@ -5580,18 +5593,18 @@ public class PredicateEvaluationService {
                             .anyMatch(supertypeIn.supertypes()::contains);
             case StackEntryAllOfPredicate allOf -> {
                 for (StackEntryPredicate nested : allOf.predicates()) {
-                    if (!matchesSeenEntry(entry, nested, enchantedPlayerId, gameData, liveSource)) yield false;
+                    if (!matchesSeenEntry(entry, nested, enchantedPlayerId, gameData, liveSource, xValue)) yield false;
                 }
                 yield true;
             }
             case StackEntryAnyOfPredicate anyOf -> {
                 for (StackEntryPredicate nested : anyOf.predicates()) {
-                    if (matchesSeenEntry(entry, nested, enchantedPlayerId, gameData, liveSource)) yield true;
+                    if (matchesSeenEntry(entry, nested, enchantedPlayerId, gameData, liveSource, xValue)) yield true;
                 }
                 yield false;
             }
             case StackEntryNotPredicate not ->
-                    !matchesSeenEntry(entry, not.predicate(), enchantedPlayerId, gameData, liveSource);
+                    !matchesSeenEntry(entry, not.predicate(), enchantedPlayerId, gameData, liveSource, xValue);
             case StackEntryCastFromZonePredicate castFrom -> entry.wasCastFrom(castFrom.sourceZone());
             case StackEntryCastFromOwnersHandPredicate ignored -> entry.getSourceZone() == Zone.HAND;
             case StackEntryCastWithAdventurePredicate ignored -> entry.isCastWithAdventure();
@@ -5622,8 +5635,9 @@ public class PredicateEvaluationService {
                     spellManaValue(gameData, entry) <= maxManaValue.maxManaValue();
             case StackEntryManaSpentLessThanManaValuePredicate ignored ->
                     entry.getManaSpentToCast() < spellManaValue(gameData, entry);
+            case StackEntryManaValueEqualsXPredicate ignored ->
+                    xValue != null && spellManaValue(gameData, entry) == xValue;
             // Targeting-only predicates: evaluated by TargetLegalityService, never in this context.
-            case StackEntryManaValueEqualsXPredicate ignored -> false;
             case StackEntryColoredManaSpentPredicate ignored -> false;
             case StackEntrySnowManaOfItsColorSpentPredicate ignored -> false;
             case StackEntryManaValueEqualsSourceChosenNumberPredicate ignored -> false;

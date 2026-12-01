@@ -58,7 +58,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ClassLevelUpEffect;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
-import com.github.laxika.magicalvibes.model.effect.CounterSpellIfManaValueEqualsXEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.CraftMaterialCost;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
@@ -87,6 +86,8 @@ import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantLandwalkOfSacrificedLandToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.HandCardCost;
+import com.github.laxika.magicalvibes.model.filter.StackEntryManaValueEqualsXPredicate;
+import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.effect.HandRevealCost;
 import com.github.laxika.magicalvibes.model.effect.ImprintedCardXCostEffect;
 import com.github.laxika.magicalvibes.model.effect.LibraryNinjutsuEffect;
@@ -4307,10 +4308,15 @@ public class AbilityActivationService {
             return;
         }
 
-        // Validate spell target for abilities that counter spells
+        // Validate spell target for abilities that counter spells. An X set by the discarded card's mana value is not
+        // known until the discard is paid, so a "with mana value X" target is checked permissively here and again on
+        // the re-entry after the discard (Kozilek, the Great Distortion).
         if (ability.targetsSpellOnStack(targetZone)) {
+            boolean xFromDiscard = xValue == null && abilityEffects.stream()
+                    .anyMatch(e -> e instanceof HandCardCost cost && cost.trackManaValue());
             targetLegalityService.validateSpellTargetOnStack(
-                    gameData, targetId, ability.getTargetFilter(), playerId, permanent, effectiveXValue);
+                    gameData, targetId, ability.getTargetFilter(), playerId, permanent,
+                    xFromDiscard ? null : Integer.valueOf(effectiveXValue));
         }
 
         if (targetId != null && targetId.equals(permanent.getId())
@@ -4824,7 +4830,9 @@ public class AbilityActivationService {
             List<Card> hand = gameData.playerHands.get(playerId);
             List<Integer> validDiscardIndices = collectDiscardIndices(gameData, playerId, hand,
                     discardCardTypeCost, effectiveXValue);
-            if (abilityEffects.stream().anyMatch(e -> e instanceof CounterSpellIfManaValueEqualsXEffect counter && counter.discardMustMatchTarget())
+            // "Discard a card with mana value X: Counter target spell with mana value X": the target fixes X, so only a
+            // card of the target spell's mana value can pay (Kozilek, the Great Distortion).
+            if (discardCardTypeCost.trackManaValue() && targetsSpellWithManaValueX(ability)
                     && targetZone == Zone.STACK && targetId != null) {
                 UUID spellTargetId = targetId;
                 for (StackEntry targetSpell : gameData.stack) {
@@ -9631,6 +9639,12 @@ public class AbilityActivationService {
         gameLogService.append(gameData, reveal.text(" as a cost.").build());
         cardRevealService.revealToAllPlayers(
                 gameData, playerId, GameEventFact.RevealZone.HAND, selectedCards);
+    }
+
+    /** Whether the ability's spell target must have mana value X ("target spell with mana value X"). */
+    private static boolean targetsSpellWithManaValueX(ActivatedAbility ability) {
+        return ability.getTargetFilter() instanceof StackEntryPredicateTargetFilter filter
+                && filter.predicate() instanceof StackEntryManaValueEqualsXPredicate;
     }
 
     private List<Integer> collectDiscardIndices(GameData gameData, UUID playerId, List<Card> hand,

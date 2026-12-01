@@ -10,9 +10,11 @@ import com.github.laxika.magicalvibes.model.amount.Max;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.condition.CardsInHandAtMost;
-import com.github.laxika.magicalvibes.model.effect.CounterSpellIfManaValueEqualsXEffect;
+import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.filter.StackEntryManaValueEqualsXPredicate;
+import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -37,8 +39,10 @@ public class KozilekTheGreatDistortion extends Card {
                 null,
                 List.of(
                         new DiscardCardTypeCost(null, null, false, 1, false, true),
-                        new CounterSpellIfManaValueEqualsXEffect(true)),
-                "Discard a card with mana value X: Counter target spell with mana value X."
+                        new CounterSpellEffect()),
+                "Discard a card with mana value X: Counter target spell with mana value X.",
+                new StackEntryPredicateTargetFilter(new StackEntryManaValueEqualsXPredicate(),
+                        "Target spell's mana value must equal X.")
         ));
     }
 }

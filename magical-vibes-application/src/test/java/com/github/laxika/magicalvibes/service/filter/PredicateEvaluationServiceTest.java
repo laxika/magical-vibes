@@ -69,6 +69,8 @@ import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
+import com.github.laxika.magicalvibes.model.filter.StackEntryNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.StackEntryManaValueEqualsXPredicate;
 import com.github.laxika.magicalvibes.model.filter.OwnedPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -2819,6 +2821,57 @@ class PredicateEvaluationServiceTest {
             entry.setManaSpentToCast(3);
             assertThat(evaluator.matchesStackEntryPredicate(entry,
                     new StackEntryManaSpentLessThanManaValuePredicate(), null)).isFalse();
+        }
+
+        @Test
+        @DisplayName("matches a stack entry whose mana value equals the given X")
+        void matchesManaValueEqualsGivenX() {
+            Card card = new Card();
+            card.setName("Instant");
+            card.setType(CardType.INSTANT);
+            card.setManaCost("{2}{U}");
+            StackEntry entry = new StackEntry(
+                    StackEntryType.INSTANT_SPELL, card, player1Id,
+                    "Instant", new ArrayList<>());
+            StackEntryManaValueEqualsXPredicate predicate = new StackEntryManaValueEqualsXPredicate();
+
+            assertThat(evaluator.matchesStackEntryPredicate(entry, predicate, null, gd, null, 3)).isTrue();
+            assertThat(evaluator.matchesStackEntryPredicate(entry, predicate, null, gd, null, 2)).isFalse();
+        }
+
+        @Test
+        @DisplayName("never matches mana value equals X without an X")
+        void manaValueEqualsXNeedsAnX() {
+            Card card = new Card();
+            card.setName("Free Instant");
+            card.setType(CardType.INSTANT);
+            card.setManaCost("{0}");
+            StackEntry entry = new StackEntry(
+                    StackEntryType.INSTANT_SPELL, card, player1Id,
+                    "Free Instant", new ArrayList<>());
+            StackEntryManaValueEqualsXPredicate predicate = new StackEntryManaValueEqualsXPredicate();
+
+            assertThat(evaluator.matchesStackEntryPredicate(entry, predicate, null, gd, null)).isFalse();
+            assertThat(evaluator.matchesStackEntryPredicate(entry, predicate, null)).isFalse();
+            assertThat(evaluator.matchesStackEntryPredicate(entry, predicate, null, gd, null, 0)).isTrue();
+        }
+
+        @Test
+        @DisplayName("passes the given X to mana value equals X nested in a combinator")
+        void passesXToNestedManaValueEqualsX() {
+            StackEntryAllOfPredicate filter = new StackEntryAllOfPredicate(List.of(
+                    new StackEntryTypeInPredicate(Set.of(StackEntryType.INSTANT_SPELL)),
+                    new StackEntryNotPredicate(new StackEntryManaValueEqualsXPredicate())));
+            Card card = new Card();
+            card.setName("Instant");
+            card.setType(CardType.INSTANT);
+            card.setManaCost("{1}{U}");
+            StackEntry entry = new StackEntry(
+                    StackEntryType.INSTANT_SPELL, card, player1Id,
+                    "Instant", new ArrayList<>());
+
+            assertThat(evaluator.matchesStackEntryPredicate(entry, filter, null, gd, null, 2)).isFalse();
+            assertThat(evaluator.matchesStackEntryPredicate(entry, filter, null, gd, null, 1)).isTrue();
         }
 
         private StackEntry instantControlledBy(UUID controllerId) {

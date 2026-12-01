@@ -1859,7 +1859,7 @@ public class ConditionEvaluationService {
                             .anyMatch(colorIn.colors()::contains);
                 }
                 yield predicateEvaluationService.matchesStackEntryPredicate(targetSpell, c.filter(), null, gameData,
-                        null);
+                        null, ctx.xValue());
             }
             case TargetSpellNoManaSpentToCast ignored -> {
                 com.github.laxika.magicalvibes.model.StackEntry targetSpell = gameQueryService
