@@ -1085,11 +1085,41 @@ public abstract class AiDecisionEngine {
         if (battlefield == null) {
             return attackerIndices;
         }
+        Integer requiredLoneAttacker = findRequiredLoneAttacker(gameData, battlefield, attackerIndices);
+        if (requiredLoneAttacker != null) {
+            return List.of(requiredLoneAttacker);
+        }
         List<Integer> unrestricted = attackerIndices.stream()
                 .filter(index -> index >= 0 && index < battlefield.size())
                 .filter(index -> !combatAttackService.canOnlyAttackAlone(gameData, battlefield.get(index)))
                 .toList();
         return unrestricted.isEmpty() ? List.of(attackerIndices.getFirst()) : unrestricted;
+    }
+
+    /**
+     * The selected creature that both can only attack alone and must attack in the declaration
+     * obeying the most attack requirements (a goaded creature enchanted by Errantry, say), or
+     * {@code null}. The engine's requirement-maximizing declaration only lists such a creature
+     * when attacking with it alone obeys the most requirements possible, so CR 508.1d makes that
+     * singleton the declaration to send — dropping it instead to keep its companions disobeys a
+     * requirement that a restriction-legal declaration could have obeyed.
+     */
+    private Integer findRequiredLoneAttacker(GameData gameData, List<Permanent> battlefield,
+                                             List<Integer> attackerIndices) {
+        if (attackerIndices.size() <= 1) {
+            return null;
+        }
+        PendingInteraction.AttackerDeclaration declaration =
+                gameData.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class);
+        if (declaration == null) {
+            return null;
+        }
+        return declaration.mustAttackIndices().stream()
+                .filter(attackerIndices::contains)
+                .filter(index -> index >= 0 && index < battlefield.size())
+                .filter(index -> combatAttackService.canOnlyAttackAlone(gameData, battlefield.get(index)))
+                .findFirst()
+                .orElse(null);
     }
 
     private boolean isPhyrexianLifePaymentWorthwhile(GameData gameData, List<Integer> attackerIndices,
@@ -1759,7 +1789,10 @@ public abstract class AiDecisionEngine {
             return attackerIndices;
         }
 
-        List<Integer> legalAttackers = new ArrayList<>(attackerIndices);
+        Integer requiredLoneAttacker = findRequiredLoneAttacker(gameData, battlefield, attackerIndices);
+        List<Integer> legalAttackers = requiredLoneAttacker != null
+                ? new ArrayList<>(List.of(requiredLoneAttacker))
+                : new ArrayList<>(attackerIndices);
         boolean changed;
         do {
             Set<Integer> invalid = new HashSet<>();

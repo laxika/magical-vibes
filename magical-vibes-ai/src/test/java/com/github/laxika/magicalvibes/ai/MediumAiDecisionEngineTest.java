@@ -1013,6 +1013,37 @@ class MediumAiDecisionEngineTest {
     }
 
     @Test
+    @CardUsed({BerserkersOfBloodRidge.class, Errantry.class, GrizzlyBears.class})
+    @DisplayName("Medium AI attacks alone with a must-attack creature that can only attack alone")
+    void attacksAloneWithRequiredCreatureThatCanOnlyAttackAlone() {
+        Permanent berserkers = harness.addToBattlefieldAndReturn(aiPlayer, new BerserkersOfBloodRidge());
+        berserkers.setSummoningSick(false);
+        Permanent aura = harness.addToBattlefieldAndReturn(aiPlayer, new Errantry());
+        aura.setAttachedTo(berserkers.getId());
+        Permanent bears = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+        bears.setSummoningSick(false);
+        int bearsIndex = gd.playerBattlefields.get(aiPlayer.getId()).indexOf(bears);
+
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.inMutationScope(() -> harness.getCombatAttackService().handleDeclareAttackersStep(gd));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.sendAttackerDeclaration(new DeclareAttackersRequest(List.of(bearsIndex), null));
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(berserkers.isAttackedThisTurn()).isTrue();
+        assertThat(bears.isAttackedThisTurn()).isFalse();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
+    }
+
+    @Test
     @DisplayName("Medium AI recognizes lethal and attacks all-in")
     void recognizesLethalAllIn() {
         harness.forceActivePlayer(aiPlayer);

@@ -36,6 +36,7 @@ import com.github.laxika.magicalvibes.cards.h.HootingMandrills;
 import com.github.laxika.magicalvibes.cards.h.Hipparion;
 import com.github.laxika.magicalvibes.cards.h.HollowWarrior;
 import com.github.laxika.magicalvibes.cards.h.HowlingMine;
+import com.github.laxika.magicalvibes.cards.b.BerserkersOfBloodRidge;
 import com.github.laxika.magicalvibes.cards.b.BorrowedHostility;
 import com.github.laxika.magicalvibes.cards.b.BasalThrull;
 import com.github.laxika.magicalvibes.cards.b.BlindingBeam;
@@ -2905,6 +2906,37 @@ class EasyAiDecisionEngineTest {
             assertThat(support.isTapped()).isTrue();
             assertThat(combatGd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class))
                     .isNull();
+        }
+
+        @Test
+        @CardUsed({BerserkersOfBloodRidge.class, Errantry.class, GrizzlyBears.class})
+        @DisplayName("Easy AI attacks alone with a must-attack creature that can only attack alone")
+        void attacksAloneWithRequiredCreatureThatCanOnlyAttackAlone() {
+            Permanent berserkers = combatHarness.addToBattlefieldAndReturn(combatAiPlayer, new BerserkersOfBloodRidge());
+            berserkers.setSummoningSick(false);
+            Permanent aura = combatHarness.addToBattlefieldAndReturn(combatAiPlayer, new Errantry());
+            aura.setAttachedTo(berserkers.getId());
+            Permanent bears = combatHarness.addToBattlefieldAndReturn(combatAiPlayer, new GrizzlyBears());
+            bears.setSummoningSick(false);
+            int bearsIndex = combatGd.playerBattlefields.get(combatAiPlayer.getId()).indexOf(bears);
+
+            combatHarness.forceActivePlayer(combatAiPlayer);
+            combatHarness.forceStep(TurnStep.DECLARE_ATTACKERS);
+            combatHarness.clearPriorityPassed();
+            combatHarness.inMutationScope(() -> combatHarness.getCombatAttackService().handleDeclareAttackersStep(combatGd));
+
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                combatAi.sendAttackerDeclaration(new DeclareAttackersRequest(List.of(bearsIndex), null));
+
+                assertThat(watcher.drainFailures()).isEmpty();
+            } finally {
+                watcher.uninstall();
+            }
+
+            assertThat(berserkers.isAttackedThisTurn()).isTrue();
+            assertThat(bears.isAttackedThisTurn()).isFalse();
+            assertThat(combatGd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
         }
     }
 

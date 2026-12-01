@@ -1425,6 +1425,38 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
     }
 
     @Test
+    @CardUsed({BerserkersOfBloodRidge.class, Errantry.class, GrizzlyBears.class})
+    @DisplayName("Hard AI attacks alone with a must-attack creature that can only attack alone")
+    void attacksAloneWithRequiredCreatureThatCanOnlyAttackAlone() {
+        HardAiDecisionEngine ai = createHardAi(player1);
+        Permanent berserkers = harness.addToBattlefieldAndReturn(player1, new BerserkersOfBloodRidge());
+        berserkers.setSummoningSick(false);
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new Errantry());
+        aura.setAttachedTo(berserkers.getId());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        bears.setSummoningSick(false);
+        int bearsIndex = gd.playerBattlefields.get(player1.getId()).indexOf(bears);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.inMutationScope(() -> harness.getCombatAttackService().handleDeclareAttackersStep(gd));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.sendAttackerDeclaration(new DeclareAttackersRequest(List.of(bearsIndex), null));
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(berserkers.isAttackedThisTurn()).isTrue();
+        assertThat(bears.isAttackedThisTurn()).isFalse();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
+    }
+
+    @Test
     @DisplayName("HardAiDecisionEngine constructor initializes without errors")
     void hardEngineConstructorWorks() {
         HardAiDecisionEngine engine = new HardAiDecisionEngine(
