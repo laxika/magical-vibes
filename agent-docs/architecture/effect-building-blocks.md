@@ -369,7 +369,9 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 
 **Steps, choices and readers:**
 
-- `ChooseCardEffect` (`oneOf`, `upTo`, `exactly` (a number or a `DynamicAmount`), `oneOfEach`, `atRandom`, `fromEachOwner()`, a chooser `.by(...)`) records CHOOSE over cards;
+- `ChooseCardEffect` (`oneOf`, `upTo`, `exactly` (a number or a `DynamicAmount`), `oneOfEach`, `atRandom`, `fromEachOwner()`, a chooser `.by(...)`,
+  `eachChooses(players)`: each of those players, in APNAP order, makes the choice among their own cards of the subject (hand,
+  graveyard), all of it one CHOOSE step, so the next verb acts on all at once, CR 101.4; entry 16 C13) records CHOOSE over cards;
   `ChoosePermanentsEffect` (`exactly`, `upTo`, `anyNumber`, `atRandom`, `chosenBy(player)`, `oneForEach`, `eachChoosesOne`, `eachChoosesOneOf` (`startingWith`, `eachMayChooseNone`), `eachChooses` / `eachChoosesUpTo` / `eachChoosesAnyNumber`, `withTotalPowerAtMost`, `forEachVote`, `toSacrifice()`
   (only candidates the chooser could sacrifice, CR 608.2d, 701.21a; a `MayEffect` it leads isn't asked when none could be,
   `ChoosePermanentsEffectHandler.couldSacrificeAny`), `toBeSacrificedBy(player)` (another player chooses which of their

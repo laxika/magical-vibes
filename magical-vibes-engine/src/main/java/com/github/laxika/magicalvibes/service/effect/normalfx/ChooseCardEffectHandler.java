@@ -60,10 +60,11 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
             chooseAtRandom(gameData, entry, choose, candidates, hidden);
             return;
         }
-        UUID chooserId = subjectResolutionService.player(gameData, entry, effect, choose.chooser());
-        if (chooserId == null) {
+        UUID chooserId = choose.eachOwner() ? null
+                : subjectResolutionService.player(gameData, entry, effect, choose.chooser());
+        if (!choose.eachOwner() && chooserId == null) {
             candidates = List.of();
-        } else if (hidden) {
+        } else if (hidden && chooserId != null) {
             // A player chooses among, and is shown, only their own hand (CR 402.3).
             candidates = candidates.stream().filter(located -> chooserId.equals(located.ownerId())).toList();
         }
@@ -79,11 +80,11 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
             state.chooseCardIndex = 0;
             gameData.rerunCurrentEffectAfterInteraction = false;
         }
-        List<UUID> owners = choose.fromEach() ? ownersInTurnOrder(gameData, candidates) : List.of();
-        int choices = choose.fromEach() ? owners.size() : choose.each().isEmpty() ? 1 : choose.each().size();
-        for (; choice < choices; choice++) {
-            ChooseCardEffect.Each each = choose.each().isEmpty() ? null : choose.each().get(choice);
-            UUID owner = choose.fromEach() ? owners.get(choice) : null;
+        List<Choice> choices = choices(gameData, entry, choose, candidates, chooserId);
+        for (; choice < choices.size(); choice++) {
+            ChooseCardEffect.Each each = choices.get(choice).each();
+            UUID owner = choices.get(choice).owner();
+            UUID asked = choices.get(choice).chooserId();
             List<LocatedCard> offered = candidates.stream()
                     // Choosing a card again where none has to be chosen is choosing none.
                     .filter(located -> choose.upTo() && !choose.offeredOnce()
@@ -107,16 +108,46 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
             state.chooseCardPicked = List.copyOf(picked);
             state.chooseCardIndex = choice;
             gameData.rerunCurrentEffectAfterInteraction = true;
-            String what = each != null ? each.label() : owner == null ? choose.label()
+            String what = each != null ? each.label() : owner == null || owner.equals(asked) ? choose.label()
                     : choose.label() + " (" + gameData.playerIdToName.get(owner) + "'s)";
             String prompt = !choose.upTo() ? "Choose " + what + "."
                     : most == 1 ? "You may choose " + what + "." : "Choose up to " + most + ": " + what + ".";
-            playerInputService.beginMultiGraveyardChoice(gameData, chooserId,
+            playerInputService.beginMultiGraveyardChoice(gameData, asked,
                     offered.stream().map(LocatedCard::card).toList(), most, choose.upTo() ? 0 : most, prompt);
             return;
         }
         record(gameData, entry, choose, candidates.stream()
                 .filter(located -> picked.contains(located.card().getId())).toList(), chooserId, hidden);
+    }
+
+    /**
+     * One choice of the effect: among {@code owner}'s cards ({@code null} for anyone's), for {@code each} ({@code null}
+     * for none), asked of {@code chooserId}.
+     */
+    private record Choice(UUID owner, ChooseCardEffect.Each each, UUID chooserId) {
+    }
+
+    /**
+     * The choices made, in order: for each quality ({@link ChooseCardEffect#each()}), or one; for each owner in turn
+     * order ({@link ChooseCardEffect#fromEach()}); or by each player among their own cards in APNAP order
+     * ({@link ChooseCardEffect#eachOwner()}, CR 101.4), for each quality.
+     */
+    private List<Choice> choices(GameData gameData, StackEntry entry, ChooseCardEffect choose,
+                                 List<LocatedCard> candidates, UUID chooserId) {
+        List<ChooseCardEffect.Each> qualities = choose.each().isEmpty()
+                ? java.util.Collections.singletonList(null) : choose.each();
+        List<Choice> choices = new ArrayList<>();
+        if (choose.fromEach()) {
+            ownersInTurnOrder(gameData, candidates).forEach(owner -> choices.add(new Choice(owner, null, chooserId)));
+        } else if (choose.eachOwner()) {
+            // The players in APNAP order (CR 101.4), each choosing among their own cards.
+            for (UUID playerId : subjectResolutionService.players(gameData, entry, choose, choose.chooser())) {
+                qualities.forEach(quality -> choices.add(new Choice(playerId, quality, playerId)));
+            }
+        } else {
+            qualities.forEach(quality -> choices.add(new Choice(null, quality, chooserId)));
+        }
+        return choices;
     }
 
     /** The owners of {@code candidates}, in turn order: "from each graveyard" is one choice per owner. */
@@ -141,13 +172,12 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
      * line for each hand, library or owner chosen from, which names no card and counts none but as the instruction does ("a card", "cards"); the step that
      * moves the cards says what everybody sees.
      */
-    private void logHiddenChoice(GameData gameData, ChooseCardEffect choose, List<LocatedCard> chosen,
-                                 UUID chooserId) {
+    private void logHiddenChoice(GameData gameData, ChooseCardEffect choose, List<LocatedCard> chosen) {
         boolean one = choose.each().isEmpty()
                 && choose.count() instanceof Fixed fixed && fixed.value() == 1;
         Set<String> lines = new LinkedHashSet<>();
         for (LocatedCard card : chosen) {
-            String how = chooserId == null ? " chosen at random." : " chosen.";
+            String how = choose.chooser() == null ? " chosen at random." : " chosen.";
             if (card.zone() == Zone.OUTSIDE_GAME) {
                 String owner = gameData.playerIdToName.get(card.ownerId());
                 lines.add(one ? "A card " + owner + " owns outside the game is" + how
@@ -184,7 +214,7 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
         entry.recordStep(StepKind.CHOOSE,
                 cardIds.isEmpty() ? StepOutcome.NONE : StepOutcome.ofObjects(cardIds, ownerIds, moved));
         if (hidden) {
-            logHiddenChoice(gameData, choose, chosen, chooserId);
+            logHiddenChoice(gameData, choose, chosen);
             return;
         }
         // A card an earlier step put into a hand ("one of the conjured cards", "one of those drafted cards") is as hidden
@@ -194,18 +224,20 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
         List<LocatedCard> inHand = revealed ? List.<LocatedCard>of()
                 : chosen.stream().filter(card -> card.zone() == Zone.HAND).toList();
         if (!inHand.isEmpty()) {
-            logHiddenChoice(gameData, choose, inHand, chooserId);
+            logHiddenChoice(gameData, choose, inHand);
         }
         for (LocatedCard card : chosen) {
             if (card.zone() == Zone.HAND && !revealed) {
                 continue;
             }
-            if (chooserId == null) {
+            if (choose.chooser() == null) {
                 gameLogService.append(gameData, gameData.isExiledFaceDown(card.card().getId())
                         ? GameLog.text("A face-down card in exile is chosen at random.")
                         : GameLog.cardThen(card.card(), " is chosen at random."));
             } else {
-                String playerName = gameData.playerIdToName.get(chooserId);
+                // Each player choosing among their own cards chose those they own.
+                String playerName = gameData.playerIdToName.get(
+                        choose.eachOwner() ? card.ownerId() : chooserId);
                 gameLogService.append(gameData, gameData.isExiledFaceDown(card.card().getId())
                         ? GameLog.text(playerName + " chooses a face-down card in exile.")
                         : GameLog.textCardText(playerName + " chooses ", card.card(), "."));

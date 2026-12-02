@@ -33,9 +33,9 @@ class AnaxAndCymedeKynaiosAndTiroTest extends BaseCardTest {
         harness.castInstant(player1, 0, source.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.EachPlayerMayPutLandFromHandThenOpponentsDrawChoice firstChoice =
+        PendingInteraction.MultiGraveyardChoice firstChoice =
                 gd.interaction.activeInteraction(
-                        PendingInteraction.EachPlayerMayPutLandFromHandThenOpponentsDrawChoice.class);
+                        PendingInteraction.MultiGraveyardChoice.class);
         assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
         harness.handleMultipleCardsChosen(player1, List.of(playerLand.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(

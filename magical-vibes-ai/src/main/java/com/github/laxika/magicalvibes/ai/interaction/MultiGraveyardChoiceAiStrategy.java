@@ -6,8 +6,11 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.BattlefieldAndGraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.IndependentlyTargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -121,14 +124,27 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
 
     /**
      * As its own effect says "choose a card", the AI takes the most valuable (highest mana value) of another
-     * player's revealed hand or of its own graveyard; any other cards keep the order they are offered in.
+     * player's revealed hand or of its own graveyard; any other cards keep the order they are offered in. Choosing
+     * among its own hand, as each player does for "each player chooses up to seven cards in their hand" or "each
+     * player discards any number of cards", it takes its most valuable cards first, or its least valuable where the
+     * next step discards what was chosen, whoever's effect it is.
      */
     private List<UUID> mostValuableFirst(List<UUID> validIds, PendingInteraction.MultiGraveyardChoice interaction,
                                          AiInteractionContext ctx) {
         GameData gameData = ctx.gameData();
         StackEntry resolving = gameData.pendingEffectResolutionEntry;
-        if (!gameData.graveyardTargetOperation.chooseCardResume || resolving == null
-                || !ctx.aiPlayerId().equals(resolving.getControllerId())) {
+        if (!gameData.graveyardTargetOperation.chooseCardResume || resolving == null) {
+            return validIds;
+        }
+        Set<UUID> ownHand = new HashSet<>();
+        gameData.playerHands.getOrDefault(ctx.aiPlayerId(), List.of()).forEach(card -> ownHand.add(card.getId()));
+        if (ownHand.containsAll(validIds)) {
+            Comparator<UUID> byManaValue = byManaValue(interaction, gameData);
+            return validIds.stream()
+                    .sorted(nextStepDiscardsChosen(resolving) ? byManaValue : byManaValue.reversed())
+                    .toList();
+        }
+        if (!ctx.aiPlayerId().equals(resolving.getControllerId())) {
             return validIds;
         }
         Set<UUID> wanted = new HashSet<>();
@@ -141,11 +157,25 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         if (!wanted.containsAll(validIds)) {
             return validIds;
         }
+        return validIds.stream().sorted(byManaValue(interaction, gameData).reversed()).toList();
+    }
+
+    /** The offered cards from the lowest mana value to the highest. */
+    private static Comparator<UUID> byManaValue(PendingInteraction.MultiGraveyardChoice interaction,
+                                                GameData gameData) {
         Map<UUID, Integer> manaValues = new HashMap<>();
         interaction.cards().forEach(card -> manaValues.put(card.getId(), gameData.manaValueOf(card)));
-        return validIds.stream()
-                .sorted(Comparator.comparingInt((UUID id) -> manaValues.getOrDefault(id, 0)).reversed())
-                .toList();
+        return Comparator.comparingInt((UUID id) -> manaValues.getOrDefault(id, 0));
+    }
+
+    /** Whether the step after the resolving card choice discards the chosen cards ("each player discards ..."). */
+    private static boolean nextStepDiscardsChosen(StackEntry resolving) {
+        List<CardEffect> effects = resolving.getEffectsToResolve();
+        int next = resolving.getResolvingEffectIndex() + 1;
+        return next > 0 && next < effects.size()
+                && effects.get(next) instanceof DiscardCardsEffect discard
+                && discard.cards() instanceof CardSubject.CardsThisWay thisWay
+                && thisWay.kind() == StepKind.CHOOSE;
     }
 
     private List<UUID> applyMaximumTotalManaValue(

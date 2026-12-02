@@ -2,9 +2,13 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerMayPutLandsFromHandToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerShufflesZonesIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -23,7 +27,10 @@ public class TheGreatAurora extends Card {
         addSpellEffect(SequenceEffect.of(
                 EachPlayerShufflesZonesIntoLibraryEffect.handsAndOwnedPermanents(),
                 DrawCardEffect.eachEvaluatedFor(AmountThisWay.shuffledAwayByYou(), Subjects.eachPlayer())));
-        addSpellEffect(new EachPlayerMayPutLandsFromHandToBattlefieldEffect());
+        addSpellEffect(ChooseCardEffect.upTo(Subjects.cardsInHands(Subjects.eachPlayer(),
+                new CardTypePredicate(CardType.LAND)), Integer.MAX_VALUE, "land cards to put onto the battlefield")
+                .eachChooses(Subjects.eachPlayer()));
+        addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE), false, null, null));
         addSpellEffect(new ExileSpellEffect());
     }
 }

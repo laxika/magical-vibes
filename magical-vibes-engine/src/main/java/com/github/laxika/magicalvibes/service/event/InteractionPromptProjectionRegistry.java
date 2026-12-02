@@ -133,14 +133,10 @@ public class InteractionPromptProjectionRegistry {
         register(PendingInteraction.HostileNegotiationsOpponentPileChoice.class,
                 this::projectHostileNegotiationsOpponentPileChoice);
         register(PendingInteraction.MirrorOfFateChoice.class, this::projectMirrorOfFateChoice);
-        register(PendingInteraction.KeepCardsInHandChoice.class, this::projectKeepCardsInHandChoice);
         register(PendingInteraction.EachPlayerChoosesOneCardOfEachColorChoice.class,
                 this::projectEachPlayerChoosesOneCardOfEachColorChoice);
-        register(PendingInteraction.PutLandsFromHandChoice.class, this::projectPutLandsFromHandChoice);
         register(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class,
                 this::projectEachPlayerMayPutCardFromHandChoice);
-        register(PendingInteraction.EachPlayerMayPutLandFromHandThenOpponentsDrawChoice.class,
-                this::projectEachPlayerMayPutLandFromHandThenOpponentsDrawChoice);
         register(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class,
                 this::projectRevealAnyNumberOfCardsFromHandChoice);
         register(PendingInteraction.DoomsdayChoice.class, this::projectDoomsdayChoice);
@@ -711,18 +707,6 @@ public class InteractionPromptProjectionRegistry {
                 "Choose up to seven face-up exiled cards you own to put on top of your library.");
     }
 
-    private InteractionPromptMessage projectKeepCardsInHandChoice(
-            GameData gameData, PendingInteraction.KeepCardsInHandChoice interaction) {
-        List<Card> hand = gameData.playerHands.get(interaction.playerId());
-        List<CardView> cardViews = hand == null ? List.of() : hand.stream()
-                .filter(card -> interaction.validCardIds().contains(card.getId()))
-                .map(cardViewFactory::create)
-                .toList();
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews, interaction.maxCount(),
-                "Choose up to seven cards in your hand to keep. Shuffle the rest into your library.");
-    }
-
     private InteractionPromptMessage projectEachPlayerChoosesOneCardOfEachColorChoice(
             GameData gameData, PendingInteraction.EachPlayerChoosesOneCardOfEachColorChoice interaction) {
         return InteractionPromptMessage.cardIndexPick(
@@ -742,18 +726,6 @@ public class InteractionPromptProjectionRegistry {
         };
     }
 
-    private InteractionPromptMessage projectPutLandsFromHandChoice(
-            GameData gameData, PendingInteraction.PutLandsFromHandChoice interaction) {
-        List<Card> hand = gameData.playerHands.get(interaction.playerId());
-        List<CardView> cardViews = hand == null ? List.of() : hand.stream()
-                .filter(card -> interaction.validCardIds().contains(card.getId()))
-                .map(cardViewFactory::create)
-                .toList();
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews, interaction.validCardIds().size(),
-                "You may put any number of land cards from your hand onto the battlefield.");
-    }
-
     private InteractionPromptMessage projectEachPlayerMayPutCardFromHandChoice(
             GameData gameData, PendingInteraction.EachPlayerMayPutCardFromHandChoice interaction) {
         List<Card> hand = gameData.playerHands.get(interaction.playerId());
@@ -770,16 +742,6 @@ public class InteractionPromptProjectionRegistry {
                                 + " cards from your hand onto the battlefield."
                         : "You may put an " + interaction.label()
                                 + " card from your hand onto the battlefield.");
-    }
-
-    private InteractionPromptMessage projectEachPlayerMayPutLandFromHandThenOpponentsDrawChoice(
-            GameData gameData, PendingInteraction.EachPlayerMayPutLandFromHandThenOpponentsDrawChoice interaction) {
-        List<CardView> cards = gameData.playerHands.getOrDefault(interaction.playerId(), List.of()).stream()
-                .filter(card -> interaction.validCardIds().contains(card.getId()))
-                .map(cardViewFactory::create)
-                .toList();
-        return InteractionPromptMessage.multiCardPick(interaction.validCardIds(), cards, 1,
-                "You may put a land card from your hand onto the battlefield.");
     }
 
     private InteractionPromptMessage projectRevealAnyNumberOfCardsFromHandChoice(

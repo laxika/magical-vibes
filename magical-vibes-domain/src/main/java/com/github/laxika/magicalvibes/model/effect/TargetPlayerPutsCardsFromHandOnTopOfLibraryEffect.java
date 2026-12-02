@@ -8,7 +8,8 @@ import java.util.Objects;
  * The player {@code player} names chooses {@code count} cards from their hand and puts them on their library: on top
  * in any order (first chosen ends nearest the top), on the bottom, or on whichever of the two they pick for all of them
  * ({@code placement}). With fewer than {@code count} cards in hand they choose all of them. One player only: "each
- * player puts …" is {@code EachPlayerPutsCardFromHandOnTopOfLibraryEffect}.
+ * player puts a card from their hand on top of their library" is {@code ChooseCardEffect.exactly(...).eachChooses(...)} +
+ * {@code PutCardsIntoLibraryEffect.onTop(cardsThisWay(CHOOSE))}.
  * "Target player puts three cards from their hand on top of their library" (Stunted Growth, {@code targetPlayer()}, a
  * harmful player target); "put two cards from your hand on top of your library in any order" after a draw step
  * (Brainstorm, Dream Cache, Enter the Infinite, {@code you()}).

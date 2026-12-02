@@ -43,14 +43,12 @@ class WorldpurgeTest extends BaseCardTest {
 
         // Active player (player1) chooses first.
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.KeepCardsInHandChoice.class);
+                .isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         harness.clearMessages();
         keepEntireHand(player1);
         List<String> messages = harness.getConn2().getSentMessages();
-        int promptIndex = firstMessageContaining(messages, "\"type\":\"INTERACTION_PROMPT\"");
-        assertThat(promptIndex).isPositive();
-        assertThat(messages.subList(0, promptIndex))
-                .anyMatch(message -> message.contains("\"type\":\"GAME_STATE\""));
+        // Player 2's own choice is prompted to them; nothing moved yet, so no new state precedes it.
+        assertThat(firstMessageContaining(messages, "\"type\":\"INTERACTION_PROMPT\"")).isNotNegative();
         keepEntireHand(player2);
 
         // Both creatures are back in their owners' hands; battlefields are empty.

@@ -31,26 +31,27 @@ class SadisticAugermageTest extends BaseCardTest {
         Card player2OldTop = new GrayscaledGharial();
         Card lastGasp = new LastGasp();
         harness.setHand(player1, List.of(lastGasp, player1Card, player1UnchosenCard));
-        harness.setHand(player2, List.of(player2Card));
+        Card player2UnchosenCard = new GrayscaledGharial();
+        harness.setHand(player2, List.of(player2Card, player2UnchosenCard));
         harness.setLibrary(player1, List.of(player1OldTop));
         harness.setLibrary(player2, List.of(player2OldTop));
 
         kill(augermage);
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOfSatisfying(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class, choice ->
+                .isInstanceOfSatisfying(PendingInteraction.MultiGraveyardChoice.class, choice ->
                         assertThat(choice.playerId()).isEqualTo(player1.getId()));
 
         harness.handleMultipleCardsChosen(player1, List.of(player1Card.getId()));
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOfSatisfying(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class, choice ->
+                .isInstanceOfSatisfying(PendingInteraction.MultiGraveyardChoice.class, choice ->
                         assertThat(choice.playerId()).isEqualTo(player2.getId()));
 
         harness.handleMultipleCardsChosen(player2, List.of(player2Card.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(player1UnchosenCard);
-        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(player2UnchosenCard);
         assertThat(gd.playerDecks.get(player1.getId())).startsWith(player1Card, player1OldTop);
         assertThat(gd.playerDecks.get(player2.getId())).startsWith(player2Card, player2OldTop);
     }
@@ -69,8 +70,8 @@ class SadisticAugermageTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Skips an empty hand and prompts the other player")
-    void skipsEmptyHandAndPromptsOtherPlayer() {
+    @DisplayName("Skips an empty hand; a player's lone hand card goes on top without a prompt")
+    void skipsEmptyHandAndPutsLoneCardUnasked() {
         Permanent augermage = harness.addToBattlefieldAndReturn(player1, new SadisticAugermage());
         Card lastGasp = new LastGasp();
         Card player2Card = new GrayscaledGharial();
@@ -81,12 +82,7 @@ class SadisticAugermageTest extends BaseCardTest {
 
         kill(augermage);
 
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOfSatisfying(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class, choice ->
-                        assertThat(choice.playerId()).isEqualTo(player2.getId()));
-
-        harness.handleMultipleCardsChosen(player2, List.of(player2Card.getId()));
-
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId())).startsWith(player2Card, player2OldTop);
@@ -101,21 +97,21 @@ class SadisticAugermageTest extends BaseCardTest {
         Card player2Card = new ScreechingGriffin();
         Card player1OldTop = new ScreechingGriffin();
         Card player2OldTop = new GrayscaledGharial();
-        harness.setHand(player1, List.of(lastGasp, player1Card));
-        harness.setHand(player2, List.of(player2Card));
+        harness.setHand(player1, List.of(lastGasp, player1Card, new ScreechingGriffin()));
+        harness.setHand(player2, List.of(player2Card, new GrayscaledGharial()));
         harness.setLibrary(player1, List.of(player1OldTop));
         harness.setLibrary(player2, List.of(player2OldTop));
 
         kill(augermage, player2);
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOfSatisfying(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class, choice ->
+                .isInstanceOfSatisfying(PendingInteraction.MultiGraveyardChoice.class, choice ->
                         assertThat(choice.playerId()).isEqualTo(player2.getId()));
 
         harness.handleMultipleCardsChosen(player2, List.of(player2Card.getId()));
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOfSatisfying(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class, choice ->
+                .isInstanceOfSatisfying(PendingInteraction.MultiGraveyardChoice.class, choice ->
                         assertThat(choice.playerId()).isEqualTo(player1.getId()));
 
         harness.handleMultipleCardsChosen(player1, List.of(player1Card.getId()));
@@ -132,23 +128,25 @@ class SadisticAugermageTest extends BaseCardTest {
         Card player2Card = new ScreechingGriffin();
         Card player1OldTop = new ScreechingGriffin();
         Card player2OldTop = new GrayscaledGharial();
-        harness.setHand(player1, List.of(new LastGasp(), player1Card));
-        harness.setHand(player2, List.of(player2Card));
+        Card player1Kept = new ScreechingGriffin();
+        Card player2Kept = new GrayscaledGharial();
+        harness.setHand(player1, List.of(new LastGasp(), player1Card, player1Kept));
+        harness.setHand(player2, List.of(player2Card, player2Kept));
         harness.setLibrary(player1, List.of(player1OldTop));
         harness.setLibrary(player2, List.of(player2OldTop));
 
         kill(augermage);
         harness.handleMultipleCardsChosen(player1, List.of(player1Card.getId()));
 
-        assertThat(gd.playerHands.get(player1.getId())).containsExactly(player1Card);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(player1Card, player1Kept);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(player1OldTop);
-        assertThat(gd.playerHands.get(player2.getId())).containsExactly(player2Card);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(player2Card, player2Kept);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(player2OldTop);
 
         harness.handleMultipleCardsChosen(player2, List.of(player2Card.getId()));
 
-        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(player1Kept);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(player2Kept);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(player1Card, player1OldTop);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(player2Card, player2OldTop);
     }
@@ -158,7 +156,8 @@ class SadisticAugermageTest extends BaseCardTest {
     void mandatoryChoiceCanPopulateEmptyLibrary() {
         Permanent augermage = harness.addToBattlefieldAndReturn(player1, new SadisticAugermage());
         Card handCard = new GrayscaledGharial();
-        harness.setHand(player1, List.of(new LastGasp(), handCard));
+        Card keptCard = new ScreechingGriffin();
+        harness.setHand(player1, List.of(new LastGasp(), handCard, keptCard));
         harness.setHand(player2, List.of());
         harness.setLibrary(player1, List.of());
 
@@ -166,11 +165,11 @@ class SadisticAugermageTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerHands.get(player1.getId())).containsExactly(handCard);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(handCard, keptCard);
 
         harness.handleMultipleCardsChosen(player1, List.of(handCard.getId()));
 
-        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(keptCard);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(handCard);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }

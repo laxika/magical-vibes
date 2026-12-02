@@ -1239,15 +1239,9 @@ public class GameData {
     public final List<EachPlayerRummageState.SelectedDiscard> eachPlayerDiscardSelections = new ArrayList<>();
     /** Progress state for placing the cards revealed by a clash (CR 701.30c). */
     public final ClashPlacementState clashPlacement = new ClashPlacementState();
-    /** Progress state for Sadistic Augermage's each-player hand-card-to-library-top trigger. */
-    public final EachPlayerPutsCardFromHandOnTopOfLibraryState eachPlayerPutsCardFromHandOnTopOfLibrary =
-            new EachPlayerPutsCardFromHandOnTopOfLibraryState();
     /** Progress state for each-player discard effects restricted to nonland cards. */
     public final EachPlayerDiscardsNonlandCardState eachPlayerDiscardsNonlandCard =
             new EachPlayerDiscardsNonlandCardState();
-    /** Progress state for each player's optional graveyard exile and remaining-card life loss. */
-    public final EachPlayerMayExileGraveyardCardsState eachPlayerMayExileGraveyardCards =
-            new EachPlayerMayExileGraveyardCardsState();
     /**
      * Player whose next discard choice is only recorded in {@link #deferredDiscardSelections} instead
      * of discarding the card. Each-player discard effects set it for the current chooser so that every
@@ -10273,19 +10267,10 @@ public class GameData {
         copy.clashPlacement.currentPlayerId = this.clashPlacement.currentPlayerId;
         copy.clashPlacement.remaining.addAll(this.clashPlacement.remaining);
         copy.clashPlacement.placements.addAll(this.clashPlacement.placements);
-        copy.eachPlayerPutsCardFromHandOnTopOfLibrary.active =
-                this.eachPlayerPutsCardFromHandOnTopOfLibrary.active;
-        copy.eachPlayerPutsCardFromHandOnTopOfLibrary.remaining.addAll(
-                this.eachPlayerPutsCardFromHandOnTopOfLibrary.remaining);
-        copy.eachPlayerPutsCardFromHandOnTopOfLibrary.chosen.putAll(
-                this.eachPlayerPutsCardFromHandOnTopOfLibrary.chosen);
         copy.eachPlayerDiscardsNonlandCard.active = this.eachPlayerDiscardsNonlandCard.active;
         copy.eachPlayerDiscardsNonlandCard.controllerId = this.eachPlayerDiscardsNonlandCard.controllerId;
         copy.eachPlayerDiscardsNonlandCard.currentPlayerId = this.eachPlayerDiscardsNonlandCard.currentPlayerId;
         copy.eachPlayerDiscardsNonlandCard.remaining.addAll(this.eachPlayerDiscardsNonlandCard.remaining);
-        copy.eachPlayerMayExileGraveyardCards.active = this.eachPlayerMayExileGraveyardCards.active;
-        copy.eachPlayerMayExileGraveyardCards.currentPlayerId = this.eachPlayerMayExileGraveyardCards.currentPlayerId;
-        copy.eachPlayerMayExileGraveyardCards.remaining.addAll(this.eachPlayerMayExileGraveyardCards.remaining);
         copy.deferredDiscardChooserId = this.deferredDiscardChooserId;
         copy.deferredDiscardSelections.addAll(this.deferredDiscardSelections);
         copy.stagedDiscards.addAll(this.stagedDiscards);
@@ -11126,8 +11111,6 @@ public class GameData {
                 this.graveyardTargetOperation.resolutionTimeBargainedReturnChoiceResume;
         copy.graveyardTargetOperation.resolutionTimeBargainedReturnTargetCardIds =
                 new ArrayList<>(this.graveyardTargetOperation.resolutionTimeBargainedReturnTargetCardIds);
-        copy.graveyardTargetOperation.eachPlayerExilesCardFromGraveyard =
-                this.graveyardTargetOperation.eachPlayerExilesCardFromGraveyard;
         copy.graveyardTargetOperation.chooseCardResume = this.graveyardTargetOperation.chooseCardResume;
         copy.graveyardTargetOperation.chooseCardAnswer = this.graveyardTargetOperation.chooseCardAnswer;
         copy.graveyardTargetOperation.chooseCardPicked = this.graveyardTargetOperation.chooseCardPicked;

@@ -81,7 +81,7 @@ public class InteractionState {
                 && (reveal.amplifyEntry() != null || reveal.duplicateManaValueRevealContext() != null)) {
             copy.activeInteraction = new PendingInteraction.RevealAnyNumberOfCardsFromHandChoice(
                     reveal.playerId(), reveal.validCardIds(), reveal.cardName(), reveal.manaAbilityContext(),
-                    reveal.activatedAbilityContext(), reveal.eachPlayerRevealContext(),
+                    reveal.activatedAbilityContext(),
                     reveal.amplifyEntry() == null ? null : reveal.amplifyEntry().deepCopy(),
                     reveal.duplicateManaValueRevealContext());
         }

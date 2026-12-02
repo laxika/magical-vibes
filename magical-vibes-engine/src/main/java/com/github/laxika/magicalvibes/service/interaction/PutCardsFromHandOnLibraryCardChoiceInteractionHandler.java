@@ -89,13 +89,6 @@ public class PutCardsFromHandOnLibraryCardChoiceInteractionHandler
             return;
         }
 
-        if (gameData.eachPlayerPutsCardFromHandOnTopOfLibrary.active
-                && interaction.placement() == HandToLibraryPlacement.TOP && validated.size() == 1) {
-            gameData.eachPlayerPutsCardFromHandOnTopOfLibrary.chosen.put(player.getId(), validated.get(0));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
         inOneBatch(gameData, () -> putOnLibrary(gameData, player, validated,
                 interaction.placement() == HandToLibraryPlacement.TOP));
         if (interaction.thenEffect() != null && interaction.thenEffectSourceCard() != null) {

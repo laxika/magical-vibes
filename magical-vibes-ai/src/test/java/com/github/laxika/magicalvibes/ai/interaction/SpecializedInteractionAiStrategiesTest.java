@@ -208,26 +208,6 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
-    void keepCardsInHandChoosesOnlyTheHighestValueLegalCards() throws Exception {
-        Card cheap = card("Cheap", "{1}");
-        Card expensive = card("Expensive", "{5}");
-        Card invalid = card("Invalid", "{9}");
-        gameData.playerHands.get(aiPlayerId).addAll(List.of(cheap, expensive, invalid));
-
-        new KeepCardsInHandChoiceAiStrategy().answer(
-                new PendingInteraction.KeepCardsInHandChoice(
-                        aiPlayerId,
-                        List.of(cheap.getId(), expensive.getId()),
-                        1,
-                        List.of(),
-                        "Source"),
-                context);
-
-        assertThat(capturedAnswer())
-                .isEqualTo(new InteractionAnswer.CardsChosen(List.of(expensive.getId())));
-    }
-
-    @Test
     void sylvanLibraryPutsBackEligibleCardsInsteadOfPayingLife() throws Exception {
         Card first = card("First", "{1}");
         Card second = card("Second", "{2}");
@@ -623,7 +603,6 @@ class SpecializedInteractionAiStrategiesTest {
         assertThat(AiInteractionStrategies.registeredTypes()).contains(
                 PendingInteraction.BrilliantUltimatumPileSeparationChoice.class,
                 PendingInteraction.BrilliantUltimatumPileChoice.class,
-                PendingInteraction.KeepCardsInHandChoice.class,
                 PendingInteraction.SylvanLibraryChoice.class,
                 PendingInteraction.AdNauseamRepeatChoice.class,
                 PendingInteraction.MaySearchLibraryChoice.class,

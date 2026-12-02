@@ -2,14 +2,16 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.VoteResult;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerMayDiscardHandThenDrawEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerReturnsCardsFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.VoteEffect;
-import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "LTC", collectorNumber = "68")
 @CardRegistration(set = "LTC", collectorNumber = "149")
@@ -22,7 +24,9 @@ public class SailIntoTheWest extends Card {
     public SailIntoTheWest() {
         addSpellEffect(VoteEffect.startingWithYou(RETURN, EMBARK));
         addSpellEffect(new ConditionalEffect(VoteResult.moreVotes(RETURN), SequenceEffect.of(
-                new EachPlayerReturnsCardsFromGraveyardToHandEffect(2, new CardTruePredicate()),
+                ChooseCardEffect.upTo(Subjects.cardsInGraveyards(Subjects.eachPlayer(), null), 2,
+                        "cards to return to your hand").eachChooses(Subjects.eachPlayer()),
+                new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.CHOOSE)),
                 new ExileSpellEffect())));
         addSpellEffect(new ConditionalEffect(VoteResult.moreVotesOrTied(EMBARK),
                 new EachPlayerMayDiscardHandThenDrawEffect(7)));

@@ -32,10 +32,8 @@ class SailIntoTheWestTest extends BaseCardTest {
         harness.handleListChoice(player1, SailIntoTheWest.RETURN);
         harness.handleListChoice(player2, SailIntoTheWest.RETURN);
 
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 1);
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleGraveyardCardChosen(player2, 1);
+        chooseOfferedCards(player1, 0, 1);
+        chooseOfferedCards(player2, 0, 1);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(player1First, player1Second);
         assertThat(gd.playerHands.get(player2.getId())).contains(player2First, player2Second);
@@ -82,9 +80,8 @@ class SailIntoTheWestTest extends BaseCardTest {
         cast();
         harness.handleListChoice(player1, SailIntoTheWest.RETURN);
         harness.handleListChoice(player2, SailIntoTheWest.RETURN);
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, -1);
-        harness.handleGraveyardCardChosen(player2, -1);
+        chooseOfferedCards(player1, 0);
+        chooseOfferedCards(player2);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(returned);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(leftBehind);

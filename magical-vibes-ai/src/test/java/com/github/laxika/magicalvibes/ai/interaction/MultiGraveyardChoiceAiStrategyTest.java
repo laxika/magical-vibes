@@ -7,6 +7,10 @@ import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetNonlandPermanentAndCardWithSourceEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -140,6 +144,40 @@ class MultiGraveyardChoiceAiStrategyTest {
                 aiPlayerId, List.of(cheap, expensive), 1, "Choose a card.", 1), context());
 
         assertChosen(expensive.getId());
+    }
+
+    @Test
+    @DisplayName("Choosing among its own hand on another player's effect, the AI keeps its most valuable cards")
+    void ownHandChoiceKeepsMostValuable() throws Exception {
+        Card cheap = cardWithManaValue(1);
+        Card expensive = cardWithManaValue(5);
+        gameData.playerHands.put(aiPlayerId, new ArrayList<>(List.of(cheap, expensive)));
+        resolvingCardChoiceOf(UUID.randomUUID());
+
+        strategy.answer(new PendingInteraction.MultiGraveyardChoice(
+                aiPlayerId, List.of(cheap, expensive), 1, "Choose up to 1: cards to keep.", 0), context());
+
+        assertChosen(expensive.getId());
+    }
+
+    @Test
+    @DisplayName("Choosing among its own hand for the next step to discard, the AI gives up its least valuable cards")
+    void ownHandChoiceForDiscardGivesUpLeastValuable() throws Exception {
+        Card cheap = cardWithManaValue(1);
+        Card expensive = cardWithManaValue(5);
+        gameData.playerHands.put(aiPlayerId, new ArrayList<>(List.of(expensive, cheap)));
+        resolvingCardChoiceOf(UUID.randomUUID());
+        gameData.pendingEffectResolutionEntry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(),
+                UUID.randomUUID(), "Source", List.of(
+                ChooseCardEffect.upTo(Subjects.cardsInHands(Subjects.eachPlayer(), null), 3, "cards to discard")
+                        .eachChooses(Subjects.eachPlayer()),
+                new DiscardCardsEffect(Subjects.cardsThisWay(StepKind.CHOOSE))), (UUID) null, (UUID) null);
+        gameData.pendingEffectResolutionEntry.setResolvingEffectIndex(0);
+
+        strategy.answer(new PendingInteraction.MultiGraveyardChoice(
+                aiPlayerId, List.of(expensive, cheap), 1, "Choose up to 1: cards to discard.", 0), context());
+
+        assertChosen(cheap.getId());
     }
 
     @Test

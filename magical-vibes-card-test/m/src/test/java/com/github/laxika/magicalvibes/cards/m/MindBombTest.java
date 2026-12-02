@@ -35,13 +35,12 @@ class MindBombTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0); // active player chooses first (APNAP)
 
         // Player 1 discards 1 of its 2 remaining cards -> takes 3 - 1 = 2 damage.
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNotNull();
-        harness.handleXValueChosen(player1, 1);
-        harness.handleCardChosen(player1, 0); // Grizzly Bears
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
+        chooseOfferedCards(player1, 0);
 
         // Player 2 keeps its hand -> takes the full 3 damage.
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNotNull();
-        harness.handleXValueChosen(player2, 0);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
+        chooseOfferedCards(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
 
@@ -68,11 +67,8 @@ class MindBombTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
 
         // Player 1 discards all three remaining cards -> takes 3 - 3 = 0 damage.
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNotNull();
-        harness.handleXValueChosen(player1, 3);
-        harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 1);
-        harness.handleCardChosen(player1, 2);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
+        chooseOfferedCards(player1, 0, 1, 2);
 
         // Player 2 has no cards, so no choice is offered; it simply takes the full 3.
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -101,12 +97,11 @@ class MindBombTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        harness.handleXValueChosen(player1, 1);
-
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
         harness.assertLife(player1, 20);
 
-        harness.handleCardChosen(player1, 0);
+        chooseOfferedCards(player1, 0);
+        harness.assertInGraveyard(player1, "Grizzly Bears");
 
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 17);
@@ -124,13 +119,13 @@ class MindBombTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        harness.handleXValueChosen(player1, 0);
+        chooseOfferedCards(player1);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
 
-        harness.handleXValueChosen(player2, 0);
+        chooseOfferedCards(player2);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertLife(player1, 17);
         harness.assertLife(player2, 17);
@@ -150,8 +145,8 @@ class MindBombTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        harness.handleXValueChosen(player1, 0);
-        harness.handleXValueChosen(player2, 1);
+        chooseOfferedCards(player1);
+        chooseOfferedCards(player2, 0);
 
         harness.assertLife(player1, 17);
         harness.assertLife(player2, 17);
@@ -173,12 +168,11 @@ class MindBombTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        harness.handleXValueChosen(player1, 1);
-        harness.handleCardChosen(player1, 0);
+        chooseOfferedCards(player1, 0);
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .noneMatch(c -> c instanceof GrizzlyBears);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
     }
 
     @Test
@@ -191,12 +185,8 @@ class MindBombTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleXValueChosen(player1, 2);
-        harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 1);
-        harness.handleXValueChosen(player2, 2);
-        harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 1);
+        chooseOfferedCards(player1, 0, 1);
+        chooseOfferedCards(player2, 0, 1);
 
         harness.assertLife(player1, 19);
         harness.assertLife(player2, 19);
@@ -220,12 +210,9 @@ class MindBombTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).maxCount())
                 .isEqualTo(3);
-        harness.handleXValueChosen(player1, 3);
-        harness.handleCardChosen(player1, 1);
-        harness.handleCardChosen(player1, 2);
-        harness.handleCardChosen(player1, 3);
+        chooseOfferedCards(player1, 1, 2, 3);
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 17);
@@ -247,8 +234,8 @@ class MindBombTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleXValueChosen(player1, 0);
-        harness.handleXValueChosen(player2, 0);
+        chooseOfferedCards(player1);
+        chooseOfferedCards(player2);
 
         harness.assertLife(player1, 0);
         harness.assertLife(player2, 0);

@@ -409,7 +409,7 @@ This index has been split into smaller files for faster lookup. Each file is und
 | bounce, unsummon, return to hand | CARD_PATTERNS_LANDS_SPELLS.md |
 | choose a creature type, return all other creatures to hand | `ChooseCreatureTypeAtResolutionEffect() + ReturnToHandEffect.allPermanentsMatching(creature without PermanentHasTypeChosenThisResolutionPredicate)` + resolution-time creature-type choice; `r/RaiseThePalisade.java` |
 | graveyard return, reanimate, flashback | CARD_PATTERNS_LANDS_SPELLS.md |
-| each opponent chooses a creature from their graveyard and the chosen cards enter under your control | `d/DredgeTheMire.java` + `EachOpponentChoosesCreatureCardFromTheirGraveyardToBattlefieldEffect` |
+| each opponent chooses a creature from their graveyard and the chosen cards enter under your control | `d/DredgeTheMire.java` + `ChooseCardEffect.exactly(...).eachChooses(eachOpponent())` + `PutCardsOntoBattlefieldEffect(cardsThisWay(CHOOSE), false, you(), null)` |
 | reveal the top ten, each opponent chooses a different nonland card to hand, and the rest bottom randomly | `m/ManifoldInsights.java` + `ManifoldInsightsEffect` |
 | targeted opponent-graveyard reanimation followed by exiling that player's graveyard | `n/NurglesConscription.java` + `ExileGraveyardOfTargetCardOwnerEffect` |
 | exile any number of graveyard cards with a collective card-type threshold, then return a permanent from among them with a counter | `w/WinterCynicalOpportunist.java` + `ExileAnyNumberOfOwnGraveyardCardsWithFourCardTypesThenPutPermanentOntoBattlefieldEffect` |

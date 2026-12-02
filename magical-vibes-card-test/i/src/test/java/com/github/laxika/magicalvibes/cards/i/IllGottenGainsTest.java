@@ -29,9 +29,9 @@ class IllGottenGainsTest extends BaseCardTest {
                 new DarkRitual(), new Swamp(), new DarkRitual(), new Swamp());
         castIllGottenGains(player1Hand, player2Hand);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class).playerId())
-                .isEqualTo(player1.getId());
+        assertThat(offeredTo()).isEqualTo(player1.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).maxCount())
+                .isEqualTo(3);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
@@ -55,8 +55,7 @@ class IllGottenGainsTest extends BaseCardTest {
                 List.of(gains, new DarkRitual(), new Swamp(), new DarkRitual(), new Swamp()),
                 List.of());
 
-        chooseCards(player1, 1);
-        harness.handleGraveyardCardChosen(player1, -1);
+        chooseOfferedCards(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
@@ -71,8 +70,8 @@ class IllGottenGainsTest extends BaseCardTest {
                 List.of(gains, new DarkRitual(), new Swamp(), new DarkRitual()),
                 List.of());
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, -1);
+        assertThat(offeredTo()).isEqualTo(player1.getId());
+        chooseOfferedCards(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
@@ -97,12 +96,12 @@ class IllGottenGainsTest extends BaseCardTest {
         IllGottenGains gains = new IllGottenGains();
         castIllGottenGains(List.of(gains, new DarkRitual()), List.of(new Swamp()));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        assertThat(offeredTo()).isEqualTo(player1.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(gains);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(gains);
 
-        harness.handleGraveyardCardChosen(player1, -1);
-        harness.handleGraveyardCardChosen(player2, -1);
+        chooseOfferedCards(player1);
+        chooseOfferedCards(player2);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsOnly(gains);
@@ -116,20 +115,14 @@ class IllGottenGainsTest extends BaseCardTest {
         DarkRitual opponentCard = new DarkRitual();
         castIllGottenGains(List.of(new IllGottenGains(), first, second), List.of(opponentCard));
 
-        harness.handleGraveyardCardChosen(player1, 0);
+        chooseOfferedCards(player1, 0);
 
-        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.playerGraveyards.get(player1.getId())).contains(first, second);
-
-        harness.handleGraveyardCardChosen(player1, -1);
-
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class).playerId())
-                .isEqualTo(player2.getId());
+        assertThat(offeredTo()).isEqualTo(player2.getId());
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(first, second);
 
-        harness.handleGraveyardCardChosen(player2, 0);
+        chooseOfferedCards(player2, 0);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(first);
@@ -149,8 +142,8 @@ class IllGottenGainsTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opponentRitual));
 
         castIllGottenGains(List.of(gains), List.of());
-        chooseCards(player1, 2);
-        chooseCards(player2, 1);
+        chooseOfferedCards(player1, 0, 1);
+        chooseOfferedCards(player2, 0);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(ritual, swamp);
@@ -169,13 +162,13 @@ class IllGottenGainsTest extends BaseCardTest {
     }
 
     private void chooseThree(Player player) {
-        chooseCards(player, 3);
+        chooseOfferedCards(player, 0, 1, 2);
     }
 
-    private void chooseCards(Player player, int count) {
-        for (int i = 0; i < count; i++) {
-            harness.handleGraveyardCardChosen(player, gd.interaction
-                    .activeInteraction(PendingInteraction.GraveyardChoice.class).validIndices().getFirst());
-        }
+    /** The player the card choice is offered to. */
+    private java.util.UUID offeredTo() {
+        var choice = gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice).isNotNull();
+        return choice.playerId();
     }
 }

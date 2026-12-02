@@ -9,10 +9,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Progress state for an "each player discards any number of cards, then draws that many cards"
- * flow (Flux). The flow is driven one player at a time by
- * {@code EachPlayerDiscardsAnyNumberThenDrawsThatManyEffectHandler}, which re-runs on each
- * X-value choice and on each discard completion (via {@code rerunCurrentEffectAfterInteraction}).
+ * Progress state for a flow in which several players choose cards to discard one after another and the chosen cards
+ * are discarded together afterwards ({@code DiscardEffect} over several players, Cait, Cage Brawler). The flow is
+ * driven one player at a time and re-runs on each discard choice (via {@code rerunCurrentEffectAfterInteraction}).
  */
 public class EachPlayerRummageState {
 

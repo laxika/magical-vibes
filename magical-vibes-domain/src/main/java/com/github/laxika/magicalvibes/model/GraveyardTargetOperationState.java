@@ -148,8 +148,6 @@ public class GraveyardTargetOperationState {
     public boolean resolutionTimeDragonApproachResume;
     /** Resolution-time choice for Chandra, Heart of Fire's graveyard-and-library exile. */
     public ExileMatchingCardsFromGraveyardAndLibraryContext resolutionTimeExileMatchingCardsResume;
-    /** Resolution-time mandatory exile of one card from each player's graveyard. */
-    public EachPlayerExilesCardFromGraveyardContext eachPlayerExilesCardFromGraveyard;
     public boolean resolutionTimePutOnBottomThenExileTopCardsResume;
     public boolean resolutionTimePutOnBottomThenExileTopCardsChoiceMade;
     public UUID resolutionTimePutOnBottomThenExileTopCardsChosenCardId;
@@ -280,15 +278,6 @@ public class GraveyardTargetOperationState {
     }
 
     public record ExileMatchingCardsFromGraveyardAndLibraryContext(UUID controllerId, CardPredicate filter) {
-    }
-
-    public record EachPlayerExilesCardFromGraveyardContext(
-            UUID controllerId, UUID sourcePermanentId, CardEffect thenEffect,
-            List<UUID> remainingPlayerIds, UUID currentPlayerId, Map<UUID, UUID> chosenCardIds) {
-        public EachPlayerExilesCardFromGraveyardContext {
-            remainingPlayerIds = List.copyOf(remainingPlayerIds);
-            chosenCardIds = Map.copyOf(chosenCardIds);
-        }
     }
 
     public record MilledCreatureReturnContext(List<UUID> chosenCardIds) {

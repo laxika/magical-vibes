@@ -1,0 +1,187 @@
+package com.github.laxika.magicalvibes.service.effect.normalfx;
+
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService.LocatedCard;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class ChooseCardEffectHandlerTest {
+
+    @Mock private SubjectResolutionService subjectResolutionService;
+    @Mock private PredicateEvaluationService predicateEvaluationService;
+    @Mock private AmountEvaluationService amountEvaluationService;
+    @Mock private PlayerInputService playerInputService;
+    @Mock private GameLogService gameLogService;
+
+    private ChooseCardEffectHandler handler;
+    private GameData gd;
+    private UUID activeId;
+    private UUID otherId;
+    private StackEntry entry;
+
+    @BeforeEach
+    void setUp() {
+        handler = new ChooseCardEffectHandler(subjectResolutionService, predicateEvaluationService,
+                amountEvaluationService, playerInputService, gameLogService);
+        activeId = UUID.randomUUID();
+        otherId = UUID.randomUUID();
+        gd = new GameData(UUID.randomUUID(), "test", activeId, "Player1");
+        gd.playerIdToName.put(activeId, "Player1");
+        gd.playerIdToName.put(otherId, "Player2");
+        entry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), otherId, "Source", List.of());
+    }
+
+    private static Card card(String name) {
+        Card card = new Card();
+        card.setName(name);
+        return card;
+    }
+
+    @Nested
+    @DisplayName("Each player choosing among their own cards")
+    class EachChooses {
+
+        private final ChooseCardEffect returnUpToTwo = ChooseCardEffect.upTo(
+                Subjects.cardsInGraveyards(Subjects.eachPlayer(), null), 2, "cards to return")
+                .eachChooses(Subjects.eachPlayer());
+
+        private void candidates(ChooseCardEffect choose, List<LocatedCard> cards) {
+            candidates(choose, cards, 2);
+        }
+
+        private void candidates(ChooseCardEffect choose, List<LocatedCard> cards, int count) {
+            when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class), eq(choose.cards())))
+                    .thenReturn(cards);
+            when(subjectResolutionService.players(eq(gd), eq(entry), any(CardEffect.class), eq(choose.chooser())))
+                    .thenReturn(List.of(activeId, otherId));
+            when(amountEvaluationService.evaluate(eq(gd), eq(choose.count()), any())).thenReturn(count);
+        }
+
+        @Test
+        @DisplayName("Asks each player in turn about their own cards only, then records all they chose as one step")
+        void asksEachPlayerAboutTheirOwnCardsThenRecordsAll() {
+            Card activeFirst = card("Active First");
+            Card activeSecond = card("Active Second");
+            Card otherCard = card("Other Card");
+            candidates(returnUpToTwo, List.of(
+                    new LocatedCard(activeFirst, Zone.GRAVEYARD, activeId),
+                    new LocatedCard(activeSecond, Zone.GRAVEYARD, activeId),
+                    new LocatedCard(otherCard, Zone.GRAVEYARD, otherId)));
+
+            handler.resolve(gd, entry, returnUpToTwo);
+
+            verify(playerInputService).beginMultiGraveyardChoice(gd, activeId, List.of(activeFirst, activeSecond),
+                    2, 0, "Choose up to 2: cards to return.");
+            assertThat(gd.rerunCurrentEffectAfterInteraction).isTrue();
+
+            gd.graveyardTargetOperation.chooseCardAnswer = List.of(activeSecond.getId());
+            handler.resolve(gd, entry, returnUpToTwo);
+
+            verify(playerInputService).beginMultiGraveyardChoice(gd, otherId, List.of(otherCard),
+                    1, 0, "You may choose cards to return.");
+
+            gd.graveyardTargetOperation.chooseCardAnswer = List.of(otherCard.getId());
+            handler.resolve(gd, entry, returnUpToTwo);
+
+            assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(activeSecond.getId(), otherCard.getId());
+        }
+
+        @Test
+        @DisplayName("A player with none of the cards is skipped")
+        void skipsAPlayerWithNoCards() {
+            Card otherCard = card("Other Card");
+            candidates(returnUpToTwo, List.of(new LocatedCard(otherCard, Zone.GRAVEYARD, otherId)));
+
+            handler.resolve(gd, entry, returnUpToTwo);
+
+            verify(playerInputService).beginMultiGraveyardChoice(gd, otherId, List.of(otherCard),
+                    1, 0, "You may choose cards to return.");
+            verify(playerInputService, never()).beginMultiGraveyardChoice(eq(gd), eq(activeId), any(), anyInt(),
+                    anyInt(), anyString());
+        }
+
+        @Test
+        @DisplayName("A player whose required choice leaves no option chooses unasked")
+        void requiredChoiceOfALoneCardIsMadeUnasked() {
+            ChooseCardEffect exileOne = ChooseCardEffect.exactly(
+                    Subjects.cardsInGraveyards(Subjects.eachPlayer(), null), new Fixed(1), "a card to exile")
+                    .eachChooses(Subjects.eachPlayer());
+            Card activeCard = card("Active Card");
+            Card otherCard = card("Other Card");
+            candidates(exileOne, List.of(
+                    new LocatedCard(activeCard, Zone.GRAVEYARD, activeId),
+                    new LocatedCard(otherCard, Zone.GRAVEYARD, otherId)), 1);
+
+            handler.resolve(gd, entry, exileOne);
+
+            verify(playerInputService, never()).beginMultiGraveyardChoice(any(), any(), any(), anyInt(), anyInt(),
+                    anyString());
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(activeCard.getId(), otherCard.getId());
+        }
+
+        @Test
+        @DisplayName("A hand choice names no card in the log, and each choice is its owner's")
+        void hiddenChoiceNamesNoCard() {
+            ChooseCardEffect discardAny = ChooseCardEffect.upTo(
+                    Subjects.cardsInHands(Subjects.eachPlayer(), null), Integer.MAX_VALUE, "cards to discard")
+                    .eachChooses(Subjects.eachPlayer());
+            Card activeCard = card("Active Card");
+            candidates(discardAny, List.of(new LocatedCard(activeCard, Zone.HAND, activeId)));
+
+            handler.resolve(gd, entry, discardAny);
+            verify(playerInputService).beginMultiGraveyardChoice(gd, activeId, List.of(activeCard),
+                    1, 0, "You may choose cards to discard.");
+
+            gd.graveyardTargetOperation.chooseCardAnswer = List.of(activeCard.getId());
+            handler.resolve(gd, entry, discardAny);
+
+            verify(gameLogService).append(eq(gd), any());
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(activeCard.getId());
+        }
+    }
+
+    @Test
+    @DisplayName("Each player's choice is no random one")
+    void eachPlayersChoiceNeedsChoosers() {
+        assertThatThrownBy(() -> new ChooseCardEffect(Subjects.cardsInHands(Subjects.eachPlayer(), null), "cards",
+                false, new Fixed(1), false, List.of(), null, false, false, true))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+}

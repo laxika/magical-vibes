@@ -44,8 +44,7 @@ import org.springframework.stereotype.Component;
  * absent, any nonland permanent is eligible.
  *
  * <p>The flow is driven one opponent at a time and re-runs on every choice completion (kept alive via
- * {@link GameData#rerunCurrentEffectAfterInteraction}), mirroring
- * {@link EachPlayerMayDiscardUpToThenTakeDamageEffectHandler}. Progress lives on {@link GameData#torment}:
+ * {@link GameData#rerunCurrentEffectAfterInteraction}). Progress lives on {@link GameData#torment}:
  * {@code remainingIterations} counts whole passes still to do; {@code remaining} is the APNAP opponent
  * queue for the current pass. For each opponent the offered options are pruned to what they can do (life
  * is always offered); an opponent whose only option is to lose life takes it immediately without a prompt.

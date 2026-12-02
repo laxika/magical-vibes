@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -22,7 +23,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DredgeTheMireTest extends BaseCardTest {
 
     @Test
-    void opponentChoosesCreatureFromTheirGraveyardAndItEntersUnderYourControl() {
+    @DisplayName("An opponent's lone creature card enters under your control without a prompt")
+    void opponentsLoneCreatureEntersUnderYourControl() {
         Card opponentCreature = new GrizzlyBears();
         Card opponentLand = new Island();
         Card controllerCreature = new GrizzlyBears();
@@ -31,14 +33,7 @@ class DredgeTheMireTest extends BaseCardTest {
         harness.castFromHand(player1, new DredgeTheMire(), "{3}{B}");
         harness.passBothPriorities();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.cardPool()).containsExactly(opponentCreature);
-
-        harness.handleGraveyardCardChosen(player2, 0);
-
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(Permanent::getCard).containsExactly(opponentCreature);
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
@@ -47,6 +42,7 @@ class DredgeTheMireTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creature cards in your graveyard and noncreature cards in an opponent's aren't offered")
     void ignoresCreatureCardsInControllerGraveyardAndNoncreaturesInOpponentGraveyard() {
         Card controllerCreature = new GrizzlyBears();
         Card opponentLand = new Island();
@@ -62,6 +58,7 @@ class DredgeTheMireTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The opponent chooses exactly one of their creature cards")
     void opponentChoosesExactlyOneOfMultipleCreatures() {
         Card firstCreature = new GrizzlyBears();
         Card chosenCreature = new GrizzlyBears();
@@ -71,11 +68,13 @@ class DredgeTheMireTest extends BaseCardTest {
         harness.castFromHand(player1, new DredgeTheMire(), "{3}{B}");
         harness.passBothPriorities();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.cardPool()).containsExactly(firstCreature, chosenCreature);
-        harness.handleGraveyardCardChosen(player2, 1);
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+        assertThat(choice.cards()).containsExactly(firstCreature, chosenCreature);
+        assertThat(choice.maxCount()).isEqualTo(1);
+        chooseOfferedCards(player2, 1);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(Permanent::getCard).containsExactly(chosenCreature);
@@ -84,23 +83,25 @@ class DredgeTheMireTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The opponent can't choose none while a creature card is in their graveyard")
     void opponentCannotDeclineWhenACreatureIsAvailable() {
         Card creature = new GrizzlyBears();
-        harness.setGraveyard(player2, List.of(creature));
+        Card otherCreature = new GrizzlyBears();
+        harness.setGraveyard(player2, List.of(creature, otherCreature));
         harness.castFromHand(player1, new DredgeTheMire(), "{3}{B}");
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player2, -1))
+        assertThatThrownBy(() -> chooseOfferedCards(player2))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(creature);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
 
-        harness.handleGraveyardCardChosen(player2, 0);
+        chooseOfferedCards(player2, 0);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(Permanent::getCard).containsExactly(creature);
     }
 
     @Test
+    @DisplayName("An empty opponent graveyard needs no choice")
     void emptyOpponentGraveyardDoesNotRequireAChoice() {
         harness.setGraveyard(player2, List.of());
         harness.castFromHand(player1, new DredgeTheMire(), "{3}{B}");
@@ -113,6 +114,7 @@ class DredgeTheMireTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature card that can't enter stays in the graveyard and triggers no leave-graveyard ability")
     void creaturePreventedFromEnteringDoesNotTriggerLeavingTheGraveyard() {
         Card creature = new GrizzlyBears();
         harness.setGraveyard(player2, List.of(creature));
@@ -120,7 +122,6 @@ class DredgeTheMireTest extends BaseCardTest {
         harness.addToBattlefield(player2, new DesecratedTomb());
         harness.castFromHand(player1, new DredgeTheMire(), "{3}{B}");
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player2, 0);
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(creature);
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -130,47 +131,49 @@ class DredgeTheMireTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Every opponent chooses before the chosen creature cards enter together")
     void allOpponentsChooseBeforeTheirCreaturesEnterTogether() {
         Player player3 = harness.addOpponent("Charlie");
         Card firstCreature = new GrizzlyBears();
         Card secondCreature = new GrizzlyBears();
-        harness.setGraveyard(player2, List.of(firstCreature));
-        harness.setGraveyard(player3, List.of(secondCreature));
+        harness.setGraveyard(player2, List.of(firstCreature, new GrizzlyBears()));
+        harness.setGraveyard(player3, List.of(secondCreature, new GrizzlyBears()));
         harness.castFromHand(player1, new DredgeTheMire(), "{3}{B}");
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 
-        harness.handleGraveyardCardChosen(player2, 0);
+        chooseOfferedCards(player2, 0);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player3.getId());
-        harness.handleGraveyardCardChosen(player3, 0);
+        chooseOfferedCards(player3, 0);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(Permanent::getCard).containsExactlyInAnyOrder(firstCreature, secondCreature);
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         assertThat(gd.playerBattlefields.get(player3.getId())).isEmpty();
-        assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
-        assertThat(gd.playerGraveyards.get(player3.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(1);
+        assertThat(gd.playerGraveyards.get(player3.getId())).hasSize(1);
     }
 
     @Test
+    @DisplayName("Off your turn, the opponent whose turn it is chooses first")
     void offTurnChoicesStartWithTheActiveOpponent() {
         Player player3 = harness.addOpponent("Charlie");
-        harness.setGraveyard(player2, List.of(new GrizzlyBears()));
-        harness.setGraveyard(player3, List.of(new GrizzlyBears()));
+        harness.setGraveyard(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
+        harness.setGraveyard(player3, List.of(new GrizzlyBears(), new GrizzlyBears()));
         harness.addToBattlefield(player1, new LeylineOfAnticipation());
         harness.forceActivePlayer(player3);
         harness.castFromHand(player1, new DredgeTheMire(), "{3}{B}");
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player3.getId());
-        harness.handleGraveyardCardChosen(player3, 0);
-        choice = gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        chooseOfferedCards(player3, 0);
+        choice = gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
     }

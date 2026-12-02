@@ -8,8 +8,12 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.OracleData;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerMayPutLandFromHandThenOpponentsDrawEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsSourcePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
@@ -45,6 +49,11 @@ public class AnaxAndCymedeKynaiosAndTiro extends Card {
     public AnaxAndCymedeKynaiosAndTiro() {
         addTrigger(Triggers.youCastSpell().withStackEntryFilter(new StackEntryTargetsSourcePredicate()),
                 new DrawCardEffect(),
-                new EachPlayerMayPutLandFromHandThenOpponentsDrawEffect());
+                ChooseCardEffect.upTo(Subjects.cardsInHands(Subjects.eachPlayer(),
+                        new CardTypePredicate(CardType.LAND)), 1, "a land card to put onto the battlefield")
+                        .eachChooses(Subjects.eachPlayer()),
+                new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE), false, null, null),
+                new DrawCardEffect(1, Subjects.except(Subjects.eachOpponent(),
+                        Subjects.playersThisWay(StepKind.RETURN))));
     }
 }

@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.MayChoicePlayer;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerMayReturnCardFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
@@ -20,6 +22,9 @@ public class Minamo extends Card {
                 new MayEffect(new DrawCardEffect(1, Subjects.triggeringPlayer()),
                         "Draw a card?", null, MayChoicePlayer.TRIGGERING_SPELL_CONTROLLER));
         addTrigger(Triggers.chaosEnsues(),
-                new EachPlayerMayReturnCardFromGraveyardToHandEffect(new CardColorPredicate(CardColor.BLUE)));
+                ChooseCardEffect.upTo(Subjects.cardsInGraveyards(Subjects.eachPlayer(),
+                        new CardColorPredicate(CardColor.BLUE)), 1, "a blue card to return to your hand")
+                        .eachChooses(Subjects.eachPlayer()),
+                new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.CHOOSE)));
     }
 }

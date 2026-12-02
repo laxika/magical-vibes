@@ -65,7 +65,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSup
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileDragonApproachAndSearchSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CollectEvidenceEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerMayExileGraveyardCardsSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SpellweaverVoluteSupport;
@@ -79,7 +78,6 @@ import org.springframework.beans.factory.ObjectProvider;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -129,7 +127,6 @@ public class GraveyardChoiceHandlerService {
     private final ExileDragonApproachAndSearchSupport exileDragonApproachAndSearchSupport;
     private final CollectEvidenceEffectHandler collectEvidenceEffectHandler;
     private final StateBasedActionService stateBasedActionService;
-    private final EachPlayerMayExileGraveyardCardsSupport eachPlayerMayExileGraveyardCardsSupport;
     private final DredgeSupport dredgeSupport;
     private final ObjectProvider<DrawService> drawServiceProvider;
     private final SpellweaverVoluteSupport spellweaverVoluteSupport;
@@ -1099,42 +1096,6 @@ public class GraveyardChoiceHandlerService {
             gameData.interaction.clearAwaitingInput();
             cloneService.completeCloneEntryFromGraveyardChoice(gameData, selectedCard);
             finishCloneEntryAfterGraveyardChoice(gameData);
-            return;
-        }
-
-        if (gameData.eachPlayerMayExileGraveyardCards.active
-                && player.getId().equals(gameData.eachPlayerMayExileGraveyardCards.currentPlayerId)) {
-            gameData.interaction.clearAwaitingInput();
-            eachPlayerMayExileGraveyardCardsSupport.completeSelection(
-                    gameData, player.getId(), cardIds);
-            gameData.eachPlayerMayExileGraveyardCards.currentPlayerId = null;
-            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-            return;
-        }
-
-        var eachPlayerExileContext = gameData.graveyardTargetOperation.eachPlayerExilesCardFromGraveyard;
-        if (eachPlayerExileContext != null
-                && player.getId().equals(eachPlayerExileContext.currentPlayerId())) {
-            if (cardIds.size() != 1) {
-                throw new IllegalStateException("Choose exactly one card");
-            }
-            UUID chosenCardId = cardIds.getFirst();
-            Card chosenCard = gameData.playerGraveyards
-                    .getOrDefault(player.getId(), List.of()).stream()
-                    .filter(card -> card.getId().equals(chosenCardId))
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalStateException(
-                            "Selected card is no longer in your graveyard"));
-
-            gameData.interaction.clearAwaitingInput();
-            Map<UUID, UUID> chosenCardIds = new java.util.LinkedHashMap<>(eachPlayerExileContext.chosenCardIds());
-            chosenCardIds.put(player.getId(), chosenCard.getId());
-            gameData.graveyardTargetOperation.eachPlayerExilesCardFromGraveyard =
-                    new GraveyardTargetOperationState.EachPlayerExilesCardFromGraveyardContext(
-                            eachPlayerExileContext.controllerId(), eachPlayerExileContext.sourcePermanentId(),
-                            eachPlayerExileContext.thenEffect(), eachPlayerExileContext.remainingPlayerIds(),
-                            null, chosenCardIds);
-            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
             return;
         }
 

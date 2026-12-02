@@ -25,6 +25,11 @@ import java.util.Objects;
  * <p>"Its controller may put a creature card from their hand ..." names who chooses ({@link #by}); "choose a creature
  * card at random", "a random instant card" is nobody's choice ({@link #atRandom}): nothing is asked or shown.
  *
+ * <p>"Each player discards any number of cards", "each player returns up to three cards from their graveyard to their
+ * hand", "each player exiles a card from their graveyard" is {@link #eachChooses}: each player {@code chooser} names,
+ * in APNAP order (CR 101.4), makes this choice among their own cards of {@code cards}, knowing the earlier choices of cards in a public zone (CR 101.4b; a hand's stay hidden, CR 101.4a),
+ * and what all of them chose is the one CHOOSE step, so the following step acts on all of it at once.
+ *
  * <p>The player choosing sees the cards offered, so {@code cards} names only cards that player may look at. Of a hand
  * ({@code Subjects.cardsInHands}) only their own cards are offered, the prompt is theirs alone and no line names the
  * card (CR 402.3); a library's are only chosen at random.
@@ -41,10 +46,12 @@ import java.util.Objects;
  * @param offeredOnce whether a card chosen for one quality isn't offered for the next also where none has to be
  * @param fromEach    "choose three cards in each graveyard", "exile a card from each graveyard": {@code count} cards
  *                    are chosen from each owner's cards on their own, one owner after another in turn order
+ * @param eachOwner   whether each player {@code chooser} names chooses among their own cards ({@link #eachChooses}),
+ *                    rather than one player choosing
  */
 public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
                                boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
-                               boolean fromEach)
+                               boolean fromEach, boolean eachOwner)
         implements CardEffect {
 
     /** One of the qualities a card is chosen for: "a creature card", "a land card". */
@@ -76,9 +83,19 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         if (offeredOnce && each.isEmpty()) {
             throw new IllegalArgumentException("Only a choice for each of several qualities offers a card again");
         }
-        if (fromEach && (chooser == null || !each.isEmpty())) {
+        if (fromEach && (chooser == null || !each.isEmpty() || eachOwner)) {
             throw new IllegalArgumentException("A choice from each owner's cards is one player's, of one quality");
         }
+        if (eachOwner && chooser == null) {
+            throw new IllegalArgumentException("Each player's choice among their own cards is no random one");
+        }
+    }
+
+    /** One player's choice, or one from each owner's cards ({@link #fromEachOwner}). */
+    public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
+                            boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
+                            boolean fromEach) {
+        this(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach, false);
     }
 
     /** A choice among all the cards {@code cards} names, whoever owns them. */
@@ -95,6 +112,16 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, true);
     }
 
+    /**
+     * "Each player discards any number of cards", "each player may return a blue card from their graveyard to their
+     * hand": this choice made by each player {@code players} names among their own cards of {@code cards}, in APNAP
+     * order (CR 101.4), all of them recorded as one CHOOSE step.
+     */
+    public ChooseCardEffect eachChooses(PlayerSubject players) {
+        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each,
+                Objects.requireNonNull(players, "players"), offeredOnce, false, true);
+    }
+
     /** A choice offering a card again for another quality where none has to be chosen. */
     public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
                             boolean upTo, List<Each> each, PlayerSubject chooser) {
@@ -103,7 +130,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
 
     /** This choice, not offering a card again once it is chosen for one of the qualities. */
     public ChooseCardEffect offeringEachOnce() {
-        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, true, fromEach);
+        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, true, fromEach, eachOwner);
     }
 
     /** The controller's choice. */
@@ -119,7 +146,8 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
 
     /** "Its controller may put ... from their hand": this choice made by the player {@code player} names. */
     public ChooseCardEffect by(PlayerSubject player) {
-        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, player, offeredOnce, fromEach);
+        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, player, offeredOnce, fromEach,
+                eachOwner);
     }
 
     /** The player whose cards are chosen among, where that is a target. */

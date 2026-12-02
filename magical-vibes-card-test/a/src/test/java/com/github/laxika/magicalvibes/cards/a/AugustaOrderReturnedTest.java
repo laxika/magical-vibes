@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AugustaOrderReturnedTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Each player exiles a card of their graveyard and the counters count only the nonland ones")
     void exilesOneCardFromEachGraveyardAndCountsOnlyNonlands() {
         Permanent augusta = addCreatureReady(player1, new AugustaOrderReturned());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
@@ -57,6 +59,7 @@ class AugustaOrderReturnedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No reflexive ability triggers when only lands are exiled")
     void doesNotQueueTheCounterAbilityWhenOnlyLandsAreExiled() {
         addCreatureReady(player1, new AugustaOrderReturned());
         RhysticCave ownLand = new RhysticCave();
@@ -73,6 +76,7 @@ class AugustaOrderReturnedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A lone card is exiled unasked and only the nonland one counts")
     void putsOnlyOneCounterWhenOneLandAndOneNonlandAreExiled() {
         Permanent augusta = addCreatureReady(player1, new AugustaOrderReturned());
         AugustaOrderReturned ownCard = new AugustaOrderReturned();
@@ -91,6 +95,7 @@ class AugustaOrderReturnedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Every player chooses before any card is exiled")
     void waitsForEveryPlayersChoiceBeforeExilingAnyCard() {
         Permanent augusta = addCreatureReady(player1, new AugustaOrderReturned());
         AugustaOrderReturned ownCard = new AugustaOrderReturned();
@@ -121,6 +126,7 @@ class AugustaOrderReturnedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's exiled nonland card counts when your graveyard is empty")
     void countsOpponentNonlandWhenControllersGraveyardIsEmpty() {
         Permanent augusta = addCreatureReady(player1, new AugustaOrderReturned());
         AugustaOrderReturned opponentCard = new AugustaOrderReturned();
@@ -138,6 +144,7 @@ class AugustaOrderReturnedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nothing happens when both graveyards are empty")
     void doesNotQueueCounterAbilityWhenBothGraveyardsAreEmpty() {
         Permanent augusta = addCreatureReady(player1, new AugustaOrderReturned());
         harness.setGraveyard(player1, List.of());

@@ -74,14 +74,14 @@ class TheGreatAuroraTest extends BaseCardTest {
 
         // Active player chooses their whole all-land hand; entry waits for the other choice.
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutLandsFromHandChoice.class);
+                .isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         harness.handleMultipleCardsChosen(player1, handCardIds(player1));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
 
         // The non-active player declines, then the selected lands enter together.
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutLandsFromHandChoice.class);
+                .isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         harness.handleMultipleCardsChosen(player2, List.of());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();

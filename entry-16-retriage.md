@@ -31,22 +31,6 @@ is a valid earlier step:
 
 So the stated cause is gone for all 23. Each verdict below rests on the specific parts each card needs.
 
-### EachPlayerDiscardsAnyNumberThenDrawsThatManyEffect → blocked-player-loop
-**Users:** Flux (POR 55, WTH 39).
-
-**Oracle:** "Each player discards any number of cards, then draws that many cards. Draw a card."
-
-**Rulings:** each player chooses how many cards to discard, and 0 is allowed.
-
-**What's missing:** a step where every player, in APNAP order, picks any number of their own hand cards, and then
-all of them are discarded at once (CR 101.4).
-- `DiscardAnyNumberEffect` is controller-only and has no `PlayerSubject`.
-- `ChooseCardEffect` has one chooser, and `fromEachOwner` is still that one player choosing.
-- Two chained `ChooseCardEffect`s would overwrite CHOOSE.
-- The draw is `DrawCardEffect.eachEvaluatedFor(AmountThisWay.discardedByYou(), eachPlayer())` (the per-player DISCARD count, built by fold run F2).
-
-**Today:** the handler is right (everyone chooses, discards together, then draws their own count).
-
 ### EachPlayerDiscardsHandThenConjuresFromAdjacentPlayerLibraryEffect → blocked-other
 **Users:** Juggle the Performance (YMKM 25).
 

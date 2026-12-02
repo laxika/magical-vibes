@@ -74,14 +74,11 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.HostileNegotiationsFaceUpChoice,
         PendingInteraction.HostileNegotiationsOpponentPileChoice,
         PendingInteraction.MirrorOfFateChoice,
-        PendingInteraction.KeepCardsInHandChoice,
         PendingInteraction.EachPlayerChoosesOneCardOfEachColorChoice,
-        PendingInteraction.PutLandsFromHandChoice,
         PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice,
         PendingInteraction.PutCardFromHandOrGraveyardChoice,
         PendingInteraction.WerewhatOnEnterChoice, PendingInteraction.WerewhatBackFaceChoice,
         PendingInteraction.EachPlayerMayPutCardFromHandChoice,
-        PendingInteraction.EachPlayerMayPutLandFromHandThenOpponentsDrawChoice,
         PendingInteraction.RevealAnyNumberOfCardsFromHandChoice,
         PendingInteraction.DoomsdayChoice,
         PendingInteraction.SearchLibraryAndOrGraveyardChoice,
@@ -1438,47 +1435,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /**
-     * Worldpurge: {@code playerId} chooses up to {@code keepCount} cards from their hand to keep;
-     * the rest are shuffled into their library. {@code validCardIds} are that player's hand card
-     * ids at begin time (card views re-derived from the hand at prompt time). {@code remainingPlayerIds}
-     * are the players still to choose after this one (APNAP order); when this player answers, the next
-     * remaining player with a non-empty hand is prompted. {@code cardName} is the source spell's name
-     * (for logging).
-     */
-    record KeepCardsInHandChoice(UUID playerId, java.util.List<UUID> validCardIds, int keepCount,
-                                 java.util.List<UUID> remainingPlayerIds, String cardName,
-                                 java.util.Map<UUID, java.util.List<UUID>> keptByPlayer)
-            implements PendingInteraction {
-
-        public KeepCardsInHandChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-            remainingPlayerIds = java.util.List.copyOf(remainingPlayerIds);
-            keptByPlayer = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(keptByPlayer));
-        }
-
-        /** Creates a choice for the first chooser, with no earlier players' choices recorded. */
-        public KeepCardsInHandChoice(UUID playerId, java.util.List<UUID> validCardIds, int keepCount,
-                                     java.util.List<UUID> remainingPlayerIds, String cardName) {
-            this(playerId, validCardIds, keepCount, remainingPlayerIds, cardName, java.util.Map.of());
-        }
-
-        /** The maximum number of cards this player may keep (bounded by their hand size). */
-        public int maxCount() {
-            return Math.min(keepCount, validCardIds.size());
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, maxCount());
-        }
-    }
-
-    /**
      * Noxious Vapors: one player chooses a card for the current color from their revealed hand.
      * A multicolored card may be chosen again for another color; {@code chosenCardIdsByPlayer}
      * accumulates the cards each player will keep until every player has chosen.
@@ -1507,37 +1463,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.CardIndexPick(validIndices, false);
-        }
-    }
-
-    /**
-     * The Great Aurora: {@code playerId} may put any number of the land cards in their hand onto the
-     * battlefield. {@code validCardIds} are the land card ids in that player's hand at begin time;
-     * every chosen card enters untapped, all at once. {@code remainingPlayerIds} are the players
-     * still to choose after this one (APNAP order); answering prompts the next remaining player who
-     * has a land in hand. {@code cardName} is the source spell's name (for logging).
-     * {@code choicesSoFar} holds the lands already chosen by earlier players in this round, keyed by
-     * player; they stay in hand until every player has chosen, then enter together.
-     */
-    record PutLandsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                  java.util.List<UUID> remainingPlayerIds, String cardName,
-                                  java.util.Map<UUID, java.util.List<UUID>> choicesSoFar)
-            implements PendingInteraction {
-
-        public PutLandsFromHandChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-            remainingPlayerIds = java.util.List.copyOf(remainingPlayerIds);
-            choicesSoFar = java.util.Map.copyOf(choicesSoFar);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, validCardIds.size());
         }
     }
 
@@ -1621,36 +1546,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /**
-     * Kynaios and Tiro-style choice: each player secretly chooses at most one land, then all
-     * chosen lands enter simultaneously and opponents who declined draw.
-     */
-    record EachPlayerMayPutLandFromHandThenOpponentsDrawChoice(
-            UUID playerId,
-            java.util.List<UUID> validCardIds,
-            java.util.List<UUID> remainingPlayerIds,
-            java.util.Map<UUID, UUID> chosenCardIdsByPlayer,
-            UUID sourceControllerId,
-            String cardName) implements PendingInteraction {
-
-        public EachPlayerMayPutLandFromHandThenOpponentsDrawChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-            remainingPlayerIds = java.util.List.copyOf(remainingPlayerIds);
-            chosenCardIdsByPlayer = java.util.Collections.unmodifiableMap(
-                    new java.util.LinkedHashMap<>(chosenCardIdsByPlayer));
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, 1);
-        }
-    }
-
-    /**
      * The controller chooses any number of matching cards from their hand to reveal. The selected
      * count is written to the resolving stack entry for the next effect to use.
      */
@@ -1668,27 +1563,12 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
     }
 
-    record EachPlayerRevealContext(java.util.List<UUID> remainingPlayerIds,
-                                   java.util.List<UUID> playerOrder,
-                                   java.util.Map<UUID, Integer> revealedCounts,
-                                   java.util.Map<UUID, java.util.List<Card>> revealedCards,
-                                   CardPredicate filter, CreateTokenEffect token) {
-
-        public EachPlayerRevealContext {
-            remainingPlayerIds = java.util.List.copyOf(remainingPlayerIds);
-            playerOrder = java.util.List.copyOf(playerOrder);
-            revealedCounts = java.util.Map.copyOf(revealedCounts);
-            revealedCards = java.util.Map.copyOf(revealedCards);
-        }
-    }
-
     record DuplicateManaValueRevealContext(CreateTokenEffect token, int maxCount) {
     }
 
     record RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
                                                 String cardName, ManaAbilityRevealContext manaAbilityContext,
                                                 ActivatedAbilityRevealContext activatedAbilityContext,
-                                                EachPlayerRevealContext eachPlayerRevealContext,
                                                 BattlefieldEntryRequest amplifyEntry,
                                                 DuplicateManaValueRevealContext duplicateManaValueRevealContext)
             implements PendingInteraction {
@@ -1700,41 +1580,31 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
                                                    String cardName, ManaAbilityRevealContext manaAbilityContext,
                                                    ActivatedAbilityRevealContext activatedAbilityContext,
-                                                   EachPlayerRevealContext eachPlayerRevealContext) {
-            this(playerId, validCardIds, cardName, manaAbilityContext, activatedAbilityContext,
-                    eachPlayerRevealContext, null, null);
-        }
-
-        public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                   String cardName, ManaAbilityRevealContext manaAbilityContext,
-                                                   ActivatedAbilityRevealContext activatedAbilityContext,
-                                                   EachPlayerRevealContext eachPlayerRevealContext,
                                                    BattlefieldEntryRequest amplifyEntry) {
-            this(playerId, validCardIds, cardName, manaAbilityContext, activatedAbilityContext,
-                    eachPlayerRevealContext, amplifyEntry, null);
+            this(playerId, validCardIds, cardName, manaAbilityContext, activatedAbilityContext, amplifyEntry, null);
         }
 
         public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
                                                    String cardName,
                                                    DuplicateManaValueRevealContext duplicateManaValueRevealContext) {
-            this(playerId, validCardIds, cardName, null, null, null, null,
-                    duplicateManaValueRevealContext);
+            this(playerId, validCardIds, cardName, null, null, null, duplicateManaValueRevealContext);
         }
 
         public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
                                                    String cardName) {
-            this(playerId, validCardIds, cardName, null, null, null);
+            this(playerId, validCardIds, cardName, null, null, (BattlefieldEntryRequest) null);
         }
 
         public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
                                                    String cardName, ManaAbilityRevealContext manaAbilityContext) {
-            this(playerId, validCardIds, cardName, manaAbilityContext, null, null);
+            this(playerId, validCardIds, cardName, manaAbilityContext, null, (BattlefieldEntryRequest) null);
         }
 
         public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
                                                    String cardName, ManaAbilityRevealContext manaAbilityContext,
                                                    ActivatedAbilityRevealContext activatedAbilityContext) {
-            this(playerId, validCardIds, cardName, manaAbilityContext, activatedAbilityContext, null);
+            this(playerId, validCardIds, cardName, manaAbilityContext, activatedAbilityContext,
+                    (BattlefieldEntryRequest) null);
         }
 
         @Override

@@ -45,14 +45,14 @@ class KamahlsSummonsTest extends BaseCardTest {
         harness.castSorcery(player1, 0, (java.util.UUID) null);
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice firstChoice =
-                (PendingInteraction.RevealAnyNumberOfCardsFromHandChoice) gd.interaction.activeInteraction();
+        PendingInteraction.MultiGraveyardChoice firstChoice =
+                (PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction();
         assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
         assertThat(firstChoice.validCardIds()).containsExactly(firstCreature.getId(), secondCreature.getId());
         harness.handleMultipleCardsChosen(player1, List.of(firstCreature.getId(), secondCreature.getId()));
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice secondChoice =
-                (PendingInteraction.RevealAnyNumberOfCardsFromHandChoice) gd.interaction.activeInteraction();
+        PendingInteraction.MultiGraveyardChoice secondChoice =
+                (PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction();
         assertThat(secondChoice.playerId()).isEqualTo(player2.getId());
         assertThat(secondChoice.validCardIds()).containsExactly(opponentCreature.getId());
         harness.handleMultipleCardsChosen(player2, List.of(opponentCreature.getId()));
@@ -87,14 +87,14 @@ class KamahlsSummonsTest extends BaseCardTest {
         harness.castSorcery(player2, 0, (java.util.UUID) null);
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice firstChoice =
-                (PendingInteraction.RevealAnyNumberOfCardsFromHandChoice) gd.interaction.activeInteraction();
+        PendingInteraction.MultiGraveyardChoice firstChoice =
+                (PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction();
         assertThat(firstChoice.playerId()).isEqualTo(player2.getId());
         assertThat(firstChoice.validCardIds()).containsExactly(player2Creature.getId());
         harness.handleMultipleCardsChosen(player2, List.of(player2Creature.getId()));
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice secondChoice =
-                (PendingInteraction.RevealAnyNumberOfCardsFromHandChoice) gd.interaction.activeInteraction();
+        PendingInteraction.MultiGraveyardChoice secondChoice =
+                (PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction();
         assertThat(secondChoice.playerId()).isEqualTo(player1.getId());
         assertThat(secondChoice.validCardIds()).containsExactly(player1Creature.getId());
         harness.handleMultipleCardsChosen(player1, List.of(player1Creature.getId()));
@@ -177,8 +177,8 @@ class KamahlsSummonsTest extends BaseCardTest {
         harness.castFromHand(player1, new KamahlsSummons(), "{3}{G}");
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                (PendingInteraction.RevealAnyNumberOfCardsFromHandChoice) gd.interaction.activeInteraction();
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         harness.handleMultipleCardsChosen(player2, List.of(creature.getId()));
 

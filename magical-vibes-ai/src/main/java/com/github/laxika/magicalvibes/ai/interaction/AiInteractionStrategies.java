@@ -75,14 +75,11 @@ public final class AiInteractionStrategies {
         register(new MirrorOfFateChoiceAiStrategy());
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.WerewhatOnEnterChoice.class, 0));
         register(new WerewhatBackFaceChoiceAiStrategy());
-        register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.EachPlayerMayPutLandFromHandThenOpponentsDrawChoice.class, 0));
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.SuspendedCardTimeCounterChoice.class, 1));
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.ArtifactPermanentOrGraveyardCardChoice.class, 1));
         register(new OfferedCardIndexChoiceAiStrategy<>(PendingInteraction.TargetPlayerChoosesCardsFromHandChoice.class));
         register(new OfferedCardIndexChoiceAiStrategy<>(PendingInteraction.PerpetualStaticEffectCardChoice.class));
-        register(new KeepCardsInHandChoiceAiStrategy());
         register(new EachPlayerChoosesOneCardOfEachColorChoiceAiStrategy());
-        register(new PutLandsFromHandChoiceAiStrategy());
         register(new PutUpToCardsFromHandOntoBattlefieldChoiceAiStrategy());
         register(new EachPlayerMayPutCardFromHandChoiceAiStrategy());
         register(new RevealAnyNumberOfCardsFromHandChoiceAiStrategy());
