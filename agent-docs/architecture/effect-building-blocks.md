@@ -105,8 +105,9 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 - Permanents one instruction moves leave or enter as one event (CR 603.10a, 608.2e); several players choose in APNAP order, then act:
   collect the choices in the choice context, then act once (leave batch or departure batch); reference handler Ol Rin's
   Searing Light; composed, `ChoosePermanentsEffect.eachChoosesOne` (each picks one they control, one CHOOSE step) or `.eachChoosesOneOf`
-  (each among all the candidates; `.startingWith(...)` for "starting with you / the next opponent", `.eachMayChooseNone()`) then the verb over
-  `thisWay(CHOOSE)`, and `EachPlayerMayEffect` (each says yes or no, then X once over `acceptedPlayers()`). A cost sacrificing several permanents leaves as one batch (`SpellCastingService.paySacrificeCostTogether`); a
+  (each among all the candidates; `.startingWith(...)` for "starting with you / the next opponent", `.eachMayChooseNone()`), or several of
+  their own each (`.eachChooses(players, n, ...)`, `.eachChoosesUpTo`, `.eachChoosesAnyNumber`, `.withTotalPowerAtMost(n)`), then the verb over
+  `thisWay(CHOOSE)`, or "the rest" over `except(set, thisWay(CHOOSE))` (`SacrificeSelfEffect` sacrifices such a set, each by its controller), and `EachPlayerMayEffect` (each says yes or no, then X once over `acceptedPlayers()`). A cost sacrificing several permanents leaves as one batch (`SpellCastingService.paySacrificeCostTogether`); a
   handler's own loop of single removals runs inside `PermanentRemovalService.removeTogether`, which also judges each as all were
   before any left (CR 608.2h).
 - A choice with one possible answer is made unasked; a permanent that can't be chosen is neither offered, counted nor drawn at random
@@ -369,7 +370,7 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 **Steps, choices and readers:**
 
 - `ChooseCardEffect` (`oneOf`, `upTo`, `exactly` (a number or a `DynamicAmount`), `oneOfEach`, `atRandom`, `fromEachOwner()`, a chooser `.by(...)`) records CHOOSE over cards;
-  `ChoosePermanentsEffect` (`exactly`, `upTo`, `anyNumber`, `atRandom`, `chosenBy(player)`, `oneForEach`, `eachChoosesOne`, `eachChoosesOneOf` (`startingWith`, `eachMayChooseNone`), `forEachVote`, `toSacrifice()`
+  `ChoosePermanentsEffect` (`exactly`, `upTo`, `anyNumber`, `atRandom`, `chosenBy(player)`, `oneForEach`, `eachChoosesOne`, `eachChoosesOneOf` (`startingWith`, `eachMayChooseNone`), `eachChooses` / `eachChoosesUpTo` / `eachChoosesAnyNumber`, `withTotalPowerAtMost`, `forEachVote`, `toSacrifice()`
   (only candidates the chooser could sacrifice, CR 608.2d, 701.21a; a `MayEffect` it leads isn't asked when none could be,
   `ChoosePermanentsEffectHandler.couldSacrificeAny`), `toBeSacrificedBy(player)` (another player chooses which of their
   permanents `player` sacrifices, "a land of an opponent's choice"), `thatCanBeAttachedTo` / `thatCanHost`,

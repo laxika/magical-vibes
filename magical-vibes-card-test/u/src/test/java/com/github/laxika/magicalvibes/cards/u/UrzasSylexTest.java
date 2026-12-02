@@ -107,6 +107,7 @@ class UrzasSylexTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A player with exactly six lands keeps them unasked; a player without lands loses every permanent")
     void exactlySixLandsAreKeptWhilePlayerWithoutLandsLosesTheirPermanents() {
         harness.addToBattlefield(player1, new UrzasSylex());
         List<Permanent> lands = addPlains(player1, 6);
@@ -129,6 +130,7 @@ class UrzasSylexTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiled by another spell, it still offers the search and destroys nothing")
     void exileByAnotherSpellTriggersSearchWithoutDestroyingPermanents() {
         UrzasSylex sylex = new UrzasSylex();
         Permanent source = harness.addToBattlefieldAndReturn(player1, sylex);
@@ -152,6 +154,7 @@ class UrzasSylexTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May fail to find a planeswalker even when the library has one")
     void mayFailToFindEvenWhenLibraryContainsAPlaneswalker() {
         harness.addToBattlefield(player1, new UrzasSylex());
         TeferiTemporalPilgrim planeswalker = new TeferiTemporalPilgrim();
@@ -172,6 +175,7 @@ class UrzasSylexTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be activated outside a main phase")
     void cannotActivateOutsideMainPhase() {
         harness.addToBattlefield(player1, new UrzasSylex());
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -185,6 +189,7 @@ class UrzasSylexTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be activated while a spell is on the stack")
     void cannotActivateWithSpellOnStack() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new UrzasSylex());
         harness.setHand(player1, List.of(new SoulPartition()));
@@ -199,6 +204,7 @@ class UrzasSylexTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tapped Sylex can't be activated")
     void tappedSylexCannotActivate() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new UrzasSylex());
         source.tap();
@@ -212,6 +218,7 @@ class UrzasSylexTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Activation needs two white mana")
     void activationRequiresTwoWhiteMana() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new UrzasSylex());
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -223,6 +230,7 @@ class UrzasSylexTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
     }
     @Test
+    @DisplayName("Being destroyed doesn't trigger the planeswalker search")
     void destructionDoesNotTriggerThePlaneswalkerSearch() {
         UrzasSylex sylex = new UrzasSylex();
         Permanent source = harness.addToBattlefieldAndReturn(player1, sylex);

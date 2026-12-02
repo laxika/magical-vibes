@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,7 +19,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ForebodingSteamboatTest extends BaseCardTest {
 
     @Test
-    void eachPlayerChoosesUpToTwoOwnCreatures() {
+    @DisplayName("Each player chooses two of their own creatures, one with only two choosing them unasked, and all are exiled")
+    void eachPlayerChoosesTwoOwnCreatures() {
         List<Permanent> player1Bears = addBears(player1, 3);
         List<Permanent> player2Bears = addBears(player2, 2);
         ForebodingSteamboat card = castSteamboat();
@@ -33,15 +35,7 @@ class ForebodingSteamboatTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1,
                 List.of(player1Bears.get(0).getId(), player1Bears.get(1).getId()));
 
-        PendingInteraction.MultiPermanentChoice player2Choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(player2Choice).isNotNull();
-        assertThat(player2Choice.playerId()).isEqualTo(player2.getId());
-        assertThat(player2Choice.validIds()).containsExactlyInAnyOrderElementsOf(
-                player2Bears.stream().map(Permanent::getId).toList());
-        harness.handleMultiplePermanentsChosen(player2,
-                player2Bears.stream().map(Permanent::getId).toList());
-
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         Permanent steamboat = findSteamboat(card);
         assertThat(gd.getCardsExiledByPermanent(steamboat.getId())).hasSize(4);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(player1Bears.get(2), steamboat);
@@ -49,15 +43,12 @@ class ForebodingSteamboatTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exiled creatures return together when the Steamboat leaves the battlefield")
     void exiledCreaturesReturnWhenSteamboatLeaves() {
         List<Permanent> player1Bears = addBears(player1, 2);
         List<Permanent> player2Bears = addBears(player2, 2);
         ForebodingSteamboat card = castSteamboat();
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1,
-                player1Bears.stream().map(Permanent::getId).toList());
-        harness.handleMultiplePermanentsChosen(player2,
-                player2Bears.stream().map(Permanent::getId).toList());
 
         Permanent steamboat = findSteamboat(card);
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
@@ -75,15 +66,12 @@ class ForebodingSteamboatTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attacking puts an exiled card into its owner's graveyard and investigates")
     void attackPutsAnExiledCardIntoItsOwnersGraveyardAndInvestigates() {
-        List<Permanent> player1Bears = addBears(player1, 2);
-        List<Permanent> player2Bears = addBears(player2, 2);
+        addBears(player1, 2);
+        addBears(player2, 2);
         ForebodingSteamboat card = castSteamboat();
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1,
-                player1Bears.stream().map(Permanent::getId).toList());
-        harness.handleMultiplePermanentsChosen(player2,
-                player2Bears.stream().map(Permanent::getId).toList());
 
         Permanent steamboat = findSteamboat(card);
         Card cardToPutIntoGraveyard = gd.getCardsExiledByPermanent(steamboat.getId()).stream()
@@ -109,28 +97,22 @@ class ForebodingSteamboatTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A player with only one eligible creature must exile it, unasked")
     void playerWithOnlyOneEligibleCreatureMustExileIt() {
         Permanent bear = addBears(player2, 1).getFirst();
         ForebodingSteamboat card = castSteamboat();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.validIds()).containsExactly(bear.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player2, List.of()))
-                .isInstanceOf(IllegalStateException.class);
-        harness.handleMultiplePermanentsChosen(player2, List.of(bear.getId()));
-
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.getCardsExiledByPermanent(findSteamboat(card).getId()))
                 .containsExactly(bear.getOriginalCard());
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
     }
 
     @Test
-    void playerCannotChooseFewerThanTwoWhenTwoAreAvailable() {
-        List<Permanent> bears = addBears(player1, 2);
+    @DisplayName("A player with more than two eligible creatures can't choose fewer than two")
+    void playerCannotChooseFewerThanTwoWhenMoreAreAvailable() {
+        List<Permanent> bears = addBears(player1, 3);
         ForebodingSteamboat card = castSteamboat();
         harness.passBothPriorities();
 
@@ -138,12 +120,13 @@ class ForebodingSteamboatTest extends BaseCardTest {
                 List.of(bears.getFirst().getId())))
                 .isInstanceOf(IllegalStateException.class);
         harness.handleMultiplePermanentsChosen(player1,
-                bears.stream().map(Permanent::getId).toList());
+                List.of(bears.get(0).getId(), bears.get(1).getId()));
 
         assertThat(gd.getCardsExiledByPermanent(findSteamboat(card).getId())).hasSize(2);
     }
 
     @Test
+    @DisplayName("Token creatures and crewed Vehicles are not eligible")
     void tokenCreaturesAndCrewedVehiclesAreNotEligible() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -157,10 +140,7 @@ class ForebodingSteamboatTest extends BaseCardTest {
 
         ForebodingSteamboat card = castSteamboat();
         harness.passBothPriorities();
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(choice.validIds()).containsExactly(bear.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .containsExactlyInAnyOrder(oldSteamboat, token, findSteamboat(card));
@@ -169,6 +149,7 @@ class ForebodingSteamboatTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("If the Steamboat leaves before its enters ability resolves, nothing is exiled")
     void sourceLeavingBeforeEntryTriggerResolvesDoesNotExileCreatures() {
         List<Permanent> bears = addBears(player2, 2);
         ForebodingSteamboat card = castSteamboat();
@@ -183,6 +164,7 @@ class ForebodingSteamboatTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attacking with no exiled cards doesn't investigate")
     void attackWithNoExiledCardsDoesNotInvestigate() {
         ForebodingSteamboat card = castSteamboat();
         harness.passBothPriorities();

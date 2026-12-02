@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.Objects;
@@ -28,7 +29,8 @@ import java.util.Objects;
  *                                     as long as it remains exiled, spending mana of any type
  *                                     (Hostage Taker); the permission belongs to that player, not
  *                                     to whoever controls the source later
- * @param permanents what is exiled; it declares the target ({@code target()} by default)
+ * @param permanents what is exiled; it declares the target ({@code target()} by default), or is what was chosen
+ *                   ({@link #chosen()})
  */
 public record ExileTargetPermanentUntilSourceLeavesEffect(boolean imprint,
                                                           PermanentPredicate targetPredicate,
@@ -40,8 +42,9 @@ public record ExileTargetPermanentUntilSourceLeavesEffect(boolean imprint,
 
     public ExileTargetPermanentUntilSourceLeavesEffect {
         Objects.requireNonNull(permanents, "permanents");
-        if (!permanents.declaresTarget()) {
-            throw new IllegalArgumentException("The exile names its target: " + permanents);
+        if (!permanents.declaresTarget() && !(permanents instanceof PermanentSubject.ThisWay thisWay
+                && thisWay.kind() == StepKind.CHOOSE && targetPredicate == null)) {
+            throw new IllegalArgumentException("The exile names its target or what was chosen: " + permanents);
         }
     }
 
@@ -98,8 +101,21 @@ public record ExileTargetPermanentUntilSourceLeavesEffect(boolean imprint,
         return new ExileTargetPermanentUntilSourceLeavesEffect(false, null, false, false, true);
     }
 
+    /**
+     * "Exile them until this Vehicle leaves the battlefield" after "each player chooses two nontoken, non-Vehicle
+     * creatures they control" (Foreboding Steamboat): what the {@code ChoosePermanentsEffect} before it chose, no
+     * target.
+     */
+    public static ExileTargetPermanentUntilSourceLeavesEffect chosen() {
+        return new ExileTargetPermanentUntilSourceLeavesEffect(false, null, false, false, false,
+                Subjects.thisWay(StepKind.CHOOSE));
+    }
+
     @Override
     public TargetSpec targetSpec() {
+        if (!permanents.declaresTarget()) {
+            return TargetSpec.NONE;
+        }
         return targetPredicate == null
                 ? TargetSpec.harmful(TargetPredicates.permanent())
                 : TargetSpec.harmful(TargetPredicates.permanent(), targetPredicate);

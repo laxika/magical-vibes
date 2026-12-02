@@ -87,6 +87,7 @@ class SlaughterTheStrongTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Keeps several creatures with exactly four total power")
     void canKeepMultipleCreaturesWithExactlyFourTotalPower() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -101,6 +102,7 @@ class SlaughterTheStrongTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May keep no creatures, and indestructible creatures are still sacrificed")
     void mayChooseNoCreaturesAndSacrificesIndestructibleCreatures() {
         harness.addToBattlefield(player1, new ZetalpaPrimalDawn());
 
@@ -113,6 +115,7 @@ class SlaughterTheStrongTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature with negative power lets a creature with power above four be kept")
     void negativePowerAllowsKeepingACreatureWithPowerAboveFour() {
         Permanent negative = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         PermanentGrants.setPowerBoost(gd, negative, -3);
@@ -127,6 +130,7 @@ class SlaughterTheStrongTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The limit is checked against modified power")
     void usesModifiedPowerWhenCheckingTheLimit() {
         Permanent zetalpa = harness.addToBattlefieldAndReturn(player1, new ZetalpaPrimalDawn());
         PermanentGrants.setPowerBoost(gd, zetalpa, 1);
@@ -142,6 +146,7 @@ class SlaughterTheStrongTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nothing is sacrificed until every player has chosen")
     void waitsForAllPlayersChoicesBeforeSacrificing() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new ZetalpaPrimalDawn());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new ZetalpaPrimalDawn());
@@ -161,6 +166,7 @@ class SlaughterTheStrongTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A player without creatures is not asked")
     void skipsPlayersWithoutCreatures() {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new ZetalpaPrimalDawn());
 
@@ -175,6 +181,7 @@ class SlaughterTheStrongTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't keep an opponent's creature")
     void cannotChooseAnOpponentsCreatureToKeep() {
         Permanent own = harness.addToBattlefieldAndReturn(player1, new ZetalpaPrimalDawn());
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new ZetalpaPrimalDawn());
@@ -192,11 +199,25 @@ class SlaughterTheStrongTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Resolves without a choice when no player controls a creature")
     void resolvesWithoutAChoiceWhenNeitherPlayerControlsCreatures() {
         cast();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertInGraveyard(player1, "Slaughter the Strong");
+    }
+
+    @Test
+    @CardUsed({SigardaHostOfHerons.class, HillGiant.class})
+    @DisplayName("An opponent controlling Sigarda, Host of Herons sacrifices nothing")
+    void sigardaKeepsTheOpponentFromSacrificing() {
+        harness.addToBattlefield(player2, new SigardaHostOfHerons());
+        Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+
+        cast();
+        harness.handleMultiplePermanentsChosen(player2, List.of());
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(giant);
     }
 
     private void cast() {

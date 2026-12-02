@@ -35,6 +35,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -168,7 +169,7 @@ class ChoosePermanentsEffectHandlerTest {
         assertThat(plain.chosenBy(CHOSEN_PLAYER).toSacrifice().sacrificingPlayer()).isEqualTo(CHOSEN_PLAYER);
         assertThatThrownBy(() -> new ChoosePermanentsEffect(
                         plain.candidates(), plain.minimum(), plain.maximum(), null, "a creature", null, false, null,
-                        null, null, null, false, false, Subjects.you(), null, null))
+                        null, null, null, false, false, Subjects.you(), null, null, null))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -297,6 +298,88 @@ class ChoosePermanentsEffectHandlerTest {
             assertThat(handler.completeMultiChoice(gd, List.of(theirs.getId()), last)).isFalse();
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
                     .containsExactly(theirs.getId());
+        }
+
+        @Test
+        @DisplayName("Each chooses several of their own; one with no more than that many chooses them all unasked")
+        void eachChoosesSeveralUnaskedWhenNoMore() {
+            Permanent yoursToo = land("Forest");
+            choose = ChoosePermanentsEffect.eachChooses(Subjects.eachPlayer(), 2, Subjects.allLands(), "two lands");
+            entry = entry(choose);
+            gd.pendingEffectResolutionEntry = entry;
+            when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates()))
+                    .thenReturn(List.of(yours, yoursToo, theirs));
+            when(subjectResolutionService.players(gd, entry, choose, Subjects.eachPlayer()))
+                    .thenReturn(List.of(controllerId, opponentId));
+            when(gameQueryService.findPermanentById(eq(gd), any())).thenAnswer(invocation -> {
+                UUID id = invocation.getArgument(1);
+                return List.of(yours, yoursToo, theirs).stream().filter(p -> p.getId().equals(id)).findFirst()
+                        .orElse(null);
+            });
+            lenient(yours, controllerId);
+            lenient(yoursToo, controllerId);
+            lenient(theirs, opponentId);
+            when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(2);
+
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService, never()).beginMultiPermanentChoice(any(), any(), any(), anyInt(),
+                    any(), any());
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(yours.getId(), yoursToo.getId(), theirs.getId());
+        }
+
+        @Test
+        @DisplayName("A player with more candidates than they must choose is asked for exactly that many")
+        void eachChoosesSeveralAskedForExactlyThatMany() {
+            Permanent second = land("Forest");
+            Permanent third = land("Island");
+            choose = ChoosePermanentsEffect.eachChooses(Subjects.eachPlayer(), 2, Subjects.allLands(), "two lands");
+            entry = entry(choose);
+            gd.pendingEffectResolutionEntry = entry;
+            when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates()))
+                    .thenReturn(List.of(yours, second, third, theirs));
+            when(subjectResolutionService.players(gd, entry, choose, Subjects.eachPlayer()))
+                    .thenReturn(List.of(controllerId, opponentId));
+            when(gameQueryService.findPermanentById(eq(gd), any())).thenAnswer(invocation -> {
+                UUID id = invocation.getArgument(1);
+                return List.of(yours, second, third, theirs).stream().filter(p -> p.getId().equals(id))
+                        .findFirst().orElse(null);
+            });
+            lenient(yours, controllerId);
+            lenient(second, controllerId);
+            lenient(third, controllerId);
+            lenient(theirs, opponentId);
+            when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(2);
+
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService).beginMultiPermanentChoice(eq(gd), eq(controllerId),
+                    eq(List.of(yours.getId(), second.getId(), third.getId())), eq(2),
+                    argThat(context -> context instanceof MultiPermanentChoiceContext.ChoosePermanents choice
+                            && choice.minimum() == 2 && choice.laterChoices().size() == 1),
+                    anyString());
+        }
+
+        @Test
+        @DisplayName("A choice with a total power limit rejects more power, a negative power subtracting from it")
+        void totalPowerLimit() {
+            Permanent negative = land("Negative");
+            ChoosePermanentsEffect limited = ChoosePermanentsEffect.eachChoosesAnyNumber(Subjects.eachPlayer(),
+                    Subjects.allCreatures(), "any number of creatures").withTotalPowerAtMost(4);
+            when(gameQueryService.findPermanentById(eq(gd), any())).thenAnswer(invocation -> {
+                UUID id = invocation.getArgument(1);
+                return List.of(yours, theirs, negative).stream().filter(p -> p.getId().equals(id))
+                        .findFirst().orElse(null);
+            });
+            when(gameQueryService.getEffectivePower(gd, yours)).thenReturn(3);
+            when(gameQueryService.getEffectivePower(gd, theirs)).thenReturn(2);
+            when(gameQueryService.getEffectivePower(gd, negative)).thenReturn(-1);
+            var context = new MultiPermanentChoiceContext.ChoosePermanents(limited, 0);
+
+            assertThatThrownBy(() -> handler.validateChoice(gd, List.of(yours.getId(), theirs.getId()), context))
+                    .isInstanceOf(IllegalStateException.class);
+            handler.validateChoice(gd, List.of(yours.getId(), theirs.getId(), negative.getId()), context);
         }
 
         @Test

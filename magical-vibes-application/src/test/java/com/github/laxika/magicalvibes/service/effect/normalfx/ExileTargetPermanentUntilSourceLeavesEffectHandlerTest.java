@@ -16,6 +16,9 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSourceLeavesEffect;
@@ -210,6 +213,30 @@ class ExileTargetPermanentUntilSourceLeavesEffectHandlerTest {
                 assertThat(gd.findExiledCard(targetCard.getId()).abilityLink())
                         .isEqualTo(CardSubject.ExiledWithSource.IMPRINT);
                 assertThat(gd.getImprintedCard(sourceCard)).isSameAs(targetCard);
+            }
+
+            @Test
+            @DisplayName("The chosen form exiles every permanent the choice before it chose, targeting none")
+            void exilesTheChosenPermanents() {
+                Permanent first = new Permanent(createCreatureCard("Grizzly Bears"));
+                Permanent second = new Permanent(createCreatureCard("Hill Giant"));
+                Card sourceCard = createCreatureCard("Foreboding Steamboat");
+                Permanent source = addPermanent(player1Id, sourceCard);
+                var exile = ExileTargetPermanentUntilSourceLeavesEffect.chosen();
+                StackEntry entry = TestStackDoor.triggered(sourceCard, player1Id, sourceCard.getName(),
+                        List.of(exile), 0, source.getId());
+                entry.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(List.of(first.getId(), second.getId()),
+                        List.of(player1Id, player2Id)));
+                when(gameQueryService.findPermanentById(gd, first.getId())).thenReturn(first);
+                when(gameQueryService.findPermanentById(gd, second.getId())).thenReturn(second);
+                when(gameQueryService.findPermanentById(gd, source.getId())).thenReturn(source);
+
+                exileTargetPermanentUntilSourceLeavesHandler.resolve(gd, entry, exile);
+
+                assertThat(exile.targetSpec()).isEqualTo(TargetSpec.NONE);
+                verify(permanentRemovalService).removePermanentToExile(gd, first);
+                verify(permanentRemovalService).removePermanentToExile(gd, second);
+                assertThat(gd.exileReturnOnPermanentLeave.get(source.getId())).hasSize(2);
             }
 
             @Test

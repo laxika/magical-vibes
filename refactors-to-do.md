@@ -19,7 +19,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 486 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 478 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
 ledger steps `entry 16 F1` to `entry 16 F5`); and 17 step-10 lines stay on their own records. The retired effect merge
 plan's sibling merges are all done (the last, `TapCreatureCost`, ledger step `entry 16 M16`). One line each: the class or
@@ -63,7 +63,7 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Reveal heads (the Reveal records of three or more cards; audited in P7, which folded the mass sacrifice, mass regeneration, Mirrorform and five reveal heads; P8 folded the reveal-until-count, choose-to-discard and chosen-type heads and the 15 stack users of the any-number hand reveal): `RevealAnyNumberOfCardsFromHandEffect` (2, Metalworker and Sacellum Godspeaker, no handler: a mana ability resolves at once off the stack in `ActivatedAbilityExecutionService`, so there are no step records for `AmountThisWay(REVEAL)` to read; folds once mana abilities run steps), `RevealTopCardMayPlayFreeEffect` (3: a free play of a revealed library card, a land included, which no step does; C9 folded its cast-only user Descendants' Path and `RevealUntilCardPredicateMayCastWithoutPayingManaEffect` onto `CastCardEffect` over `revealedThisWay`, cast from the library).
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files); checked in P7: `RevealSubtypeOrEntersTappedEffect` (an as-enters replacement read by battlefield entry, 21 lands, as its counters twin), `RevealDrawnCardsEffect` (a static read by `DrawService` as each card is drawn), the reveal costs `RevealCardFromHandCost`, `RevealXCardsFromHandCost`, `RevealChosenPlayerCost` (paid before the ability is on the stack, not steps). Checked in P10: `RemoveAllCountersFromTargetPermanentEffect` (every counter kind at once, from permanents and players, a player-or-permanent target; `RemoveCountersEffect` is one kind over permanents only), `RemoveAllCountersAsEntersForCountersEffect` (an as-enters replacement asked before entry, CR 614.1c). Checked in P11: `DealDividedDamageEffect` (the division is announced as it is cast, CR 601.2d, not an amount read at resolution), the fight records (`FightTargetsEffect`, `SourceFightsTargetCreatureEffect`, `EnteringCreatureFightsTargetCreatureEffect`, …: fight is its own keyword action with its fought events, neither creature dealing damage if either is gone, no longer a creature or an illegal target, CR 701.14b; not a dealer rider on `DealDamageEffect`). Checked in C2: `DrawUpToNCardsEffect` (the drawer's choice of how many to draw, which an effect allowing one draw a turn restricts, CR 121.2b; its recipient is a `PlayerSubject` now), Grist, the Hunger Tide's `BecomeCreatureOutsideBattlefieldEffect` (one card's own ability that functions everywhere but the battlefield, CR 113.6c, read through `SelfOutsideBattlefieldCreatureEffect` by `GameQueryService` and `DeckValidationService`).
 
-#### Blocked records by cause (486)
+#### Blocked records by cause (478)
 
 #### The first half prompts mid-step (blocked-step-model) (23)
 
@@ -93,22 +93,25 @@ The fused record's first half pauses mid-step for a prompt, so it can't be an ea
 - `RevealTopCardsOfTargetPlayerUntilInstantOrSorceryAndCastEffect` (Chaos Wand, Dazzling Sphinx, Gríma, Strago and Relm): Chaos Wand's text now composes (`ExileCardsFromTopUntilEffect(targetPlayer(), instant or sorcery)` + `CastCardEffect.of(cardsThisWay(EXILE, that)).withoutPayingItsManaCost()` + `PutCardsIntoLibraryEffect.onBottomInRandomOrder(cardsThisWay(EXILE))`); the other three's riders (haste, sacrifice, the rest's fate) not re-checked in C9.
 - `RevealTopCardsOfTargetSpellControllerUntilInstantOrSorceryAndCastEffect` (Spellshift): the reveal and cast compose (`RevealCardsFromTopUntilEffect` + `CastCardEffect.of(revealedThisWay(p)).withoutPayingItsManaCost().castBy(...)` + `ShuffleLibraryEffect`, C9) once a player subject names the countered spell's controller as it last existed on the stack (CR 608.2h) for all three steps; not checked in C9.
 
-#### Each player chooses, then all act (blocked-player-loop) (74)
+#### Each player chooses, then all act (blocked-player-loop) (68)
 
 Each player chooses in its own continuation; unblocked by a generic "each player chooses, then all act" loop (CR 101.4, 608.2e).
 Built so far: `ChoosePermanentsEffect.eachChoosesOne` ("each [player] chooses a [permanent] they control") and, entry 16 C11,
 `.eachChoosesOneOf` ("each player chooses a creature [you don't control]", among all the candidates) with
 `.startingWith(FirstChooser.YOU / NEXT_OPPONENT)` and `.eachMayChooseNone()`: one choice of one permanent per player, one CHOOSE
-step, then any verb over `thisWay(CHOOSE)`; `EachPlayerMayEffect` ("each player may [X]", then X once over `acceptedPlayers()`);
+step, then any verb over `thisWay(CHOOSE)`; entry 16 C12, several of their own each (`.eachChooses(players, n, ...)`,
+`.eachChoosesUpTo`, `.eachChoosesAnyNumber`, `.withTotalPowerAtMost(n)`) and "the rest" as a verb over `except(set, thisWay(CHOOSE))`
+(`SacrificeSelfEffect` sacrifices such a set, each by its controller), `ExileTargetPermanentUntilSourceLeavesEffect.chosen()`; `EachPlayerMayEffect` ("each player may [X]", then X once over `acceptedPlayers()`);
 `UnlessPaysEffect.eachUnless` / `forEach`; `SacrificePermanentsEffect` with `countPerSacrificingPlayer`. What the rest still need,
 by shape (each line names its card):
 (a) each chooses one permanent, then a verb the CHOOSE step can't carry yet: a counter per choice, not per permanent (Eye of Doom),
 damage to each player by the power of what they exiled (Ol Rin's Searing Light), a coin flip per player choosing who sacrifices
 (Goblin Assassin), a candidate set relative to the chooser ("the player to their left", Order of Succession, Caught in a Parallel
 Universe), a copy or reward counted over the choices (Benthic Anomaly, Master of Ceremonies, Human-Time Lord Meta-Crisis);
-(b) each keeps several of their own, then the rest [verb]: no choice of more than one permanent per player exists yet (Promise of
-Loyalty, Slaughter the Strong, Fortunate Few, Global Ruin, Planar Overlay, Urza's Sylex, Planetary Annihilation, Consuming Tide,
-Stick Together, Disciple of Caelus Nin, Foreboding Steamboat, Make an Example, Natural Balance);
+(b) each keeps some of their own, then the rest [verb], where the keep or the verb is still missing: a lasting grant over the chosen
+whose "you" is the spell's controller (Promise of Loyalty), each choosing a different one among those they don't control (Fortunate
+Few), one of each basic land type or of each party role per player (Global Ruin, Planar Overlay, Stick Together), piles separated by
+each opponent (Make an Example), and a keep-or-search split by land count (Natural Balance);
 (c) a per-player amount or filter on a sacrifice or discard (Balance, Pox, the down-to-count sacrifices, Gutmorn): an amount read
 per player ("fewest among players", "a third rounded up") and `DiscardEffect` per-player amounts and filters;
 (d) each chooses cards in their own hand, graveyard or library, then all move together: `ChooseCardEffect` has one chooser
@@ -137,21 +140,15 @@ Boldwyr, Heartwood Storyteller, Explosion of Riches, Enslaved Horror, Rebirth, t
 - `EachOpponentRevealsHandAndExilesCreatureCardEffect`: inserts one revealed-hand choice per opponent (Valki).
 - `EachOtherPlayerMayReturnCardsFromGraveyardToBattlefieldEffect`: one optional choice per other player on the graveyard-return queue (Enslaved Horror).
 - `EachPlayerChoosesColorThenExileOtherPermanentsEffect`: each player chooses a color, then one exile by each controller's color (Selective Obliteration).
-- `EachPlayerChoosesCreaturePutsVowCounterThenSacrificesRestEffect`: each player keeps one, then the counters and one sacrifice batch (Promise of Loyalty).
-- `EachPlayerChoosesCreaturesWithTotalPowerAtMostThenSacrificeRestEffect`: each player chooses, then all sacrifice together.
+- `EachPlayerChoosesCreaturePutsVowCounterThenSacrificesRestEffect`: Promise of Loyalty: `eachChoosesOne(eachPlayer(), creatures)` + `PutCountersEffect(VOW, thisWay(CHOOSE))` + `SacrificeSelfEffect(except(allCreatures(), thisWay(CHOOSE)), eachPlayer())` fit (C12); "each of those creatures can't attack you or planeswalkers you control for as long as it has a vow counter on it" needs a lasting grant over `thisWay(CHOOSE)` bound to that counter whose "you" is the spell's controller (`GrantStaticEffectToTargetEffect` is target-only, and a granted static reads the creature's controller).
 - `EachPlayerChoosesCreatureToLeftThenCreatesMenaceCopyEffect`: each player chooses from the player to their left, then the copies (Caught in a Parallel Universe).
 - `EachPlayerChoosesDifferentOpponentPermanentThenDestroyRestEffect`: each player keeps a different one, then the rest are destroyed (Fortunate Few).
 - `EachPlayerChoosesLandOfEachBasicTypeThenReturnToHandEffect`: a choice per type and player, then all return (Planar Overlay).
 - `EachPlayerChoosesLandOfEachBasicTypeThenSacrificeRestEffect`: a choice per type and player, then the rest are sacrificed (Global Ruin).
-- `EachPlayerChoosesLandsThenDestroyRestEffect`: each player keeps lands, then every other permanent is destroyed together (Urza's Sylex).
-- `EachPlayerChoosesLandsThenSacrificeRestEffect`: each player keeps six lands, then all sacrifice the rest together (Planetary Annihilation).
 - `EachPlayerChoosesNonlandPermanentAndPutCounterEffect`: Eye of Doom: `eachChoosesOneOf` fits the choice, but each player puts a counter on what they chose, so a permanent chosen twice gets two; the CHOOSE step holds each permanent once and `PutCountersEffect` over it puts one.
-- `EachPlayerChoosesNonlandPermanentThenReturnRestEffect`: each player keeps one, then the rest return (Consuming Tide).
 - `EachPlayerChoosesOneCardOfEachColorThenDiscardsRestEffect`: a choice per color and player from revealed hands, then the discards (Noxious Vapors).
 - `EachPlayerChoosesOneOrTwoCreaturesCreatesTokenCopyEffect`: each player chooses one or two, then each copies and counts (Human-Time Lord Meta-Crisis).
-- `EachPlayerChoosesOwnPermanentsToExileUntilSourceLeavesEffect`: each player chooses, then all exiled until the source leaves (Foreboding Steamboat).
 - `EachPlayerChoosesPartyThenSacrificesRestEffect`: a party choice per role and player, then one sacrifice batch (Stick Together).
-- `EachPlayerChoosesPermanentsThenPhaseOutRestEffect`: each player from the controller on keeps permanents, then the rest phase out together (Disciple of Caelus Nin).
 - `EachPlayerChoosesTokenEffect`: each player chooses a token, then all are created (The Pit).
 - `EachPlayerDiscardsAnyNumberThenDrawsThatManyEffect`: Flux needs each player to choose any number of their own hand cards in APNAP order, then all discard at once (CR 101.4): DiscardAnyNumberEffect is controller-only, ChooseCardEffect has one chooser; the draw is AmountThisWay.discardedByYou() (built by fold run F2)
 - `EachPlayerDiscardsDownToFewestEffect`: per-player amount in its own APNAP loop; DiscardEffect evaluates one amount.
@@ -194,7 +191,7 @@ Boldwyr, Heartwood Storyteller, Explosion of Riches, Enslaved Horror, Rebirth, t
 - `ShuffleTargetPermanentsThenEachControllerMayCastEffect`: Guff Rewrites History: each player who controlled a shuffled permanent may cast the nonland card they exiled for free: a resolution cast offered to several players in turn, which no step does.
 - `TargetPlayerExilesFromHandEffect`: each has its own per-player choose-then-exile loop and riders (play permission, return on leave, face down).
 
-#### A subject or step result that does not exist yet (69)
+#### A subject or step result that does not exist yet (68)
 
 - `ActivePlayerReturnsCardFromGraveyardToHandEffect`: declares the player target the trigger restricts, but the recorded active player returns: no subject for that player, and another return path (Oath of Ghouls).
 - `AnimateChosenOwnPermanentEffect`: Turbocharged Escape's 'it perpetually becomes an artifact creature' needs a card subject naming a chosen permanent's card (cardsThisWay(CHOOSE) names chosen cards only); one user, no ledger row waits for that subject.
@@ -248,7 +245,6 @@ Boldwyr, Heartwood Storyteller, Explosion of Riches, Enslaved Horror, Rebirth, t
 - `PerpetuallyMakeMatchingHandAndLibraryCardsCreatureEffect`: the handler now records the changes in the perpetual stores (types and Treefolk through PerpetuallyGrantCardCharacteristicsEffectHandler.grant, base P/T, keywords) instead of exchanging cards, so a copy copies the printed Forest (CR 707.2).
 - `PerpetualReduceRandomGreatestManaValueCreatureCardCostEffect`: Fuel Tank Feaster: 'a random creature card with the greatest mana value among creature cards in your hand' has no card predicate for the greatest mana value among the cards a subject names; one user.
 - `PhaseOutSelfAndCombatOpponentEffect`: source and combat opponent (Dream Fighter): folds into PhaseOutEffect(allOf(source(), ...)) once the block trigger records the opponent as a subject can read it; not checked here.
-- `PlayerChoosesUpToPermanentsThenSacrificesRestEffect`: Archfiend of Depravity: SacrificeSelfEffect sacrifices a controlledBy set since entry 16 P7 (each permanent by its controller, one event), but not an except(controlledBy(that player, creature), thisWay(CHOOSE)) set: accepting Except over a controlledBy set folds it.
 - `PlayersLoseLifeEffect`: engine-internal step with players and amounts fixed; not a subject.
 - `PutCardToBattlefieldThenEffect`: the hand subject and the put step's RETURN exist; left: eight cards whose then-effects read the chosen card's id through the carrier entry, and attacking entry, which the put step lacks.
 - `PutChosenCardFromHandOntoBattlefieldEffect`: payload of the spellbook and conjure follow-ups: their chosen object is no step result a CardSubject reads; two cards.
@@ -436,7 +432,7 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `EachOtherPlayerDrawsCardEffect`: the 4 non-gift files moved (Words of Wisdom, Deadpool Trading Card, Master of the Feast to DrawCardEffect(1, eachOpponent()); Baleful Mastery to ChoosePlayerEffect.opponent() + DrawCardEffect(1, playersThisWay(CHOOSE)), its multiplayer ruling).
 - `TargetOpponentCreatesTokenEffect`: declares no target and derives the opponent (two players): the target or promised opponent must reach the entry before it can be a subject; also fires the gift-given event.
 
-#### Other (each note names the missing part) (193)
+#### Other (each note names the missing part) (192)
 
 - `ActivePlayerDiscardsHandThenDrawsEffect`: not a step-model problem (draw is a fixed 3, reads no step); the record survives only to declare Oath of Scholars' player target. MayEffect(SequenceEffect.of(DiscardHandEffect(activePlayer()), DrawCardEffect(3, activePlayer())), ACTIVE_PLAYER) works once a target-only declaration exists; missing: a no-op player-target step/TargetSpec (sibling Oaths need it too)
 - `ActivePlayerExilesCardFromGraveyardEffect`: "if the player doesn't" also covers an accepted exile from an empty graveyard: needs the player graveyard choice to record an EXILE step (Web of Inertia).
@@ -500,7 +496,6 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `DrainLifeFromDyingCreatureOwnerEffect`: is ownerOf(triggering()) plus a fixed gain (gains the amount even when no life is lost) and a graveyard-owner lookup; not LoseLifeEffect's drain.
 - `DrawCardIfEventValueAtLeastEffect`: ConditionalEffect(EventValueAtLeast(n), DrawCardEffect()) says it, but hides the CardDrawingEffect that BoardEvaluator.activatedAbilityThreat and HardAiDecisionEngine.isGoodTimingForAbility read on Black Panther's activated ability.
 - `EachPlayerChoosesCardFromGraveyardToBattlefieldEffect`: the each-graveyard batch (PendingGraveyardReturnBatch) has no exile-if-it-leaves rider for the target-player sibling; differs in riders, not only in whose graveyard.
-- `EachPlayerChoosesCreatureThenSacrificesRestEffect`: handler's completeChoice called by MultiPermanentChoiceHandlerService; the whole flow (choice context, completion) looks dead.
 - `EachPlayerDiscardsHandThenConjuresFromAdjacentPlayerLibraryEffect`: not a step-model block (the conjure never reads the discard): DiscardHandEffect(eachPlayer()) is fine, but no ConjureCardsEffect form conjures duplicates of N random cards from the library of the player to each conjurer's right with the perpetual any-mana-type ability; one card (Juggle the Performance)
 - `EachPlayerExilesTopCardMayPlayUntilNextEndStepEffect`: the permission is each owner's and ends at the controller's next end step: AllowPlayCardsFromExileEffect ends a duration on its holder's clock; two cards (Rocco, Memory Vessel).
 - `EachPlayerExilesTopCardsMayPlayUntilNextTurnEffect`: as Rocco's: each owner plays until the controller's next turn; two cards (Memory Vessel).

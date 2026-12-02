@@ -11,7 +11,8 @@ import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerChoosesOwnPermanentsToExileUntilSourceLeavesEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -36,9 +37,13 @@ public class ForebodingSteamboat extends Card {
                 new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.VEHICLE))
         ));
 
-        // When this Vehicle enters, each player chooses two nontoken, non-Vehicle creatures they control.
+        // When this Vehicle enters, each player chooses two nontoken, non-Vehicle creatures they control. Exile them
+        // until this Vehicle leaves the battlefield.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new EachPlayerChoosesOwnPermanentsToExileUntilSourceLeavesEffect(eligibleCreature, 2));
+                ChoosePermanentsEffect.eachChooses(Subjects.eachPlayer(), 2,
+                        Subjects.controlledBy(Subjects.eachPlayer(), eligibleCreature),
+                        "two nontoken, non-Vehicle creatures"),
+                ExileTargetPermanentUntilSourceLeavesEffect.chosen());
 
         // Whenever this Vehicle attacks, put a card exiled with it into its owner's graveyard. If you do, investigate.
         // The card is chosen on resolution (not targeted).

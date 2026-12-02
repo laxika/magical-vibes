@@ -60,6 +60,7 @@ class DestinedConfrontationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Keeps several creatures with exactly four total power")
     void keepsMultipleCreaturesWithExactlyFourTotalPower() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -74,6 +75,7 @@ class DestinedConfrontationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Keeping none sacrifices only after both players have chosen")
     void emptyChoicesSacrificeCreaturesOnlyAfterBothPlayersChoose() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new HillGiant());
@@ -94,6 +96,7 @@ class DestinedConfrontationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A player without creatures is not asked")
     void skipsPlayerWithoutCreatures() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new HillGiant());
 

@@ -1195,7 +1195,7 @@ Steps add notes here for later steps, under their number.
   - `departOrResolveAgain`: Plaguecrafter's automatic sacrifices (re-entry begins the discards), Eumidian Wastewaker's
     lone sacrifice (re-entry goes on with the next player) and Forbidden Ritual's first lone sacrifice (re-entry offers
     the opponent's penalty).
-  - `departAfterChoice` / inserted steps: Promise of Loyalty and the unused `EachPlayerChoosesCreatureThenSacrificesRest`
+  - `departAfterChoice` / inserted steps: Promise of Loyalty and the unused each-player keep-one-with-a-counter record (deleted, entry 16 C12)
     (after the counters; from resolution the sacrifice is the step itself; the latter's resolve path used to do nothing
     when no choice was needed, since it read `pendingEffectResolutionEntry`), Chaos Defiler's random destroy
     (`ChooseNonlandPermanentForEachOpponentThenDestroyOneAtRandom`; the random pick is made once, then destroyed as the
@@ -1369,7 +1369,8 @@ Steps add notes here for later steps, under their number.
     Scavenger's Talent, The Aether Flues; its size check moved before the prompt is cleared),
     `SacrificePermanentsAddManaPerSacrificed` (Mana Seism), `SacrificeAnyNumberAndRecordCount`,
     `SacrificeCreaturesWithTotalPowerOrSacrificeSource` (Phyrexian Dreadnought, including the declined sacrifice of
-    itself) and `EachPlayerChoosesCreaturesWithTotalPowerAtMostChoice` (Slaughter the Strong, Destined Confrontation).
+    itself) and Slaughter the Strong's power-limited keep (since entry 16 C12 a `ChoosePermanentsEffect` choice, then a
+    `SacrificeSelfEffect` step over the rest).
   - As-enters sacrifices: `DevourSacrifice` (CR 702.82a), `SacrificeCreaturesSetEnteringPowerToughness`
     (Dracoplasm), `SacrificePermanentsSetEnteringPowerToughness`, `SacrificeAsEntersForCounters` and
     `SacrificePermanentsToEnter`. The entering permanent is changed (counters, P/T, devoured creatures) and its

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext.RecordChosenP
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
@@ -106,7 +107,8 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         if (choose.oneForEach() != null) {
             String sourceName = FaceDownVisibility.sourceName(gameData, entry);
             boolean amongAll = choose.chosenByEach() && choose.eachChoice().amongAll();
-            String verb = choose.minimum().equals(new Fixed(0)) ? " — you may choose " : " — choose ";
+            String verb = choose.minimum().equals(new Fixed(0)) && new Fixed(1).equals(choose.maximum())
+                    ? " — you may choose " : " — choose ";
             List<Offer> choices = new ArrayList<>();
             for (UUID playerId : chooserOrder(gameData, entry, choose,
                     subjectResolutionService.players(gameData, entry, effect, choose.oneForEach()))) {
@@ -138,7 +140,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         }
         List<UUID> ids = candidates.stream().map(Permanent::getId).toList();
         String prompt = FaceDownVisibility.sourceName(gameData, entry) + " — choose " + choose.label() + ".";
-        if (minimum == 1 && maximum == 1) {
+        if (minimum == 1 && maximum == 1 && choose.totalPowerAtMost() == null) {
             var single = new PermanentChoiceContext.RecordChosenPermanents(choose);
             gameData.interaction.setPermanentChoiceContext(single);
             playerInputService.beginPermanentChoice(gameData, chooserId, ids, single, prompt);
@@ -243,27 +245,34 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * One choice after another, a lone candidate of a required choice taken unasked; returns whether a player is
-     * asked. A player who may choose none is asked even about one. What is chosen is recorded once the last choice is
+     * One choice after another, each of as many of the offered permanents as the effect's minimum and maximum allow;
+     * returns whether a player is asked. A player with no more candidates than they must choose chooses them all
+     * unasked; one who may choose fewer is asked even about one. What is chosen is recorded once the last choice is
      * made.
      */
     private boolean askForEach(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose,
                                List<UUID> chosenBefore, List<Offer> choices) {
-        boolean mayChooseNone = choose.minimum().equals(new Fixed(0));
+        int minimum = bound(gameData, entry, choose.minimum());
+        Integer maximum = choose.maximum() == null ? null : bound(gameData, entry, choose.maximum());
         List<UUID> chosen = new ArrayList<>(chosenBefore);
         for (int i = 0; i < choices.size(); i++) {
             Offer offer = choices.get(i);
             List<UUID> offered = offer.permanentIds().stream()
                     .filter(id -> gameQueryService.findPermanentById(gameData, id) != null)
                     .toList();
-            if (offered.isEmpty() || offered.size() == 1 && !mayChooseNone) {
+            int most = maximum == null ? offered.size() : Math.min(maximum, offered.size());
+            int least = Math.min(Math.max(0, minimum), most);
+            if (most <= 0) {
+                continue;
+            }
+            if (least == offered.size()) {
                 chosen.addAll(offered);
                 continue;
             }
             List<Offer> later = List.copyOf(choices.subList(i + 1, choices.size()));
-            if (mayChooseNone) {
-                playerInputService.beginMultiPermanentChoice(gameData, offer.chooserId(), offered, 1,
-                        new MultiPermanentChoiceContext.ChoosePermanents(choose, 0, List.copyOf(chosen), later),
+            if (least != 1 || most != 1 || choose.totalPowerAtMost() != null) {
+                playerInputService.beginMultiPermanentChoice(gameData, offer.chooserId(), offered, most,
+                        new MultiPermanentChoiceContext.ChoosePermanents(choose, least, List.copyOf(chosen), later),
                         offer.prompt());
                 return true;
             }
@@ -274,6 +283,12 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         }
         record(gameData, entry, choose, present(gameData, chosen));
         return false;
+    }
+
+    /** {@code amount} as the effect resolves: a fixed number as it is. */
+    private int bound(GameData gameData, StackEntry entry, DynamicAmount amount) {
+        return amount instanceof Fixed fixed ? fixed.value() : amountEvaluationService.evaluate(gameData, amount,
+                AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot()));
     }
 
     /** The answer to a choice of one; returns whether the choice for the next player follows. */
@@ -305,11 +320,25 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                 context.laterChoices());
     }
 
-    /** Rejects an answer before anything is changed: too few, or two that share a quality that must differ. */
+    /**
+     * Rejects an answer before anything is changed: too few, two that share a quality that must differ, or more total
+     * power than the choice allows (a negative power subtracting from it).
+     */
     public void validateChoice(GameData gameData, List<UUID> chosenIds,
                                MultiPermanentChoiceContext.ChoosePermanents context) {
         if (chosenIds.size() < context.minimum()) {
             throw new IllegalStateException("At least " + context.minimum() + " permanents must be selected");
+        }
+        Integer powerLimit = context.effect().totalPowerAtMost();
+        if (powerLimit != null) {
+            int totalPower = chosenIds.stream()
+                    .map(id -> gameQueryService.findPermanentById(gameData, id))
+                    .filter(java.util.Objects::nonNull)
+                    .mapToInt(permanent -> gameQueryService.getEffectivePower(gameData, permanent))
+                    .sum();
+            if (totalPower > powerLimit) {
+                throw new IllegalStateException("The selected permanents have total power above " + powerLimit);
+            }
         }
         ChoosePermanentsEffect.Different different = context.effect().different();
         if (different == null) {

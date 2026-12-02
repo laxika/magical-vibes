@@ -28,7 +28,9 @@ import java.util.Objects;
  * "each blocking creature is sacrificed by its controller": {@code controlledBy(eachPlayer(), filter)} sacrificed by
  * {@code eachPlayer()}; "sacrifice all Reflections you control": {@code controlledBy(you(), filter)}): each permanent of
  * the set whose controller is one of the sacrificers, sacrificed by that controller, all as one event (CR 701.21a,
- * 101.4).
+ * 101.4); or such a set but some ("then sacrifices the rest", "all other creatures they control":
+ * {@code except(controlledBy(eachPlayer(), creature), thisWay(CHOOSE))} sacrificed by {@code eachPlayer()}, Slaughter
+ * the Strong), sacrificed the same way.
  *
  * <p>"Sacrifice it. If you do, ..." is this effect followed by a {@code ConditionalEffect} of
  * {@code HappenedThisWay.sacrificed()} (in a {@link SequenceEffect} where the steps must stay one effect); "when you
@@ -63,11 +65,14 @@ public record SacrificeSelfEffect(PermanentSubject subject,
                 || subject instanceof PermanentSubject.TriggeringOrSource
                 || subject instanceof PermanentSubject.TriggeringAll
                 || subject instanceof PermanentSubject.ControlledBy
+                || subject instanceof PermanentSubject.Except except
+                && except.permanents() instanceof PermanentSubject.ControlledBy
+                && !except.excluded().declaresTarget()
                 || subject instanceof PermanentSubject.Granter
                 || subject instanceof PermanentSubject.ThisWay thisWay && thisWay.kind() == StepKind.CHOOSE)) {
             throw new IllegalArgumentException("Sacrifices the source, the triggering (or else the source), the "
                     + "attached (now or at trigger), the granting, the chosen, the target or the controlled "
-                    + "permanents: " + subject);
+                    + "permanents (but some): " + subject);
         }
         if (targetFilter != null && !subject.declaresTarget()) {
             throw new IllegalArgumentException("A target filter needs a target subject: " + subject);
@@ -75,7 +80,8 @@ public record SacrificeSelfEffect(PermanentSubject subject,
         if (tokenForSacrificingPlayer != null
                 && (subject instanceof PermanentSubject.ThisWay || subject instanceof PermanentSubject.AllTargets
                 || subject instanceof PermanentSubject.TriggeringAll
-                || subject instanceof PermanentSubject.ControlledBy)) {
+                || subject instanceof PermanentSubject.ControlledBy
+                || subject instanceof PermanentSubject.Except)) {
             throw new IllegalArgumentException("A token rider follows one named permanent: " + subject);
         }
     }

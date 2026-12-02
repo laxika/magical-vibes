@@ -13,7 +13,10 @@ import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.PhaseOutEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
@@ -56,15 +59,25 @@ final class ChosenPermanentsAiChoice {
         List<Permanent> rest = favorsChosen ? others : own;
         preferred.sort(byStrength.reversed());
         rest.sort(byStrength);
+        Integer powerLimit = choice.totalPowerAtMost();
+        if (powerLimit != null) {
+            // What adds no power first (it makes room for more), then the strongest that still fit.
+            preferred.sort(Comparator.comparing((Permanent permanent) ->
+                    ctx.gameQueryService().getEffectivePower(gameData, permanent) > 0));
+        }
 
         List<UUID> chosen = new ArrayList<>();
         Set<Integer> values = new HashSet<>();
+        int totalPower = 0;
         for (Permanent permanent : preferred) {
-            if (chosen.size() < maximum && (choice.different() == null || values.add(switch (choice.different()) {
-                case POWER -> ctx.gameQueryService().getEffectivePower(gameData, permanent);
+            int power = ctx.gameQueryService().getEffectivePower(gameData, permanent);
+            if (chosen.size() < maximum && (powerLimit == null || totalPower + power <= powerLimit)
+                    && (choice.different() == null || values.add(switch (choice.different()) {
+                case POWER -> power;
                 case MANA_VALUE -> ctx.gameQueryService().getPermanentManaValue(gameData, permanent);
             }))) {
                 chosen.add(permanent.getId());
+                totalPower += power;
             }
         }
         for (Permanent permanent : rest) {
@@ -75,6 +88,10 @@ final class ChosenPermanentsAiChoice {
         return chosen;
     }
 
+    private static boolean spares(PermanentSubject subject, PermanentSubject chosen) {
+        return subject instanceof PermanentSubject.Except except && chosen.equals(except.excluded());
+    }
+
     private static boolean favorsChosen(StackEntry resolving, UUID aiPlayerId) {
         if (resolving == null) {
             return false;
@@ -82,8 +99,11 @@ final class ChosenPermanentsAiChoice {
         PermanentSubject chosen = Subjects.thisWay(StepKind.CHOOSE);
         for (CardEffect effect : resolving.getEffectsToResolve()) {
             boolean favors = switch (effect) {
-                case DestroyTargetPermanentEffect wipe -> wipe.subject() instanceof PermanentSubject.Except except
-                        && chosen.equals(except.excluded());
+                // "Destroy / sacrifice / return / phase out all the others": the chosen are spared.
+                case DestroyTargetPermanentEffect wipe -> spares(wipe.subject(), chosen);
+                case SacrificeSelfEffect sacrifice -> spares(sacrifice.subject(), chosen);
+                case ReturnToHandEffect bounce -> spares(bounce.subject(), chosen);
+                case PhaseOutEffect phaseOut -> spares(phaseOut.subject(), chosen);
                 case CantBlockThisTurnEffect restriction -> restriction.subject() instanceof PermanentSubject.Except except
                         && chosen.equals(except.excluded());
                 case GrantKeywordEffect grant -> chosen.equals(grant.subject());

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PlanetaryAnnihilationTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Each player keeps six lands and sacrifices the rest, then each creature is dealt 6 damage")
     void eachPlayerKeepsSixLandsSacrificesTheRestAndAllCreaturesTakeDamage() {
         for (int i = 0; i < 7; i++) {
             harness.addToBattlefield(player1, new Forest());
@@ -31,7 +33,7 @@ class PlanetaryAnnihilationTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(firstChoice).isNotNull();
         assertThat(firstChoice.context())
-                .isInstanceOf(MultiPermanentChoiceContext.EachPlayerChoosesLandsThenSacrificeRestChoice.class);
+                .isInstanceOf(MultiPermanentChoiceContext.ChoosePermanents.class);
         var player1Lands = List.copyOf(firstChoice.validIds());
         var player1SacrificedLand = player1Lands.getLast();
 
@@ -53,6 +55,7 @@ class PlanetaryAnnihilationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A player with six or fewer lands keeps them all unasked")
     void playersWithFewerThanSixLandsKeepAllOfThem() {
         harness.addToBattlefield(player1, new Forest());
         harness.addToBattlefield(player2, new Forest());

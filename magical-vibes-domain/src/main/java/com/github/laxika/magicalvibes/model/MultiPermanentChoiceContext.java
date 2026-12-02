@@ -311,13 +311,6 @@ public sealed interface MultiPermanentChoiceContext {
     record ReturnTargetPermanentsToHand() implements MultiPermanentChoiceContext {
     }
 
-    record PlayerChoosesUpToPermanentsThenSacrificesRestChoice(List<UUID> candidateIds)
-            implements MultiPermanentChoiceContext {
-        public PlayerChoosesUpToPermanentsThenSacrificesRestChoice {
-            candidateIds = List.copyOf(candidateIds);
-        }
-    }
-
     /**
      * "Each player chooses N permanents to keep, then sacrifices the rest" (CR 101.4): {@code current} is the
      * player being prompted, whose {@link PendingForcedSacrifice#count()} is how many permanents to keep.
@@ -788,18 +781,6 @@ public sealed interface MultiPermanentChoiceContext {
             implements MultiPermanentChoiceContext {
     }
 
-    /** Each player chooses the required number of matching permanents they control to exile until the source leaves. */
-    record EachPlayerChoosesOwnPermanentsToExileUntilSourceLeaves(
-            List<UUID> remainingPlayerIds, List<UUID> chosenIds, PermanentPredicate filter,
-            Card sourceCard, UUID sourceControllerId, UUID sourcePermanentId, String sourceName,
-            int maxCount, int requiredCount) implements MultiPermanentChoiceContext {
-
-        public EachPlayerChoosesOwnPermanentsToExileUntilSourceLeaves {
-            remainingPlayerIds = List.copyOf(remainingPlayerIds);
-            chosenIds = List.copyOf(chosenIds);
-        }
-    }
-
     /**
      * Static Orb / Stoic Angel: the active player chose up to the cap of the permanents matching
      * {@code filter} that would otherwise untap; only those (plus any permanents the filter excludes)
@@ -832,13 +813,6 @@ public sealed interface MultiPermanentChoiceContext {
     record KillingWaveKeep(UUID choosingPlayerId, int xValue, String sourceName,
                            java.util.List<UUID> remainingPlayerIds,
                            java.util.List<UUID> accumulatedKeepIds, UUID sourceControllerId)
-            implements MultiPermanentChoiceContext {
-    }
-
-    /** Each player chose creatures to keep whose total power is at most a fixed limit. */
-    record EachPlayerChoosesCreaturesWithTotalPowerAtMostChoice(
-            UUID choosingPlayerId, int maxPower, java.util.List<UUID> remainingPlayerIds,
-            java.util.List<UUID> accumulatedKeepIds, String sourceName)
             implements MultiPermanentChoiceContext {
     }
 
@@ -963,45 +937,12 @@ public sealed interface MultiPermanentChoiceContext {
         }
     }
 
-    /** Consuming Tide: the current player chose the nonland permanent they keep. */
-    record EachPlayerChoosesNonlandPermanentThenReturnRestChoice(
-            java.util.List<UUID> playerIds, int playerIndex,
-            java.util.List<UUID> keptIds, String sourceName)
-            implements MultiPermanentChoiceContext {
-        public EachPlayerChoosesNonlandPermanentThenReturnRestChoice {
-            playerIds = java.util.List.copyOf(playerIds);
-            keptIds = java.util.List.copyOf(keptIds);
-        }
-    }
-
-    /** Disciple of Caelus Nin: the current player chose permanents to keep from phasing out. */
-    record EachPlayerChoosesPermanentsThenPhaseOutRestChoice(
-            java.util.List<UUID> playerIds, int playerIndex, java.util.List<UUID> chosenIds,
-            int maxCount, UUID sourcePermanentId, String sourceName)
-            implements MultiPermanentChoiceContext {
-        public EachPlayerChoosesPermanentsThenPhaseOutRestChoice {
-            playerIds = java.util.List.copyOf(playerIds);
-            chosenIds = java.util.List.copyOf(chosenIds);
-        }
-    }
-
     /** Each player chooses a nonland permanent they control to receive a counter. */
     record EachPlayerChoosesNonlandPermanentAndPutCounterChoice(
             java.util.List<UUID> playerIds, int playerIndex, java.util.List<UUID> chosenIds,
             CounterType counterType, String sourceName)
             implements MultiPermanentChoiceContext {
         public EachPlayerChoosesNonlandPermanentAndPutCounterChoice {
-            playerIds = java.util.List.copyOf(playerIds);
-            chosenIds = java.util.List.copyOf(chosenIds);
-        }
-    }
-
-    /** Each player chose one creature to keep after placing a counter on it. */
-    record EachPlayerChoosesCreatureThenSacrificesRestChoice(
-            java.util.List<UUID> playerIds, int playerIndex, java.util.List<UUID> chosenIds,
-            CounterType counterType, UUID controllerId, String sourceName)
-            implements MultiPermanentChoiceContext {
-        public EachPlayerChoosesCreatureThenSacrificesRestChoice {
             playerIds = java.util.List.copyOf(playerIds);
             chosenIds = java.util.List.copyOf(chosenIds);
         }
@@ -1077,31 +1018,6 @@ public sealed interface MultiPermanentChoiceContext {
             implements MultiPermanentChoiceContext {
         public ChooseLandOfEachBasicTypeThenDestroyChoice {
             chosenIds = java.util.List.copyOf(chosenIds);
-        }
-    }
-
-    /**
-     * Urza's Sylex-style choice: the current player chooses the required number of lands to keep
-     * before the effect destroys every other permanent.
-     */
-    record EachPlayerChoosesLandsThenDestroyRestChoice(java.util.List<UUID> playerIds, int playerIndex,
-                                                       int requiredCount, java.util.List<UUID> keptIds,
-                                                       String sourceName)
-            implements MultiPermanentChoiceContext {
-        public EachPlayerChoosesLandsThenDestroyRestChoice {
-            playerIds = java.util.List.copyOf(playerIds);
-            keptIds = java.util.List.copyOf(keptIds);
-        }
-    }
-
-    /** Planetary Annihilation-style choice: the current player chooses lands to keep. */
-    record EachPlayerChoosesLandsThenSacrificeRestChoice(java.util.List<UUID> playerIds, int playerIndex,
-                                                         int requiredCount, java.util.List<UUID> keptIds,
-                                                         String sourceName)
-            implements MultiPermanentChoiceContext {
-        public EachPlayerChoosesLandsThenSacrificeRestChoice {
-            playerIds = java.util.List.copyOf(playerIds);
-            keptIds = java.util.List.copyOf(keptIds);
         }
     }
 

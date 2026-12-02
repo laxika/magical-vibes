@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DiscipleOfCaelusNinTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Starting with you, each player keeps up to five permanents and all others but the Disciple phase out")
     void eachPlayerKeepsUpToFivePermanentsAndTheRestPhaseOut() {
         List<Permanent> ownBears = addBears(player1, 6);
         List<Permanent> opposingBears = addBears(player2, 6);
@@ -60,6 +62,7 @@ class DiscipleOfCaelusNinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Phased-out permanents can't phase in until the Disciple leaves")
     void preventsPhasedOutPermanentsFromPhasingInUntilItLeaves() {
         Permanent disciple = harness.addToBattlefieldAndReturn(player1, new DiscipleOfCaelusNin());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());

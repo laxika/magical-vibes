@@ -17,6 +17,10 @@ import com.github.laxika.magicalvibes.model.effect.AttachAnyNumberOfControlledEq
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PhaseOutEffect;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -156,6 +160,27 @@ class MultiPermanentChoiceAiStrategyTest {
                 new PermanentIsCreaturePredicate(), Subjects.thisWay(StepKind.CHOOSE)));
 
         assertChosen(List.of(own.getId()));
+    }
+
+    @Test
+    @DisplayName("A choice of what a return-the-rest or phase-out-the-rest leaves keeps the AI's own strongest")
+    void keepsItsOwnFromAReturnOrPhaseOutOfTheRest() throws Exception {
+        Permanent weak = creature("Weak", 1);
+        Permanent strong = creature("Strong", 4);
+        Permanent opposing = creature("Opposing", 6);
+        gameData.playerBattlefields.get(aiPlayerId).addAll(List.of(weak, strong));
+        gameData.playerBattlefields.get(opponentId).add(opposing);
+        when(gameQueryService.getEffectivePower(gameData, weak)).thenReturn(1);
+        when(gameQueryService.getEffectivePower(gameData, strong)).thenReturn(4);
+        PermanentSubject rest = Subjects.except(Subjects.allCreatures(), Subjects.thisWay(StepKind.CHOOSE));
+        ChoosePermanentsEffect choose = ChoosePermanentsEffect.upTo(1, Subjects.allCreatures(), "up to one");
+
+        answerChoice(choose, List.of(weak, strong, opposing), 1, new ReturnToHandEffect(rest));
+        assertChosen(List.of(strong.getId()));
+        org.mockito.Mockito.clearInvocations(gameActions);
+
+        answerChoice(choose, List.of(weak, strong, opposing), 1, new PhaseOutEffect(rest));
+        assertChosen(List.of(strong.getId()));
     }
 
     @Test
@@ -482,12 +507,16 @@ class MultiPermanentChoiceAiStrategyTest {
                 "Choose permanents to untap.");
     }
 
+    /** Slaughter the Strong's keep: any number of creatures with limited total power, the others sacrificed. */
     private PendingInteraction.MultiPermanentChoice powerLimitedChoice(List<UUID> validIds, int maxPower) {
-        return new PendingInteraction.MultiPermanentChoice(
-                aiPlayerId, validIds, List.of(), validIds.size(),
-                new MultiPermanentChoiceContext.EachPlayerChoosesCreaturesWithTotalPowerAtMostChoice(
-                        aiPlayerId, maxPower, List.of(), List.of(), "Power-limited choice"),
-                "Choose creatures to keep.");
+        ChoosePermanentsEffect choose = ChoosePermanentsEffect.eachChoosesAnyNumber(Subjects.eachPlayer(),
+                Subjects.allCreatures(), "any number of creatures").withTotalPowerAtMost(maxPower);
+        gameData.pendingEffectResolutionEntry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), opponentId,
+                "Source", List.of(choose, new SacrificeSelfEffect(
+                        Subjects.except(Subjects.allCreatures(), Subjects.thisWay(StepKind.CHOOSE)),
+                        Subjects.eachPlayer())), (UUID) null, (UUID) null);
+        return new PendingInteraction.MultiPermanentChoice(aiPlayerId, validIds, validIds.size(),
+                new MultiPermanentChoiceContext.ChoosePermanents(choose, 0), "Choose creatures to keep.");
     }
 
     private PendingInteraction.MultiPermanentChoice etbGraveyardGroupChoice(MultiTargetConstraint constraint,

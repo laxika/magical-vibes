@@ -39,7 +39,7 @@ import java.util.UUID;
  * sacrificer controls leave as one event (CR 101.4), as do those of a {@code triggeringAll()} subject; an {@code allTargets()} subject names every still legal target,
  * each sacrificed by its controller when that player is one of the sacrificers, as one event, and a {@code controlledBy}
  * subject every permanent of its set, found once as the step begins, sacrificed the same way ("each player sacrifices
- * all lands they control").
+ * all lands they control"), as is an {@code except} subject's set but the excluded ("then sacrifices the rest").
  */
 @Component
 @RequiredArgsConstructor
@@ -73,7 +73,8 @@ public class SacrificeSelfEffectHandler implements NormalEffectHandlerBean, Asks
             return;
         }
         if (sacrifice.subject() instanceof PermanentSubject.AllTargets
-                || sacrifice.subject() instanceof PermanentSubject.ControlledBy) {
+                || sacrifice.subject() instanceof PermanentSubject.ControlledBy
+                || sacrifice.subject() instanceof PermanentSubject.Except) {
             sacrificeEachByItsController(gameData, entry, sacrifice);
             return;
         }

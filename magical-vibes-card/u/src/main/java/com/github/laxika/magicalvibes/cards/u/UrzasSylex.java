@@ -6,7 +6,10 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerChoosesLandsThenDestroyRestEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -24,7 +27,10 @@ public class UrzasSylex extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}{W}{W}",
-                List.of(new ExileSelfCost(), new EachPlayerChoosesLandsThenDestroyRestEffect(6)),
+                List.of(new ExileSelfCost(),
+                        ChoosePermanentsEffect.eachChooses(Subjects.eachPlayer(), 6, Subjects.allLands(), "six lands"),
+                        new DestroyTargetPermanentEffect(
+                                Subjects.except(Subjects.allPermanents(), Subjects.thisWay(StepKind.CHOOSE)))),
                 "{2}{W}{W}, {T}, Exile Urza's Sylex: Each player chooses six lands they control. "
                         + "Destroy all other permanents. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

@@ -80,9 +80,6 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         } else if (interaction.context() instanceof MultiPermanentChoiceContext.ResolutionCostPayment payment
                 && payment.cost() instanceof SacrificeCreaturesWithTotalPowerCost power) {
             chosen = creaturesReachingPower(validPermanentIds, ctx, power.totalPower());
-        } else if (interaction.context()
-                instanceof MultiPermanentChoiceContext.EachPlayerChoosesCreaturesWithTotalPowerAtMostChoice powerChoice) {
-            chosen = chooseCreaturesWithinPowerLimit(interaction, ctx, powerChoice.maxPower());
         } else if (interaction.context() instanceof MultiPermanentChoiceContext.AttackTriggerTargets targets
                 && targets.pending().sourceCard() != null
                 && targets.pending().sourceCard().getMultiTargetConstraint() == MultiTargetConstraint.ONE_PER_PLAYER) {
@@ -211,48 +208,6 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             }
         }
         return List.copyOf(chosen);
-    }
-
-    private List<UUID> chooseCreaturesWithinPowerLimit(PendingInteraction.MultiPermanentChoice interaction,
-            AiInteractionContext ctx, int maxPower) {
-        List<PoweredPermanent> candidates = ctx.gameData().playerBattlefields
-                .getOrDefault(interaction.playerId(), List.of()).stream()
-                .filter(permanent -> interaction.validIds().contains(permanent.getId()))
-                .map(permanent -> new PoweredPermanent(permanent.getId(),
-                        ctx.gameQueryService().getEffectivePower(ctx.gameData(), permanent)))
-                .toList();
-
-        List<PoweredPermanent> nonPositive = candidates.stream()
-                .filter(candidate -> candidate.power() <= 0)
-                .sorted(Comparator.comparingInt(PoweredPermanent::power))
-                .toList();
-        List<PoweredPermanent> positive = candidates.stream()
-                .filter(candidate -> candidate.power() > 0)
-                .sorted(Comparator.comparingInt(PoweredPermanent::power).reversed())
-                .toList();
-
-        List<UUID> chosen = new ArrayList<>();
-        long totalPower = 0;
-        for (PoweredPermanent candidate : nonPositive) {
-            if (chosen.size() == interaction.maxCount()) {
-                break;
-            }
-            chosen.add(candidate.id());
-            totalPower += candidate.power();
-        }
-        for (PoweredPermanent candidate : positive) {
-            if (chosen.size() == interaction.maxCount()) {
-                break;
-            }
-            if (totalPower + candidate.power() <= maxPower) {
-                chosen.add(candidate.id());
-                totalPower += candidate.power();
-            }
-        }
-        return List.copyOf(chosen);
-    }
-
-    private record PoweredPermanent(UUID id, int power) {
     }
 
     private static boolean isBeneficialCounter(CounterType counterType) {
