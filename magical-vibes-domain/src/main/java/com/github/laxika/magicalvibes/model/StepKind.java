@@ -22,9 +22,10 @@ package com.github.laxika.magicalvibes.model;
  *       other zones;</li>
  *   <li>{@link #RETURN}: the number of permanents or cards returned, the permanents (to a hand: by their id as the step
  *       acted on them; to the battlefield: the permanent each card became, the exile-and-return-transformed of the
- *       source included; what {@code PutCardsOntoBattlefieldEffect} put there too) or cards,
- *       their owners; what went to a hand has its {@link StepOutcome#movedCards()} there
- *       (read by perpetual riders only), and a permanent returned to a hand its last-known stats
+ *       source included; what {@code PutCardsOntoBattlefieldEffect} put there too) or cards (what
+ *       {@code PutCardsIntoHandEffect} put into a hand too), their owners; what went to a hand has its
+ *       {@link StepOutcome#movedCards()} there
+ *       (read by perpetual riders and a delayed ability about those cards), and a permanent returned to a hand its last-known stats
  *       ({@link StepOutcome#lastKnownPermanents()});</li>
  *   <li>{@link #CREATE_TOKEN}: the number of tokens, the tokens, the players who got them;</li>
  *   <li>{@link #DEAL_DAMAGE}: the total damage dealt, the permanents dealt damage, the players dealt damage;</li>
@@ -125,7 +126,7 @@ package com.github.laxika.magicalvibes.model;
  * chooses at a prompt), exile the top card of a library, a hand or a spell ({@code ExileTargetPlayerHandEffect},
  * {@code ExileTargetSpellEffect}), exile the top cards with the source ({@code ExileTopCardsToSourceEffect}), search
  * for cards to exile with the source ({@code SearchLibraryForCardsToExileWithSourceEffect}: each pick adds to it as it
- * is answered), seek cards ({@code SeekLibraryEffect}, {@code SeekCardsToHandEffect}), conjure cards ({@code ConjureCardsEffect}), put exiled cards into a graveyard, note a number, destroy, copy, create a token (also attached to a permanent, {@code CreateTokenAttachedToTargetEffect}, whose choice among triggering creatures adds the token as it is answered), manifest ({@code ManifestDreadEffect}: as its choice is answered), mill and exile the
+ * is answered), seek cards ({@code SeekLibraryEffect}, {@code SeekCardsToHandEffect}), conjure cards ({@code ConjureCardsEffect}), put exiled cards into a graveyard, put cards into a hand ({@code PutCardsIntoHandEffect}), note a number, destroy, copy, create a token (also attached to a permanent, {@code CreateTokenAttachedToTargetEffect}, whose choice among triggering creatures adds the token as it is answered), manifest ({@code ManifestDreadEffect}: as its choice is answered), mill and exile the
  * source and return it transformed ({@code ExileSelfAndReturnTransformedEffect}), transform the source
  * ({@code TransformSelfEffect}) (never prompt, or
  * rerun before any change); the self sacrifice ({@code departAsStep}), discard (a hand too, {@code DiscardHandEffect};

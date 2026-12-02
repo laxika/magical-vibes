@@ -14,6 +14,10 @@ import java.util.Objects;
  * declined half of "put that card onto the battlefield or into your hand" (Ketria, Illuna, Apex of Wishes). A card the
  * subject finds in another zone stays there.
  *
+ * <p>A {@code StepKind.RETURN} step: the cards it put into a hand, their owners, each one's hand entry, so "discard those
+ * cards at the beginning of the next end step" is {@code RegisterDelayedStepTriggerEffect.aboutPutIntoHand(...,
+ * DiscardSpecificCardEffect.of(Subjects.cardsThisWay(StepKind.RETURN)))}.
+ *
  * @param cards the cards put into their owners' hands
  */
 public record PutCardsIntoHandEffect(CardSubject cards) implements CardEffect {

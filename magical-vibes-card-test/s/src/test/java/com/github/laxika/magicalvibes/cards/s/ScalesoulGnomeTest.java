@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ScalesoulGnomeTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Combat damage to a player discovers X, where X is that damage")
     void discoversUsingCombatDamage() {
         Forest land = new Forest();
         GrizzlyBears discovered = new GrizzlyBears();
@@ -44,6 +46,7 @@ class ScalesoulGnomeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Casting a spell from exile conjures a duplicate of it into your hand")
     void conjuresDuplicateWhenSpellIsCastFromExile() {
         harness.setHand(player1, List.of());
         addCreatureReady(player1, new ScalesoulGnome());
@@ -65,6 +68,7 @@ class ScalesoulGnomeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Playing a land from exile conjures a duplicate of it into your hand")
     void conjuresDuplicateWhenLandIsPlayedFromExile() {
         harness.setHand(player1, List.of());
         addCreatureReady(player1, new ScalesoulGnome());
@@ -85,6 +89,7 @@ class ScalesoulGnomeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Casting the discovered card from exile conjures a duplicate of it")
     void castingDiscoveredCardConjuresDuplicate() {
         GrizzlyBears discovered = new GrizzlyBears();
         harness.setLibrary(player1, List.of(discovered));
@@ -106,6 +111,7 @@ class ScalesoulGnomeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Discover skips cards above the damage dealt and leaves unrevealed cards alone")
     void discoverSkipsCardsAboveDamageAmountAndLeavesUnrevealedCardsOnTop() {
         ScalesoulGnome tooExpensive = new ScalesoulGnome();
         GrizzlyBears discovered = new GrizzlyBears();
@@ -130,6 +136,7 @@ class ScalesoulGnomeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Playing cards from your hand conjures nothing")
     void playingCardsFromHandDoesNotConjureDuplicates() {
         GrizzlyBears spell = new GrizzlyBears();
         Forest land = new Forest();
@@ -150,6 +157,7 @@ class ScalesoulGnomeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's plays from exile conjure nothing")
     void opponentsExilePlaysDoNotConjureDuplicates() {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
@@ -181,6 +189,7 @@ class ScalesoulGnomeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Conjuring the duplicate triggers conjure abilities")
     void conjuringTheDuplicateTriggersConjureAbilities() {
         harness.setHand(player1, List.of());
         addCreatureReady(player1, new ScalesoulGnome());

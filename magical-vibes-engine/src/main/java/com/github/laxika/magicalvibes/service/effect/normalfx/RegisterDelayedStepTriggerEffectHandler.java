@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 
 /**
  * Registers the delayed triggered ability with what the step it is about did, as that is now: each card bound to its
- * stay (CR 603.7c), so the ability's effects read that step as the steps of the resolution that made it do. One about
+ * stay (CR 603.7c; an exiled, sought or conjured card, or one a return step put into a hand), so the ability's effects read that step as the steps of the resolution that made it do. One about
  * permanents is registered about them (a target of the resolving spell or ability among them), one about a card in a graveyard about that card in that stay, one about no step
  * and no permanent about nothing. Each keeps the number the resolution noted, if it noted one.
  */
@@ -97,10 +97,13 @@ public class RegisterDelayedStepTriggerEffectHandler implements NormalEffectHand
                             : DelayedReferents.NONE));
             return;
         }
+        StepOutcome returned = entry.getResolutionResults().outcome(StepKind.RETURN);
+        boolean intoHand = register.about() == StepKind.RETURN
+                && returned.movedCards().stream().anyMatch(moved -> moved.zone() == Zone.HAND);
         StepOutcome bound = switch (register.about()) {
             case EXILE -> exiled(gameData, entry.getResolutionResults().outcome(StepKind.EXILE));
-            case SEEK -> sought(gameData, entry.getResolutionResults().outcome(StepKind.SEEK));
-            case RETURN -> putOntoBattlefield(gameData, entry.getResolutionResults().outcome(StepKind.RETURN));
+            case SEEK, CONJURE -> sought(gameData, entry.getResolutionResults().outcome(register.about()));
+            case RETURN -> intoHand ? putIntoHand(gameData, returned) : putOntoBattlefield(gameData, returned);
             default -> StepOutcome.ofObjects(entry.getCreatedPermanentIds(), List.of());
         };
         if (bound.objectIds().isEmpty() && !register.alsoIfNothingHappened()) {
@@ -119,7 +122,8 @@ public class RegisterDelayedStepTriggerEffectHandler implements NormalEffectHand
                 effects = List.of(new SequenceEffect(effects));
             }
         }
-        boolean cards = register.about() == StepKind.EXILE || register.about() == StepKind.SEEK;
+        boolean cards = register.about() == StepKind.EXILE || register.about() == StepKind.SEEK
+                || register.about() == StepKind.CONJURE || intoHand;
         DelayedReferents referents = (cards
                 ? DelayedReferents.cards(bound.movedCards().stream().map(MovedCard::cardId).distinct().toList())
                 : DelayedReferents.permanents(bound.objectIds()))
@@ -181,6 +185,20 @@ public class RegisterDelayedStepTriggerEffectHandler implements NormalEffectHand
         return StepOutcome.ofObjects(there, outcome.playerIds());
     }
 
+    /**
+     * The cards the return step put into a hand, each bound to that hand stay, so one that left the hand since is a new
+     * object the ability doesn't affect (CR 603.7c, 400.7).
+     */
+    private static StepOutcome putIntoHand(GameData gameData, StepOutcome outcome) {
+        List<MovedCard> cards = outcome.movedCards().stream()
+                .filter(moved -> moved.zone() == Zone.HAND)
+                .map(gameData::boundToStay)
+                .toList();
+        return StepOutcome.ofObjects(cards.stream().map(MovedCard::objectId).distinct().toList(),
+                outcome.playerIds(), cards);
+    }
+
+    /** The cards a seek or conjure step moved, each bound to the stay of the zone it went to (CR 603.7c). */
     private static StepOutcome sought(GameData gameData, StepOutcome outcome) {
         return StepOutcome.ofObjects(outcome.objectIds(), outcome.playerIds(),
                 outcome.movedCards().stream().map(gameData::boundToStay).toList());

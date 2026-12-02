@@ -6,8 +6,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
@@ -17,13 +19,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
  * Resolves {@link PutCardsIntoHandEffect}: each card its subject names in a public zone or revealed in a library goes
  * to its owner's hand (CR 400.3).
- * It never prompts.
+ * It never prompts, and records a {@link StepKind#RETURN} step of the cards it put into a hand.
  */
 @Slf4j
 @Component
@@ -87,6 +91,34 @@ public class PutCardsIntoHandEffectHandler implements NormalEffectHandlerBean {
                     : GameLog.textCardText(ownerName + " puts ", card, " into their hand."));
             log.info("Game {} - {} puts {} from exile into their hand", gameData.id, ownerName, card.getName());
         }
+        recordPutIntoHand(gameData, entry, named);
+    }
+
+    /**
+     * Records the step as a {@link StepKind#RETURN} step: the cards now in a hand, their owners, each one's hand entry
+     * ("discard those cards" of a delayed ability, {@code RegisterDelayedStepTriggerEffect.aboutPutIntoHand}).
+     */
+    private static void recordPutIntoHand(GameData gameData, StackEntry entry,
+                                          List<SubjectResolutionService.LocatedCard> named) {
+        List<UUID> cardIds = new ArrayList<>();
+        List<UUID> ownerIds = new ArrayList<>();
+        List<MovedCard> moved = new ArrayList<>();
+        for (SubjectResolutionService.LocatedCard located : named) {
+            Card card = located.card();
+            UUID ownerId = gameData.playerHands.entrySet().stream()
+                    .filter(hand -> hand.getValue().contains(card))
+                    .map(Map.Entry::getKey)
+                    .findFirst().orElse(null);
+            if (ownerId == null || cardIds.contains(card.getId())) {
+                continue;
+            }
+            cardIds.add(card.getId());
+            if (!ownerIds.contains(ownerId)) {
+                ownerIds.add(ownerId);
+            }
+            moved.add(new MovedCard(card.getId(), card.getId(), Zone.HAND, ownerId));
+        }
+        entry.recordStep(StepKind.RETURN, StepOutcome.ofObjects(cardIds, ownerIds, moved));
     }
 
     /** Whether the resolution's library search found {@code card} and no reveal step of it showed it. */

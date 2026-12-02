@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SpellchainScatterTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Unkicked, the duplicate of the next instant is discarded at your next end step")
     void unKickedSpellConjuresDuplicateAndDiscardsItAtNextEndStep() {
         harness.setHand(player1, List.of(new SpellchainScatter(), new Shock()));
         harness.addMana(player1, ManaColor.RED, 2);
@@ -42,6 +44,7 @@ class SpellchainScatterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Kicked, the conjured duplicate stays in your hand")
     void kickedSpellKeepsTheConjuredDuplicate() {
         harness.setHand(player1, List.of(new SpellchainScatter(), new Shock()));
         harness.addMana(player1, ManaColor.RED, 2);
@@ -63,6 +66,7 @@ class SpellchainScatterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The unkicked duplicate's discard waits for your own end step")
     void unkickedDuplicateWaitsForItsControllersEndStep() {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -86,6 +90,7 @@ class SpellchainScatterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The duplicate is conjured before the sorcery resolves")
     void nextSorceryConjuresADuplicateBeforeTheSorceryResolves() {
         harness.setHand(player1, List.of(new SpellchainScatter(), new LavaAxe()));
         harness.addMana(player1, ManaColor.RED, 6);
@@ -104,6 +109,7 @@ class SpellchainScatterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only the next instant or sorcery is duplicated")
     void onlyTheNextMatchingSpellIsDuplicated() {
         harness.setHand(player1, List.of(new SpellchainScatter(), new Shock(), new Shock()));
         harness.addMana(player1, ManaColor.RED, 3);
@@ -120,6 +126,7 @@ class SpellchainScatterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature spell doesn't use up the delayed trigger")
     void creatureSpellDoesNotConsumeTheDelayedTrigger() {
         harness.setHand(player1, List.of(new SpellchainScatter(), new SliverConstruct(), new Shock()));
         harness.addMana(player1, ManaColor.RED, 5);
@@ -137,6 +144,7 @@ class SpellchainScatterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's spell doesn't use up the delayed trigger")
     void opponentsSpellDoesNotConsumeTheDelayedTrigger() {
         harness.setHand(player1, List.of(new SpellchainScatter(), new Shock()));
         harness.setHand(player2, List.of(new Shock()));
@@ -157,6 +165,7 @@ class SpellchainScatterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An unused delayed trigger ends with the turn")
     void unusedTriggerExpiresWhenTheTurnEnds() {
         harness.setHand(player1, List.of(new SpellchainScatter(), new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -173,6 +182,7 @@ class SpellchainScatterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A duplicate cast before the end step is not discarded")
     void conjuredDuplicateCanBeCastBeforeTheDiscardTrigger() {
         harness.setHand(player1, List.of(new SpellchainScatter(), new Shock()));
         harness.addMana(player1, ManaColor.RED, 3);
@@ -199,6 +209,7 @@ class SpellchainScatterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Conjuring the duplicate triggers conjure abilities")
     void conjuringTheDuplicateTriggersConjureAbilities() {
         Permanent evokers = harness.addToBattlefieldAndReturn(player1, new ThayanEvokers());
         harness.setHand(player1, List.of(new SpellchainScatter(), new Shock()));

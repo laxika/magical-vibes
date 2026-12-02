@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class KardumPatronOfFlamesTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Attacking adds a flame counter and seeks a card of exactly that mana value, exiled face down")
     void attackAddsFlameCounterAndSeeksExactManaValueFaceDownWithSource() {
         Permanent kardum = addCreatureReady(player1, new KardumPatronOfFlames());
         Card sought = new LlanowarElves();
@@ -40,6 +41,7 @@ class KardumPatronOfFlamesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("On death the cards you own exiled with it go to your hand and are discarded at your next turn's end step")
     void deathReturnsOwnedCardsAndDiscardsThoseCardsAtNextTurnEndStep() {
         Permanent kardum = addCreatureReady(player1, new KardumPatronOfFlames());
         Card sought = new LlanowarElves();
@@ -69,6 +71,57 @@ class KardumPatronOfFlamesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A returned card that left the hand before the end step is not discarded (CR 603.7c)")
+    void returnedCardThatLeftTheHandIsNotDiscarded() {
+        Permanent kardum = addCreatureReady(player1, new KardumPatronOfFlames());
+        Card sought = new LlanowarElves();
+        harness.setLibrary(player1, List.of(sought));
+        harness.setHand(player1, List.of(new Murder()));
+
+        declareAttackers(List.of(0));
+        resolveAllTriggers();
+        harness.addMana(player1, com.github.laxika.magicalvibes.model.ManaColor.BLACK, 3);
+        harness.castAndResolveInstant(player1, 0, kardum.getId());
+        resolveAllTriggers();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(sought);
+
+        gd.turnNumber++;
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, com.github.laxika.magicalvibes.model.ManaColor.GREEN, 1);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Llanowar Elves");
+        harness.passUntil(player1, TurnStep.END_STEP);
+        harness.withAutoStop(TurnStep.END_STEP, this::resolveAllTriggers);
+
+        harness.assertOnBattlefield(player1, "Llanowar Elves");
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(sought);
+    }
+
+    @Test
+    @DisplayName("The cards aren't discarded at the end step of the turn Kardum died")
+    void returnedCardsStayThroughTheEndStepOfThisTurn() {
+        Permanent kardum = addCreatureReady(player1, new KardumPatronOfFlames());
+        Card sought = new LlanowarElves();
+        harness.setLibrary(player1, List.of(sought));
+        harness.setHand(player1, List.of(new Murder()));
+
+        declareAttackers(List.of(0));
+        resolveAllTriggers();
+        harness.addMana(player1, com.github.laxika.magicalvibes.model.ManaColor.BLACK, 3);
+        harness.castAndResolveInstant(player1, 0, kardum.getId());
+        resolveAllTriggers();
+
+        harness.passUntil(player1, TurnStep.END_STEP);
+        harness.withAutoStop(TurnStep.END_STEP, this::resolveAllTriggers);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(sought);
+    }
+
+    @Test
+    @DisplayName("With a flame counter already on it, an attack seeks mana value two")
     void attackWithExistingFlameCounterSeeksManaValueTwo() {
         Permanent kardum = addCreatureReady(player1, new KardumPatronOfFlames());
         kardum.getCounters().put(CounterType.FLAME, 1);
@@ -85,6 +138,7 @@ class KardumPatronOfFlamesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The counter is still put when no card matches")
     void attackStillAddsCounterWhenLibraryHasNoMatchingCard() {
         Permanent kardum = addCreatureReady(player1, new KardumPatronOfFlames());
         Card nonmatching = new GrizzlyBears();
@@ -99,6 +153,7 @@ class KardumPatronOfFlamesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The seek reads the last-known flame counters when Kardum has died")
     void attackUsesLastKnownFlameCountersWhenKardumDiesBeforeResolution() {
         Permanent kardum = addCreatureReady(player1, new KardumPatronOfFlames());
         kardum.getCounters().put(CounterType.FLAME, 1);

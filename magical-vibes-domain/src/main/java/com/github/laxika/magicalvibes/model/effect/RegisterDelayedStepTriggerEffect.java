@@ -21,7 +21,9 @@ import java.util.Objects;
  * no earlier step ("discard three cards at the beginning of the next end step") is {@link #atNext}. One about a card in
  * a graveyard ("return that card to the battlefield at the beginning of the next end step") is {@link #aboutCardAtNext}.
  *
- * @param about            the step it is about: the most recent one of that kind, or, for
+ * @param about            the step it is about: the most recent one of that kind ({@link StepKind#EXILE},
+ *                         {@link StepKind#SEEK}, {@link StepKind#CONJURE}: those cards; {@link StepKind#RETURN}: the
+ *                         permanents it put onto the battlefield, or the cards it put into a hand), or, for
  *                         {@link StepKind#CREATE_TOKEN}, every permanent this resolution created; {@code null} for
  *                         none, an ability that is always created and names no object it is about
  * @param step             the step it waits for
@@ -75,9 +77,9 @@ public record RegisterDelayedStepTriggerEffect(StepKind about, StepTrigger step,
                     + card);
         }
         if (about != null && about != StepKind.EXILE && about != StepKind.CREATE_TOKEN && about != StepKind.SEEK
-                && about != StepKind.RETURN) {
-            throw new IllegalArgumentException("A delayed ability is about exiled or sought cards or permanents "
-                    + "created or put onto the battlefield: " + about);
+                && about != StepKind.RETURN && about != StepKind.CONJURE) {
+            throw new IllegalArgumentException("A delayed ability is about exiled, sought or conjured cards, cards put "
+                    + "into a hand, or permanents created or put onto the battlefield: " + about);
         }
         if (player != null && player.declaresTarget() && (about != null || permanent != null
                 || !(player instanceof PlayerSubject.TargetPlayer))) {
@@ -195,6 +197,28 @@ public record RegisterDelayedStepTriggerEffect(StepKind about, StepTrigger step,
     /** At {@code step}, {@code effects} about the permanents the last put or return onto the battlefield made. */
     public static RegisterDelayedStepTriggerEffect aboutPutOntoBattlefield(StepTrigger step, CardEffect... effects) {
         return new RegisterDelayedStepTriggerEffect(StepKind.RETURN, step, List.of(effects), null, false, false,
+                false, null, null, false, null);
+    }
+
+    /**
+     * At {@code step}, {@code effects} about the cards the last {@link StepKind#RETURN} step put into a hand ("put all
+     * cards you own exiled with it into your hand. At the beginning of the end step of your next turn, discard those
+     * cards"): its effects name them as {@code Subjects.cardsThisWay(StepKind.RETURN)}, each only while it is still in
+     * that hand stay (CR 603.7c, 400.7; following a card into a hidden zone is digital only). The same record as
+     * {@link #aboutPutOntoBattlefield}: a return step whose cards went to a hand makes the ability about those cards.
+     */
+    public static RegisterDelayedStepTriggerEffect aboutPutIntoHand(StepTrigger step, CardEffect... effects) {
+        return aboutPutOntoBattlefield(step, effects);
+    }
+
+    /**
+     * At {@code step}, {@code effects} about the cards the last conjure step conjured ("conjure a duplicate of that
+     * spell into your hand. Discard the duplicate at the beginning of your next end step"): its effects name them as
+     * {@code Subjects.cardsThisWay(StepKind.CONJURE)}, each only while it is still in the zone stay it was conjured
+     * into (CR 603.7c).
+     */
+    public static RegisterDelayedStepTriggerEffect aboutConjured(StepTrigger step, CardEffect... effects) {
+        return new RegisterDelayedStepTriggerEffect(StepKind.CONJURE, step, List.of(effects), null, false, false,
                 false, null, null, false, null);
     }
 
