@@ -109,7 +109,7 @@ class FirstFamilyTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.castAndResolveInstant(player1, 0);
-        harness.handleMultiplePermanentsChosen(player1, List.of(lions.getId()));
+        harness.handlePermanentChosen(player1, lions.getId());
 
         harness.assertNotOnBattlefield(player1, "Savannah Lions");
         assertThat(gd.playerHands.get(player1.getId())).contains(lions.getCard()).hasSize(3);

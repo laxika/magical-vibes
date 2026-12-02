@@ -521,16 +521,6 @@ public sealed interface MultiPermanentChoiceContext {
         }
     }
 
-    /** Each player chooses one permanent to return to its owner's hand in active-player order. */
-    record EachPlayerReturnsPermanent(List<UUID> remainingPlayerIds, List<UUID> chosenIds,
-                                      String sourceName) implements MultiPermanentChoiceContext {
-
-        public EachPlayerReturnsPermanent {
-            remainingPlayerIds = List.copyOf(remainingPlayerIds);
-            chosenIds = List.copyOf(chosenIds);
-        }
-    }
-
     /** Each player chooses up to one qualifying permanent controlled by an opponent. */
     record EachPlayerChoosesOpponentPermanentToExile(List<UUID> remainingPlayerIds,
                                                      List<UUID> chosenIds,

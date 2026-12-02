@@ -258,6 +258,15 @@ public class InputCompletionService {
                         || !gameData.pendingMayAbilities.isEmpty() || gameData.interaction.isAwaitingInput()) {
                     break;
                 }
+                // A draw replacement's effects are completed before the sequence of draws it interrupted goes on,
+                // and those draws before the resolution the draws were part of (CR 121.6b).
+                if (resumed.isDrawReplacement() && !gameData.pendingCardDraws.isEmpty()) {
+                    drawService.resumePendingCardDraws(gameData);
+                    if (gameData.status == GameStatus.FINISHED) return;
+                    if (!gameData.pendingMayAbilities.isEmpty() || gameData.interaction.isAwaitingInput()) {
+                        break;
+                    }
+                }
             }
 
             if (!gameData.pendingMayAbilities.isEmpty() || gameData.interaction.isAwaitingInput()) {

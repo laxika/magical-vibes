@@ -165,9 +165,9 @@ class AnticausalVestigeTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, vestige));
         resolveAllTriggers();
-        harness.handleMultiplePermanentsChosen(player1, List.of(firstLand.getId()));
-        if (gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class) != null) {
-            harness.handleMultiplePermanentsChosen(player2, List.of(opposingLand.getId()));
+        harness.handlePermanentChosen(player1, firstLand.getId());
+        if (gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class) != null) {
+            harness.handlePermanentChosen(player2, opposingLand.getId());
         }
         harness.handleMayAbilityChosen(player1, true);
 

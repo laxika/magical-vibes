@@ -300,6 +300,12 @@ public class StackEntry {
      * while another ability resolved. It is not a Saga chapter ability even when a Saga is its source.
      */
     @Setter private boolean reflexiveTrigger;
+    /**
+     * Whether this entry resolves a next-draw replacement's payload in place of a draw (a {@code
+     * RegisterNextDrawReplacementEffect}): it uses no stack, and a sequence of draws it interrupted waits until it has
+     * finished (CR 121.6b).
+     */
+    @Setter private boolean drawReplacement;
     /** Whether an effect already placed the physical spell card in its final zone. */
     @Setter private boolean spellDispositionHandled;
     @Setter private boolean returnToHandAfterResolving;
@@ -1478,6 +1484,7 @@ public class StackEntry {
         this.castCopy = source.castCopy;
         this.nonTargeting = source.nonTargeting;
         this.reflexiveTrigger = source.reflexiveTrigger;
+        this.drawReplacement = source.drawReplacement;
         this.spellDispositionHandled = source.spellDispositionHandled;
         this.returnToHandAfterResolving = source.returnToHandAfterResolving;
         this.putIntoLibraryPositionAfterResolving = source.putIntoLibraryPositionAfterResolving;

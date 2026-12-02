@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventBatch;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
@@ -38,6 +39,9 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -149,6 +153,38 @@ class InputCompletionServiceTest {
         order.verify(drawService).resumePendingCardDraws(gameData);
         order.verify(playerInputService).processNextMayAbility(gameData);
         order.verify(turnProgressionService).resolveAutoPass(gameData);
+    }
+
+    @Test
+    @DisplayName("Draws a replacement's effects interrupted are drawn once those effects finish, before the outer resolution resumes")
+    void drawsResumeBetweenAFinishedDrawReplacementAndItsOuterResolution() {
+        DrawService drawService = mock(DrawService.class);
+        ReflectionTestUtils.setField(service, "drawService", drawService);
+        StackEntry outer = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), playerId, "Divination",
+                new java.util.ArrayList<>());
+        StackEntry replacement = new StackEntry(StackEntryType.ACTIVATED_ABILITY, new Card(), playerId,
+                "Words of Wind's draw replacement", new java.util.ArrayList<>());
+        replacement.setDrawReplacement(true);
+        gameData.pendingEffectResolutionEntry = replacement;
+        gameData.pendingCardDraws.add(com.github.laxika.magicalvibes.model.PendingCardDraw.single(playerId));
+        List<String> happened = new java.util.ArrayList<>();
+        doAnswer(invocation -> {
+            if (!DrawService.drawReplacementResolutionPending(gameData)) {
+                happened.add("draw");
+                gameData.pendingCardDraws.clear();
+            }
+            return null;
+        }).when(drawService).resumePendingCardDraws(gameData);
+        doAnswer(invocation -> {
+            StackEntry resumed = invocation.getArgument(1);
+            happened.add(resumed.getDescription());
+            gameData.pendingEffectResolutionEntry = resumed == replacement ? outer : null;
+            return null;
+        }).when(effectResolutionService).resolveEffectsFrom(eq(gameData), any(StackEntry.class), anyInt());
+
+        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+
+        assertThat(happened).containsExactly("Words of Wind's draw replacement", "draw", "Divination");
     }
 
     @Mock private PlayerInputService playerInputService;

@@ -51,6 +51,11 @@ A Notion Thief already applied to a draw is remembered for the player it made dr
 Owner: `DrawService` (`drawAsRedirectedExtraDraw`, `resolveDrawCardInternal`).
 Why: a paused chain resumes without the call stack that held what was applied.
 
+### A next-draw replacement's effects finish before the next draw (CR 121.6b)
+A `RegisterNextDrawReplacementEffect` replaces a draw by resolving its effects as a no-stack entry marked `StackEntry.drawReplacement`, nested in whatever resolution is under way; while it is parked for an answer the rest of the draw sequence waits (`DrawService.drawReplacementResolutionPending`), and once it finishes the waiting draws are drawn before the resolution the draws belonged to resumes.
+Owner: `DrawService` (`applyNextDrawReplacement`, `drawChoicePending`), `InputCompletionService` (the parked-resolution loop).
+Why: a choice in the payload (Words of Wind's, Words of Waste's) must not let the next draw or the outer spell go first.
+
 ### A masked creature is turned face up before it deals or is dealt damage
 Illusionary Mask's replacement turns a creature cast face down with it face up before it deals damage, combat or noncombat, or is dealt damage; one that can't be turned face up (Karlov Watchdog) deals or takes it face down.
 Owner: `CombatDamageService` (combatants), `DamageSupport` (`turnMaskedSourceFaceUp`, the recipient in `finishPermanentDamage`).

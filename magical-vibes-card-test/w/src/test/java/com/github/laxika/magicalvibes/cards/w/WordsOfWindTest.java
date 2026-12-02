@@ -33,24 +33,24 @@ class WordsOfWindTest extends BaseCardTest {
         activateWordsOfWind();
         draw(player1);
 
-        PendingInteraction.MultiPermanentChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
-        assertThat(firstChoice.validIds()).containsExactly(
+        assertThat(firstChoice.validPermanentIds()).containsExactly(
                 wordsOfWind.getId(), player1FirstIsland.getId(), player1SecondIsland.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1SecondIsland.getId()));
+        harness.handlePermanentChosen(player1, player1SecondIsland.getId());
 
-        PendingInteraction.MultiPermanentChoice secondChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice secondChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(secondChoice.playerId()).isEqualTo(player2.getId());
-        assertThat(secondChoice.validIds()).containsExactly(player2FirstIsland.getId(), player2SecondIsland.getId());
+        assertThat(secondChoice.validPermanentIds()).containsExactly(player2FirstIsland.getId(), player2SecondIsland.getId());
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .containsExactly(wordsOfWind, player1FirstIsland, player1SecondIsland);
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .containsExactly(player2FirstIsland, player2SecondIsland);
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(player2FirstIsland.getId()));
+        harness.handlePermanentChosen(player2, player2FirstIsland.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(wordsOfWind, player1FirstIsland);
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(player2SecondIsland);
@@ -160,7 +160,7 @@ class WordsOfWindTest extends BaseCardTest {
 
         draw(player1);
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN,
-                () -> harness.handleMultiplePermanentsChosen(player1, List.of(devotion.getId())));
+                () -> harness.handlePermanentChosen(player1, devotion.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(wordsOfWind);
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
@@ -188,7 +188,7 @@ class WordsOfWindTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNotNull();
         assertThat(gd.interaction.activeInteraction())
-                .isNotInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+                .isNotInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.assertLife(player1, 20);
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(wordsOfWind, wordsOfWorship);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -210,13 +210,13 @@ class WordsOfWindTest extends BaseCardTest {
 
         draw(player1);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(secondIsland.getId()));
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        harness.handlePermanentChosen(player2, secondIsland.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player1.getId());
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(secondIsland, thirdIsland);
-        harness.handleMultiplePermanentsChosen(player1, List.of(firstIsland.getId()));
+        harness.handlePermanentChosen(player1, firstIsland.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(wordsOfWind);
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(thirdIsland);
@@ -256,7 +256,7 @@ class WordsOfWindTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(firstDraw, secondDraw);
-        harness.handleMultiplePermanentsChosen(player1, List.of(island.getId()));
+        harness.handlePermanentChosen(player1, island.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(wordsOfWind);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(island.getCard(), firstDraw);

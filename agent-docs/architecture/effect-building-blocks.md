@@ -570,6 +570,11 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `RegisterGlobalTriggeredAbilityEffect` with a `Duration`, `.nextThisTurn(ability)` (used up once, CR 603.7b),
   `.untilEndOfYourNextTurn(ability)` and `.untilEndOfNextTurnOf(player, ability)` (watches that player, ends with their next turn);
   `ScheduleCreatedPermanentsEffect`, `SacrificeCreatedPermanentsAtEndStepEffect`; `AiUtils.withEffectsDelayedAboutTheTarget`.
+- "The next time [you / they] would draw a card this turn, [effects] instead": `RegisterNextDrawReplacementEffect.of(effects…)` /
+  `.forDrawer(triggeringPlayer(), effects…)` (entry 16 C5, CR 614.1a). `DrawService` resolves the effects as a no-stack entry in place
+  of the draw (`StackEntry.drawReplacement`; the drawer is `triggeringPlayer()`), the rest of a draw sequence waiting until they finish
+  (CR 121.6b); the drawer chooses among several (CR 616.1). Any verb composes: Words of Worship, Wilding, War, Waste, Wind, Ring of
+  Ma'rûf, Urabrask, Heretic Praetor. Aladdin's Lamp and Mangara's Tome still have their own records.
 
 **Combat, types, colours, protection, mana:**
 

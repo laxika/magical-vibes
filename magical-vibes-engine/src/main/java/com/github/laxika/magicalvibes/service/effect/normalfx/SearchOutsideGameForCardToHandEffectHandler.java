@@ -55,7 +55,7 @@ public class SearchOutsideGameForCardToHandEffectHandler implements NormalEffect
         boolean toHand = search.destination() == LibrarySearchDestination.HAND;
         LibrarySearchParams params = LibrarySearchParams.builder(controllerId, new ArrayList<>(matchingCards))
                 .reveals(search.reveals())
-                .canFailToFind(true)
+                .canFailToFind(search.optional())
                 .remainingCount(1)
                 .destination(search.destination())
                 .filterPredicate(search.filter())
@@ -63,10 +63,13 @@ public class SearchOutsideGameForCardToHandEffectHandler implements NormalEffect
                 .sourceSideboard(true)
                 .build();
         String what = search.filter() == null ? "a card" : "a matching card";
-        String prompt = search.reveals()
+        String prompt = !search.optional()
+                ? "Choose " + what + " you own from outside the game to put into your hand."
+                : search.reveals()
                 ? "You may reveal " + what + " you own from outside the game and put it into your hand."
                 : "You may put " + what + " you own from outside the game "
                 + (toHand ? "into your hand." : "on top of your library.");
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(params, prompt, true));
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(params, prompt,
+                search.optional()));
     }
 }

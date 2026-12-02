@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
-import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawFromOutsideGameReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchOutsideGameForCardToHandEffect;
 
 import java.util.List;
 
@@ -14,7 +15,7 @@ public class RingOfMarF extends Card {
 
     public RingOfMarF() {
         addActivatedAbility(new ActivatedAbility(true, "{5}",
-                List.of(new ExileSelfCost(), new RegisterNextDrawFromOutsideGameReplacementEffect()),
+                List.of(new ExileSelfCost(), RegisterNextDrawReplacementEffect.of(SearchOutsideGameForCardToHandEffect.required())),
                 "{5}, {T}, Exile this artifact: The next time you would draw a card this turn, instead put a card you own from outside the game into your hand."));
     }
 }

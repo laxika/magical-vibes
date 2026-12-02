@@ -155,7 +155,7 @@ class TezzeretArtificeMasterTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
+        harness.handlePermanentChosen(player1, artifact.getId());
 
         harness.assertInHand(player2, "Mountain");
         assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(artifact.getCard(), drawnCard);

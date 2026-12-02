@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DiscardFollowUp;
@@ -67,15 +65,9 @@ import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
-import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawCreateBearReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawDamageReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawDiscardOpponentsReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawExileTopCardMayPlayThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawFromExiledPileReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawFromOutsideGameReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawGainLifeReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawLookAtTopReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawReturnPermanentsReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.RedirectDrawsEffect;
 import com.github.laxika.magicalvibes.model.effect.ReplaceSingleDrawEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -96,8 +88,6 @@ import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.mayfx.BreathstealersCryptDrawReplacementHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerReturnsPermanentToHandEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PlayerInteractionSupport;
@@ -140,6 +130,9 @@ public class DrawService {
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport librarySearchSupport;
+    @org.springframework.beans.factory.annotation.Autowired
+    @Lazy
+    private com.github.laxika.magicalvibes.service.effect.EffectResolutionService effectResolutionService;
     private final GameQueryService gameQueryService;
     private final ExileService exileService;
     private final GameLogService gameLogService;
@@ -154,24 +147,10 @@ public class DrawService {
     private final LifeSupport lifeSupport;
     private final GraveyardService graveyardService;
     private final ConditionEvaluationService conditionEvaluationService;
-    private final EachPlayerReturnsPermanentToHandEffectHandler eachPlayerReturnsPermanentToHandEffectHandler;
-    private final DamageSupport damageSupport;
     private final PermanentControlSupport permanentControlSupport;
     private final PredicateEvaluationService predicateEvaluationService;
 
-    private static final CreateTokenEffect WORDS_OF_WILDING_BEAR = new CreateTokenEffect(
-            "Bear", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR), Set.of(), Set.of());
-    private static final String WORDS_OF_WORSHIP_NAME = "Words of Worship";
-    private static final String WORDS_OF_WILDING_NAME = "Words of Wilding";
-    private static final String WORDS_OF_WAR_NAME = "Words of War";
-    private static final String WORDS_OF_WIND_NAME = "Words of Wind";
-    private static final String WORDS_OF_WASTE_NAME = "Words of Waste";
-    private static final UUID WORDS_OF_WIND_CHOICE_ID = UUID.nameUUIDFromBytes(WORDS_OF_WIND_NAME.getBytes());
-    private static final UUID WORDS_OF_WASTE_CHOICE_ID = UUID.nameUUIDFromBytes(WORDS_OF_WASTE_NAME.getBytes());
-    private static final UUID WORDS_OF_WORSHIP_CHOICE_ID = UUID.nameUUIDFromBytes(WORDS_OF_WORSHIP_NAME.getBytes());
-    private static final UUID WORDS_OF_WILDING_CHOICE_ID = UUID.nameUUIDFromBytes(WORDS_OF_WILDING_NAME.getBytes());
     private static final CreateTokenEffect HULLBREACHER_TREASURE = CreateTokenEffect.ofTreasureToken(1);
-    private static final String RING_OF_MARF_CHOICE_NAME = "Ring of Ma'r\u00fbf";
     private final GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport;
     private final DredgeSupport dredgeSupport;
     private final ExileBottomRandomSupport exileBottomRandomSupport;
@@ -187,8 +166,6 @@ public class DrawService {
                        @Lazy LifeSupport lifeSupport,
                        @Lazy GraveyardService graveyardService,
                        ConditionEvaluationService conditionEvaluationService,
-                       @Lazy EachPlayerReturnsPermanentToHandEffectHandler eachPlayerReturnsPermanentToHandEffectHandler,
-                       @Lazy DamageSupport damageSupport,
                        @Lazy PermanentControlSupport permanentControlSupport,
                        GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport,
                        DredgeSupport dredgeSupport,
@@ -205,8 +182,6 @@ public class DrawService {
         this.lifeSupport = lifeSupport;
         this.graveyardService = graveyardService;
         this.conditionEvaluationService = conditionEvaluationService;
-        this.eachPlayerReturnsPermanentToHandEffectHandler = eachPlayerReturnsPermanentToHandEffectHandler;
-        this.damageSupport = damageSupport;
         this.permanentControlSupport = permanentControlSupport;
         this.grantedTriggeredAbilitySupport = grantedTriggeredAbilitySupport;
         this.dredgeSupport = dredgeSupport;
@@ -398,8 +373,19 @@ public class DrawService {
     }
 
     private boolean drawChoicePending(GameData gameData) {
-        return !gameData.pendingCommanderZoneMoves.isEmpty() || gameData.interaction.isAwaitingInput() || gameData.pendingMayAbilities.stream()
+        return !gameData.pendingCommanderZoneMoves.isEmpty() || gameData.interaction.isAwaitingInput()
+                || drawReplacementResolutionPending(gameData) || gameData.pendingMayAbilities.stream()
                 .flatMap(pending -> pending.effects().stream()).anyMatch(CardEffect::pausesDrawInstruction);
+    }
+
+    /**
+     * Whether a next-draw replacement's payload stopped for an answer before it finished: the draws after the one it
+     * replaced wait until it has (CR 121.6b).
+     */
+    public static boolean drawReplacementResolutionPending(GameData gameData) {
+        StackEntry pending = gameData.pendingEffectResolutionEntry;
+        return (pending != null && pending.isDrawReplacement())
+                || gameData.parkedOuterResolutions.stream().anyMatch(parked -> parked.entry().isDrawReplacement());
     }
 
     private void resolveDrawCardInternal(GameData gameData, UUID playerId, Card cycledCard) {
@@ -497,18 +483,6 @@ public class DrawService {
             return;
         }
 
-        boolean exileTopCardPending = hasNextDrawReplacement(gameData, playerId,
-                RegisterNextDrawExileTopCardMayPlayThisTurnEffect.class);
-        // CR 616.1: while dredge is on offer the affected player chooses its order against this replacement, so
-        // dredge is offered first and declining it (re-entering with skipDredge) applies the exile.
-        boolean dredgeOfferedFirst = !skipDredge && exileTopCardPending
-                && !dredgeSupport.eligibleGraveyardIndices(gameData, playerId).isEmpty();
-        if (!dredgeOfferedFirst && exileTopCardPending) {
-            useNextDrawReplacement(gameData, playerId, RegisterNextDrawExileTopCardMayPlayThisTurnEffect.class);
-            resolveNextDrawExileTopCardMayPlayThisTurn(gameData, playerId);
-            return;
-        }
-
         boolean firstDrawStepDraw = originalFirstDrawStepDraw != null
                 ? originalFirstDrawStepDraw : markFirstDrawStepDraw(gameData, playerId);
         gameData.pendingDrawFirstDrawStepFlags.put(playerId, firstDrawStepDraw);
@@ -554,10 +528,9 @@ public class DrawService {
         // order of the two replacements cannot change the outcome.
         boolean zursWeirdingCompetesWithDoubler = zursWeirdingSource != null && drawDoublerSource != null
                 && zursWeirdingPayable(gameData, playerId);
-        boolean ringPending = hasNextDrawReplacement(gameData, playerId,
-                RegisterNextDrawFromOutsideGameReplacementEffect.class);
-        Map<String, UUID> nextDrawWordsOptions = collectNextDrawWordsOptions(gameData, playerId);
-        boolean wordsCompete = nextDrawWordsOptions.size() > 1;
+        Map<String, UUID> nextDrawOptions = collectNextDrawReplacementOptions(gameData, playerId);
+        boolean nextDrawReplacementsCompete = nextDrawOptions.size() > 1
+                || (!exileReplacementSources.isEmpty() && !nextDrawOptions.isEmpty());
         Permanent competingEnduringRenewalSource = findRevealTopCreatureToGraveyardElseDrawSource(gameData, playerId);
         Permanent competingStudyCounterSource = competingEnduringRenewalSource == null ? null
                 : findCounterDrawReplacementSource(gameData, playerId, CounterType.STUDY);
@@ -565,12 +538,11 @@ public class DrawService {
         if (exileReplacementSources.size() > 1
                 || enduringRenewalCompetesWithStudyCounter
                 || (!exileReplacementSources.isEmpty() && maySkipDrawSource != null)
-                || (!exileReplacementSources.isEmpty() && ringPending)
                 || sagesAndUbaMaskCompete
                 || lookAtTopCompetesWithDoubler
                 || lookAtTopCompetesWithExile
                 || zursWeirdingCompetesWithDoubler
-                || wordsCompete) {
+                || nextDrawReplacementsCompete) {
             Map<String, UUID> sourceIds = new LinkedHashMap<>();
             exileReplacementSources.forEach((name, source) -> sourceIds.put(name, source.getId()));
             if (maySkipDrawSource != null) {
@@ -594,18 +566,14 @@ public class DrawService {
                 sourceIds.putIfAbsent(zursWeirdingSource.getCard().getName(), zursWeirdingSource.getId());
                 sourceIds.putIfAbsent(drawDoublerSource.getCard().getName(), drawDoublerSource.getId());
             }
-            if (wordsCompete) {
-                nextDrawWordsOptions.forEach(sourceIds::putIfAbsent);
+            if (nextDrawReplacementsCompete) {
+                nextDrawOptions.forEach(sourceIds::putIfAbsent);
             }
             if (enduringRenewalCompetesWithStudyCounter) {
                 sourceIds.putIfAbsent(competingEnduringRenewalSource.getCard().getName(),
                         competingEnduringRenewalSource.getId());
                 sourceIds.putIfAbsent(competingStudyCounterSource.getCard().getName(),
                         competingStudyCounterSource.getId());
-            }
-            if (ringPending) {
-                // The Ring's exiled source is gone, so its replacement is keyed by the drawing player's id.
-                sourceIds.putIfAbsent(RING_OF_MARF_CHOICE_NAME, playerId);
             }
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                     playerId, null, null,
@@ -676,47 +644,8 @@ public class DrawService {
             return;
         }
 
-        // Ring of Ma'rûf — one queued activation replaces one draw with a card from outside the game.
-        if (useNextDrawReplacement(gameData, playerId,
-                RegisterNextDrawFromOutsideGameReplacementEffect.class) != null) {
-            resolveNextDrawFromOutsideGame(gameData, playerId);
-            return;
-        }
-
-        // Words of Worship — one queued activation replaces one draw with gaining 5 life.
-        if (useNextDrawReplacement(gameData, playerId, RegisterNextDrawGainLifeReplacementEffect.class) != null) {
-            lifeSupport.applyGainLife(gameData, playerId, 5, "Words of Worship");
-            return;
-        }
-
-        // Words of Wilding - one queued activation replaces one draw with creating a Bear token.
-        RegisterNextDrawCreateBearReplacementEffect pendingCreateBear = useNextDrawReplacement(gameData, playerId,
-                RegisterNextDrawCreateBearReplacementEffect.class);
-        if (pendingCreateBear != null) {
-            permanentControlSupport.applyCreateToken(gameData, playerId, WORDS_OF_WILDING_BEAR,
-                    1, pendingCreateBear.sourceSetCode());
-            return;
-        }
-
-        List<FloatingContinuousEffect> pendingDamage = nextDrawReplacements(gameData, playerId,
-                RegisterNextDrawDamageReplacementEffect.class);
-        if (!pendingDamage.isEmpty()) {
-            FloatingContinuousEffect replacement = pendingDamage.getFirst();
-            gameData.endFloatingEffect(replacement);
-            resolveNextDrawDamage(gameData, playerId, replacement);
-            return;
-        }
-
-        if (useNextDrawReplacement(gameData, playerId,
-                RegisterNextDrawReturnPermanentsReplacementEffect.class) != null) {
-            eachPlayerReturnsPermanentToHandEffectHandler.beginReplacement(gameData, "Words of Wind");
-            return;
-        }
-
-        if (useNextDrawReplacement(gameData, playerId,
-                RegisterNextDrawDiscardOpponentsReplacementEffect.class) != null) {
-            playerInteractionSupport.startNextEachPlayerDiscard(gameData,
-                    DiscardFollowUp.eachPlayer(opponentsInApnapOrder(gameData, playerId), playerId, 1));
+        if (!nextDrawOptions.isEmpty()) {
+            applyNextDrawReplacement(gameData, playerId, nextDrawOptions.values().iterator().next());
             return;
         }
 
@@ -945,19 +874,6 @@ public class DrawService {
         return opponents;
     }
 
-    private void resolveNextDrawDamage(GameData gameData, UUID playerId, FloatingContinuousEffect replacement) {
-        var damage = (RegisterNextDrawDamageReplacementEffect) replacement.effect();
-        StackEntry damageEntry = new StackEntry(
-                StackEntryType.ACTIVATED_ABILITY,
-                damage.sourceCard(),
-                playerId,
-                damage.sourceCard().getName() + "'s draw replacement",
-                List.of(),
-                damage.targetId(),
-                replacement.sourcePermanentId());
-        damageSupport.resolveAnyTargetDamage(gameData, damageEntry, damage.targetId(), 2, false);
-    }
-
     /**
      * The player who draws instead of {@code playerId} under a Plagiarize-style redirect (the newest one when several
      * apply), or {@code null} when none does.
@@ -975,10 +891,6 @@ public class DrawService {
     private List<FloatingContinuousEffect> nextDrawReplacements(GameData gameData, UUID playerId,
                                                                 Class<? extends CardEffect> type) {
         return gameData.floatingEffectsOnPlayer(playerId, type);
-    }
-
-    private boolean hasNextDrawReplacement(GameData gameData, UUID playerId, Class<? extends CardEffect> type) {
-        return gameData.hasFloatingEffectOnPlayer(playerId, type);
     }
 
     /**
@@ -2071,83 +1983,66 @@ public class DrawService {
     }
 
     /**
-     * The queued "next time you would draw a card this turn" replacements of the Words cycle that compete
-     * for the next draw (CR 616.1), keyed by option label. Words of War replacements are distinct by
-     * target; Words of Worship, Wilding, Wind and Waste use fixed ids because their replacements do not depend on
-     * the source staying on the battlefield.
+     * The pending "the next time you would draw a card this turn, [effects] instead" replacements ({@link
+     * RegisterNextDrawReplacementEffect}) on {@code playerId}, oldest first, keyed by the option the drawing player
+     * picks among them (CR 616.1): its source's name, and its target's when it has one. Replacements that would do the
+     * same are one option; the key's value is the oldest one's floating-effect id.
      */
-    private Map<String, UUID> collectNextDrawWordsOptions(GameData gameData, UUID playerId) {
+    private Map<String, UUID> collectNextDrawReplacementOptions(GameData gameData, UUID playerId) {
         Map<String, UUID> options = new LinkedHashMap<>();
-        if (hasNextDrawReplacement(gameData, playerId, RegisterNextDrawGainLifeReplacementEffect.class)) {
-            options.put(WORDS_OF_WORSHIP_NAME, WORDS_OF_WORSHIP_CHOICE_ID);
-        }
-        if (hasNextDrawReplacement(gameData, playerId, RegisterNextDrawCreateBearReplacementEffect.class)) {
-            options.put(WORDS_OF_WILDING_NAME, WORDS_OF_WILDING_CHOICE_ID);
-        }
-        Set<UUID> seenTargets = new java.util.HashSet<>();
-        for (FloatingContinuousEffect pending : nextDrawReplacements(gameData, playerId,
-                RegisterNextDrawDamageReplacementEffect.class)) {
-            var replacement = (RegisterNextDrawDamageReplacementEffect) pending.effect();
-            if (!seenTargets.add(replacement.targetId())) {
+        Set<List<Object>> seen = new java.util.HashSet<>();
+        for (FloatingContinuousEffect pending : gameData.floatingEffectsOnPlayer(playerId,
+                RegisterNextDrawReplacementEffect.class)) {
+            var replacement = (RegisterNextDrawReplacementEffect) pending.effect();
+            if (!seen.add(java.util.Arrays.asList(pending.sourceCardName(), pending.controllerId(),
+                    replacement.effects(), replacement.targetId()))) {
                 continue;
             }
-            Permanent targetPermanent = gameQueryService.findPermanentById(gameData, replacement.targetId());
-            String targetName = targetPermanent != null
-                    ? FaceDownVisibility.publicName(gameData, targetPermanent)
-                    : gameData.playerIdToName.getOrDefault(replacement.targetId(), "target");
-            String label = WORDS_OF_WAR_NAME + " — " + targetName;
-            for (int suffix = 2; options.containsKey(label); suffix++) {
-                label = WORDS_OF_WAR_NAME + " — " + targetName + " (" + suffix + ")";
+            String label = pending.sourceCardName();
+            if (replacement.targetId() != null) {
+                Permanent targetPermanent = gameQueryService.findPermanentById(gameData, replacement.targetId());
+                String targetName = targetPermanent != null
+                        ? FaceDownVisibility.publicName(gameData, targetPermanent)
+                        : gameData.playerIdToName.getOrDefault(replacement.targetId(), "target");
+                label = label + " \u2014 " + targetName;
             }
-            options.put(label, replacement.targetId());
-        }
-        if (hasNextDrawReplacement(gameData, playerId, RegisterNextDrawReturnPermanentsReplacementEffect.class)) {
-            options.put(WORDS_OF_WIND_NAME, WORDS_OF_WIND_CHOICE_ID);
-        }
-        if (hasNextDrawReplacement(gameData, playerId, RegisterNextDrawDiscardOpponentsReplacementEffect.class)) {
-            options.put(WORDS_OF_WASTE_NAME, WORDS_OF_WASTE_CHOICE_ID);
+            String unique = label;
+            for (int suffix = 2; options.containsKey(unique); suffix++) {
+                unique = label + " (" + suffix + ")";
+            }
+            options.put(unique, pending.id());
         }
         return options;
     }
 
-    /** Applies the chosen Words of War, Worship, Wilding, Wind or Waste replacement, if the id names one. */
-    private boolean applyChosenNextDrawWordsReplacement(GameData gameData, UUID playerId, UUID choiceId) {
-        if (choiceId.equals(WORDS_OF_WORSHIP_CHOICE_ID)
-                && useNextDrawReplacement(gameData, playerId, RegisterNextDrawGainLifeReplacementEffect.class) != null) {
-            lifeSupport.applyGainLife(gameData, playerId, 5, WORDS_OF_WORSHIP_NAME);
-            return true;
+    /**
+     * Applies the pending next-draw replacement whose floating effect is {@code floatingId} to {@code playerId}'s draw:
+     * it has done its work, so it ends, and its effects happen instead of the draw (CR 614.6), as an entry of their own
+     * that uses no stack, inside whatever resolution is under way. Returns whether one was applied.
+     */
+    private boolean applyNextDrawReplacement(GameData gameData, UUID playerId, UUID floatingId) {
+        FloatingContinuousEffect replacement = gameData.floatingEffectsOnPlayer(playerId,
+                        RegisterNextDrawReplacementEffect.class).stream()
+                .filter(floating -> floating.id().equals(floatingId))
+                .findFirst().orElse(null);
+        if (replacement == null) {
+            return false;
         }
-        if (choiceId.equals(WORDS_OF_WILDING_CHOICE_ID)) {
-            RegisterNextDrawCreateBearReplacementEffect bear = useNextDrawReplacement(gameData, playerId,
-                    RegisterNextDrawCreateBearReplacementEffect.class);
-            if (bear != null) {
-                permanentControlSupport.applyCreateToken(gameData, playerId, WORDS_OF_WILDING_BEAR, 1,
-                        bear.sourceSetCode());
-                return true;
-            }
-        }
-        if (choiceId.equals(WORDS_OF_WIND_CHOICE_ID)
-                && useNextDrawReplacement(gameData, playerId,
-                RegisterNextDrawReturnPermanentsReplacementEffect.class) != null) {
-            eachPlayerReturnsPermanentToHandEffectHandler.beginReplacement(gameData, WORDS_OF_WIND_NAME);
-            return true;
-        }
-        if (choiceId.equals(WORDS_OF_WASTE_CHOICE_ID)
-                && useNextDrawReplacement(gameData, playerId,
-                RegisterNextDrawDiscardOpponentsReplacementEffect.class) != null) {
-            playerInteractionSupport.startNextEachPlayerDiscard(gameData,
-                    DiscardFollowUp.eachPlayer(opponentsInApnapOrder(gameData, playerId), playerId, 1));
-            return true;
-        }
-        for (FloatingContinuousEffect replacement : nextDrawReplacements(gameData, playerId,
-                RegisterNextDrawDamageReplacementEffect.class)) {
-            if (((RegisterNextDrawDamageReplacementEffect) replacement.effect()).targetId().equals(choiceId)) {
-                gameData.endFloatingEffect(replacement);
-                resolveNextDrawDamage(gameData, playerId, replacement);
-                return true;
-            }
-        }
-        return false;
+        gameData.endFloatingEffect(replacement);
+        var payload = (RegisterNextDrawReplacementEffect) replacement.effect();
+        Card source = payload.sourceCard();
+        String playerName = gameData.playerIdToName.get(playerId);
+        gameLogService.append(gameData, GameLog.builder()
+                .text(playerName + "'s draw is replaced by ").card(source).text(".")
+                .build());
+        log.info("Game {} - {}'s draw is replaced by {}", gameData.id, playerName, source.getName());
+        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source, replacement.controllerId(),
+                source.getName() + "'s draw replacement", new ArrayList<>(payload.effects()), payload.targetId(),
+                replacement.sourcePermanentId());
+        entry.setTriggeringPlayerId(playerId);
+        entry.setDrawReplacement(true);
+        effectResolutionService.resolveNestedInCurrentResolution(gameData, entry);
+        return true;
     }
 
     private Card findAbundanceSourceCard(GameData gameData, UUID playerId) {
@@ -2437,30 +2332,6 @@ public class DrawService {
                 gameData.id, ownerName, top.card().getName());
     }
 
-    /** Ring of Ma'rûf's replaced draw: choose a card from outside the game and put it into hand. */
-    private void resolveNextDrawFromOutsideGame(GameData gameData, UUID playerId) {
-        List<Card> sideboard = com.github.laxika.magicalvibes.service.OutsideGameCards.view(gameData, playerId);
-        String playerName = gameData.playerIdToName.get(playerId);
-        if (sideboard.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(
-                    playerName + " has no card outside the game to put into their hand instead of drawing."));
-            return;
-        }
-
-        String prompt = "Choose a card you own from outside the game to put into your hand.";
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(
-                LibrarySearchParams.builder(playerId, new ArrayList<>(sideboard))
-                        .reveals(false)
-                        .canFailToFind(false)
-                        .remainingCount(1)
-                        .destination(LibrarySearchDestination.HAND)
-                        .shuffleAfterSelection(false)
-                        .sourceSideboard(true)
-                        .build(),
-                prompt,
-                false));
-    }
-
     /** Applies one pending Mangara's Tome replacement for the chosen pile to this draw. */
     public void resolveChosenDrawFromExiledPile(GameData gameData, UUID playerId, UUID pileSourceId) {
         FloatingContinuousEffect pending = nextDrawReplacements(gameData, playerId,
@@ -2482,12 +2353,7 @@ public class DrawService {
             resolveOpponentDrawTwoOrMoreReplacement(gameData, playerId, collector);
             return;
         }
-        if (sourcePermanentId.equals(playerId) && useNextDrawReplacement(gameData, playerId,
-                RegisterNextDrawFromOutsideGameReplacementEffect.class) != null) {
-            resolveNextDrawFromOutsideGame(gameData, playerId);
-            return;
-        }
-        if (applyChosenNextDrawWordsReplacement(gameData, playerId, sourcePermanentId)) {
+        if (applyNextDrawReplacement(gameData, playerId, sourcePermanentId)) {
             return;
         }
         Permanent source = gameQueryService.findPermanentById(gameData, sourcePermanentId);
@@ -2631,29 +2497,6 @@ public class DrawService {
                         .build(),
                 prompt,
                 false));
-    }
-
-    /** Urabrask, Heretic Praetor's replaced draw: exile the top card and let its owner play it this turn. */
-    private void resolveNextDrawExileTopCardMayPlayThisTurn(GameData gameData, UUID playerId) {
-        List<Card> deck = gameData.playerDecks.get(playerId);
-        String playerName = gameData.playerIdToName.get(playerId);
-
-        if (deck == null || deck.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(
-                    playerName + "'s library is empty; the replaced draw exiles nothing."));
-            return;
-        }
-
-        Card exiled = deck.removeFirst();
-        exileService.exileCard(gameData, playerId, exiled);
-        gameData.grantExilePlayPermission(exiled.getId(), playerId, Duration.UNTIL_END_OF_TURN);
-
-        gameLogService.append(gameData, GameLog.builder()
-                .text(playerName + " exiles ").card(exiled)
-                .text(" from the top of their library instead of drawing (may play it this turn).")
-                .build());
-        log.info("Game {} - {} exiles {} instead of drawing (Urabrask)",
-                gameData.id, playerName, exiled.getName());
     }
 
     void performDrawCard(GameData gameData, UUID playerId) {

@@ -78,10 +78,6 @@ import com.github.laxika.magicalvibes.model.effect.NextControlledEnchantmentCrea
 import com.github.laxika.magicalvibes.model.effect.EnterPermanentsOfTypesTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.RedirectDrawsEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterMysticReflectionEffect;
-import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawCreateBearReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawDamageReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawExileTopCardMayPlayThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawGainLifeReplacementEffect;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -93,6 +89,9 @@ import com.github.laxika.magicalvibes.model.effect.ControllerCantSacrificeTarget
 import com.github.laxika.magicalvibes.model.effect.DoubleCombatDamageToCreaturesThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleDamageFromTargetPermanentThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayersCantGainLifeThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -1441,20 +1440,26 @@ class RunedTerrorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Pending next-draw replacements end at the cleanup of the player active when they were made")
     void pendingNextDrawReplacementsAreSplitBetweenTheActivePlayersTheyWereCreatedUnder() {
         harness.addToBattlefield(player1, new RunedTerror());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        addUntilEndOfTurn(player1, new RegisterNextDrawGainLifeReplacementEffect());
-        addUntilEndOfTurn(player1, new RegisterNextDrawCreateBearReplacementEffect("ULG"));
+        var gainFive = RegisterNextDrawReplacementEffect.of(new GainLifeEffect(5));
+        var gainOne = RegisterNextDrawReplacementEffect.of(new GainLifeEffect(1));
+        var gainTwo = RegisterNextDrawReplacementEffect.of(new GainLifeEffect(2));
+        addUntilEndOfTurn(player1, gainFive);
+        addUntilEndOfTurn(player1, gainOne);
         gs.advanceStep(gd);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        addUntilEndOfTurn(player1, new RegisterNextDrawGainLifeReplacementEffect());
-        addUntilEndOfTurn(player1, new RegisterNextDrawCreateBearReplacementEffect("MB2"));
-        addUntilEndOfTurn(player2, new RegisterNextDrawExileTopCardMayPlayThisTurnEffect());
-        FloatingContinuousEffect usedExile = addUntilEndOfTurn(player2,
-                new RegisterNextDrawExileTopCardMayPlayThisTurnEffect());
-        var damage = new RegisterNextDrawDamageReplacementEffect(new GrizzlyBears(), player1.getId());
+        addUntilEndOfTurn(player1, gainFive);
+        addUntilEndOfTurn(player1, gainTwo);
+        var exile = RegisterNextDrawReplacementEffect.forDrawer(Subjects.triggeringPlayer(),
+                new ExileTopCardMayPlayThisTurnEffect(false));
+        addUntilEndOfTurn(player2, exile);
+        FloatingContinuousEffect usedExile = addUntilEndOfTurn(player2, exile);
+        var damage = RegisterNextDrawReplacementEffect.of(DealDamageEffect.toAnyTarget(2))
+                .bound(new GrizzlyBears(), player1.getId());
         addUntilEndOfTurn(player2, damage);
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         var reflection = new RegisterMysticReflectionEffect(
@@ -1465,22 +1470,15 @@ class RunedTerrorTest extends BaseCardTest {
         gd.endFloatingEffect(usedExile);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(gd.floatingPlayerEffects(player1.getId(), RegisterNextDrawGainLifeReplacementEffect.class))
-                .hasSize(1);
-        assertThat(gd.floatingPlayerEffects(player1.getId(), RegisterNextDrawCreateBearReplacementEffect.class))
-                .containsExactly(new RegisterNextDrawCreateBearReplacementEffect("MB2"));
-        assertThat(gd.floatingPlayerEffects(player2.getId(), RegisterNextDrawExileTopCardMayPlayThisTurnEffect.class))
-                .hasSize(1);
-        assertThat(gd.floatingPlayerEffects(player2.getId(), RegisterNextDrawDamageReplacementEffect.class))
-                .containsExactly(damage);
+        assertThat(gd.floatingPlayerEffects(player1.getId(), RegisterNextDrawReplacementEffect.class))
+                .containsExactly(gainFive, gainTwo);
+        assertThat(gd.floatingPlayerEffects(player2.getId(), RegisterNextDrawReplacementEffect.class))
+                .containsExactly(exile, damage);
         assertThat(gd.floatingEffectsOfTypes(RegisterMysticReflectionEffect.class))
                 .extracting(FloatingContinuousEffect::effect).containsExactly(reflection);
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(gd.floatingEffectsOfTypes(RegisterNextDrawGainLifeReplacementEffect.class,
-                RegisterNextDrawCreateBearReplacementEffect.class,
-                RegisterNextDrawExileTopCardMayPlayThisTurnEffect.class,
-                RegisterNextDrawDamageReplacementEffect.class,
+        assertThat(gd.floatingEffectsOfTypes(RegisterNextDrawReplacementEffect.class,
                 RegisterMysticReflectionEffect.class)).isEmpty();
     }
 

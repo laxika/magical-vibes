@@ -61,6 +61,11 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawReplacementEffect;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -438,5 +443,94 @@ class DrawServiceTest {
         assertThat(gd.playerHands.get(player1Id)).isEmpty();
         assertThat(gd.playersAttemptedDrawFromEmptyLibrary).doesNotContain(player1Id);
         assertThat(gd.playerHands.get(player2Id)).containsExactly(opponentCard);
+    }
+
+    @Nested
+    @DisplayName("Next-draw replacements")
+    class NextDrawReplacements {
+
+        @Mock
+        private com.github.laxika.magicalvibes.service.effect.EffectResolutionService effectResolutionService;
+
+        private Card words;
+
+        @BeforeEach
+        void injectResolution() throws ReflectiveOperationException {
+            var field = DrawService.class.getDeclaredField("effectResolutionService");
+            field.setAccessible(true);
+            field.set(sut, effectResolutionService);
+            words = createCard("Words of Worship", CardType.ENCHANTMENT);
+            gd.playerDecks.put(player1Id, new ArrayList<>(List.of(createCard("Top", CardType.CREATURE))));
+            gd.playerHands.put(player1Id, new ArrayList<>());
+        }
+
+        private FloatingContinuousEffect register(Card source, CardEffect... effects) {
+            return gd.addFloatingEffect(FloatingContinuousEffect.onPlayer(source.getName(), null, player2Id,
+                    RegisterNextDrawReplacementEffect.of(effects).bound(source, null), player1Id,
+                    Duration.UNTIL_END_OF_TURN));
+        }
+
+        @Test
+        @DisplayName("Its effects resolve instead of the draw, controlled by its controller, about the drawing player")
+        void effectsResolveInsteadOfTheDraw() {
+            register(words, new GainLifeEffect(5));
+
+            sut.resolveDrawCard(gd, player1Id);
+
+            ArgumentCaptor<StackEntry> entry = ArgumentCaptor.forClass(StackEntry.class);
+            verify(effectResolutionService).resolveNestedInCurrentResolution(eq(gd), entry.capture());
+            assertThat(entry.getValue().getEffectsToResolve()).containsExactly(new GainLifeEffect(5));
+            assertThat(entry.getValue().getControllerId()).isEqualTo(player2Id);
+            assertThat(entry.getValue().getCard()).isSameAs(words);
+            assertThat(entry.getValue().getTriggeringPlayerId()).isEqualTo(player1Id);
+            assertThat(entry.getValue().isDrawReplacement()).isTrue();
+            assertThat(gd.floatingPlayerEffects(player1Id, RegisterNextDrawReplacementEffect.class)).isEmpty();
+            assertThat(gd.playerHands.get(player1Id)).isEmpty();
+            assertThat(gd.playerDecks.get(player1Id)).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("Two different replacements make the drawing player choose which applies")
+        void differentReplacementsAreChosenBetween() {
+            register(words, new GainLifeEffect(5));
+            register(createCard("Words of Wilding", CardType.ENCHANTMENT), new GainLifeEffect(1));
+
+            sut.resolveDrawCard(gd, player1Id);
+
+            ArgumentCaptor<com.github.laxika.magicalvibes.model.PendingInteraction> choice =
+                    ArgumentCaptor.forClass(com.github.laxika.magicalvibes.model.PendingInteraction.class);
+            verify(interactionHandlerRegistry).begin(eq(gd), choice.capture());
+            assertThat(((com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice) choice.getValue())
+                    .options()).containsExactly("Words of Worship", "Words of Wilding");
+            verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
+            assertThat(gd.floatingPlayerEffects(player1Id, RegisterNextDrawReplacementEffect.class)).hasSize(2);
+        }
+
+        @Test
+        @DisplayName("Replacements that would do the same are one option, the oldest applying")
+        void identicalReplacementsAreOneOption() {
+            FloatingContinuousEffect oldest = register(words, new GainLifeEffect(5));
+            register(words, new GainLifeEffect(5));
+
+            sut.resolveDrawCard(gd, player1Id);
+
+            verify(effectResolutionService).resolveNestedInCurrentResolution(eq(gd), any());
+            assertThat(gd.floatingEffectsOnPlayer(player1Id, RegisterNextDrawReplacementEffect.class))
+                    .hasSize(1).doesNotContain(oldest);
+        }
+
+        @Test
+        @DisplayName("A draw waits while a replacement's effects wait for an answer")
+        void drawWaitsBehindAParkedReplacement() {
+            StackEntry parked = new StackEntry(StackEntryType.ACTIVATED_ABILITY, words, player1Id,
+                    "Words of Worship's draw replacement", new ArrayList<>());
+            parked.setDrawReplacement(true);
+            gd.pendingEffectResolutionEntry = parked;
+
+            sut.resolveDrawCards(gd, player1Id, 1);
+
+            assertThat(gd.pendingCardDraws).containsExactly(PendingCardDraw.instruction(player1Id, 1, false));
+            assertThat(gd.playerHands.get(player1Id)).isEmpty();
+        }
     }
 }
