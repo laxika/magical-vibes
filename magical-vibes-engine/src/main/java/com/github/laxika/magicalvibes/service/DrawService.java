@@ -36,7 +36,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChainsOfMephistophelesDrawReplacement;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterDrawReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.CounterThresholdDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CyclingDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleDrawReplacementEffect;
@@ -48,10 +47,12 @@ import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChosenOpponentSupport;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardsMayPlayThisTurnDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsChooseOneToHandDrawReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.IslandSanctuaryEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardThenBottomRestEffect;
 import com.github.laxika.magicalvibes.model.effect.MaySkipDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawFromBottomOfLibraryEffect;
 import com.github.laxika.magicalvibes.service.effect.DredgeSupport;
 import com.github.laxika.magicalvibes.service.effect.MaroGoneNutsSupport;
@@ -379,7 +380,7 @@ public class DrawService {
     }
 
     /**
-     * Whether a next-draw replacement's payload stopped for an answer before it finished: the draws after the one it
+     * Whether a draw replacement's payload stopped for an answer before it finished: the draws after the one it
      * replaced wait until it has (CR 121.6b).
      */
     public static boolean drawReplacementResolutionPending(GameData gameData) {
@@ -463,14 +464,17 @@ public class DrawService {
         if (isDrawSkipped(gameData, playerId)) {
             Map<String, Permanent> competingSources = collectExileReplacementSources(gameData, playerId);
             MaySkipDrawSource competingMaySkip = findMaySkipDrawSource(gameData, playerId);
+            Map<String, UUID> competingStatic = collectStaticDrawReplacementOptions(gameData, playerId);
             Permanent skipSource = findDrawSkipSource(gameData, playerId);
-            if (skipSource != null && (!competingSources.isEmpty() || competingMaySkip != null)) {
+            if (skipSource != null && (!competingSources.isEmpty() || competingMaySkip != null
+                    || !competingStatic.isEmpty())) {
                 Map<String, UUID> sourceIds = new LinkedHashMap<>();
                 sourceIds.put(skipSource.getCard().getName(), skipSource.getId());
                 competingSources.forEach((name, source) -> sourceIds.putIfAbsent(name, source.getId()));
                 if (competingMaySkip != null) {
                     sourceIds.putIfAbsent(competingMaySkip.card().getName(), competingMaySkip.sourcePermanentId());
                 }
+                competingStatic.forEach(sourceIds::putIfAbsent);
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                         playerId, null, null,
                         new com.github.laxika.magicalvibes.model.ChoiceContext.DrawReplacementSourceChoice(
@@ -529,8 +533,10 @@ public class DrawService {
         boolean zursWeirdingCompetesWithDoubler = zursWeirdingSource != null && drawDoublerSource != null
                 && zursWeirdingPayable(gameData, playerId);
         Map<String, UUID> nextDrawOptions = collectNextDrawReplacementOptions(gameData, playerId);
-        boolean nextDrawReplacementsCompete = nextDrawOptions.size() > 1
-                || (!exileReplacementSources.isEmpty() && !nextDrawOptions.isEmpty());
+        Map<String, UUID> staticDrawOptions = collectStaticDrawReplacementOptions(gameData, playerId);
+        int replacementOptions = nextDrawOptions.size() + staticDrawOptions.size();
+        boolean nextDrawReplacementsCompete = replacementOptions > 1
+                || (replacementOptions > 0 && (!exileReplacementSources.isEmpty() || maySkipDrawSource != null));
         Permanent competingEnduringRenewalSource = findRevealTopCreatureToGraveyardElseDrawSource(gameData, playerId);
         Permanent competingStudyCounterSource = competingEnduringRenewalSource == null ? null
                 : findCounterDrawReplacementSource(gameData, playerId, CounterType.STUDY);
@@ -568,6 +574,10 @@ public class DrawService {
             }
             if (nextDrawReplacementsCompete) {
                 nextDrawOptions.forEach(sourceIds::putIfAbsent);
+                staticDrawOptions.forEach(sourceIds::putIfAbsent);
+                if (maySkipDrawSource != null) {
+                    sourceIds.putIfAbsent(maySkipDrawSource.card().getName(), maySkipDrawSource.sourcePermanentId());
+                }
             }
             if (enduringRenewalCompetesWithStudyCounter) {
                 sourceIds.putIfAbsent(competingEnduringRenewalSource.getCard().getName(),
@@ -649,6 +659,11 @@ public class DrawService {
             return;
         }
 
+        if (!staticDrawOptions.isEmpty()) {
+            applyStaticDrawReplacement(gameData, playerId, staticDrawOptions.values().iterator().next());
+            return;
+        }
+
         // Forbidden Crypt — "If you would draw a card, return a card from your graveyard to your
         // hand instead. If you can't, you lose the game." Mandatory replacement for the drawer.
         if (findReturnFromGraveyardInsteadOfDrawSourceCard(gameData, playerId) != null) {
@@ -677,22 +692,6 @@ public class DrawService {
                             "Return a card from your graveyard to your hand.")
                     .mandatory(true)
                     .build());
-            return;
-        }
-
-        Permanent archmageAscensionSource = findCounterThresholdDrawReplacementSource(
-                gameData, playerId, CounterType.QUEST);
-        // "You may instead search your library ..., then shuffle": a player who can't search can't choose to, so the
-        // replacement isn't offered, nothing is shuffled and the card is drawn (the Leonin Arbiter rulings).
-        if (archmageAscensionSource != null && librarySearchSupport.maySearch(gameData, playerId, playerId)) {
-            gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                    archmageAscensionSource.getCard(),
-                    playerId,
-                    List.of(new ReplaceSingleDrawEffect(playerId, DrawReplacementKind.ARCHMAGE_ASCENSION)),
-                    "Search your library for a card instead of drawing?",
-                    null,
-                    null,
-                    archmageAscensionSource.getId()));
             return;
         }
 
@@ -1258,13 +1257,6 @@ public class DrawService {
             for (CardEffect effect : permanent.getCard().getStaticEffects()) {
                 if (effect instanceof MaySkipDrawReplacementEffect replacement && !replacement.drawStepOnly()) {
                     return new MaySkipDrawSource(permanent.getCard(), replacement.replacementKind(), permanent.getId());
-                }
-            }
-            if (gameData.currentStep == TurnStep.DRAW && playerId.equals(gameData.activePlayerId)) {
-                for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                    if (effect instanceof IslandSanctuaryEffect replacement) {
-                        return new MaySkipDrawSource(permanent.getCard(), replacement.replacementKind(), permanent.getId());
-                    }
                 }
             }
         }
@@ -1855,25 +1847,6 @@ public class DrawService {
         return null;
     }
 
-    private Permanent findCounterThresholdDrawReplacementSource(GameData gameData, UUID playerId,
-                                                                  CounterType counterType) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) {
-            return null;
-        }
-
-        for (Permanent permanent : battlefield) {
-            if (drawReplacementDeclined(gameData, playerId, permanent.getCard())) continue;
-            boolean active = gameQueryService.hasActiveStaticEffect(gameData, permanent,
-                    CounterThresholdDrawReplacementEffect.class, effect -> effect.counterType() == counterType
-                            && permanent.getCounterCount(effect.counterType()) >= effect.minimumCounters());
-            if (active) {
-                return permanent;
-            }
-        }
-        return null;
-    }
-
     private FirstNonDrawStepDrawReplacement findFirstNonDrawStepDrawReplacement(
             GameData gameData, UUID playerId) {
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
@@ -2030,19 +2003,140 @@ public class DrawService {
         }
         gameData.endFloatingEffect(replacement);
         var payload = (RegisterNextDrawReplacementEffect) replacement.effect();
-        Card source = payload.sourceCard();
+        resolveDrawReplacementEffects(gameData, playerId, payload.sourceCard(), replacement.controllerId(),
+                replacement.sourcePermanentId(), payload.effects(), payload.targetId());
+        return true;
+    }
+
+    /**
+     * Resolves a draw replacement's {@code effects} in place of {@code playerId}'s draw (CR 614.6): as an entry of their
+     * own that uses no stack, inside whatever resolution is under way, the drawing player as its triggering player.
+     * No effects skip the draw.
+     */
+    private void resolveDrawReplacementEffects(GameData gameData, UUID playerId, Card source, UUID controllerId,
+                                               UUID sourcePermanentId, List<CardEffect> effects, UUID targetId) {
         String playerName = gameData.playerIdToName.get(playerId);
+        if (effects.isEmpty()) {
+            gameLogService.append(gameData, GameLog.builder()
+                    .text(playerName + " skips that draw with ").card(source).text(".")
+                    .build());
+            log.info("Game {} - {} skips a draw with {}", gameData.id, playerName, source.getName());
+            return;
+        }
         gameLogService.append(gameData, GameLog.builder()
                 .text(playerName + "'s draw is replaced by ").card(source).text(".")
                 .build());
         log.info("Game {} - {}'s draw is replaced by {}", gameData.id, playerName, source.getName());
-        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source, replacement.controllerId(),
-                source.getName() + "'s draw replacement", new ArrayList<>(payload.effects()), payload.targetId(),
-                replacement.sourcePermanentId());
+        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source, controllerId,
+                source.getName() + "'s draw replacement", new ArrayList<>(effects), targetId, sourcePermanentId);
         entry.setTriggeringPlayerId(playerId);
         entry.setDrawReplacement(true);
         effectResolutionService.resolveNestedInCurrentResolution(gameData, entry);
+    }
+
+    /**
+     * The static "if [a player] would draw a card, [you may] [effects] instead" replacements ({@link
+     * DrawReplacementEffect}) that apply to {@code playerId}'s draw now, keyed by the option the drawing player picks
+     * among them (CR 616.1): its source's name. One already declined for this draw doesn't apply again (CR 614.5), and an
+     * optional one whose effects search a library its controller may not search isn't offered (CR 608.2d).
+     * Replacements of the same name, controller and effects are one option; the value is the first one's permanent id.
+     */
+    private Map<String, UUID> collectStaticDrawReplacementOptions(GameData gameData, UUID playerId) {
+        Map<String, UUID> options = new LinkedHashMap<>();
+        Set<List<Object>> seen = new java.util.HashSet<>();
+        for (StaticDrawReplacement replacement : staticDrawReplacements(gameData, playerId)) {
+            Permanent source = replacement.source();
+            String name = FaceDownVisibility.publicName(gameData, source);
+            if (!seen.add(List.of(name, replacement.controllerId(), replacement.effect()))) {
+                continue;
+            }
+            String unique = name;
+            for (int suffix = 2; options.containsKey(unique); suffix++) {
+                unique = name + " (" + suffix + ")";
+            }
+            options.put(unique, source.getId());
+        }
+        return options;
+    }
+
+    /** A static draw replacement that applies to a draw: the effect, its permanent and that permanent's controller. */
+    private record StaticDrawReplacement(DrawReplacementEffect effect, Permanent source, UUID controllerId) {
+    }
+
+    private List<StaticDrawReplacement> staticDrawReplacements(GameData gameData, UUID playerId) {
+        List<StaticDrawReplacement> replacements = new ArrayList<>();
+        for (GameQueryService.ActiveStaticEffect<DrawReplacementEffect> active
+                : gameQueryService.activeStaticEffects(gameData, DrawReplacementEffect.class)) {
+            DrawReplacementEffect effect = active.effect();
+            boolean drawerMatches = switch (effect.drawers()) {
+                case SELF -> active.controllerId().equals(playerId);
+                case OPPONENT -> !active.controllerId().equals(playerId);
+                case ANY -> true;
+            };
+            if (!drawerMatches || active.source().isFaceDown()
+                    || drawReplacementDeclined(gameData, playerId, active.source().getCard())
+                    || (effect.optional() && !searchesAllowed(gameData, active.controllerId(), effect))) {
+                continue;
+            }
+            replacements.add(new StaticDrawReplacement(effect, active.source(), active.controllerId()));
+        }
+        return replacements;
+    }
+
+    /** Whether each library search among {@code replacement}'s effects is one its controller may make. */
+    private boolean searchesAllowed(GameData gameData, UUID controllerId, DrawReplacementEffect replacement) {
+        return replacement.effects().stream().noneMatch(effect -> effect instanceof SearchLibraryEffect search
+                && search.searchPlayer() instanceof PlayerSubject.You
+                && !librarySearchSupport.maySearch(gameData, controllerId, controllerId));
+    }
+
+    /**
+     * Applies the static draw replacement of the permanent {@code sourcePermanentId} to {@code playerId}'s draw: an
+     * optional one is offered to the drawing player first, the draw waiting for the answer. Returns whether one applied.
+     */
+    private boolean applyStaticDrawReplacement(GameData gameData, UUID playerId, UUID sourcePermanentId) {
+        StaticDrawReplacement replacement = staticDrawReplacements(gameData, playerId).stream()
+                .filter(candidate -> candidate.source().getId().equals(sourcePermanentId))
+                .findFirst().orElse(null);
+        if (replacement == null) {
+            return false;
+        }
+        Card source = replacement.source().getCard();
+        if (replacement.effect().optional()) {
+            String name = FaceDownVisibility.publicName(gameData, replacement.source());
+            gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
+                    source,
+                    playerId,
+                    List.of(replacement.effect()),
+                    replacement.effect().effects().isEmpty()
+                            ? "Skip this draw with " + name + "?"
+                            : "Replace this draw with " + name + "?",
+                    null,
+                    null,
+                    sourcePermanentId));
+            return true;
+        }
+        resolveDrawReplacementEffects(gameData, playerId, source, replacement.controllerId(), sourcePermanentId,
+                replacement.effect().effects(), null);
         return true;
+    }
+
+    /**
+     * The drawing player's answer to an optional static draw replacement ({@link DrawReplacementEffect}) offered for
+     * their draw: accepted, its effects happen instead of the draw; declined, it doesn't apply to that draw and the draw
+     * goes on through the other replacements.
+     */
+    public void answerStaticDrawReplacement(GameData gameData, UUID playerId, boolean accepted,
+                                            PendingMayAbility offer) {
+        if (!accepted) {
+            continueDrawAfterDecliningReplacement(gameData, playerId, offer.sourceCard().getId());
+            return;
+        }
+        var replacement = (DrawReplacementEffect) offer.effects().getFirst();
+        UUID controllerId = offer.sourcePermanentId() == null ? null
+                : gameQueryService.findPermanentController(gameData, offer.sourcePermanentId());
+        resolveDrawReplacementEffects(gameData, playerId, offer.sourceCard(),
+                controllerId != null ? controllerId : playerId, offer.sourcePermanentId(), replacement.effects(), null);
     }
 
     private Card findAbundanceSourceCard(GameData gameData, UUID playerId) {
@@ -2353,7 +2447,8 @@ public class DrawService {
             resolveOpponentDrawTwoOrMoreReplacement(gameData, playerId, collector);
             return;
         }
-        if (applyNextDrawReplacement(gameData, playerId, sourcePermanentId)) {
+        if (applyNextDrawReplacement(gameData, playerId, sourcePermanentId)
+                || applyStaticDrawReplacement(gameData, playerId, sourcePermanentId)) {
             return;
         }
         Permanent source = gameQueryService.findPermanentById(gameData, sourcePermanentId);

@@ -2,7 +2,15 @@ package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.IslandSanctuaryEffect;
+import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.condition.DuringYourDrawStep;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.CreaturesCantAttackControllerUntilNextTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawReplacementEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
+
+import java.util.List;
 
 @CardRegistration(set = "4ED", collectorNumber = "31")
 @CardRegistration(set = "5ED", collectorNumber = "39")
@@ -15,8 +23,9 @@ import com.github.laxika.magicalvibes.model.effect.IslandSanctuaryEffect;
 public class IslandSanctuary extends Card {
 
     public IslandSanctuary() {
-        // If you would draw a card during your draw step, instead you may skip that draw. If you do,
-        // until your next turn, you can't be attacked except by creatures with flying and/or islandwalk.
-        addStaticEffect(new IslandSanctuaryEffect());
+        addStaticEffect(new ConditionalEffect(new DuringYourDrawStep(), DrawReplacementEffect.mayInstead(
+                CreaturesCantAttackControllerUntilNextTurnEffect.exceptBy(new PermanentAnyOfPredicate(List.of(
+                        new PermanentHasKeywordPredicate(Keyword.FLYING),
+                        new PermanentHasKeywordPredicate(Keyword.ISLANDWALK)))))));
     }
 }

@@ -575,6 +575,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   of the draw (`StackEntry.drawReplacement`; the drawer is `triggeringPlayer()`), the rest of a draw sequence waiting until they finish
   (CR 121.6b); the drawer chooses among several (CR 616.1). Any verb composes: Words of Worship, Wilding, War, Waste, Wind, Ring of
   Ma'rûf, Urabrask, Heretic Praetor. Aladdin's Lamp and Mangara's Tome still have their own records.
+- Static "if [you / a player] would draw a card, [you may] [effects] instead": `DrawReplacementEffect.mayInstead(effects…)` /
+  `.instead(effects…)`, resolved by the same no-stack path for each such draw; a condition is a `ConditionalEffect`
+  around it; an optional one is offered to the drawer as it would apply; no effects skips the draw. Archmage Ascension, Obstinate
+  Familiar, Island Sanctuary.
 
 **Combat, types, colours, protection, mana:**
 

@@ -290,6 +290,7 @@ import com.github.laxika.magicalvibes.model.condition.DuringCombat;
 import com.github.laxika.magicalvibes.model.condition.DuringDeclareAttackers;
 import com.github.laxika.magicalvibes.model.condition.DuringYourDeclareBlockers;
 import com.github.laxika.magicalvibes.model.condition.DuringYourUntapStep;
+import com.github.laxika.magicalvibes.model.condition.DuringYourDrawStep;
 import com.github.laxika.magicalvibes.model.condition.Enchanted;
 import com.github.laxika.magicalvibes.model.condition.EnchantedByAtLeastAuras;
 import com.github.laxika.magicalvibes.model.condition.EnchantedCreatureDidntAttack;
@@ -1348,6 +1349,10 @@ public class ConditionEvaluationService {
                     gameData.currentStep == TurnStep.DECLARE_ATTACKERS;
             case DuringYourUntapStep ignored ->
                     gameData.currentStep == TurnStep.UNTAP
+                            && ctx.controllerId() != null
+                            && ctx.controllerId().equals(gameData.activePlayerId);
+            case DuringYourDrawStep ignored ->
+                    gameData.currentStep == TurnStep.DRAW
                             && ctx.controllerId() != null
                             && ctx.controllerId().equals(gameData.activePlayerId);
             case DuringYourDeclareBlockers ignored ->

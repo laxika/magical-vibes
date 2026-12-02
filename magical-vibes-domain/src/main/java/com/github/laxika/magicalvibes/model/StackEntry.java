@@ -301,8 +301,8 @@ public class StackEntry {
      */
     @Setter private boolean reflexiveTrigger;
     /**
-     * Whether this entry resolves a next-draw replacement's payload in place of a draw (a {@code
-     * RegisterNextDrawReplacementEffect}): it uses no stack, and a sequence of draws it interrupted waits until it has
+     * Whether this entry resolves a draw replacement's payload in place of a draw (a {@code
+     * RegisterNextDrawReplacementEffect} or a static {@code DrawReplacementEffect}): it uses no stack, and a sequence of draws it interrupted waits until it has
      * finished (CR 121.6b).
      */
     @Setter private boolean drawReplacement;

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.i.IvoryMask;
 import com.github.laxika.magicalvibes.cards.s.SpiritOfTheLabyrinth;
+import com.github.laxika.magicalvibes.cards.t.ThoughtReflection;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -19,7 +20,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({MalignantGrowth.class, Disenchant.class, SpiritOfTheLabyrinth.class, IvoryMask.class})
+@CardUsed({MalignantGrowth.class, Disenchant.class, SpiritOfTheLabyrinth.class, IvoryMask.class, ThoughtReflection.class})
 class MalignantGrowthTest extends BaseCardTest {
 
     @BeforeEach
@@ -226,4 +227,21 @@ class MalignantGrowthTest extends BaseCardTest {
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 2);
     }
 
+    @Test
+    @DisplayName("Cards a replacement draws instead of the additional draws are drawn this way and deal damage")
+    void replacementDrawsCountAsDrawnThisWay() {
+        Permanent growth = harness.addToBattlefieldAndReturn(player1, new MalignantGrowth());
+        growth.setCounterCount(CounterType.GROWTH, 1);
+        harness.addToBattlefield(player2, new ThoughtReflection());
+
+        int deckBefore = gd.playerDecks.get(player2.getId()).size();
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        advanceToDraw(player2);
+        resolveAllTriggers();
+
+        // The normal draw and the one additional draw are each replaced by two draws.
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(deckBefore - 4);
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 2);
+    }
 }

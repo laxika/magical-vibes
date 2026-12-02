@@ -14,7 +14,7 @@ public interface MaySkipDrawReplacementEffect extends CardEffect {
 
     DrawReplacementKind replacementKind();
 
-    /** Whether the replacement applies only during its controller's draw step (Island Sanctuary, Fasting). */
+    /** Whether the replacement applies only during its controller's draw step (Fasting). */
     default boolean drawStepOnly() {
         return false;
     }

@@ -20,8 +20,8 @@ import java.util.UUID;
 /**
  * Resolves {@link CreaturesCantAttackControllerUntilNextTurnEffect}: the attacking and protected players are found as it
  * resolves, and each protected player gets a floating {@link CreaturesCantAttackControllerUnlessPredicateEffect}
- * (no creature exempt) naming each attacking player, or every player, for the effect's duration; "during their next
- * turn" lasts through the end of that attacking player's next turn.
+ * (exempting the effect's exempt creatures, else none) naming each attacking player, or every player, for the effect's
+ * duration; "during their next turn" lasts through the end of that attacking player's next turn.
  */
 @Component
 @RequiredArgsConstructor
@@ -50,7 +50,9 @@ public class CreaturesCantAttackControllerUntilNextTurnEffectHandler implements 
                         UUID.randomUUID(), FaceDownVisibility.sourceName(gameData, entry), entry.getSourcePermanentId(),
                         durationOwnerId,
                         new CreaturesCantAttackControllerUnlessPredicateEffect(
-                                new PermanentNotPredicate(new PermanentTruePredicate()), ban.protectsPlaneswalkers(),
+                                ban.exemption() != null ? ban.exemption()
+                                        : new PermanentNotPredicate(new PermanentTruePredicate()),
+                                ban.protectsPlaneswalkers(),
                                 attackingPlayerId, ban.protectsPermanents()),
                         null, protectedPlayerId, null, ban.duration(), 0L));
             }

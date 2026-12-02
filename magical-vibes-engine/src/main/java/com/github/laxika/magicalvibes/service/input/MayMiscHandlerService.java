@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.DrawReplacementKind;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameStatus;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingGemstoneCavernsChoice;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
@@ -26,21 +25,15 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseLegacyWordEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
-import com.github.laxika.magicalvibes.model.effect.CreaturesCantAttackControllerUnlessPredicateEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileSourceCardFromOpeningHandAndCreateTimeWalkTokenCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedCounterTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedManaTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterOpeningHandUpkeepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.ReplaceSingleDrawEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.StartInGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SubtypeChoiceOnEnterEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
-import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.MulliganService;
@@ -53,7 +46,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSourceCardFromOpeningHandAndCreateTimeWalkTokenCardsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SearchLibraryEffectHandler;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
@@ -104,8 +96,6 @@ public class MayMiscHandlerService {
     private final AuraAttachmentService auraAttachmentService;
 
     private final TapUntapSupport tapUntapSupport;
-
-    private final SearchLibraryEffectHandler searchLibraryEffectHandler;
 
     private final ExileSourceCardFromOpeningHandAndCreateTimeWalkTokenCardsEffectHandler exileSourceCardFromOpeningHandHandler;
 
@@ -392,39 +382,12 @@ public class MayMiscHandlerService {
             return;
         }
 
-        if (effect.kind() == DrawReplacementKind.ARCHMAGE_ASCENSION) {
-            StackEntry searchEntry = StackEntry.carrier(ability.sourceCard(),
-                    drawingPlayerId,
-                    ability.sourceCard().getName() + "'s ability",
-                    new ArrayList<>(List.of(new SearchLibraryEffect())),
-                    0,
-                    ability.sourcePermanentId());
-            searchLibraryEffectHandler.resolve(gameData, searchEntry, new SearchLibraryEffect());
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " replaces the draw with ", ability.sourceCard(), "."));
-            log.info("Game {} - {} replaces a draw with a library search from {}",
-                    gameData.id, player.getUsername(), ability.sourceCard().getName());
-
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
         if (effect.kind() == DrawReplacementKind.ABUNDANCE) {
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                     drawingPlayerId, null, null,
                     new ChoiceContext.DrawReplacementChoice(drawingPlayerId, effect.kind()),
                     List.of("LAND", "NONLAND"), "Choose land or nonland for Abundance."));
             log.info("Game {} - Awaiting {} to choose land or nonland for Abundance", gameData.id, playerName);
-            return;
-        }
-
-        if (effect.kind() == DrawReplacementKind.OBSTINATE_FAMILIAR) {
-            gameLogService.append(gameData, GameLog.textCardText(playerName + " skips their draw with ",
-                    ability.sourceCard(), "."));
-            log.info("Game {} - {} skips draw with {}", gameData.id, playerName,
-                    ability.sourceCard().getName());
-
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
 
@@ -445,31 +408,6 @@ public class MayMiscHandlerService {
                 log.info("Game {} - {}'s revealed {} put into graveyard by {}",
                         gameData.id, playerName, top.getName(), ability.sourceCard().getName());
             }
-
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        if (effect.kind() == DrawReplacementKind.ISLAND_SANCTUARY) {
-            // The draw is skipped (the accept branch never draws). Until the drawing player's next turn
-            // they can't be attacked except by creatures with flying and/or islandwalk — stamped as a
-            // player-scoped floating effect so it persists even if Island Sanctuary leaves.
-            gameData.addFloatingEffect(new FloatingContinuousEffect(
-                    UUID.randomUUID(),
-                    ability.sourceCard().getName(),
-                    null,
-                    drawingPlayerId,
-                    new CreaturesCantAttackControllerUnlessPredicateEffect(new PermanentAnyOfPredicate(List.of(
-                            new PermanentHasKeywordPredicate(Keyword.FLYING),
-                            new PermanentHasKeywordPredicate(Keyword.ISLANDWALK)))),
-                    null,
-                    drawingPlayerId,
-                    null,
-                    Duration.UNTIL_YOUR_NEXT_TURN,
-                    0L));
-
-            gameLogService.append(gameData, GameLog.textCardText(playerName + " skips their draw with " , ability.sourceCard(), "."));
-            log.info("Game {} - {} skips draw for Island Sanctuary shield", gameData.id, playerName);
 
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;

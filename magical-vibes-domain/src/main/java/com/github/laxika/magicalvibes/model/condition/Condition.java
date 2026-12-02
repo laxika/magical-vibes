@@ -259,6 +259,7 @@ public sealed interface Condition permits
         DidntPlayLandThisTurn,
         DuringCombat,
         DuringYourUntapStep,
+        DuringYourDrawStep,
         DuringDeclareAttackers,
         DuringYourDeclareBlockers,
         EnteredFromZone,

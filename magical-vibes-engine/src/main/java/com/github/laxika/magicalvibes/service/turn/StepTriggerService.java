@@ -406,16 +406,8 @@ public class StepTriggerService {
                         replacement.card(),
                         activePlayerId,
                         List.of(new ReplaceSingleDrawEffect(activePlayerId, replacement.kind())),
-                        replacement.kind() == DrawReplacementKind.FASTING
-                                ? "Skip your draw step and gain 2 life?"
-                                : "Skip your draw? Until your next turn you can only be attacked by creatures with flying and/or islandwalk."
+                        "Skip your draw step and gain 2 life?"
                 ));
-            }
-
-            if (replacements.getFirst().kind() == DrawReplacementKind.ISLAND_SANCTUARY) {
-                // Draw step triggered abilities (e.g. Howling Mine) still trigger at the beginning of the step.
-                drawDuringOpponentsDrawStep(gameData);
-                handleDrawStepTriggers(gameData);
             }
 
             if (!gameData.pendingMayAbilities.isEmpty() && !gameData.interaction.isAwaitingInput()) {

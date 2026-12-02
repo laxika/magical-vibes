@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+
+import java.util.Objects;
+
 /**
  * "[Attackers'] creatures can't attack [protected players] (or planeswalkers they control)" for a duration, made by a
  * resolution: each protected player found as it resolves gets a floating
@@ -12,7 +16,8 @@ package com.github.laxika.magicalvibes.model.effect;
  * Tirith, the else of its payment); {@code (you(), targetPlayer(), false, UNTIL_END_OF_TURN)} "you can't attack that
  * player this turn" (Call for Aid); {@code (triggeringPlayer(), you(), true, UNTIL_END_OF_TURN)} "they can't attack you
  * or planeswalkers you control this turn" (Sandswirl Wanderglyph); {@link #duringTheirNextTurn} "[they] can't attack you
- * or permanents you control during their next turn" (The Second Doctor).
+ * or permanents you control during their next turn" (The Second Doctor); {@link #exceptBy} "until your next turn, you
+ * can't be attacked except by creatures with flying and/or islandwalk" (Island Sanctuary).
  *
  * @param attackers             whose creatures can't attack; {@code null} for every player's
  * @param protectedPlayers      who can't be attacked
@@ -22,10 +27,12 @@ package com.github.laxika.magicalvibes.model.effect;
  *                              player's next turn, and needs named {@code attackers}
  * @param protectsPermanents    whether every attackable permanent the protected players control can't be attacked
  *                              either ("or permanents you control")
+ * @param exemption             the creatures that may still attack ("except by [creatures]"); {@code null} for none
  */
 public record CreaturesCantAttackControllerUntilNextTurnEffect(PlayerSubject attackers, PlayerSubject protectedPlayers,
                                                                boolean protectsPlaneswalkers, Duration duration,
-                                                               boolean protectsPermanents)
+                                                               boolean protectsPermanents,
+                                                               PermanentPredicate exemption)
         implements CardEffect {
 
     public CreaturesCantAttackControllerUntilNextTurnEffect {
@@ -40,8 +47,20 @@ public record CreaturesCantAttackControllerUntilNextTurnEffect(PlayerSubject att
     }
 
     public CreaturesCantAttackControllerUntilNextTurnEffect(PlayerSubject attackers, PlayerSubject protectedPlayers,
+                                                            boolean protectsPlaneswalkers, Duration duration,
+                                                            boolean protectsPermanents) {
+        this(attackers, protectedPlayers, protectsPlaneswalkers, duration, protectsPermanents, null);
+    }
+
+    public CreaturesCantAttackControllerUntilNextTurnEffect(PlayerSubject attackers, PlayerSubject protectedPlayers,
                                                             boolean protectsPlaneswalkers, Duration duration) {
         this(attackers, protectedPlayers, protectsPlaneswalkers, duration, false);
+    }
+
+    /** "Until your next turn, you can't be attacked except by [creatures matching {@code exemption}]." */
+    public static CreaturesCantAttackControllerUntilNextTurnEffect exceptBy(PermanentPredicate exemption) {
+        return new CreaturesCantAttackControllerUntilNextTurnEffect(null, Subjects.you(), false,
+                Duration.UNTIL_YOUR_NEXT_TURN, false, Objects.requireNonNull(exemption, "exemption"));
     }
 
     /** "[Attackers] can't attack [protected players] or permanents they control during their next turn." */
