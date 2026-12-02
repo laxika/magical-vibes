@@ -2469,10 +2469,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** Curator of Destinies: the controller chooses which opponent chooses between the two piles. */
     record CuratorOpponentChoice() implements PermanentChoiceContext {}
 
-    /** Tariff tie-break: {@code playerId} chooses which of their creatures tied for greatest mana
-     *  value is the one they must pay for or sacrifice. */
-    record TariffTieBreak(UUID playerId, Card sourceCard) implements PermanentChoiceContext {}
-
     /** Juxtapose tie-break: a player chooses which of their permanents tied for greatest mana value
      *  participates in the exchange. {@code artifactPhase} distinguishes the creature step from the
      *  artifact step. While {@code controllerChosen} is false the pending choice belongs to the spell's

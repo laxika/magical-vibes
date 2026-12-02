@@ -1009,13 +1009,6 @@ public class GameData {
             new ConcurrentHashMap<>();
     public final List<PendingMayAbility> pendingMayAbilities = new ObservedMayAbilityList();
     public PendingGemstoneCavernsChoice pendingGemstoneCavernsChoice;
-    /** Tariff: players (APNAP order) still to be processed after the one currently being resolved. */
-    public final List<UUID> tariffRemainingPlayers = new ArrayList<>();
-    /**
-     * Tariff: creatures whose controllers declined to pay, sacrificed together once every player has
-     * decided (CR 101.4).
-     */
-    public final List<UUID> tariffPendingSacrificeIds = new ArrayList<>();
     /**
      * EachPlayerTakesDamageUnlessPays: players still to be offered the pay-or-take-damage prompt
      * after the one currently deciding (APNAP remainder). Cleared when the queue drains.
@@ -11017,8 +11010,6 @@ public class GameData {
         this.pendingMayAbilities.stream().map(PendingMayAbility::deepCopyEntryRequests)
                 .forEach(copy.pendingMayAbilities::add);
         copy.pendingGemstoneCavernsChoice = this.pendingGemstoneCavernsChoice;
-        copy.tariffRemainingPlayers.addAll(this.tariffRemainingPlayers);
-        copy.tariffPendingSacrificeIds.addAll(this.tariffPendingSacrificeIds);
         copy.eachPlayerDamageUnlessPaysRemaining.addAll(this.eachPlayerDamageUnlessPaysRemaining);
         copy.eachPlayerDamageUnlessPaysDeclined.addAll(this.eachPlayerDamageUnlessPaysDeclined);
         copy.eachPlayerDamageUnlessPaysBatched = this.eachPlayerDamageUnlessPaysBatched;

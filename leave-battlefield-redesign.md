@@ -1132,7 +1132,7 @@ Steps add notes here for later steps, under their number.
   Earth, the "sacrifice or ..." / "unless sacrifices" families (`EachPlayerSacrificesPermanentOrDiscards` / `OrLosesLife`,
   `DrawCardUnlessTargetSacrificesCreatureOrPaysLife`, `EachOpponentCreatesTokenUnlessSacrificesCreature`,
   `DamageSourceControllerLosesLifeUnlessSacrificesPermanents`, the `AnyOpponentMay…` / `AnyPlayerMay…` supports,
-  `MaySacrificeForCounterSupport`, `TariffSupport`), the upkeep supports (Gargantuan Gorilla, Magmasaur),
+  `MaySacrificeForCounterSupport`), the upkeep supports (Gargantuan Gorilla, Magmasaur),
   `EachPlayerChooses…ThenSacrificesRest` (two), `ExchangeControlOfSharedTypeTargetsAndDestroyAuras`,
   `DestroyUpToOneAttachedPermanent`, `TargetPlayerDiscardsAndDestroysCreaturesOfChosenType`, Eumidian Wastewaker,
   `PlayersWhoTappedLandForManaSacrificeLandDamageIfSubtype`, `EachTargetPlayerLosesLifeAndSacrificesCreature` and

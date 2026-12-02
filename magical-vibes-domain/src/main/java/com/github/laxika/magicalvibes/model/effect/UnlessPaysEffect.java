@@ -30,6 +30,7 @@ import java.util.Objects;
  *
  * <p>Ransoms: {@link PayManaCost} (a fixed or exact cost, {@code withGenericIncrease} for "{1} for each …", {@link
  * PayManaCost#x()} for the announced X, {@link PayXManaCost} for an X chosen while paying, {@link PayManaCost#ofTriggeringSpell()} for "that spell's mana cost",
+ * {@link PayManaCost#ofObjectAskedAbout()} for "that creature's mana cost" of a {@link #forEach},
  * {@code lifeAmount} for "{2} and 2 life"), {@link PayLifeCost}, a discard
  * ({@link DiscardCardTypeCost} of one or more cards, {@link DiscardRandomCardCost}, {@link DiscardHandCost}), a sacrifice
  * ({@link SacrificePermanentCost} of one or more permanents), a blight
@@ -114,6 +115,10 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
         }
         if (paidTogether && !payableTogether(ransom)) {
             throw new IllegalArgumentException("No payment made together for this ransom: " + ransom);
+        }
+        if (forEach == null && ransom instanceof PayManaCost mana && mana.useObjectManaCost()) {
+            throw new IllegalArgumentException("Only \"for each [object] … unless\" has an object asked about to read "
+                    + "the mana cost of");
         }
         if (forEach != null && (ifNotPaid == null || ifPaid != null || paidTogether || forEach.declaresTarget())) {
             throw new IllegalArgumentException("\"For each [object] … unless\" acts on the unpaid objects only, "

@@ -37,18 +37,31 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
  *                             resolves ({@link #ofTriggeringSpell()})
  * @param timesPaid            how many times {@code manaCost} is paid, read as the effect resolves ("{G} for each wind
  *                             counter on it": {@link #perAmount}), or {@code null} for once
+ * @param useObjectManaCost    whether the cost is the mana cost of the object "for each [object] … unless" asks about,
+ *                             read as it is asked ({@link #ofObjectAskedAbout()})
  */
 public record PayManaCost(
         String manaCost, DynamicAmount genericReduction, DynamicAmount genericIncrease,
         boolean forCumulativeUpkeep, int lifeAmount, boolean useSourceManaCost, boolean announcedX,
-        boolean useTriggeringSpellManaCost, DynamicAmount timesPaid)
+        boolean useTriggeringSpellManaCost, DynamicAmount timesPaid, boolean useObjectManaCost)
         implements CostEffect {
 
     public PayManaCost {
         if (timesPaid != null && (genericReduction != null || genericIncrease != null || useSourceManaCost
-                || announcedX || useTriggeringSpellManaCost || lifeAmount != 0)) {
+                || announcedX || useTriggeringSpellManaCost || lifeAmount != 0 || useObjectManaCost)) {
             throw new IllegalArgumentException("A cost paid once for each of an amount has nothing else to read");
         }
+        if (useObjectManaCost && (manaCost != null || genericReduction != null || genericIncrease != null
+                || useSourceManaCost || announcedX || useTriggeringSpellManaCost || lifeAmount != 0)) {
+            throw new IllegalArgumentException("The mana cost of the object asked about has nothing else to read");
+        }
+    }
+
+    public PayManaCost(String manaCost, DynamicAmount genericReduction, DynamicAmount genericIncrease,
+                       boolean forCumulativeUpkeep, int lifeAmount, boolean useSourceManaCost, boolean announcedX,
+                       boolean useTriggeringSpellManaCost, DynamicAmount timesPaid) {
+        this(manaCost, genericReduction, genericIncrease, forCumulativeUpkeep, lifeAmount, useSourceManaCost,
+                announcedX, useTriggeringSpellManaCost, timesPaid, false);
     }
 
     public PayManaCost(String manaCost, DynamicAmount genericReduction, DynamicAmount genericIncrease,
@@ -108,6 +121,17 @@ public record PayManaCost(
      */
     public static PayManaCost ofTriggeringSpell() {
         return new PayManaCost(null, null, null, false, 0, false, false, true);
+    }
+
+    /**
+     * "Unless they pay that creature's mana cost" (Tariff): the mana cost of the object a
+     * {@link UnlessPaysEffect#forEach} asks about, read as it is asked, as that permanent is on the battlefield, an {X}
+     * in it being 0 (Tariff's ruling: its actual mana cost, colors included). A
+     * face-down permanent has no mana cost (CR 708.2), and no mana cost can't be paid (CR 118.6). Only a
+     * "for each [object] … unless" reads it.
+     */
+    public static PayManaCost ofObjectAskedAbout() {
+        return new PayManaCost(null, null, null, false, 0, false, false, false, null, true);
     }
 
     /**

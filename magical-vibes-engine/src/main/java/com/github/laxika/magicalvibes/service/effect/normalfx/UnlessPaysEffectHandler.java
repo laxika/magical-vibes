@@ -271,7 +271,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         UUID payerId = state.currentPayer();
-        List<Ransom> alternatives = alternatives(gameData, entry, unless, payerId);
+        List<Ransom> alternatives = alternatives(gameData, entry, unless, payerId, state.currentObject());
         int asked = Math.min(state.alternative(), alternatives.size() - 1);
         Ransom ransom = alternatives.get(asked);
         if (ransom.cost() instanceof PayXManaCost xCost) {
@@ -342,7 +342,8 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             while (state.currentPayer() != null) {
                 UUID head = state.currentPayer();
                 int payable = actionTaken || !gameData.playerIds.contains(head) ? -1
-                        : firstPayable(gameData, entry, head, alternatives(gameData, entry, unless, head),
+                        : firstPayable(gameData, entry, head,
+                        alternatives(gameData, entry, unless, head, state.currentObject()),
                         state.alternative());
                 if (payable >= 0) {
                     state = state.askingAlternative(payable);
@@ -408,7 +409,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         gameData.chosenXValue = null;
         UUID payerId = state.currentPayer();
         String payerName = gameData.playerIdToName.get(payerId);
-        Ransom ransom = alternatives(gameData, entry, unless, payerId).getFirst();
+        Ransom ransom = alternatives(gameData, entry, unless, payerId, null).getFirst();
         PayXManaCost xCost = (PayXManaCost) ransom.cost();
         if (x <= 0) {
             gameLogService.append(gameData, GameLog.text(payerName + " declines to " + ransom.declined() + "."));
@@ -584,7 +585,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             return true;
         }
         return payers.stream().noneMatch(payerId -> firstPayable(gameData, entry, payerId,
-                alternatives(gameData, entry, unless, payerId), 0) >= 0);
+                alternatives(gameData, entry, unless, payerId, null), 0) >= 0);
     }
 
     /**
@@ -667,24 +668,28 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
 
     /**
      * {@code unless}'s ransom with its amounts read as it resolves; an any-of ransom's alternatives in order. A life
-     * payment is read for the effect's controller ({@link #alternatives(GameData, StackEntry, UnlessPaysEffect, UUID)}
-     * reads it for another payer).
+     * payment is read for the effect's controller ({@link #alternatives(GameData, StackEntry, UnlessPaysEffect, UUID,
+     * UUID)} reads it for another payer).
      */
     public List<Ransom> alternatives(GameData gameData, StackEntry entry, UnlessPaysEffect unless) {
-        return alternatives(gameData, entry, unless, entry.getControllerId());
+        return alternatives(gameData, entry, unless, entry.getControllerId(), null);
     }
 
     /**
      * {@code unless}'s ransom as {@code payerId} would pay it: a life amount is read against the payer ("half their
-     * life, rounded up": Temporal Extortion), every other amount against the resolving entry.
+     * life, rounded up": Temporal Extortion), every other amount against the resolving entry; "that creature's mana
+     * cost" ({@link PayManaCost#ofObjectAskedAbout()}) against {@code objectId}, the object a "for each [object] …
+     * unless" asks about ({@code null} for none: then that mana cost can't be paid).
      */
-    public List<Ransom> alternatives(GameData gameData, StackEntry entry, UnlessPaysEffect unless, UUID payerId) {
+    public List<Ransom> alternatives(GameData gameData, StackEntry entry, UnlessPaysEffect unless, UUID payerId,
+                                     UUID objectId) {
         CostEffect asked = unless.ransom() instanceof PayEchoCost echo ? echoCost(gameData, entry, echo)
                 : unless.ransom();
         if (asked instanceof AnyOfCost anyOf) {
-            return anyOf.alternatives().stream().map(cost -> ransom(gameData, entry, cost, payerId)).toList();
+            return anyOf.alternatives().stream().map(cost -> ransom(gameData, entry, cost, payerId, objectId))
+                    .toList();
         }
-        return List.of(ransom(gameData, entry, asked, payerId));
+        return List.of(ransom(gameData, entry, asked, payerId, objectId));
     }
 
     /**
@@ -712,8 +717,13 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         return alternatives(gameData, entry, unless).getFirst();
     }
 
-    private Ransom ransom(GameData gameData, StackEntry entry, CostEffect cost, UUID payerId) {
+    private Ransom ransom(GameData gameData, StackEntry entry, CostEffect cost, UUID payerId, UUID objectId) {
         return switch (cost) {
+            case PayManaCost mana when mana.useObjectManaCost() -> {
+                Permanent object = objectId == null ? null : gameQueryService.findPermanentById(gameData, objectId);
+                String manaCost = object == null ? null : permanentManaCost(gameData, object);
+                yield manaCost == null ? Ransom.unpayableMana() : Ransom.ofManaAndLife(manaCost, false, 0);
+            }
             case PayManaCost mana when mana.useTriggeringSpellManaCost() -> {
                 String manaCost = triggeringSpellManaCost(gameData, entry);
                 yield manaCost == null ? Ransom.unpayableMana() : Ransom.ofManaAndLife(manaCost, false, 0);
@@ -906,8 +916,8 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                         "gains control of " + what, "gain control of " + what);
             }
             case AllOfCost allOf -> {
-                List<Ransom> parts = allOf.parts().stream().map(part -> ransom(gameData, entry, part, payerId))
-                        .toList();
+                List<Ransom> parts = allOf.parts().stream()
+                        .map(part -> ransom(gameData, entry, part, payerId, objectId)).toList();
                 if (parts.stream().anyMatch(Ransom::unpayable)) {
                     yield Ransom.unpayableMana();
                 }
@@ -969,17 +979,25 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         if (source == null) {
             source = entry.getSourcePermanentSnapshot();
         }
-        if (source != null && source.isFaceDown()) {
+        if (source != null) {
+            return permanentManaCost(gameData, source);
+        }
+        String manaCost = manaCostString(gameData, entry.getCard(), entry.getCard().getId());
+        return manaCost == null ? null : manaCost.replace("{X}", "{0}");
+    }
+
+    /**
+     * The mana cost of {@code permanent} as it is (or last was) on the battlefield, an {X} in it being 0, or
+     * {@code null} when it can't be paid: a face-down permanent has no mana cost (CR 708.2), and no mana cost can't be
+     * paid (CR 118.6).
+     */
+    private static String permanentManaCost(GameData gameData, Permanent permanent) {
+        if (permanent.isFaceDown()) {
             return null;
         }
-        String manaCost = source != null
-                ? manaCostString(gameData, source.getCard(), source.getOriginalCard() != null
-                        ? source.getOriginalCard().getId() : source.getCard().getId())
-                : manaCostString(gameData, entry.getCard(), entry.getCard().getId());
-        if (manaCost == null) {
-            return null;
-        }
-        return manaCost.replace("{X}", "{0}");
+        String manaCost = manaCostString(gameData, permanent.getCard(), permanent.getOriginalCard() != null
+                ? permanent.getOriginalCard().getId() : permanent.getCard().getId());
+        return manaCost == null ? null : manaCost.replace("{X}", "{0}");
     }
 
     /** "two", "three" … for the small counts a ransom names, else the digits. */
@@ -1078,7 +1096,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             throw new IllegalStateException(player.getUsername() + " isn't asked to pay for "
                     + ability.description());
         }
-        List<Ransom> alternatives = alternatives(gameData, entry, unless, player.getId());
+        List<Ransom> alternatives = alternatives(gameData, entry, unless, player.getId(), state.currentObject());
         int asked = Math.min(state.alternative(), alternatives.size() - 1);
         Ransom ransom = alternatives.get(asked);
         if (ransom.manaOrLife()) {

@@ -662,8 +662,14 @@ class UnlessPaysEffectHandlerTest {
 
     /** "For each creature, … unless its controller pays {1}" over {@code first} (player 1's) and {@code second}'s. */
     private UnlessPaysEffect forEachCreature(StackEntry[] entryHolder, Permanent first, Permanent second) {
+        return forEachCreature(entryHolder, first, second, new PayManaCost("{1}"));
+    }
+
+    /** As {@link #forEachCreature(StackEntry[], Permanent, Permanent)}, unless they pay {@code ransom}. */
+    private UnlessPaysEffect forEachCreature(StackEntry[] entryHolder, Permanent first, Permanent second,
+                                             PayManaCost ransom) {
         UnlessPaysEffect effect = UnlessPaysEffect.forEach(Subjects.allCreatures(),
-                Subjects.controllerOf(Subjects.allCreatures()), new PayManaCost("{1}"),
+                Subjects.controllerOf(Subjects.allCreatures()), ransom,
                 com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect::new);
         StackEntry entry = counterEntry(effect);
         entry.setResolvingEffectIndex(0);
@@ -714,6 +720,40 @@ class UnlessPaysEffectHandlerTest {
                 .objectIds()).containsExactly(elves.getId());
         assertThat(entry.unlessAnswer(0)).isNull();
         assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("For each object: \"that creature's mana cost\" is read from each object as it is asked about, an {X} being 0")
+    void forEachReadsTheManaCostOfEachObjectAskedAbout() {
+        gd.playerIdToName.put(player1Id, "Player1");
+        gd.playerIdToName.put(player2Id, "Player2");
+        gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 2);
+        gd.playerManaPools.put(player2Id, new ManaPool());
+        gd.playerManaPools.get(player2Id).add(ManaColor.WHITE, 1);
+        Permanent bears = permanentCosting("Grizzly Bears", "{X}{1}{G}");
+        Permanent knight = permanentCosting("Benalish Knight", "{W}");
+        StackEntry[] holder = new StackEntry[1];
+        UnlessPaysEffect effect = forEachCreature(holder, bears, knight, PayManaCost.ofObjectAskedAbout());
+        StackEntry entry = holder[0];
+
+        assertThat(handler.nextStep(gd, entry, effect, 0)).isEqualTo(UnlessPaysEffectHandler.Step.ASK);
+        handler.resolve(gd, entry, effect);
+        PendingMayAbility first = gd.pendingMayAbilities.removeFirst();
+        assertThat(first.manaCost()).isEqualTo("{0}{1}{G}");
+        assertThat(first.description()).isEqualTo("Pay {0}{1}{G} for Grizzly Bears?");
+        handler.answer(gd, new Player(player1Id, "Player1"), false, first, effect);
+
+        assertThat(handler.nextStep(gd, entry, effect, 0)).isEqualTo(UnlessPaysEffectHandler.Step.ASK);
+        handler.resolve(gd, entry, effect);
+        assertThat(gd.pendingMayAbilities.removeFirst().manaCost()).isEqualTo("{W}");
+    }
+
+    @Test
+    @DisplayName("Only \"for each [object] … unless\" reads the mana cost of the object asked about")
+    void theObjectsManaCostNeedsAnObjectAskedAbout() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> UnlessPaysEffect.unlessYouPay(
+                PayManaCost.ofObjectAskedAbout(),
+                new SacrificeSelfEffect())).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

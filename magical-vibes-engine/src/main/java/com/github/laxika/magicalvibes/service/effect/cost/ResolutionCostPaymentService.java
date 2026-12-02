@@ -1940,7 +1940,7 @@ public class ResolutionCostPaymentService {
     /** {@code mana}'s cost as a {@link ManaCost}, or {@code null} for a life-only payment. */
     public static ManaCost manaCostOf(PayManaCost mana) {
         if (mana.genericReduction() != null || mana.genericIncrease() != null || mana.useSourceManaCost()
-                || mana.timesPaid() != null) {
+                || mana.useObjectManaCost() || mana.timesPaid() != null) {
             throw new IllegalArgumentException("Read the mana cost before paying it: " + mana);
         }
         if (mana.manaCost() == null || mana.manaCost().isEmpty()) {

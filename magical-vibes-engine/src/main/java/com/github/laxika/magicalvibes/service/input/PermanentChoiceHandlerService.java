@@ -816,8 +816,6 @@ public class PermanentChoiceHandlerService {
             triggerHandler.handleSagaChapterTarget(gameData, permanentId, sct);
         } else if (context instanceof PermanentChoiceContext.SagaChapterPlayerTarget scpt) {
             triggerHandler.handleSagaChapterPlayerTarget(gameData, permanentId, scpt);
-        } else if (context instanceof PermanentChoiceContext.TariffTieBreak tariffTieBreak) {
-            battlefieldHandler.handleTariffTieBreak(gameData, permanentId, tariffTieBreak);
         } else if (context instanceof PermanentChoiceContext.JuxtaposeTieBreak juxtaposeTieBreak) {
             battlefieldHandler.handleJuxtaposeTieBreak(gameData, permanentId, juxtaposeTieBreak);
         } else if (context instanceof PermanentChoiceContext.ChooseCreatureAsEnter ccae) {

@@ -330,7 +330,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   answering))` returns `PAID`, `NOT_PAID` or `ASKING` (a discard / sacrifice / tap prompt or Lich's Duel Mastery's death replacements
   finishes it); `Payment` carries the resolving `entry`. Cases: `PayManaCost` (already read: no reduction, increase or source cost;
   `announcedX`, `lifeAmount`; `PayManaCost.x()`, `PayManaCost.ofTriggeringSpell()`: live spell, else its snapshot, face-down or no mana
-  cost unpayable, CR 708.2, 118.6), fixed `PayLifeCost`, `DiscardCardTypeCost`, `DiscardRandomCardCost`, `DiscardHandCost`,
+  cost unpayable, CR 708.2, 118.6; `PayManaCost.ofObjectAskedAbout()`, a `forEach` only: the mana cost of the object asked
+  about, {X} as 0, read through `UnlessPaysEffectHandler.alternatives(…, payerId, objectId)`, entry 16 C20 Tariff), fixed `PayLifeCost`, `DiscardCardTypeCost`, `DiscardRandomCardCost`, `DiscardHandCost`,
   `SacrificePermanentCost` (candidates judged from the entry's source, `excludeSource`; a lone candidate is sacrificed unasked unless it has
   a death replacement question, `PermanentRemovalService.hasDeathReplacementQuestion`, and recorded on the entry,
   `DestructionSupport.recordSacrificedOn`), `SacrificePermanentCost.of(n, …)` (exactly N,

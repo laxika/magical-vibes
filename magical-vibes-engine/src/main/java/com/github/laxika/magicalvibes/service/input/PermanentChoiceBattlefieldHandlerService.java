@@ -241,9 +241,6 @@ public class PermanentChoiceBattlefieldHandlerService {
 
     private final PreventCombatDamageByTargetCreatureIfSharesColorWithChosenPermanentEffectHandler guardDogsHandler;
 
-
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.TariffSupport tariffSupport;
-
     private final com.github.laxika.magicalvibes.service.effect.normalfx.JuxtaposeSupport juxtaposeSupport;
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport permanentCounterSupport;
@@ -1666,11 +1663,6 @@ public class PermanentChoiceBattlefieldHandlerService {
 
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
-    public void handleTariffTieBreak(GameData gameData, UUID permanentId,
-                                     PermanentChoiceContext.TariffTieBreak context) {
-        tariffSupport.handleTieBreakChosen(gameData, permanentId, context);
-    }
-
     public void handleJuxtaposeTieBreak(GameData gameData, UUID permanentId,
                                         PermanentChoiceContext.JuxtaposeTieBreak context) {
         juxtaposeSupport.handleTieBreakChosen(gameData, permanentId, context);
