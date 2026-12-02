@@ -46,7 +46,6 @@ import com.github.laxika.magicalvibes.model.effect.PayLifeToReduceColoredCastCos
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.ReturnAnyNumberOfPermanentsToHandCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersForCostReductionEffect;
@@ -126,7 +125,6 @@ public class AdditionalSpellCostService {
             TapCreaturesForManaCost.class,
             TapMultiplePermanentsCost.class,
             TeamworkCost.class,
-            ReturnAnyNumberOfPermanentsToHandCost.class,
             ReturnPermanentToHandCost.class,
             PutCounterOnControlledCreatureCost.class,
             PayLifeCost.class,
@@ -249,7 +247,7 @@ public class AdditionalSpellCostService {
             TapCreaturesForManaCost tapCreaturesForManaCost,
             TapMultiplePermanentsCost tapMultipleCost,
             TeamworkCost teamworkCost,
-            ReturnAnyNumberOfPermanentsToHandCost returnAnyNumberCost,
+            ReturnPermanentToHandCost returnAnyNumberCost,
             ReturnPermanentToHandCost returnPermanentToHand,
             PutCounterOnControlledCreatureCost putCounterCost,
             PayLifeCost payLifeCost,
@@ -480,8 +478,8 @@ public class AdditionalSpellCostService {
         TapCreaturesForManaCost tapCreaturesForManaCost = removeFirst(effects, TapCreaturesForManaCost.class);
         TapMultiplePermanentsCost tapMultipleCost = removeFirst(effects, TapMultiplePermanentsCost.class);
         TeamworkCost teamworkCost = removeFirst(effects, TeamworkCost.class);
-        ReturnAnyNumberOfPermanentsToHandCost returnAnyNumberCost =
-                removeFirst(effects, ReturnAnyNumberOfPermanentsToHandCost.class);
+        ReturnPermanentToHandCost returnAnyNumberCost =
+                removeFirst(effects, ReturnPermanentToHandCost.class, ReturnPermanentToHandCost::anyNumber);
         ReturnPermanentToHandCost returnPermanentToHand = removeFirst(effects, ReturnPermanentToHandCost.class);
         PutCounterOnControlledCreatureCost putCounterCost = removeFirst(effects, PutCounterOnControlledCreatureCost.class);
         PayLifeCost payLifeCost = removeFirst(effects, PayLifeCost.class);
@@ -847,6 +845,7 @@ public class AdditionalSpellCostService {
                     return false;
                 }
             }
+            case ReturnPermanentToHandCost cost when cost.anyNumber() -> { }
             case ReturnPermanentToHandCost cost -> {
                 if (battlefield.stream().noneMatch(p ->
                         predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter())
@@ -992,7 +991,6 @@ public class AdditionalSpellCostService {
             case SacrificeAnyNumberOfPermanentsCost ignored -> { }
             case TapAnyNumberOfPermanentsCost ignored -> { }
             case TapCreaturesForManaCost ignored -> { }
-            case ReturnAnyNumberOfPermanentsToHandCost ignored -> { }
             case BeholdAndExileCost cost -> {
                 boolean hasPermanent = battlefield.stream().anyMatch(p ->
                         predicateEvaluationService.matchesPermanentPredicate(
@@ -2404,7 +2402,7 @@ public class AdditionalSpellCostService {
      * filter. Returns them in selection order so payment cannot re-resolve a different set.
      */
     public List<Permanent> validateReturnAnyNumberOfPermanentsToHandCost(GameData gameData, Player player, Card card,
-                                                                         ReturnAnyNumberOfPermanentsToHandCost cost,
+                                                                         ReturnPermanentToHandCost cost,
                                                                          List<UUID> returnPermanentIds) {
         List<UUID> ids = returnPermanentIds != null ? returnPermanentIds : List.of();
         if (ids.stream().distinct().count() != ids.size()) {

@@ -4429,6 +4429,7 @@ public class AbilityActivationService {
         RemoveXCountersFromSourceCost pendingVariableCounterCost = abilityEffects.stream()
                 .filter(RemoveXCountersFromSourceCost.class::isInstance)
                 .map(RemoveXCountersFromSourceCost.class::cast)
+                .filter(cost -> !cost.all())
                 .findFirst()
                 .orElse(null);
         if (pendingVariableCounterCost != null && xValue == null) {
@@ -4976,6 +4977,7 @@ public class AbilityActivationService {
         Optional<RemoveXCountersFromSourceCost> removeXCounterCost = abilityEffects.stream()
                 .filter(RemoveXCountersFromSourceCost.class::isInstance)
                 .map(RemoveXCountersFromSourceCost.class::cast)
+                .filter(cost -> !cost.all())
                 .findFirst();
 
         Optional<MillControllerCost> millControllerCost = abilityEffects.stream()
@@ -7564,6 +7566,7 @@ public class AbilityActivationService {
         Optional<RemoveXCountersFromSourceCost> removeXCounterCost = abilityEffects.stream()
                 .filter(RemoveXCountersFromSourceCost.class::isInstance)
                 .map(RemoveXCountersFromSourceCost.class::cast)
+                .filter(cost -> !cost.all())
                 .findFirst();
         if (removeXCounterCost.isPresent()) {
             int available = permanent.getCounterCount(removeXCounterCost.get().counterType());

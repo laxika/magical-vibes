@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -13,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
+import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -65,6 +67,23 @@ class CardViewFactoryTest {
 
         assertThat(view.activatedAbilities()).extracting(ActivatedAbilityView::xValueFromEnergyCounters)
                 .containsExactly(true, false);
+    }
+
+    @Test
+    @DisplayName("Only a remove-X-counters cost asks for its X; removing all of them asks for none")
+    void onlyRemoveXCountersCostAsksForX() {
+        Card card = card("Counter Jar", CardType.ARTIFACT);
+        card.addActivatedAbility(new ActivatedAbility(false, null,
+                List.of(new RemoveXCountersFromSourceCost(CounterType.CHARGE), new DrawCardEffect(new XValue())),
+                "Remove X charge counters: Draw X cards."));
+        card.addActivatedAbility(new ActivatedAbility(false, null,
+                List.of(RemoveXCountersFromSourceCost.all(CounterType.CHARGE), new DrawCardEffect(new XValue())),
+                "Remove all charge counters: Draw X cards."));
+
+        CardView view = factory.create(card);
+
+        assertThat(view.activatedAbilities()).extracting(ActivatedAbilityView::variableCounterCostType)
+                .containsExactly("CHARGE", null);
     }
 
     @Test

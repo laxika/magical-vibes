@@ -133,7 +133,6 @@ import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardInt
 import com.github.laxika.magicalvibes.model.effect.PutTargetCardsFromGraveyardOnTopOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersForCostReductionEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
-import com.github.laxika.magicalvibes.model.effect.ReturnAnyNumberOfPermanentsToHandCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardFromExileToHandEffect;
@@ -8906,7 +8905,7 @@ public class SpellCastingService {
      * cost is consumed.
      */
     private int payReturnAnyNumberOfPermanentsToHandCost(GameData gameData, Player player, Card card,
-                                                         ReturnAnyNumberOfPermanentsToHandCost cost,
+                                                         ReturnPermanentToHandCost cost,
                                                          List<UUID> returnPermanentIds) {
         List<Permanent> toReturn = additionalSpellCostService.validateReturnAnyNumberOfPermanentsToHandCost(
                 gameData, player, card, cost, returnPermanentIds);

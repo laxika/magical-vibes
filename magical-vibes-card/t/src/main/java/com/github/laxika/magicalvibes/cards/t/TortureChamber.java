@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersAsCostEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -32,7 +32,7 @@ public class TortureChamber extends Card {
         // creature equal to the number of pain counters removed this way.
         addActivatedAbility(new ActivatedAbility(
                 true, "{1}",
-                List.of(new RemoveAllCountersAsCostEffect(CounterType.PAIN),
+                List.of(RemoveXCountersFromSourceCost.all(CounterType.PAIN),
                         DealDamageEffect.toTargetCreature(new XValue())),
                 "{1}, {T}, Remove all pain counters from Torture Chamber: Torture Chamber deals damage to target creature equal to the number of pain counters removed this way.",
                 TargetFilters.creature()

@@ -187,7 +187,7 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
             case TapMultiplePermanentsCost tap -> tap.count() instanceof Fixed && !tap.tracksChosenPermanents();
             case ExileCardsCost ignored -> true;
             case SourceControllerDrawsCost ignored -> true;
-            case ReturnPermanentToHandCost ignored -> true;
+            case ReturnPermanentToHandCost toHand -> !toHand.anyNumber();
             case PutCardFromHandOnTopOfLibraryCost ignored -> true;
             case LandDropCost ignored -> true;
             case SacrificeCreaturesWithTotalPowerCost ignored -> true;

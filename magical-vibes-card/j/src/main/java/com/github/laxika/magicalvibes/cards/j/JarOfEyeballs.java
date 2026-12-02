@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersAsCostEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -27,7 +27,7 @@ public class JarOfEyeballs extends Card {
         // them into your hand and the rest on the bottom of your library in any order.
         addActivatedAbility(new ActivatedAbility(
                 true, "{3}",
-                List.of(new RemoveAllCountersAsCostEffect(CounterType.EYEBALL),
+                List.of(RemoveXCountersFromSourceCost.all(CounterType.EYEBALL),
                         LookAtTopCardsEffect.chooseOneToHandRestOnBottom(new XValue())),
                 "{3}, {T}, Remove all eyeball counters from Jar of Eyeballs: Look at the top X cards of your library, where X is the number of eyeball counters removed this way. Put one of them into your hand and the rest on the bottom of your library in any order."
         ));

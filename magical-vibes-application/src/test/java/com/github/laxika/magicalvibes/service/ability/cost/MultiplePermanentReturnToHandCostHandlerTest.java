@@ -71,6 +71,14 @@ class MultiplePermanentReturnToHandCostHandlerTest {
     }
 
     @Test
+    @DisplayName("Refuses the any-number form, a spell's additional cost only")
+    void refusesAnyNumberForm() {
+        assertThatThrownBy(() -> handler(ReturnPermanentToHandCost.anyNumberYouControl(filter)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("spell's additional cost");
+    }
+
+    @Test
     @DisplayName("Offers only the activator's matching permanents that can be chosen")
     void offersMatchingChoosablePermanents() {
         Permanent land = createPermanent("Land");

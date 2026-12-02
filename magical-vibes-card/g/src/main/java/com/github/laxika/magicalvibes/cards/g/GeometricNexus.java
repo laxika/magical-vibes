@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersAsCostEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -34,7 +34,7 @@ public class GeometricNexus extends Card {
                 true,
                 "{6}",
                 List.of(
-                        new RemoveAllCountersAsCostEffect(CounterType.CHARGE),
+                        RemoveXCountersFromSourceCost.all(CounterType.CHARGE),
                         new CreateTokenEffect(
                                 "Fractal", 0, 0,
                                 CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.BLUE),

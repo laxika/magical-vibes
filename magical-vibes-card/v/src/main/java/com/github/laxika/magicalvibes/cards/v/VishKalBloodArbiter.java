@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersAsCostEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -33,7 +33,7 @@ public class VishKalBloodArbiter extends Card {
                 false,
                 null,
                 List.of(
-                        new RemoveAllCountersAsCostEffect(CounterType.PLUS_ONE_PLUS_ONE),
+                        RemoveXCountersFromSourceCost.all(CounterType.PLUS_ONE_PLUS_ONE),
                         BoostEffect.target(
                                 new Scaled(new XValue(), -1),
                                 new Scaled(new XValue(), -1)

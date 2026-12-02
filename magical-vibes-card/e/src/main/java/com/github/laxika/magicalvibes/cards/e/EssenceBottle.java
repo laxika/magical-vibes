@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersAsCostEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 
 import java.util.List;
 
@@ -27,7 +27,7 @@ public class EssenceBottle extends Card {
         // counter removed this way. The removed count is snapshotted into the ability's X.
         addActivatedAbility(new ActivatedAbility(
                 true, "{0}",
-                List.of(new RemoveAllCountersAsCostEffect(CounterType.ELIXIR),
+                List.of(RemoveXCountersFromSourceCost.all(CounterType.ELIXIR),
                         new GainLifeEffect(new Scaled(new XValue(), 2))),
                 "{T}, Remove all elixir counters from Essence Bottle: You gain 2 life for each elixir counter removed this way."
         ));

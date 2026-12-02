@@ -51,7 +51,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesForCostRedu
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.TieredManaCost;
-import com.github.laxika.magicalvibes.model.effect.ReturnAnyNumberOfPermanentsToHandCost;
 import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -64,6 +63,7 @@ import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
 import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.GraveyardCardChoosingEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
@@ -3302,7 +3302,7 @@ public abstract class AiDecisionEngine {
                     || effect instanceof TapMultiplePermanentsCost
                     || effect instanceof TeamworkCost
                     || effect instanceof WaterbendCost
-                    || effect instanceof ReturnAnyNumberOfPermanentsToHandCost) {
+                    || effect instanceof ReturnPermanentToHandCost anyNumberReturn && anyNumberReturn.anyNumber()) {
                 continue;
             }
             // "Sacrifice a creature" — pick the weakest (lowest effective power + toughness).
@@ -3477,7 +3477,7 @@ public abstract class AiDecisionEngine {
                         .toList();
                 return chosen.size() == fixed.value() ? chosen : List.of();
             }
-            if (effect instanceof ReturnAnyNumberOfPermanentsToHandCost cost) {
+            if (effect instanceof ReturnPermanentToHandCost cost && cost.anyNumber()) {
                 return battlefield.stream()
                         .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
                         .map(Permanent::getId)

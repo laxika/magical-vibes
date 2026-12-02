@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersAsCostEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 
 import java.util.List;
 
@@ -37,7 +37,7 @@ public class Hankyu extends Card {
                 new ActivatedAbility(
                         true,
                         null,
-                        List.of(new RemoveAllCountersAsCostEffect(CounterType.AIM, true),
+                        List.of(RemoveXCountersFromSourceCost.allFromGrantingEquipment(CounterType.AIM),
                                 DealDamageEffect.toAnyTarget(new XValue())),
                         "{T}, Remove all aim counters from Hankyu: This creature deals damage to any target "
                                 + "equal to the number of aim counters removed this way."

@@ -48,8 +48,8 @@ import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
 import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.KeywordGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnAnyNumberOfPermanentsToHandCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeFractionRoundedUpCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
@@ -1460,7 +1460,7 @@ public class GameSimulator {
                     || effect instanceof TapMultiplePermanentsCost
                     || effect instanceof TeamworkCost
                     || effect instanceof WaterbendCost
-                    || effect instanceof ReturnAnyNumberOfPermanentsToHandCost) {
+                    || effect instanceof ReturnPermanentToHandCost anyNumberReturn && anyNumberReturn.anyNumber()) {
                 continue;
             }
             if (effect instanceof CostEffect cost) {
@@ -1570,7 +1570,7 @@ public class GameSimulator {
                 }
                 return List.of();
             }
-            if (effect instanceof ReturnAnyNumberOfPermanentsToHandCost cost) {
+            if (effect instanceof ReturnPermanentToHandCost cost && cost.anyNumber()) {
                 return battlefield.stream()
                         .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gd, p, cost.filter()))
                         .map(Permanent::getId)

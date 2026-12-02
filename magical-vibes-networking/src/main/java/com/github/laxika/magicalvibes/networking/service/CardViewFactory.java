@@ -534,6 +534,7 @@ public class CardViewFactory {
                 ability.getEffects().stream()
                         .filter(RemoveXCountersFromSourceCost.class::isInstance)
                         .map(RemoveXCountersFromSourceCost.class::cast)
+                        .filter(cost -> !cost.all())
                         .map(cost -> cost.counterType().name())
                         .findFirst()
                         .orElse(null),

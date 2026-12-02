@@ -74,6 +74,21 @@ class AdditionalSpellCostServiceTest {
             assertThat(costs.sacrificePermanentCost()).isNull();
             assertThat(costs.sacrificeMultiplePermanentsCost()).isSameAs(several);
         }
+
+        @Test
+        @DisplayName("An any-number return and a one-permanent return are extracted as separate costs")
+        void splitsAnyNumberAndSingleReturns() {
+            ReturnPermanentToHandCost anyNumber =
+                    ReturnPermanentToHandCost.anyNumberYouControl(new PermanentIsLandPredicate());
+            ReturnPermanentToHandCost single = new ReturnPermanentToHandCost(new PermanentIsCreaturePredicate());
+            List<CardEffect> effects = new ArrayList<>(List.of(single, anyNumber));
+
+            AdditionalSpellCostService.ExtractedCosts costs = svc.extractAndRemove(effects);
+
+            assertThat(costs.returnAnyNumberCost()).isSameAs(anyNumber);
+            assertThat(costs.returnPermanentToHand()).isSameAs(single);
+            assertThat(effects).isEmpty();
+        }
     }
 
     @Nested
@@ -140,6 +155,51 @@ class AdditionalSpellCostServiceTest {
                     gd, new Player(UUID.randomUUID(), "Player1"), spell, two, permanent.getId()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("returns one permanent");
+        }
+    }
+
+    @Nested
+    @DisplayName("validateReturnAnyNumberOfPermanentsToHandCost")
+    class ValidateReturnAnyNumberOfPermanentsToHandCost {
+
+        private final ReturnPermanentToHandCost anyNumber =
+                ReturnPermanentToHandCost.anyNumberYouControl(new PermanentIsLandPredicate());
+        private final Player player = new Player(UUID.randomUUID(), "Player1");
+        private final Card spell = new Card();
+
+        @Test
+        @DisplayName("Returning no permanents is a legal payment")
+        void zeroPermanentsIsLegal() {
+            assertThat(svc.validateReturnAnyNumberOfPermanentsToHandCost(gd, player, spell, anyNumber, List.of()))
+                    .isEmpty();
+        }
+
+        @Test
+        @DisplayName("Matching permanents the caster controls are returned in the order chosen")
+        void matchingControlledPermanentsAreReturned() {
+            Permanent other = new Permanent(new Card());
+            for (Permanent p : List.of(permanent, other)) {
+                when(gameQueryService.findPermanentById(gd, p.getId())).thenReturn(p);
+                when(gameQueryService.findPermanentController(gd, p.getId())).thenReturn(player.getId());
+                when(predicateEvaluationService.matchesPermanentPredicate(gd, p, anyNumber.filter())).thenReturn(true);
+            }
+
+            assertThat(svc.validateReturnAnyNumberOfPermanentsToHandCost(gd, player, spell, anyNumber,
+                    List.of(other.getId(), permanent.getId()))).containsExactly(other, permanent);
+        }
+
+        @Test
+        @DisplayName("A permanent that doesn't match the cost's filter can't be returned")
+        void nonMatchingPermanentIsRefused() {
+            when(gameQueryService.findPermanentById(gd, permanent.getId())).thenReturn(permanent);
+            when(gameQueryService.findPermanentController(gd, permanent.getId())).thenReturn(player.getId());
+            when(predicateEvaluationService.matchesPermanentPredicate(gd, permanent, anyNumber.filter()))
+                    .thenReturn(false);
+
+            assertThatThrownBy(() -> svc.validateReturnAnyNumberOfPermanentsToHandCost(gd, player, spell, anyNumber,
+                    List.of(permanent.getId())))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("does not match");
         }
     }
 

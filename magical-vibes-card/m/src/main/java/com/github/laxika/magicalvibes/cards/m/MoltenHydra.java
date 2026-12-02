@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersAsCostEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 
 import java.util.List;
 
@@ -26,7 +26,7 @@ public class MoltenHydra extends Card {
                 true,
                 null,
                 List.of(
-                        new RemoveAllCountersAsCostEffect(CounterType.PLUS_ONE_PLUS_ONE),
+                        RemoveXCountersFromSourceCost.all(CounterType.PLUS_ONE_PLUS_ONE),
                         DealDamageEffect.toAnyTarget(new XValue())
                 ),
                 "{T}, Remove all +1/+1 counters from Molten Hydra: It deals damage to any target equal to the number of +1/+1 counters removed this way."

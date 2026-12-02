@@ -11,7 +11,10 @@ import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
  * {@code UnlessPaysEffect} ("sacrifice it unless you return an artifact you control to its owner's hand") the payer
  * chooses them as the effect resolves: ones they control, or, with {@code anyController}, any matching permanent on
  * the battlefield ("unless you return an enchantment to its owner's hand": not targeted, so an opponent's or an
- * untargetable one may be returned).
+ * untargetable one may be returned). With {@code anyNumber} it is a spell's additional cost returning any number of
+ * matching permanents the caster controls, zero included, the number returned becoming the spell's X ("return X Swamps
+ * you control to their owner's hand", Infernal Harvest: X is the number returned, so announcing X and returning that
+ * many are one choice); the chosen permanents ride on {@code PlayCardRequest.additionalCostSacrificePermanentIds}.
  *
  * @param filter                      the permanents that may be returned, judged by their current characteristics
  *                                    (CR 613)
@@ -27,9 +30,11 @@ import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
  *                                    the battlefield, is kept on the ability's source for the ability's effect to read
  *                                    (Wonderscape Sage's "unless that land had a nonbasic land type"); a single
  *                                    activation-cost return only
+ * @param anyNumber                   whether any number of matching permanents the payer controls are returned instead
+ *                                    of {@code count} (which is then 1); a spell's additional cost only
  */
 public record ReturnPermanentToHandCost(PermanentPredicate filter, String description, boolean anyController,
-                                        int count, boolean tracksReturnedPermanentCard)
+                                        int count, boolean tracksReturnedPermanentCard, boolean anyNumber)
         implements CostEffect {
 
     private static final PermanentPredicate PERMANENT_FILTER = new PermanentTruePredicate();
@@ -41,6 +46,14 @@ public record ReturnPermanentToHandCost(PermanentPredicate filter, String descri
         if (tracksReturnedPermanentCard && (count > 1 || anyController)) {
             throw new IllegalArgumentException("Tracking the returned card is for one permanent the payer controls");
         }
+        if (anyNumber && (count != 1 || anyController || tracksReturnedPermanentCard)) {
+            throw new IllegalArgumentException("Any number is of the payer's own permanents, with no count or tracking");
+        }
+    }
+
+    public ReturnPermanentToHandCost(PermanentPredicate filter, String description, boolean anyController,
+                                     int count, boolean tracksReturnedPermanentCard) {
+        this(filter, description, anyController, count, tracksReturnedPermanentCard, false);
     }
 
     public ReturnPermanentToHandCost(PermanentPredicate filter, String description, boolean anyController) {
@@ -69,6 +82,14 @@ public record ReturnPermanentToHandCost(PermanentPredicate filter, String descri
         return new ReturnPermanentToHandCost(filter, description, false, count, false);
     }
 
+    /**
+     * "Return any number of [permanents matching {@code filter}] you control to their owner's hand" as a spell's
+     * additional cost, the number returned becoming the spell's X ("return X Swamps you control", Infernal Harvest).
+     */
+    public static ReturnPermanentToHandCost anyNumberYouControl(PermanentPredicate filter) {
+        return new ReturnPermanentToHandCost(filter, null, false, 1, false, true);
+    }
+
     /** "Return a {@code description} to its owner's hand", any player's ("return an enchantment"). */
     public static ReturnPermanentToHandCost anyPlayers(PermanentPredicate filter, String description) {
         return new ReturnPermanentToHandCost(filter, description, true);
@@ -76,12 +97,12 @@ public record ReturnPermanentToHandCost(PermanentPredicate filter, String descri
 
     /** This cost, keeping the returned permanent's card on the ability's source (see the record component). */
     public ReturnPermanentToHandCost withReturnedCardTracked() {
-        return new ReturnPermanentToHandCost(filter, description, anyController, count, true);
+        return new ReturnPermanentToHandCost(filter, description, anyController, count, true, anyNumber);
     }
 
-    /** True when this returns several permanents, chosen and paid as a group. */
+    /** True when this returns several permanents (a count above one or any number), chosen and paid as a group. */
     public boolean multiple() {
-        return count > 1;
+        return count > 1 || anyNumber;
     }
 
     @Override

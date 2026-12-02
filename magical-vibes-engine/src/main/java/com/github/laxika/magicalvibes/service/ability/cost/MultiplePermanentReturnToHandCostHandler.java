@@ -37,6 +37,9 @@ public class MultiplePermanentReturnToHandCostHandler implements PermanentChoice
         if (cost.anyController()) {
             throw new IllegalArgumentException("An activation cost returns only permanents its activator controls");
         }
+        if (cost.anyNumber()) {
+            throw new IllegalArgumentException("Returning any number of permanents is a spell's additional cost only");
+        }
         this.cost = cost;
         this.predicateEvaluationService = predicateEvaluationService;
         this.gameQueryService = gameQueryService;

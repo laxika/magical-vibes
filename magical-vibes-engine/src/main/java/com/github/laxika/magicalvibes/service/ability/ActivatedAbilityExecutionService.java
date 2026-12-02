@@ -78,7 +78,7 @@ import com.github.laxika.magicalvibes.model.effect.PutSelfOnBottomOfOwnersLibrar
 import com.github.laxika.magicalvibes.model.effect.RegenerateEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedControllerSpellCastTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDrawCardsAtNextUpkeepEffect;
-import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersAsCostEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersForManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnSelfToHandCost;
@@ -702,9 +702,10 @@ public class ActivatedAbilityExecutionService {
 
         // "Remove all {type} counters from this permanent" is an additional cost — snapshot the
         // number removed into xValue before clearing them so a companion effect scales correctly.
-        Optional<RemoveAllCountersAsCostEffect> removeAllCounters = abilityEffects.stream()
-                .filter(RemoveAllCountersAsCostEffect.class::isInstance)
-                .map(RemoveAllCountersAsCostEffect.class::cast)
+        Optional<RemoveXCountersFromSourceCost> removeAllCounters = abilityEffects.stream()
+                .filter(RemoveXCountersFromSourceCost.class::isInstance)
+                .map(RemoveXCountersFromSourceCost.class::cast)
+                .filter(RemoveXCountersFromSourceCost::all)
                 .findFirst();
         Permanent counterCostSource = null;
         if (removeAllCounters.isPresent()) {

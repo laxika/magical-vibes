@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersAsCostEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -34,7 +34,7 @@ public class RelicAmulet extends Card {
                 true,
                 "{2}",
                 List.of(
-                        new RemoveAllCountersAsCostEffect(CounterType.CHARGE),
+                        RemoveXCountersFromSourceCost.all(CounterType.CHARGE),
                         DealDamageEffect.toTargetCreature(new XValue())
                 ),
                 "{2}, {T}, Remove all charge counters from Relic Amulet: It deals that much damage to target creature.",

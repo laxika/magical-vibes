@@ -88,7 +88,6 @@ class CostEffectClassificationTest {
             "PutCardExiledWithSourceIntoGraveyardCost",
             "PutCardFromHandOnTopOfLibraryCost",
             "PutSelfOnBottomOfOwnersLibraryCost",
-            "RemoveAllCountersAsCostEffect",
             "RemoveCounterFromControlledCreatureCost",
             "RemoveCounterFromControlledPermanentCost",
             "RemoveTimeCounterFromPermanentOrSuspendedCardCost",

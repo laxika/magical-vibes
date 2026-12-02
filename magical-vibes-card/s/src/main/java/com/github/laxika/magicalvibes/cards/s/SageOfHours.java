@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.amount.Divided;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.ControllerExtraTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersAsCostEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsSourcePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -25,7 +25,7 @@ public class SageOfHours extends Card {
                 false,
                 null,
                 List.of(
-                        new RemoveAllCountersAsCostEffect(CounterType.PLUS_ONE_PLUS_ONE),
+                        RemoveXCountersFromSourceCost.all(CounterType.PLUS_ONE_PLUS_ONE),
                         new ControllerExtraTurnEffect(new Divided(new XValue(), 5))
                 ),
                 "Remove all +1/+1 counters from this creature: For each five counters removed this way, take an extra turn after this one."
