@@ -3,7 +3,10 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.RegisterDrawCardsAtNextUpkeepEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawUpToNCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "ALL", collectorNumber = "22a")
 @CardRegistration(set = "ALL", collectorNumber = "22b")
@@ -34,8 +37,10 @@ public class ArcaneDenial extends Card {
         // spell is still on the stack when its controller is read (as in Dream Fracture). Both
         // instructions are independent of whether the spell was actually countered, so this ordering
         // is rules-equivalent and also handles uncounterable spells.
-        addSpellEffect(RegisterDrawCardsAtNextUpkeepEffect.targetSpellControllerMayDrawUpTo(2));
+        addSpellEffect(RegisterDelayedStepTriggerEffect.atNextTurnsUpkeep(
+                        new DrawUpToNCardsEffect(2, Subjects.triggeringPlayer()))
+                .ofThatPlayer(Subjects.controllerOf(Subjects.targetSpell())));
         addSpellEffect(new CounterSpellEffect());
-        addSpellEffect(new RegisterDrawCardsAtNextUpkeepEffect());
+        addSpellEffect(RegisterDelayedStepTriggerEffect.atNextTurnsUpkeep(new DrawCardEffect(1)));
     }
 }

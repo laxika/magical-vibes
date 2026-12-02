@@ -7,7 +7,8 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.RegisterDrawCardsAtNextUpkeepEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "ALL", collectorNumber = "30a")
@@ -22,6 +23,6 @@ public class LatNamsLegacy extends Card {
                 "a card from your hand to shuffle into your library"));
         addSpellEffect(PutCardsIntoLibraryEffect.shuffledIn(Subjects.cardsThisWay(StepKind.CHOOSE)));
         addSpellEffect(new ConditionalEffect(new HappenedThisWay(StepKind.SHUFFLE_INTO_LIBRARY),
-                new RegisterDrawCardsAtNextUpkeepEffect(2)));
+                RegisterDelayedStepTriggerEffect.atNextTurnsUpkeep(new DrawCardEffect(2))));
     }
 }

@@ -27,8 +27,12 @@ import java.util.Objects;
  * @param step             the step it waits for
  * @param effects          what it does
  * @param player           the player it is about ("that player's next turn", "their next upkeep",
- *                         {@code ActivePlayer.CHOSEN_PLAYER}), its entry's non-targeting player; not created when the
- *                         subject names none; {@code null} for none
+ *                         {@code ActivePlayer.CHOSEN_PLAYER}; "its controller may draw up to two cards at the
+ *                         beginning of the next turn's upkeep"), found as this resolves and bound to it: its
+ *                         entry's non-targeting player, which its effects name as
+ *                         {@code Subjects.triggeringPlayer()}; not created when the subject names none. A
+ *                         {@code Subjects.targetPlayer()} of an ability about no step and no permanent is the target
+ *                         of the spell or ability that creates it, which this effect declares; {@code null} for none
  * @param afterThisTurn    whether it waits past this turn ("of that player's next turn")
  * @param ifAnyStillExiled whether it has the intervening "if any of those cards remain exiled", "if that player hasn't
  *                         played the card" (CR 603.4)
@@ -75,7 +79,8 @@ public record RegisterDelayedStepTriggerEffect(StepKind about, StepTrigger step,
             throw new IllegalArgumentException("A delayed ability is about exiled or sought cards or permanents "
                     + "created or put onto the battlefield: " + about);
         }
-        if (player != null && player.declaresTarget()) {
+        if (player != null && player.declaresTarget() && (about != null || permanent != null
+                || !(player instanceof PlayerSubject.TargetPlayer))) {
             throw new IllegalArgumentException("The step that did it declares the target: " + player);
         }
         if (permanent != null && about != null) {
@@ -102,6 +107,16 @@ public record RegisterDelayedStepTriggerEffect(StepKind about, StepTrigger step,
     public static RegisterDelayedStepTriggerEffect atNext(StepTrigger step, CardEffect... effects) {
         return new RegisterDelayedStepTriggerEffect(null, step, List.of(effects), null, false, false, true, null, null,
                 false, null);
+    }
+
+    /**
+     * At the beginning of the next turn's upkeep, {@code effects}, about no earlier step ("draw a card at the beginning
+     * of the next turn's upkeep"): it waits past this turn, whoever's upkeep it is. "Target player draws a card at the
+     * beginning of the next turn's upkeep" is {@code atNextTurnsUpkeep(new DrawCardEffect(1,
+     * Subjects.triggeringPlayer())).ofThatPlayer(Subjects.targetPlayer())}.
+     */
+    public static RegisterDelayedStepTriggerEffect atNextTurnsUpkeep(CardEffect... effects) {
+        return atNext(Triggers.upkeep(ActivePlayer.ANY), effects).waitingForALaterTurn();
     }
 
     /**
@@ -196,10 +211,13 @@ public record RegisterDelayedStepTriggerEffect(StepKind about, StepTrigger step,
     }
 
     /**
-     * This ability, waiting for {@code thatPlayer}'s next step, whichever turn it is in ("return it to the battlefield
-     * tapped under its owner's control at the beginning of their next upkeep": {@code Triggers.upkeep(
-     * ActivePlayer.CHOSEN_PLAYER)} and {@code Subjects.ownersOf(Subjects.sourceCard())}). {@code thatPlayer} is found as
-     * this resolves; it is not created when that names no player.
+     * This ability, about {@code thatPlayer} as well: the player is found as this resolves and bound to the ability,
+     * which its effects name as {@code Subjects.triggeringPlayer()} ("its controller may draw up to two
+     * cards at the beginning of the next turn's upkeep": {@code Subjects.controllerOf(Subjects.targetSpell())}; "they
+     * draw a card at the beginning of the next end step"). With a {@code ActivePlayer.CHOSEN_PLAYER} step it waits for
+     * that player's next step, whichever turn it is in ("return it to the battlefield tapped under its owner's control
+     * at the beginning of their next upkeep": {@code Triggers.upkeep(ActivePlayer.CHOSEN_PLAYER)} and
+     * {@code Subjects.ownersOf(Subjects.sourceCard())}). It is not created when that names no player.
      */
     public RegisterDelayedStepTriggerEffect ofThatPlayer(PlayerSubject thatPlayer) {
         return new RegisterDelayedStepTriggerEffect(about, step, effects, Objects.requireNonNull(thatPlayer, "player"),
@@ -228,12 +246,18 @@ public record RegisterDelayedStepTriggerEffect(StepKind about, StepTrigger step,
      */
     @Override
     public TargetSpec targetSpec() {
+        if (player != null && player.declaresTarget()) {
+            return TargetSpec.benign(TargetPredicates.player());
+        }
         return permanent != null && permanent.declaresTarget()
                 ? TargetSpec.harmful(TargetPredicates.permanent()) : TargetSpec.NONE;
     }
 
     @Override
     public int targetGroup() {
+        if (player instanceof PlayerSubject.TargetPlayer target && target.declared()) {
+            return target.group() != null ? target.group() : -1;
+        }
         return permanent instanceof PermanentSubject.Target target && target.group() != null ? target.group() : -1;
     }
 

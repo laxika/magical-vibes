@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RegisterDrawCardsAtNextUpkeepEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GrantFlashToNextMatchingSpellEffectHandler;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
@@ -77,7 +76,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutSelfOnBottomOfOwnersLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.RegenerateEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedControllerSpellCastTriggerEffect;
-import com.github.laxika.magicalvibes.model.effect.RegisterDrawCardsAtNextUpkeepEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersForManaEffect;
@@ -1829,12 +1827,17 @@ public class ActivatedAbilityExecutionService {
                         playerId, permanent.getId());
                 damageSupport.dealDamageToPlayer(gameData, damageEntry, playerId,
                         damage);
-            } else if (effect instanceof RegisterDrawCardsAtNextUpkeepEffect draw) {
-                // "Draw a card at the beginning of the next turn's upkeep." rider on a mana ability (Barbed Sextant).
-                gameData.temporaryGlobalTriggeredAbilities.add(
-                        RegisterDrawCardsAtNextUpkeepEffectHandler.drawAtNextTurnsUpkeep(gameData.turnNumber,
-                                playerId, playerId, draw.count(), draw.upTo(), permanent.getCard(),
-                                permanent.getId()));
+            } else if (effect instanceof RegisterDelayedStepTriggerEffect delayed && delayed.about() == null
+                    && delayed.permanent() == null && delayed.player() == null && delayed.card() == null
+                    && delayed.orStep() == null && !delayed.thisTurn()) {
+                // "Draw a card at the beginning of the next turn's upkeep" on a mana ability (Barbed Sextant): a
+                // delayed triggered ability about nothing, which the mana ability creates as it resolves (CR 603.7a).
+                DelayedReferents referents = delayed.afterThisTurn()
+                        ? DelayedReferents.NONE.afterTurn(gameData.turnNumber) : DelayedReferents.NONE;
+                gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(playerId,
+                        permanent.getCard(), new TriggeredAbility(delayed.step(),
+                                delayed.effects().toArray(CardEffect[]::new)),
+                        permanent.getId(), null, null, referents));
             } else if (effect instanceof RegisterDelayedControllerSpellCastTriggerEffect delayed) {
                 // "When you next cast an artifact spell this turn" on a mana ability (Solar Array): a delayed triggered
                 // ability the mana ability creates as it resolves (CR 603.7a), with the permanent as its source.

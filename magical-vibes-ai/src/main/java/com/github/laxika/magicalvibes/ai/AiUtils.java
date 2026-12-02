@@ -64,7 +64,27 @@ public final class AiUtils {
 
     /** Whether {@code effect} is a card draw for its controller alone: the AI's own card advantage. */
     public static boolean drawsForController(CardEffect effect) {
-        return effect instanceof CardDrawingEffect draw && drawRecipients(draw) == DrawRecipients.CONTROLLER;
+        CardDrawingEffect draw = drawOf(effect);
+        return draw != null && drawRecipients(draw) == DrawRecipients.CONTROLLER;
+    }
+
+    /**
+     * The draw {@code effect} makes: the effect itself when it is a draw, else the draw of a delayed ability about
+     * nothing it creates ("draw a card at the beginning of the next turn's upkeep"), read as card advantage the way the
+     * draw itself is; {@code null} when it makes none.
+     */
+    public static CardDrawingEffect drawOf(CardEffect effect) {
+        if (effect instanceof CardDrawingEffect draw) {
+            return draw;
+        }
+        if (effect instanceof RegisterDelayedStepTriggerEffect delayed && delayed.about() == null
+                && delayed.permanent() == null && delayed.card() == null && delayed.player() == null) {
+            return delayed.effects().stream()
+                    .filter(CardDrawingEffect.class::isInstance)
+                    .map(CardDrawingEffect.class::cast)
+                    .findFirst().orElse(null);
+        }
+        return null;
     }
 
     /**

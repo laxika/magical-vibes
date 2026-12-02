@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEff
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.RegisterDrawCardsAtNextUpkeepEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardHasNameChosenThisResolutionPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -30,6 +30,6 @@ public class Foreshadow extends Card {
                 HappenedThisWay.toACard(StepKind.MILL, new CardHasNameChosenThisResolutionPredicate()),
                 new DrawCardEffect(1)));
         // Draw a card at the beginning of the next turn's upkeep.
-        addSpellEffect(new RegisterDrawCardsAtNextUpkeepEffect());
+        addSpellEffect(RegisterDelayedStepTriggerEffect.atNextTurnsUpkeep(new DrawCardEffect(1)));
     }
 }

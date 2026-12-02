@@ -6,7 +6,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatedPermanentsAtNextTurnEndStepEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -37,6 +40,8 @@ public class KavLandseeker extends Card {
     public KavLandseeker() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 LANDER,
-                new SacrificeCreatedPermanentsAtNextTurnEndStepEffect());
+                RegisterDelayedStepTriggerEffect.aboutAtNext(Triggers.endStep(ActivePlayer.YOU),
+                                Subjects.createdThisResolution(), new SacrificeSelfEffect(Subjects.triggeringAll()))
+                        .waitingForALaterTurn());
     }
 }

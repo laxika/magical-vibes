@@ -938,7 +938,7 @@ public class SpellEvaluator {
                 && Duration.PERMANENT.equals(steal.controlDuration())) {
             return bestTargetCreatureValue(gameData, oppBattlefield, opponentId, aiPlayerId) * 1.8;
         }
-        if (effect instanceof CardDrawingEffect draw) {
+        if (AiUtils.drawOf(effect) instanceof CardDrawingEffect draw) {
             Double score = drawScore(gameData, draw, aiPlayerId);
             if (score != null) {
                 return score;
@@ -1136,7 +1136,7 @@ public class SpellEvaluator {
         }
 
         // Draw
-        if (effect instanceof CardDrawingEffect draw) {
+        if (AiUtils.drawOf(effect) instanceof CardDrawingEffect draw) {
             Double score = drawScore(gameData, draw, aiPlayerId);
             if (score != null) {
                 return score;

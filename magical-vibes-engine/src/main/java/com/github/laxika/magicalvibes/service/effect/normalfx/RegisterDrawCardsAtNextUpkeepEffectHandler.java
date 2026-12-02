@@ -4,11 +4,9 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.DelayedReferents;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.DrawUpToNCardsEffect;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -36,40 +34,19 @@ public class RegisterDrawCardsAtNextUpkeepEffectHandler implements NormalEffectH
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (RegisterDrawCardsAtNextUpkeepEffect) effect;
-        UUID drawerId = switch (e.recipient()) {
-            case CONTROLLER -> entry.getControllerId();
-            case TARGET_PLAYER -> entry.getTargetId();
-            case TARGET_SPELL_CONTROLLER -> findTargetSpellControllerId(gameData, entry.getTargetId());
-            case TARGET_GRAVEYARD_OWNER -> findTargetGraveyardOwnerId(gameData, entry);
-        };
+        UUID drawerId = findTargetGraveyardOwnerId(gameData, entry);
         if (drawerId == null) {
             return;
         }
-        gameData.temporaryGlobalTriggeredAbilities.add(drawAtNextTurnsUpkeep(gameData.turnNumber,
-                entry.getControllerId(), drawerId, e.count(), e.upTo(), entry.getCard(),
-                entry.getSourcePermanentId()));
-
-        String playerName = gameData.playerIdToName.get(drawerId);
-        log.info("Game {} - {} registers delayed draw of {} at next upkeep", gameData.id, playerName, e.count());
-    }
-
-    /**
-     * The delayed triggered ability "at the beginning of the next turn's upkeep, {@code drawerId} draws {@code count}
-     * cards" ("up to" that many when {@code upTo}) that a spell or ability of {@code sourceCard} controlled by
-     * {@code controllerId} made on turn {@code turnNumber}: it triggers at the next upkeep of a later turn, whoever's
-     * it
-     * is, and its controller is its maker's, whoever draws (CR 603.7d).
-     */
-    public static TemporaryGlobalTriggeredAbility drawAtNextTurnsUpkeep(int turnNumber, UUID controllerId,
-                                                                        UUID drawerId, int count, boolean upTo,
-                                                                        Card sourceCard, UUID sourcePermanentId) {
-        boolean drawerIsController = drawerId.equals(controllerId);
-        CardEffect draw = upTo ? new DrawUpToNCardsEffect(count, Subjects.targetPlayerDeclaredElsewhere())
-                : drawerIsController ? new DrawCardEffect(count)
-                : new DrawCardEffect(count, Subjects.targetPlayerDeclaredElsewhere());
-        return TemporaryGlobalTriggeredAbility.atNextStep(controllerId, sourceCard,
-                new TriggeredAbility(Triggers.upkeep(ActivePlayer.ANY), draw), sourcePermanentId, null,
-                upTo || !drawerIsController ? drawerId : null, DelayedReferents.NONE.afterTurn(turnNumber));
+        // It waits for the next upkeep of a later turn, whoever's it is; its controller is the ability's, whoever draws
+        // (CR 603.7e), and the drawer is bound to it as its non-targeting player.
+        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+                entry.getControllerId(), entry.getCard(),
+                new TriggeredAbility(Triggers.upkeep(ActivePlayer.ANY),
+                        new DrawCardEffect(e.count(), Subjects.triggeringPlayer())),
+                entry.getSourcePermanentId(), null, drawerId, DelayedReferents.NONE.afterTurn(gameData.turnNumber)));
+        log.info("Game {} - {} registers delayed draw of {} at next upkeep", gameData.id,
+                gameData.playerIdToName.get(drawerId), e.count());
     }
 
     /**
@@ -90,19 +67,6 @@ public class RegisterDrawCardsAtNextUpkeepEffectHandler implements NormalEffectH
             UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
             if (ownerId != null) {
                 return ownerId;
-            }
-        }
-        return null;
-    }
-
-    /** Controller of the spell on the stack whose card id matches {@code targetCardId}, or null. */
-    private UUID findTargetSpellControllerId(GameData gameData, UUID targetCardId) {
-        if (targetCardId == null) {
-            return null;
-        }
-        for (StackEntry se : gameData.stack) {
-            if (se.isIdentifiedBy(targetCardId)) {
-                return se.getControllerId();
             }
         }
         return null;

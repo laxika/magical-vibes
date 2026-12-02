@@ -19,7 +19,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 503 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 501 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
 ledger steps `entry 16 F1` to `entry 16 F5`); and 17 step-10 lines stay on their own records. The retired effect merge
 plan's sibling merges are all done (the last, `TapCreatureCost`, ledger step `entry 16 M16`). One line each: the class or
@@ -63,7 +63,7 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Reveal heads (the Reveal records of three or more cards; audited in P7, which folded the mass sacrifice, mass regeneration, Mirrorform and five reveal heads; P8 folded the reveal-until-count, choose-to-discard and chosen-type heads and the 15 stack users of the any-number hand reveal): `RevealAnyNumberOfCardsFromHandEffect` (2, Metalworker and Sacellum Godspeaker, no handler: a mana ability resolves at once off the stack in `ActivatedAbilityExecutionService`, so there are no step records for `AmountThisWay(REVEAL)` to read; folds once mana abilities run steps), `RevealTopCardMayPlayFreeEffect` (4) and `RevealUntilCardPredicateMayCastWithoutPayingManaEffect` (4): a free cast or play of a revealed library card, no CAST step (as `CastTargetInstantOrSorceryFromGraveyardEffect`).
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files); checked in P7: `RevealSubtypeOrEntersTappedEffect` (an as-enters replacement read by battlefield entry, 21 lands, as its counters twin), `RevealDrawnCardsEffect` (a static read by `DrawService` as each card is drawn), the reveal costs `RevealCardFromHandCost`, `RevealXCardsFromHandCost`, `RevealChosenPlayerCost` (paid before the ability is on the stack, not steps). Checked in P10: `RemoveAllCountersFromTargetPermanentEffect` (every counter kind at once, from permanents and players, a player-or-permanent target; `RemoveCountersEffect` is one kind over permanents only), `RemoveAllCountersAsEntersForCountersEffect` (an as-enters replacement asked before entry, CR 614.1c). Checked in P11: `DealDividedDamageEffect` (the division is announced as it is cast, CR 601.2d, not an amount read at resolution), the fight records (`FightTargetsEffect`, `SourceFightsTargetCreatureEffect`, `EnteringCreatureFightsTargetCreatureEffect`, …: fight is its own keyword action with its fought events, neither creature dealing damage if either is gone, no longer a creature or an illegal target, CR 701.14b; not a dealer rider on `DealDamageEffect`). Checked in C2: `DrawUpToNCardsEffect` (the drawer's choice of how many to draw, which an effect allowing one draw a turn restricts, CR 121.2b; its recipient is a `PlayerSubject` now), Grist, the Hunger Tide's `BecomeCreatureOutsideBattlefieldEffect` (one card's own ability that functions everywhere but the battlefield, CR 113.6c, read through `SelfOutsideBattlefieldCreatureEffect` by `GameQueryService` and `DeckValidationService`).
 
-#### Blocked records by cause (503)
+#### Blocked records by cause (501)
 
 #### The first half prompts mid-step (blocked-step-model) (26)
 
@@ -370,13 +370,16 @@ Folding would add a component only this card sets (the guard rail "never add a p
 - `TransmuteArtifactSearchEffect`: cost-shape; would be SearchLibraryEffect(artifact, REVEAL_ONLY) + PutCardsOntoBattlefieldEffect(cardsThisWay(SEARCH, mana value <= the sacrificed artifact's)) + MayPayManaEffect.dynamic(difference) over the rest, but no card filter compares a mana value to …. Its engine-built `TransmuteArtifactSelectedCardEffect` and `TransmuteArtifactCardDispositionEffect` (ledger `unique`, entry 16 C2) go with it.
 - `WebSlingingEffect`: Amazing Spider-Man's text is a keyword grant (each legendary coloured spell you cast has web-slinging {G}{W}{U}, CR 702.188a), not a plain alternative cost: a cast using it is a web-slinging cast (Scarlet Spider's WebSlingingReturnedCreatureManaValue reads ….
 
-#### A delayed trigger shape (15)
+#### A delayed trigger shape (13)
 
 A one-shot "at end of combat / at the beginning of the next end step / cleanup step, [do X to it]" about the source, the
 attached or the triggering permanent (or a set found as it resolves) is `RegisterDelayedStepTriggerEffect.aboutSourceAtNext` /
-`aboutAtNext` (C7 folded ten records onto it). What is left needs another part: a delayed draw for another player, a delayed
-ability bound to a card in exile or a hand, a delayed "when it dies", or the engine-built `DelayedPermanentActions` /
-`PendingExileReturns` payloads (still used by the engine-built delayed moves: unearth, tokens exiled at end step, warp, ...).
+`aboutAtNext` (C7 folded ten records onto it). A player found as it registers is bound to it with `.ofThatPlayer(subject)` and
+named `triggeringPlayer()` by its effects; "draw a card at the beginning of the next turn's upkeep" is `atNextTurnsUpkeep` (C8).
+What is left needs another part: a delayed ability bound to a card in exile or a hand, one about what a put step put from the
+command zone, a reflexive ability naming the sacrificed object as it last existed, or the engine-built
+`DelayedPermanentActions` / `PendingExileReturns` payloads (still used by the engine-built delayed moves: unearth, tokens exiled
+at end step, warp, ...).
 
 - `ChosenNameSpellCastTriggerEffect`: the triage's RegisterDelayedControllerSpellCastTriggerEffect.nextThisTurn(CardHasSourceChosenNamePredicate) reads the Saga's chosen name at cast time and finds none once Medomai's Prophecy left.
 - `ConjureDuplicateOfTriggeringCardIntoHandEffect`: the card axis: copies the triggering card's runtime card with a delayed discard, unlike the printing lookup of its sibling.
@@ -387,12 +390,10 @@ ability bound to a card in exile or a hand, a delayed "when it dies", or the eng
 - `PutAllCardsExiledWithSourceIntoOwnersHandsAndDiscardAtNextTurnEndStepEffect`: no discard over a CardSubject for a delayed ability about cards put into a hand; one card (Kardum).
 - `PutCommanderFromCommandZoneOntoBattlefieldEffect`: the command-zone subject exists; left: a delayed ability about what the put step put and a return-to-command-zone effect; one card (Hellkite Courser).
 - `PutLesserManaValueCreatureFromHandOrCommandZoneAndReturnAuraEffect`: one choice over two zones and a delayed return attached to what the put step put; one card (Next of Kin).
-- `RegisterDrawCardsAtNextEndStepEffect`: Horn of Plenty's "they draw a card at the beginning of the next end step": `atNext(Triggers.endStep(ANY), DrawCardEffect…)` would need the casting player (the trigger's triggeringPlayer) carried to the delayed entry as the drawer; same missing part as the upkeep draw below.
-- `RegisterDrawCardsAtNextUpkeepEffect`: ~60 cards; the plain "draw a card at the beginning of the next turn's upkeep" fits `RegisterDelayedStepTriggerEffect.atNext(Triggers.upkeep(ANY), DrawCardEffect…).waitingForALaterTurn()` (a mana ability's rider registers inline, as C7 did for the end-step sacrifice), but UpkeepDrawRecipient's controllerOf(targetSpell()) and ownerOf(targetCards()) need a player found as the registering spell resolves and carried to the delayed entry (`ofThatPlayer` names the step's player, not the drawer).
+- `RegisterDrawCardsAtNextUpkeepEffect`: Lodestone Bauble only (C8 moved the other 57 cards to `atNextTurnsUpkeep` + `ofThatPlayer`): `ofThatPlayer(ownersOf(targetGraveyardCards(...)))` names the targets' owner, but with zero targets its ruling still has a player chosen (the handler takes the controller), and no player subject falls back to another when the first names none; a player choice with zero graveyard targets would make it honest.
 - `ResolveDelayedPermanentActionEffect`: no card (engine-built payload of DelayedPermanentActions' delayed sacrifice, destroy and exile): goes with the delayed-mechanism unification onto RegisterDelayed* (5a's blocked rows).
 - `ResolvePendingExileReturnEffect`: no card (engine-built payload of PendingExileReturns, the exile-until returns; its exile-entry version is the stay check): goes with the delayed-mechanism unification onto RegisterDelayed*.
-- `SacrificeCreatedPermanentsAtNextTurnEndStepEffect`: Kav Landseeker's 'at the beginning of the end step on your next turn, sacrifice that token' (its ruling: every token the replacement adds too) needs a sacrifice over a set of created permanents in a delayed ability waiting for a later turn: ….
-- `SacrificeTargetPermanentThenDealPowerDamageToAnyTargetEffect`: the delayed trigger's 'that Vehicle' rides as the entry's targetId; SacrificeSelfEffect's target() would declare a target; Goblin Crash Pilot.
+- `SacrificeTargetPermanentThenDealPowerDamageToAnyTargetEffect`: Goblin Crash Pilot (C8: the player binding doesn't touch it): the likely fold is `aboutAtNext(endStep(ANY), triggering(), SacrificeSelfEffect.ofTriggeringPermanent(), ConditionalEffect(HappenedThisWay.toA(SACRIFICE, creature), QueueReflexiveAbilityEffect(DealDamageEffect.toAnyTarget(AmountThisWay.sacrificedPower()).dealtBy(departedThisWay(SACRIFICE)))))` in place of its `RegisterDelayedEndStepTriggerEffect`; unchecked: whether the reflexive entry keeps the delayed entry's sacrifice result so the Vehicle as it last existed is the dealer (the handler snapshots it by hand).
 
 #### Next-draw replacement payloads (DrawService) (9)
 

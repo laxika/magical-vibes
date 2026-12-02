@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.d.DoublingSeason;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -13,7 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({KavLandseeker.class, Forest.class})
+@CardUsed({KavLandseeker.class, Forest.class, DoublingSeason.class})
 class KavLandseekerTest extends BaseCardTest {
 
     @Test
@@ -140,6 +141,22 @@ class KavLandseekerTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Lander")).isEmpty();
         assertThat(findPermanent(player1, "Forest").isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Every Lander a replacement adds is sacrificed at the end step on the controller's next turn too")
+    void sacrificesEveryLanderTheReplacementAdds() {
+        harness.addToBattlefield(player1, new DoublingSeason());
+        castKavLandseeker();
+        harness.setHand(player2, List.of());
+        assertThat(findPermanents(player1, "Lander")).hasSize(2);
+
+        harness.passUntil(player2, TurnStep.END_STEP);
+        assertThat(findPermanents(player1, "Lander")).hasSize(2);
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Lander")).isEmpty();
     }
 
     private void castKavLandseeker() {

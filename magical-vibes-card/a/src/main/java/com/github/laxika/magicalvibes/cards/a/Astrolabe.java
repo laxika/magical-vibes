@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
-import com.github.laxika.magicalvibes.model.effect.RegisterDrawCardsAtNextUpkeepEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 
 import java.util.List;
@@ -22,7 +23,7 @@ public class Astrolabe extends Card {
                 List.of(
                         new SacrificeSelfCost(),
                         new AwardAnyColorManaEffect(2),
-                        new RegisterDrawCardsAtNextUpkeepEffect()
+                        RegisterDelayedStepTriggerEffect.atNextTurnsUpkeep(new DrawCardEffect(1))
                 ),
                 "{1}, {T}, Sacrifice Astrolabe: Add two mana of any one color. Draw a card at the beginning of the next turn's upkeep."
         ));

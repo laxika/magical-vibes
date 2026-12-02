@@ -564,9 +564,11 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 
 **Delayed and global triggers:**
 
-- `RegisterDelayedStepTriggerEffect` (`atNext`, `atNextMainPhase`, `aboutSourceAtNext`, `aboutCardAtNext` (`.ofThatPlayer`),
-  `aboutAtNext(step, Subjects.target(), effects…)` (the registering object declares the harmful target), `aboutCreated`,
-  `aboutPutOntoBattlefield`); `RegisterDelayedEventTriggerEffect` (`aboutWhenSourceLeavesThisTurn`, `whenLeavesThisTurn`, ...);
+- `RegisterDelayedStepTriggerEffect` (`atNext`, `atNextTurnsUpkeep` ("draw a card at the beginning of the next turn's
+  upkeep"), `atNextMainPhase`, `aboutSourceAtNext`, `aboutCardAtNext`, `aboutAtNext(step, Subjects.target(), effects…)` (the
+  registering object declares the harmful target), `aboutCreated`, `aboutPutOntoBattlefield`); `.ofThatPlayer(subject)` binds a
+  player found as it registers to the delayed ability, which its effects name as `triggeringPlayer()` ("its controller may
+  draw ...": `controllerOf(targetSpell())`; `targetPlayer()` declares the target) and a `CHOSEN_PLAYER` step waits for; `RegisterDelayedEventTriggerEffect` (`aboutWhenSourceLeavesThisTurn`, `whenLeavesThisTurn`, ...);
   `RegisterGlobalTriggeredAbilityEffect` with a `Duration`, `.nextThisTurn(ability)` (used up once, CR 603.7b),
   `.untilEndOfYourNextTurn(ability)` and `.untilEndOfNextTurnOf(player, ability)` (watches that player, ends with their next turn);
   `ScheduleCreatedPermanentsEffect`, `SacrificeCreatedPermanentsAtEndStepEffect`; `AiUtils.withEffectsDelayedAboutTheTarget`.

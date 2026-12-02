@@ -54,6 +54,7 @@ import com.github.laxika.magicalvibes.model.effect.AllowPlayMatchingCardsFromGra
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -579,6 +580,17 @@ class SpellEvaluatorTest {
                 gd, List.of(new DrawCardEffect(1, Subjects.eachOpponent())), player1.getId());
 
         assertThat(value).isLessThan(0.0);
+    }
+
+    @Test
+    @DisplayName("A draw at the beginning of the next turn's upkeep is scored as the AI's own draw")
+    void delayedDrawScoredAsADraw() {
+        double delayed = spellEvaluator.evaluateAbilityEffects(
+                gd, List.of(RegisterDelayedStepTriggerEffect.atNextTurnsUpkeep(new DrawCardEffect(2))),
+                player1.getId());
+        double now = spellEvaluator.evaluateAbilityEffects(gd, List.of(new DrawCardEffect(2)), player1.getId());
+
+        assertThat(delayed).isPositive().isEqualTo(now);
     }
 
     @Test

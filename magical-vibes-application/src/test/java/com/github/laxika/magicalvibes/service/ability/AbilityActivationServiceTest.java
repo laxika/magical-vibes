@@ -38,7 +38,7 @@ import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CraftMaterialCost;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileSourceEquipmentCost;
-import com.github.laxika.magicalvibes.model.effect.RegisterDrawCardsAtNextUpkeepEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentCantActivateAbilitiesEffect;
 import org.mockito.ArgumentMatchers;
@@ -1958,7 +1958,7 @@ class AbilityActivationServiceTest {
             card.addActivatedAbility(new ActivatedAbility(
                     true, null,
                     List.of(new AwardManaEffect(ManaColor.COLORLESS, 1),
-                            new RegisterDrawCardsAtNextUpkeepEffect()),
+                            RegisterDelayedStepTriggerEffect.atNextTurnsUpkeep(new DrawCardEffect(1))),
                     "{T}: Add {C}. Draw a card at the beginning of the next turn's upkeep."
             ));
             Permanent perm = addReadyPermanent(player1Id, card);

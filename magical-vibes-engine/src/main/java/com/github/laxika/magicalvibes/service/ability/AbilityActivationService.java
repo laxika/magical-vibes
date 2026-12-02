@@ -104,7 +104,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCardExiledWithSourceIntoGr
 import com.github.laxika.magicalvibes.model.effect.PutCardsFromGraveyardOnBottomOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnSourceCost;
-import com.github.laxika.magicalvibes.model.effect.RegisterDrawCardsAtNextUpkeepEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledPermanentCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromGrantingPermanentCost;
@@ -10795,9 +10794,7 @@ public class AbilityActivationService {
     }
 
     private static boolean movesCardToOrFromLibrary(CardEffect effect) {
-        // Registering a delayed upkeep draw does not move a card during this ability's resolution.
-        return (effect instanceof CardDrawingEffect
-                && !(effect instanceof RegisterDrawCardsAtNextUpkeepEffect))
+        return effect instanceof CardDrawingEffect
                 || effect instanceof MillEffect
                 || effect instanceof DrawCardsCost
                 || effect instanceof ExileTopCardOfLibraryCost

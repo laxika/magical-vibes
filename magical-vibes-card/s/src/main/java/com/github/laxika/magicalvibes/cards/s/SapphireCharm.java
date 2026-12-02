@@ -7,7 +7,8 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PhaseOutEffect;
-import com.github.laxika.magicalvibes.model.effect.RegisterDrawCardsAtNextUpkeepEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -21,7 +22,9 @@ public class SapphireCharm extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Target player draws a card at the beginning of the next turn's upkeep",
-                        RegisterDrawCardsAtNextUpkeepEffect.targetPlayer(1)),
+                        RegisterDelayedStepTriggerEffect.atNextTurnsUpkeep(
+                                        new DrawCardEffect(1, Subjects.triggeringPlayer()))
+                                .ofThatPlayer(Subjects.targetPlayer())),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target creature gains flying until end of turn",
                         new GrantKeywordEffect(Keyword.FLYING, Subjects.target()),
