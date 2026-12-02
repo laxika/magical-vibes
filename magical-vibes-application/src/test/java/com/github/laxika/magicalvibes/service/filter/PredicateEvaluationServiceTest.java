@@ -36,6 +36,7 @@ import com.github.laxika.magicalvibes.model.filter.CardDoesNotShareColorWithSour
 import com.github.laxika.magicalvibes.model.filter.CardSharesCreatureTypeWithSourcePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenCardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardHasTypeChosenThisResolutionPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasExactlyTwoColorsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasMorphAbilityPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenColorPredicate;
@@ -835,6 +836,23 @@ class PredicateEvaluationServiceTest {
                     .isFalse();
             assertThat(evaluator.matchesCardPredicate(giant, predicate, sourceCard.getId(), gd, player1Id))
                     .isTrue();
+        }
+
+        @Test
+        @DisplayName("CardHasTypeChosenThisResolutionPredicate matches any type a player chose")
+        void cardHasTypeChosenThisResolutionReadsEachPlayersAnswer() {
+            StackEntry resolving = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), player1Id, "Source",
+                    List.of());
+            resolving.getChosenCreatureTypes().put(player1Id, CardSubtype.ELF);
+            resolving.getChosenCreatureTypes().put(player2Id, CardSubtype.GOBLIN);
+            gd.pendingEffectResolutionEntry = resolving;
+            Card goblin = createCreatureWithSubtypes("Goblin", 1, 1, CardColor.RED, List.of(CardSubtype.GOBLIN));
+            Card bear = createCreatureWithSubtypes("Bear", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR));
+
+            assertThat(evaluator.matchesCardPredicate(goblin, new CardHasTypeChosenThisResolutionPredicate(), null,
+                    gd, player1Id)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(bear, new CardHasTypeChosenThisResolutionPredicate(), null,
+                    gd, player1Id)).isFalse();
         }
 
         @Test

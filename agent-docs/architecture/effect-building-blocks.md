@@ -114,7 +114,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   get the rest is `UnlessPaysEffect.eachUnless` with the offer as the ransom (`AnyOfCost` for "discard a card or sacrifice a permanent").
   An amount per player ("a third of the cards in their hand, round up", "their excess over the fewest") is the verb's per-player
   amount: `DiscardEffect.eachEvaluatedFor`, `SacrificePermanentsEffect`'s `countPerSacrificingPlayer`, with `Divided.roundedUp` /
-  `LeastAmongPlayers.aboveLeast` over a `CountScope.CONTROLLER` count, every amount read before anyone chooses. A cost sacrificing several permanents leaves as one batch (`SpellCastingService.paySacrificeCostTogether`); a
+  `LeastAmongPlayers.aboveLeast` over a `CountScope.CONTROLLER` count, every amount read before anyone chooses. "Each player
+  chooses a creature type / a color" is `ChooseCreatureTypeAtResolutionEffect.each(players)` / `ChooseColorAtResolutionEffect.each(players)`
+  (answers kept on the entry by chooser), then the verb filtered by "a type chosen this way" (`PermanentHasTypeChosenThisResolutionPredicate`,
+  `CardHasTypeChosenThisResolutionPredicate`) or by the chooser's own answer (`PermanentHasChosenSpellColorPredicate.chosenByItsController()`). A cost sacrificing several permanents leaves as one batch (`SpellCastingService.paySacrificeCostTogether`); a
   handler's own loop of single removals runs inside `PermanentRemovalService.removeTogether`, which also judges each as all were
   before any left (CR 608.2h).
 - A choice with one possible answer is made unasked; a permanent that can't be chosen is neither offered, counted nor drawn at random

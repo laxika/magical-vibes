@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithPermanentsP
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.model.Card;
@@ -2685,6 +2686,43 @@ class SubjectResolutionServiceTest extends BaseCardTest {
 
             assertThat(predicates().matchesPermanentPredicate(gd, giant, bound)).isTrue();
             assertThat(predicates().matchesPermanentPredicate(gd, bears, bound)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Writes every type the players chose into a permanent filter: \"of a type chosen this way\"")
+        void bindsEachPlayersChosenType() {
+            Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+            Permanent giant = addCreatureReady(player2, new HillGiant());
+            Permanent elf = addCreatureReady(player1, new LlanowarElves());
+            StackEntry entry = entry(player1, null, null);
+            entry.getChosenCreatureTypes().put(player1.getId(), CardSubtype.BEAR);
+            entry.getChosenCreatureTypes().put(player2.getId(), CardSubtype.GIANT);
+
+            PermanentPredicate bound = subjects.bindChosenValues(gd, entry, EFFECT,
+                    new PermanentHasTypeChosenThisResolutionPredicate());
+            gd.stack.remove(entry);
+
+            assertThat(predicates().matchesPermanentPredicate(gd, bears, bound)).isTrue();
+            assertThat(predicates().matchesPermanentPredicate(gd, giant, bound)).isTrue();
+            assertThat(predicates().matchesPermanentPredicate(gd, elf, bound)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Writes the color each controller chose into a permanent filter, each permanent judged by its own controller's")
+        void bindsTheColorItsControllerChose() {
+            Permanent yourBears = addCreatureReady(player1, new GrizzlyBears());
+            Permanent theirBears = addCreatureReady(player2, new GrizzlyBears());
+            Permanent theirGiant = addCreatureReady(player2, new HillGiant());
+            StackEntry entry = entry(player1, null, null);
+            entry.getChosenColors().put(player1.getId(), CardColor.GREEN);
+            entry.getChosenColors().put(player2.getId(), CardColor.RED);
+
+            PermanentPredicate bound = subjects.bindChosenValues(gd, entry, EFFECT,
+                    PermanentHasChosenSpellColorPredicate.chosenByItsController());
+
+            assertThat(predicates().matchesPermanentPredicate(gd, yourBears, bound)).isTrue();
+            assertThat(predicates().matchesPermanentPredicate(gd, theirGiant, bound)).isTrue();
+            assertThat(predicates().matchesPermanentPredicate(gd, theirBears, bound)).isFalse();
         }
 
         @Test

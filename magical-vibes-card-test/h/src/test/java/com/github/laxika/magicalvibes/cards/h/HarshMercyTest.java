@@ -9,11 +9,15 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({HarshMercy.class, DaruLancer.class, Plains.class, SkirkProspector.class, SnarlingUndorak.class})
 class HarshMercyTest extends BaseCardTest {
     @Test
+    @DisplayName("Each player chooses a type in APNAP order and creatures of any chosen type survive")
     void chosenTypesAreUnionedAcrossPlayers() {
         harness.addToBattlefield(player1, new DaruLancer());
         harness.addToBattlefield(player1, new SkirkProspector());
@@ -21,11 +25,11 @@ class HarshMercyTest extends BaseCardTest {
         harness.addToBattlefield(player2, new SkirkProspector());
         cast();
 
-        org.assertj.core.api.Assertions.assertThat(
+        assertThat(
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
                 .isEqualTo(player1.getId());
         harness.handleListChoice(player1, "HUMAN");
-        org.assertj.core.api.Assertions.assertThat(
+        assertThat(
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
                 .isEqualTo(player2.getId());
         harness.handleListChoice(player2, "BEAST");
@@ -37,6 +41,7 @@ class HarshMercyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Destroyed creatures can't be regenerated")
     void creaturesCannotBeRegenerated() {
         harness.addToBattlefield(player1, new DaruLancer());
         var goblin = harness.addToBattlefieldAndReturn(player1, new SkirkProspector());
@@ -51,6 +56,7 @@ class HarshMercyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only creatures are destroyed")
     void onlyCreaturesAreDestroyed() {
         harness.addToBattlefield(player1, new DaruLancer());
         harness.addToBattlefield(player1, new Plains());
@@ -64,6 +70,7 @@ class HarshMercyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's chosen type protects creatures of it whoever controls them")
     void opponentsChoiceProtectsCreaturesRegardlessOfController() {
         harness.addToBattlefield(player1, new SkirkProspector());
         harness.addToBattlefield(player2, new DaruLancer());
@@ -76,10 +83,11 @@ class HarshMercyTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Skirk Prospector");
         harness.assertOnBattlefield(player2, "Daru Lancer");
         harness.assertInGraveyard(player2, "Snarling Undorak");
-        org.assertj.core.api.Assertions.assertThat(gd.stack).isEmpty();
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
+    @DisplayName("Nothing is destroyed until every player has chosen")
     void destructionWaitsUntilBothPlayersHaveChosen() {
         harness.addToBattlefield(player1, new DaruLancer());
         harness.addToBattlefield(player2, new SkirkProspector());
@@ -94,29 +102,31 @@ class HarshMercyTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Daru Lancer");
         harness.assertInGraveyard(player2, "Skirk Prospector");
-        org.assertj.core.api.Assertions.assertThat(gd.stack).isEmpty();
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
+    @DisplayName("Players choose a type even when nobody controls a creature")
     void playersChooseEvenWhenNeitherControlsCreatures() {
         cast();
 
-        org.assertj.core.api.Assertions.assertThat(
+        assertThat(
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
                 .isEqualTo(player1.getId());
         harness.handleListChoice(player1, "HUMAN");
-        org.assertj.core.api.Assertions.assertThat(
+        assertThat(
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
                 .isEqualTo(player2.getId());
         harness.handleListChoice(player2, "HUMAN");
 
         harness.assertInGraveyard(player1, "Harsh Mercy");
-        org.assertj.core.api.Assertions.assertThat(gd.stack).isEmpty();
-        org.assertj.core.api.Assertions.assertThat(
+        assertThat(gd.stack).isEmpty();
+        assertThat(
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
     }
 
     @Test
+    @DisplayName("A face-down creature has no creature type and is destroyed")
     void faceDownCreatureIsDestroyedEvenWhenItsPrintedTypeWasChosen() {
         harness.setHand(player1, List.of(new DaruLancer()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -126,13 +136,13 @@ class HarshMercyTest extends BaseCardTest {
         harness.passBothPriorities();
 
         var lancer = findPermanent(player1, "Daru Lancer");
-        org.assertj.core.api.Assertions.assertThat(lancer.isFaceDown()).isTrue();
+        assertThat(lancer.isFaceDown()).isTrue();
         cast();
 
         harness.handleListChoice(player1, "HUMAN");
         harness.handleListChoice(player2, "SOLDIER");
 
-        org.assertj.core.api.Assertions.assertThat(gd.playerBattlefields.get(player1.getId()))
+        assertThat(gd.playerBattlefields.get(player1.getId()))
                 .doesNotContain(lancer);
         harness.assertInGraveyard(player1, "Daru Lancer");
     }

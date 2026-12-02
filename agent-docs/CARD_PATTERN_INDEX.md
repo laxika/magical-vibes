@@ -489,7 +489,7 @@ This index has been split into smaller files for faster lookup. Each file is und
 | attack-triggered left/right pile evasion | `r/RagingRiver.java` + `RagingRiverEffectHandler` |
 | each opponent separates creatures into piles and controller chooses sacrifice pile | `MakeAnExampleEffect` + `MakeAnExampleEffectHandler` |
 | global spell-cast exile/copy trigger | CARD_PATTERNS_PERMANENTS_ARTIFACTS.md |
-| each player chooses a color, then selectively exile colored permanents by controller | `EachPlayerChoosesColorThenExileOtherPermanentsEffect` |
+| each player chooses a color, then selectively exile colored permanents by controller | `ChooseColorAtResolutionEffect.each(eachPlayer())` + `ExileTargetPermanentEffect.all(Not(AnyOf(colorless, AllOf(monocolored, PermanentHasChosenSpellColorPredicate.chosenByItsController()))))` (s/SelectiveObliteration.java) |
 | first instant, sorcery, or subtype spell each turn — exile the triggering spell, dig to a nonland, damage by mana-value difference, and offer a free cast | CARD_PATTERNS_CREATURES_TRIGGERED.md |
 | combat damage → random own-graveyard instant/sorcery, free cast at next upkeep | CARD_PATTERNS_CREATURES_TRIGGERED.md |
 | random player chooses a graveyard instant/sorcery, then a free copy cast | `w/WildfireDevils.java` + `ChoosePlayerAtRandomEffect` + `ChooseCardEffect...by(playersThisWay(CHOOSE))` + `ExileGraveyardCardsEffect.cards` + `CopyImprintedCardAndMayCastCopyEffect` |

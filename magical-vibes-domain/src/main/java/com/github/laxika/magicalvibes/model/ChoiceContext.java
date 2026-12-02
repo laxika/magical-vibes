@@ -1973,16 +1973,6 @@ public sealed interface ChoiceContext {
     record EachPlayerCardNameRevealChoice(List<UUID> playerOrder,
                                           Map<UUID, String> chosenNames) implements ChoiceContext {}
 
-    /** Each player chooses a color in APNAP order before a selective permanent exile. */
-    record EachPlayerChoosesColorThenExileOtherPermanentsChoice(
-            List<UUID> playerOrder, Map<UUID, CardColor> chosenColors) implements ChoiceContext {
-
-        public EachPlayerChoosesColorThenExileOtherPermanentsChoice {
-            playerOrder = List.copyOf(playerOrder);
-            chosenColors = Map.copyOf(new LinkedHashMap<>(chosenColors));
-        }
-    }
-
     /**
      * Sphinx Ambassador: the damaged player names a card after the controller has selected
      * a card from their library. The selected card is stored in

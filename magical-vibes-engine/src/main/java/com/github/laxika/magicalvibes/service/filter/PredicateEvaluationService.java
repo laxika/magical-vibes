@@ -515,6 +515,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -701,6 +702,19 @@ public class PredicateEvaluationService {
     }
 
     /** The spell or ability resolving, parked for a choice or not; what it chose so far is on it. */
+    /**
+     * The creature types chosen while {@code entry} resolved: the controller's, or each player's after "each player
+     * chooses a creature type".
+     */
+    public static List<CardSubtype> typesChosenThisResolution(StackEntry entry) {
+        Set<CardSubtype> chosen = new LinkedHashSet<>();
+        if (entry.getChosenCreatureType() != null) {
+            chosen.add(entry.getChosenCreatureType());
+        }
+        chosen.addAll(entry.getChosenCreatureTypes().values());
+        return List.copyOf(chosen);
+    }
+
     private static StackEntry resolving(GameData gameData) {
         if (gameData == null) {
             return null;
@@ -732,9 +746,9 @@ public class PredicateEvaluationService {
             }
             case CardHasTypeChosenThisResolutionPredicate ignored -> {
                 StackEntry resolving = resolving(gameData);
-                CardSubtype chosen = resolving == null ? null : resolving.getChosenCreatureType();
+                List<CardSubtype> chosen = resolving == null ? List.of() : typesChosenThisResolution(resolving);
                 // cardHasSubtype counts changeling, and a Conspiracy-style type override over it (CR 613.3).
-                yield chosen != null && gameQueryService.cardHasSubtype(card, chosen, gameData, cardOwnerId);
+                yield chosen.stream().anyMatch(type -> gameQueryService.cardHasSubtype(card, type, gameData, cardOwnerId));
             }
             case CardHasSourceChosenSubtypePredicate p -> {
                 if (gameData == null || sourceCardId == null) {
@@ -3299,9 +3313,8 @@ public class PredicateEvaluationService {
             case PermanentControlledByPlayersPredicate ignored -> false;
             case PermanentHasTypeChosenThisResolutionPredicate ignored -> {
                 StackEntry resolving = resolving(gameData);
-                CardSubtype chosen = resolving == null ? null : resolving.getChosenCreatureType();
-                yield chosen != null
-                        && matchesPermanentPredicate(permanent, new PermanentHasSubtypePredicate(chosen), filterContext);
+                yield resolving != null && typesChosenThisResolution(resolving).stream().anyMatch(chosen ->
+                        matchesPermanentPredicate(permanent, new PermanentHasSubtypePredicate(chosen), filterContext));
             }
             case PermanentHasSourceChosenParityPredicate parity ->
                     hasSourceChosenParity(permanent, parity, filterContext);
@@ -3312,6 +3325,13 @@ public class PredicateEvaluationService {
                     case MANA_VALUE -> gameQueryService.getPermanentManaValue(gameData, permanent);
                     case POWER -> gameQueryService.getEffectivePower(gameData, permanent);
                 });
+            }
+            case PermanentHasChosenSpellColorPredicate chosen when chosen.byItsController() -> {
+                StackEntry resolving = resolving(gameData);
+                CardColor color = resolving == null ? null : resolving.getChosenColors()
+                        .get(gameQueryService.findPermanentController(gameData, permanent.getId()));
+                yield color != null && matchesPermanentPredicate(permanent,
+                        new PermanentColorInPredicate(Set.of(color)), filterContext);
             }
             case PermanentHasChosenSpellColorPredicate ignored ->
                     gameData != null
@@ -3919,6 +3939,8 @@ public class PredicateEvaluationService {
             case PermanentControlledByPlayersPredicate ignored -> false;
             case PermanentHasChosenParityPredicate ignored -> false;
             case PermanentHasSourceChosenParityPredicate parity -> hasSourceChosenParity(permanent, parity, context);
+            // What each controller chose is a resolving effect's, never a static ability's.
+            case PermanentHasChosenSpellColorPredicate chosen when chosen.byItsController() -> false;
             case PermanentHasChosenSpellColorPredicate ignored -> {
                 GameData gameData = context == null ? null : context.gameData();
                 yield gameData != null && gameData.chosenSpellColor != null

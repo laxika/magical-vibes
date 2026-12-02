@@ -508,7 +508,13 @@ public class StackEntry {
     @Setter private ManaValueParity chosenParity;
     /** The card type chosen while this resolved ("choose a card type"), for the steps after the choice. */
     @Setter private CardType chosenCardType;
+    /**
+     * The creature type each player chose while this resolved ("each player chooses a creature type"), by chooser,
+     * for the steps after the choice.
+     */
     private final Map<UUID, CardSubtype> chosenCreatureTypes = new HashMap<>();
+    /** The color each player chose while this resolved ("each player chooses a color"), by chooser. */
+    private final Map<UUID, CardColor> chosenColors = new HashMap<>();
     @Setter private Card damageSourceCard;
     /** Controller of a distinct damage source when it differs from the ability's controller. */
     @Setter private UUID damageSourceControllerId;
@@ -1563,6 +1569,7 @@ public class StackEntry {
         this.chosenParity = source.chosenParity;
         this.chosenCardType = source.chosenCardType;
         this.chosenCreatureTypes.putAll(source.chosenCreatureTypes);
+        this.chosenColors.putAll(source.chosenColors);
         this.damageSourceCard = source.damageSourceCard;
         this.damageSourceControllerId = source.damageSourceControllerId;
         this.exilesCreaturesDamaged = source.exilesCreaturesDamaged;

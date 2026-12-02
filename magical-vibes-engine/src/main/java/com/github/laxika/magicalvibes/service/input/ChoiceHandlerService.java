@@ -103,7 +103,6 @@ import com.github.laxika.magicalvibes.service.effect.ManaSourceColorSupport;
 import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BecomeColorsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerChoosesColorThenExileOtherPermanentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerChoosesTokenEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerChoosesPlanarModeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GrantBasicLandTypeToTargetEffectHandler;
@@ -205,8 +204,6 @@ public class ChoiceHandlerService {
     private final com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport lifeSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.PlayerInteractionSupport playerInteractionSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport damageSupport;
-    private final EachPlayerChoosesColorThenExileOtherPermanentsEffectHandler
-            eachPlayerChoosesColorThenExileOtherPermanentsEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSupport permanentControlSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.TokenCopySupport tokenCopySupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport permanentCounterSupport;
@@ -1179,11 +1176,6 @@ public class ChoiceHandlerService {
         }
         if (colorChoice.context() instanceof ChoiceContext.EachPlayerCardNameRevealChoice ctx) {
             handleEachPlayerCardNameRevealChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.EachPlayerChoosesColorThenExileOtherPermanentsChoice ctx) {
-            handleEachPlayerChoosesColorThenExileOtherPermanentsChoice(gameData, player, colorName, ctx,
-                    colorChoice.options());
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.SphinxAmbassadorNameChoice) {
@@ -5802,29 +5794,6 @@ public class ChoiceHandlerService {
         }
 
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleEachPlayerChoosesColorThenExileOtherPermanentsChoice(
-            GameData gameData, Player player, String colorName,
-            ChoiceContext.EachPlayerChoosesColorThenExileOtherPermanentsChoice ctx,
-            List<String> options) {
-        if (!options.contains(colorName)) {
-            throw new IllegalArgumentException("Invalid color choice: " + colorName);
-        }
-
-        CardColor color = CardColor.valueOf(colorName);
-        gameLogService.append(gameData, GameLog.text(
-                player.getUsername() + " chooses " + color.name().toLowerCase() + "."));
-        log.info("Game {} - {} chooses color {} for selective permanent exile",
-                gameData.id, player.getUsername(), color);
-
-        boolean complete = eachPlayerChoosesColorThenExileOtherPermanentsEffectHandler.completeChoice(
-                gameData, ctx, color);
-        if (complete) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-        } else {
-            inputCompletionService.publishStateAfterInput(gameData);
-        }
     }
 
     private void handleSpellColorChoice(GameData gameData, Player player, String colorName) {

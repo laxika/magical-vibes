@@ -414,26 +414,39 @@ public class SubjectResolutionService {
      * {@code filter} with each value the resolution chose, or the source chose as it entered, written in as the effect
      * applies, so a rule or delayed ability the effect registers keeps it when it is judged later without the entry
      * (CR 608.2h, 611.2c): {@link PermanentHasTypeChosenThisResolutionPredicate} becomes "has that subtype" ("creatures
-     * of the creature type of your choice attack this turn if able", Walking Desecration);
+     * of the creature type of your choice attack this turn if able", Walking Desecration), or any of them after each player
+     * chose one;
      * {@link PermanentHasChosenParityPredicate} of mana value "has mana value of that parity" (Twins of Discord; the power
      * form stays as it is, judged while the entry resolves);
      * {@link PermanentControlledByPlayersPredicate} "controlled by one of those players", its players found now ("creatures
      * that player controls", The Black Gate); {@link PermanentHasChosenSpellColorPredicate} "of that color", the color an
      * earlier {@code ChooseColorAtResolutionEffect} of the resolution chose ("can't be blocked by creatures of that color
-     * this turn", Skrelv, Sungold Sentinel). A leaf with nothing chosen, or no player, matches nothing. A filter without
-     * them is returned as it is.
+     * this turn", Skrelv, Sungold Sentinel), and its {@code chosenByItsController()} form "of the color its controller
+     * chose", each player's answer for their own permanents. A leaf with nothing chosen, or no player, matches nothing. A
+     * filter without them is returned as it is.
      */
     public PermanentPredicate bindChosenValues(GameData gameData, StackEntry entry, CardEffect effect,
                                                PermanentPredicate filter) {
         return switch (filter) {
             case null -> null;
-            case PermanentHasTypeChosenThisResolutionPredicate ignored -> entry.getChosenCreatureType() == null
-                    ? new PermanentNotPredicate(new PermanentTruePredicate())
-                    : new PermanentHasSubtypePredicate(entry.getChosenCreatureType());
+            case PermanentHasTypeChosenThisResolutionPredicate ignored -> {
+                List<CardSubtype> chosen = PredicateEvaluationService.typesChosenThisResolution(entry);
+                yield chosen.isEmpty() ? new PermanentNotPredicate(new PermanentTruePredicate())
+                        : chosen.size() == 1 ? new PermanentHasSubtypePredicate(chosen.getFirst())
+                        : new PermanentAnyOfPredicate(chosen.stream()
+                                .<PermanentPredicate>map(PermanentHasSubtypePredicate::new).toList());
+            }
             case PermanentHasChosenParityPredicate parity when parity.of() == PermanentHasChosenParityPredicate.Quality.MANA_VALUE ->
                     entry.getChosenParity() == null
                             ? new PermanentNotPredicate(new PermanentTruePredicate())
                             : new PermanentManaValueParityPredicate(entry.getChosenParity());
+            case PermanentHasChosenSpellColorPredicate chosen when chosen.byItsController() ->
+                    entry.getChosenColors().isEmpty() ? new PermanentNotPredicate(new PermanentTruePredicate())
+                            : new PermanentAnyOfPredicate(entry.getChosenColors().entrySet().stream()
+                                    .<PermanentPredicate>map(choice -> new PermanentAllOfPredicate(List.of(
+                                            new PermanentControlledByPlayerPredicate(choice.getKey()),
+                                            new PermanentColorInPredicate(Set.of(choice.getValue())))))
+                                    .toList());
             case PermanentHasChosenSpellColorPredicate ignored -> gameData.chosenSpellColor == null
                     ? new PermanentNotPredicate(new PermanentTruePredicate())
                     : new PermanentColorInPredicate(Set.of(gameData.chosenSpellColor));
@@ -465,9 +478,13 @@ public class SubjectResolutionService {
     public CardPredicate bindChosenValues(GameData gameData, StackEntry entry, CardEffect effect, CardPredicate filter) {
         return switch (filter) {
             case null -> null;
-            case CardHasTypeChosenThisResolutionPredicate ignored -> entry.getChosenCreatureType() == null
-                    ? new CardNotPredicate(new CardTruePredicate())
-                    : new CardSubtypePredicate(entry.getChosenCreatureType());
+            case CardHasTypeChosenThisResolutionPredicate ignored -> {
+                List<CardSubtype> chosen = PredicateEvaluationService.typesChosenThisResolution(entry);
+                yield chosen.isEmpty() ? new CardNotPredicate(new CardTruePredicate())
+                        : chosen.size() == 1 ? new CardSubtypePredicate(chosen.getFirst())
+                        : new CardAnyOfPredicate(chosen.stream()
+                                .<CardPredicate>map(CardSubtypePredicate::new).toList());
+            }
             case CardHasCardTypeChosenThisResolutionPredicate ignored -> entry.getChosenCardType() == null
                     ? new CardNotPredicate(new CardTruePredicate())
                     : new CardTypePredicate(entry.getChosenCardType());
