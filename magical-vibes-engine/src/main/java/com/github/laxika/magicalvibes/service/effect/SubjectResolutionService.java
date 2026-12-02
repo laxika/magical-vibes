@@ -2368,17 +2368,26 @@ public class SubjectResolutionService {
 
     /**
      * {@link PermanentSubject.OtherPermanentsSharing}: the other permanents matching the filter that share the quality
-     * with the one live permanent the subject names, while that one matches the filter too.
+     * with the one permanent the subject names, as it is, else as it last existed on the battlefield (CR 608.2h; the
+     * entry's snapshot of it, else the game's departure snapshot). The filter describes the others only. With
+     * {@code sameController} a departed one names nothing, since its snapshot keeps no controller.
      */
     private List<UUID> otherPermanentsSharingIds(Context ctx, PermanentSubject.OtherPermanentsSharing sharing) {
         GameData gameData = ctx.gameData();
         List<Permanent> named = livePermanents(ctx, sharing.permanent());
         FilterContext filterContext = filterContext(ctx);
-        if (named.isEmpty() || !sharing.sameController() && !predicateEvaluationService.matchesPermanentPredicate(
-                named.getFirst(), sharing.filter(), filterContext)) {
-            return List.of();
+        boolean departed = named.isEmpty();
+        Permanent shared;
+        if (departed) {
+            List<UUID> namedIds = ids(ctx, sharing.permanent());
+            shared = sharing.sameController() || namedIds.isEmpty()
+                    ? null : lastKnownSnapshot(gameData, ctx.entry(), namedIds.getFirst());
+            if (shared == null) {
+                return List.of();
+            }
+        } else {
+            shared = named.getFirst();
         }
-        Permanent shared = named.getFirst();
         UUID sharedController = sharing.sameController()
                 ? gameQueryService.findPermanentController(gameData, shared.getId()) : null;
         Predicate<Permanent> shares = switch (sharing.quality()) {
@@ -2388,7 +2397,7 @@ public class SubjectResolutionService {
                         .anyMatch(colors::contains);
             }
             case NAME -> {
-                String name = gameQueryService.getEffectiveName(gameData, shared);
+                String name = departed ? lastKnownName(shared) : gameQueryService.getEffectiveName(gameData, shared);
                 yield candidate -> name != null && (hasAllCardNames(shared) || hasAllCardNames(candidate)
                         ? gameQueryService.getEffectiveName(gameData, candidate) != null
                         : name.equals(gameQueryService.getEffectiveName(gameData, candidate)));
@@ -2409,6 +2418,18 @@ public class SubjectResolutionService {
             }
         });
         return others;
+    }
+
+    /**
+     * The name of a permanent's last-known snapshot: the card it last existed as on the battlefield, else its card;
+     * none when it was face down (CR 708.2).
+     */
+    private static String lastKnownName(Permanent snapshot) {
+        if (snapshot.isFaceDown()) {
+            return null;
+        }
+        Card card = snapshot.getLastKnownCard() != null ? snapshot.getLastKnownCard() : snapshot.getCard();
+        return card.getName();
     }
 
     /** A face-down permanent has no name, so the all-names characteristic of its card doesn't apply (CR 708.2). */

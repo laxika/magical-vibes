@@ -4,12 +4,14 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.DestroyOtherPermanentsWithEnteringNameEffect;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject.OtherPermanentsSharing.SharedQuality;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentSharesNameWithAnotherPermanentPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -36,6 +38,7 @@ public class EyeOfSingularity extends Card {
                         new PermanentNotPredicate(new PermanentAllOfPredicate(List.of(new PermanentIsLandPredicate(),
                                 new PermanentHasSupertypePredicate(CardSupertype.BASIC)))),
                         ObjectRelation.ANY),
-                new DestroyOtherPermanentsWithEnteringNameEffect());
+                new DestroyTargetPermanentEffect(Subjects.otherPermanentsSharing(Subjects.triggering(),
+                        SharedQuality.NAME, new PermanentTruePredicate()), true));
     }
 }

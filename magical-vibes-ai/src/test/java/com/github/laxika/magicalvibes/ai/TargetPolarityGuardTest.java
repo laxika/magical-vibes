@@ -70,7 +70,6 @@ import com.github.laxika.magicalvibes.model.effect.ThenEffectRecipient;
 import com.github.laxika.magicalvibes.model.effect.DiscoverEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleTargetPermanentIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SuspectEffect;
-import com.github.laxika.magicalvibes.model.effect.TapAndPreventCombatDamageByTargetAndBlockersEffect;
 import com.github.laxika.magicalvibes.model.effect.TapCombatOpponentsOfTargetAtEndOfCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
@@ -336,9 +335,6 @@ class TargetPolarityGuardTest {
         assertThat(classifier.classify(gd,
                 new PreventAllDamageToTargetFromColorlessSourcesEffect(), aiPlayerId))
                 .isEqualTo(TargetPolarity.BENEFICIAL);
-        assertThat(classifier.classify(gd,
-                new TapAndPreventCombatDamageByTargetAndBlockersEffect(), aiPlayerId))
-                .isEqualTo(TargetPolarity.NEUTRAL);
         assertThat(classifier.classify(gd, new SuspectEffect(Subjects.target()), aiPlayerId))
                 .isEqualTo(TargetPolarity.NEUTRAL);
         assertThat(classifier.classify(gd, new SuspectEffect(Subjects.source()), aiPlayerId))

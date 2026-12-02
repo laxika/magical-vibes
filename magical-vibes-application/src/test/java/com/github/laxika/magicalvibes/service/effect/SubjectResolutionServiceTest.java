@@ -1160,14 +1160,44 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("Is nothing once the target left the battlefield")
+        @DisplayName("Reads a named permanent that left the battlefield as it last existed there")
         void targetLeft() {
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
-            addCreatureReady(player1, new GrizzlyBears());
+            Permanent otherBears = addCreatureReady(player1, new GrizzlyBears());
+            addCreatureReady(player1, new HillGiant());
             StackEntry entry = entry(player1, bears.getId(), null);
             leaveBattlefield(bears);
 
-            assertThat(permanents(entry, otherCreaturesSharing(target(), SharedQuality.COLOR))).isEmpty();
+            assertThat(permanents(entry, otherCreaturesSharing(target(), SharedQuality.NAME)))
+                    .containsExactly(otherBears);
+        }
+
+        @Test
+        @DisplayName("Reads a departed permanent's last-known colors, not its card's")
+        void departedPermanentKeepsItsLastKnownColors() {
+            Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+            addCreatureReady(player1, new RuneclawBear());
+            Permanent hillGiant = addCreatureReady(player1, new HillGiant());
+            StackEntry entry = entry(player1, bears.getId(), null);
+            leaveBattlefield(bears);
+            gd.departedPermanentSnapshots.values().stream()
+                    .filter(snapshot -> snapshot.getId().equals(bears.getId()))
+                    .forEach(snapshot -> snapshot.setLastKnownColors(Set.of(CardColor.RED)));
+
+            assertThat(permanents(entry, otherCreaturesSharing(target(), SharedQuality.COLOR)))
+                    .containsExactly(hillGiant);
+        }
+
+        @Test
+        @DisplayName("Names nothing for a departed permanent when only its controller's others count")
+        void departedPermanentWithSameControllerNamesNothing() {
+            Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+            addCreatureReady(player2, new GrizzlyBears());
+            StackEntry entry = entry(player1, bears.getId(), null);
+            leaveBattlefield(bears);
+
+            assertThat(permanents(entry, Subjects.othersItsControllerControlsSharing(target(), SharedQuality.NAME,
+                    new PermanentIsCreaturePredicate()))).isEmpty();
         }
 
         @Test
@@ -1210,7 +1240,21 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("Is nothing when the named permanent no longer matches the filter")
+        @DisplayName("Judges the filter on the others only: an untapped permanent names its tapped namesakes")
+        void filterJudgesTheOthersOnly() {
+            Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+            Permanent otherBears = addCreatureReady(player1, new GrizzlyBears());
+
+            assertThat(permanents(entry(player1, bears.getId(), null),
+                    otherPermanentsSharing(target(), SharedQuality.NAME, new PermanentIsTappedPredicate()))).isEmpty();
+            otherBears.tap();
+            assertThat(permanents(entry(player1, bears.getId(), null),
+                    otherPermanentsSharing(target(), SharedQuality.NAME, new PermanentIsTappedPredicate())))
+                    .containsExactly(otherBears);
+        }
+
+        @Test
+        @DisplayName("Names no permanent when the named one shares its name with nothing the filter matches")
         void namedPermanentOutsideTheFilter() {
             Permanent forest = addCreatureReady(player2, new Forest());
             addCreatureReady(player1, new Forest());
