@@ -67,8 +67,23 @@ public class GainLifeEffectHandler implements NormalEffectHandlerBean {
         if (source == null) {
             source = entry.getSourcePermanentSnapshot();
         }
-        int amount = amountEvaluationService.evaluate(gameData, e.amount(),
-                AmountContext.forStackEntry(entry, source));
+        AmountContext amountContext = AmountContext.forStackEntry(entry, source);
+        if (e.player() instanceof PlayerSubject.Each each && each.relation() == PlayerSubject.Relation.ALL) {
+            // "The controller of each of those artifacts gains life equal to its mana value" (Seeds of Innocence):
+            // each player's amount is evaluated with that player as its controller, all fixed before the first gain
+            // (CR 608.2h), and each player's life is gained as one event; a player whose amount is 0 gains none
+            // (CR 119.9).
+            Map<UUID, Integer> amounts = new LinkedHashMap<>();
+            players.forEach(playerId -> amounts.put(playerId, amountEvaluationService.evaluate(gameData, e.amount(),
+                    amountContext.withControllerId(playerId))));
+            amounts.forEach((playerId, amount) -> {
+                if (amount > 0) {
+                    gainLife(gameData, entry, playerId, amount);
+                }
+            });
+            return;
+        }
+        int amount = amountEvaluationService.evaluate(gameData, e.amount(), amountContext);
         for (UUID playerId : players) {
             gainLife(gameData, entry, playerId, amount);
         }

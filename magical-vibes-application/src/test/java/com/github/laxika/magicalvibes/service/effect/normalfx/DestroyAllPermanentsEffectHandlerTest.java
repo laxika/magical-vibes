@@ -58,7 +58,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.util.Map;
 import java.util.function.Supplier;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
 
 @ExtendWith(MockitoExtension.class)
@@ -197,7 +196,7 @@ class DestroyAllPermanentsEffectHandlerTest {
                 Card wrathCard = createCard("Wrath of God");
                 StackEntry entry = sorceryEntry(wrathCard, player1Id, null);
                 PermanentPredicate filter = new PermanentIsCreaturePredicate();
-                DestroyAllPermanentsEffect effect = new DestroyAllPermanentsEffect(filter, true, RIDER);
+                DestroyAllPermanentsEffect effect = new DestroyAllPermanentsEffect(filter, RIDER);
 
                 when(predicateEvaluationService.matchesPermanentPredicate(eq(bears), eq(filter), any())).thenReturn(true);
                 when(predicateEvaluationService.matchesPermanentPredicate(eq(angel), eq(filter), any())).thenReturn(true);
@@ -221,7 +220,7 @@ class DestroyAllPermanentsEffectHandlerTest {
                 Card wrathCard = createCard("Wrath of God");
                 StackEntry entry = sorceryEntry(wrathCard, player1Id, null);
                 PermanentPredicate filter = new PermanentIsCreaturePredicate();
-                DestroyAllPermanentsEffect effect = new DestroyAllPermanentsEffect(filter, true, RIDER);
+                DestroyAllPermanentsEffect effect = new DestroyAllPermanentsEffect(filter, RIDER);
 
                 when(predicateEvaluationService.matchesPermanentPredicate(eq(spellbook), eq(filter), any())).thenReturn(false);
                 when(predicateEvaluationService.matchesPermanentPredicate(eq(bears), eq(filter), any())).thenReturn(true);
@@ -242,7 +241,7 @@ class DestroyAllPermanentsEffectHandlerTest {
                 Card wrathCard = createCard("Wrath of God");
                 StackEntry entry = sorceryEntry(wrathCard, player1Id, null);
                 PermanentPredicate filter = new PermanentIsCreaturePredicate();
-                DestroyAllPermanentsEffect effect = new DestroyAllPermanentsEffect(filter, true, RIDER);
+                DestroyAllPermanentsEffect effect = new DestroyAllPermanentsEffect(filter, RIDER);
 
                 when(predicateEvaluationService.matchesPermanentPredicate(eq(golem), eq(filter), any())).thenReturn(true);
                 when(predicateEvaluationService.matchesPermanentPredicate(eq(bears), eq(filter), any())).thenReturn(true);
@@ -263,7 +262,7 @@ class DestroyAllPermanentsEffectHandlerTest {
                 Card wrathCard = createCard("Wrath of God");
                 StackEntry entry = sorceryEntry(wrathCard, player1Id, null);
                 PermanentPredicate filter = new PermanentIsCreaturePredicate();
-                DestroyAllPermanentsEffect effect = new DestroyAllPermanentsEffect(filter, true, RIDER);
+                DestroyAllPermanentsEffect effect = new DestroyAllPermanentsEffect(filter, RIDER);
 
                 when(predicateEvaluationService.matchesPermanentPredicate(eq(golem), eq(filter), any())).thenReturn(true);
                 when(gameQueryService.hasKeyword(gd, golem, Keyword.INDESTRUCTIBLE)).thenReturn(true);
@@ -274,7 +273,7 @@ class DestroyAllPermanentsEffectHandlerTest {
             }
 
             @Test
-            @DisplayName("Regenerated creature survives when cannotBeRegenerated is false")
+            @DisplayName("A regenerated creature survives")
             void regeneratedCreatureSurvives() {
                 Permanent bears = addCreature(player1Id, "Grizzly Bears");
                 Permanent elves = addCreature(player2Id, "Llanowar Elves");
@@ -282,7 +281,7 @@ class DestroyAllPermanentsEffectHandlerTest {
                 Card plagueWindCard = createCard("Plague Wind");
                 StackEntry entry = sorceryEntry(plagueWindCard, player1Id, null);
                 PermanentPredicate filter = new PermanentIsCreaturePredicate();
-                DestroyAllPermanentsEffect effect = new DestroyAllPermanentsEffect(filter, false, RIDER);
+                DestroyAllPermanentsEffect effect = new DestroyAllPermanentsEffect(filter, RIDER);
 
                 when(predicateEvaluationService.matchesPermanentPredicate(eq(bears), eq(filter), any())).thenReturn(false);
                 when(predicateEvaluationService.matchesPermanentPredicate(eq(elves), eq(filter), any())).thenReturn(true);
@@ -298,26 +297,6 @@ class DestroyAllPermanentsEffectHandlerTest {
             }
 
             @Test
-            @DisplayName("Regeneration is skipped when cannotBeRegenerated is true")
-            void regenerationSkippedWhenCannotBeRegenerated() {
-                Permanent bears = addCreature(player1Id, "Grizzly Bears");
-
-                Card wrathCard = createCard("Wrath of God");
-                StackEntry entry = sorceryEntry(wrathCard, player1Id, null);
-                PermanentPredicate filter = new PermanentIsCreaturePredicate();
-                DestroyAllPermanentsEffect effect = new DestroyAllPermanentsEffect(filter, true, RIDER);
-
-                when(predicateEvaluationService.matchesPermanentPredicate(eq(bears), eq(filter), any())).thenReturn(true);
-                when(gameQueryService.hasKeyword(gd, bears, Keyword.INDESTRUCTIBLE)).thenReturn(false);
-
-                destroyAllPermanentsHandler.resolve(gd, entry, effect);
-
-                verify(graveyardService).destructionReplacementOptions(gd, bears, false, true);
-                verify(graveyardService, never()).tryReplaceDestruction(any(), any(), anyBoolean());
-                verifyDestroyed(bears);
-            }
-
-            @Test
             @DisplayName("Only destroys opponents' creatures when filter excludes controller")
             void onlyDestroysOpponentsCreatures() {
                 Permanent myBears = addCreature(player1Id, "Grizzly Bears");
@@ -327,7 +306,7 @@ class DestroyAllPermanentsEffectHandlerTest {
                 Card plagueWindCard = createCard("Plague Wind");
                 StackEntry entry = sorceryEntry(plagueWindCard, player1Id, null);
                 PermanentPredicate filter = new PermanentIsCreaturePredicate();
-                DestroyAllPermanentsEffect effect = new DestroyAllPermanentsEffect(filter, false, RIDER);
+                DestroyAllPermanentsEffect effect = new DestroyAllPermanentsEffect(filter, RIDER);
 
                 // Filter excludes controller's creatures (Plague Wind behavior)
                 when(predicateEvaluationService.matchesPermanentPredicate(eq(myBears), eq(filter), any())).thenReturn(false);
@@ -351,7 +330,7 @@ class DestroyAllPermanentsEffectHandlerTest {
                 Card wrathCard = createCard("Wrath of God");
                 StackEntry entry = sorceryEntry(wrathCard, player1Id, null);
                 PermanentPredicate filter = new PermanentIsCreaturePredicate();
-                DestroyAllPermanentsEffect effect = new DestroyAllPermanentsEffect(filter, true, RIDER);
+                DestroyAllPermanentsEffect effect = new DestroyAllPermanentsEffect(filter, RIDER);
 
                 when(predicateEvaluationService.matchesPermanentPredicate(eq(bears), eq(filter), any())).thenReturn(true);
                 when(predicateEvaluationService.matchesPermanentPredicate(eq(elves), eq(filter), any())).thenReturn(true);
@@ -364,7 +343,7 @@ class DestroyAllPermanentsEffectHandlerTest {
             }
 
             @Test
-            @DisplayName("Rider resolves through its handler with the destroyed count on eventValue")
+            @DisplayName("Rider resolves through its handler with the destroyed count and one controller per destroyed permanent")
             void riderReceivesDestroyedCountOnEventValue() {
                 Permanent bears = addCreature(player2Id, "Grizzly Bears");
                 Permanent elves = addCreature(player2Id, "Llanowar Elves");
@@ -388,6 +367,7 @@ class DestroyAllPermanentsEffectHandlerTest {
                 ArgumentCaptor<StackEntry> entryCaptor = ArgumentCaptor.forClass(StackEntry.class);
                 verify(riderHandler).resolve(eq(gd), entryCaptor.capture(), eq(rider));
                 assertThat(entryCaptor.getValue().getEventValue()).isEqualTo(2);
+                assertThat(entryCaptor.getValue().getEventPlayerIds()).containsExactly(player2Id, player2Id);
                 assertThat(entryCaptor.getValue().getControllerId()).isEqualTo(player1Id);
                 verify(gameOutcomeService).checkWinCondition(gd);
             }
@@ -426,7 +406,7 @@ class DestroyAllPermanentsEffectHandlerTest {
             @DisplayName("Needs a rider: a plain wipe is DestroyTargetPermanentEffect.all")
             void needsARider() {
                 org.assertj.core.api.Assertions.assertThatThrownBy(
-                                () -> new DestroyAllPermanentsEffect(new PermanentIsCreaturePredicate(), true, null))
+                                () -> new DestroyAllPermanentsEffect(new PermanentIsCreaturePredicate(), null))
                         .isInstanceOf(NullPointerException.class);
             }
 }

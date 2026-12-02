@@ -70,7 +70,9 @@ import java.util.Set;
  *
  * <p>{@code includesUnremoved} ({@link #includingUnremoved()}) widens a count over a destroy step that records its
  * departures to every permanent its instruction applied to, those that weren't destroyed (indestructible, regenerated,
- * a shield counter) included: "for each of those permanents, its controller creates …" (Soul of Emancipation). A target
+ * a shield counter) included: "for each of those permanents, its controller creates …" (Soul of Emancipation), "the
+ * controller of each of those artifacts gains life equal to its mana value" (Seeds of Innocence: one that stayed is
+ * read with its mana value as it is). A target
  * that was illegal as the step resolved was never applied to and doesn't count.
  *
  * @param kind               the kind of step read

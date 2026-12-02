@@ -890,9 +890,14 @@ public class DepartureService {
             UUID permanentId = intent.permanentId();
             DepartureSnapshot snapshot = batch.snapshots().get(permanentId);
             if (snapshot == null) {
-                boolean stayed = findOnBattlefield(gameData, permanentId) != null;
+                // Never snapshotted (indestructible): it stayed, read as it is now; its mana value still counts for
+                // "each of those permanents" (Seeds of Innocence).
+                Permanent stayedPermanent = findOnBattlefield(gameData, permanentId);
+                boolean stayed = stayedPermanent != null;
                 results.add(new DepartureResult(permanentId, stayed ? Zone.BATTLEFIELD : null, null, null, null, null,
-                        false, false, stayed ? gameQueryService.findPermanentController(gameData, permanentId) : null));
+                        false, false, stayed ? gameQueryService.findPermanentController(gameData, permanentId) : null,
+                        Set.of(), Set.of(),
+                        stayed ? gameQueryService.getPermanentManaValue(gameData, stayedPermanent) : null));
                 continue;
             }
             Integer power = snapshot.creature() ? snapshot.permanent().getLastKnownPower() : null;

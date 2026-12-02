@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.a.AjanisPridemate;
 import com.github.laxika.magicalvibes.cards.c.CrystalGolem;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.l.LionsEyeDiamond;
 import com.github.laxika.magicalvibes.cards.m.MarbleDiamond;
 import com.github.laxika.magicalvibes.cards.n.NobleElephant;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -16,7 +18,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({SeedsOfInnocence.class, CrystalGolem.class, Forest.class, LionsEyeDiamond.class,
+@CardUsed({SeedsOfInnocence.class, AjanisPridemate.class, CrystalGolem.class, Forest.class, LionsEyeDiamond.class,
         MarbleDiamond.class, NobleElephant.class})
 class SeedsOfInnocenceTest extends BaseCardTest {
 
@@ -60,6 +62,23 @@ class SeedsOfInnocenceTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(life2 + 4);
+    }
+
+    @Test
+    @DisplayName("A player's life from several artifacts is gained as one event")
+    void lifeFromSeveralArtifactsIsOneEvent() {
+        Permanent pridemate = harness.addToBattlefieldAndReturn(player1, new AjanisPridemate());
+        harness.addToBattlefield(player1, new MarbleDiamond());
+        harness.addToBattlefield(player1, new CrystalGolem());
+        int life1 = gd.playerLifeTotals.get(player1.getId());
+        castSeedsOfInnocence();
+
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(life1 + 6);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(pridemate.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test

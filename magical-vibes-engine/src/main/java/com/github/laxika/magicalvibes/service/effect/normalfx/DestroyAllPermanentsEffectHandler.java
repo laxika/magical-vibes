@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyAllPermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.EachDestroyedPermanentControllerGainsLifeEqualToManaValueEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -29,7 +28,7 @@ import org.springframework.stereotype.Component;
  * controllers as they were destroyed (CR 608.2h). It records even when nothing was destroyed.
  *
  * <p>The per-destroyed-permanent rider ({@code thenEffect}) is resolved after the destruction with the count of
- * permanents destroyed, their controllers and mana values stamped onto the entry's event values. When this effect is a
+ * permanents destroyed and their controllers stamped onto the entry's event values. When this effect is a
  * step of the resolution, the rider becomes the next step of the same entry; dispatched by another handler, it
  * resolves at once on a derived stack entry carrying those values.
  */
@@ -66,39 +65,29 @@ public class DestroyAllPermanentsEffectHandler implements NormalEffectHandlerBea
         // Controllers are captured before destruction — afterwards the permanents are gone and their
         // controller can no longer be looked up (needed by per-permanent-controller riders).
         Map<UUID, UUID> controllerByPermanentId = new HashMap<>();
-        Map<UUID, Integer> manaValueByPermanentId = new HashMap<>();
         gameData.forEachBattlefield((playerId, battlefield) -> {
             for (Permanent perm : battlefield) {
                 if (predicateEvaluationService.matchesPermanentPredicate(perm, e.filter(), filterContext)) {
                     toDestroy.add(perm);
                     controllerByPermanentId.put(perm.getId(), playerId);
-                    manaValueByPermanentId.put(perm.getId(), gameData.manaValueOf(perm.getCard()));
                 }
             }
         });
 
         DestructionSupport.BatchOutcome outcome = destructionSupport.destroyBatchWithOutcome(
-                gameData, toDestroy, entry.getCard().getName(), e.cannotBeRegenerated());
+                gameData, toDestroy, entry.getCard().getName(), false);
         entry.recordDestroyDepartures(outcome.results());
         // A permanent a replacement exiled or moved elsewhere instead of its graveyard was still destroyed
         // this way (Fumigate and Death Begets Life rulings).
         List<Permanent> destroyed = outcome.destroyed();
 
-        // Controllers and mana values stay positionally aligned so per-permanent riders can pair them.
+        // One controller per destroyed permanent, so a per-permanent rider asks a player once for each of theirs.
         List<UUID> destroyedControllerIds = new ArrayList<>();
-        List<Integer> destroyedManaValues = new ArrayList<>();
-        // "The controller of each of those artifacts gains life" (Seeds of Innocence) covers every
-        // artifact the instruction applied to, including indestructible ones that survived.
-        List<Permanent> riderPermanents =
-                e.thenEffect() instanceof EachDestroyedPermanentControllerGainsLifeEqualToManaValueEffect
-                        ? toDestroy : destroyed;
-        for (Permanent perm : riderPermanents) {
+        for (Permanent perm : destroyed) {
             UUID controllerId = controllerByPermanentId.get(perm.getId());
-            if (controllerId == null) {
-                continue;
+            if (controllerId != null) {
+                destroyedControllerIds.add(controllerId);
             }
-            destroyedControllerIds.add(controllerId);
-            destroyedManaValues.add(manaValueByPermanentId.getOrDefault(perm.getId(), 0));
         }
 
         int destroyedCount = destroyed.size();
@@ -106,14 +95,14 @@ public class DestroyAllPermanentsEffectHandler implements NormalEffectHandlerBea
         // its own window, so a question it asks before its first change (Lich's Duel Mastery's sacrifice for
         // Deadly Tempest's life loss) reruns only the rider, never the destruction.
         if (resolvesAsStep && entry.getResolvingEffectIndex() >= 0) {
-            stampRiderValues(entry, destroyedCount, destroyedControllerIds, destroyedManaValues);
+            stampRiderValues(entry, destroyedCount, destroyedControllerIds);
             entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(e.thenEffect()));
             return;
         }
 
         StackEntry thenEntry = StackEntry.derivedFrom(entry, entry.getCard(), entry.getControllerId(),
                 entry.getDescription(), List.of(e.thenEffect()), entry.getTargetId(), entry.getSourcePermanentId());
-        stampRiderValues(thenEntry, destroyedCount, destroyedControllerIds, destroyedManaValues);
+        stampRiderValues(thenEntry, destroyedCount, destroyedControllerIds);
         thenEntry.setSourcePermanentSnapshot(entry.getSourcePermanentSnapshot());
 
         EffectHandler handler = effectHandlerRegistry.getHandler(e.thenEffect());
@@ -126,10 +115,8 @@ public class DestroyAllPermanentsEffectHandler implements NormalEffectHandlerBea
         gameOutcomeService.checkWinCondition(gameData);
     }
 
-    private static void stampRiderValues(StackEntry riderEntry, int destroyedCount, List<UUID> destroyedControllerIds,
-                                         List<Integer> destroyedManaValues) {
+    private static void stampRiderValues(StackEntry riderEntry, int destroyedCount, List<UUID> destroyedControllerIds) {
         riderEntry.setEventValue(destroyedCount);
         riderEntry.setEventPlayerIds(destroyedControllerIds);
-        riderEntry.setEventManaValues(destroyedManaValues);
     }
 }

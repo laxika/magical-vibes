@@ -786,14 +786,6 @@ public class StackEntry {
                 .findFirst().orElse(null);
     }
     /**
-     * The per-permanent mana value payload behind this entry, positionally aligned with
-     * {@link #eventPlayerIds}. Stamped by {@code DestroyAllPermanentsEffectHandler} with the
-     * last-known mana value of every permanent actually destroyed (CR 608.2h), so
-     * "the controller of each of those permanents gains life equal to its mana value" riders can read
-     * a per-permanent value instead of the aggregate {@link #eventValue} count (Seeds of Innocence).
-     */
-    @Setter private List<Integer> eventManaValues = List.of();
-    /**
      * Last-known snapshot of the source permanent, set at activation time and refreshed as the source
      * leaves the battlefield. Used to evaluate source-relative amounts (e.g. counters on the source) per
      * CR 608.2h last-known information when the source left the battlefield before resolution (sacrifice
@@ -1692,7 +1684,6 @@ public class StackEntry {
         this.eventCardGraveyardEntryVersions.putAll(source.eventCardGraveyardEntryVersions);
         this.eventCardExileEntryVersions.clear();
         this.eventCardExileEntryVersions.putAll(source.eventCardExileEntryVersions);
-        this.eventManaValues = source.eventManaValues.isEmpty() ? List.of() : new ArrayList<>(source.eventManaValues);
         this.attachedPermanentSnapshot = source.attachedPermanentSnapshot;
         this.triggeringCardId = source.triggeringCardId;
         this.triggeringCardSnapshot = source.triggeringCardSnapshot;

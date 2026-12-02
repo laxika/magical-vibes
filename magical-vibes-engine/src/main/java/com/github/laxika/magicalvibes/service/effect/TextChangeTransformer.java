@@ -417,7 +417,7 @@ public final class TextChangeTransformer {
                 PermanentPredicate filter = apply(destroy.filter(), substitution);
                 CardEffect thenEffect = apply(destroy.thenEffect(), substitution);
                 yield filter == destroy.filter() && thenEffect == destroy.thenEffect() ? destroy
-                        : new DestroyAllPermanentsEffect(filter, destroy.cannotBeRegenerated(), thenEffect);
+                        : new DestroyAllPermanentsEffect(filter, thenEffect);
             }
             case ChangeColorTextEffect change -> {
                 CardSubtype excluded = replaceSubtype(change.excludedReplacementCreatureType(), substitution);

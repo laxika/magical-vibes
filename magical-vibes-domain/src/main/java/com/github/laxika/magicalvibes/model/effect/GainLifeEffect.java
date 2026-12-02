@@ -13,7 +13,11 @@ import java.util.Objects;
  *
  * <p>The amount is evaluated once against the stack entry, except for a target player: then it is evaluated for each
  * target player with that player as both the amount's controller and its target ("target player gains X life, where X
- * is the greatest power among creatures they control").
+ * is the greatest power among creatures they control"), and for {@link Subjects#eachPlayer()}: then each player's
+ * amount is evaluated with that player as the amount's controller, every one fixed before the first gain ("the
+ * controller of each of those artifacts gains life equal to its mana value" is
+ * {@code AmountThisWay(DESTROY, MANA_VALUE).includingUnremoved().controlledByYou()}, Seeds of Innocence), one life-gain
+ * event per player.
  *
  * <p>{@link Subjects#targetPlayer()} declares a benign player target. {@code declaredTarget}, when not {@code null},
  * declares a benign target that only the amount reads while the life goes elsewhere: a player for "gain 2 life for each
