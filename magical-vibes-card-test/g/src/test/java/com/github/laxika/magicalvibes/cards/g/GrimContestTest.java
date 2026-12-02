@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -136,6 +137,23 @@ class GrimContestTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Blight Mamba");
         harness.assertOnBattlefield(player2, "Horned Turtle");
         assertThat(turtle.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Neither creature deals damage when the opposing creature is an illegal target as it resolves")
+    void neitherCreatureDealsDamageWhenTheSecondTargetBecomesIllegal() {
+        Permanent turtle = harness.addToBattlefieldAndReturn(player1, new HornedTurtle());
+        Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        harness.setHand(player1, List.of(new GrimContest()));
+        addContestMana();
+        harness.castInstant(player1, 0, List.of(turtle.getId(), giant.getId()));
+        gd.playerBattlefields.get(player2.getId()).remove(giant);
+        gd.playerBattlefields.get(player1.getId()).add(giant);
+
+        harness.passBothPriorities();
+
+        assertThat(turtle.getMarkedDamage()).isZero();
+        assertThat(giant.getMarkedDamage()).isZero();
     }
 
     private void addContestMana() {

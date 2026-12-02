@@ -113,12 +113,21 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
      * last attached to nothing (CR 704.5m), so it names nothing (Followed Footsteps' ruling). With
      * {@code lastAttached}, "the creature it was last enchanting" (Bind the Monster's ruling): such an unattached
      * last-known source still names the host the stack entry recorded as the ability triggered or was activated,
-     * whether or not that host is still on the battlefield.
+     * whether or not that host is still on the battlefield. With {@code onlyIfHostLeft} as well, it names that host
+     * only once the host has left the battlefield too: an Aura that fell off a host that stayed (CR 704.5m) last
+     * existed enchanting nothing, so it names nothing (Dizzying Gaze).
      *
-     * @param creature     "enchanted creature" / "equipped creature" rather than "enchanted permanent"
-     * @param lastAttached an unattached last-known source still names the host the entry recorded
+     * @param creature       "enchanted creature" / "equipped creature" rather than "enchanted permanent"
+     * @param lastAttached   an unattached last-known source still names the host the entry recorded
+     * @param onlyIfHostLeft with {@code lastAttached}: only when that recorded host has left the battlefield
      */
-    record Attached(boolean creature, boolean lastAttached) implements PermanentSubject {
+    record Attached(boolean creature, boolean lastAttached, boolean onlyIfHostLeft) implements PermanentSubject {
+
+        public Attached {
+            if (onlyIfHostLeft && !lastAttached) {
+                throw new IllegalArgumentException("onlyIfHostLeft narrows lastAttached");
+            }
+        }
 
         /** "Enchanted permanent": the host, whatever it is. */
         public Attached() {
@@ -128,6 +137,11 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
         /** "Enchanted permanent" or, with {@code creature}, "enchanted creature", read as the source last existed. */
         public Attached(boolean creature) {
             this(creature, false);
+        }
+
+        /** {@link #Attached(boolean)}; with {@code lastAttached}, the host the entry recorded once the source left. */
+        public Attached(boolean creature, boolean lastAttached) {
+            this(creature, lastAttached, false);
         }
 
         @Override

@@ -34,6 +34,8 @@ public final class Subjects {
     private static final PermanentSubject ATTACHED = new PermanentSubject.Attached();
     private static final PermanentSubject ATTACHED_CREATURE = new PermanentSubject.Attached(true);
     private static final PermanentSubject LAST_ATTACHED_CREATURE = new PermanentSubject.Attached(true, true);
+    private static final PermanentSubject LAST_ATTACHED_CREATURE_THAT_LEFT =
+            new PermanentSubject.Attached(true, true, true);
     private static final PermanentSubject ATTACHED_OR_SOURCE = new PermanentSubject.AttachedOrSource();
     private static final PermanentSubject ATTACHED_AT_TRIGGER = new PermanentSubject.AttachedAtTrigger();
     private static final PermanentSubject TRIGGERING = new PermanentSubject.Triggering();
@@ -163,6 +165,15 @@ public final class Subjects {
      */
     public static PermanentSubject lastAttachedCreature() {
         return LAST_ATTACHED_CREATURE;
+    }
+
+    /**
+     * {@link #lastAttachedCreature()}, except that an Aura that fell off a creature that stayed on the battlefield names
+     * nothing (it last existed enchanting nothing, CR 608.2h, 704.5m); the recorded host is named only once it left
+     * too (Dizzying Gaze: the enchanted creature died before the ability resolved).
+     */
+    public static PermanentSubject lastAttachedCreatureThatLeft() {
+        return LAST_ATTACHED_CREATURE_THAT_LEFT;
     }
 
     /** "This creature ... If it's an Aura, enchanted creature ... instead": the host while attached, else the source. */

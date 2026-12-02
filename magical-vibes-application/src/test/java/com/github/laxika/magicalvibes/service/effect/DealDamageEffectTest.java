@@ -9,11 +9,13 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
@@ -25,6 +27,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** The damage a triggered ability has the permanent its trigger event was about deal (CR 608.2h). */
 @CardUsed({GrizzlyBears.class, HillGiant.class, VampireNighthawk.class})
@@ -87,6 +90,44 @@ class DealDamageEffectTest extends BaseCardTest {
                 new GainLifeEffect(new AmountThisWay(StepKind.DEAL_DAMAGE)));
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(22);
+    }
+
+    @Test
+    @DisplayName("Each creature of a set deals damage equal to its power to itself only, as its own source")
+    void eachCreatureDealsItsPowerToItself() {
+        Permanent nighthawk = harness.addToBattlefieldAndReturn(player1, new VampireNighthawk());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+
+        resolveDealtBy(bears, null, DealDamageEffect.eachToItself(Subjects.allCreatures(), new SourcePower()),
+                new GainLifeEffect(new AmountThisWay(StepKind.DEAL_DAMAGE)));
+
+        assertThat(nighthawk.getMarkedDamage()).isEqualTo(2);
+        assertThat(giant.getMarkedDamage()).isEqualTo(3);
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        // Vampire Nighthawk's lifelink (2), then the step's 7 damage.
+        assertThat(gd.getLife(player1.getId())).isEqualTo(29);
+    }
+
+    @Test
+    @DisplayName("A set dealing damage to itself names no target")
+    void eachToItselfRefusesATarget() {
+        assertThatThrownBy(() -> DealDamageEffect.eachToItself(Subjects.target(), new SourcePower()))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("A target permanent deals the damage to the permanent the trigger event was about")
+    void targetDealsDamageToTheTriggeringPermanent() {
+        Permanent nighthawk = harness.addToBattlefieldAndReturn(player1, new VampireNighthawk());
+        Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+
+        resolveDealtBy(giant, nighthawk.getId(),
+                DealDamageEffect.to(Subjects.triggering(), 2).dealtBy(Subjects.target()));
+
+        assertThat(giant.getMarkedDamage()).isEqualTo(2);
+        assertThat(nighthawk.getMarkedDamage()).isZero();
         assertThat(gd.getLife(player1.getId())).isEqualTo(22);
     }
 }

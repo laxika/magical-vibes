@@ -21,7 +21,7 @@ public record OpponentsCantCastSpellsMatchingPredicateEffect(CardPredicate predi
 
     public OpponentsCantCastSpellsMatchingPredicateEffect {
         if (!(players instanceof PlayerSubject.Each)
-                && !(players instanceof PlayerSubject.ControllerOf(PermanentSubject.Attached(boolean creature, boolean last))
+                && !(players instanceof PlayerSubject.ControllerOf(PermanentSubject.Attached(boolean creature, boolean last, boolean hostLeft))
                 && !creature && !last)) {
             throw new IllegalArgumentException("Unsupported players for a static restriction: " + players);
         }

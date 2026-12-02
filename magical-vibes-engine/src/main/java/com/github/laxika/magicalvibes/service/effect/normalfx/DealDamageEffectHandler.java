@@ -496,7 +496,9 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
     /**
      * Damage each permanent {@code dealers} names deals itself (CR 120.1; CR 608.2h: the object as it exists, or as it
      * most recently existed, does it). The recipients are found once, before any damage (CR 608.2h): the effect's
-     * targets (a target group's for the bite), the source ("to this creature"), each permanent of a set with the
+     * targets (a target group's for the bite), the source ("to this creature"), the permanent the trigger event was
+     * about ("to that creature"), each dealer itself ("deals damage to
+     * itself", {@code eachToItself}), each permanent of a set with the
      * players {@code players} names, or the players. Then each dealer in turn: a target dealer as it is, nothing once
      * it has left (CR 608.2b; a noncreature has no power, CR 208.3, so a power amount is 0); any other as it is or last existed
      * ({@link DamageSupport#dealerAsItIsOrWas}); its amount evaluated with it as the amount's source (0 deals nothing,
@@ -527,10 +529,14 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
             if (e.players() != null) {
                 players = subjectResolutionService.players(gameData, entry, e, e.players());
             }
-        } else if (e.subject() instanceof PermanentSubject.Source) {
-            Permanent source = subjectResolutionService.permanent(gameData, entry, e, e.subject());
-            targets = source != null && damageSupport.isAnyTargetDamageRecipient(gameData, source)
-                    ? List.of(source.getId()) : List.of();
+        } else if (e.dealtToItself()) {
+            // Each dealer is its own recipient, read with it below.
+            targets = List.of();
+        } else if (e.subject() instanceof PermanentSubject.Source
+                || e.subject() instanceof PermanentSubject.Triggering) {
+            Permanent named = subjectResolutionService.permanent(gameData, entry, e, e.subject());
+            targets = named != null && damageSupport.isAnyTargetDamageRecipient(gameData, named)
+                    ? List.of(named.getId()) : List.of();
         } else if (e.recipient() == Recipient.ANY_TARGET && e.targetGroup() >= 0) {
             // The bite to any target reads its recipient group's target, whatever the entry's primary target is.
             targets = entry.targetsForGroup(e.targetGroup()).stream().limit(1).toList();
@@ -581,7 +587,7 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
                     || gameQueryService.damageCantBePreventedFromSource(gameData, dealer);
             try {
                 dealOneDealersDamage(gameData, entry, e, dealing, dealer, controllerId, damage, perDealerPlayers,
-                        players, set, targets, excess);
+                        players, set, e.dealtToItself() ? itselfIfDamageable(gameData, dealerId) : targets, excess);
             } finally {
                 gameData.unpreventableDamageInProgress = previousUnpreventable;
             }
@@ -625,6 +631,13 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
                 }
             }
         }
+    }
+
+    /** "To itself": the dealer, if it is still on the battlefield as a creature, planeswalker or battle (CR 120.1). */
+    private List<UUID> itselfIfDamageable(GameData gameData, UUID dealerId) {
+        Permanent itself = gameQueryService.findPermanentById(gameData, dealerId);
+        return itself != null && damageSupport.isAnyTargetDamageRecipient(gameData, itself)
+                ? List.of(dealerId) : List.of();
     }
 
     /**

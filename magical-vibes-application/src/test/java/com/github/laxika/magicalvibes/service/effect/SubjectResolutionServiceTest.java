@@ -109,6 +109,7 @@ import static com.github.laxika.magicalvibes.model.effect.Subjects.triggeringPla
 import static com.github.laxika.magicalvibes.model.effect.Subjects.triggeringSpell;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.attachedCreature;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.lastAttachedCreature;
+import static com.github.laxika.magicalvibes.model.effect.Subjects.lastAttachedCreatureThatLeft;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.bandmatesOf;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.createdThisResolution;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.triggeringAttackers;
@@ -516,6 +517,40 @@ class SubjectResolutionServiceTest extends BaseCardTest {
 
             assertThat(subjects.permanentIds(gd, entry, EFFECT, attached())).isEmpty();
             assertThat(subjects.permanentIds(gd, entry, EFFECT, attachedCreature())).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("lastAttachedCreatureThatLeft()")
+    class LastAttachedCreatureThatLeft {
+
+        @Test
+        @DisplayName("Is the creature the Aura was last enchanting once both left")
+        void auraThatLeftUnattachedAfterItsHost() {
+            Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+            Permanent pacifism = attach(player1, new Pacifism(), bears);
+            StackEntry entry = entry(player1, null, pacifism.getId());
+            entry.setAttachedPermanentSnapshot(new Permanent(bears));
+            leaveBattlefield(bears);
+            pacifism.setAttachedTo(null);
+            leaveBattlefield(pacifism);
+
+            assertThat(subjects.permanentIds(gd, entry, EFFECT, lastAttachedCreatureThatLeft()))
+                    .containsExactly(bears.getId());
+        }
+
+        @Test
+        @DisplayName("Is nothing when the Aura fell off a creature that stayed")
+        void auraThatFellOffAHostThatStayed() {
+            Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+            Permanent pacifism = attach(player1, new Pacifism(), bears);
+            StackEntry entry = entry(player1, null, pacifism.getId());
+            entry.setAttachedPermanentSnapshot(new Permanent(bears));
+            pacifism.setAttachedTo(null);
+            leaveBattlefield(pacifism);
+
+            assertThat(permanents(entry, lastAttachedCreatureThatLeft())).isEmpty();
+            assertThat(permanents(entry, lastAttachedCreature())).containsExactly(bears);
         }
     }
 

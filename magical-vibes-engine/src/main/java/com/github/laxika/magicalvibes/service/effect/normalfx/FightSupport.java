@@ -105,27 +105,6 @@ public class FightSupport {
         dealMutualDamage(gameData, entry, second, first, secondPower);
     }
 
-    public void dealToughnessDamageToEachOther(GameData gameData, StackEntry entry,
-                                               Permanent first, Permanent second) {
-        if (first == null || second == null) {
-            return;
-        }
-        // Both amounts are read before either deals damage, so an infect source's -1/-1 counters
-        // on one creature do not shrink the damage the other creature deals (simultaneous damage).
-        int firstDamage = Math.max(0, gameQueryService.getEffectiveToughness(gameData, first));
-        int secondDamage = Math.max(0, gameQueryService.getEffectiveToughness(gameData, second));
-        dealMutualDamage(gameData, entry, first, second, firstDamage);
-        dealMutualDamage(gameData, entry, second, first, secondDamage);
-    }
-
-    private void dealMutualDamage(GameData gameData, StackEntry entry, Permanent source,
-                                  Permanent recipient, boolean usePower) {
-        int baseDamage = usePower
-                ? gameQueryService.getPowerBasedDamage(gameData, source)
-                : Math.max(0, gameQueryService.getEffectiveToughness(gameData, source));
-        dealMutualDamage(gameData, entry, source, recipient, baseDamage);
-    }
-
     private void dealMutualDamage(GameData gameData, StackEntry entry, Permanent source,
                                    Permanent recipient, int baseDamage) {
         StackEntry damageEntry = StackEntry.carrier(source.getCard(), gameQueryService.findPermanentController(gameData, source.getId()),

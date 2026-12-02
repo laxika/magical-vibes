@@ -18,14 +18,13 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageDividedEvenlyAmongCreaturesTargetControlsEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageToEachPlayerAndTheirCreaturesEqualToControlledCreatureCountEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageToEndStepPlayerUnlessOpponentWasDealtDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageToTargetAndTheirCreaturesEffect;
-import com.github.laxika.magicalvibes.model.effect.EachCreatureDealsPowerDamageToItselfEffect;
-import com.github.laxika.magicalvibes.model.effect.EnchantedCreatureDealsDamageToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -132,7 +131,7 @@ class PrePoolDamageChecksTest extends BaseCardTest {
         void eachCreatureToItself() {
             Permanent bears = shielded(addCreatureReady(player2, new GrizzlyBears()));
             Prevention.addOnPermanent(gd, PreventDamageEffect.allByTargetCreatures(), bears.getId());
-            redAbility(null, new EachCreatureDealsPowerDamageToItselfEffect(null));
+            redAbility(null, DealDamageEffect.eachToItself(Subjects.allCreatures(), new SourcePower()));
             chooseShieldFirst(bears, 3);
         }
     }
@@ -177,7 +176,7 @@ class PrePoolDamageChecksTest extends BaseCardTest {
             Permanent aura = harness.addToBattlefieldAndReturn(player1, new Pacifism());
             aura.setAttachedTo(pyromancer.getId());
             resolve(aura.getCard(), target.getId(), aura.getId(),
-                    new EnchantedCreatureDealsDamageToTargetCreatureEffect(2, null));
+                    DealDamageEffect.toTargetCreature(2).dealtBy(Subjects.attachedCreature()));
         }
     }
 

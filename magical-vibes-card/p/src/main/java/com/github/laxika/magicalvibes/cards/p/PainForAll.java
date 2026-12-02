@@ -1,11 +1,11 @@
 package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.EnchantedCreatureDealsPowerDamageToAnyTargetEffect;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -42,7 +42,7 @@ public class PainForAll extends Card {
                 "Target must be any other target");
         target(anyTarget)
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        new EnchantedCreatureDealsPowerDamageToAnyTargetEffect());
+                        DealDamageEffect.toAnyTarget(new SourcePower()).dealtBy(Subjects.lastAttachedCreature()));
 
         addTrigger(Triggers.enchantedCreatureDealtDamage(),
                 DealDamageEffect.to(Subjects.eachOpponent(), new EventValue()).byTriggeringPermanent());

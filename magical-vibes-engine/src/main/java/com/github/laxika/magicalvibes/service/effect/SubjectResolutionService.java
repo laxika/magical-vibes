@@ -1543,7 +1543,7 @@ public class SubjectResolutionService {
             return namesPlayer(gameData, source, controllerId, playerId, included)
                     && !namesPlayer(gameData, source, controllerId, playerId, excluded);
         }
-        if (players instanceof PlayerSubject.ControllerOf(PermanentSubject.Attached(boolean creature, boolean last))
+        if (players instanceof PlayerSubject.ControllerOf(PermanentSubject.Attached(boolean creature, boolean last, boolean hostLeft))
                 && !creature && !last) {
             if (playerId == null || source == null || source.getAttachedTo() == null) {
                 return false;
@@ -2124,6 +2124,14 @@ public class SubjectResolutionService {
      */
     private List<UUID> attachedIds(Context ctx, PermanentSubject.Attached attached) {
         UUID hostId = attachedId(ctx, attached.lastAttached());
+        if (attached.onlyIfHostLeft() && hostId != null && ctx.entry() != null
+                && ctx.entry().getAttachedPermanentSnapshot() != null
+                && hostId.equals(ctx.entry().getAttachedPermanentSnapshot().getId())
+                && unattachedLastKnownSource(ctx)
+                && gameQueryService.findPermanentById(ctx.gameData(), hostId) != null) {
+            // The Aura fell off a host that stayed: it last existed enchanting nothing (CR 608.2h, 704.5m).
+            return List.of();
+        }
         if (attached.creature() && hostId != null && ctx.entry() != null) {
             Permanent host = gameQueryService.findPermanentById(ctx.gameData(), hostId);
             if (host != null && !gameQueryService.isCreature(ctx.gameData(), host)) {
@@ -2131,6 +2139,16 @@ public class SubjectResolutionService {
             }
         }
         return listOf(hostId);
+    }
+
+    /** Whether the source has left the battlefield and last existed there attached to nothing. */
+    private boolean unattachedLastKnownSource(Context ctx) {
+        UUID sourceId = ctx.entry().getSourcePermanentId();
+        if (sourceId != null && gameQueryService.findPermanentById(ctx.gameData(), sourceId) != null) {
+            return false;
+        }
+        Permanent snapshot = ctx.sourceSnapshot();
+        return snapshot == null || snapshot.getAttachedTo() == null;
     }
 
     /**

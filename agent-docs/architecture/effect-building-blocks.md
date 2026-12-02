@@ -210,7 +210,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   event), `exilingDamagedCreaturesThatWouldDie()` / `exilingPermanentsDealtDamage()` / `cantBeRegenerated()` on a set; `sweepsBoard()` for
   an all-player set (`BoardWipeEffect`). Run Damage R: the rider `dealtBy(PermanentSubject dealers)` (each dealer deals its own
   damage through `entryDealtByPermanent`, amount per dealer, recipients found once; a target dealer nothing once gone, CR 608.2b), factories
-  `bite([g, g'[, n]])`, `toTargetOfGroup`, `toTargetPermanentOfGroup`, `targetCreatureToItself(n)`, `toEachOther(dealer, set, amount)`. Run X: the
+  `bite([g, g'[, n]])`, `toTargetOfGroup`, `toTargetPermanentOfGroup`, `targetCreatureToItself(n)`, `toEachOther(dealer, set, amount)`;
+  entry 16 P11: `eachToItself(set, amount)` (each dealer of a non-target set to itself only, at once), a target dealer to the
+  triggering permanent (`to(triggering(), n).dealtBy(target())`), and "each deals damage equal to its toughness to the other" as
+  `SequenceEffect.simultaneous` of two group bites with `SourceToughness` (one damage event). Run X: the
   rider `excessToControllerInstead()` / `excessToControllerInsteadIfDealerHasTrample()` (one target creature; excess worked out before the
   damage, dealt to the controller in the same event, the event value; CR 120.4a). Every kind: one permanent-damage path (D24), DEAL_DAMAGE
   begun, one excess tracker (CR 120.4a, 120.10; the dealer's deathtouch), the win check. The creature kinds loop over the effect's

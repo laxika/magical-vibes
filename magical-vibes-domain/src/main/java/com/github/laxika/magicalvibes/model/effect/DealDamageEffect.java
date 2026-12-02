@@ -52,8 +52,8 @@ import java.util.Objects;
  * <p>Damage another permanent deals ("target creature you control deals damage equal to its power to …", "each Wolf
  * you control deals …", "enchanted creature deals 1 damage to its owner") is the rider {@link #dealtBy} on any of
  * these forms, with the bite factories {@link #bite()}, {@link #toTargetOfGroup}, {@link #toTargetPermanentOfGroup},
- * {@link #targetCreatureToItself} and {@link #toEachOther}; the permanent the trigger event was about is
- * {@link #byTriggeringPermanent}.
+ * {@link #targetCreatureToItself}, {@link #eachToItself} and {@link #toEachOther}; the permanent the trigger event was
+ * about is {@link #byTriggeringPermanent}.
  *
  * <p>A set over every player's permanents ({@code controlledBy(eachPlayer(), …)}) is a board sweep for the AI
  * ({@link #sweepsBoard()}), and so is a non-target dealer's set.
@@ -241,7 +241,8 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
             subject = subject == null ? Subjects.target() : subject;
             requirePermanentRecipientComponents(recipient, subject, targetFilter, playerRelation, targetGroup,
                     damageSource, alwaysUnpreventable, unpreventableWhen, cantRegenerate,
-                    preventRegenerationWithoutDamage, exile, recordDamageDealt);
+                    preventRegenerationWithoutDamage, exile, recordDamageDealt,
+                    dealers != null && subject.equals(dealers));
         }
         if (excessRedirect != ExcessRedirect.NONE && (recipient != Recipient.CREATURE
                 || !(subject instanceof PermanentSubject.Target)
@@ -280,9 +281,11 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
         }
         if (recipient == Recipient.CREATURE && !(subject instanceof PermanentSubject.Target
                 || subject instanceof PermanentSubject.Source
-                || subject instanceof PermanentSubject.TargetDeclaredElsewhere)) {
-            throw new IllegalArgumentException("Another permanent deals creature damage to a target or the source: "
-                    + subject);
+                || subject instanceof PermanentSubject.Triggering
+                || subject instanceof PermanentSubject.TargetDeclaredElsewhere
+                || subject.equals(dealers))) {
+            throw new IllegalArgumentException("Another permanent deals creature damage to a target, the source, the "
+                    + "triggering permanent or itself: " + subject);
         }
         if ((players instanceof PlayerSubject.ControllerOf controllerOf && !controllerOf.permanent().equals(dealers))
                 || (players instanceof PlayerSubject.OwnerOf ownerOf && !ownerOf.permanent().equals(dealers))) {
@@ -324,7 +327,8 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
                                                             DamageSource damageSource, boolean alwaysUnpreventable,
                                                             Condition unpreventableWhen, boolean cantRegenerate,
                                                             boolean preventRegenerationWithoutDamage,
-                                                            ExileIfItWouldDie exile, boolean recordDamageDealt) {
+                                                            ExileIfItWouldDie exile, boolean recordDamageDealt,
+                                                            boolean dealtToItself) {
         if (damageSource == DamageSource.EVENT_DAMAGE_SOURCE) {
             throw new IllegalArgumentException("Only player damage is dealt by the event's damage source");
         }
@@ -336,7 +340,8 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
             if (recipient != Recipient.CREATURE) {
                 throw new IllegalArgumentException("Only creature damage takes a non-target subject: " + subject);
             }
-            if (!(subject instanceof PermanentSubject.Source || subject instanceof PermanentSubject.Triggering
+            if (!(dealtToItself || subject instanceof PermanentSubject.Source
+                    || subject instanceof PermanentSubject.Triggering
                     || subject instanceof PermanentSubject.Attached
                     || subject instanceof PermanentSubject.AttachedAtTrigger
                     || subject instanceof PermanentSubject.ThisWay
@@ -498,6 +503,27 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
     /** "Target creature deals damage to itself equal to {@code powerMultiplier} times its power." */
     public static DealDamageEffect targetCreatureToItself(int powerMultiplier) {
         return toTargetCreature(power(powerMultiplier)).dealtBy(Subjects.target());
+    }
+
+    /**
+     * "Each [creature of the set] deals damage to itself equal to [amount]" (Wave of Reckoning, Solar Blaze; "each
+     * tapped creature", The Akroan War): the set is found once as the effect is applied (CR 608.2h), each of its
+     * permanents deals the damage to itself only, as its own source (its lifelink, deathtouch, infect and wither
+     * apply), the amount evaluated for each with it as the amount's source, every dealer's damage dealt at once.
+     */
+    public static DealDamageEffect eachToItself(PermanentSubject set, DynamicAmount damage) {
+        if (set.declaresTarget()) {
+            throw new IllegalArgumentException("A set dealing damage to itself names no target: " + set);
+        }
+        return new DealDamageEffect(damage, Recipient.CREATURE, set, null, PlayerRelation.ANY, -1,
+                DamageSource.ABILITY_SOURCE, false, null, false, false, false, ExileIfItWouldDie.NONE, false, null,
+                false, set, ExcessRedirect.NONE);
+    }
+
+    /** Whether each dealer deals the damage to itself ({@link #eachToItself}). */
+    public boolean dealtToItself() {
+        return dealers != null && !dealers.declaresTarget() && recipient == Recipient.CREATURE
+                && subject.equals(dealers);
     }
 
     /**
@@ -991,8 +1017,10 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
      * activated-ability ranking aim the dealer, its own creature, as an opposing target); a target creature dealing
      * damage to each other creature declares the creature, harmful when the creatures dealt damage are its own
      * controller's (Alpha Brawl); a target permanent dealing damage to players declares a permanent, harmful,
-     * the card's target filter naming which (a creature; Enchanter's Bane's enchantment); "deals damage to target
-     * player" is harmful; a non-target dealer's set declares nothing. {@code null}: the recipient's spec.
+     * the card's target filter naming which (a creature; Enchanter's Bane's enchantment); a target permanent dealing
+     * damage to the permanent the trigger event was about declares a benign permanent, the card's target filter naming
+     * which (Swooping Pteranodon's land); "deals damage to target player" is harmful; a non-target dealer's set
+     * declares nothing. {@code null}: the recipient's spec.
      */
     private TargetSpec dealerTargetSpec() {
         if (readsTwoTargetGroups() && recipient == Recipient.CREATURE) {
@@ -1009,6 +1037,10 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
             return dealersControllerHit
                     ? TargetSpec.harmful(TargetPredicates.creature())
                     : TargetSpec.benign(TargetPredicates.creature());
+        }
+        if (recipient == Recipient.CREATURE && subject instanceof PermanentSubject.Triggering
+                && dealers.declaresTarget()) {
+            return TargetSpec.benign(TargetPredicates.permanent());
         }
         if (recipient == Recipient.PLAYERS) {
             if (dealers.declaresTarget()) {
@@ -1059,13 +1091,14 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
     }
 
     /**
-     * A permanent damaging itself is no damage it can aim at a creature, so {@link Subjects#source()} answers no; nor
-     * is player damage. Damage to several permanents or targets at once answers no to both: {@link DamageDealingEffect}
+     * A permanent damaging itself is no damage it can aim at a creature, so {@link Subjects#source()} and
+     * {@link #eachToItself} answer no; nor is player damage. Damage to several permanents or targets at once answers
+     * no to both: {@link DamageDealingEffect}
      * describes damage to one target, and its readers score it so.
      */
     @Override
     public boolean canDamageCreatures() {
-        if (dealers != null && dealers.declaresTarget()) {
+        if (dealers != null && (dealers.declaresTarget() || dealtToItself())) {
             return false;
         }
         return recipient != Recipient.PLAYER_OR_PLANESWALKER && !recipient.namesPlayers()

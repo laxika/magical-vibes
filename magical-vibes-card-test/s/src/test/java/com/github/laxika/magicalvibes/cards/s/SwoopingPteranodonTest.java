@@ -177,4 +177,23 @@ class SwoopingPteranodonTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
         assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(target.getCard());
     }
+
+    @Test
+    @DisplayName("The land deals no damage once it has left the battlefield")
+    void landThatLeftDealsNoDamage() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
+
+        harness.castFromHand(player1, new SwoopingPteranodon(), "{3}{R}{W}");
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.passBothPriorities();
+
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        harness.handlePermanentChosen(player1, land.getId());
+        gd.playerBattlefields.get(player1.getId()).remove(land);
+        harness.withAutoStop(TurnStep.END_STEP, () -> harness.passBothPriorities());
+
+        assertThat(target.getMarkedDamage()).isZero();
+    }
 }

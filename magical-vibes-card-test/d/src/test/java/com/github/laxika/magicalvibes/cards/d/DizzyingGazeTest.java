@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -92,6 +93,7 @@ class DizzyingGazeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing when the Aura fell off a creature that stayed: it last enchanted no creature")
     void doesNothingIfAuraIsUnattachedWhenAbilityResolves() {
         Permanent aura = addAuraToCreature(new CinderCrawler());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new WelkinHawk());

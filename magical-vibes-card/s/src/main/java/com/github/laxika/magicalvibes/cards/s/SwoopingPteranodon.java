@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DelayedTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
@@ -11,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedEndStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetLandDealsDamageToTriggeringCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
@@ -41,6 +41,6 @@ public class SwoopingPteranodon extends Card {
                         new GrantKeywordEffect(Set.of(Keyword.FLYING, Keyword.HASTE), Subjects.target()),
                         new RegisterDelayedEndStepTriggerEffect(
                                 List.of(new DelayedTargetGroup(TargetFilters.land(), 1, 1)),
-                                new TargetLandDealsDamageToTriggeringCreatureEffect())));
+                                DealDamageEffect.to(Subjects.triggering(), 3).dealtBy(Subjects.target()))));
     }
 }
