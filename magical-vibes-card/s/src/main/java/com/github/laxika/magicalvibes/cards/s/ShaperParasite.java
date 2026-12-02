@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -17,7 +17,7 @@ public class ShaperParasite extends Card {
 
     public ShaperParasite() {
         addMorph("{2}{U}");
-        addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS), new ChooseOneForTargetCreatureEffect(List.of(
+        addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS), ChooseOneForTargetPermanentEffect.creature(List.of(
                 new ChooseOneEffect.ChooseOneOption("Gets +2/-2", BoostEffect.target(2, -2)),
                 new ChooseOneEffect.ChooseOneOption("Gets -2/+2", BoostEffect.target(-2, 2)))));
     }

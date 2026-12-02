@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveKeywordEffect;
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -23,7 +23,7 @@ public class Urborg extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new ChooseOneForTargetCreatureEffect(List.of(
+                List.of(ChooseOneForTargetPermanentEffect.creature(List.of(
                         new ChooseOneEffect.ChooseOneOption("It loses first strike",
                                 new RemoveKeywordEffect(Keyword.FIRST_STRIKE, Subjects.target())),
                         new ChooseOneEffect.ChooseOneOption("It loses swampwalk",

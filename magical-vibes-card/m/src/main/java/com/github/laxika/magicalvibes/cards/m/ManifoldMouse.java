@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
@@ -38,7 +38,7 @@ public class ManifoldMouse extends Card {
                         new PermanentControlledBySourceControllerPredicate())),
                 "Target must be a Mouse you control"))
                 .addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
-                        new ChooseOneForTargetCreatureEffect(List.of(
+                        ChooseOneForTargetPermanentEffect.creature(List.of(
                                 new ChooseOneEffect.ChooseOneOption("Double strike",
                                         new GrantKeywordEffect(Keyword.DOUBLE_STRIKE, Subjects.target())),
                                 new ChooseOneEffect.ChooseOneOption("Trample",

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
@@ -29,7 +29,7 @@ public class ElspethResplendent extends Card {
     public ElspethResplendent() {
         addActivatedAbility(new ActivatedAbility(
                 false, null,
-                List.of(new ChooseOneForTargetCreatureEffect(List.of(
+                List.of(ChooseOneForTargetPermanentEffect.creature(List.of(
                         counterMode("Flying", CounterType.FLYING),
                         counterMode("First strike", CounterType.FIRST_STRIKE),
                         counterMode("Lifelink", CounterType.LIFELINK),

@@ -19,9 +19,9 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 571 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 569 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
-ledger steps `entry 16 F1` to `entry 16 F5`); and 22 step-10 lines stay on their own records. The retired effect merge
+ledger steps `entry 16 F1` to `entry 16 F5`); and 21 step-10 lines stay on their own records. The retired effect merge
 plan's sibling merges are all done (the last, `TapCreatureCost`, ledger step `entry 16 M16`). One line each: the class or
 card, what it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
 
@@ -57,7 +57,6 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - The cost pairs beside `MayEffect` (one cost per verb with a subject, CR 118.12's "if you do" being the choice to pay); P4 folded `PutTypedCounterOnSourceCost` and the P/T-shaped counter cost into `PutCounterOnSourceCost(CounterType)`, `ReturnCreatureToHandCost` into `ReturnPermanentToHandCost`, `ExileCreatureCost` into `ExilePermanentCost` (which gained the spell path); P4b folded `SacrificeCreatureCost` into `SacrificePermanentCost.creature()` / `anotherCreature()` with tracking withers. Left: (1) the source as a subject, one decision for three verbs: `SacrificeSelfCost` (1,255 card files), `ExileSelfCost`, `ExileSelfFromGraveyardCost`, `ReturnSelfToHandCost`, and the granter's `SacrificeSourceEquipmentCost` / `ExileSourceEquipmentCost`; (2) the counts: any number (`SacrificeAnyNumberOfPermanentsCost`, `ReturnAnyNumberOfPermanentsToHandCost`, `ExileAnyNumberOfCardsFromHandCost` / `…FromGraveyardCost`), X (`SacrificeXPermanentsCost`, `ExileXCardsFromGraveyardCost`), all (`SacrificeAllMatchingPermanentsCost`), half (`SacrificeFractionRoundedUpCost`), one or N graveyard cards (`ExileCardFromGraveyardCost`, `ExileNCardsFromGraveyardCost`, `ExileNCardsFromSingleGraveyardCost`, `ExileTopCardOfGraveyardCost`), the whole graveyard (`ExileGraveyardCost`, no card file), named cards (`ExileCardsCost(CardSubject)`), cards from hand (`ExileCardFromHandCost`); stay (one card or rule each): `SacrificeCreaturesWithTotalPowerCost`, `SacrificeDistinctNamePermanentsCost`, `SacrificePermanentsSequenceCost`, `ExileArtifactsWithTotalManaValueCost`, `ExileInstantOrSorcerySpellCost` (a spell), `ExileTopCardOfLibraryCost`, `ReturnCardFromGraveyardToHandCost` (a graveyard card, not a permanent), `PutCounterOnOpponentCreatureCost` (cumulative upkeep: a creature chosen per counter) beside `PutCounterOnControlledCreatureCost`.
 - `PayLifeOrPayManaCost` (Redirect Lightning, the Defiler units): stays beside `AnyOfCost` (orchestrator's decision U7 Q5).
 - Rescuer Sphinx, Mariposa Military Base, Channel (the last of May's 11): unique (as-enters choices; Channel is a timed special action).
-- Choose-one for a target, `ChooseOneForTargetCreatureEffect` / `ChooseOneForTargetPermanentEffect`: folding needs the per-mode AI polarity and keeps the permanent form's no-target prompt.
 - `RegisterGlobalTriggeredAbilityUntilEndOfNextTurnEffect` (Season of the Bold, Nuka-Nuke Launcher): its watched player is a permanent target's controller or the defending player, which `RegisterGlobalTriggeredAbilityEffect` can't take (three new parts for two cards).
 - Boost: the `StaticBoostEffect` family (per-creature amounts, a layered set), the while-tapped record, the chosen-type and Hand of Vecna records (a choice at resolution); `BoostOpponentCreaturesByPoisonCountersEffect` and `BoostOwnCreaturesAttackingPlayersByDefendingPlayerCreatureCountEffect` fold onto `BoostEffect.each` once its `BOOSTED` amounts read per permanent of a set.
 - Counters: `RemoveAllCountersFromTargetPermanentEffect` (every kind and player counters: its own verb), `RemoveAllCountersAsCostEffect` (a cost), Bomb Squad's fused record, the as-enters removals (Thief of Blood, Sin), `PutCounterOnEachControlledPermanentOfChosenSubtypeEffect` (a choice at resolution, one card): stay.
@@ -68,7 +67,7 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Other: `SacrificeEachMatchingPermanentEffect` (7 cards), `RegenerateAllOwnCreaturesEffect` (6), the reveal heads, Mirrorform's copier set (`EachControlledPermanentBecomesCopyOfTargetNonAuraPermanentEffect`): not audited for a fold yet.
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files).
 
-#### Blocked records by cause (571)
+#### Blocked records by cause (569)
 
 #### The first half prompts mid-step (blocked-step-model) (24)
 
@@ -500,7 +499,7 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `EachOtherPlayerDrawsCardEffect`: the 4 non-gift files moved (Words of Wisdom, Deadpool Trading Card, Master of the Feast to DrawCardEffect(1, eachOpponent()); Baleful Mastery to ChoosePlayerEffect.opponent() + DrawCardEffect(1, playersThisWay(CHOOSE)), its multiplayer ruling).
 - `TargetOpponentCreatesTokenEffect`: declares no target and derives the opponent (two players): the target or promised opponent must reach the entry before it can be a subject; also fires the gift-given event.
 
-#### Other (each note names the missing part) (197)
+#### Other (each note names the missing part) (195)
 
 - `ActivePlayerDiscardsHandThenDrawsEffect`: not a step-model problem (draw is a fixed 3, reads no step); the record survives only to declare Oath of Scholars' player target. MayEffect(SequenceEffect.of(DiscardHandEffect(activePlayer()), DrawCardEffect(3, activePlayer())), ACTIVE_PLAYER) works once a target-only declaration exists; missing: a no-op player-target step/TargetSpec (sibling Oaths need it too)
 - `ActivePlayerExilesCardFromGraveyardEffect`: "if the player doesn't" also covers an accepted exile from an empty graveyard: needs the player graveyard choice to record an EXILE step (Web of Inertia).
@@ -530,8 +529,6 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `ChooseCreatureOnEnterEffect`: kept with EnchantedCreatureIsCopyOfChosenCreatureEffect (same static Aura path); its choice now drops a creature that can't be chosen (CR 608.2d).
 - `ChooseKeptPermanentOfEachTypeThenSacrificeRestEffect`: different verb (keep one of each type, sacrifice the rest); its recipient became PlayerSubject players (each only).
 - `ChooseNameAndNumberRevealLibraryDamageEffect`: no "exactly the chosen number" condition between a count and the entry's number and no reveal of a whole library; two classes with Scrying Glass's reveal (Mindblaze).
-- `ChooseOneForTargetCreatureEffect`: the suspected defect does not exist (its cards have one target group, so the permanent form's group binding isn't needed, and its no-target return covers the up-to-one case).
-- `ChooseOneForTargetPermanentEffect`: see ChooseOneForTargetCreatureEffect (per-mode AI polarity, the no-target prompt).
 - `ChooseOpponentOnEnterEffect`: four entry paths read it (auto-choice of a sole opponent, the chooser it records, the put-onto-battlefield support, cleanup hand size); ChoosePlayerOnEnterEffect is read by one.
 - `ConjureDarigaazShivanChampionSpellbookEffect`: left. Every part but one exists (ConjureCardsEffect.atRandomFrom(13 printings, intoExile()), PutCounterOnExiledCardsEffect(cardsThisWay(CONJURE), EGG, 3), withAbilities(the exile upkeep ability)).
 - `ConjureDuplicateOfSourceCardIntoHandEffect`: the card axis: no source-card CardSubject, and it conjures the catalog printing with removed keywords.

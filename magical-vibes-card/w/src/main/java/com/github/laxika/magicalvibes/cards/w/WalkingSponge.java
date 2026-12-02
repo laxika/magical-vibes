@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveKeywordEffect;
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -18,7 +18,7 @@ public class WalkingSponge extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new ChooseOneForTargetCreatureEffect(List.of(
+                List.of(ChooseOneForTargetPermanentEffect.creature(List.of(
                         new ChooseOneEffect.ChooseOneOption("It loses flying",
                                 new RemoveKeywordEffect(Keyword.FLYING, Subjects.target())),
                         new ChooseOneEffect.ChooseOneOption("It loses first strike",

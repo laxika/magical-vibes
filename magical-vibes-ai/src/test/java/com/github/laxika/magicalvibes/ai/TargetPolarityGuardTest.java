@@ -11,6 +11,11 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.StaticAbility;
@@ -338,6 +343,35 @@ class TargetPolarityGuardTest {
                 .isEqualTo(TargetPolarity.NEUTRAL);
         assertThat(classifier.classify(gd, new SuspectEffect(Subjects.source()), aiPlayerId))
                 .isNull();
+    }
+
+    @Test
+    @DisplayName("A choose-one on one target is scored by its modes, for a creature or any permanent, and NEUTRAL when they have no direction")
+    void chooseOneForTargetIsScoredByItsModes() {
+        GameTestHarness harness = new GameTestHarness();
+        GameData gd = harness.getGameData();
+        UUID aiPlayerId = harness.getPlayer2().getId();
+        TargetPolarityClassifier classifier = createClassifier(harness);
+
+        assertThat(classifier.classify(gd, ChooseOneForTargetPermanentEffect.creature(List.of(
+                new ChooseOneEffect.ChooseOneOption("It loses first strike",
+                        new RemoveKeywordEffect(Keyword.FIRST_STRIKE, Subjects.target())),
+                new ChooseOneEffect.ChooseOneOption("It loses swampwalk",
+                        new RemoveKeywordEffect(Keyword.SWAMPWALK, Subjects.target())))), aiPlayerId))
+                .isEqualTo(TargetPolarity.HARMFUL);
+        assertThat(classifier.classify(gd, ChooseOneForTargetPermanentEffect.creature(List.of(
+                new ChooseOneEffect.ChooseOneOption("Put a +1/+1 counter on it",
+                        new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE)),
+                new ChooseOneEffect.ChooseOneOption("It gains trample",
+                        new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target())))), aiPlayerId))
+                .isEqualTo(TargetPolarity.BENEFICIAL);
+        assertThat(classifier.classify(gd, new ChooseOneForTargetPermanentEffect(List.of(
+                new ChooseOneEffect.ChooseOneOption("Frog",
+                        GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.FROG, Subjects.target())),
+                new ChooseOneEffect.ChooseOneOption("Octopus",
+                        GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.OCTOPUS, Subjects.target())))),
+                aiPlayerId))
+                .isEqualTo(TargetPolarity.NEUTRAL);
     }
 
     @Test

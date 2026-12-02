@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -27,7 +27,7 @@ public class NaturesBlessing extends Card {
                 false,
                 "{G}{W}",
                 List.of(new DiscardCardTypeCost(null, null),
-                        new ChooseOneForTargetCreatureEffect(List.of(
+                        ChooseOneForTargetPermanentEffect.creature(List.of(
                                 new ChooseOneEffect.ChooseOneOption("Put a +1/+1 counter on it",
                                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE)),
                                 new ChooseOneEffect.ChooseOneOption("It gains banding",

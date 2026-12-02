@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenAttachedToTargetEf
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreatureBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageDealingEffect;
@@ -184,9 +183,6 @@ public class TargetPolarityClassifier {
         }
         // "Choose one" whose every mode acts on the one target (Walking Sponge's lost keyword, Nature's Blessing's
         // counter or keyword, Hidden Strings' tap or untap): the modes decide; modes with no direction are NEUTRAL.
-        if (effect instanceof ChooseOneForTargetCreatureEffect modal) {
-            return modesPolarity(gameData, modal.options(), aiPlayerId);
-        }
         if (effect instanceof ChooseOneForTargetPermanentEffect modal) {
             return modesPolarity(gameData, modal.options(), aiPlayerId);
         }

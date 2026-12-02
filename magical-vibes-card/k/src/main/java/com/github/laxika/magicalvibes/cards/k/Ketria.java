@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -29,7 +29,7 @@ import java.util.List;
 public class Ketria extends Card {
 
     public Ketria() {
-        ChooseOneForTargetCreatureEffect counterChoice = new ChooseOneForTargetCreatureEffect(List.of(
+        ChooseOneForTargetPermanentEffect counterChoice = ChooseOneForTargetPermanentEffect.creature(List.of(
                 counterMode("Put a vigilance counter on it", CounterType.VIGILANCE),
                 counterMode("Put a menace counter on it", CounterType.MENACE),
                 counterMode("Put a trample counter on it", CounterType.TRAMPLE)));

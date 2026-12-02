@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -37,7 +37,7 @@ public class ViperCruelConspirator extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{B}",
-                List.of(new ChooseOneForTargetCreatureEffect(List.of(
+                List.of(ChooseOneForTargetPermanentEffect.creature(List.of(
                         new ChooseOneEffect.ChooseOneOption("It gains deathtouch",
                                 new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.target())),
                         new ChooseOneEffect.ChooseOneOption("It gains lifelink",

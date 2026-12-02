@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.MayChoicePlayer;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchTargetPlayerLibraryForNamedCardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -37,7 +37,7 @@ public class OwenGradyRaptorTrainer extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new ChooseOneForTargetCreatureEffect(List.of(
+                List.of(ChooseOneForTargetPermanentEffect.creature(List.of(
                         counterMode("Put a reach counter on it", CounterType.REACH),
                         counterMode("Put a menace counter on it", CounterType.MENACE),
                         counterMode("Put a trample counter on it", CounterType.TRAMPLE),

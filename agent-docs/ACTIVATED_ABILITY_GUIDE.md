@@ -232,7 +232,7 @@ addActivatedAbility(new ActivatedAbility(false, "{G}", List.of(new ChooseOneEffe
         "{G}: Choose one. Activate only once each turn.", 1));
 ```
 
-**Limitation:** the per-mode `targetFilter` is only wired into the cast path, so modes must be non-targeting. Skinshifter. When the modes need *different* targets, split the ability into one `ActivatedAbility` per mode sharing the same cost — a mode is chosen while the ability is activated (CR 601.2b via CR 602.2b), at the same time as its targets, so this is behaviourally identical and each mode can declare its own target filter (Disciple of the Ring). When every mode applies to the *same* target creature, use `ChooseOneForTargetCreatureEffect(options)` instead — it declares a benign `CREATURE` target spec, so the target is chosen at activation and the mode still at resolution (Nature's Blessing). Tests answer the prompt with `harness.handleListChoice(player, modeLabel)`.
+**Limitation:** the per-mode `targetFilter` is only wired into the cast path, so modes must be non-targeting. Skinshifter. When the modes need *different* targets, split the ability into one `ActivatedAbility` per mode sharing the same cost — a mode is chosen while the ability is activated (CR 601.2b via CR 602.2b), at the same time as its targets, so this is behaviourally identical and each mode can declare its own target filter (Disciple of the Ring). When every mode applies to the *same* target creature, use `ChooseOneForTargetPermanentEffect.creature(options)` instead — it declares a benign `CREATURE` target spec, so the target is chosen at activation and the mode still at resolution (Nature's Blessing). Tests answer the prompt with `harness.handleListChoice(player, modeLabel)`.
 
 ---
 

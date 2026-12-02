@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 
@@ -20,7 +20,7 @@ public class DwarvenArmorer extends Card {
                 "{R}",
                 List.of(
                         new DiscardCardTypeCost(null, null),
-                        new ChooseOneForTargetCreatureEffect(List.of(
+                        ChooseOneForTargetPermanentEffect.creature(List.of(
                                 new ChooseOneEffect.ChooseOneOption("Put a +0/+1 counter on it",
                                         new PutCountersEffect(CounterType.PLUS_ZERO_PLUS_ONE)),
                                 new ChooseOneEffect.ChooseOneOption("Put a +1/+0 counter on it",

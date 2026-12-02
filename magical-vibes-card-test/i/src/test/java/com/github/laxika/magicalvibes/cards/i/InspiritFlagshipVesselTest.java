@@ -63,6 +63,21 @@ class InspiritFlagshipVesselTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Choosing no target for the beginning-of-combat modal asks for no mode and puts no counters")
+    void noTargetAsksForNoMode() {
+        addVesselAndArtifact();
+        Permanent artifact = gd.playerBattlefields.get(player1.getId()).get(1);
+
+        advanceToBeginningOfCombat(player1);
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(artifact.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(artifact.getCounterCount(CounterType.CHARGE)).isZero();
+    }
+
+    @Test
     @DisplayName("Other artifacts you control have hexproof and indestructible")
     void protectsOtherControlledArtifactsOnly() {
         Permanent vessel = harness.addToBattlefieldAndReturn(player1, new InspiritFlagshipVessel());
