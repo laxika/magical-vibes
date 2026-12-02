@@ -3,23 +3,36 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 
-/**
- * A player may draw up to {@code max} cards — they choose any number from 0 to {@code max} at
- * resolution. Used by Arcane Denial's delayed upkeep trigger ("Its controller may draw up to two
- * cards at the beginning of the next turn's upkeep") and by Fatal Lore's second mode ("That player
- * draws up to three cards"), where {@code recipient} is {@link DrawUpToRecipient#MODE_CHOOSER}.
- *
- * @param max       the largest number of cards that may be drawn
- * @param recipient who chooses the amount and draws
- */
-public record DrawUpToNCardsEffect(int max, DrawUpToRecipient recipient) implements CardDrawingEffect {
+import java.util.Objects;
 
+/**
+ * "[Player] may draw up to {@code max} cards": the drawing player chooses a number from 0 to {@code max} as it resolves
+ * and draws that many. Its own verb beside {@link DrawCardEffect}: the number is the drawer's choice to draw, which an
+ * effect that lets a player draw no more than one card each turn restricts (CR 121.2b). Used by Trade Secrets
+ * ({@code you()}), Fatal Lore's "that player draws up to three cards" ({@link Subjects#modeChooser()}) and Arcane
+ * Denial's delayed upkeep draw ({@link Subjects#targetPlayerDeclaredElsewhere()}, the spell's controller it recorded).
+ *
+ * @param max    the largest number of cards that may be drawn
+ * @param player who chooses the number and draws; it names one player and declares no target
+ */
+public record DrawUpToNCardsEffect(int max, PlayerSubject player) implements CardDrawingEffect {
+
+    public DrawUpToNCardsEffect {
+        Objects.requireNonNull(player, "player");
+    }
+
+    /** "You may draw up to {@code max} cards." */
     public DrawUpToNCardsEffect(int max) {
-        this(max, DrawUpToRecipient.CONTROLLER);
+        this(max, Subjects.you());
     }
 
     @Override
     public DynamicAmount drawnCardAmount() {
         return new Fixed(max);
+    }
+
+    @Override
+    public PlayerSubject drawingPlayer() {
+        return player;
     }
 }

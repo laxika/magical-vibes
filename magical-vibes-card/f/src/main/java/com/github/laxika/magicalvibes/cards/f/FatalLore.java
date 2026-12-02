@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOpti
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawUpToNCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.DrawUpToRecipient;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -20,7 +20,7 @@ public class FatalLore extends Card {
                 new ChooseOneOption("You draw three cards", new DrawCardEffect(3)),
                 new ChooseOneOption("You destroy up to two target creatures that player controls; that player draws up to three cards",
                         List.of(DestroyTargetPermanentEffect.eachTarget(true),
-                                new DrawUpToNCardsEffect(3, DrawUpToRecipient.MODE_CHOOSER)),
+                                new DrawUpToNCardsEffect(3, Subjects.modeChooser())),
                         TargetFilters.creature(), null, 0, 2, false, null))));
     }
 }

@@ -5,10 +5,10 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.VotingResult;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ErestorOfTheCouncilEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -56,7 +56,7 @@ public class ErestorOfTheCouncilEffectHandler implements NormalEffectHandlerBean
 
         List<CardEffect> followUps = new ArrayList<>();
         for (UUID opponentId : matchingOpponents) {
-            followUps.add(new CreateTokenForPlayerEffect(opponentId, CreateTokenEffect.ofTreasureToken(1)));
+            followUps.add(CreateTokenEffect.ofTreasureToken(1).forController(Subjects.player(opponentId)));
         }
         followUps.add(new ScryEffect(opponentsWithDifferentChoice));
         followUps.add(new DrawCardEffect());

@@ -6,8 +6,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CantAttackCardOwnerEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOpponentGainsControlOfSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
-import com.github.laxika.magicalvibes.model.effect.SourcePermanentControllerLosesLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import java.util.List;
 
 @CardRegistration(set = "SLD", collectorNumber = "1271")
@@ -26,7 +27,7 @@ public class XantchaSleeperAgent extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{3}",
-                List.of(new SourcePermanentControllerLosesLifeEffect(2), new DrawCardEffect(1)),
+                List.of(new LoseLifeEffect(2, Subjects.controllerOf(Subjects.source())), new DrawCardEffect(1)),
                 "{3}: Xantcha's controller loses 2 life and you draw a card. Any player may activate this ability."
         ).withActivatableByAnyPlayer());
     }

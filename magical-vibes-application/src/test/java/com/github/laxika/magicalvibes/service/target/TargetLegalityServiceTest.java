@@ -43,7 +43,9 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerControlsMoreCreaturesThanControllerPredicate;
+import com.github.laxika.magicalvibes.model.filter.PlayerCastSpellThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerChosenBySourcePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerOtherThanSourceOwnerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -3137,6 +3139,20 @@ class TargetLegalityServiceTest {
                 new PlayerControlsMoreCreaturesThanControllerPredicate())).isTrue();
         assertThat(sut.matchesPlayerPredicate(gd, player1Id, player1Id,
                 new PlayerControlsMoreCreaturesThanControllerPredicate())).isFalse();
+    }
+
+    @Test
+    @DisplayName("Cast-a-spell-this-turn predicate matches only players who cast a spell its filter matches")
+    void castSpellThisTurnPredicateMatchesOnlyPlayersWhoCastAMatchingSpell() {
+        Card bears = createCreature("Grizzly Bears", CardColor.GREEN);
+        gd.recordSpellCast(player2Id, bears);
+        CardNamedPredicate named = new CardNamedPredicate("Grizzly Bears");
+        when(predicateEvaluationService.matchesCardPredicate(bears, named, null, gd)).thenReturn(true);
+
+        PlayerCastSpellThisTurnPredicate predicate = new PlayerCastSpellThisTurnPredicate(named);
+
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, predicate)).isTrue();
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player1Id, predicate)).isFalse();
     }
 
     @Test

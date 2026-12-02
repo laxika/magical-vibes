@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
-import com.github.laxika.magicalvibes.model.effect.UnattachEquipmentIfAttachedToControlledCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.UnattachEquipmentFromTargetPermanentsEffect;
 import com.github.laxika.magicalvibes.model.RegenerationShield;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 
@@ -1642,7 +1643,7 @@ class RunedTerrorTest extends BaseCardTest {
                                                                        UUID equipmentId) {
         return TemporaryGlobalTriggeredAbility.about(controller.getId(), source,
                 new TriggeredAbility(Triggers.youLoseControlOfThis(),
-                        new UnattachEquipmentIfAttachedToControlledCreatureEffect(equipmentId)),
+                        new UnattachEquipmentFromTargetPermanentsEffect(Subjects.triggering())),
                 equipmentId, null, true);
     }
 

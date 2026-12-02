@@ -10,7 +10,7 @@ public sealed interface PlayerPredicate permits
         PlayerAttackedThisTurnPredicate,
         PlayerDamagedBySourceThisTurnPredicate,
         PlayerDealtDamageThisTurnPredicate,
-        PlayerCastSorceryThisTurnPredicate,
+        PlayerCastSpellThisTurnPredicate,
         PlayerControlsMoreCreaturesThanControllerPredicate,
         PlayerControlsMoreLandsThanControllerPredicate,
         PlayerControlsMostCreaturesPredicate,

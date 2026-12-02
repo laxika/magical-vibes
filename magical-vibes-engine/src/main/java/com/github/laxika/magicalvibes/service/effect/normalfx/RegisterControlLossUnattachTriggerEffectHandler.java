@@ -9,7 +9,8 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentMatches;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterControlLossUnattachTriggerEffect;
-import com.github.laxika.magicalvibes.model.effect.UnattachEquipmentIfAttachedToControlledCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.UnattachEquipmentFromTargetPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAttachedToCreatureControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -51,7 +52,7 @@ public class RegisterControlLossUnattachTriggerEffectHandler implements NormalEf
             gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
                     entry.getControllerId(), entry.getCard(),
                     new TriggeredAbility(Triggers.youLoseControlOfThis(), options,
-                            new UnattachEquipmentIfAttachedToControlledCreatureEffect(targetId)),
+                            new UnattachEquipmentFromTargetPermanentsEffect(Subjects.triggering())),
                     targetId, entry.getSourcePermanentId(), thisTurn));
         }
     }

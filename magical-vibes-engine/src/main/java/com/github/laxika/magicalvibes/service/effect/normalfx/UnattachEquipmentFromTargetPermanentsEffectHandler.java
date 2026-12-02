@@ -47,21 +47,29 @@ public class UnattachEquipmentFromTargetPermanentsEffectHandler implements Norma
                 ? attachedToTargets(gameData, entry, effect)
                 : subjectResolutionService.permanents(gameData, entry, effect, unattach.equipment());
         for (Permanent p : equipment) {
-            UUID attachedTo = p.getAttachedTo();
-            if (attachedTo == null || !gameQueryService.hasEffectiveSubtype(gameData, p, CardSubtype.EQUIPMENT)) {
-                continue;
-            }
-            Permanent host = gameQueryService.findPermanentById(gameData, attachedTo);
-            unattachTriggerSupport.triggerDestroyOnUnattachIfNeeded(gameData, p, attachedTo);
-            p.setAttachedTo(null);
-            durationClock.sourceUnattached(gameData, p.getId());
-            var line = GameLog.builder().card(entry.getCard()).text(" unattaches ").card(p.getCard());
-            if (host != null) {
-                line.text(" from ").card(host.getCard());
-            }
-            gameLogService.append(gameData, line.text(".").build());
-            log.info("Game {} - {} unattaches {}", gameData.id, entry.getCard().getName(), p.getCard().getName());
+            unattach(gameData, entry, p);
         }
+    }
+
+    /**
+     * Unattaches {@code p} for {@code entry}'s ability when it is an Equipment attached to something (CR 701.3d); a
+     * step that chose the Equipment itself (Akiri, Fearless Voyager) calls it directly.
+     */
+    public void unattach(GameData gameData, StackEntry entry, Permanent p) {
+        UUID attachedTo = p.getAttachedTo();
+        if (attachedTo == null || !gameQueryService.hasEffectiveSubtype(gameData, p, CardSubtype.EQUIPMENT)) {
+            return;
+        }
+        Permanent host = gameQueryService.findPermanentById(gameData, attachedTo);
+        unattachTriggerSupport.triggerDestroyOnUnattachIfNeeded(gameData, p, attachedTo);
+        p.setAttachedTo(null);
+        durationClock.sourceUnattached(gameData, p.getId());
+        var line = GameLog.builder().card(entry.getCard()).text(" unattaches ").card(p.getCard());
+        if (host != null) {
+            line.text(" from ").card(host.getCard());
+        }
+        gameLogService.append(gameData, line.text(".").build());
+        log.info("Game {} - {} unattaches {}", gameData.id, entry.getCard().getName(), p.getCard().getName());
     }
 
     /** Every Equipment attached to one of the effect's targets still on the battlefield. */

@@ -94,7 +94,6 @@ import com.github.laxika.magicalvibes.model.effect.RevealSourceChosenSubtypeCost
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSourceEquipmentCost;
 import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
-import com.github.laxika.magicalvibes.model.effect.SourcePermanentControllerLosesLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPermanentControllerGainsControlOfGrantingEquipmentEffect;
 import com.github.laxika.magicalvibes.model.effect.UnattachSourceEquipmentCost;
@@ -1328,9 +1327,6 @@ public class ActivatedAbilityExecutionService {
                 snapshotEffects.add(remove.withSubject(Subjects.granter(ability.getGrantSourcePermanentId())));
             } else if (effect instanceof CantBlockSourceEffect) {
                 snapshotEffects.add(new CantBlockSourceEffect(permanent.getId()));
-            } else if (effect instanceof SourcePermanentControllerLosesLifeEffect lifeLoss) {
-                snapshotEffects.add(new SourcePermanentControllerLosesLifeEffect(
-                        lifeLoss.amount(), activatedPermanentControllerId));
             } else if (effect instanceof MustBlockSourceEffect mustBlock) {
                 snapshotEffects.add(new MustBlockSourceEffect(permanent.getId(),
                         mustBlock.targetRestriction(), mustBlock.untilEndOfCombat()));

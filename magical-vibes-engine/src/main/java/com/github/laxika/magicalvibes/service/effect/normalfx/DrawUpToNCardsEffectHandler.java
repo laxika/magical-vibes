@@ -6,15 +6,15 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawUpToNCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.DrawUpToRecipient;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Handler for {@link DrawUpToNCardsEffect}: the resolving controller picks how many cards to draw
+ * Handler for {@link DrawUpToNCardsEffect}: the drawing player its subject names picks how many cards to draw
  * (0 to {@code max}) through an {@code XValueChoice} interaction, then draws that many. The handler
  * re-enters after the choice, reading {@code gameData.chosenXValue}.
  */
@@ -25,6 +25,7 @@ public class DrawUpToNCardsEffectHandler implements NormalEffectHandlerBean {
     private final GameLogService gameLogService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final PlayerInteractionSupport playerInteractionSupport;
+    private final SubjectResolutionService subjectResolutionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -34,11 +35,9 @@ public class DrawUpToNCardsEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (DrawUpToNCardsEffect) effect;
-        UUID playerId = switch (e.recipient()) {
-            case MODE_CHOOSER -> entry.getModeChooserId();
-            case CONTROLLER -> entry.getControllerId();
-            case TARGET_PLAYER -> entry.getTargetId();
-        };
+        UUID playerId = subjectResolutionService.players(gameData, entry, e, e.player()).stream()
+                .findFirst()
+                .orElse(null);
         if (playerId == null) {
             return;
         }

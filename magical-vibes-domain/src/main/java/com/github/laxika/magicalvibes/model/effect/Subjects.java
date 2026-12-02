@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
+import com.github.laxika.magicalvibes.model.filter.PlayerIdPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicate;
 
 import java.util.List;
@@ -1032,5 +1033,14 @@ public final class Subjects {
     /** The players {@code players} names who match {@code filter} ("each player who controls the most lands"). */
     public static PlayerSubject matching(PlayerSubject players, PlayerPredicate filter) {
         return new PlayerSubject.Matching(players, filter);
+    }
+
+    /**
+     * The player {@code playerId}, fixed by engine code that builds a step about a player an earlier part of the
+     * resolution decided (Endure's "that permanent's controller", Erestor of the Council's opponents who voted
+     * differently); nobody once that player has left the game. A card names its players with the other subjects.
+     */
+    public static PlayerSubject player(UUID playerId) {
+        return matching(eachPlayer(), new PlayerIdPredicate(Objects.requireNonNull(playerId, "playerId")));
     }
 }

@@ -10,9 +10,9 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.EndureEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -101,7 +101,7 @@ public class EndureEffectHandler implements NormalEffectHandlerBean {
                                         CounterType.PLUS_ONE_PLUS_ONE, amount)
                                 : PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, amount)),
                 new ChooseOneEffect.ChooseOneOption(tokenLabel,
-                        new CreateTokenForPlayerEffect(tokenControllerId, spirit))
+                        spirit.forController(Subjects.player(tokenControllerId)))
         ));
         playerInputService.beginChooseModeChoice(
                 gameData,

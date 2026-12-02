@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseEquipmentToUnattachEffect;
-import com.github.laxika.magicalvibes.model.effect.UnattachEquipmentIfAttachedToControlledCreatureEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +25,7 @@ public class ChooseEquipmentToUnattachEffectHandler implements NormalEffectHandl
 
     private final GameQueryService gameQueryService;
     private final PlayerInputService playerInputService;
-    private final UnattachEquipmentIfAttachedToControlledCreatureEffectHandler unattachHandler;
+    private final UnattachEquipmentFromTargetPermanentsEffectHandler unattachHandler;
     private final TapUntapSupport tapUntapSupport;
     private final GrantKeywordEffectHandler grantKeywordEffectHandler;
 
@@ -91,8 +90,7 @@ public class ChooseEquipmentToUnattachEffectHandler implements NormalEffectHandl
             return;
         }
 
-        unattachHandler.resolve(gameData, resolvingEntry,
-                new UnattachEquipmentIfAttachedToControlledCreatureEffect(equipmentId));
+        unattachHandler.unattach(gameData, resolvingEntry, equipment);
 
         Permanent remainingCreature = gameQueryService.findPermanentById(gameData, creatureId);
         if (remainingCreature == null

@@ -249,6 +249,30 @@ class OgreGeargrabberTest extends BaseCardTest {
         assertThat(equipment.getAttachedTo()).isNull();
     }
     @Test
+    @DisplayName("Unattaches the Equipment from whatever creature it is attached to, even one you don't control")
+    void unattachesFromACreatureAnotherPlayerControls() {
+        addCreatureReady(player1, new OgreGeargrabber());
+        Permanent opponentCreature = addCreatureReady(player2, new CarapaceForger());
+        Permanent equipment = harness.addToBattlefieldAndReturn(player2, new AccordersShield());
+        declareAttackers(player1, List.of(0));
+        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.passBothPriorities();
+        equipment.setAttachedTo(opponentCreature.getId());
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player2, List.of(new VolitionReins()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+        harness.castEnchantment(player2, 0, equipment.getId());
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(equipment);
+        assertThat(equipment.getAttachedTo()).isNull();
+    }
+
+    @Test
     @DisplayName("Losing control of the Equipment triggers the unattach ability even once it is no longer attached")
     void controlLossTriggersEvenWhenTheEquipmentIsNoLongerAttached() {
         Permanent ogre = addCreatureReady(player1, new OgreGeargrabber());

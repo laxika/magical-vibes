@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.DrawCardForPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.SeizeTheSpotlightEffect;
@@ -29,6 +29,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class SeizeTheSpotlightEffectHandler implements NormalEffectHandlerBean {
 
+    private static final DrawCardEffect DRAW = new DrawCardEffect(1);
     private static final CreateTokenEffect TREASURE = CreateTokenEffect.ofTreasureToken(1);
 
     private final CreatureControlService creatureControlService;
@@ -130,7 +131,7 @@ public class SeizeTheSpotlightEffectHandler implements NormalEffectHandlerBean {
         }
 
         applyFame(gameData, controllerId, chosen, sourceName);
-        insertFortuneEffects(gameData, controllerId, fortunePlayerIds.size());
+        insertFortuneEffects(gameData, fortunePlayerIds.size());
     }
 
     private void applyFame(GameData gameData, UUID controllerId, List<UUID> chosenIds,
@@ -149,7 +150,7 @@ public class SeizeTheSpotlightEffectHandler implements NormalEffectHandlerBean {
         }
     }
 
-    private void insertFortuneEffects(GameData gameData, UUID controllerId, int fortuneCount) {
+    private void insertFortuneEffects(GameData gameData, int fortuneCount) {
         StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
         if (pendingEntry == null) {
             throw new IllegalStateException("Seize the Spotlight resolution is not resumable");
@@ -157,7 +158,7 @@ public class SeizeTheSpotlightEffectHandler implements NormalEffectHandlerBean {
 
         List<CardEffect> effects = new ArrayList<>();
         for (int i = 0; i < fortuneCount; i++) {
-            effects.add(new DrawCardForPlayerEffect(controllerId));
+            effects.add(DRAW);
             effects.add(TREASURE);
         }
         pendingEntry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, effects);

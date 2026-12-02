@@ -2818,9 +2818,6 @@ public class SubjectResolutionService {
         if (lastKnown == null && permanentId.equals(ctx.entry().getTriggeringPermanentId())) {
             lastKnown = ctx.entry().getTriggeringPermanentControllerId();
         }
-        if (lastKnown == null && permanentId.equals(ctx.entry().getSourcePermanentId())) {
-            lastKnown = ctx.entry().getSourcePermanentControllerId();
-        }
         if (lastKnown == null) {
             // A permanent that left before this entry resolved: the controller it had as it left (CR 608.2h).
             lastKnown = ctx.gameData().departedPermanentSnapshots.values().stream()
@@ -2828,6 +2825,10 @@ public class SubjectResolutionService {
                     .findFirst()
                     .map(departed -> ctx.gameData().departedPermanentControllerIds.get(departed.getCard().getId()))
                     .orElse(null);
+        }
+        if (lastKnown == null && permanentId.equals(ctx.entry().getSourcePermanentId())) {
+            // No record of its departure: the controller it had as the ability was activated.
+            lastKnown = ctx.entry().getSourcePermanentControllerId();
         }
         return lastKnown;
     }

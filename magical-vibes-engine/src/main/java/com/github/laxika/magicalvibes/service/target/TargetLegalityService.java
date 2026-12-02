@@ -76,7 +76,7 @@ import com.github.laxika.magicalvibes.model.filter.OpponentPreviouslyDamagedBySo
 import com.github.laxika.magicalvibes.model.filter.PlayerDamagedBySourceThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerDamagedBySourceCombatThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerDealtDamageThisTurnPredicate;
-import com.github.laxika.magicalvibes.model.filter.PlayerCastSorceryThisTurnPredicate;
+import com.github.laxika.magicalvibes.model.filter.PlayerCastSpellThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerHasPoisonCountersAtLeastPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerLostLifeThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerTappedLandForManaThisTurnPredicate;
@@ -6439,10 +6439,11 @@ public class TargetLegalityService {
                     gameData.playersDeclaredAttackersThisTurn.contains(targetPlayerId);
             case PlayerDealtDamageThisTurnPredicate ignored ->
                     gameData.playersDealtDamageThisTurn.contains(targetPlayerId);
-            case PlayerCastSorceryThisTurnPredicate ignored ->
+            case PlayerCastSpellThisTurnPredicate cast ->
                     targetPlayerId != null
                             && gameData.getSpellsCastThisTurn(targetPlayerId).stream()
-                            .anyMatch(card -> card.hasType(CardType.SORCERY));
+                            .anyMatch(card -> predicateEvaluationService.matchesCardPredicate(
+                                    card, cast.spellFilter(), null, gameData));
             case PlayerTappedLandForManaThisTurnPredicate ignored ->
                     targetPlayerId != null && gameData.playersWhoTappedLandForManaThisTurn.contains(targetPlayerId);
             case PlayerLostLifeThisTurnPredicate lostLife ->

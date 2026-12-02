@@ -413,7 +413,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   (only where a ruling says so; plain `attached()` names nothing once the source left, CR 608.2h, 704.5m), `attachmentsOf(...)`,
   `blockersOf(blocked, filter)` ("creatures you control blocking that creature", entry 16 P14), `triggeringAll()`, `granter()`.
 - Player subjects: `ownersOf(CardSubject)`, `acceptedPlayers()`, `targetPlayerChosenAtRandom()`, `playersThisWay(kind, CardPredicate |
-  PermanentPredicate)`, `matching(players, PlayerPredicate)`.
+  PermanentPredicate)`, `matching(players, PlayerPredicate)`, `player(UUID)` (engine-built steps about a player an earlier part of
+  the resolution fixed, entry 16 C2).
 - Card subjects: `cardsOf(PermanentSubject)` and `sourceObjectCard()` (perpetual verbs; the same object only, CR 400.7;
   `cardsOf(target())` declares the target, for `PerpetuallyGrantCardCharacteristicsEffect` only),
   `triggeringCardsInHand()`, `triggeringCardsAsTheyLastExisted(filter)`, `cardsYouOwn(filter)`, `ownedBy(cards, owners)`,

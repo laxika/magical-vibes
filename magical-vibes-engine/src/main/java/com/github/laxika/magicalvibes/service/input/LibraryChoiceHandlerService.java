@@ -66,7 +66,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.LibraryNinjutsuEffect;
 import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardMayPutMatchingOntoBattlefieldElseToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.LoseLifeToOpponentsWhoCastNamedSpellThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithNormalCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithoutPayingManaCostOrPutIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -75,6 +74,9 @@ import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect.IfNotCast;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport;
 import com.github.laxika.magicalvibes.model.effect.OpponentMayReturnExiledCardOrDrawEffect;
+import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
+import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
+import com.github.laxika.magicalvibes.model.filter.PlayerCastSpellThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -2140,8 +2142,9 @@ public class LibraryChoiceHandlerService
         if (followUp.grimReminderSearch() != null && gameData.pendingEffectResolutionEntry != null) {
             gameData.pendingEffectResolutionEntry.insertEffectsToResolve(
                     gameData.pendingEffectResolutionIndex,
-                    List.of(new LoseLifeToOpponentsWhoCastNamedSpellThisTurnEffect(
-                            chosenCard.getName(), followUp.grimReminderSearch().lifeLoss())));
+                    List.of(new LoseLifeEffect(followUp.grimReminderSearch().lifeLoss(),
+                            Subjects.matching(Subjects.eachOpponent(), new PlayerCastSpellThisTurnPredicate(
+                                    new CardNamedPredicate(chosenCard.getName()))))));
         }
         finishSearchAndResume(gameData);
     }

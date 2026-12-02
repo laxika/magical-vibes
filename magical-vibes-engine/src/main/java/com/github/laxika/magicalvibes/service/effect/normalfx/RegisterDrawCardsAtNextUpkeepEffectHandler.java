@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawUpToNCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.DrawUpToRecipient;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -65,7 +64,7 @@ public class RegisterDrawCardsAtNextUpkeepEffectHandler implements NormalEffectH
                                                                         UUID drawerId, int count, boolean upTo,
                                                                         Card sourceCard, UUID sourcePermanentId) {
         boolean drawerIsController = drawerId.equals(controllerId);
-        CardEffect draw = upTo ? new DrawUpToNCardsEffect(count, DrawUpToRecipient.TARGET_PLAYER)
+        CardEffect draw = upTo ? new DrawUpToNCardsEffect(count, Subjects.targetPlayerDeclaredElsewhere())
                 : drawerIsController ? new DrawCardEffect(count)
                 : new DrawCardEffect(count, Subjects.targetPlayerDeclaredElsewhere());
         return TemporaryGlobalTriggeredAbility.atNextStep(controllerId, sourceCard,

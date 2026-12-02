@@ -811,6 +811,26 @@ class SubjectResolutionServiceTest extends BaseCardTest {
     }
 
     @Nested
+    @DisplayName("player(id)")
+    class FixedPlayer {
+
+        @Test
+        @DisplayName("Is the one player fixed by id, whoever controls the entry")
+        void fixedPlayer() {
+            StackEntry entry = entry(player1, null, null);
+
+            assertThat(players(entry, Subjects.player(player2.getId()))).containsExactly(player2.getId());
+            assertThat(players(entry, Subjects.player(player1.getId()))).containsExactly(player1.getId());
+        }
+
+        @Test
+        @DisplayName("Is nobody for a player who isn't in the game")
+        void playerNotInTheGame() {
+            assertThat(players(entry(player1, null, null), Subjects.player(UUID.randomUUID()))).isEmpty();
+        }
+    }
+
+    @Nested
     @DisplayName("returned()")
     class Returned {
 
@@ -1662,6 +1682,31 @@ class SubjectResolutionServiceTest extends BaseCardTest {
             leaveBattlefield(bears);
 
             assertThat(players(entry, controllerOf(triggering()))).containsExactly(player2.getId());
+        }
+
+        @Test
+        @DisplayName("A source that left is controlled by the player it had as it left, not the one recorded at activation")
+        void sourceControllerAsItLeft() {
+            Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+            StackEntry entry = entry(player1, null, bears.getId());
+            entry.setSourcePermanentControllerId(player1.getId());
+            setOwnerAndController(bears, player1, player2);
+
+            leaveBattlefield(bears);
+
+            assertThat(players(entry, controllerOf(source()))).containsExactly(player2.getId());
+        }
+
+        @Test
+        @DisplayName("A source gone with no record of its departure is controlled by the player recorded at activation")
+        void sourceControllerRecordedAtActivation() {
+            Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+            StackEntry entry = entry(player1, null, bears.getId());
+            entry.setSourcePermanentControllerId(player2.getId());
+
+            gd.playerBattlefields.get(player1.getId()).remove(bears);
+
+            assertThat(players(entry, controllerOf(source()))).containsExactly(player2.getId());
         }
 
         @Test
