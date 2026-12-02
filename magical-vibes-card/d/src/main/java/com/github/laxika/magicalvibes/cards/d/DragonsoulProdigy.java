@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ShuffleTargetPermanentIntoLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.ConjureDuplicateOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
@@ -22,7 +23,7 @@ public class DragonsoulProdigy extends Card {
     public DragonsoulProdigy() {
         addTrigger(Triggers.youCastSpell().withFilter(new CardSubtypePredicate(CardSubtype.OMEN)),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
-                ConjureDuplicateOntoBattlefieldEffect.of(Subjects.triggeringSpell()),
+                ConjureCardsEffect.duplicateOf(Subjects.triggeringSpell(), ConjureDestination.ontoBattlefield()),
                 new GrantKeywordEffect(Keyword.HASTE, Subjects.createdThisResolution(), Duration.PERMANENT),
                 RegisterDelayedStepTriggerEffect.aboutCreated(Triggers.endStep(ActivePlayer.ANY),
                         ShuffleTargetPermanentIntoLibraryEffect.of(Subjects.createdThisResolution())));

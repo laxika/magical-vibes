@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.effect.ConjureDuplicateOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -32,6 +33,6 @@ public class MythweaverPoq extends Card {
                                         new PermanentNotPredicate(new PermanentIsTokenPredicate()))),
                                 ObjectRelation.YOU_CONTROL)),
                 TriggerOptions.ONE_OR_MORE.withLimit(TriggerLimit.ONCE_EACH_TURN),
-                ConjureDuplicateOntoBattlefieldEffect.of(Subjects.triggeringAll()));
+                ConjureCardsEffect.duplicateOf(Subjects.triggeringAll(), ConjureDestination.ontoBattlefield()));
     }
 }

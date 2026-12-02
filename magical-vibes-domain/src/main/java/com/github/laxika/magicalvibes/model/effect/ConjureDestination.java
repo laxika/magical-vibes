@@ -9,7 +9,6 @@ import java.util.Objects;
  * "into the top five cards of your library at random", "into your library seventh from the top"), a zone of the player
  * who gets them ({@link ConjureCardsEffect#owners()}), or "onto the battlefield [tapped]": every card of one step
  * enters as one batch, under its owner's control, with the entry choices the batch asks (CR 603.6a, 303.4f).
- * A duplicate of a permanent conjured onto the battlefield is {@link ConjureDuplicateOntoBattlefieldEffect}.
  *
  * @param zone             {@link Zone#HAND}, {@link Zone#LIBRARY}, {@link Zone#GRAVEYARD}, {@link Zone#EXILE} or
  *                         {@link Zone#BATTLEFIELD}

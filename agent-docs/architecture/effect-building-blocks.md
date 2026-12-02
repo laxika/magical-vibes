@@ -550,9 +550,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 - `CopyTriggeringSpellEffect` (`copiedBy`, `mayBeCopiedBy`, `targetingEach`), `CopyTargetActivatedOrTriggeredAbilityEffect`,
   `CopyControllerActivatedAbilityEffectHandler.copy` (the one ability copier), `RegisterDelayedControllerSpellCastTriggerEffect.nextThisTurn`.
 - `ConjureCardsEffect` + `ConjureDestination` (`atRandomFrom`, `duplicateOf`, `named`, `eachOf(printings)`, `of(List<EachOf.Printing>)`,
-  `intoHand()`, `intoLibrary()`, `ontoBattlefield()` / `ontoBattlefieldTapped()`, `.into(players)`, `.conjuredBy(players)`, `.times`; run J:
+  `intoHand()`, `intoLibrary()`, `ontoBattlefield()` / `ontoBattlefieldTapped()`, `.into(players)`, `.conjuredBy(players)` (`controllerOf(triggering())`: Thendar), `.times`; run J:
   onto the battlefield one entry batch from `OUTSIDE_GAME`, one conjure event, CONJURE + `createdThisResolution()` as each enters);
-  `DraftCardFromSpellbookEffect` (`.times(n)`); `ConjureDuplicateOntoBattlefieldEffect`.
+  `duplicateOf(subject, ontoBattlefield())` with "the duplicate perpetually has base power and toughness N/M" as
+  `PerpetuallySetSourceBasePowerToughnessEffect(n, m, createdThisResolution())` (P13); `DraftCardFromSpellbookEffect` (`.times(n)`).
 
 **Delayed and global triggers:**
 

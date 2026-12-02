@@ -3,10 +3,11 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
-import com.github.laxika.magicalvibes.model.effect.ConjureCardOntoBattlefieldForTriggeringPermanentControllerEffect;
+import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -21,7 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "YEOE", collectorNumber = "17")
 public class ThendarTheOverminer extends Card {
@@ -32,8 +32,8 @@ public class ThendarTheOverminer extends Card {
         addTrigger(Triggers.dies(
                         new PermanentAllOfPredicate(List.of(Triggers.LAND, nonbasicLand)),
                         ObjectRelation.ANY),
-                new ConjureCardOntoBattlefieldForTriggeringPermanentControllerEffect(
-                        "FIN", "309", Set.of(CardType.LAND)));
+                ConjureCardsEffect.named("FIN", "309", ConjureDestination.ontoBattlefieldTapped())
+                        .conjuredBy(Subjects.controllerOf(Subjects.triggering())));
 
         PermanentPredicate tappedCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
