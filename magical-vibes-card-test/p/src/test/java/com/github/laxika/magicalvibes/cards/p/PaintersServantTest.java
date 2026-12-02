@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Humility;
+import com.github.laxika.magicalvibes.cards.m.MycosynthLattice;
 import com.github.laxika.magicalvibes.cards.c.CeruleanWisps;
 import com.github.laxika.magicalvibes.cards.o.OonaQueenOfTheFae;
 import com.github.laxika.magicalvibes.model.Card;
@@ -21,7 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({PaintersServant.class, Forest.class, CeruleanWisps.class, OonaQueenOfTheFae.class, GrizzlyBears.class,
-        Humility.class})
+        Humility.class, MycosynthLattice.class})
 class PaintersServantTest extends BaseCardTest {
 
     private static Card createCreature(String name, CardColor color) {
@@ -207,5 +208,27 @@ class PaintersServantTest extends BaseCardTest {
         harness.setHand(player1, List.of(handCard));
 
         assertThat(gqs.getEffectiveCardColors(gd, handCard)).containsExactly(CardColor.GREEN);
+    }
+
+    @Test
+    @DisplayName("A later Painter's Servant makes a card Mycosynth Lattice made colorless only the chosen color (CR 613.7)")
+    void laterServantColorsACardLatticeMadeColorless() {
+        harness.addToBattlefield(player1, new MycosynthLattice());
+        addPaintersServant(CardColor.RED);
+        GrizzlyBears handCard = new GrizzlyBears();
+        harness.setHand(player1, List.of(handCard));
+
+        assertThat(gqs.getEffectiveCardColors(gd, handCard)).containsExactly(CardColor.RED);
+    }
+
+    @Test
+    @DisplayName("A later Mycosynth Lattice makes a card Painter's Servant colored colorless")
+    void laterLatticeMakesAColoredCardColorless() {
+        addPaintersServant(CardColor.RED);
+        harness.addToBattlefield(player1, new MycosynthLattice());
+        GrizzlyBears handCard = new GrizzlyBears();
+        harness.setHand(player2, List.of(handCard));
+
+        assertThat(gqs.getEffectiveCardColors(gd, handCard)).isEmpty();
     }
 }

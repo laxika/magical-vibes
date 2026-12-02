@@ -587,7 +587,10 @@ public final class Subjects {
         return new CardSubject.InHand(owners, filter);
     }
 
-    /** The cards matching {@code filter} in the controller's library: only for a choice at random. */
+    /**
+     * The cards matching {@code filter} in the controller's library: only for a choice at random, and as a static
+     * grant's reach past the battlefield ("land cards in your library are basic", Rootpath Purifier).
+     */
     public static CardSubject cardsInYourLibrary(CardPredicate filter) {
         return new CardSubject.InLibrary(you(), filter);
     }
@@ -611,6 +614,21 @@ public final class Subjects {
      */
     public static CardSubject cardsYouOwn(CardPredicate filter) {
         return new CardSubject.Owned(you(), filter);
+    }
+
+    /**
+     * "[filter] spells {@code spellControllers} control(s) and [filter] cards {@code owners} own(s) that aren't on the
+     * battlefield": a static characteristic grant's reach past the battlefield; {@code null} for a part the wording
+     * leaves out.
+     */
+    public static CardSubject cardsOutsideTheBattlefield(PlayerSubject owners, PlayerSubject spellControllers,
+                                                         CardPredicate filter) {
+        return new CardSubject.OutsideTheBattlefield(owners, spellControllers, filter);
+    }
+
+    /** "All cards that aren't on the battlefield, spells": every card outside the battlefield and every spell. */
+    public static CardSubject allCardsOutsideTheBattlefield() {
+        return new CardSubject.OutsideTheBattlefield(eachPlayer(), eachPlayer(), null);
     }
 
     /** "Up to four cards you own from outside the game": the matching cards {@code owners} owns outside the game. */

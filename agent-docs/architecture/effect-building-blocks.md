@@ -26,7 +26,9 @@ targets, whether a static ability may use it.
 - `CardSubject`: cards outside the battlefield. `cardsThisWay(kind[, filter])`, `targetCard(filter, scope)`,
   `triggeringCards(filter)`, `sourceCard()`, `exiledWithSource()`, `exiledCards(...)`, `cardsInYourHand(filter)` and the other zone
   sets, `revealedThisWay()`. It names a card only in the zone stay it is expected in: a card that moved is a new object (CR 400.7);
-  the rest of the effect can find a card it moved to a public zone (CR 400.7j).
+  the rest of the effect can find a card it moved to a public zone (CR 400.7j). A static characteristic grant reaches past the
+  battlefield with `cardsOutsideTheBattlefield(owners, spellControllers, filter)` or `cardsInYourLibrary(filter)` as its `cards`
+  (`GrantColorEffect`, `GrantCardTypeEffect`, `GrantSubtypeEffect`, `GrantSupertypeEffect`), read by `GameQueryService`'s card readers.
 
 `SubjectResolutionService` (engine, `service/effect/`) is the only code that turns a subject into permanents, players or cards. Its
 entry points: a resolving effect `(GameData, StackEntry, CardEffect, subject)`; a static ability `(GameData, source Permanent,

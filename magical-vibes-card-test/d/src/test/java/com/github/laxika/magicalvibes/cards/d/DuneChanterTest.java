@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -155,5 +156,18 @@ class DuneChanterTest extends BaseCardTest {
 
         assertThat(gqs.effectiveLandTypes(gd, forest)).containsExactly(CardSubtype.FOREST);
         assertThat(gqs.cardHasSubtype(handForest, CardSubtype.DESERT, gd, player1.getId())).isFalse();
+    }
+
+    @Test
+    @DisplayName("Nonland cards and an opponent's land cards don't become Deserts")
+    void nonlandAndOpponentCardsAreNotDeserts() {
+        addCreatureReady(player1, new DuneChanter());
+        GrizzlyBears handCreature = new GrizzlyBears();
+        Forest opponentForest = new Forest();
+        harness.setHand(player1, List.of(handCreature));
+        harness.setHand(player2, List.of(opponentForest));
+
+        assertThat(gqs.cardHasSubtype(handCreature, CardSubtype.DESERT, gd, player1.getId())).isFalse();
+        assertThat(gqs.cardHasSubtype(opponentForest, CardSubtype.DESERT, gd, player2.getId())).isFalse();
     }
 }

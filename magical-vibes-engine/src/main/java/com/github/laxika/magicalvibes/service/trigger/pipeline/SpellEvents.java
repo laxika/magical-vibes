@@ -99,6 +99,11 @@ public class SpellEvents {
     public void cast(GameData gameData, Card spellCard, UUID castingPlayerId, Zone castZone,
                      ExiledCardEntry exiledFrom, boolean castFaceDown) {
         applyNextSpellRiders(gameData, spellCard, castingPlayerId, castFaceDown);
+        if (!gameData.wasArtifactSpellWhenCastThisTurn(spellCard.getId())
+                && gameQueryService.cardHasType(spellCard, CardType.ARTIFACT, gameData, castingPlayerId)) {
+            // A static grant made it an artifact spell (Encroaching Mycosynth); the card alone doesn't show it later.
+            gameData.recordArtifactSpellCast(spellCard.getId());
+        }
         emitSpellCastCue(gameData, spellCard);
         gameData.initializeCardIntensity(spellCard);
         Zone copyCreatedIn = gameData.castCopyCreationZones.remove(spellCard.getId());

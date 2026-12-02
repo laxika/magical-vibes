@@ -292,4 +292,19 @@ class CelestialDawnTest extends BaseCardTest {
         assertThat(river.isTapped()).isFalse();
         assertThat(gqs.hasEffectiveSubtype(gd, river, CardSubtype.PLAINS)).isTrue();
     }
+
+    @Test
+    @DisplayName("A card you own that an opponent casts is white: a spell is a card on the stack (CR 112.1)")
+    void ownedCardCastByOpponentIsWhite() {
+        harness.addToBattlefield(player1, new CelestialDawn());
+        Incinerate incinerate = new Incinerate();
+        incinerate.setOwnerId(player1.getId());
+        harness.setHand(player2, List.of(incinerate));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.forceActivePlayer(player2);
+
+        harness.castInstant(player2, 0, player1.getId());
+
+        assertThat(gqs.getEffectiveCardColors(gd, incinerate)).containsExactly(CardColor.WHITE);
+    }
 }

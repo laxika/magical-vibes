@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.AllCardsAreColorlessEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.SpendManaAsAnyColorEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -14,7 +14,7 @@ public class MycosynthLattice extends Card {
 
     public MycosynthLattice() {
         addStaticEffect(new GrantCardTypeEffect(CardType.ARTIFACT, Subjects.otherPermanents()));
-        addStaticEffect(new AllCardsAreColorlessEffect());
+        addStaticEffect(GrantColorEffect.colorless(Subjects.allPermanents(), Subjects.allCardsOutsideTheBattlefield()));
         addStaticEffect(new SpendManaAsAnyColorEffect());
     }
 }

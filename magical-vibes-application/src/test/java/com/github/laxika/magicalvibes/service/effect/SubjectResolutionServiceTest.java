@@ -2800,4 +2800,85 @@ class SubjectResolutionServiceTest extends BaseCardTest {
             assertThat(subjects.cards(gd, entry, EFFECT, Subjects.sourceObjectCard())).isEmpty();
         }
     }
+
+    @Nested
+    @DisplayName("namesCardOutsideTheBattlefield and namesCardsOf")
+    class CardsOutsideTheBattlefield {
+
+        private static final SubjectResolutionService.ExiledCardReads TYPE_READS = (card, ownerId, filter) ->
+                filter instanceof CardTypePredicate type && card.hasType(type.cardType());
+
+        private final CardSubject creatures = Subjects.cardsOutsideTheBattlefield(you(), you(),
+                new CardTypePredicate(CardType.CREATURE));
+
+        private boolean names(Permanent source, Card card, Zone zone, UUID ownerId, UUID spellControllerId,
+                              CardSubject cards) {
+            return SubjectResolutionService.namesCardOutsideTheBattlefield(source, player1.getId(), card, zone,
+                    ownerId, spellControllerId, cards, TYPE_READS);
+        }
+
+        @Test
+        @DisplayName("Names a matching card the controller owns in any zone but the battlefield")
+        void namesOwnedCardOffTheBattlefield() {
+            Permanent source = addCreatureReady(player1, new GrizzlyBears());
+            Card bears = new GrizzlyBears();
+
+            assertThat(names(source, bears, null, player1.getId(), null, creatures)).isTrue();
+            assertThat(names(source, bears, Zone.LIBRARY, player1.getId(), null, creatures)).isTrue();
+            assertThat(names(source, bears, Zone.BATTLEFIELD, player1.getId(), null, creatures)).isFalse();
+            assertThat(names(source, new Forest(), null, player1.getId(), null, creatures)).isFalse();
+            assertThat(names(source, bears, null, player2.getId(), null, creatures)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Names a spell by its controller or its card by its owner")
+        void namesSpellByControllerOrOwner() {
+            Permanent source = addCreatureReady(player1, new GrizzlyBears());
+            Card bears = new GrizzlyBears();
+            CardSubject spellsOnly = Subjects.cardsOutsideTheBattlefield(null, you(), null);
+            CardSubject cardsOnly = Subjects.cardsOutsideTheBattlefield(you(), null, null);
+
+            assertThat(names(source, bears, Zone.STACK, player2.getId(), player1.getId(), spellsOnly)).isTrue();
+            assertThat(names(source, bears, Zone.STACK, player1.getId(), player2.getId(), spellsOnly)).isFalse();
+            assertThat(names(source, bears, Zone.STACK, player1.getId(), player2.getId(), cardsOnly)).isTrue();
+            assertThat(names(source, bears, Zone.STACK, player2.getId(), player1.getId(), cardsOnly)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A token is named only as a spell, never as a card")
+        void tokenNamedOnlyAsSpell() {
+            Permanent source = addCreatureReady(player1, new GrizzlyBears());
+            Card token = new GrizzlyBears();
+            token.setToken(true);
+
+            assertThat(names(source, token, Zone.STACK, player1.getId(), player1.getId(),
+                    Subjects.cardsOutsideTheBattlefield(you(), null, null))).isFalse();
+            assertThat(names(source, token, Zone.STACK, player1.getId(), player1.getId(),
+                    Subjects.cardsOutsideTheBattlefield(null, you(), null))).isTrue();
+        }
+
+        @Test
+        @DisplayName("cardsInYourLibrary names only a matching card in its owner's library")
+        void inLibraryNamesOnlyLibraryCards() {
+            Permanent source = addCreatureReady(player1, new GrizzlyBears());
+            CardSubject lands = Subjects.cardsInYourLibrary(new CardTypePredicate(CardType.LAND));
+
+            assertThat(names(source, new Forest(), Zone.LIBRARY, player1.getId(), null, lands)).isTrue();
+            assertThat(names(source, new Forest(), null, player1.getId(), null, lands)).isFalse();
+            assertThat(names(source, new Forest(), Zone.LIBRARY, player2.getId(), null, lands)).isFalse();
+        }
+
+        @Test
+        @DisplayName("namesCardsOf judges a player as an owner or a spell controller")
+        void namesCardsOfJudgesPlayers() {
+            Permanent source = addCreatureReady(player1, new GrizzlyBears());
+
+            assertThat(SubjectResolutionService.namesCardsOf(source, player1.getId(), player1.getId(), creatures))
+                    .isTrue();
+            assertThat(SubjectResolutionService.namesCardsOf(source, player1.getId(), player2.getId(), creatures))
+                    .isFalse();
+            assertThat(SubjectResolutionService.namesCardsOf(source, player1.getId(), player2.getId(),
+                    Subjects.allCardsOutsideTheBattlefield())).isTrue();
+        }
+    }
 }

@@ -8,7 +8,11 @@ import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
 import com.github.laxika.magicalvibes.model.condition.SourceRoomDoorUnlocked;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantCardTypeToOwnNonlandPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -32,7 +36,9 @@ public class SecretArcadeDustyParlor extends Card {
 
         addStaticEffect(new ConditionalEffect(
                 new SourceRoomDoorUnlocked(0),
-                new GrantCardTypeToOwnNonlandPermanentsEffect(CardType.ENCHANTMENT, false)));
+                new GrantCardTypeEffect(CardType.ENCHANTMENT, Subjects.permanentsYouControl(),
+                        new PermanentNotPredicate(new PermanentIsLandPredicate()),
+                        Subjects.cardsOutsideTheBattlefield(null, Subjects.you(), new CardIsPermanentPredicate()))));
 
         target(TargetFilters.creature(), 0, 1).addTrigger(Triggers.youCastSpell()
                         .withFilter(new CardTypePredicate(CardType.ENCHANTMENT)),

@@ -22,7 +22,9 @@ import java.util.Objects;
  * <p>{@link TargetCard} and {@link TargetExiledCard} declare a card target, and a variant of a target player's cards
  * that player ({@link #declaresTarget()}, {@link #targetSpec()}). A static ability can use {@link InExile},
  * {@link ExiledWithSource}, {@link InGraveyards}, {@link TopmostInLibrary} and {@link ExiledAsCost} with players it
- * names without a stack entry ({@code SubjectResolutionService.namedCards}); every other variant reads a stack entry.
+ * names without a stack entry ({@code SubjectResolutionService.namedCards}), and {@link OutsideTheBattlefield} and
+ * {@link InLibrary} are a static characteristic grant's reach outside the battlefield, read one card at a time
+ * ({@code SubjectResolutionService.namesCardOutsideTheBattlefield}); every other variant reads a stack entry.
  *
  * <p>The variants and the wording each stands for are listed in {@code agent-docs/SUBJECTS_REFERENCE.md}.
  */
@@ -33,7 +35,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         CardSubject.TargetExiledCard, CardSubject.TopOfGraveyard, CardSubject.InHand, CardSubject.InLibrary,
         CardSubject.TopmostInLibrary, CardSubject.InCommandZone, CardSubject.ExiledAsCost, CardSubject.Voted,
         CardSubject.Owned, CardSubject.OutsideTheGame, CardSubject.TargetGraveyardCards, CardSubject.CardsOf,
-        CardSubject.SourceObjectCard {
+        CardSubject.SourceObjectCard, CardSubject.OutsideTheBattlefield {
 
     /** Whether this subject declares a target, chosen as the spell or ability is put on the stack. */
     default boolean declaresTarget() {
@@ -575,6 +577,41 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         @Override
         public boolean declaresTarget() {
             return owners.declaresTarget();
+        }
+
+        @Override
+        public boolean inHiddenZone() {
+            return true;
+        }
+    }
+
+    /**
+     * "Spells you control and cards you own that aren't on the battlefield" (Celestial Dawn), "creature spells you
+     * control and creature cards you own that aren't on the battlefield" (Biotransference), "all cards that aren't on
+     * the battlefield, spells" (Mycosynth Lattice): the part of a static characteristic grant
+     * ({@link GrantColorEffect}, {@link GrantCardTypeEffect}, {@link GrantSubtypeEffect}, {@link GrantSupertypeEffect})
+     * that reaches past the battlefield. It names each spell a player {@code spellControllers} names controls and each
+     * card a player {@code owners} names owns in any zone but the battlefield (the stack included: a spell that is a
+     * card is also a card outside the battlefield), matching {@code filter} as it is now. A token is no card, so only
+     * the spell part names a spell copy. Read only as a static ability's one-card form
+     * ({@code SubjectResolutionService.namesCardOutsideTheBattlefield}); a resolving effect can't use it.
+     *
+     * @param owners           whose cards outside the battlefield; {@code null} for nobody's
+     * @param spellControllers whose spells; {@code null} for nobody's
+     * @param filter           which cards and spells; {@code null} for every one
+     */
+    record OutsideTheBattlefield(PlayerSubject owners, PlayerSubject spellControllers, CardPredicate filter)
+            implements CardSubject {
+
+        public OutsideTheBattlefield {
+            if (owners == null && spellControllers == null) {
+                throw new IllegalArgumentException("Cards outside the battlefield need owners or spell controllers");
+            }
+            if (owners != null && owners.declaresTarget()
+                    || spellControllers != null && spellControllers.declaresTarget()) {
+                throw new IllegalArgumentException("A static grant's cards declare no target: " + owners + ", "
+                        + spellControllers);
+            }
         }
 
         @Override

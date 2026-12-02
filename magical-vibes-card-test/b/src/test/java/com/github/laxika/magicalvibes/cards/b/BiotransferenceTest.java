@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.cards.e.EtherswornCanonist;
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -16,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Biotransference.class, GiantGrowth.class, GrizzlyBears.class, SolRing.class})
+@CardUsed({EtherswornCanonist.class, Biotransference.class, GiantGrowth.class, GrizzlyBears.class, SolRing.class})
 class BiotransferenceTest extends BaseCardTest {
 
     @Test
@@ -167,5 +169,26 @@ class BiotransferenceTest extends BaseCardTest {
                 .containsExactlyInAnyOrder(CardSubtype.NECRON, CardSubtype.WARRIOR);
         assertThat(gqs.getEffectivePower(gd, tokens.getFirst())).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, tokens.getFirst())).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A creature spell it made an artifact spell doesn't count as a nonartifact spell for Ethersworn Canonist")
+    void grantedArtifactSpellIsNotANonartifactSpellForCanonist() {
+        harness.addToBattlefield(player1, new Biotransference());
+        harness.addToBattlefield(player1, new EtherswornCanonist());
+        harness.setHand(player1, List.of(new GrizzlyBears(), new GiantGrowth()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        Permanent bears = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().getName().equals("Grizzly Bears"))
+                .findFirst().orElseThrow();
+
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+
+        assertThat(gd.playerGraveyards.get(player1.getId()))
+                .anyMatch(card -> card.getName().equals("Giant Growth"));
     }
 }

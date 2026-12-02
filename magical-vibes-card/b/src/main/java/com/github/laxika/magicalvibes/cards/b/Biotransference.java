@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantCardTypeToOwnCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -20,9 +19,9 @@ import java.util.Set;
 public class Biotransference extends Card {
 
     public Biotransference() {
-        addStaticEffect(new GrantCardTypeEffect(CardType.ARTIFACT, Subjects.creaturesYouControl()));
-        addStaticEffect(new GrantCardTypeToOwnCardsEffect(CardType.ARTIFACT,
-                        new CardTypePredicate(CardType.CREATURE), false));
+        addStaticEffect(new GrantCardTypeEffect(CardType.ARTIFACT, Subjects.creaturesYouControl(), null,
+                Subjects.cardsOutsideTheBattlefield(Subjects.you(), Subjects.you(),
+                        new CardTypePredicate(CardType.CREATURE))));
 
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.ARTIFACT)),
                 new LoseLifeEffect(1),

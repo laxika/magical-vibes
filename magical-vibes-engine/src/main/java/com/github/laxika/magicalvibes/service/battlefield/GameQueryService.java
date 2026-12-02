@@ -60,8 +60,6 @@ import com.github.laxika.magicalvibes.model.effect.AdditionalControllerDamageToO
 import com.github.laxika.magicalvibes.model.effect.AdditionalCreatureDeathTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.AdditionalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.AdditionalSpellCopyEffect;
-import com.github.laxika.magicalvibes.model.effect.AllCardsAreColorlessEffect;
-import com.github.laxika.magicalvibes.model.effect.AllPermanentsGainChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.AllDamageDealtWithWitherEffect;
 import com.github.laxika.magicalvibes.model.effect.AllLandsAreCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowExtraBoastActivationEffect;
@@ -97,6 +95,9 @@ import com.github.laxika.magicalvibes.model.effect.PowerToughnessBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSupertypeEffect;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
@@ -152,7 +153,6 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.ChosenPlayersDamageMultiplyingEffect;
 import com.github.laxika.magicalvibes.model.effect.CombatTaxKind;
 import com.github.laxika.magicalvibes.model.effect.ControlledCreaturesMatchingCantBeBlockedEffect;
-import com.github.laxika.magicalvibes.model.effect.ControlledNonlandPermanentsAreColorEffect;
 import com.github.laxika.magicalvibes.model.effect.ControllerDamageMultiplyingEffect;
 import com.github.laxika.magicalvibes.model.effect.ControllerRecipientDamageMultiplyingEffect;
 import com.github.laxika.magicalvibes.model.effect.ControllerSpellsCantBeCounteredEffect;
@@ -186,7 +186,6 @@ import com.github.laxika.magicalvibes.model.effect.GlobalBlockLifeCostEffect;
 import com.github.laxika.magicalvibes.model.effect.GlobalDamageMultiplyingEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAllCreatureTypesToOwnCreaturesEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantCardTypeToOwnNonlandPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantChosenSubtypeToOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerFlagbearerEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerKeywordEffect;
@@ -232,10 +231,6 @@ import com.github.laxika.magicalvibes.model.effect.OpponentRecipientDamageMultip
 import com.github.laxika.magicalvibes.model.effect.OpponentsCantCastOrActivateDuringYourTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentsCantTargetLandsEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentsCantVentureIntoDungeonMoreThanOnceEachTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.OwnCardTypeGrantingEffect;
-import com.github.laxika.magicalvibes.model.effect.OwnCreatureSubtypeGrantingEffect;
-import com.github.laxika.magicalvibes.model.effect.OwnLandSubtypeGrantingEffect;
-import com.github.laxika.magicalvibes.model.effect.OwnLandSupertypeGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.OwnEffectsCantAffectSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.PlaneswalkerLoyaltyAbilitiesCantBeActivatedEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerCantGetPoisonCountersEffect;
@@ -1282,8 +1277,9 @@ public class GameQueryService {
     // --- All-zone characteristic grants ---
 
     /**
-     * Returns whether a card has the given type, including type grants that apply to cards outside
-     * the battlefield. The player id identifies the player whose static effects apply to the card.
+     * Returns whether a card has the given type, including the type grants whose reach past the battlefield
+     * ({@link GrantCardTypeEffect#cards()}) names it where it is (CR 611.3a). {@code playerId} is the card's owner
+     * when the card names none.
      */
     public boolean cardHasType(Card card, CardType type, GameData gameData, UUID playerId) {
         if (card.hasType(type)) return true;
@@ -1298,46 +1294,86 @@ public class GameQueryService {
         if (type == CardType.CREATURE && isOutsideBattlefieldCreature(card, gameData)) {
             return true;
         }
-        if (gameData == null || playerId == null) {
+        if (gameData == null) {
             return false;
         }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (card.getType() != null && card.getType().isPermanentType()
-                && !card.hasType(CardType.LAND) && battlefield != null) {
-            boolean permanentSpell = isPermanentSpellOnStackControlledBy(gameData, card, playerId);
-            for (Permanent source : battlefield) {
+        OutsideCard located = null;
+        for (UUID controllerId : gameData.orderedPlayerIds) {
+            List<Permanent> sources = gameData.playerBattlefields.get(controllerId);
+            if (sources == null) continue;
+            for (Permanent source : sources) {
                 for (CardEffect effect : source.getCard().getStaticEffects()) {
-                    GrantCardTypeToOwnNonlandPermanentsEffect grant = null;
-                    if (effect instanceof GrantCardTypeToOwnNonlandPermanentsEffect directGrant) {
-                        grant = directGrant;
-                    } else if (effect instanceof ConditionalEffect conditional
-                            && conditional.wrapped() instanceof GrantCardTypeToOwnNonlandPermanentsEffect conditionalGrant
-                            && conditionEvaluationService.isMet(gameData, conditional.condition(),
-                            ConditionContext.forStaticEffect(source, playerId))) {
-                        grant = conditionalGrant;
+                    CardEffect grant = effect instanceof ConditionalEffect conditional ? conditional.wrapped() : effect;
+                    if (!(grant instanceof GrantCardTypeEffect typeGrant) || typeGrant.cards() == null
+                            || typeGrant.cardType() != type
+                            || !outsideTheBattlefieldGrantApplies(gameData, source, controllerId, effect)) {
+                        continue;
                     }
-                    if (grant != null && grant.cardType() == type
-                            && (grant.includeNonBattlefieldCards() || permanentSpell)) {
+                    located = located != null ? located : locateOutsideTheBattlefield(gameData, card, playerId);
+                    if (namesOutsideTheBattlefield(gameData, source, controllerId, card, located, typeGrant.cards())) {
                         return true;
                     }
                 }
             }
         }
-
-        List<Permanent> sources = gameData.playerBattlefields.get(playerId);
-        if (sources == null) return false;
-        for (Permanent source : sources) {
-            for (CardEffect effect : source.getCard().getStaticEffects()) {
-                if (effect instanceof OwnCardTypeGrantingEffect grant
-                        && grant.cardType() == type
-                        && (card.getOwnerId() == null || card.getOwnerId().equals(playerId))
-                        && predicateEvaluationService.matchesCardPredicate(
-                        card, grant.filter(), source.getCard().getId(), gameData, playerId)) {
-                    return true;
-                }
-            }
-        }
         return false;
+    }
+
+    /**
+     * Where a characteristic read finds {@code card}: its zone ({@link Zone#BATTLEFIELD}, {@link Zone#STACK},
+     * {@link Zone#LIBRARY}, or {@code null} for any other zone, which no static grant's reach tells apart), its owner,
+     * and the controller of the spell it is.
+     */
+    private record OutsideCard(Zone zone, UUID ownerId, UUID spellControllerId) {
+    }
+
+    /**
+     * Locates {@code card} for {@link #namesOutsideTheBattlefield}: on the battlefield, as a spell on the stack (its
+     * controller), or in its owner's library. The owner is the card's own, else {@code ownerHint}, the player a
+     * caller reads the card for, else the player in whose zone it is.
+     */
+    private OutsideCard locateOutsideTheBattlefield(GameData gameData, Card card, UUID ownerHint) {
+        if (isOnBattlefield(card, gameData)) {
+            return new OutsideCard(Zone.BATTLEFIELD, null, null);
+        }
+        UUID ownerId = card.getOwnerId() != null ? card.getOwnerId()
+                : ownerHint != null ? ownerHint : findNonBattlefieldCardOwner(gameData, card);
+        StackEntry spell = findStackEntryByCardId(gameData, card.getId());
+        if (spell != null && spell.getCard() != null && spell.getCard().getId().equals(card.getId())) {
+            return new OutsideCard(Zone.STACK, ownerId != null ? ownerId : spell.getControllerId(),
+                    spell.getControllerId());
+        }
+        return new OutsideCard(ownerId != null && containsCard(gameData.playerDecks.get(ownerId), card)
+                ? Zone.LIBRARY : null, ownerId, null);
+    }
+
+    /**
+     * Whether {@code cards}, the reach past the battlefield of a static grant of {@code source} controlled by
+     * {@code controllerId}, names {@code card} where {@link #locateOutsideTheBattlefield} found it (CR 611.3a), its
+     * filter judged against the card as it is now.
+     */
+    private boolean namesOutsideTheBattlefield(GameData gameData, Permanent source, UUID controllerId, Card card,
+                                               OutsideCard located, CardSubject cards) {
+        return SubjectResolutionService.namesCardOutsideTheBattlefield(source, controllerId, card, located.zone(),
+                located.ownerId(), located.spellControllerId(), cards,
+                (judged, ownerId, filter) -> predicateEvaluationService.matchesCardPredicate(
+                        judged, filter, source.getCard().getId(), gameData, ownerId));
+    }
+
+    /**
+     * Whether the static ability {@code effect} of {@code source} applies now: the source isn't face down and hasn't
+     * lost the ability (CR 613.1f), and a {@link ConditionalEffect}'s condition is met.
+     */
+    private boolean outsideTheBattlefieldGrantApplies(GameData gameData, Permanent source, UUID controllerId,
+                                                      CardEffect effect) {
+        if (source.isFaceDown() || gameData.removesOwnStaticAbility(source.getId(), effect.getClass())) {
+            return false;
+        }
+        if (effect instanceof ConditionalEffect conditional && !conditionEvaluationService.isMet(gameData,
+                conditional.condition(), ConditionContext.forStaticEffect(source, controllerId))) {
+            return false;
+        }
+        return !hasLostPrintedAbilities(gameData, source);
     }
 
     /**
@@ -1353,36 +1389,30 @@ public class GameQueryService {
         }
         if (gameData != null ? gameData.supertypesOf(card).contains(supertype)
                 : card.getSupertypes().contains(supertype)) return true;
-        if (gameData == null || cardOwnerId == null
-                || !cardHasType(card, CardType.LAND, gameData, cardOwnerId)
-                || !gameData.playerDecks.getOrDefault(cardOwnerId, List.of()).stream()
-                .anyMatch(libraryCard -> libraryCard.getId().equals(card.getId()))) {
+        if (gameData == null) {
             return false;
         }
-
-        List<Permanent> sources = gameData.playerBattlefields.get(cardOwnerId);
-        if (sources == null) return false;
-        for (Permanent source : sources) {
-            for (CardEffect effect : source.getCard().getStaticEffects()) {
-                if (effect instanceof OwnLandSupertypeGrantingEffect grant
-                        && grant.supertype() == supertype) {
-                    return true;
+        OutsideCard located = null;
+        for (UUID controllerId : gameData.orderedPlayerIds) {
+            List<Permanent> sources = gameData.playerBattlefields.get(controllerId);
+            if (sources == null) continue;
+            for (Permanent source : sources) {
+                for (CardEffect effect : source.getCard().getStaticEffects()) {
+                    CardEffect grant = effect instanceof ConditionalEffect conditional ? conditional.wrapped() : effect;
+                    if (!(grant instanceof GrantSupertypeEffect supertypeGrant) || supertypeGrant.cards() == null
+                            || supertypeGrant.supertype() != supertype
+                            || !outsideTheBattlefieldGrantApplies(gameData, source, controllerId, effect)) {
+                        continue;
+                    }
+                    located = located != null ? located : locateOutsideTheBattlefield(gameData, card, cardOwnerId);
+                    if (namesOutsideTheBattlefield(gameData, source, controllerId, card, located,
+                            supertypeGrant.cards())) {
+                        return true;
+                    }
                 }
             }
         }
         return false;
-    }
-
-    private boolean isPermanentSpellOnStackControlledBy(GameData gameData, Card card, UUID playerId) {
-        return gameData.stack.stream()
-                .filter(entry -> entry.isIdentifiedBy(card.getId()))
-                .filter(entry -> playerId.equals(entry.getControllerId()))
-                .anyMatch(entry -> switch (entry.getEntryType()) {
-                    case CREATURE_SPELL, ENCHANTMENT_SPELL, ARTIFACT_SPELL,
-                            PLANESWALKER_SPELL, BATTLE_SPELL -> true;
-                    case TRIGGERED_ABILITY, ACTIVATED_ABILITY, SORCERY_SPELL,
-                            INSTANT_SPELL -> false;
-                });
     }
 
     // --- Arcane Adaptation / all-zone subtype grants ---
@@ -1408,9 +1438,8 @@ public class GameQueryService {
                 .getOrDefault(card.getId(), Set.of()).contains(subtype)) {
             return true;
         }
-        if (gameData != null && cardOwnerId != null && !isOnBattlefield(card, gameData)
-                && cardHasType(card, CardType.LAND, gameData, cardOwnerId)
-                && computeGrantedSubtypesForOwnedLandCard(gameData, cardOwnerId).contains(subtype)) {
+        if (gameData != null && !isCreatureSubtype(subtype)
+                && outsideTheBattlefieldGrantsSubtype(gameData, card, cardOwnerId, subtype)) {
             return true;
         }
         GameData.GraveyardCardAnimation graveyardAnimation = activeGraveyardCardAnimation(gameData, card);
@@ -1428,7 +1457,7 @@ public class GameQueryService {
                 || selfOutsideBattlefieldGrantedSubtypes(card, gameData).contains(subtype))) return true;
         if (gameData == null || cardOwnerId == null) return false;
         if (!cardHasType(card, CardType.CREATURE, gameData, cardOwnerId)) return false;
-        if (computeGrantedSubtypesForOwnedCreatureCard(gameData, cardOwnerId).contains(subtype)) {
+        if (computeGrantedSubtypesForOwnedCreatureCard(gameData, cardOwnerId, card).contains(subtype)) {
             return true;
         }
         return isCardInGraveyard(gameData, cardOwnerId, card)
@@ -1436,19 +1465,35 @@ public class GameQueryService {
                 .contains(subtype);
     }
 
-    private List<CardSubtype> computeGrantedSubtypesForOwnedLandCard(GameData gameData, UUID ownerId) {
-        List<CardSubtype> result = new ArrayList<>();
-        List<Permanent> battlefield = gameData.playerBattlefields.get(ownerId);
-        if (battlefield == null) return result;
-        for (Permanent permanent : battlefield) {
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                if (effect instanceof OwnLandSubtypeGrantingEffect grant
-                        && !result.contains(grant.subtype())) {
-                    result.add(grant.subtype());
+    /**
+     * Whether a static grant's reach past the battlefield ({@link GrantSubtypeEffect#cards()}) gives {@code card} the
+     * noncreature subtype {@code subtype}: "land cards you own that aren't on the battlefield are Deserts" (Dune
+     * Chanter). Creature subtypes are granted in timestamp order with the other creature type changes
+     * ({@link #computeGrantedSubtypesForOwnedCreatureCard(GameData, UUID, Card)}).
+     */
+    private boolean outsideTheBattlefieldGrantsSubtype(GameData gameData, Card card, UUID ownerHint,
+                                                       CardSubtype subtype) {
+        OutsideCard located = null;
+        for (UUID controllerId : gameData.orderedPlayerIds) {
+            List<Permanent> sources = gameData.playerBattlefields.get(controllerId);
+            if (sources == null) continue;
+            for (Permanent source : sources) {
+                for (CardEffect effect : source.getCard().getStaticEffects()) {
+                    CardEffect grant = effect instanceof ConditionalEffect conditional ? conditional.wrapped() : effect;
+                    if (!(grant instanceof GrantSubtypeEffect subtypeGrant) || subtypeGrant.cards() == null
+                            || subtypeGrant.subtype() != subtype
+                            || !outsideTheBattlefieldGrantApplies(gameData, source, controllerId, effect)) {
+                        continue;
+                    }
+                    located = located != null ? located : locateOutsideTheBattlefield(gameData, card, ownerHint);
+                    if (namesOutsideTheBattlefield(gameData, source, controllerId, card, located,
+                            subtypeGrant.cards())) {
+                        return true;
+                    }
                 }
             }
         }
-        return result;
+        return false;
     }
 
     private static final Set<CardSubtype> BASIC_LAND_SUBTYPES = EnumSet.of(
@@ -1626,7 +1671,7 @@ public class GameQueryService {
             if (hasAllZoneCreatureTypeOverride(gameData, cardOwnerId)) {
                 subtypes.removeIf(this::isCreatureSubtype);
             }
-            subtypes.addAll(computeGrantedSubtypesForOwnedCreatureCard(gameData, cardOwnerId));
+            subtypes.addAll(computeGrantedSubtypesForOwnedCreatureCard(gameData, cardOwnerId, card));
             if (isCardInGraveyard(gameData, cardOwnerId, card)) {
                 subtypes.addAll(computeGrantedGraveyardSubtypesForOwnedCreatureCard(gameData, cardOwnerId, card));
             }
@@ -1726,31 +1771,62 @@ public class GameQueryService {
     /**
      * Computes the list of subtypes granted to creature cards owned by the given player in
      * non-battlefield zones (hand, graveyard, library, exile) and creature spells they control
-     * on the stack. Scans the owner's battlefield for permanents with
-     * {@link GrantChosenSubtypeToOwnCreaturesEffect#affectsAllZones()} == {@code true}, or
-     * with a {@link GrantAllCreatureTypesToOwnCreaturesEffect}, or with a fixed subtype grant.
+     * on the stack, card-blind: {@link #computeGrantedSubtypesForOwnedCreatureCard(GameData, UUID, Card)} with no
+     * card, for a view that shows one list on each of the player's creature cards.
      */
     public List<CardSubtype> computeGrantedSubtypesForOwnedCreatureCard(GameData gameData, UUID ownerId) {
+        return computeGrantedSubtypesForOwnedCreatureCard(gameData, ownerId, null);
+    }
+
+    /**
+     * Computes the creature subtypes granted to the creature card {@code card} of {@code ownerId} outside the
+     * battlefield, applied in timestamp order (CR 613.7) so a later "is the chosen type" (Conspiracy) replaces the
+     * types an earlier grant added: Arcane Adaptation-style {@link GrantChosenSubtypeToOwnCreaturesEffect#affectsAllZones()}
+     * grants and {@link GrantAllCreatureTypesToOwnCreaturesEffect} on the owner's battlefield, and each fixed
+     * {@link GrantSubtypeEffect} whose reach past the battlefield ({@link GrantSubtypeEffect#cards()}) names the card
+     * (Roshan, Hidden Magister), wherever its source is. With no {@code card} a grant's reach is judged by player only
+     * ({@link SubjectResolutionService#namesCardsOf}).
+     */
+    public List<CardSubtype> computeGrantedSubtypesForOwnedCreatureCard(GameData gameData, UUID ownerId, Card card) {
         List<CardSubtype> result = new ArrayList<>();
-        List<Permanent> bf = gameData.playerBattlefields.get(ownerId);
-        if (bf == null) return result;
-        for (Permanent perm : bf.stream().sorted(java.util.Comparator.comparingLong(Permanent::getTimestamp)).toList()) {
-            List<CardEffect> staticEffects = perm.getCard().getStaticEffects();
-            if (staticEffects.stream().noneMatch(effect ->
-                    effect instanceof GrantChosenSubtypeToOwnCreaturesEffect grant && grant.affectsAllZones()
-                            || effect instanceof GrantAllCreatureTypesToOwnCreaturesEffect
-                            || effect instanceof OwnCreatureSubtypeGrantingEffect)) continue;
-            if (perm.isFaceDown() || hasLostPrintedAbilities(gameData, perm)) continue;
+        List<SubtypeGrantSource> granting = null;
+        OutsideCard[] located = new OutsideCard[1];
+        for (UUID controllerId : gameData.orderedPlayerIds) {
+            List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
+            if (battlefield == null) continue;
+            boolean owners = controllerId.equals(ownerId);
+            for (Permanent perm : battlefield) {
+                boolean grants = false;
+                for (CardEffect effect : perm.getCard().getStaticEffects()) {
+                    if (owners && (effect instanceof GrantChosenSubtypeToOwnCreaturesEffect grant && grant.affectsAllZones()
+                            || effect instanceof GrantAllCreatureTypesToOwnCreaturesEffect)
+                            || effect instanceof GrantSubtypeEffect grant
+                            && namesCreatureCardOutsideTheBattlefield(gameData, perm, controllerId, ownerId, card,
+                            grant, located)) {
+                        grants = true;
+                        break;
+                    }
+                }
+                if (!grants || perm.isFaceDown() || hasLostPrintedAbilities(gameData, perm)) continue;
+                if (granting == null) granting = new ArrayList<>();
+                granting.add(new SubtypeGrantSource(perm, controllerId));
+            }
+        }
+        if (granting == null) return result;
+        if (granting.size() > 1) granting.sort(Comparator.comparingLong(source -> source.permanent().getTimestamp()));
+        for (SubtypeGrantSource source : granting) {
+            Permanent perm = source.permanent();
             CardSubtype chosen = perm.getChosenSubtype();
-            for (CardEffect effect : staticEffects) {
-                if (effect instanceof GrantChosenSubtypeToOwnCreaturesEffect g && g.affectsAllZones()) {
+            boolean owners = source.controllerId().equals(ownerId);
+            for (CardEffect effect : perm.getCard().getStaticEffects()) {
+                if (owners && effect instanceof GrantChosenSubtypeToOwnCreaturesEffect g && g.affectsAllZones()) {
                     if (chosen != null && g.overriding()) {
                         result.removeIf(this::isCreatureSubtype);
                     }
                     if (chosen != null && !result.contains(chosen)) {
                         result.add(chosen);
                     }
-                } else if (effect instanceof GrantAllCreatureTypesToOwnCreaturesEffect grant
+                } else if (owners && effect instanceof GrantAllCreatureTypesToOwnCreaturesEffect grant
                         && !(grant.subject() instanceof PermanentSubject.Source)
                         && grant.filter() == null) {
                     for (CardSubtype subtype : CardSubtype.values()) {
@@ -1758,13 +1834,38 @@ public class GameQueryService {
                             result.add(subtype);
                         }
                     }
-                } else if (effect instanceof OwnCreatureSubtypeGrantingEffect grant
-                        && !result.contains(grant.subtype())) {
+                } else if (effect instanceof GrantSubtypeEffect grant && !result.contains(grant.subtype())
+                        && namesCreatureCardOutsideTheBattlefield(gameData, perm, source.controllerId(), ownerId,
+                        card, grant, located)) {
                     result.add(grant.subtype());
                 }
             }
         }
         return result;
+    }
+
+    /** A permanent whose static abilities grant creature subtypes outside the battlefield, and its controller. */
+    private record SubtypeGrantSource(Permanent permanent, UUID controllerId) {
+    }
+
+    /**
+     * Whether {@code grant} of {@code source} adds its fixed creature subtype to {@code card} outside the battlefield
+     * ({@link GrantSubtypeEffect#cards()}), or, with no card, to the cards of {@code ownerId}; {@code located} caches
+     * where the card is.
+     */
+    private boolean namesCreatureCardOutsideTheBattlefield(GameData gameData, Permanent source, UUID controllerId,
+                                                          UUID ownerId, Card card, GrantSubtypeEffect grant,
+                                                          OutsideCard[] located) {
+        if (grant.cards() == null || grant.subtype() == null || !isCreatureSubtype(grant.subtype())) {
+            return false;
+        }
+        if (card == null) {
+            return SubjectResolutionService.namesCardsOf(source, controllerId, ownerId, grant.cards());
+        }
+        if (located[0] == null) {
+            located[0] = locateOutsideTheBattlefield(gameData, card, ownerId);
+        }
+        return namesOutsideTheBattlefield(gameData, source, controllerId, card, located[0], grant.cards());
     }
 
     /**
@@ -4558,8 +4659,9 @@ public class GameQueryService {
     /**
      * Returns the card's effective colors, using its battlefield permanent's layered colors when
      * present. During static evaluation the recursion-safe card path is retained. Cards outside
-     * the battlefield, including spells, retain applicable global color-setting effects (Painter's
-     * Servant, Celestial Dawn) of sources that still have their abilities (CR 613.1f).
+     * the battlefield, including spells, take the colors of each static {@link GrantColorEffect} whose reach past the
+     * battlefield ({@link GrantColorEffect#cards()}) names them (Painter's Servant, Celestial Dawn, Mycosynth Lattice),
+     * of sources that still have their abilities (CR 613.1f), in timestamp order (CR 613.7).
      */
     public Set<CardColor> getEffectiveCardColors(GameData gameData, Card card) {
         if (card == null) {
@@ -4583,34 +4685,36 @@ public class GameQueryService {
             if (indefinite != null) {
                 return addGraveyardAnimationColors(gameData, card, indefinite);
             }
-            UUID affectedPlayerId = gameData.stack.stream()
-                    .filter(entry -> entry.getCard() != null && entry.getCard().getId().equals(card.getId()))
-                    .map(StackEntry::getControllerId)
-                    .findFirst()
-                    .orElseGet(() -> findNonBattlefieldCardOwner(gameData, card));
-            List<CardColorLayerEffect> colorLayerEffects = new ArrayList<>();
-            for (Map.Entry<UUID, List<Permanent>> battlefield : gameData.playerBattlefields.entrySet()) {
-                for (Permanent permanent : battlefield.getValue()) {
-                    if (permanent.isFaceDown() || hasLostPrintedAbilities(gameData, permanent)) continue;
+            List<CardColorLayerEffect> colorLayerEffects = null;
+            OutsideCard located = null;
+            for (UUID controllerId : gameData.orderedPlayerIds) {
+                List<Permanent> sources = gameData.playerBattlefields.get(controllerId);
+                if (sources == null) continue;
+                for (Permanent permanent : sources) {
                     for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                        if (gameData.removesOwnStaticAbility(permanent.getId(), effect.getClass())) continue;
-                        Set<CardColor> colors = null;
-                        if (effect instanceof AllCardsAreColorlessEffect) {
-                            colors = Set.of();
-                        } else if (effect instanceof ControlledNonlandPermanentsAreColorEffect colorEffect
-                                && battlefield.getKey().equals(affectedPlayerId) && !card.hasType(CardType.LAND)) {
-                            colors = Set.of(colorEffect.color());
+                        CardEffect unwrapped = effect instanceof ConditionalEffect conditional
+                                ? conditional.wrapped() : effect;
+                        if (!(unwrapped instanceof GrantColorEffect grant) || grant.cards() == null) continue;
+                        Set<CardColor> colors = grant.isColorless() ? Set.of()
+                                : grant.ofChosenColor() ? permanent.getChosenColor() == null ? null
+                                : Set.of(permanent.getChosenColor())
+                                : grant.color() == null ? null : Set.of(grant.color());
+                        if (colors == null
+                                || !outsideTheBattlefieldGrantApplies(gameData, permanent, controllerId, effect)) {
+                            continue;
                         }
-                        if (effect instanceof AllPermanentsGainChosenColorEffect && permanent.getChosenColor() != null) {
-                            colorLayerEffects.add(new CardColorLayerEffect(
-                                    permanent.getTimestamp(), Set.of(permanent.getChosenColor()), true));
-                        } else if (colors != null) {
-                            colorLayerEffects.add(new CardColorLayerEffect(permanent.getTimestamp(), colors, false));
+                        located = located != null ? located : locateOutsideTheBattlefield(gameData, card, null);
+                        if (!namesOutsideTheBattlefield(gameData, permanent, controllerId, card, located,
+                                grant.cards())) {
+                            continue;
                         }
+                        if (colorLayerEffects == null) colorLayerEffects = new ArrayList<>();
+                        colorLayerEffects.add(new CardColorLayerEffect(permanent.getTimestamp(), colors,
+                                !grant.overriding()));
                     }
                 }
             }
-            if (!colorLayerEffects.isEmpty()) {
+            if (colorLayerEffects != null) {
                 return addGraveyardAnimationColors(gameData, card,
                         applyCardColorLayerEffects(gameData, card, colorLayerEffects));
             }

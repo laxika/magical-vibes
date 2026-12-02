@@ -36,18 +36,13 @@ import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentBecomesCrea
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentBecomesTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantCardTypeToOwnCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.PayRansomEffect;
 import com.github.laxika.magicalvibes.model.effect.ShareLoyaltyAbilitiesWithOtherPlaneswalkersEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantCardTypeToOwnNonlandPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.HaveFullTextOfTopCreatureCardInGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAllCreatureTypesToOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantChosenSubtypeToOwnCreaturesEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeToOwnCreaturesInAllZonesEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeToOwnLandsAndLandCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSupertypeToOwnLandsAndLandCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantChosenBasicLandTypeToOwnLandsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
@@ -2205,32 +2200,6 @@ public class LayerSystemService {
                         null, false, false, grant.cardType(), null));
                 }
             }
-            case GrantCardTypeToOwnCardsEffect grant -> {
-                manage(board, instance);
-                applyStaticInstanceViaHandlers(gameData, instance, slots, board, false,
-                        (target, harvested) -> harvested.getGrantedCardTypes().stream().findFirst().ifPresent(grantedType -> {
-                            CharacteristicState state = states.get(target.permanent().getId());
-                            if (state == null) return;
-                            state.addCardType(grantedType);
-                            record(board, instance, target, new L4Contribution(
-                                    null, false, false, grantedType, null));
-                        }));
-            }
-            case GrantCardTypeToOwnNonlandPermanentsEffect grant -> {
-                manage(board, instance);
-                PermanentSlot source = instance.source();
-                if (source == null) return;
-                for (PermanentSlot target : slots) {
-                    if (!target.controllerId().equals(source.controllerId())) {
-                        continue;
-                    }
-                    CharacteristicState state = states.get(target.permanent().getId());
-                    if (state == null || state.hasCardType(CardType.LAND)) continue;
-                    state.addCardType(grant.cardType());
-                    record(board, instance, target, new L4Contribution(
-                            null, false, false, grant.cardType(), null));
-                }
-            }
             case SetCardTypesEffect set -> {
                 manage(board, instance);
                 if (set.subject() instanceof PermanentSubject.Source
@@ -2348,39 +2317,6 @@ public class LayerSystemService {
                     setCreatureType(state, chosen);
                     record(board, instance, target, new L4Contribution(chosen, true, false, null, null));
                 }
-            }
-            case GrantSubtypeToOwnCreaturesInAllZonesEffect grant -> {
-                manage(board, instance);
-                applyStaticInstanceViaHandlers(gameData, instance, slots, board, false,
-                        (target, harvested) -> harvested.getGrantedSubtypes().stream().findFirst().ifPresent(subtype -> {
-                            CharacteristicState state = states.get(target.permanent().getId());
-                            if (state == null) return;
-                            state.addSubtype(subtype);
-                            record(board, instance, target, new L4Contribution(
-                                    subtype, false, false, null, null));
-                        }));
-            }
-            case GrantSubtypeToOwnLandsAndLandCardsEffect grant -> {
-                manage(board, instance);
-                applyStaticInstanceViaHandlers(gameData, instance, slots, board, false,
-                        (target, harvested) -> harvested.getGrantedSubtypes().stream().findFirst().ifPresent(subtype -> {
-                            CharacteristicState state = states.get(target.permanent().getId());
-                            if (state == null) return;
-                            state.addSubtype(subtype);
-                            record(board, instance, target, new L4Contribution(
-                                    subtype, false, false, null, null));
-                        }));
-            }
-            case GrantSupertypeToOwnLandsAndLandCardsEffect grant -> {
-                manage(board, instance);
-                applyStaticInstanceViaHandlers(gameData, instance, slots, board, false,
-                        (target, harvested) -> harvested.getGrantedSupertypes().stream().findFirst().ifPresent(supertype -> {
-                            CharacteristicState state = states.get(target.permanent().getId());
-                            if (state == null) return;
-                            state.addSupertype(supertype);
-                            record(board, instance, target, new L4Contribution(
-                                    null, false, false, null, supertype));
-                        }));
             }
             case GrantChosenBasicLandTypeToOwnLandsEffect ignored -> {
                 manage(board, instance);

@@ -287,6 +287,8 @@ public class SubjectResolutionService {
             case CardSubject.Owned owned -> owned(gameData, entry, effect, owned);
             case CardSubject.CardsOf of -> cardsOf(gameData, entry, effect, of);
             case CardSubject.OutsideTheGame outside -> outsideTheGame(gameData, entry, effect, outside);
+            case CardSubject.OutsideTheBattlefield ignored -> throw new IllegalArgumentException(
+                    "Cards outside the battlefield are read only by a static grant, one card at a time: " + subject);
             case CardSubject.InYourGraveyard yours -> locatedCards(gameData, entry, effect, yours.cards()).stream()
                     .filter(located -> located.zone() == Zone.GRAVEYARD
                             && entry.getControllerId().equals(located.ownerId()))
@@ -1635,6 +1637,71 @@ public class SubjectResolutionService {
         }
         Card judged = exiled.faceDown() ? Card.namedRuntimePlaceholder("") : exiled.card();
         return filter == null || reads.matches(judged, exiled.ownerId(), filter);
+    }
+
+    /**
+     * Whether {@code cards}, the reach past the battlefield of a static characteristic grant of {@code source}
+     * controlled by {@code controllerId} ({@code GrantColorEffect.cards()} and its siblings), names {@code card}: the
+     * one-card form a characteristic read asks about the card it is reading (CR 611.3a). {@code card} is a card outside
+     * the battlefield, located in {@code zone} and owned by {@code ownerId}; {@code spellControllerId} is the controller
+     * of the spell it is on the stack, else {@code null}. The forms:
+     * <ul>
+     *   <li>{@link CardSubject.OutsideTheBattlefield}: a spell whose controller its spell part names, or a card (no
+     *       token) whose owner its owner part names, in any zone but the battlefield;</li>
+     *   <li>{@link CardSubject.InLibrary}: a card in the library of a player it names.</li>
+     * </ul>
+     * Players are judged by {@link #namesPlayer(Permanent, UUID, UUID, PlayerSubject)} and the filter by
+     * {@code reads}, last, so a caller pays for the filter only when the rest names the card.
+     *
+     * @throws UnsupportedOperationException for any other subject
+     */
+    public static boolean namesCardOutsideTheBattlefield(Permanent source, UUID controllerId, Card card, Zone zone,
+                                                         UUID ownerId, UUID spellControllerId, CardSubject cards,
+                                                         ExiledCardReads reads) {
+        if (zone == Zone.BATTLEFIELD) {
+            return false;
+        }
+        CardPredicate filter;
+        switch (cards) {
+            case CardSubject.OutsideTheBattlefield outside -> {
+                boolean asSpell = spellControllerId != null && outside.spellControllers() != null
+                        && namesPlayer(source, controllerId, spellControllerId, outside.spellControllers());
+                if (!asSpell && (card.isToken() || outside.owners() == null
+                        || !namesPlayer(source, controllerId, ownerId, outside.owners()))) {
+                    return false;
+                }
+                filter = outside.filter();
+            }
+            case CardSubject.InLibrary in -> {
+                if (zone != Zone.LIBRARY || ownerId == null || !namesPlayer(source, controllerId, ownerId, in.owners())) {
+                    return false;
+                }
+                filter = in.filter();
+            }
+            default -> throw new UnsupportedOperationException("No one-card static form outside the battlefield for "
+                    + cards + " yet");
+        }
+        return filter == null || reads.matches(card, ownerId, filter);
+    }
+
+    /**
+     * Whether {@code cards}, as {@link #namesCardOutsideTheBattlefield} reads it, can name a card of {@code playerId}
+     * at all, as its owner or as a spell's controller: the card-blind form of a reader that has no card in hand (the
+     * subtypes a player's creature cards and spells are granted, shown on each), which leaves the zone and the filter
+     * to its caller.
+     *
+     * @throws UnsupportedOperationException for any other subject
+     */
+    public static boolean namesCardsOf(Permanent source, UUID controllerId, UUID playerId, CardSubject cards) {
+        return switch (cards) {
+            case CardSubject.OutsideTheBattlefield outside -> playerId != null
+                    && (outside.owners() != null && namesPlayer(source, controllerId, playerId, outside.owners())
+                    || outside.spellControllers() != null
+                    && namesPlayer(source, controllerId, playerId, outside.spellControllers()));
+            case CardSubject.InLibrary in -> playerId != null && namesPlayer(source, controllerId, playerId, in.owners());
+            default -> throw new UnsupportedOperationException("No one-card static form outside the battlefield for "
+                    + cards + " yet");
+        };
     }
 
     /**

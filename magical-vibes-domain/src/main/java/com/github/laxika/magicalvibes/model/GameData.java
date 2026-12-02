@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.effect.SpendAnyManaTypeForNextSpellT
 import com.github.laxika.magicalvibes.model.effect.GrantPayLifeEqualToSpellManaValueForNextSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantConvokeToNextSpellThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlEnchantedCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantCardTypeToOwnNonlandPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerPlaysAdditionalLandEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayersWithChosenPlanarModePlayAdditionalLandEffect;
 import com.github.laxika.magicalvibes.model.effect.AssignNoCombatDamageEffect;
@@ -6928,8 +6927,7 @@ public class GameData {
         recordPlayerActionDuringOwnTurn(playerId);
         spellCastOrderThisTurn.add(card.getId());
         if (card.hasType(CardType.ARTIFACT)
-                || perpetualCardTypes.getOrDefault(card.getId(), Set.of()).contains(CardType.ARTIFACT)
-                || grantedArtifactSpellType(playerId, card)) {
+                || perpetualCardTypes.getOrDefault(card.getId(), Set.of()).contains(CardType.ARTIFACT)) {
             artifactSpellsCastThisTurn.add(card.getId());
         }
         ManaCost castCost = manaCostOf(card);
@@ -7072,20 +7070,12 @@ public class GameData {
         }
     }
 
-    /** Records a spell cast and whether it was cast for an alternate Warp cost. */
-    private boolean grantedArtifactSpellType(UUID playerId, Card card) {
-        if (card.getType() == null || !card.getType().isPermanentType() || card.hasType(CardType.LAND)) {
-            return false;
-        }
-        for (Permanent source : playerBattlefields.getOrDefault(playerId, List.of())) {
-            for (CardEffect effect : source.getCard().getStaticEffects()) {
-                if (effect instanceof GrantCardTypeToOwnNonlandPermanentsEffect grant
-                        && grant.cardType() == CardType.ARTIFACT) {
-                    return true;
-                }
-            }
-        }
-        return false;
+    /**
+     * Notes that the spell with this card id was an artifact spell as it became cast this turn although its card isn't
+     * one, by a static ability that grants the type to spells (Encroaching Mycosynth, Biotransference).
+     */
+    public void recordArtifactSpellCast(UUID cardId) {
+        artifactSpellsCastThisTurn.add(cardId);
     }
 
     /** Whether the spell with this card id was an artifact spell when it was cast this turn. */

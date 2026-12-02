@@ -6,8 +6,10 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.cards.c.Conspiracy;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -15,7 +17,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({RoshanHiddenMagister.class, GrizzlyBears.class, Forest.class})
+@CardUsed({Conspiracy.class, RoshanHiddenMagister.class, GrizzlyBears.class, Forest.class})
 class RoshanHiddenMagisterTest extends BaseCardTest {
 
     @Test
@@ -173,5 +175,45 @@ class RoshanHiddenMagisterTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
         harness.assertLife(player1, 19);
+    }
+
+    @Test
+    @DisplayName("A later Conspiracy replaces the Assassin type Roshan gives a creature card in hand (CR 613.7)")
+    void laterConspiracyReplacesTheAssassinType() {
+        addCreatureReady(player1, new RoshanHiddenMagister());
+        Permanent conspiracy = harness.addToBattlefieldAndReturn(player1, new Conspiracy());
+        conspiracy.setChosenSubtype(CardSubtype.ELF);
+        GrizzlyBears handCreature = new GrizzlyBears();
+        harness.setHand(player1, List.of(handCreature));
+
+        assertThat(gqs.getCardSubtypes(handCreature, gd, player1.getId()))
+                .contains(CardSubtype.ELF)
+                .doesNotContain(CardSubtype.ASSASSIN, CardSubtype.BEAR);
+        assertThat(gqs.cardHasSubtype(handCreature, CardSubtype.ASSASSIN, gd, player1.getId())).isFalse();
+    }
+
+    @Test
+    @DisplayName("A later Roshan adds Assassin to a creature card Conspiracy already made the chosen type")
+    void laterRoshanAddsAssassinOverConspiracy() {
+        Permanent conspiracy = harness.addToBattlefieldAndReturn(player1, new Conspiracy());
+        conspiracy.setChosenSubtype(CardSubtype.ELF);
+        addCreatureReady(player1, new RoshanHiddenMagister());
+        GrizzlyBears handCreature = new GrizzlyBears();
+        harness.setHand(player1, List.of(handCreature));
+
+        assertThat(gqs.getCardSubtypes(handCreature, gd, player1.getId()))
+                .contains(CardSubtype.ELF, CardSubtype.ASSASSIN)
+                .doesNotContain(CardSubtype.BEAR);
+        assertThat(gqs.cardHasSubtype(handCreature, CardSubtype.ASSASSIN, gd, player1.getId())).isTrue();
+    }
+
+    @Test
+    @DisplayName("An opponent's creature cards don't become Assassins")
+    void opponentCreatureCardsAreNotAssassins() {
+        addCreatureReady(player1, new RoshanHiddenMagister());
+        GrizzlyBears opponentCard = new GrizzlyBears();
+        harness.setHand(player2, List.of(opponentCard));
+
+        assertThat(gqs.cardHasSubtype(opponentCard, CardSubtype.ASSASSIN, gd, player2.getId())).isFalse();
     }
 }

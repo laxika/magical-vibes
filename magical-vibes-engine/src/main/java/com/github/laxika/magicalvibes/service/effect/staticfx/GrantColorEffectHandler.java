@@ -24,6 +24,10 @@ public class GrantColorEffectHandler implements StaticEffectHandlerBean {
         var grant = (GrantColorEffect) effect;
         boolean matches = support.namesBeyondSource(context,
                 grant.subject(), grant.filter());
+        if (matches && grant.isColorless()) {
+            accumulator.setColorOverriding(true);
+            return;
+        }
         CardColor color = grant.ofChosenColor() ? context.source().getChosenColor() : grant.color();
         if (matches && color != null) {
             accumulator.addGrantedColor(color);

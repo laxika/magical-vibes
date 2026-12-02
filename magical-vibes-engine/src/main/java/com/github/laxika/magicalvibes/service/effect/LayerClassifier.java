@@ -5,9 +5,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilitiesOfCard
 import com.github.laxika.magicalvibes.model.effect.GrantSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.MaroGoneNutsEffect;
 import com.github.laxika.magicalvibes.model.effect.PrimevalCounterEffect;
-import com.github.laxika.magicalvibes.model.effect.AllCardsAreColorlessEffect;
 import com.github.laxika.magicalvibes.model.effect.AllCreaturesAreTokensEffect;
-import com.github.laxika.magicalvibes.model.effect.AllPermanentsGainChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.AllLandsAreCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.AnimateControlledEnchantmentsEffect;
 import com.github.laxika.magicalvibes.model.effect.AnimateNoncreatureArtifactsEffect;
@@ -61,12 +59,7 @@ import com.github.laxika.magicalvibes.model.effect.BecomeCreatureOutsideBattlefi
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAllCreatureTypesToOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantCardTypeToOwnCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantCardTypeToOwnNonlandPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantChosenSubtypeToOwnCreaturesEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeToOwnCreaturesInAllZonesEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeToOwnLandsAndLandCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSupertypeToOwnLandsAndLandCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantChosenBasicLandTypeToOwnLandsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.SetChosenNameAndCreatureTypeEffect;
@@ -94,7 +87,6 @@ import com.github.laxika.magicalvibes.model.effect.LoseAllCreatureTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseAllLandTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.ResolvedCopyEffect;
-import com.github.laxika.magicalvibes.model.effect.ControlledNonlandPermanentsAreColorEffect;
 import com.github.laxika.magicalvibes.model.effect.NonbasicLandsBecomeTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromImprintedCardTypesEffect;
@@ -254,8 +246,6 @@ public final class LayerClassifier {
                         ((GrantAllCreatureTypesToOwnCreaturesEffect) effect).subject()
                                 instanceof PermanentSubject.Source, false)));
         map.put(GrantCardTypeEffect.class, fixed(Layer.L4_TYPE));
-        map.put(GrantCardTypeToOwnCardsEffect.class, fixed(Layer.L4_TYPE));
-        map.put(GrantCardTypeToOwnNonlandPermanentsEffect.class, fixed(Layer.L4_TYPE));
         map.put(SetCardTypesEffect.class, fixed(Layer.L4_TYPE));
         map.put(RemoveCardTypeFromTargetPermanentEffect.class, fixed(Layer.L4_TYPE));
         map.put(RemoveCardTypeFromAttachedPermanentEffect.class, fixed(Layer.L4_TYPE));
@@ -263,9 +253,6 @@ public final class LayerClassifier {
         map.put(GrantSupertypeUntilEndOfTurnEffect.class, fixed(Layer.L4_TYPE));
         map.put(SetTargetPermanentSupertypeEffect.class, fixed(Layer.L4_TYPE));
         map.put(GrantChosenSubtypeToOwnCreaturesEffect.class, fixed(Layer.L4_TYPE));
-        map.put(GrantSubtypeToOwnCreaturesInAllZonesEffect.class, fixed(Layer.L4_TYPE));
-        map.put(GrantSubtypeToOwnLandsAndLandCardsEffect.class, fixed(Layer.L4_TYPE));
-        map.put(GrantSupertypeToOwnLandsAndLandCardsEffect.class, fixed(Layer.L4_TYPE));
         map.put(GrantChosenBasicLandTypeToOwnLandsEffect.class, fixed(Layer.L4_TYPE, Layer.L6_ABILITIES));
         map.put(EnchantedPermanentBecomesTypeEffect.class, fixed(Layer.L4_TYPE));
         // Aura animates the enchanted permanent (Living Terrain): the creature type is added in
@@ -350,15 +337,6 @@ public final class LayerClassifier {
                 new LayerClassification(Set.of(Layer.L5_COLOR), false, ((GrantColorEffect) effect).overriding())));
         // "Becomes colorless" — color-setting with an empty replacement set (CR 105.3).
         map.put(BecomeColorlessEffect.class, new Entry(Set.of(Layer.L5_COLOR),
-                (effect, fromOwnStaticSlot) -> new LayerClassification(Set.of(Layer.L5_COLOR), false, true)));
-        // "All permanents are the chosen color in addition to their other colors" (Painter's Servant)
-        // — additive, not replacing (CR 105.3 / 613.1e).
-        map.put(AllPermanentsGainChosenColorEffect.class, new Entry(Set.of(Layer.L5_COLOR),
-                (effect, fromOwnStaticSlot) -> new LayerClassification(Set.of(Layer.L5_COLOR), false, false)));
-        map.put(AllCardsAreColorlessEffect.class, new Entry(Set.of(Layer.L5_COLOR),
-                (effect, fromOwnStaticSlot) -> new LayerClassification(Set.of(Layer.L5_COLOR), false, true)));
-        // "Nonland permanents you control are white" (Celestial Dawn) replaces colors (CR 105.3).
-        map.put(ControlledNonlandPermanentsAreColorEffect.class, new Entry(Set.of(Layer.L5_COLOR),
                 (effect, fromOwnStaticSlot) -> new LayerClassification(Set.of(Layer.L5_COLOR), false, true)));
         // "Becomes [colors]" (Incite, Prismwake Merrow, Raging Spirit's colorless) replaces colors (CR 105.3) unless
         // it is "in addition to its other colors" (Indigo Faerie).

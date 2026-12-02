@@ -475,7 +475,8 @@ public final class TextChangeTransformer {
                         ? substitution.toColor() : grant.color();
                 PermanentPredicate filter = apply(grant.filter(), substitution);
                 yield color == grant.color() && filter == grant.filter() ? grant
-                        : new GrantColorEffect(color, grant.subject(), grant.overriding(), filter, grant.ofChosenColor());
+                        : new GrantColorEffect(color, grant.subject(), grant.overriding(), filter, grant.ofChosenColor(),
+                        grant.cards());
             }
             case EnchantedPermanentBecomesTypeEffect becomes -> {
                 if (substitution.fromLandType() == null) {
@@ -504,7 +505,8 @@ public final class TextChangeTransformer {
                 CardSubtype subtype = replaceSubtype(grant.subtype(), substitution);
                 PermanentPredicate filter = apply(grant.filter(), substitution);
                 yield subtype == grant.subtype() && filter == grant.filter() ? grant
-                        : new GrantSubtypeEffect(subtype, grant.subject(), grant.overriding(), filter, grant.chosen());
+                        : new GrantSubtypeEffect(subtype, grant.subject(), grant.overriding(), filter, grant.chosen(),
+                        grant.cards());
             }
             case StaticBoostEffect boost -> {
                 Set<Keyword> keywords = replaceLandwalk(boost.grantedKeywords(), substitution);

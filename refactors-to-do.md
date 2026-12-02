@@ -19,7 +19,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 539 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 531 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
 ledger steps `entry 16 F1` to `entry 16 F5`); and 17 step-10 lines stay on their own records. The retired effect merge
 plan's sibling merges are all done (the last, `TapCreatureCost`, ledger step `entry 16 M16`). One line each: the class or
@@ -63,7 +63,7 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Reveal heads (the Reveal records of three or more cards; audited in P7, which folded the mass sacrifice, mass regeneration, Mirrorform and five reveal heads; P8 folded the reveal-until-count, choose-to-discard and chosen-type heads and the 15 stack users of the any-number hand reveal): `RevealAnyNumberOfCardsFromHandEffect` (2, Metalworker and Sacellum Godspeaker, no handler: a mana ability resolves at once off the stack in `ActivatedAbilityExecutionService`, so there are no step records for `AmountThisWay(REVEAL)` to read; folds once mana abilities run steps), `RevealTopCardMayPlayFreeEffect` (4) and `RevealUntilCardPredicateMayCastWithoutPayingManaEffect` (4): a free cast or play of a revealed library card, no CAST step (as `CastTargetInstantOrSorceryFromGraveyardEffect`).
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files); checked in P7: `RevealSubtypeOrEntersTappedEffect` (an as-enters replacement read by battlefield entry, 21 lands, as its counters twin), `RevealDrawnCardsEffect` (a static read by `DrawService` as each card is drawn), the reveal costs `RevealCardFromHandCost`, `RevealXCardsFromHandCost`, `RevealChosenPlayerCost` (paid before the ability is on the stack, not steps). Checked in P10: `RemoveAllCountersFromTargetPermanentEffect` (every counter kind at once, from permanents and players, a player-or-permanent target; `RemoveCountersEffect` is one kind over permanents only), `RemoveAllCountersAsEntersForCountersEffect` (an as-enters replacement asked before entry, CR 614.1c). Checked in P11: `DealDividedDamageEffect` (the division is announced as it is cast, CR 601.2d, not an amount read at resolution), the fight records (`FightTargetsEffect`, `SourceFightsTargetCreatureEffect`, `EnteringCreatureFightsTargetCreatureEffect`, …: fight is its own keyword action with its fought events, neither creature dealing damage if either is gone, no longer a creature or an illegal target, CR 701.14b; not a dealer rider on `DealDamageEffect`). Checked in C2: `DrawUpToNCardsEffect` (the drawer's choice of how many to draw, which an effect allowing one draw a turn restricts, CR 121.2b; its recipient is a `PlayerSubject` now), Grist, the Hunger Tide's `BecomeCreatureOutsideBattlefieldEffect` (one card's own ability that functions everywhere but the battlefield, CR 113.6c, read through `SelfOutsideBattlefieldCreatureEffect` by `GameQueryService` and `DeckValidationService`).
 
-#### Blocked records by cause (539)
+#### Blocked records by cause (531)
 
 #### The first half prompts mid-step (blocked-step-model) (26)
 
@@ -443,27 +443,6 @@ Unblocked by a planar-deck card subject with its reveal, bottom-order and planes
 - `RevealPlanarCardsUntilTwoPlanesAndPlaneswalkEffect`: verdict corrected from unique: waits with the five other planar-deck reveals for a planar-deck card subject (its zone, a reveal step and a bottom-in-any-order step over it); also a double planeswalk.
 - `RevealTopPlanarCardMayPutOnBottomEffect`: verdict corrected from unique: waits with the five other planar-deck reveals for a planar-deck card subject (its zone, a reveal step and a bottom step over it).
 - `RevealTopPlanarCardsAndTriggerChaosEffect`: verdict corrected from unique: waits with the five other planar-deck reveals for a planar-deck card subject (its zone, a reveal step and a bottom-in-any-order step over it); also a chaos-trigger step.
-
-#### Out-of-battlefield characteristics (8)
-
-C2 re-check: one missing part serves all eight, and it is a redesign of its own, not a fold. Each record's battlefield half is
-(or would be) `GrantColorEffect`, `GrantCardTypeEffect`, `GrantSubtypeEffect` or `GrantSupertypeEffect` over a `PermanentSubject`;
-what none of them has is an outside-the-battlefield card scope (a `CardSubject`: "cards you own that aren't on the battlefield",
-"land cards in your library", "spells you control", "all cards that aren't on the battlefield, spells") with a static one-card
-read of it (`SubjectResolutionService`'s static card form covers only exiled cards), and `GameQueryService`'s four readers would
-then read those grants instead of a class or capability check each: `cardHasType` (and `GameData`'s artifact check),
-`cardHasSubtype` (`computeGrantedSubtypesForOwnedLandCard`, `computeGrantedSubtypesForOwnedCreatureCard`, which is card-blind and
-by owner, not by the spell's controller), `cardHasSupertype` (library only) and the non-battlefield colour layer loop. Build it as
-one step over those readers (hot paths, with Arcane Adaptation's and the graveyard grants' interplay), then fold all eight.
-
-- `AllCardsAreColorlessEffect`: Mycosynth Lattice ("all cards that aren't on the battlefield, spells, and permanents are colorless"): needs the colour reader to take `GrantColorEffect` (overriding, no colour) with an every-card scope; its battlefield half sets colours through the accumulator.
-- `AllPermanentsGainChosenColorEffect`: Painter's Servant (the same scope, the chosen colour added): `GrantColorEffect.chosenColor` overrides, so it also needs an additive chosen-colour form; the colour reader applies it by timestamp.
-- `ControlledNonlandPermanentsAreColorEffect`: Celestial Dawn's white for nonland permanents you control, spells you control and nonland cards you own outside the battlefield: `GrantColorEffect(WHITE, controlledBy(you(), nonland), true)` plus the card scope; the colour reader matches the stack controller or the owner today.
-- `GrantCardTypeToOwnCardsEffect`: Visitor from Planet Q (every zone, cards you own) and Biotransference (not the battlefield, beside its `GrantCardTypeEffect`): `GrantCardTypeEffect` plus the card scope, read by `cardHasType` through `OwnCardTypeGrantingEffect`.
-- `GrantCardTypeToOwnNonlandPermanentsEffect`: Encroaching Mycosynth, Secret Arcade (conditional): nonland permanents you control, permanent spells you control and nonland permanent cards you own outside the battlefield; `cardHasType` and `GameData`'s artifact check read it by class.
-- `GrantSubtypeToOwnCreaturesInAllZonesEffect`: Roshan, Hidden Magister: `GrantSubtypeEffect(ASSASSIN, otherCreaturesYouControl())` plus creature spells you control and creature cards you own outside the battlefield, read through `OwnCreatureSubtypeGrantingEffect`.
-- `GrantSubtypeToOwnLandsAndLandCardsEffect`: Dune Chanter: `GrantSubtypeEffect(DESERT, landsYouControl())` plus land cards you own outside the battlefield, read through `OwnLandSubtypeGrantingEffect`.
-- `GrantSupertypeToOwnLandsAndLandCardsEffect`: Rootpath Purifier: `GrantSupertypeEffect(BASIC, landsYouControl())` plus land cards in your library, read through `OwnLandSupertypeGrantingEffect`.
 
 #### The owner's gift opponent (2)
 
@@ -1015,6 +994,39 @@ Do refactors-to-do.md entry 44: make every alternative cost without a mana part 
 CastingCostService.canPayAlternateHandCast. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then casting-stack.md.
 Start with failing card tests: Daze cast by returning an Island on an opponent's turn under Defense Grid needs {3}.
 Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 45. Out-of-battlefield characteristic grants miss text changes, noncreature subtypes and static-time colours
+
+**Status:** open · **Found:** 2026-12-02, refactors entry 16 C3 (characteristic grants' reach past the battlefield)
+
+**Problem.** Entry 16 C3 gave `GrantColor/CardType/Subtype/SupertypeEffect` a `CardSubject cards` scope, read one card at
+a time by `GameQueryService.cardHasType`, `cardHasSupertype`, `cardHasSubtype` and `getEffectiveCardColors`. Three gaps
+were left as they were:
+- A text change on the source (Mind Bend on Celestial Dawn) changes its battlefield half only; the grant to cards
+  outside the battlefield still reads the printed colour or type.
+- `GameQueryService.getCardSubtypes` doesn't list a granted noncreature subtype (a Desert grant), although
+  `cardHasSubtype` sees it.
+- While static abilities are being evaluated, a battlefield card's colour falls back to its own colours instead of
+  including the global colour grants.
+
+**Why it matters.** Each gives a wrong answer for a card whose characteristics depend on these grants: a Mind Bent
+Celestial Dawn still makes cards in hand white instead of the new colour; a subtype list shown or counted from
+`getCardSubtypes` misses the Desert; a static that reads a permanent's colour during layer evaluation can miss a grant.
+
+**Proposed direction.** Route the `cards` scope's grant through the source's text-changed values, make `getCardSubtypes`
+use the same reader as `cardHasSubtype`, and give the static-time colour read the global grants in timestamp order.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 45: close the three gaps entry 16 C3 left in the out-of-battlefield characteristic grants
+(text changes on the granting source, getCardSubtypes missing granted noncreature subtypes, static-time colour reads
+missing global grants). Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then the layer-system topic file. Verify
+every CR number with get_rule before citing it. Start with failing card tests (Mind Bend on Celestial Dawn with a card
+in hand; a Desert grant listed by getCardSubtypes). Run only the touched test classes by FQCN. Don't commit.
 ```
 
 ---

@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeToOwnLandsAndLandCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -21,7 +21,8 @@ import java.util.List;
 public class DuneChanter extends Card {
 
     public DuneChanter() {
-        addStaticEffect(new GrantSubtypeToOwnLandsAndLandCardsEffect(CardSubtype.DESERT));
+        addStaticEffect(GrantSubtypeEffect.withCards(CardSubtype.DESERT, Subjects.landsYouControl(),
+                Subjects.cardsOutsideTheBattlefield(Subjects.you(), null, new CardTypePredicate(CardType.LAND))));
         addStaticEffect(new GrantActivatedAbilityEffect(
                 ManaAbilities.tapForAnyColor(), Subjects.landsYouControl()));
         addActivatedAbility(new ActivatedAbility(

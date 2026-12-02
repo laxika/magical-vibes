@@ -20,9 +20,14 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  *                   entered ("enchanted land is the chosen type", Convincing Mirage), or its second chosen one
  *                   ("basic lands of the first chosen type are the second chosen type", Illusionary Terrain); a
  *                   chosen subtype is read from the source as each layered pass applies the effect
+ * @param cards      the grant's reach past the battlefield, a fixed subtype added to the cards outside the battlefield
+ *                   and spells it names ("the same is true for creature spells you control and creature cards you own
+ *                   that aren't on the battlefield", Roshan, Hidden Magister), read by
+ *                   {@code GameQueryService.cardHasSubtype}; {@code null} for none
  */
 public record GrantSubtypeEffect(CardSubtype subtype, PermanentSubject subject, boolean overriding,
-                                  PermanentPredicate filter, ChosenSubtype chosen) implements CardEffect {
+                                  PermanentPredicate filter, ChosenSubtype chosen, CardSubject cards)
+        implements CardEffect {
 
     /** Where a {@link GrantSubtypeEffect}'s subtype comes from. */
     public enum ChosenSubtype {
@@ -39,8 +44,21 @@ public record GrantSubtypeEffect(CardSubtype subtype, PermanentSubject subject, 
     }
 
     public GrantSubtypeEffect(CardSubtype subtype, PermanentSubject subject, boolean overriding,
+                              PermanentPredicate filter, ChosenSubtype chosen) {
+        this(subtype, subject, overriding, filter, chosen, null);
+    }
+
+    public GrantSubtypeEffect(CardSubtype subtype, PermanentSubject subject, boolean overriding,
                               PermanentPredicate filter) {
         this(subtype, subject, overriding, filter, ChosenSubtype.FIXED);
+    }
+
+    /**
+     * "[Permanents] and {@code cards} are [subtype] in addition to their other types": a fixed subtype added to the
+     * permanents {@code subject} names and to the cards outside the battlefield and spells {@code cards} names.
+     */
+    public static GrantSubtypeEffect withCards(CardSubtype subtype, PermanentSubject subject, CardSubject cards) {
+        return new GrantSubtypeEffect(subtype, subject, false, null, ChosenSubtype.FIXED, cards);
     }
 
     public GrantSubtypeEffect(CardSubtype subtype, PermanentSubject subject) {
