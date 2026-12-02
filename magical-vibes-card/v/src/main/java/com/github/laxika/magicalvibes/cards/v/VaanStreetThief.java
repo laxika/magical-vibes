@@ -4,7 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfDamagedPlayerLibraryMayCastOrCreateTreasureEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.CardControllerDoesNotOwnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
@@ -25,7 +29,9 @@ public class VaanStreetThief extends Card {
         addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
                         .withFilter(new PermanentHasAnySubtypePredicate(thiefSubtypes)),
                 TriggerOptions.ONE_OR_MORE,
-                new ExileTopCardOfDamagedPlayerLibraryMayCastOrCreateTreasureEffect());
+                ExileTopCardOfOwnLibraryEffect.of(Subjects.triggeringPlayer()),
+                CastCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE))
+                        .ifNotCast(CreateTokenEffect.ofTreasureToken(1)));
         addTrigger(Triggers.youCastSpell().withFilter(new CardControllerDoesNotOwnPredicate()),
                 PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentHasAnySubtypePredicate(thiefSubtypes)));
     }

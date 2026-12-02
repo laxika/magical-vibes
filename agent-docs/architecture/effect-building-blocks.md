@@ -463,7 +463,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   offered, an Adventure alone fitting cast as it, CR 716.3a: Ryan Sinclair),
   `CastCardEffect.of(CardSubject[, filter])` (`.ifCast`; free, a card in exile too, or one still revealed in a library, cast from
   there with the resolution resuming after it, CR 701.20b, 608.2g: `RevealCardsFromTopUntilEffect` + `.of(revealedThisWay(p))` +
-  `PutCardsIntoLibraryEffect.onBottomInRandomOrder(revealedThisWay())`, entry 16 C9; `.castBy`), `CastCardWithoutPayingManaCostIfAbleEffect`,
+  `PutCardsIntoLibraryEffect.onBottomInRandomOrder(revealedThisWay())`, entry 16 C9; `.castBy`; `.ifNotCast(X)`, entry 16 C10: "you may
+  cast it. If you don't, X" over an exiled card, offered for its mana cost (CR 601.2h, 608.2g), X put next when nothing was cast, a
+  land, a decline, no legal target or an unpaid cost: `ExileTopCardOfOwnLibraryEffect.of(p)` + `.of(cardsThisWay(EXILE)).ifNotCast(X)`,
+  Chandra, Torch of Defiance and Vaan, Street Thief; `ExileResolutionCastSupport` answers it), `CastCardWithoutPayingManaCostIfAbleEffect`,
   `MayCastAnySpellFromHandWithoutPayingManaCostEffect` (`anyNumber`, `upTo`, `orElse`),
   `CopyImprintedCardAndMayCastCopyEffect.of(cards)` (`.castingUpTo`, `.castingAnyNumber`), `ExileTopCardsAndMayCastSpellsEffect`
   (`controllerMayPlayUpTo`, CR 305.2, 305.3). A producer of the free-cast queue offers each card through

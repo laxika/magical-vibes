@@ -19,14 +19,13 @@ import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChandraTorchExileCastSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.ExileResolutionCastSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DealDividedDamageSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PsychicBattleSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SpellweaverVoluteSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.VaanExileCastSupport;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
@@ -73,8 +72,7 @@ public class PermanentChoiceSpellHandlerService {
     private final InputCompletionService inputCompletionService;
     private final PsychicBattleSupport psychicBattleSupport;
     private final SpellCastingService spellCastingService;
-    private final ChandraTorchExileCastSupport chandraTorchExileCastSupport;
-    private final VaanExileCastSupport vaanExileCastSupport;
+    private final ExileResolutionCastSupport exileResolutionCastSupport;
     private final TargetLegalityService targetLegalityService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final CopySupport copySupport;
@@ -97,8 +95,7 @@ public class PermanentChoiceSpellHandlerService {
                                               @Lazy InputCompletionService inputCompletionService,
                                               PsychicBattleSupport psychicBattleSupport,
                                               @Lazy SpellCastingService spellCastingService,
-                                              @Lazy ChandraTorchExileCastSupport chandraTorchExileCastSupport,
-                                              @Lazy VaanExileCastSupport vaanExileCastSupport,
+                                              @Lazy ExileResolutionCastSupport exileResolutionCastSupport,
                                               TargetLegalityService targetLegalityService,
                                               InteractionHandlerRegistry interactionHandlerRegistry,
                                               CopySupport copySupport,
@@ -116,8 +113,7 @@ public class PermanentChoiceSpellHandlerService {
         this.inputCompletionService = inputCompletionService;
         this.psychicBattleSupport = psychicBattleSupport;
         this.spellCastingService = spellCastingService;
-        this.chandraTorchExileCastSupport = chandraTorchExileCastSupport;
-        this.vaanExileCastSupport = vaanExileCastSupport;
+        this.exileResolutionCastSupport = exileResolutionCastSupport;
         this.targetLegalityService = targetLegalityService;
         this.interactionHandlerRegistry = interactionHandlerRegistry;
         this.copySupport = copySupport;
@@ -540,14 +536,9 @@ public class PermanentChoiceSpellHandlerService {
         resumeAfterExileCast(gameData, ect.controllerId());
     }
 
-    public void handleChandraTorchCastSpellTarget(GameData gameData, UUID permanentId,
-                                                   PermanentChoiceContext.ChandraTorchCastSpellTarget context) {
-        chandraTorchExileCastSupport.completeTarget(gameData, permanentId, context);
-    }
-
-    public void handleVaanCastSpellTarget(GameData gameData, UUID permanentId,
-                                           PermanentChoiceContext.VaanCastSpellTarget context) {
-        vaanExileCastSupport.completeTarget(gameData, permanentId, context);
+    public void handlePaidExileCastSpellTarget(GameData gameData, UUID permanentId,
+                                               PermanentChoiceContext.PaidExileCastSpellTarget context) {
+        exileResolutionCastSupport.completeTarget(gameData, permanentId, context);
     }
 
     /**

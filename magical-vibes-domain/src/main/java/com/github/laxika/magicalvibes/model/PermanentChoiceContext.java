@@ -1596,11 +1596,12 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
-    record ChandraTorchCastSpellTarget(Card cardToCast, UUID controllerId, Card sourceCard, int damage,
-                                       List<UUID> chosenTargets) implements PermanentChoiceContext {}
-
-    record VaanCastSpellTarget(Card cardToCast, UUID controllerId, Card sourceCard,
-                               UUID sourcePermanentId, List<UUID> chosenTargets) implements PermanentChoiceContext {}
+    /**
+     * The next target of an exiled card cast for its mana cost during a resolution ({@code CastCardEffect.ifNotCast}),
+     * {@code chosenTargets} those chosen so far; {@code ifNotCastEffect} resolves next if the cast can't be finished.
+     */
+    record PaidExileCastSpellTarget(Card cardToCast, UUID controllerId, CardEffect ifNotCastEffect,
+                                    List<UUID> chosenTargets) implements PermanentChoiceContext {}
 
     record GraveyardCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
                                     StackEntryType spellType, boolean exileInsteadOfGraveyard,

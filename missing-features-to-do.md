@@ -637,6 +637,34 @@ SearchOutsideGameForCardToHandEffect.required() as Ring of Ma'rûf does, and rew
 
 ---
 
+## 90. A paid cast from exile during a resolution can't cast a land card's Adventure
+
+**Status:** open · **Found:** 2026-12-02, refactors entry 16 C10 (CastCardEffect.ifNotCast)
+
+**Failing tests:**
+- `VaanStreetThiefTest`'s Adventure case, disabled with this reason: a land card with an Adventure (Zanarkand) exiled
+  by Vaan should be castable as its Adventure for its mana cost.
+
+**What the rules require.** CR 716.3a lets a player cast an adventurer card as its Adventure. A land card with an
+Adventure can be cast that way even though the land half can't be cast. `CastCardEffect.ifNotCast` (Chandra, Torch of
+Defiance; Vaan, Street Thief) offers only nonland cards, so the Adventure isn't offered and "if you don't" applies at
+once. Before C10 the cast was offered, but accepting it only created the Treasure.
+
+**Why it's large.** The paid cast from exile during a resolution (`ExileResolutionCastSupport`) has no Adventure-face
+choice; it needs one, with the face's cost and targets.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 90: let CastCardEffect's paid cast from exile during a resolution
+(ExileResolutionCastSupport) cast an adventurer card as its Adventure, including a land card's Adventure (CR 716.3a —
+verify with get_rule), for that face's mana cost and targets. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
+casting-stack.md. Re-enable VaanStreetThiefTest's Adventure case (Zanarkand) and add one for Chandra, Torch of Defiance.
+Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

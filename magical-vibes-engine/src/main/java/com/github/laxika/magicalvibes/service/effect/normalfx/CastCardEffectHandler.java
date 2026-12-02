@@ -35,8 +35,8 @@ import java.util.UUID;
 import java.util.stream.IntStream;
 
 /**
- * Resolves {@link CastCardEffect}: offers the cards its subject names, in a graveyard or (a free cast) in exile, to the
- * caster with a "may", or (a free cast) still revealed in a library in one cast-or-decline choice; without a subject,
+ * Resolves {@link CastCardEffect}: offers the cards its subject names, in a graveyard or (a free cast, or one for its
+ * mana cost with an "if you don't") in exile, to the caster with a "may", or (a free cast) still revealed in a library in one cast-or-decline choice; without a subject,
  * the controller chooses one matching card in the graveyards of its scope.
  */
 @Component
@@ -127,6 +127,10 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
         CastCardEffect bound = castEffect.withFilter(amountEvaluationService.bindAmounts(gameData,
                 subjectResolutionService.bindResolutionFilter(gameData, entry, castEffect, castEffect.filter()),
                 AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot())));
+        if (bound.ifNotCastEffect() != null) {
+            offerPaidCastFromExile(gameData, entry, bound, casterId);
+            return;
+        }
         List<SubjectResolutionService.LocatedCard> named = new ArrayList<>();
         List<SubjectResolutionService.LocatedCard> inLibrary = new ArrayList<>();
         for (SubjectResolutionService.LocatedCard located
@@ -221,6 +225,29 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
                         .build(),
                 prompt,
                 true));
+    }
+
+    /**
+     * "You may cast it. If you don't, X": the first nonland card the subject names in exile that matches the bound
+     * filter is offered for its mana cost ({@code ExileResolutionCastSupport} casts it on acceptance, CR 608.2g); with
+     * none, X is put next in this resolution at once.
+     */
+    private void offerPaidCastFromExile(GameData gameData, StackEntry entry, CastCardEffect effect, UUID casterId) {
+        Card offered = subjectResolutionService.locatedCards(gameData, entry, effect, effect.cards()).stream()
+                .filter(located -> located.zone() == Zone.EXILE)
+                .map(SubjectResolutionService.LocatedCard::card)
+                .filter(card -> !card.hasType(CardType.LAND)
+                        && predicateEvaluationService.matchesCardPredicate(card, effect.filter(),
+                        entry.getCard().getId(), gameData))
+                .findFirst()
+                .orElse(null);
+        if (offered == null) {
+            entry.spliceSequenceSteps(entry.getResolvingEffectIndex(), List.of(effect.ifNotCastEffect()), false);
+            return;
+        }
+        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(offered, casterId, List.of(effect),
+                entry.getCard().getName() + " — Cast " + offered.getName() + " for its mana cost?",
+                offered.getId()));
     }
 
     private void offerCastFromExile(GameData gameData, StackEntry entry, CastCardEffect effect,

@@ -4,11 +4,14 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayCastOrDealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -22,7 +25,9 @@ public class ChandraTorchOfDefiance extends Card {
     public ChandraTorchOfDefiance() {
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new ExileTopCardMayCastOrDealDamageEffect(2)),
+                List.of(ExileTopCardOfOwnLibraryEffect.of(Subjects.you()),
+                        CastCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE))
+                                .ifNotCast(DealDamageEffect.to(Subjects.eachOpponent(), 2))),
                 "+1: Exile the top card of your library. You may cast that card. If you don't, Chandra deals 2 damage to each opponent."
         ));
 

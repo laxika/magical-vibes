@@ -27,8 +27,9 @@ import java.util.UUID;
  * resolves. Either way the card must still match {@link #filter} and be in a graveyard of {@link #scope} when the
  * cast is accepted.
  *
- * <p>A card {@link #cards} names in exile, whoever owns it, is offered too, cast from exile: only for a free cast
- * ({@link #withoutPayingItsManaCost}), with none of the graveyard riders (Adventure, exile instead, "if you do", any
+ * <p>A card {@link #cards} names in exile, whoever owns it, is offered too, cast from exile: for a free cast
+ * ({@link #withoutPayingItsManaCost}), or for its mana cost with an "if you don't" ({@link #ifNotCast}), with none of
+ * the graveyard riders (Adventure, exile instead, "if you do", any
  * mana type). "Exile cards until you exile a nonland card. You may cast that card without paying its mana cost" is
  * {@code of(cardsThisWay(EXILE)).withoutPayingItsManaCost()}; Transcendent Dragon's "exile it instead …, then you
  * may cast it" is {@code cardsThisWay(COUNTER_SPELL)}; "you may cast the discarded card", {@code cardsThisWay(DISCARD)}.
@@ -57,6 +58,8 @@ import java.util.UUID;
  *                                      {@code null} for no limit
  * @param caster                        who is offered the named cards ("that player may cast that card"); {@code null}
  *                                      for the controller
+ * @param ifNotCastEffect               "if you don't": resolved as part of this ability when no named exiled card was
+ *                                      cast for its mana cost ({@link #ifNotCast}); {@code null} for none
  */
 public record CastCardEffect(
         CardPredicate filter,
@@ -70,8 +73,27 @@ public record CastCardEffect(
         UUID choiceGroupId,
         CardEffect nextOffers,
         Integer maxSpellManaValue,
-        PlayerSubject caster
+        PlayerSubject caster,
+        CardEffect ifNotCastEffect
 ) implements CardEffect {
+
+    public CastCardEffect(
+            CardPredicate filter,
+            GraveyardSearchScope scope,
+            CardPredicate exileInsteadOfGraveyardFilter,
+            boolean allowAdventure,
+            boolean withoutPayingManaCost,
+            CardEffect afterSuccessfulCastEffect,
+            boolean anyManaType,
+            CardSubject cards,
+            UUID choiceGroupId,
+            CardEffect nextOffers,
+            Integer maxSpellManaValue,
+            PlayerSubject caster) {
+        this(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure, withoutPayingManaCost,
+                afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster,
+                null);
+    }
 
     public CastCardEffect(
             CardPredicate filter,
@@ -120,6 +142,12 @@ public record CastCardEffect(
         if (caster != null && (cards == null || caster.declaresTarget())) {
             throw new IllegalArgumentException("The caster is named for a card subject, without a target: " + caster);
         }
+        if (ifNotCastEffect != null && (cards == null || withoutPayingManaCost || allowAdventure || anyManaType
+                || afterSuccessfulCastEffect != null || caster != null || choiceGroupId != null
+                || !(exileInsteadOfGraveyardFilter instanceof CardAnyOfPredicate none && none.predicates().isEmpty()))) {
+            throw new IllegalArgumentException("\"If you don't\" is read for a cast of named exiled cards for their"
+                    + " mana cost, without other riders");
+        }
     }
 
     /**
@@ -157,51 +185,65 @@ public record CastCardEffect(
     public CastCardEffect castBy(PlayerSubject caster) {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers,
-                maxSpellManaValue, Objects.requireNonNull(caster, "caster"));
+                maxSpellManaValue, Objects.requireNonNull(caster, "caster"), ifNotCastEffect);
     }
 
     /** Engine-built: this offer judged by {@code boundFilter}, the filter as the step resolved (CR 608.2h). */
     public CastCardEffect withFilter(CardPredicate boundFilter) {
         return new CastCardEffect(Objects.requireNonNull(boundFilter, "boundFilter"), scope,
                 exileInsteadOfGraveyardFilter, allowAdventure, withoutPayingManaCost, afterSuccessfulCastEffect,
-                anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster);
+                anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect);
     }
 
     /** "… without paying its mana cost." */
     public CastCardEffect withoutPayingItsManaCost() {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure, true,
-                afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster);
+                afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect);
     }
 
     /** "… and mana of any type can be spent to cast that spell." */
     public CastCardEffect spendingManaOfAnyType() {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
-                withoutPayingManaCost, afterSuccessfulCastEffect, true, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster);
+                withoutPayingManaCost, afterSuccessfulCastEffect, true, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect);
     }
 
     /** "If that spell would be put into your graveyard, exile it instead." */
     public CastCardEffect exilingInsteadOfGraveyard() {
         return new CastCardEffect(filter, scope, new CardTruePredicate(), allowAdventure,
-                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster);
+                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect);
     }
 
     /** An adventurer card may also be cast as its Adventure (CR 716.3a). */
     public CastCardEffect allowingAdventure() {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, true,
-                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster);
+                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect);
     }
 
     /** "If you do, {@code effect}": resolved as part of this ability once the spell is cast. */
     public CastCardEffect ifCast(CardEffect effect) {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, Objects.requireNonNull(effect, "effect"), anyManaType, cards, choiceGroupId,
-                nextOffers, maxSpellManaValue, caster);
+                nextOffers, maxSpellManaValue, caster, ifNotCastEffect);
+    }
+
+    /**
+     * "Exile [a card]. You may cast it. If you don't, {@code effect}" (Chandra, Torch of Defiance; Vaan, Street Thief):
+     * the cards {@link #cards} names in exile are offered for their mana cost (the caster pays the spell's costs, CR
+     * 601.2h, casting it during the resolution, CR 608.2g), and {@code effect} resolves next as part of this ability when
+     * no card was cast: none was named or castable (a land can't be cast, CR 305.9), the cast was declined, or it
+     * couldn't be finished (no legal target, a cost that couldn't be paid). One card is offered, the first nonland
+     * one the subject names in exile that matches {@link #filter}; a named card elsewhere than exile is not offered.
+     */
+    public CastCardEffect ifNotCast(CardEffect effect) {
+        return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
+                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers,
+                maxSpellManaValue, caster, Objects.requireNonNull(effect, "effect"));
     }
 
     /** Engine-built: this offer one of {@code groupId}'s, of which accepting one withdraws the others. */
     public CastCardEffect inChoiceGroup(UUID groupId) {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
-                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, groupId, nextOffers, maxSpellManaValue, caster);
+                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, groupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect);
     }
 
     /**
@@ -210,13 +252,13 @@ public record CastCardEffect(
      */
     public CastCardEffect castingSpellWithManaValueAtMost(int limit) {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
-                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, limit, caster);
+                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, limit, caster, ifNotCastEffect);
     }
 
     /** Engine-built: this offer followed, once its cast begins, by {@code offers} (CR 608.2g). */
     public CastCardEffect thenOffering(CardEffect offers) {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
-                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, offers, maxSpellManaValue, caster);
+                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, offers, maxSpellManaValue, caster, ifNotCastEffect);
     }
 
     @Override

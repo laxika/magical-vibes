@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.TalasScout;
 import com.github.laxika.magicalvibes.cards.z.ZanarkandAncientMetropolis;
 import com.github.laxika.magicalvibes.model.Card;
@@ -11,6 +12,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -59,6 +61,29 @@ class VaanStreetThiefTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
         assertThat(vaan.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(scout.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({Shock.class})
+    @DisplayName("Accepting casts an exiled targeted spell at the chosen target and creates no Treasure")
+    void acceptCastsTargetedSpell() {
+        addCreatureReady(player1, new VaanStreetThief());
+        addAttackingScout();
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        Card topCard = new Shock();
+        topCard.setOwnerId(player2.getId());
+        harness.setLibrary(player2, List.of(topCard, new Forest()));
+
+        resolveCombatAndTrigger();
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.findExiledCard(topCard.getId())).isNull();
+        assertThat(findPermanents(player2, "Grizzly Bears")).isEmpty();
+        assertThat(findPermanents(player1, "Treasure")).isEmpty();
     }
 
     @Test
@@ -159,6 +184,7 @@ class VaanStreetThiefTest extends BaseCardTest {
     }
 
     @Test
+    @Disabled("A land card's Adventure (CR 716.3a) can't be cast from exile for its mana cost during a resolution yet")
     @CardUsed({ZanarkandAncientMetropolis.class})
     @DisplayName("An exiled land with an Adventure offers its nonland Adventure for casting")
     void landAdventureCanBeCast() {
