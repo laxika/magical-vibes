@@ -12,6 +12,11 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * {@link #snapshottingPermanent()} withers add what the ability remembers about the sacrificed permanent. A spell's single
  * sacrifice is chosen through the cast's sacrifice id, a spell's multiple sacrifice through its sacrifice id list.
  *
+ * <p>The count forms ({@link Form}) sacrifice a number of permanents that isn't fixed by the card: any number or up to
+ * N ({@link #anyNumber}, {@link #upTo}), an announced X ({@link #x}), all matching ones ({@link #all}) or half of them,
+ * rounded up ({@link #halfRoundedUp}). Each is chosen and paid as a group ({@link #multiple()}) on its own payment path,
+ * so a consumer of a fixed count asks {@link #exactCount()} first and refuses a form it does not pay.
+ *
  * @param filter                   the permanents that may be sacrificed
  * @param description              the noun prompts and log lines use: with one permanent, its singular form with or
  *                                 without an article ("an artifact", "Food"); with several, the plural noun
@@ -34,6 +39,12 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * @param trackSacrificedColorSymbols when non-null, the number of mana symbols of this color in the sacrificed
  *                                 permanent's mana cost is snapshotted into the activated ability's xValue at payment
  *                                 (Fiery Bombardment)
+ * @param form                     how many permanents are sacrificed: {@code count} of them, or one of the count forms
+ *                                 (see {@link Form})
+ * @param trackDistinctCardTypes   with {@link Form#ANY_NUMBER} on an activated ability, whether the number of distinct
+ *                                 card types among the sacrificed permanents becomes the ability's X (Baba Lysaga)
+ * @param requireAtLeastOne        with {@link Form#X}, whether the announced X must be at least one ("X can't be 0",
+ *                                 "one or more artifacts")
  */
 public record SacrificePermanentCost(PermanentPredicate filter, String description, boolean excludeSource,
                                      boolean trackSacrificedPower,
@@ -42,19 +53,77 @@ public record SacrificePermanentCost(PermanentPredicate filter, String descripti
                                      boolean recordSacrificedPermanentSnapshot,
                                      boolean optional,
                                      int count,
-                                     ManaColor trackSacrificedColorSymbols) implements CostEffect {
+                                     ManaColor trackSacrificedColorSymbols,
+                                     Form form,
+                                     boolean trackDistinctCardTypes,
+                                     boolean requireAtLeastOne) implements CostEffect {
 
     private static final PermanentPredicate CREATURE = new PermanentIsCreaturePredicate();
 
+    /** How many matching permanents the cost sacrifices. */
+    public enum Form {
+        /** Exactly {@code count} permanents, chosen by the payer. */
+        EXACTLY,
+        /**
+         * Any number of permanents up to {@code count} ({@link Integer#MAX_VALUE} for "any number"), zero included,
+         * chosen by the payer; the number sacrificed (or, tracked, their total power or distinct card types) becomes X.
+         */
+        ANY_NUMBER,
+        /**
+         * X permanents, X announced as the ability is activated (CR 107.3a, 601.2b via 602.2b) and bounded by the
+         * matching permanents; an activated ability's cost only.
+         */
+        X,
+        /**
+         * Every matching permanent the payer controls, with no choice; zero is a legal payment, and a matching permanent
+         * that can't be sacrificed makes the cost unpayable (CR 118.3).
+         */
+        ALL,
+        /** Half the matching permanents the payer controls, rounded up, chosen by the payer; a spell's cost only. */
+        HALF_ROUNDED_UP
+    }
+
     public SacrificePermanentCost {
+        if (form == null) {
+            throw new IllegalArgumentException("A sacrifice cost needs a form");
+        }
         if (count < 1) {
             throw new IllegalArgumentException("A sacrifice cost sacrifices at least one permanent: " + count);
         }
-        if (count > 1 && (excludeSource || trackSacrificedPower || trackSacrificedManaValue || trackSacrificedToughness
-                || recordSacrificedPermanentSnapshot || optional || trackSacrificedColorSymbols != null)) {
+        if (count > 1 && form == Form.EXACTLY && (excludeSource || trackSacrificedPower || trackSacrificedManaValue
+                || trackSacrificedToughness || recordSacrificedPermanentSnapshot || optional
+                || trackSacrificedColorSymbols != null)) {
             throw new IllegalArgumentException(
                     "Excluding the source, tracking, snapshots and optional payment are for a single sacrifice");
         }
+        if (form != Form.EXACTLY && (trackSacrificedManaValue || trackSacrificedToughness
+                || recordSacrificedPermanentSnapshot || optional || trackSacrificedColorSymbols != null)) {
+            throw new IllegalArgumentException("A count form tracks no single sacrificed permanent and isn't optional");
+        }
+        if (form != Form.ANY_NUMBER && form != Form.EXACTLY && excludeSource) {
+            throw new IllegalArgumentException("Only an exact or any-number sacrifice excludes the source");
+        }
+        if (form != Form.ANY_NUMBER && form != Form.ALL && form != Form.EXACTLY && trackSacrificedPower) {
+            throw new IllegalArgumentException("Only an exact, any-number or all sacrifice tracks power");
+        }
+        if (form != Form.ANY_NUMBER && trackDistinctCardTypes) {
+            throw new IllegalArgumentException("Only an any-number sacrifice tracks distinct card types");
+        }
+        if (form != Form.X && requireAtLeastOne) {
+            throw new IllegalArgumentException("Only an X sacrifice requires X to be at least one");
+        }
+        if ((form == Form.X || form == Form.ALL || form == Form.HALF_ROUNDED_UP) && count != 1) {
+            throw new IllegalArgumentException("An X, all or half sacrifice has no count");
+        }
+    }
+
+    public SacrificePermanentCost(PermanentPredicate filter, String description, boolean excludeSource,
+                                  boolean trackSacrificedPower, boolean trackSacrificedManaValue,
+                                  boolean trackSacrificedToughness, boolean recordSacrificedPermanentSnapshot,
+                                  boolean optional, int count, ManaColor trackSacrificedColorSymbols) {
+        this(filter, description, excludeSource, trackSacrificedPower, trackSacrificedManaValue,
+                trackSacrificedToughness, recordSacrificedPermanentSnapshot, optional, count,
+                trackSacrificedColorSymbols, Form.EXACTLY, false, false);
     }
 
     public SacrificePermanentCost(PermanentPredicate filter, String description, boolean excludeSource,
@@ -109,6 +178,45 @@ public record SacrificePermanentCost(PermanentPredicate filter, String descripti
         return new SacrificePermanentCost(filter, description, false, false, false, false, false, false, count);
     }
 
+    /**
+     * "Sacrifice any number of [permanents matching {@code filter}]", zero included, the source among them when it
+     * matches; the number sacrificed becomes X (Devouring Greed's Spirits).
+     */
+    public static SacrificePermanentCost anyNumber(PermanentPredicate filter) {
+        return upTo(Integer.MAX_VALUE, filter);
+    }
+
+    /** "Sacrifice up to {@code maximum} [permanents matching {@code filter}]" (Baba Lysaga's three permanents). */
+    public static SacrificePermanentCost upTo(int maximum, PermanentPredicate filter) {
+        return form(Form.ANY_NUMBER, maximum, filter, false);
+    }
+
+    /** "Sacrifice X [permanents matching {@code filter}]", X announced as the ability is activated (Springjack Pasture). */
+    public static SacrificePermanentCost x(PermanentPredicate filter) {
+        return form(Form.X, 1, filter, false);
+    }
+
+    /** "Sacrifice X [permanents matching {@code filter}]. X can't be 0" / "Sacrifice one or more artifacts". */
+    public static SacrificePermanentCost xAtLeastOne(PermanentPredicate filter) {
+        return form(Form.X, 1, filter, true);
+    }
+
+    /** "Sacrifice all [permanents matching {@code filter}] you control" (Tomb of Urami's lands). */
+    public static SacrificePermanentCost all(PermanentPredicate filter) {
+        return form(Form.ALL, 1, filter, false);
+    }
+
+    /** "Sacrifice half the [permanents matching {@code filter}] you control, rounded up" (Tectonic Split's lands). */
+    public static SacrificePermanentCost halfRoundedUp(PermanentPredicate filter) {
+        return form(Form.HALF_ROUNDED_UP, 1, filter, false);
+    }
+
+    private static SacrificePermanentCost form(Form form, int count, PermanentPredicate filter,
+                                               boolean requireAtLeastOne) {
+        return new SacrificePermanentCost(filter, null, false, false, false, false, false, false, count, null, form,
+                false, requireAtLeastOne);
+    }
+
     /** "Sacrifice a creature": any creature its payer controls, the source included. */
     public static SacrificePermanentCost creature() {
         return new SacrificePermanentCost(CREATURE, "a creature", false);
@@ -123,21 +231,38 @@ public record SacrificePermanentCost(PermanentPredicate filter, String descripti
     public SacrificePermanentCost trackingPower() {
         return new SacrificePermanentCost(filter, description, excludeSource, true, trackSacrificedManaValue,
                 trackSacrificedToughness, recordSacrificedPermanentSnapshot, optional, count,
-                trackSacrificedColorSymbols);
+                trackSacrificedColorSymbols, form, trackDistinctCardTypes, requireAtLeastOne);
+    }
+
+    /**
+     * This any-number cost, the number of distinct card types among the sacrificed permanents becoming the activated
+     * ability's X instead of their number (Baba Lysaga).
+     */
+    public SacrificePermanentCost trackingDistinctCardTypes() {
+        return new SacrificePermanentCost(filter, description, excludeSource, trackSacrificedPower,
+                trackSacrificedManaValue, trackSacrificedToughness, recordSacrificedPermanentSnapshot, optional, count,
+                trackSacrificedColorSymbols, form, true, requireAtLeastOne);
+    }
+
+    /** This any-number cost, the ability's own source not among the permanents that may be sacrificed. */
+    public SacrificePermanentCost excludingSource() {
+        return new SacrificePermanentCost(filter, description, true, trackSacrificedPower,
+                trackSacrificedManaValue, trackSacrificedToughness, recordSacrificedPermanentSnapshot, optional, count,
+                trackSacrificedColorSymbols, form, trackDistinctCardTypes, requireAtLeastOne);
     }
 
     /** This cost, snapshotting the sacrificed permanent's mana value into the ability's xValue. */
     public SacrificePermanentCost trackingManaValue() {
         return new SacrificePermanentCost(filter, description, excludeSource, trackSacrificedPower, true,
                 trackSacrificedToughness, recordSacrificedPermanentSnapshot, optional, count,
-                trackSacrificedColorSymbols);
+                trackSacrificedColorSymbols, form, trackDistinctCardTypes, requireAtLeastOne);
     }
 
     /** This cost, snapshotting the sacrificed permanent's effective toughness into the ability's xValue. */
     public SacrificePermanentCost trackingToughness() {
         return new SacrificePermanentCost(filter, description, excludeSource, trackSacrificedPower,
                 trackSacrificedManaValue, true, recordSacrificedPermanentSnapshot, optional, count,
-                trackSacrificedColorSymbols);
+                trackSacrificedColorSymbols, form, trackDistinctCardTypes, requireAtLeastOne);
     }
 
     /**
@@ -147,14 +272,14 @@ public record SacrificePermanentCost(PermanentPredicate filter, String descripti
     public SacrificePermanentCost trackingColorSymbols(ManaColor color) {
         return new SacrificePermanentCost(filter, description, excludeSource, trackSacrificedPower,
                 trackSacrificedManaValue, trackSacrificedToughness, recordSacrificedPermanentSnapshot, optional, count,
-                color);
+                color, form, trackDistinctCardTypes, requireAtLeastOne);
     }
 
     /** This cost, preserving the sacrificed permanent's battlefield characteristics for a later effect. */
     public SacrificePermanentCost snapshottingPermanent() {
         return new SacrificePermanentCost(filter, description, excludeSource, trackSacrificedPower,
                 trackSacrificedManaValue, trackSacrificedToughness, true, optional, count,
-                trackSacrificedColorSymbols);
+                trackSacrificedColorSymbols, form, trackDistinctCardTypes, requireAtLeastOne);
     }
 
     /** Preserves the sacrificed permanent's battlefield characteristics for a later effect. */
@@ -172,31 +297,73 @@ public record SacrificePermanentCost(PermanentPredicate filter, String descripti
         return recordSacrificedPermanentSnapshot;
     }
 
-    /** True when this sacrifices several permanents, chosen and paid as a group. */
+    /** True when this sacrifices several permanents (a count above one or a count form), chosen and paid as a group. */
     public boolean multiple() {
-        return count > 1;
+        return count > 1 || form != Form.EXACTLY;
     }
 
     /** True when the sacrifice records nothing about what was sacrificed and is not optional. */
     public boolean plain() {
         return !trackSacrificedPower && !trackSacrificedManaValue && !trackSacrificedToughness
-                && !recordSacrificedPermanentSnapshot && !optional && trackSacrificedColorSymbols == null;
+                && !recordSacrificedPermanentSnapshot && !optional && trackSacrificedColorSymbols == null
+                && !trackDistinctCardTypes;
     }
 
-    /** True when this cost snapshots something about the sacrificed permanent into the ability's xValue. */
+    /** True when this sacrifices exactly {@code count} permanents rather than a count form. */
+    public boolean exactCount() {
+        return form == Form.EXACTLY;
+    }
+
+    /** True for the any-number (or up-to) form. */
+    public boolean anyNumberForm() {
+        return form == Form.ANY_NUMBER;
+    }
+
+    /** True for the announced-X form. */
+    public boolean xForm() {
+        return form == Form.X;
+    }
+
+    /** True for the all-matching form. */
+    public boolean allForm() {
+        return form == Form.ALL;
+    }
+
+    /** True for the half-rounded-up form. */
+    public boolean halfForm() {
+        return form == Form.HALF_ROUNDED_UP;
+    }
+
+    /** The number of permanents the half form sacrifices from {@code matching} matching ones. */
+    public int halfOf(int matching) {
+        return (matching + 1) / 2;
+    }
+
+    /**
+     * True when this single sacrifice snapshots something about the sacrificed permanent into the ability's xValue (an
+     * any-number or all sacrifice's total power is read on its own payment path).
+     */
     public boolean tracksSacrificedValue() {
-        return trackSacrificedPower || trackSacrificedManaValue || trackSacrificedToughness
-                || trackSacrificedColorSymbols != null;
+        return exactCount() && (trackSacrificedPower || trackSacrificedManaValue || trackSacrificedToughness
+                || trackSacrificedColorSymbols != null);
     }
 
+    /**
+     * The permanents the payer chooses among: an exact, any-number or half sacrifice's filter; none for the X form
+     * (paid through its own activation choice, never a spell's sacrifice id) or the all form (no choice).
+     */
     @Override
     public PermanentPredicate consumedPermanentFilter() {
-        return filter;
+        return form == Form.X || form == Form.ALL ? null : filter;
     }
 
+    /**
+     * True when the payer picks permanents through a permanent choice: an exact, X or half sacrifice (an any-number one
+     * is a multi-permanent choice, an all one no choice).
+     */
     @Override
     public boolean sacrificesChosenPermanent() {
-        return true;
+        return form != Form.ANY_NUMBER && form != Form.ALL;
     }
 
     /** True for a single sacrifice of any creature ("Sacrifice a creature" / "another creature"). */

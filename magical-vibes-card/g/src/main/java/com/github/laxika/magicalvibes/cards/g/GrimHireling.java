@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeXPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -32,7 +32,7 @@ public class GrimHireling extends Card {
                 false,
                 "{B}",
                 List.of(
-                        new SacrificeXPermanentsCost(new PermanentHasSubtypePredicate(CardSubtype.TREASURE)),
+                        SacrificePermanentCost.x(new PermanentHasSubtypePredicate(CardSubtype.TREASURE)),
                         BoostEffect.target(
                                 new Scaled(new XValue(), -1),
                                 new Scaled(new XValue(), -1))

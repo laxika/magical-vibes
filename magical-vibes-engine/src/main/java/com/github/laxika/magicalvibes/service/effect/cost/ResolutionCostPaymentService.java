@@ -378,6 +378,8 @@ public class ResolutionCostPaymentService {
                     && discardableIndices(gameData, payerId, discard, sourceCard).size() >= discard.count();
             case DiscardRandomCardCost discard -> canDiscardFor(gameData, payerId, entry)
                     && handSize(gameData, payerId) >= discard.count();
+            case SacrificePermanentCost sacrifice when !sacrifice.exactCount() -> throw new IllegalStateException(
+                    "A sacrifice count form is paid as a spell or activation cost only: " + sacrifice.form());
             case SacrificePermanentCost sacrifice ->
                     sacrificeCandidates(gameData, payerId, sacrifice.filter(), sacrifice.excludeSource(), entry).size()
                             >= sacrifice.count();
@@ -604,6 +606,8 @@ public class ResolutionCostPaymentService {
                 }
                 yield Outcome.PAID;
             }
+            case SacrificePermanentCost sacrifice when !sacrifice.exactCount() -> throw new IllegalStateException(
+                    "A sacrifice count form is paid as a spell or activation cost only: " + sacrifice.form());
             case SacrificePermanentCost sacrifice when sacrifice.multiple() -> {
                 List<UUID> candidates = sacrificeCandidates(gameData, payerId, sacrifice.filter(), false,
                         payment.entry());
@@ -1009,6 +1013,8 @@ public class ResolutionCostPaymentService {
         UUID payerId = payer.getId();
         StackEntry entry = payment.entry();
         return switch (cost) {
+            case SacrificePermanentCost sacrifice when !sacrifice.exactCount() -> throw new IllegalStateException(
+                    "A sacrifice count form is paid as a spell or activation cost only: " + sacrifice.form());
             case SacrificePermanentCost sacrifice -> pick(gameData, payerId,
                     sacrificeCandidates(gameData, payerId, sacrifice.filter(), sacrifice.excludeSource(), entry),
                     sacrifice.count(), sacrificePrompt(sacrifice));

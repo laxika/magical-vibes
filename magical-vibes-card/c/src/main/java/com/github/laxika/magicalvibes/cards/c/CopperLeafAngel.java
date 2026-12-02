@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeXPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
@@ -19,7 +19,7 @@ public class CopperLeafAngel extends Card {
                 true,
                 null,
                 List.of(
-                        new SacrificeXPermanentsCost(new PermanentIsLandPredicate()),
+                        SacrificePermanentCost.x(new PermanentIsLandPredicate()),
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, new XValue())
                 ),
                 "{T}, Sacrifice X lands: Put X +1/+1 counters on this creature."

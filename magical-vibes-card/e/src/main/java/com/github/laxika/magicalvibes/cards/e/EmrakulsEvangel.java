@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeXPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -35,7 +35,7 @@ public class EmrakulsEvangel extends Card {
                 null,
                 List.of(
                         new SacrificeSelfCost(),
-                        new SacrificeXPermanentsCost(nonEldraziCreature),
+                        SacrificePermanentCost.x(nonEldraziCreature),
                         new CreateTokenEffect(
                                 new Sum(new Fixed(1), new XValue()),
                                 "Eldrazi Horror",

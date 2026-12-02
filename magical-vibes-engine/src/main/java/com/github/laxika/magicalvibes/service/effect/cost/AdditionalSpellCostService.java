@@ -49,10 +49,7 @@ import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardInt
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersForCostReductionEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeAllMatchingPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeAnyNumberOfPermanentsCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeFractionRoundedUpCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TapCreaturesForManaCost;
@@ -112,15 +109,12 @@ public class AdditionalSpellCostService {
      * the classification guard test enforces that this never happens silently.
      */
     public static final Set<Class<? extends CardEffect>> HANDLED_SPELL_COST_TYPES = Set.of(
-            SacrificeAllMatchingPermanentsCost.class,
             AnyOfCost.class,
             CasualtyCost.class,
             ForageCost.class,
             SacrificePermanentCost.class,
             ExilePermanentCost.class,
-            SacrificeFractionRoundedUpCost.class,
             EscalateCost.class,
-            SacrificeAnyNumberOfPermanentsCost.class,
             TapAnyNumberOfPermanentsCost.class,
             TapCreaturesForManaCost.class,
             TapMultiplePermanentsCost.class,
@@ -235,14 +229,14 @@ public class AdditionalSpellCostService {
      * {@code chosenFrom} the "[A] or [B]" cost the chosen alternative came from (null before the choice).
      */
     public record ExtractedCosts(
-            SacrificeAllMatchingPermanentsCost sacrificeAllCost,
+            SacrificePermanentCost sacrificeAllCost,
             CasualtyCost casualtyCost,
             SacrificePermanentCost sacrificePermanentCost,
             ExilePermanentCost exilePermanentCost,
             SacrificePermanentCost sacrificeMultiplePermanentsCost,
-            SacrificeFractionRoundedUpCost sacrificeFractionRoundedUpCost,
+            SacrificePermanentCost sacrificeFractionRoundedUpCost,
             EscalateCost escalateCost,
-            SacrificeAnyNumberOfPermanentsCost sacrificeAnyNumberCost,
+            SacrificePermanentCost sacrificeAnyNumberCost,
             TapAnyNumberOfPermanentsCost tapAnyNumberCost,
             TapCreaturesForManaCost tapCreaturesForManaCost,
             TapMultiplePermanentsCost tapMultipleCost,
@@ -463,17 +457,21 @@ public class AdditionalSpellCostService {
     private ExtractedCosts extractAndRemove(List<CardEffect> effects, AnyOfCost chosenFrom) {
         List<CardEffect> before = new ArrayList<>(effects);
         boolean landDropCost = effects.removeIf(LandDropCost.class::isInstance);
-        SacrificeAllMatchingPermanentsCost sacAllCost = removeFirst(effects, SacrificeAllMatchingPermanentsCost.class);
+        if (effects.stream().anyMatch(effect -> effect instanceof SacrificePermanentCost sacrifice && sacrifice.xForm())) {
+            throw new IllegalStateException("Sacrificing an announced X permanents is an activated ability's cost only");
+        }
+        SacrificePermanentCost sacAllCost = removeFirst(effects, SacrificePermanentCost.class,
+                SacrificePermanentCost::allForm);
         CasualtyCost casualtyCost = removeFirst(effects, CasualtyCost.class);
         SacrificePermanentCost permCost = removeFirst(effects, SacrificePermanentCost.class, cost -> !cost.multiple());
         ExilePermanentCost exilePermanentCost = removeFirst(effects, ExilePermanentCost.class);
         SacrificePermanentCost multiPermCost = removeFirst(effects, SacrificePermanentCost.class,
-                SacrificePermanentCost::multiple);
-        SacrificeFractionRoundedUpCost fractionRoundedUpCost =
-                removeFirst(effects, SacrificeFractionRoundedUpCost.class);
+                cost -> cost.exactCount() && cost.multiple());
+        SacrificePermanentCost fractionRoundedUpCost =
+                removeFirst(effects, SacrificePermanentCost.class, SacrificePermanentCost::halfForm);
         EscalateCost escalateCost = removeFirst(effects, EscalateCost.class);
-        SacrificeAnyNumberOfPermanentsCost sacAnyNumberCost =
-                removeFirst(effects, SacrificeAnyNumberOfPermanentsCost.class);
+        SacrificePermanentCost sacAnyNumberCost =
+                removeFirst(effects, SacrificePermanentCost.class, SacrificePermanentCost::anyNumberForm);
         TapAnyNumberOfPermanentsCost tapAnyNumberCost = removeFirst(effects, TapAnyNumberOfPermanentsCost.class);
         TapCreaturesForManaCost tapCreaturesForManaCost = removeFirst(effects, TapCreaturesForManaCost.class);
         TapMultiplePermanentsCost tapMultipleCost = removeFirst(effects, TapMultiplePermanentsCost.class);
@@ -859,6 +857,26 @@ public class AdditionalSpellCostService {
                     return false;
                 }
             }
+            case SacrificePermanentCost cost when cost.halfForm() -> {
+                long matching = battlefield.stream()
+                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
+                        .count();
+                int required = cost.halfOf((int) matching);
+                long sacrificable = battlefield.stream()
+                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
+                        .filter(p -> gameQueryService.canChooseToSacrificeForCosts(gameData, p))
+                        .count();
+                if (sacrificable < required) return false;
+            }
+            case SacrificePermanentCost cost when cost.allForm() -> {
+                if (battlefield.stream().anyMatch(p -> predicateEvaluationService.matchesPermanentPredicate(
+                        gameData, p, cost.filter())
+                        && !gameQueryService.canSacrificePermanentForCosts(gameData, p))) return false;
+            }
+            // Sacrificing "any number of" permanents is payable with zero, so it never blocks a cast.
+            case SacrificePermanentCost cost when cost.anyNumberForm() -> { }
+            case SacrificePermanentCost cost when cost.xForm() ->
+                    throw new IllegalStateException("Sacrificing X permanents is an activated ability's cost only");
             case SacrificePermanentCost cost -> {
                 if (cost.optional()) {
                     return true;
@@ -868,17 +886,6 @@ public class AdditionalSpellCostService {
                         .filter(p -> gameQueryService.canChooseToSacrificeForCosts(gameData, p))
                         .count();
                 if (matching < cost.count()) return false;
-            }
-            case SacrificeFractionRoundedUpCost cost -> {
-                long matching = battlefield.stream()
-                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
-                        .count();
-                int required = (int) ((matching + cost.divisor() - 1) / cost.divisor());
-                long sacrificable = battlefield.stream()
-                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
-                        .filter(p -> gameQueryService.canChooseToSacrificeForCosts(gameData, p))
-                        .count();
-                if (sacrificable < required) return false;
             }
             case TapMultiplePermanentsCost cost -> {
                 int required = fixedTapCount(cost);
@@ -976,19 +983,12 @@ public class AdditionalSpellCostService {
              case EscalateCost ignored -> { }
              // Entwine is paid as a fixed mana suffix only when all modes are selected.
              case TieredManaCost ignored -> { }
-            case SacrificeAllMatchingPermanentsCost cost -> {
-                if (battlefield.stream().anyMatch(p -> predicateEvaluationService.matchesPermanentPredicate(
-                        gameData, p, cost.filter())
-                        && !gameQueryService.canSacrificePermanentForCosts(gameData, p))) return false;
-            }
             // Discarding your entire hand is legal with an empty hand.
             case DiscardHandCost ignored -> { }
             // "Discard X cards" is payable with X = 0, so it never blocks a cast on its own;
             // the announced X is checked against the hand by validateDiscardXCardsCost.
             case DiscardXCardsCost ignored -> { }
-            // Tapping / returning "any number of" permanents is payable with zero, so it never
-            // blocks a cast.
-            case SacrificeAnyNumberOfPermanentsCost ignored -> { }
+            // Tapping "any number of" permanents is payable with zero, so it never blocks a cast.
             case TapAnyNumberOfPermanentsCost ignored -> { }
             case TapCreaturesForManaCost ignored -> { }
             case BeholdAndExileCost cost -> {
@@ -2054,12 +2054,12 @@ public class AdditionalSpellCostService {
 
     /** Validates a rounded-up fraction of matching permanents sacrificed as an additional cost. */
     public List<Permanent> validateSacrificeFractionRoundedUpCost(
-            GameData gameData, Player player, Card card, SacrificeFractionRoundedUpCost cost,
+            GameData gameData, Player player, Card card, SacrificePermanentCost cost,
             List<UUID> sacrificePermanentIds) {
         List<Permanent> matching = gameData.playerBattlefields.getOrDefault(player.getId(), List.of()).stream()
                 .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
                 .toList();
-        int required = (matching.size() + cost.divisor() - 1) / cost.divisor();
+        int required = cost.halfOf(matching.size());
         List<UUID> ids = sacrificePermanentIds != null ? sacrificePermanentIds : List.of();
         if (ids.size() != required) {
             throw new IllegalStateException("Must sacrifice " + required
@@ -2155,10 +2155,10 @@ public class AdditionalSpellCostService {
      * them in selection order so payment cannot re-resolve a different set.
      */
     public List<Permanent> validateSacrificeAnyNumberOfPermanentsCost(GameData gameData, Player player, Card card,
-                                                                      SacrificeAnyNumberOfPermanentsCost cost,
+                                                                      SacrificePermanentCost cost,
                                                                       List<UUID> sacrificePermanentIds) {
         List<UUID> ids = sacrificePermanentIds != null ? sacrificePermanentIds : List.of();
-        if (cost.maximumCount() > 0 && ids.size() > cost.maximumCount()) {
+        if (ids.size() > cost.count()) {
             throw new IllegalStateException("Too many permanents chosen to sacrifice for " + card.getName());
         }
         if (ids.stream().distinct().count() != ids.size()) {

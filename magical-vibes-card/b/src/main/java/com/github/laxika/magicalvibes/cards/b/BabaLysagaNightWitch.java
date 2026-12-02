@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.SacrificeAnyNumberOfPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 
 import java.util.List;
@@ -22,8 +22,7 @@ public class BabaLysagaNightWitch extends Card {
                 true,
                 null,
                 List.of(
-                        new SacrificeAnyNumberOfPermanentsCost(
-                                new PermanentTruePredicate(), false, false, 3, true),
+                        SacrificePermanentCost.upTo(3, new PermanentTruePredicate()).trackingDistinctCardTypes(),
                         new ConditionalEffect(
                                 new SpellXAtLeast(3),
                                 new LoseLifeEffect(3, Subjects.eachOpponent())),

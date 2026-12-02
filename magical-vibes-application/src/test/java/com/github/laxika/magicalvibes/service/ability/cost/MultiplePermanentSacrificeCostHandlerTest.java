@@ -84,6 +84,19 @@ class MultiplePermanentSacrificeCostHandlerTest {
     }
 
     @Test
+    @DisplayName("Refuses a sacrifice count form, which has its own payment path")
+    void refusesCountForms() {
+        for (SacrificePermanentCost form : List.of(SacrificePermanentCost.anyNumber(filter),
+                SacrificePermanentCost.x(filter), SacrificePermanentCost.all(filter),
+                SacrificePermanentCost.halfRoundedUp(filter))) {
+            assertThatThrownBy(() -> new MultiplePermanentSacrificeCostHandler(
+                    form, predicateEvaluationService, sacrificeAction, null))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("exact count");
+        }
+    }
+
+    @Test
     @DisplayName("Several permanents may include the ability's own source")
     void multiplePermanentCostCanIncludeSource() {
         Permanent source = createPermanent("Source Artifact");

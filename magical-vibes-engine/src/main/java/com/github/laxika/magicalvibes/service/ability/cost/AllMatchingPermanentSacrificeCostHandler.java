@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeAllMatchingPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 
@@ -12,26 +12,29 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Pays {@link SacrificeAllMatchingPermanentsCost} without prompting: every matching permanent is
+ * Pays the all form of {@link SacrificePermanentCost} without prompting: every matching permanent is
  * part of the cost, so the player has no choice about the selection.
  */
 public class AllMatchingPermanentSacrificeCostHandler implements PermanentChoiceCostHandler {
 
-    private final SacrificeAllMatchingPermanentsCost cost;
+    private final SacrificePermanentCost cost;
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameQueryService gameQueryService;
     private final PermanentSacrificeAction sacrificeAction;
 
-    public AllMatchingPermanentSacrificeCostHandler(SacrificeAllMatchingPermanentsCost cost,
+    public AllMatchingPermanentSacrificeCostHandler(SacrificePermanentCost cost,
                                                       PredicateEvaluationService predicateEvaluationService,
                                                       PermanentSacrificeAction sacrificeAction) {
         this(cost, predicateEvaluationService, null, sacrificeAction);
     }
 
-    public AllMatchingPermanentSacrificeCostHandler(SacrificeAllMatchingPermanentsCost cost,
+    public AllMatchingPermanentSacrificeCostHandler(SacrificePermanentCost cost,
                                                       PredicateEvaluationService predicateEvaluationService,
                                                       GameQueryService gameQueryService,
                                                       PermanentSacrificeAction sacrificeAction) {
+        if (!cost.allForm()) {
+            throw new IllegalArgumentException("This handler pays the all form of a sacrifice cost only");
+        }
         this.cost = cost;
         this.predicateEvaluationService = predicateEvaluationService;
         this.gameQueryService = gameQueryService;

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeAnyNumberOfPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -13,8 +13,7 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 public class ViciousBetrayal extends Card {
 
     public ViciousBetrayal() {
-        addCastingCost(new SacrificeAnyNumberOfPermanentsCost(
-                new PermanentIsCreaturePredicate()));
+        addCastingCost(SacrificePermanentCost.anyNumber(new PermanentIsCreaturePredicate()));
         target(TargetFilters.creature()).addSpellEffect(BoostEffect.target(
                 new Scaled(new XValue(), 2), new Scaled(new XValue(), 2)));
     }

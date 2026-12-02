@@ -1309,7 +1309,8 @@ public class CastingCostService {
         List<CostEffect> combined = new ArrayList<>();
         for (int i = 0; i < costs.size(); i++) {
             CostEffect cost = costs.get(i);
-            if (cost instanceof SacrificePermanentCost sacrifice && !sacrifice.excludeSource() && sacrifice.plain()) {
+            if (cost instanceof SacrificePermanentCost sacrifice && sacrifice.exactCount() && !sacrifice.excludeSource()
+                    && sacrifice.plain()) {
                 if (costs.indexOf(cost) != i) continue;
                 List<CostEffect> same = costs.stream().filter(cost::equals).toList();
                 combined.add(same.size() > 1

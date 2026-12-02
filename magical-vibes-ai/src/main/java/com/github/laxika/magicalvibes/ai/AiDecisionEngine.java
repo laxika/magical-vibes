@@ -45,8 +45,6 @@ import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.RevealCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeAnyNumberOfPermanentsCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeFractionRoundedUpCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesForCostReductionEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
@@ -3296,8 +3294,6 @@ public abstract class AiDecisionEngine {
             // Multi-permanent costs ride on additionalCostSacrificePermanentIds — see
             // selectMultiPermanentCostIds.
             if (effect instanceof SacrificePermanentCost multipleSacrifice && multipleSacrifice.multiple()
-                    || effect instanceof SacrificeFractionRoundedUpCost
-                    || effect instanceof SacrificeAnyNumberOfPermanentsCost
                     || effect instanceof TapAnyNumberOfPermanentsCost
                     || effect instanceof TapMultiplePermanentsCost
                     || effect instanceof TeamworkCost
@@ -3396,6 +3392,30 @@ public abstract class AiDecisionEngine {
         List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(aiPlayer.getId(), List.of());
         for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
             if (effect instanceof SacrificePermanentCost cost && cost.multiple()) {
+                // The all form needs no ids (every matching permanent is sacrificed) and the X form is an activation
+                // cost only.
+                if (cost.allForm() || cost.xForm()) {
+                    continue;
+                }
+                if (cost.anyNumberForm()) {
+                    return battlefield.stream()
+                            .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
+                            .limit(cost.count())
+                            .map(Permanent::getId)
+                            .toList();
+                }
+                if (cost.halfForm()) {
+                    List<Permanent> matching = battlefield.stream()
+                            .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
+                            .toList();
+                    int required = cost.halfOf(matching.size());
+                    return matching.stream()
+                            .sorted(Comparator.comparingInt(p -> gameQueryService.getEffectivePower(gameData, p)
+                                    + gameQueryService.getEffectiveToughness(gameData, p)))
+                            .limit(required)
+                            .map(Permanent::getId)
+                            .toList();
+                }
                 List<UUID> chosen = battlefield.stream()
                         .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
                         .sorted(Comparator.comparingInt(p -> gameQueryService.getEffectivePower(gameData, p)
@@ -3404,18 +3424,6 @@ public abstract class AiDecisionEngine {
                         .map(Permanent::getId)
                         .toList();
                 return chosen.size() == cost.count() ? chosen : List.of();
-            }
-            if (effect instanceof SacrificeFractionRoundedUpCost cost) {
-                List<Permanent> matching = battlefield.stream()
-                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
-                        .toList();
-                int required = (matching.size() + cost.divisor() - 1) / cost.divisor();
-                return matching.stream()
-                        .sorted(Comparator.comparingInt(p -> gameQueryService.getEffectivePower(gameData, p)
-                                + gameQueryService.getEffectiveToughness(gameData, p)))
-                        .limit(required)
-                        .map(Permanent::getId)
-                        .toList();
             }
             if (effect instanceof TapMultiplePermanentsCost cost
                     && cost.count() instanceof Fixed fixed) {
@@ -3451,13 +3459,6 @@ public abstract class AiDecisionEngine {
                         .filter(p -> gameQueryService.isArtifact(gameData, p)
                                 || gameQueryService.isCreature(gameData, p))
                         .limit(cost.amount())
-                        .map(Permanent::getId)
-                        .toList();
-            }
-            if (effect instanceof SacrificeAnyNumberOfPermanentsCost cost) {
-                return battlefield.stream()
-                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
-                        .limit(cost.maximumCount() > 0 ? cost.maximumCount() : Long.MAX_VALUE)
                         .map(Permanent::getId)
                         .toList();
             }

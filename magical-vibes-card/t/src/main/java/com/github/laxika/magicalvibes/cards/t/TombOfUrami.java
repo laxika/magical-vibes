@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeAllMatchingPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -41,7 +41,7 @@ public class TombOfUrami extends Card {
                 true,
                 "{2}{B}{B}",
                 List.of(
-                        new SacrificeAllMatchingPermanentsCost(new PermanentIsLandPredicate()),
+                        SacrificePermanentCost.all(new PermanentIsLandPredicate()),
                         new CreateTokenEffect(
                                 CardType.CREATURE,
                                 1,

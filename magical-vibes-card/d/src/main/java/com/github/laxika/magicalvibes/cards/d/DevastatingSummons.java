@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeAnyNumberOfPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
@@ -18,7 +18,7 @@ import java.util.Set;
 public class DevastatingSummons extends Card {
 
     public DevastatingSummons() {
-        addCastingCost(new SacrificeAnyNumberOfPermanentsCost(new PermanentIsLandPredicate()));
+        addCastingCost(SacrificePermanentCost.anyNumber(new PermanentIsLandPredicate()));
         addSpellEffect(new CreateTokenEffect(
                 CardType.CREATURE,
                 new Fixed(2),

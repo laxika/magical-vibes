@@ -39,7 +39,8 @@ public record EscalateCost(CostEffect perModeCost, Kind kind) implements CostEff
             case PayManaCost mana -> mana.manaCost() != null && !mana.manaCost().isEmpty();
             case DiscardCardTypeCost discard -> discard.predicate() == null && discard.count() == 1
                     && !discard.manaValueEqualsX() && !discard.sameName();
-            case SacrificePermanentCost sacrifice -> sacrifice.plain() && !sacrifice.excludeSource();
+            case SacrificePermanentCost sacrifice -> sacrifice.exactCount() && sacrifice.plain()
+                    && !sacrifice.excludeSource();
             case TapMultiplePermanentsCost tap -> tap.count() instanceof Fixed fixed && fixed.value() == 1
                     && !tap.excludeSource();
             case null, default -> false;

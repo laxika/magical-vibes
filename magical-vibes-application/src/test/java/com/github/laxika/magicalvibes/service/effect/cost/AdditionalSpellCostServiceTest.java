@@ -76,6 +76,36 @@ class AdditionalSpellCostServiceTest {
         }
 
         @Test
+        @DisplayName("Each sacrifice count form is extracted into its own cost, apart from the exact counts")
+        void splitsSacrificeCountForms() {
+            SacrificePermanentCost single = new SacrificePermanentCost(new PermanentIsCreaturePredicate(), "a creature");
+            SacrificePermanentCost several = SacrificePermanentCost.of(2, new PermanentIsLandPredicate());
+            SacrificePermanentCost anyNumber = SacrificePermanentCost.anyNumber(new PermanentIsCreaturePredicate());
+            SacrificePermanentCost all = SacrificePermanentCost.all(new PermanentIsCreaturePredicate());
+            SacrificePermanentCost half = SacrificePermanentCost.halfRoundedUp(new PermanentIsLandPredicate());
+            List<CardEffect> effects = new ArrayList<>(List.of(half, all, anyNumber, several, single));
+
+            AdditionalSpellCostService.ExtractedCosts costs = svc.extractAndRemove(effects);
+
+            assertThat(costs.sacrificePermanentCost()).isSameAs(single);
+            assertThat(costs.sacrificeMultiplePermanentsCost()).isSameAs(several);
+            assertThat(costs.sacrificeAnyNumberCost()).isSameAs(anyNumber);
+            assertThat(costs.sacrificeAllCost()).isSameAs(all);
+            assertThat(costs.sacrificeFractionRoundedUpCost()).isSameAs(half);
+            assertThat(effects).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Sacrificing an announced X permanents is refused as a spell's additional cost")
+        void refusesXSacrificeOnASpell() {
+            List<CardEffect> effects = new ArrayList<>(List.of(SacrificePermanentCost.x(new PermanentIsLandPredicate())));
+
+            assertThatThrownBy(() -> svc.extractAndRemove(effects))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("activated ability's cost only");
+        }
+
+        @Test
         @DisplayName("An any-number return and a one-permanent return are extracted as separate costs")
         void splitsAnyNumberAndSingleReturns() {
             ReturnPermanentToHandCost anyNumber =
@@ -200,6 +230,81 @@ class AdditionalSpellCostServiceTest {
                     List.of(permanent.getId())))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("does not match");
+        }
+    }
+
+    @Nested
+    @DisplayName("Sacrifice count forms")
+    class SacrificeCountForms {
+
+        private final Player player = new Player(UUID.randomUUID(), "Player1");
+        private final Card spell = new Card();
+
+        private void controlledMatching(SacrificePermanentCost cost, Permanent... permanents) {
+            gd.playerBattlefields.put(player.getId(), new ArrayList<>(List.of(permanents)));
+            for (Permanent p : permanents) {
+                when(predicateEvaluationService.matchesPermanentPredicate(gd, p, cost.filter())).thenReturn(true);
+            }
+        }
+
+        private void choosable(SacrificePermanentCost cost, Permanent p) {
+            when(gameQueryService.findPermanentById(gd, p.getId())).thenReturn(p);
+            when(gameQueryService.findPermanentController(gd, p.getId())).thenReturn(player.getId());
+            when(gameQueryService.canSacrificePermanentForCosts(gd, p)).thenReturn(true);
+        }
+
+        @Test
+        @DisplayName("Half of three matching lands, rounded up, is two to sacrifice")
+        void halfRoundsUp() {
+            SacrificePermanentCost half = SacrificePermanentCost.halfRoundedUp(new PermanentIsLandPredicate());
+            Permanent second = new Permanent(new Card());
+            Permanent third = new Permanent(new Card());
+            controlledMatching(half, permanent, second, third);
+            choosable(half, permanent);
+            choosable(half, second);
+
+            assertThat(svc.validateSacrificeFractionRoundedUpCost(gd, player, spell, half,
+                    List.of(permanent.getId(), second.getId()))).containsExactly(permanent, second);
+            assertThatThrownBy(() -> svc.validateSacrificeFractionRoundedUpCost(gd, player, spell, half,
+                    List.of(permanent.getId())))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Must sacrifice 2");
+        }
+
+        @Test
+        @DisplayName("An any-number sacrifice takes zero permanents but no more than its maximum")
+        void anyNumberHasAMaximum() {
+            SacrificePermanentCost upToOne = SacrificePermanentCost.upTo(1, new PermanentIsCreaturePredicate());
+
+            assertThat(svc.validateSacrificeAnyNumberOfPermanentsCost(gd, player, spell, upToOne, List.of()))
+                    .isEmpty();
+            assertThatThrownBy(() -> svc.validateSacrificeAnyNumberOfPermanentsCost(gd, player, spell, upToOne,
+                    List.of(permanent.getId(), UUID.randomUUID())))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Too many");
+        }
+
+        @Test
+        @DisplayName("An all sacrifice can't be paid while a matching permanent can't be sacrificed")
+        void allIsUnpayableWithAnUnsacrificeableMatch() {
+            Card soulblast = new Card();
+            SacrificePermanentCost all = SacrificePermanentCost.all(new PermanentIsCreaturePredicate());
+            soulblast.addCastingCost(all);
+            controlledMatching(all, permanent);
+            when(gameQueryService.canPayLifeForCosts(gd, player.getId())).thenReturn(true);
+            when(gameQueryService.canSacrificePermanentForCosts(gd, permanent)).thenReturn(false);
+
+            assertThat(svc.satisfiable(gd, player.getId(), soulblast)).isFalse();
+        }
+
+        @Test
+        @DisplayName("An any-number sacrifice never blocks a cast")
+        void anyNumberIsAlwaysSatisfiable() {
+            Card greed = new Card();
+            greed.addCastingCost(SacrificePermanentCost.anyNumber(new PermanentIsCreaturePredicate()));
+            when(gameQueryService.canPayLifeForCosts(gd, player.getId())).thenReturn(true);
+
+            assertThat(svc.satisfiable(gd, player.getId(), greed)).isTrue();
         }
     }
 

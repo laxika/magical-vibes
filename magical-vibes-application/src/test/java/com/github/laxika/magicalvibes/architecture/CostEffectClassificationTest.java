@@ -107,7 +107,6 @@ class CostEffectClassificationTest {
             "SacrificePermanentsSequenceCost",
             "SacrificeSelfCost",
             "SacrificeSourceEquipmentCost",
-            "SacrificeXPermanentsCost",
             "TapEnchantedPermanentCost",
             "TapGrantingEquipmentCost",
             "TapTwoCreaturesSharingTypeCost",
@@ -123,7 +122,6 @@ class CostEffectClassificationTest {
      * the permanent it consumes through {@code CostEffect.consumedPermanentFilter()}.
      */
     private static final Set<String> NON_PERMANENT_SPELL_COST_TYPES = Set.of(
-            "SacrificeAllMatchingPermanentsCost",
             "LandDropCost",
             "PayLifeCost",
             "PayLifeOrPayManaCost",

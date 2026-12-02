@@ -150,7 +150,7 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
      * (the cards picked by every payer who chose it, in APNAP order, and discarded at once).
      */
     private static boolean payableTogether(CostEffect ransom) {
-        return ransom instanceof SacrificePermanentCost
+        return ransom instanceof SacrificePermanentCost sacrifice && sacrifice.exactCount()
                 || ransom instanceof TapMultiplePermanentsCost || ransom instanceof DamageFromSourceCost
                 || ransom instanceof SourceControllerDrawsCost || ransom instanceof DiscardCardTypeCost;
     }
@@ -172,7 +172,7 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
                     && !discard.sameName() && !discard.trackManaValue() && !discard.imprintOnSource();
             case DiscardRandomCardCost ignored -> true;
             case DiscardHandCost ignored -> true;
-            case SacrificePermanentCost ignored -> true;
+            case SacrificePermanentCost sacrifice -> sacrifice.exactCount();
             case PutCounterOnControlledCreatureCost counters ->
                     counters.counterType() == CounterType.MINUS_ONE_MINUS_ONE
                             && counters.amount() instanceof Fixed && !counters.optional();

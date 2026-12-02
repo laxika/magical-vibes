@@ -425,8 +425,7 @@ public class PermanentChoiceHandlerService {
                 .filter(com.github.laxika.magicalvibes.model.effect.CostEffect.class::isInstance)
                 .toList();
         return !costs.isEmpty() && costs.stream().allMatch(cost ->
-                cost instanceof SacrificePermanentCost
-                        || cost instanceof com.github.laxika.magicalvibes.model.effect.SacrificeAllMatchingPermanentsCost);
+                cost instanceof SacrificePermanentCost sacrifice && (sacrifice.exactCount() || sacrifice.allForm()));
     }
 
     private void completeKillingChoice(GameData gameData, PendingInteraction.PermanentChoice choice,

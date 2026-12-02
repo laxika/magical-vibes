@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenThenMayExileCardsAndRepeatEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeXPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -31,7 +31,7 @@ public class InsatiableFrugivore extends Card {
                 false,
                 "{3}{B}",
                 List.of(
-                        new SacrificeXPermanentsCost(new PermanentHasSubtypePredicate(CardSubtype.FOOD)),
+                        SacrificePermanentCost.x(new PermanentHasSubtypePredicate(CardSubtype.FOOD)),
                         BoostEffect.creaturesYouControl(new XValue(), new Fixed(0)),
                         new GrantKeywordEffect(Keyword.MENACE, Subjects.creaturesYouControl())
                 ),

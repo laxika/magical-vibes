@@ -121,14 +121,11 @@ import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyar
 import com.github.laxika.magicalvibes.model.effect.RevealChosenPlayerCost;
 import com.github.laxika.magicalvibes.model.effect.RevealHandCost;
 import com.github.laxika.magicalvibes.model.effect.RevealTwoCardsSharingColorCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeAllMatchingPermanentsCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeDistinctNamePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsSequenceCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSourceEquipmentCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeXPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.TapCreaturesForManaCost;
 import com.github.laxika.magicalvibes.model.effect.TapEnchantedPermanentCost;
@@ -5539,19 +5536,18 @@ public class AbilityActivationService {
             timeCounterCostHandler.validateAndPay(gameData, player, validCardIds.getFirst());
         }
 
-        SacrificeAnyNumberOfPermanentsCost sacrificeAnyNumberCost = abilityEffects.stream()
-                .filter(SacrificeAnyNumberOfPermanentsCost.class::isInstance)
-                .map(SacrificeAnyNumberOfPermanentsCost.class::cast)
+        SacrificePermanentCost sacrificeAnyNumberCost = abilityEffects.stream()
+                .filter(SacrificePermanentCost.class::isInstance)
+                .map(SacrificePermanentCost.class::cast)
+                .filter(SacrificePermanentCost::anyNumberForm)
                 .findFirst()
                 .orElse(null);
         if (sacrificeAnyNumberCost != null && permanentChoiceCosts.isEmpty()) {
             List<UUID> candidates = collectSacrificeAnyNumberCostCandidates(
                     gameData, playerId, permanent, sacrificeAnyNumberCost);
             if (!candidates.isEmpty()) {
-                int maximumCount = sacrificeAnyNumberCost.maximumCount() > 0
-                        ? Math.min(sacrificeAnyNumberCost.maximumCount(), candidates.size())
-                        : candidates.size();
-                String sacrificeChoiceDescription = sacrificeAnyNumberCost.maximumCount() > 0
+                int maximumCount = Math.min(sacrificeAnyNumberCost.count(), candidates.size());
+                String sacrificeChoiceDescription = sacrificeAnyNumberCost.count() != Integer.MAX_VALUE
                         ? FaceDownVisibility.publicName(gameData, permanent) + " — choose up to " + maximumCount
                                 + " permanents to sacrifice as a cost."
                         : FaceDownVisibility.publicName(gameData, permanent)
@@ -5817,10 +5813,19 @@ public class AbilityActivationService {
             return new UnattachEquipmentFromSourceCostHandler(
                     cost, sourcePermanentId, gameQueryService, equipSupport, durationClock, gameLogService);
         }
-        if (effect instanceof SacrificePermanentCost c) return new MultiplePermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction, sourcePermanentId);
+        if (effect instanceof SacrificePermanentCost c) {
+            return switch (c.form()) {
+                case EXACTLY -> new MultiplePermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction, sourcePermanentId);
+                case ALL -> new AllMatchingPermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction);
+                case X -> new SacrificeXPermanentsCostHandler(c, xValue, predicateEvaluationService, gameQueryService, sacAction, sourcePermanentId);
+                // Chosen through the activation's multi-permanent choice before the other permanent costs.
+                case ANY_NUMBER -> null;
+                case HALF_ROUNDED_UP -> throw new IllegalStateException(
+                        "Sacrificing half the matching permanents is a spell's additional cost only");
+            };
+        }
         if (effect instanceof ExilePermanentCost c) return new MultiplePermanentExileCostHandler(c, predicateEvaluationService, gameQueryService, exileAction, sourcePermanentId);
         if (effect instanceof SacrificeDistinctNamePermanentsCost c) return new DistinctNamePermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction, chosenSoFar);
-        if (effect instanceof SacrificeAllMatchingPermanentsCost c) return new AllMatchingPermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction);
         if (effect instanceof SacrificePermanentsSequenceCost c) return new SequencePermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction, chosenSoFar, sourcePermanentId);
         if (effect instanceof ReturnPermanentToHandCost c) return new MultiplePermanentReturnToHandCostHandler(c, predicateEvaluationService, gameQueryService, bounceAction);
         if (effect instanceof TapMultiplePermanentsCost c) return new MultiplePermanentTapCostHandler(c, tapCostSupport.requiredCount(gameData, c, sourcePermanentId, xValue), predicateEvaluationService, gameQueryService, gameLogService, sourcePermanentId);
@@ -5828,8 +5833,6 @@ public class AbilityActivationService {
                 c, predicateEvaluationService, gameLogService, gameQueryService,
                 tapUntapSupportProvider.getObject(), sourcePermanentId,
                 abilityWithCostRequiresTap(gameData, sourcePermanentId, c), chosenSoFar);
-        if (effect instanceof SacrificeXPermanentsCost c) return new SacrificeXPermanentsCostHandler(
-                c, xValue, predicateEvaluationService, gameQueryService, sacAction, sourcePermanentId);
         if (effect instanceof TapTwoCreaturesSharingTypeCost c) return new TapTwoSharingCreatureTypeCostHandler(c, gameQueryService, gameLogService, chosenSoFar);
         if (effect instanceof PowerBasedTapCost c) return new CrewCostHandler(c, gameQueryService, gameLogService, sourcePermanentId);
         if (effect instanceof RemoveCounterFromControlledPermanentCost c) return new RemoveCounterFromPermanentCostHandler(
@@ -6430,12 +6433,13 @@ public class AbilityActivationService {
         ActivatedAbility ability = context.ability() != null
                 ? context.ability()
                 : resolveAbility(gameData, source, context.abilityIndex());
-        SacrificeAnyNumberOfPermanentsCost cost = ability.getEffects().stream()
-                .filter(SacrificeAnyNumberOfPermanentsCost.class::isInstance)
-                .map(SacrificeAnyNumberOfPermanentsCost.class::cast)
+        SacrificePermanentCost cost = ability.getEffects().stream()
+                .filter(SacrificePermanentCost.class::isInstance)
+                .map(SacrificePermanentCost.class::cast)
+                .filter(SacrificePermanentCost::anyNumberForm)
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("Activated ability no longer has the required sacrifice cost"));
-        if (cost.maximumCount() > 0 && permanentIds.size() > cost.maximumCount()) {
+        if (permanentIds.size() > cost.count()) {
             throw new IllegalStateException("Too many permanents selected for the sacrifice cost");
         }
         FilterContext filterContext = FilterContext.of(gameData).withSourcePermanentId(source.getId());
@@ -6464,9 +6468,10 @@ public class AbilityActivationService {
                 ? context.ability()
                 : resolveAbility(gameData, source, context.abilityIndex());
         List<CardEffect> abilityEffects = ability.getEffects();
-        SacrificeAnyNumberOfPermanentsCost cost = abilityEffects.stream()
-                .filter(SacrificeAnyNumberOfPermanentsCost.class::isInstance)
-                .map(SacrificeAnyNumberOfPermanentsCost.class::cast)
+        SacrificePermanentCost cost = abilityEffects.stream()
+                .filter(SacrificePermanentCost.class::isInstance)
+                .map(SacrificePermanentCost.class::cast)
+                .filter(SacrificePermanentCost::anyNumberForm)
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("Activated ability no longer has the required sacrifice cost"));
         int costDerivedXValue;
@@ -8048,7 +8053,7 @@ public class AbilityActivationService {
 
     private List<UUID> collectSacrificeAnyNumberCostCandidates(
             GameData gameData, UUID playerId, Permanent source,
-            SacrificeAnyNumberOfPermanentsCost cost) {
+            SacrificePermanentCost cost) {
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         if (battlefield == null) {
             return List.of();

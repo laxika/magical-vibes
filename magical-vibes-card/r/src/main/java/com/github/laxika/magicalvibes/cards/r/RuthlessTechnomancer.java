@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeXPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPowerAtMostXPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -46,7 +46,7 @@ public class RuthlessTechnomancer extends Card {
                 false,
                 "{2}{B}",
                 List.of(
-                        new SacrificeXPermanentsCost(new PermanentIsArtifactPredicate(), true),
+                        SacrificePermanentCost.xAtLeastOne(new PermanentIsArtifactPredicate()),
                         ReturnCardFromGraveyardEffect.builder()
                                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                                 .filter(new CardAllOfPredicate(List.of(

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeAnyNumberOfPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -18,8 +18,7 @@ public class DevouringRage extends Card {
     public DevouringRage() {
         // As an additional cost to cast this spell, you may sacrifice any number of Spirits — the
         // count sacrificed this way snapshots into the spell's X value.
-        addCastingCost(new SacrificeAnyNumberOfPermanentsCost(
-                new PermanentHasSubtypePredicate(CardSubtype.SPIRIT)));
+        addCastingCost(SacrificePermanentCost.anyNumber(new PermanentHasSubtypePredicate(CardSubtype.SPIRIT)));
         // Target creature gets +3/+0, plus an additional +3/+0 for each Spirit sacrificed this way.
         target(TargetFilters.creature()).addSpellEffect(BoostEffect.target(
                 new Sum(new Fixed(3), new Scaled(new XValue(), 3)),

@@ -44,8 +44,16 @@ public class MultiplePermanentSacrificeCostHandler implements PermanentChoiceCos
                                                   GameQueryService gameQueryService,
                                                   PermanentSacrificeAction sacrificeAction,
                                                   UUID sourcePermanentId) {
-        this(cost, cost.filter(), cost.count(), cost.multiple() ? null : cost.description(), predicateEvaluationService,
-                gameQueryService, sacrificeAction, sourcePermanentId, cost.excludeSource() ? sourcePermanentId : null);
+        this(exactCountOnly(cost), cost.filter(), cost.count(), cost.multiple() ? null : cost.description(),
+                predicateEvaluationService, gameQueryService, sacrificeAction, sourcePermanentId,
+                cost.excludeSource() ? sourcePermanentId : null);
+    }
+
+    private static SacrificePermanentCost exactCountOnly(SacrificePermanentCost cost) {
+        if (!cost.exactCount()) {
+            throw new IllegalArgumentException("This handler pays an exact count of permanents only, not " + cost.form());
+        }
+        return cost;
     }
 
     private MultiplePermanentSacrificeCostHandler(CardEffect cost, PermanentPredicate filter, int count, String description,

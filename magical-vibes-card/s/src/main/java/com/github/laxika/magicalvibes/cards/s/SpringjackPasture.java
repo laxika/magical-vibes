@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeXPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
@@ -37,7 +37,7 @@ public class SpringjackPasture extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true, null,
                 List.of(
-                        new SacrificeXPermanentsCost(new PermanentHasSubtypePredicate(CardSubtype.GOAT)),
+                        SacrificePermanentCost.x(new PermanentHasSubtypePredicate(CardSubtype.GOAT)),
                         new AwardAnyColorManaEffect(new XValue()),
                         new GainLifeEffect(new XValue())
                 ),

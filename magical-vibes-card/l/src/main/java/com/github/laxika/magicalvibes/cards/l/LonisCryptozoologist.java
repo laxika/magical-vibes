@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeXPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TargetLibraryAction;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -30,7 +30,7 @@ public class LonisCryptozoologist extends Card {
                 true,
                 null,
                 List.of(
-                        new SacrificeXPermanentsCost(new PermanentHasSubtypePredicate(CardSubtype.CLUE)),
+                        SacrificePermanentCost.x(new PermanentHasSubtypePredicate(CardSubtype.CLUE)),
                         new LookAtTopCardsOfTargetLibraryEffect(
                                 new XValue(),
                                 TargetLibraryAction.MAY_PUT_NONLAND_PERMANENT_WITH_MANA_VALUE_X_ONTO_BATTLEFIELD)

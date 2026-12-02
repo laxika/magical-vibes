@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.EscalateCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeAllMatchingPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
@@ -908,7 +907,8 @@ public class ExileFreeCastQueueSupport {
             beginFreeCastSacrifice(gameData, entry, candidates, sacrificeCost.description());
             return true;
         }
-        if (entry.getEffectsToResolve().stream().anyMatch(SacrificeAllMatchingPermanentsCost.class::isInstance)) {
+        if (entry.getEffectsToResolve().stream()
+                .anyMatch(effect -> effect instanceof SacrificePermanentCost sacrifice && sacrifice.allForm())) {
             if (spellCastingService.askFreeCastSacrificeAllFirst(gameData, entry)) {
                 // CR 616.1: a creature it sacrifices needs its death replacement chosen first. The cast is paused
                 // like a chosen sacrifice and completed as one, with no permanent chosen, once every answer is in.
@@ -950,8 +950,7 @@ public class ExileFreeCastQueueSupport {
             case PutCounterOnControlledCreatureCost ignored -> true;
             case TapMultiplePermanentsCost ignored -> true;
             case ReturnPermanentToHandCost toHand -> !toHand.multiple();
-            case SacrificePermanentCost sacrifice -> !sacrifice.multiple();
-            case SacrificeAllMatchingPermanentsCost ignored -> true;
+            case SacrificePermanentCost sacrifice -> !sacrifice.multiple() || sacrifice.allForm();
             default -> false;
         };
     }

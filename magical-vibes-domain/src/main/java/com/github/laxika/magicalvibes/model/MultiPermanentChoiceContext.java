@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeAnyNumberOfPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import java.util.List;
@@ -70,7 +70,7 @@ public sealed interface MultiPermanentChoiceContext {
                                                    int xValue, UUID targetId, Zone targetZone,
                                                    List<UUID> targetIds, Map<UUID, Integer> damageAssignments,
                                                    ActivatedAbility ability, Permanent sourcePermanentSnapshot,
-                                                   SacrificeAnyNumberOfPermanentsCost cost)
+                                                   SacrificePermanentCost cost)
             implements MultiPermanentChoiceContext {
 
         public ActivatedAbilitySacrificeAnyNumberCost {

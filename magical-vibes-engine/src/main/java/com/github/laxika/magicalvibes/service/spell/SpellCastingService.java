@@ -143,10 +143,7 @@ import com.github.laxika.magicalvibes.model.effect.ReturnTargetCreaturesOfChosen
 import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeAllMatchingPermanentsCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesForCostReductionEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeFractionRoundedUpCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentAndReturnTargetCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfIfEvokedEffect;
@@ -8066,9 +8063,10 @@ public class SpellCastingService {
         if (gameData.deathReplacementsCanRerunEffect) {
             return false;
         }
-        SacrificeAllMatchingPermanentsCost cost = entry.getEffectsToResolve().stream()
-                .filter(SacrificeAllMatchingPermanentsCost.class::isInstance)
-                .map(SacrificeAllMatchingPermanentsCost.class::cast)
+        SacrificePermanentCost cost = entry.getEffectsToResolve().stream()
+                .filter(SacrificePermanentCost.class::isInstance)
+                .map(SacrificePermanentCost.class::cast)
+                .filter(SacrificePermanentCost::allForm)
                 .findFirst()
                 .orElse(null);
         if (cost == null) {
@@ -8677,7 +8675,7 @@ public class SpellCastingService {
     }
 
     private void paySacrificeFractionRoundedUpCost(
-            GameData gameData, Player player, Card card, SacrificeFractionRoundedUpCost cost,
+            GameData gameData, Player player, Card card, SacrificePermanentCost cost,
             List<UUID> sacrificePermanentIds) {
         if (cost == null) {
             return;
@@ -8739,7 +8737,7 @@ public class SpellCastingService {
      * is consumed.
      */
     private int paySacrificeAnyNumberOfPermanentsCost(GameData gameData, Player player, Card card,
-                                                      SacrificeAnyNumberOfPermanentsCost cost,
+                                                      SacrificePermanentCost cost,
                                                       List<UUID> sacrificePermanentIds) {
         List<UUID> ids = sacrificePermanentIds != null ? sacrificePermanentIds : List.of();
         List<Permanent> toSacrifice = additionalSpellCostService.validateSacrificeAnyNumberOfPermanentsCost(
@@ -9501,7 +9499,7 @@ public class SpellCastingService {
      * their total power (at least 0), read before any of them leaves.
      */
     private int paySacrificeAllMatchingPermanentsCost(GameData gameData, Player player, Card sourceCard,
-                                                      SacrificeAllMatchingPermanentsCost cost) {
+                                                      SacrificePermanentCost cost) {
         List<Permanent> toSacrifice = gameData.playerBattlefields.get(player.getId()).stream()
                 .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
                 .toList();
@@ -12393,7 +12391,7 @@ public class SpellCastingService {
                         || cost instanceof ChooseXValueCost);
         boolean supportedDeclinedSacrificeAnyNumberCost = additionalCosts.sacrificeAnyNumberCost() != null
                 && card.getCastingCosts().stream()
-                .allMatch(cost -> cost instanceof SacrificeAnyNumberOfPermanentsCost
+                .allMatch(cost -> cost instanceof SacrificePermanentCost sacrifice && sacrifice.anyNumberForm()
                         || cost instanceof ChooseXValueCost);
         boolean supportedDeclinedExileFromHandCost = additionalCosts.exileAnyNumberOfCardsFromHandCost() != null
                 && card.getCastingCosts().stream()

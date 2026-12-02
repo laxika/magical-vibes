@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeXPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -13,32 +13,35 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Handles the {@link SacrificeXPermanentsCost} — the player must sacrifice X permanents matching a
+ * Handles the X form of {@link SacrificePermanentCost} — the player must sacrifice X permanents matching a
  * {@link com.github.laxika.magicalvibes.model.filter.PermanentPredicate} filter, where X is the
  * xValue chosen at activation time (e.g. "Sacrifice X Goats" on Springjack Pasture). The
  * sacrifice-analog of {@link TapXPermanentsCostHandler}.
  */
 public class SacrificeXPermanentsCostHandler implements PermanentChoiceCostHandler {
 
-    private final SacrificeXPermanentsCost cost;
+    private final SacrificePermanentCost cost;
     private final int xValue;
     private final UUID sourcePermanentId;
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameQueryService gameQueryService;
     private final PermanentSacrificeAction sacrificeAction;
 
-    public SacrificeXPermanentsCostHandler(SacrificeXPermanentsCost cost, int xValue,
+    public SacrificeXPermanentsCostHandler(SacrificePermanentCost cost, int xValue,
                                            PredicateEvaluationService predicateEvaluationService,
                                            PermanentSacrificeAction sacrificeAction,
                                            UUID sourcePermanentId) {
         this(cost, xValue, predicateEvaluationService, null, sacrificeAction, sourcePermanentId);
     }
 
-    public SacrificeXPermanentsCostHandler(SacrificeXPermanentsCost cost, int xValue,
+    public SacrificeXPermanentsCostHandler(SacrificePermanentCost cost, int xValue,
                                            PredicateEvaluationService predicateEvaluationService,
                                            GameQueryService gameQueryService,
                                            PermanentSacrificeAction sacrificeAction,
                                            UUID sourcePermanentId) {
+        if (!cost.xForm()) {
+            throw new IllegalArgumentException("This handler pays the X form of a sacrifice cost only");
+        }
         this.cost = cost;
         this.xValue = xValue;
         this.sourcePermanentId = sourcePermanentId;

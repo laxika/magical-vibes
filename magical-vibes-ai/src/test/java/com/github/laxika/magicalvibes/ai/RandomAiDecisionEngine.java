@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeFractionRoundedUpCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -984,7 +983,6 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
         for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
             if (!(effect instanceof CostEffect cost)
                     || effect instanceof SacrificePermanentCost multipleSacrifice && multipleSacrifice.multiple()
-                    || effect instanceof SacrificeFractionRoundedUpCost
                     || effect instanceof TapMultiplePermanentsCost) {
                 continue;
             }
@@ -1029,12 +1027,12 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 Collections.shuffle(matching, rng);
                 return matching.subList(0, fixed.value()).stream().map(Permanent::getId).toList();
             }
-            if (effect instanceof SacrificeFractionRoundedUpCost fractionCost) {
+            if (effect instanceof SacrificePermanentCost fractionCost && fractionCost.halfForm()) {
                 List<Permanent> matching = new ArrayList<>(battlefield.stream()
                         .filter(p -> predicateEvaluationService.matchesPermanentPredicate(
                                 gameData, p, fractionCost.filter()))
                         .toList());
-                int required = (matching.size() + fractionCost.divisor() - 1) / fractionCost.divisor();
+                int required = fractionCost.halfOf(matching.size());
                 matching.removeIf(p -> !gameQueryService.canChooseToSacrificeForCosts(gameData, p));
                 if (matching.size() < required) {
                     return null;
@@ -1042,7 +1040,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 Collections.shuffle(matching, rng);
                 return matching.subList(0, required).stream().map(Permanent::getId).toList();
             }
-            if (!(effect instanceof SacrificePermanentCost cost) || !cost.multiple()) {
+            if (!(effect instanceof SacrificePermanentCost cost) || !cost.multiple() || !cost.exactCount()) {
                 continue;
             }
             List<Permanent> matching = new ArrayList<>(battlefield.stream()
