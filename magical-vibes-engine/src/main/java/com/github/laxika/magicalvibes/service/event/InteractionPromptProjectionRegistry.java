@@ -89,9 +89,6 @@ public class InteractionPromptProjectionRegistry {
                 this::projectCommanderBattlefieldChoice);
         register(PendingInteraction.StingingStudyCommanderChoice.class,
                 this::projectStingingStudyCommanderChoice);
-        register(PendingInteraction.SpatialMergingCardOrder.class, this::projectSpatialMergingCardOrder);
-        register(PendingInteraction.PlanarDeckPlaneswalkCardOrder.class,
-                this::projectPlanarDeckPlaneswalkCardOrder);
         register(PendingInteraction.LibraryReorder.class, this::projectLibraryReorder);
         register(PendingInteraction.TargetPlayerHandOrderChoice.class,
                 this::projectTargetPlayerHandOrderChoice);
@@ -459,18 +456,6 @@ public class InteractionPromptProjectionRegistry {
         return InteractionPromptMessage.multiCardPick(
                 interaction.validCardIds(), cardViews(interaction.commanders()), 1,
                 "Choose a commander to determine X for Stinging Study.");
-    }
-
-    private InteractionPromptMessage projectSpatialMergingCardOrder(
-            GameData gameData, PendingInteraction.SpatialMergingCardOrder interaction) {
-        return InteractionPromptMessage.cardOrder(
-                cardViews(interaction.cardsToBottom()), interaction.prompt());
-    }
-
-    private InteractionPromptMessage projectPlanarDeckPlaneswalkCardOrder(
-            GameData gameData, PendingInteraction.PlanarDeckPlaneswalkCardOrder interaction) {
-        return InteractionPromptMessage.cardOrder(
-                cardViews(interaction.cardsToBottom()), interaction.prompt());
     }
 
     private InteractionPromptMessage projectMayAbilityChoice(

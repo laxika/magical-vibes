@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -37,6 +38,7 @@ class NornsSeedcoreTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chaos planeswalks to the first revealed plane without leaving the face-up plane, the rest go to the bottom in the chosen order")
     void chaosAddsTheFirstRevealedPlaneWithoutLeavingExistingPlanes() {
         Card phenomenon = new Card();
         phenomenon.setName("Test phenomenon");
@@ -51,11 +53,11 @@ class NornsSeedcoreTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.chaos(gd));
         resolveAllTriggers();
 
-        PendingInteraction.PlanarDeckPlaneswalkCardOrder choice =
-                gd.interaction.activeInteraction(PendingInteraction.PlanarDeckPlaneswalkCardOrder.class);
+        PendingInteraction.LibraryReorder choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.arrivingPlane()).isSameAs(arrivingPlane);
-        assertThat(choice.cardsToBottom()).containsExactly(phenomenon, secondPhenomenon);
+        assertThat(choice.planarDeck()).isTrue();
+        assertThat(choice.cards()).containsExactly(phenomenon, secondPhenomenon);
 
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(1, 0)));
 
@@ -65,6 +67,7 @@ class NornsSeedcoreTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Planeswalking to it makes chaos ensue")
     void planeswalkingToSeedcoreCausesChaos() {
         gd.planechase.faceUp.clear();
         Card existingPlane = new Card();
@@ -85,6 +88,7 @@ class NornsSeedcoreTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Reveals past a phenomenon, stops at the first plane and triggers its arrival ability")
     void skipsPhenomenonAndStopsAtFirstPlaneThenTriggersItsArrivalAbility() {
         SpatialMerging phenomenon = new SpatialMerging();
         Panopticon arrivingPlane = new Panopticon();
@@ -104,6 +108,7 @@ class NornsSeedcoreTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no plane revealed every revealed card goes to the bottom in the chosen order")
     void noPlaneFoundReturnsAllRevealedPhenomenaInChosenOrder() {
         SpatialMerging first = new SpatialMerging();
         SpatialMerging second = new SpatialMerging();
@@ -113,11 +118,11 @@ class NornsSeedcoreTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.chaos(gd));
         resolveAllTriggers();
 
-        PendingInteraction.PlanarDeckPlaneswalkCardOrder choice =
-                gd.interaction.activeInteraction(PendingInteraction.PlanarDeckPlaneswalkCardOrder.class);
+        PendingInteraction.LibraryReorder choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.arrivingPlane()).isNull();
-        assertThat(choice.cardsToBottom()).containsExactly(first, second);
+        assertThat(choice.planarDeck()).isTrue();
+        assertThat(choice.cards()).containsExactly(first, second);
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(1, 0)));
 
         assertThat(gd.planechase.faceUp).extracting(PlanarObject::getCard)
@@ -127,6 +132,7 @@ class NornsSeedcoreTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chaos with an empty planar deck leaves the face-up plane in place")
     void chaosWithEmptyPlanarDeckLeavesExistingPlaneInPlace() {
         Card existingPlane = gd.planechase.faceUp.getFirst().getCard();
         gd.planechase.deck.clear();

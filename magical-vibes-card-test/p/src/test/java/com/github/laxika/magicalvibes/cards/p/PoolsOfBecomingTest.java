@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -36,6 +37,7 @@ class PoolsOfBecomingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("At your end step the hand goes to the bottom of the library and that many cards are drawn")
     void endStepExchangesHandForCardsFromLibrary() {
         List<Card> hand = List.of(new Forest(), new Forest());
         List<Card> library = List.of(new Forest(), new Forest());
@@ -54,6 +56,7 @@ class PoolsOfBecomingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chaos reveals three planar cards, triggers their chaos abilities and puts them on the bottom in the chosen order")
     void chaosRevealsThreePlanarCardsTriggersTheirChaosAbilitiesAndBottomsThemInOrder() {
         List<Card> revealed = List.of(new Panopticon(), new Panopticon(), new Panopticon());
         gd.planechase.deck.addAll(revealed);
@@ -75,6 +78,7 @@ class PoolsOfBecomingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty hand draws nothing and asks for no order")
     void emptyHandDoesNotDrawOrRequireOrdering() {
         Card libraryCard = new Forest();
         harness.setHand(player1, List.of());
@@ -90,6 +94,7 @@ class PoolsOfBecomingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A lone hand card is drawn again from an otherwise empty library")
     void singleCardHandIsDrawnAgainWhenLibraryIsEmpty() {
         Card handCard = new Forest();
         harness.setHand(player1, List.of(handCard));
@@ -105,6 +110,7 @@ class PoolsOfBecomingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ordered hand is drawn again from an otherwise empty library")
     void orderedHandIsDrawnAgainWhenLibraryIsEmpty() {
         List<Card> hand = List.of(new Forest(), new Forest());
         harness.setHand(player1, hand);
@@ -121,6 +127,7 @@ class PoolsOfBecomingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chaos with one planar card triggers its chaos ability without planeswalking")
     void chaosWithOnePlanarCardTriggersItWithoutPlaneswalking() {
         Card revealed = new Panopticon();
         gd.planechase.deck.add(revealed);
@@ -137,6 +144,7 @@ class PoolsOfBecomingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The controller orders the revealed cards' chaos abilities")
     void chaosLetsControllerOrderDifferentRevealedChaosAbilities() {
         List<Card> revealed = List.of(new Panopticon(), new PoolsOfBecoming(), new Panopticon());
         gd.planechase.deck.addAll(revealed);

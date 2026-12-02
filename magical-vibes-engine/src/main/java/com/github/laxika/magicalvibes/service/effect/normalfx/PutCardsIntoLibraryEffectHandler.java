@@ -33,7 +33,8 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Moves the named cards at once and records {@link StepKind#PUT_INTO_LIBRARY}, then each owner orders the ones put
- * into their library; shuffled in, each library is shuffled once and {@link StepKind#SHUFFLE_INTO_LIBRARY} recorded. Only a lone card that everybody saw is named in the log (CR 400.2, 401.4, 406.3).
+ * into their library; shuffled in, each library is shuffled once and {@link StepKind#SHUFFLE_INTO_LIBRARY} recorded.
+ * A card of the planar deck (a planar card revealed from it) goes back into the planar deck. Only a lone card that everybody saw is named in the log (CR 400.2, 401.4, 406.3).
  */
 @Component
 @RequiredArgsConstructor
@@ -60,10 +61,20 @@ public class PutCardsIntoLibraryEffectHandler implements NormalEffectHandlerBean
         Map<UUID, Boolean> publiclyKnown = new LinkedHashMap<>();
         List<UUID> movedIds = new ArrayList<>();
         List<UUID> revealedIds = entry.getResolutionResults().outcome(StepKind.REVEAL).objectIds();
+        List<Card> planarCards = new ArrayList<>();
         graveyardService.beginGraveyardLeaveBatch(gameData);
         try {
             for (LocatedCard located : named) {
                 Card card = located.card();
+                if (located.zone() == Zone.COMMAND) {
+                    // A planar card goes back into the planar deck, never leaving the command zone (CR 311.2, 312.2).
+                    if (gameData.planechase != null && gameData.planechase.deck
+                            .removeIf(inDeck -> inDeck.getId().equals(card.getId()))) {
+                        planarCards.add(card);
+                        movedIds.add(card.getId());
+                    }
+                    continue;
+                }
                 // Revealing doesn't make a card leave its library or hand (CR 701.20b).
                 boolean stillRevealed = located.zone() == Zone.LIBRARY && revealedIds.contains(card.getId());
                 boolean seen = stillRevealed || located.zone() == Zone.GRAVEYARD
@@ -105,7 +116,7 @@ public class PutCardsIntoLibraryEffectHandler implements NormalEffectHandlerBean
                     StepOutcome.ofObjects(movedIds, List.copyOf(byOwner.keySet())));
         }
         String position = put.onTop() ? " on top of" : " on the bottom of";
-        boolean asked = false;
+        boolean asked = !planarCards.isEmpty() && intoPlanarDeck(gameData, entry, put, planarCards, position);
         for (Map.Entry<UUID, List<Card>> group : byOwner.entrySet()) {
             UUID ownerId = group.getKey();
             List<Card> cards = group.getValue();
@@ -139,6 +150,33 @@ public class PutCardsIntoLibraryEffectHandler implements NormalEffectHandlerBean
                         new LibraryBottomReorderRequest(ownerId, new ArrayList<>(cards)));
             }
         }
+    }
+
+    /**
+     * Puts the planar deck's cards back into it in the effect's position, the planar controller ordering them
+     * ({@code LibraryReorder} of the planar deck, to the bottom); whether a prompt was begun.
+     */
+    private boolean intoPlanarDeck(GameData gameData, StackEntry entry, PutCardsIntoLibraryEffect put,
+                                   List<Card> cards, String position) {
+        UUID chooserId = gameData.planechase.controllerId != null ? gameData.planechase.controllerId
+                : entry.getControllerId();
+        gameLogService.append(gameData, cards.size() == 1
+                ? GameLog.textCardText(gameData.playerIdToName.get(chooserId) + " puts ", cards.getFirst(),
+                position + " the planar deck.")
+                : GameLog.text(gameData.playerIdToName.get(chooserId) + " puts " + cards.size() + " cards" + position
+                + " the planar deck" + (put.randomOrder() ? " in a random order." : ".")));
+        if (cards.size() == 1 || put.randomOrder() || put.onTop()) {
+            List<Card> ordered = new ArrayList<>(cards);
+            if (put.randomOrder()) {
+                Collections.shuffle(ordered, ThreadLocalRandom.current());
+            }
+            gameData.planechase.deck.addAll(put.onTop() ? 0 : gameData.planechase.deck.size(), ordered);
+            return false;
+        }
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryReorder(chooserId,
+                new ArrayList<>(cards), true, null,
+                "Put these cards on the bottom of the planar deck in any order.", 0, false, true));
+        return true;
     }
 
     /**

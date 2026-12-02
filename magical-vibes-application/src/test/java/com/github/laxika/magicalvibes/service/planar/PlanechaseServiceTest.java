@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.*;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -462,6 +463,66 @@ class PlanechaseServiceTest extends BaseCardTest {
         } finally {
             harness.getGameRegistry().remove(ordinary.id);
         }
+    }
+
+    @Test
+    @DisplayName("Planeswalking to planar deck cards puts the face-up cards on the bottom and turns those cards face up")
+    void planeswalkToNamedCardsDepartsFromTheFaceUpCards() {
+        gd.planechase.deck.clear();
+        Card old = faceUp(fixture("Old plane", CardType.PLANE)).getCard();
+        Card skipped = fixture("Skipped phenomenon", CardType.PHENOMENON);
+        Card first = fixture("First plane", CardType.PLANE);
+        Card second = fixture("Second plane", CardType.PLANE);
+        gd.planechase.deck.addAll(List.of(first, skipped, second));
+
+        harness.inMutationScope(() -> planar.planeswalkTo(gd, List.of(first, second), true, player1.getId()));
+
+        assertThat(gd.planechase.faceUp).extracting(PlanarObject::getCard).containsExactly(first, second);
+        assertThat(gd.planechase.deck).containsExactly(skipped, old);
+        assertThat(gd.planechase.planeswalkedToNamesThisTurn).containsExactlyInAnyOrder("First plane", "Second plane");
+    }
+
+    @Test
+    @DisplayName("Planeswalking to a card without departing keeps every face-up card")
+    void planeswalkToWithoutDepartingKeepsTheFaceUpCards() {
+        gd.planechase.deck.clear();
+        Card old = faceUp(fixture("Old plane", CardType.PLANE)).getCard();
+        Card arriving = fixture("Arriving plane", CardType.PLANE);
+        gd.planechase.deck.add(arriving);
+
+        harness.inMutationScope(() -> planar.planeswalkTo(gd, List.of(arriving), false, player1.getId()));
+
+        assertThat(gd.planechase.faceUp).extracting(PlanarObject::getCard).containsExactly(old, arriving);
+        assertThat(gd.planechase.deck).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Planeswalking to a card no longer in the planar deck does nothing")
+    void planeswalkToACardOutsideTheDeckDoesNothing() {
+        gd.planechase.deck.clear();
+        Card old = faceUp(fixture("Old plane", CardType.PLANE)).getCard();
+        Card elsewhere = fixture("Elsewhere plane", CardType.PLANE);
+
+        harness.inMutationScope(() -> planar.planeswalkTo(gd, List.of(elsewhere), true, player1.getId()));
+
+        assertThat(gd.planechase.faceUp).extracting(PlanarObject::getCard).containsExactly(old);
+        assertThat(gd.planechase.deck).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Chaos ensuing on a revealed planar deck card triggers only its chaos ability, under the given controller")
+    void chaosOnARevealedCardTriggersOnlyItsChaosAbility() {
+        faceUp(fixture("Face-up plane", CardType.PLANE, Triggers.chaosEnsues(), new DrawCardEffect(1)));
+        Card revealed = fixture("Revealed plane", CardType.PLANE, Triggers.chaosEnsues(), new DrawCardEffect(1));
+        gd.planechase.deck.addFirst(revealed);
+
+        harness.inMutationScope(() -> planar.chaosOn(gd, List.of(revealed), player1.getId()));
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(revealed);
+            assertThat(entry.getControllerId()).isEqualTo(player1.getId());
+        });
+        assertThat(gd.planechase.deck.getFirst()).isSameAs(revealed);
     }
 
 }

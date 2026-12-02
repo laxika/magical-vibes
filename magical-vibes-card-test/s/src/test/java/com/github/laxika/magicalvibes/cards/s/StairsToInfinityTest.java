@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -53,6 +54,7 @@ class StairsToInfinityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Rolling the planar die draws a card")
     void planarDieRollDrawsACard() {
         int before = gd.playerHands.get(player1.getId()).size();
 
@@ -64,13 +66,14 @@ class StairsToInfinityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chaos reveals the top planar card and accepting puts it on the bottom")
     void chaosRevealsTopPlanarCardAndAcceptingPutsItOnBottom() {
         harness.inMutationScope(() -> planar.chaos(gd));
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         assertThat(gd.planechase.deck).containsExactly(revealed, belowRevealed);
-        assertThat(gameLogContains("The top card of the planar deck is revealed: Panopticon.")).isTrue();
+        assertThat(gameLogContains("reveals Panopticon from the top of the planar deck.")).isTrue();
 
         harness.handleMayAbilityChosen(player1, true);
 
@@ -78,6 +81,7 @@ class StairsToInfinityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining leaves the revealed planar card on top")
     void chaosLeavesRevealedPlanarCardOnTopWhenDeclined() {
         harness.inMutationScope(() -> planar.chaos(gd));
         resolveAllTriggers();
@@ -87,6 +91,7 @@ class StairsToInfinityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Players other than its controller have no maximum hand size")
     void faceUpPlaneRemovesMaximumHandSizeForNonController() {
         List<Card> oversizedHand = new ArrayList<>();
         for (int i = 0; i < 8; i++) {
@@ -105,6 +110,7 @@ class StairsToInfinityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The planar roll draws only for the player who rolled")
     void planarRollDrawsForTheNewActivePlayerOnly() {
         harness.forceActivePlayer(player2);
         Card drawn = new Forest();
@@ -121,6 +127,7 @@ class StairsToInfinityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Rolling an ordinary die draws no card")
     void rollingAnOrdinaryDieDoesNotDrawACard() {
         int before = gd.playerHands.get(player1.getId()).size();
         harness.inMutationScope(() -> ActionEvents.diceRolled(gd, player1.getId(), 1, 6));
@@ -130,6 +137,7 @@ class StairsToInfinityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chaos with an empty planar deck offers no choice")
     void chaosWithAnEmptyPlanarDeckDoesNotOfferAChoice() {
         gd.planechase.deck.clear();
 
@@ -141,6 +149,7 @@ class StairsToInfinityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chaos can put the only planar card on the bottom")
     void chaosCanPutTheOnlyPlanarCardOnTheBottom() {
         gd.planechase.deck.removeLast();
 
@@ -153,6 +162,7 @@ class StairsToInfinityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its controller has no maximum hand size either")
     void faceUpPlaneAlsoRemovesMaximumHandSizeForItsController() {
         harness.setHand(player1, java.util.stream.IntStream.range(0, 8)
                 .mapToObj(i -> (Card) new Forest()).toList());
@@ -166,6 +176,7 @@ class StairsToInfinityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The maximum hand size returns once it is no longer face up")
     void maximumHandSizeReturnsWhenThePlaneIsNoLongerFaceUp() {
         harness.setHand(player1, java.util.stream.IntStream.range(0, 8)
                 .mapToObj(i -> (Card) new Forest()).toList());

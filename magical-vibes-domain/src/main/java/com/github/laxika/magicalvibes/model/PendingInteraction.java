@@ -50,7 +50,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.RevealedMatchingHandCardChoice,
         PendingInteraction.CommanderBattlefieldChoice,
         PendingInteraction.StingingStudyCommanderChoice,
-        PendingInteraction.SpatialMergingCardOrder, PendingInteraction.PlanarDeckPlaneswalkCardOrder,
         PendingInteraction.ApplejackToyChoice,
         PendingInteraction.LibraryReorder,
         PendingInteraction.TargetPlayerHandOrderChoice,
@@ -586,16 +585,13 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
     }
 
-    /** Choose one of the plane cards revealed by a planar effect. */
+    /**
+     * The planeswalk replacement's choice of the top two planar cards: the chosen one goes on the bottom, the other on
+     * top, then the planeswalk goes on.
+     */
     record PlanarCardChoice(UUID playerId, java.util.List<Card> revealedCards,
-                            java.util.List<UUID> validPlaneCardIds, String prompt,
-                            boolean planeswalkAfterChoice)
+                            java.util.List<UUID> validPlaneCardIds, String prompt)
             implements PendingInteraction {
-
-        public PlanarCardChoice(UUID playerId, java.util.List<Card> revealedCards,
-                                java.util.List<UUID> validPlaneCardIds, String prompt) {
-            this(playerId, revealedCards, validPlaneCardIds, prompt, false);
-        }
 
         public PlanarCardChoice {
             revealedCards = java.util.List.copyOf(revealedCards);
@@ -824,47 +820,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.MultiCardPick(validCardIds(), 1, 1);
-        }
-    }
-
-    /** Orders the non-plane cards revealed by Spatial Merging before they are bottomed. */
-    record SpatialMergingCardOrder(UUID playerId, java.util.List<Card> planes,
-                                   java.util.List<Card> cardsToBottom, String prompt)
-            implements PendingInteraction {
-
-        public SpatialMergingCardOrder {
-            planes = java.util.List.copyOf(planes);
-            cardsToBottom = java.util.List.copyOf(cardsToBottom);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return InteractionOptions.UNENUMERATED;
-        }
-    }
-
-    /** Orders the non-plane cards revealed before a plane that is added without leaving existing planes. */
-    record PlanarDeckPlaneswalkCardOrder(UUID playerId, Card arrivingPlane,
-                                         java.util.List<Card> cardsToBottom, String prompt)
-            implements PendingInteraction {
-
-        public PlanarDeckPlaneswalkCardOrder {
-            cardsToBottom = java.util.List.copyOf(cardsToBottom);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return InteractionOptions.UNENUMERATED;
         }
     }
 

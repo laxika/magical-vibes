@@ -102,8 +102,9 @@ class TheMatrixOfTimeTest extends BaseCardTest {
     }
 
     private void revealMatrix() {
-        harness.inMutationScope(() -> planar.completePlaneswalkToPlaneWithoutDeparting(
-                gd, new TheMatrixOfTime(), List.of(), player1.getId()));
+        TheMatrixOfTime matrix = new TheMatrixOfTime();
+        gd.planechase.deck.addFirst(matrix);
+        harness.inMutationScope(() -> planar.planeswalkTo(gd, List.of(matrix), false, player1.getId()));
         harness.passBothPriorities();
     }
 }

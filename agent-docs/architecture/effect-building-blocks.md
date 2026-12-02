@@ -445,6 +445,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `RevealCardsFromHandEffect`, `RevealTopCardOfLibraryEffect` (shown to every player, CR 701.20a), `DiscardCardsEffect`,
   `DiscardEffect.matching` / `.eachEvaluatedFor`, `DiscardHandEffectHandler.discardHand` (the one discard-hand primitive),
   `ReturnCardFromGraveyardEffect` (records `returnedThisResolution()`), `EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect.by`.
+- Planar deck (entry 16 C4): `RevealCardsFromTopUntilEffect.ofPlanarDeck(planeCard, n)` / `.topOfPlanarDeck(n)` record the planar
+  deck's cards as REVEAL, still in it (command zone, CR 901.4; `SubjectResolutionService` locates them there); then
+  `ChooseCardEffect`, `PutCardsIntoLibraryEffect` (back into the planar deck), `PlaneswalkEffect.to` / `.toWithoutDeparting` and
+  `ChaosEnsuesEffect.on` (CR 311.7) over `revealedThisWay([filter])`. `agent-docs/PLANECHASE.md` has the rest.
 - Library: `SearchLibraryEffect` (`KEEP_IN_LIBRARY`, `EXILE_IMPRINT`, `REVEAL_ONLY`), `SearchTargetLibraryEffect`,
   `EachPlayerSearchesLibraryEffect` (`cardToTop`, `oneSearchForEach()`, `leavingLibrariesUnshuffled()`), `SearchLibraryAndOrGraveyardForCardToHandEffect.inZones`,
   `SearchOutsideGameForCardToHandEffect`, `SearchLibraryForSameNameAsEachPermanentEffect`, `SearchLibraryForOneCardOfEachSubtypeEffect`,

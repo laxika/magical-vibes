@@ -269,7 +269,7 @@ public class PlanechaseService {
                 + " looks at the top two cards of the planar deck."));
         interactions.begin(game, new PendingInteraction.PlanarCardChoice(
                 state.controllerId, revealed, revealed.stream().map(Card::getId).toList(),
-                "Choose one card to put on the bottom of the planar deck, then planeswalk.", true));
+                "Choose one card to put on the bottom of the planar deck, then planeswalk."));
         return true;
     }
 
@@ -289,61 +289,68 @@ public class PlanechaseService {
         reveal(game, true);
     }
 
-    /** Replaces the face-up planar cards with the two planes found by Spatial Merging. */
-    public void completeSpatialMerging(GameData game, List<Card> arrivingPlanes,
-                                       List<Card> cardsToBottom, UUID controllerId) {
+    /**
+     * Planeswalks to {@code arriving}, cards of the planar deck, all at once ("simultaneously planeswalk to both of
+     * them"): moves them off the planar deck and turns them face up (CR 901.11), after putting each face-up planar card
+     * on the bottom of the planar deck when {@code departing} (CR 701.31b); without departing every face-up card stays
+     * ("except don't planeswalk away from any plane"). A card no longer in the planar deck is skipped; nothing happens
+     * when none is left.
+     */
+    public void planeswalkTo(GameData game, List<Card> arriving, boolean departing, UUID controllerId) {
         if (game.planechase == null) return;
 
         PlanechaseState state = game.planechase;
+        List<Card> arrivingCards = arriving.stream()
+                .filter(card -> state.deck.removeIf(inDeck -> inDeck.getId().equals(card.getId())))
+                .toList();
+        if (arrivingCards.isEmpty()) return;
         state.controllerId = controllerId;
         if (phasingService != null) phasingService.phaseInUntilPlaneswalk(game);
-        List<PlanarObject> departing = List.copyOf(state.faceUp);
-        state.faceUp.clear();
-        if (departing.stream().anyMatch(object -> object.getCard().hasType(CardType.PLANE))) {
-            state.blankRollChaosSources.clear();
+        if (departing) {
+            List<PlanarObject> departingObjects = List.copyOf(state.faceUp);
+            state.faceUp.clear();
+            if (departingObjects.stream().anyMatch(object -> object.getCard().hasType(CardType.PLANE))) {
+                state.blankRollChaosSources.clear();
+            }
+            state.planeswalkedToNamesThisTurn.clear();
+            for (PlanarObject object : departingObjects) {
+                state.deck.add(object.getCard());
+                trigger(game, object, Triggers.planeswalkAwayFromThis(), controllerId);
+            }
         }
-        state.planeswalkedToNamesThisTurn.clear();
-
-        for (PlanarObject object : departing) {
-            state.deck.add(object.getCard());
-            trigger(game, object, Triggers.planeswalkAwayFromThis(), controllerId);
-        }
-        state.deck.addAll(cardsToBottom);
         game.rulesEvents.occur(new ActionEvent.Planeswalked(controllerId));
 
-        for (Card card : arrivingPlanes) {
-            state.faceUp.add(new PlanarObject(card, game.nextTimestamp()));
+        List<PlanarObject> arrived = new ArrayList<>();
+        for (Card card : arrivingCards) {
+            PlanarObject object = new PlanarObject(card, game.nextTimestamp());
+            state.faceUp.add(object);
+            arrived.add(object);
             if (card.hasType(CardType.PLANE)) state.planeswalkedToNamesThisTurn.add(card.getName());
         }
         state.planeswalkedToTurn = game.turnNumber;
         if (ascendEffectHandler != null) {
             ascendEffectHandler.checkPlanarAscend(game);
         }
-        for (PlanarObject object : List.copyOf(state.faceUp)) {
+        for (PlanarObject object : arrived) {
             logs.append(game, GameLogEntry.text("The planar card is " + object.getCard().getName() + "."));
-            trigger(game, object, Triggers.planeswalkToThis(), controllerId);
+            trigger(game, object, object.getCard().hasType(CardType.PHENOMENON)
+                    ? Triggers.encounterThis() : Triggers.planeswalkToThis(), controllerId);
         }
     }
 
-    /** Adds one plane without planeswalking away from any currently face-up planar card. */
-    public void completePlaneswalkToPlaneWithoutDeparting(GameData game, Card arrivingPlane,
-                                                          List<Card> cardsToBottom, UUID controllerId) {
+    /**
+     * Chaos ensues on {@code cards} (CR 311.7): each one's chaos abilities trigger, a card revealed in the planar deck's
+     * too, controlled by the planar controller ({@code controllerId}).
+     */
+    public void chaosOn(GameData game, List<Card> cards, UUID controllerId) {
         if (game.planechase == null) return;
-
-        PlanechaseState state = game.planechase;
-        state.controllerId = controllerId;
-        state.deck.addAll(cardsToBottom);
-        PlanarObject object = new PlanarObject(arrivingPlane, game.nextTimestamp());
-        state.faceUp.add(object);
-        state.planeswalkedToTurn = game.turnNumber;
-        if (arrivingPlane.hasType(CardType.PLANE)) state.planeswalkedToNamesThisTurn.add(arrivingPlane.getName());
-        if (phasingService != null) phasingService.phaseInUntilPlaneswalk(game);
-        game.rulesEvents.occur(new ActionEvent.Planeswalked(controllerId));
-        logs.append(game, GameLogEntry.text("The planar card is " + arrivingPlane.getName() + "."));
-        if (ascendEffectHandler != null) {
-            ascendEffectHandler.checkPlanarAscend(game);
+        for (Card card : cards) {
+            PlanarObject faceUp = game.planechase.faceUp.stream()
+                    .filter(object -> object.getCard().getId().equals(card.getId()))
+                    .findFirst().orElse(null);
+            trigger(game, faceUp != null ? faceUp : new PlanarObject(card, game.nextTimestamp()),
+                    Triggers.chaosEnsues(), controllerId);
         }
-        trigger(game, object, Triggers.planeswalkToThis(), controllerId);
     }
 
     public void reveal(GameData game, boolean triggerAbilities) {

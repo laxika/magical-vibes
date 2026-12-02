@@ -19,7 +19,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 531 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 525 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
 ledger steps `entry 16 F1` to `entry 16 F5`); and 17 step-10 lines stay on their own records. The retired effect merge
 plan's sibling merges are all done (the last, `TapCreatureCost`, ledger step `entry 16 M16`). One line each: the class or
@@ -63,7 +63,7 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Reveal heads (the Reveal records of three or more cards; audited in P7, which folded the mass sacrifice, mass regeneration, Mirrorform and five reveal heads; P8 folded the reveal-until-count, choose-to-discard and chosen-type heads and the 15 stack users of the any-number hand reveal): `RevealAnyNumberOfCardsFromHandEffect` (2, Metalworker and Sacellum Godspeaker, no handler: a mana ability resolves at once off the stack in `ActivatedAbilityExecutionService`, so there are no step records for `AmountThisWay(REVEAL)` to read; folds once mana abilities run steps), `RevealTopCardMayPlayFreeEffect` (4) and `RevealUntilCardPredicateMayCastWithoutPayingManaEffect` (4): a free cast or play of a revealed library card, no CAST step (as `CastTargetInstantOrSorceryFromGraveyardEffect`).
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files); checked in P7: `RevealSubtypeOrEntersTappedEffect` (an as-enters replacement read by battlefield entry, 21 lands, as its counters twin), `RevealDrawnCardsEffect` (a static read by `DrawService` as each card is drawn), the reveal costs `RevealCardFromHandCost`, `RevealXCardsFromHandCost`, `RevealChosenPlayerCost` (paid before the ability is on the stack, not steps). Checked in P10: `RemoveAllCountersFromTargetPermanentEffect` (every counter kind at once, from permanents and players, a player-or-permanent target; `RemoveCountersEffect` is one kind over permanents only), `RemoveAllCountersAsEntersForCountersEffect` (an as-enters replacement asked before entry, CR 614.1c). Checked in P11: `DealDividedDamageEffect` (the division is announced as it is cast, CR 601.2d, not an amount read at resolution), the fight records (`FightTargetsEffect`, `SourceFightsTargetCreatureEffect`, `EnteringCreatureFightsTargetCreatureEffect`, …: fight is its own keyword action with its fought events, neither creature dealing damage if either is gone, no longer a creature or an illegal target, CR 701.14b; not a dealer rider on `DealDamageEffect`). Checked in C2: `DrawUpToNCardsEffect` (the drawer's choice of how many to draw, which an effect allowing one draw a turn restricts, CR 121.2b; its recipient is a `PlayerSubject` now), Grist, the Hunger Tide's `BecomeCreatureOutsideBattlefieldEffect` (one card's own ability that functions everywhere but the battlefield, CR 113.6c, read through `SelfOutsideBattlefieldCreatureEffect` by `GameQueryService` and `DeckValidationService`).
 
-#### Blocked records by cause (531)
+#### Blocked records by cause (525)
 
 #### The first half prompts mid-step (blocked-step-model) (26)
 
@@ -426,23 +426,15 @@ The payload is read inline by `DrawService`; unblocked by a "this draw was repla
 - `UnpredictableCycloneDrawReplacementEffect`: Unpredictable Cyclone: a draw replacement whose payload (exile until a shared card type, free cast, the rest to the bottom at random) DrawService runs inline: run 32's DrawService replacement-pass redesign, as Abundance and Shared Fate (Seen, not changed: its ….
 - `ZursWeirdingDrawReplacementEffect`: Zur's Weirding: a draw replacement with a pay-life offer that DrawService runs inline (ReplaceSingleDrawEffect's ZURS_WEIRDING kind): run 32's DrawService replacement-pass redesign (Seen, not changed: only getOpponentId may pay, where the text says any other ….
 
-#### Planar deck cards (13)
+#### Planar deck cards (3)
 
-Unblocked by a planar-deck card subject with its reveal, bottom-order and planeswalk steps.
+Entry 16 C4 built the planar-deck steps (`RevealCardsFromTopUntilEffect.ofPlanarDeck` / `.topOfPlanarDeck`, planar-deck cards in
+`PutCardsIntoLibraryEffect`, `PlaneswalkEffect.to` / `.toWithoutDeparting`, `ChaosEnsuesEffect.on`) and folded the six planar-deck
+reveals; what is left needs a face-up planar object as the source a library exile, an exile play permission or an untap scan reads.
 
-- `AllowPlayCardsExiledWithPlanarSourceEffect`: The Matrix of Time: plays cards linked to a face-up plane, which run 5's blocked ExileTopCardOfEachPlayersLibraryWithPlanarSourceEffect makes (the exile links only to a source permanent); waits with it for a link to the planar object.
+- `AllowPlayCardsExiledWithPlanarSourceEffect`: The Matrix of Time: plays cards linked to a face-up plane; `AllowPlayCardsFromExileEffect` over `exiledWithSource()` reads a source permanent on the battlefield, not a planar object; waits with ExileTopCardOfEachPlayersLibraryWithPlanarSourceEffect for a link to the planar object.
 - `AllPermanentsUntapDuringEachPlayersUntapStepEffect`: Horizon Boughs: the survivor's collector reads permanents and emblems only, its subject check allows you-sets, attached and source, and its set branch skips a source controlled by the active player.
-- `DealDamageToAnyTargetThenDrawIfExcessDamageEffect`: excess damage to any creature dealt damage this way (redirects included); the damage primitives' excess read is the target's, planeswalkers and battles too; Vikya.
-- `DealDamageToTargetAndTheirCreaturesEffect`: 7 of 8 cards split (DealDamageToTargetPlayerOrPlaneswalkerEffect + toCreaturesOfTargetedPlayer, one event); kept for Heart of Bogardan, an else-effect DestructionSupport.resolveForcedCostElseEffects runs synchronously with no target.
-- `DealDamageToTargetAndUpToCreaturesThatPlayerControlsEffect`: two target groups (player or planeswalker, up to N creatures that player controls) and a can't-block rider; needs a multi-target-group damage primitive like Shellshock.
-- `ExileRandomInstantOrSorceryFromTargetHandMayCastFreeEffect`: the random hand reveal exists; left: no exile step over a revealed hand card and the next-end-step return "if you haven't cast it" (Planeswalker's Mischief).
-- `ExileTopCardOfEachPlayersLibraryWithPlanarSourceEffect`: linked to the planar object: the library exile links only to a source permanent (The Matrix of Time).
-- `RevealPlanarCardsUntilFivePlanesEffect`: verdict corrected from unique: waits with the five other planar-deck reveals for a planar-deck card subject (its zone, a reveal step and a bottom-in-any-order step over it); also a choice among them on top.
-- `RevealPlanarCardsUntilPlaneAndPlaneswalkEffect`: verdict corrected from unique: waits with the five other planar-deck reveals for a planar-deck card subject (its zone, a reveal step and a bottom-in-any-order step over it); also a planeswalk that does not depart.
-- `RevealPlanarCardsUntilPlaneAndTriggerChaosEffect`: verdict corrected from unique: waits with the five other planar-deck reveals for a planar-deck card subject (its zone, a reveal step and a bottom-in-any-order step over it); also a chaos-trigger step.
-- `RevealPlanarCardsUntilTwoPlanesAndPlaneswalkEffect`: verdict corrected from unique: waits with the five other planar-deck reveals for a planar-deck card subject (its zone, a reveal step and a bottom-in-any-order step over it); also a double planeswalk.
-- `RevealTopPlanarCardMayPutOnBottomEffect`: verdict corrected from unique: waits with the five other planar-deck reveals for a planar-deck card subject (its zone, a reveal step and a bottom step over it).
-- `RevealTopPlanarCardsAndTriggerChaosEffect`: verdict corrected from unique: waits with the five other planar-deck reveals for a planar-deck card subject (its zone, a reveal step and a bottom-in-any-order step over it); also a chaos-trigger step.
+- `ExileTopCardOfEachPlayersLibraryWithPlanarSourceEffect`: linked to the planar object: `ExileTopCardOfOwnLibraryEffect` links its exile only to the entry's source permanent, never its source planar object (The Matrix of Time).
 
 #### The owner's gift opponent (2)
 
@@ -451,7 +443,7 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `EachOtherPlayerDrawsCardEffect`: the 4 non-gift files moved (Words of Wisdom, Deadpool Trading Card, Master of the Feast to DrawCardEffect(1, eachOpponent()); Baleful Mastery to ChoosePlayerEffect.opponent() + DrawCardEffect(1, playersThisWay(CHOOSE)), its multiplayer ruling).
 - `TargetOpponentCreatesTokenEffect`: declares no target and derives the opponent (two players): the target or promised opponent must reach the entry before it can be a subject; also fires the gift-given event.
 
-#### Other (each note names the missing part) (189)
+#### Other (each note names the missing part) (193)
 
 - `ActivePlayerDiscardsHandThenDrawsEffect`: not a step-model problem (draw is a fixed 3, reads no step); the record survives only to declare Oath of Scholars' player target. MayEffect(SequenceEffect.of(DiscardHandEffect(activePlayer()), DrawCardEffect(3, activePlayer())), ACTIVE_PLAYER) works once a target-only declaration exists; missing: a no-op player-target step/TargetSpec (sibling Oaths need it too)
 - `ActivePlayerExilesCardFromGraveyardEffect`: "if the player doesn't" also covers an accepted exile from an empty graveyard: needs the player graveyard choice to record an EXILE step (Web of Inertia).
@@ -490,10 +482,13 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `CreateTokenForTriggeringPlayerEffect`: C1 moved its 24 other cards to `CreateTokenEffect.forController(...)`; left the three "tapped and attacking that player" cards (Combat Calligrapher, Ellie, Brick Master, Soaring Lightbringer): `CreateTokenEffect` can't name what its attacking tokens attack (CR 508.4), its handler lets their controller choose.
 - `CreaturesMustAttackTargetPlayerUntilNextTurnEffect`: no card: the floating requirement payload two handlers make and AttackLegalityService reads.
 - `DealDamageToAnyOtherTargetThenLockPlayerLifeGainEffect`: the can't-gain-life-for-the-rest-of-the-game records (PlayersCantGainLifeRestOfGameEffect, TargetPlayerCantGainLifeRestOfGameEffect) take no PlayerSubject; fold them first, then playersThisWay(DEAL_DAMAGE); Screaming Nemesis.
+- `DealDamageToAnyTargetThenDrawIfExcessDamageEffect`: excess damage to any creature dealt damage this way (redirects included); the damage primitives' excess read is the target's, planeswalkers and battles too; Vikya.
 - `DealDamageToAnyTargetThenPerpetuallyGrantStaticEffectIfCreatureEffect`: the Perpetually* grants take no PermanentSubject; Melt Through.
 - `DealDamageToCombatOpponentControllerEffect`: declares a harmful permanent target over a baked non-targeting entry; the survivor's controllerOf(target()) declares a benign one.
 - `DealDamageToEachPlayerAndTheirCreaturesEqualToControlledCreatureCountEffect`: Incite Rebellion; `DealDamageEffect.eachEvaluatedFor(amount, set)` evaluates per creature with it as the amount's source, but no count scope reads that source's controller (`CountScope.CONTROLLER` is the effect's controller); one card (re-checked in P11).
 - `DealDamageToEnchantedPermanentControllerEffect`: its last-known chain (Aura snapshot, then recorded host controller, then baked targetId) and its enchanted-permanent-as-source swap differ from controllerOf(attached()) + dealtByTriggeringPermanent(); fold with tests for the Aura-gone cases.
+- `DealDamageToTargetAndTheirCreaturesEffect`: 7 of 8 cards split (DealDamageToTargetPlayerOrPlaneswalkerEffect + toCreaturesOfTargetedPlayer, one event); kept for Heart of Bogardan, an else-effect DestructionSupport.resolveForcedCostElseEffects runs synchronously with no target.
+- `DealDamageToTargetAndUpToCreaturesThatPlayerControlsEffect`: two target groups (player or planeswalker, up to N creatures that player controls) and a can't-block rider; needs a multi-target-group damage primitive like Shellshock.
 - `DealDamageToTargetPlayerControlsCreaturesThenPerpetuallyBoostEffect`: PerpetuallyBoostTargetCreatureEffect takes no PermanentSubject; Chaos Balor.
 - `DestroySelfAtEndStepEffect`: see DestroyTargetPermanentAtEndStepEffect; also has the legacy source-to-targetId fallback.
 - `DestroySourceThenDealDamageToControllerEffect`: Voodoo Doll; tried SequenceEffect.of(DestroyTargetPermanentEffect(source()), DealDamageToPlayersEffect(CountersOnSource(PIN), you())): after the destroy the amount reads the entry's source snapshot taken when the ability triggered, so pin counters added in ….
@@ -529,6 +524,7 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `ExileMatchingCardsFromTargetPlayerHandEffect`: a filter on ExileTargetPlayerHandEffect would be set only by Thought Distortion (guard rail).
 - `ExileOpponentsGraveyardsAndCreateArtifactTokenCopyEffect`: a reflexive target among the cards exiled this way: no target filter over cardsThisWay (Espers to Magicite).
 - `ExileRandomInstantOrSorceryFromGraveyardAndMayCastFreeEffect`: the random step exists; the cast-now step's exile offer (`CastCardEffect` over a card in exile) has no exile-instead-of-graveyard rider, which only Storm of Memories would set.
+- `ExileRandomInstantOrSorceryFromTargetHandMayCastFreeEffect`: the random hand reveal exists; left: no exile step over a revealed hand card and the next-end-step return "if you haven't cast it" (Planeswalker's Mischief).
 - `ExileSacrificedPermanentWithSourceEffect`: ExileTriggeringCardFromGraveyardEffect would express it with a source link and the sacrificed snapshot's card; the token rider is a ConditionalEffect (Prowling Geistcatcher, Bag of Devouring).
 - `ExileSourceAndCreaturesAndPlaneswalkersWithManaValueAtMostSourceCountersEffect`: graveyard cards exiled with the permanents; no graveyard-set exile primitive; Sphere of Annihilation.
 - `ExileSourceAndTopCardChooseOneMayPlayUntilNextTurnEffect`: a choice group on the permission over two exile steps' cards (Flameskull; as Lara Croft).
@@ -609,16 +605,16 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `RedirectNextInstantOrSorceryDamageToControllerEffect`: Aegis of Honor: a floated one-shot redirection keyed by a source property (any instant or sorcery spell dealing damage as itself), not by a source; see Harsh Judgment's row: a source-filter key on SourceKeyedRedirectShield waits for a third card.
 - `ResolveRiderForPlayerEffect`: Pain's Reward no longer uses it (split onto the BID step); it stays as DestroyTargetPermanentThenEffectHandler's rider step until that record's blocked cards (step 8) move.
 - `ReturnDyingCreatureToBattlefieldEffect`: the same card by two paths: attach and steal tracking here, exile origin and a control effect there: one path first.
-- `ReturnedPermanentReturnsTargetPermanentCardFromGraveyardEffect`: the made ability's source is now the spell (no source permanent; CR 603.7d), not the returned permanent. Still blocked for fold run 6c's reasons (Torpor Orb judged on the card, the mana-value bound). Jailbreak.
 - `ReturnPermanentsOnCombatDamageToPlayerEffect`: Mistblade Shinobi is a targeted bounce now; left for Cephalid Constable: up to the damage many targets, declared through its own branch of the trigger queue (no event-value target count on ReturnToHandEffect).
 - `ReturnSourceTransformedFromGraveyardAttachedToTargetPermanentEffect`: host is a player here and a permanent in its sibling, with their own target specs and rechecks.
 - `ReturnSourceTransformedFromGraveyardAttachedToTargetPlayerEffect`: host is a player here and a permanent in its sibling, with their own target specs and rechecks.
 - `ReturnTargetCreatureAndSameNameCardsFromGraveyardToBattlefieldEffect`: no CardSubject for the cards with the target card's name; its to-hand sibling moves through another path (Rat King, Verminister).
 - `ReturnTargetCreatureAndSameNameCardsFromGraveyardToHandEffect`: no CardSubject for the cards with the target card's name; its battlefield sibling moves through another path (Echoing Return).
 - `ReturnTargetCreatureCardsFromGraveyardToBattlefieldWithTotalPowerEffect`: the targeted reanimation head caps total mana value, not total power, which only this record would set (Nethroi, Reunion of the House).
-- `ReturnTargetCreaturesUnlessControllersDrawEffect`: left: objects are targets, one draw per payer who chose it, all draws before the returns (its ruling; SourceControllerDrawsCost paid together draws once, Development's), and whether an opponent may choose 'you draw' when the caster can't draw isn't settled ….
 - `ReturnTargetCreatureToHandAndCreateTokenCopyEffect`: the bounce + CreateTokenCopyOfTargetPermanentEffect would split, but the copy step copies the remembered card, not a face-down permanent's copiable values (CR 707.2) as this handler does; Supplant Form.
+- `ReturnTargetCreaturesUnlessControllersDrawEffect`: left: objects are targets, one draw per payer who chose it, all draws before the returns (its ruling; SourceControllerDrawsCost paid together draws once, Development's), and whether an opponent may choose 'you draw' when the caster can't draw isn't settled ….
 - `ReturnTargetPermanentsThenEffect`: 6 of 7 cards split (ReturnToHandEffect.target() + returned() gate / AmountThisWay(RETURN) / TargetManaValue / ungated 'Then').
+- `ReturnedPermanentReturnsTargetPermanentCardFromGraveyardEffect`: the made ability's source is now the spell (no source permanent; CR 603.7d), not the returned permanent. Still blocked for fold run 6c's reasons (Torpor Orb judged on the card, the mana-value bound). Jailbreak.
 - `RevealCardsChooseOneToCastEffect`: the target chooses which cards are looked at, then a free cast from that hand, which no step does (Extract Brain).
 - `RevealCardsChooseOneToExileEffect`: the exile-from-hand continuation carries the permission for as long as you control the source and the any-mana rider (Taster of Wares).
 - `RevealMatchingCardsFromTargetHandAndExileEffect`: the hand reveal and choice exist; left: exiling the chosen hand card with the draft by that player as its payload (Break Expectations).
@@ -639,9 +635,9 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `TargetPlayerExilesCardFromGraveyardEffect`: lifeGain and track riders of the graveyard-choice completion; the active-player sibling's decline branch needs an EXILE step recorded by this choice first.
 - `TargetPlayerLosesGameEffect`: targetPlayer() with combat-damage-baked targetId plus an engine-bound playerId; folds into ControllerLosesGameEffect with a per-card triggeringPlayer mapping.
 - `TargetPlayerReturnsCardFromGraveyardToHandEffect`: the target player chooses through its own path; the Oath of Ghouls sibling uses GraveyardReturnSupport: one path first.
-- `TurnaboutEffect`: Turnabout: both choices are made on resolution (its ruling), so not a cast-time ChooseOneEffect; ChooseOneAtResolutionEffect declares a permanent target and resolves with an illegal target, where Turnabout's lone player target must be declared as a player and ….
 - `TurnSourceFaceDownEffect`: two turn-face-down paths (the source one ends a copy, the target one skips double-faced cards): unify first, as face up.
 - `TurnTargetCreatureFaceDownEffect`: two turn-face-down paths (the source one ends a copy, the target one skips double-faced cards): unify first, as face up.
+- `TurnaboutEffect`: Turnabout: both choices are made on resolution (its ruling), so not a cast-time ChooseOneEffect; ChooseOneAtResolutionEffect declares a permanent target and resolves with an illegal target, where Turnabout's lone player target must be declared as a player and ….
 
 ---
 

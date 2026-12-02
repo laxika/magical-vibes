@@ -24,8 +24,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Shows everybody the cards revealed (CR 701.20a) without moving any and records {@link StepKind#REVEAL}. It never
- * prompts.
+ * Shows everybody the cards revealed (CR 701.20a) without moving any and records {@link StepKind#REVEAL}: a library's
+ * cards where they are in it, the planar deck's in the command zone (CR 901.4), owned by the planar controller in the
+ * communal deck (CR 108.3a). It never prompts.
  */
 @Component
 @RequiredArgsConstructor
@@ -52,11 +53,21 @@ public class RevealCardsFromTopUntilEffectHandler implements NormalEffectHandler
         List<UUID> revealedIds = new ArrayList<>();
         List<UUID> playerIds = new ArrayList<>();
         List<MovedCard> whereTheyAre = new ArrayList<>();
-        for (UUID playerId : subjectResolutionService.players(gameData, entry, reveal, reveal.library())) {
+        List<UUID> revealing = reveal.planarDeck()
+                ? gameData.planechase == null ? List.of() : List.of(entry.getControllerId())
+                : subjectResolutionService.players(gameData, entry, reveal, reveal.library());
+        String whose = reveal.planarDeck() ? " the planar deck" : " their library";
+        for (UUID playerId : revealing) {
             String playerName = gameData.playerIdToName.get(playerId);
-            List<Card> library = gameData.playerDecks.getOrDefault(playerId, List.of());
+            List<Card> library = reveal.planarDeck() ? gameData.planechase.deck
+                    : gameData.playerDecks.getOrDefault(playerId, List.of());
+            // The planar controller owns every card of the communal planar deck (CR 108.3a).
+            Zone zone = reveal.planarDeck() ? Zone.COMMAND : Zone.LIBRARY;
+            UUID ownerId = reveal.planarDeck() && gameData.planechase.controllerId != null
+                    ? gameData.planechase.controllerId : playerId;
             if (library.isEmpty()) {
-                gameLogService.append(gameData, GameLog.text(playerName + "'s library is empty."));
+                gameLogService.append(gameData, GameLog.text(reveal.planarDeck() ? "The planar deck is empty."
+                        : playerName + "'s library is empty."));
                 continue;
             }
             List<Card> revealed = new ArrayList<>();
@@ -82,15 +93,16 @@ public class RevealCardsFromTopUntilEffectHandler implements NormalEffectHandler
             for (int i = 0; i < revealed.size(); i++) {
                 Card card = revealed.get(i);
                 revealedIds.add(card.getId());
-                whereTheyAre.add(new MovedCard(card.getId(), card.getId(), Zone.LIBRARY, playerId));
+                whereTheyAre.add(new MovedCard(card.getId(), card.getId(), zone, ownerId));
                 if (i > 0) {
                     shown.text(", ");
                 }
                 shown.card(card);
             }
-            gameLogService.append(gameData, shown.text(" from the top of their library.").build());
+            gameLogService.append(gameData, shown.text(" from the top of" + whose + ".").build());
             if (found < wanted && revealed.size() == library.size()) {
-                gameLogService.append(gameData, GameLog.text(playerName + " reveals their entire library."));
+                gameLogService.append(gameData, GameLog.text(playerName + " reveals" + (reveal.planarDeck()
+                        ? " the entire planar deck." : " their entire library.")));
             }
         }
         entry.recordStep(StepKind.REVEAL, StepOutcome.ofObjects(revealedIds, playerIds, whereTheyAre));

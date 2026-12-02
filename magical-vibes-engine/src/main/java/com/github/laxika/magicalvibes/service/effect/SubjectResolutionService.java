@@ -1345,6 +1345,15 @@ public class SubjectResolutionService {
                     }
                 }
             }
+            if (zone == Zone.COMMAND && gameData.planechase != null) {
+                // A card of the planar deck is in the command zone (CR 901.4), the communal deck's owned by the planar
+                // controller (CR 108.3a); a face-up planar card is not a card of the deck.
+                for (Card card : gameData.planechase.deck) {
+                    if (card.getId().equals(cardId)) {
+                        return new LocatedCard(card, zone, gameData.planechase.controllerId);
+                    }
+                }
+            }
         }
         return null;
     }

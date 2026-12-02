@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -40,6 +41,7 @@ class InterplanarTunnelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Encounter offers the five revealed planes and planeswalks to the chosen one")
     void choosesOneOfFivePlanesAndPlaneswalksToIt() {
         List<Card> planes = List.of(
                 new Panopticon(), new Panopticon(), new Panopticon(), new Panopticon(), new Panopticon());
@@ -52,12 +54,10 @@ class InterplanarTunnelTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.trigger(gd, source, Triggers.encounterThis(), player1.getId()));
         harness.passBothPriorities();
 
-        PendingInteraction.PlanarCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PlanarCardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.revealedCards()).hasSize(7);
-        assertThat(choice.validPlaneCardIds()).containsExactlyElementsOf(
-                planes.stream().map(Card::getId).toList());
+        assertThat(choice.cards()).containsExactlyElementsOf(planes);
 
         Card chosen = planes.get(2);
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
@@ -71,6 +71,7 @@ class InterplanarTunnelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The rest go to the bottom, so the chosen plane is planeswalked to and unrevealed cards stay above them")
     void chosenPlaneGoesAboveUnrevealedCards() {
         List<Card> planes = List.of(
                 new Panopticon(), new Panopticon(), new Panopticon(), new Panopticon(), new Panopticon());
@@ -81,10 +82,9 @@ class InterplanarTunnelTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.trigger(gd, source, Triggers.encounterThis(), player1.getId()));
         harness.passBothPriorities();
 
-        PendingInteraction.PlanarCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PlanarCardChoice.class);
-        assertThat(choice.revealedCards()).containsExactlyElementsOf(planes);
-        assertThat(gd.planechase.deck).containsExactly(unrevealedPlane);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.cards()).containsExactlyElementsOf(planes);
 
         Card chosen = planes.get(2);
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
@@ -97,6 +97,7 @@ class InterplanarTunnelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A revealed phenomenon can't be chosen to go on top")
     void revealedPhenomenonCannotBeChosenAsTheNextPlane() {
         Card phenomenon = new InterplanarTunnel();
         List<Card> planes = List.of(
@@ -118,6 +119,7 @@ class InterplanarTunnelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With only one plane in the planar deck it goes on top without a choice")
     void exhaustedDeckWithOnePlaneUsesThatPlaneWithoutAChoice() {
         Card phenomenon = new InterplanarTunnel();
         Card plane = new Panopticon();

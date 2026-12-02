@@ -50,7 +50,6 @@ class SusanForemanTest extends BaseCardTest {
         PendingInteraction.PlanarCardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PlanarCardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.planeswalkAfterChoice()).isTrue();
         assertThat(choice.revealedCards()).containsExactly(bottom, top);
 
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardsChosen(List.of(bottom.getId())));

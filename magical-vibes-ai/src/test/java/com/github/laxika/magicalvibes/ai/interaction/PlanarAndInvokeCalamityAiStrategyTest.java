@@ -44,14 +44,6 @@ class PlanarAndInvokeCalamityAiStrategyTest {
     }
 
     @Test
-    void spatialMergingOrdersEveryBottomedCard() throws Exception {
-        answer(new PendingInteraction.SpatialMergingCardOrder(playerId, List.of(new Card()),
-                List.of(new Card(), new Card(), new Card()), "Order cards"));
-
-        verify(actions).answerInteraction(new InteractionAnswer.CardOrder(List.of(0, 1, 2)));
-    }
-
-    @Test
     void invokeCalamityRespectsBudgetAndEligibilityAcrossBothZones() throws Exception {
         Card excluded = card(6);
         Card expensive = card(4);
@@ -79,7 +71,6 @@ class PlanarAndInvokeCalamityAiStrategyTest {
     void strategiesDoNotAnswerForAnotherPlayer() throws Exception {
         UUID otherPlayerId = UUID.randomUUID();
         answer(new PendingInteraction.PlanarCardChoice(otherPlayerId, List.of(), List.of(), "Choose"));
-        answer(new PendingInteraction.SpatialMergingCardOrder(otherPlayerId, List.of(), List.of(), "Order"));
         answer(new PendingInteraction.InvokeCalamityCastChoice(otherPlayerId, List.of()));
 
         verifyNoInteractions(actions);

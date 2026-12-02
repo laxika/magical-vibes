@@ -10,6 +10,11 @@ import java.util.Objects;
  * their own unless the order is random (CR 401.4). A card the subject finds in another zone stays there. Records
  * {@code StepKind.PUT_INTO_LIBRARY}: "if you do, draw a card", "then draw that many cards".
  *
+ * <p>A card of the planar deck (one a planar-deck reveal named: "put the rest of the revealed cards on the bottom of
+ * your planar deck") goes back into the planar deck instead, never leaving the command zone (CR 311.2, 312.2); the
+ * planar controller orders them on the bottom unless the order is random. Several planar cards put on top keep the
+ * order they are named in (no card does that).
+ *
  * <p>"Shuffle it into its owner's library", "you shuffle up to four cards from your graveyard into your library" is
  * {@link #shuffledIn}: the cards go into their owners' libraries, each of which is then shuffled once, and the step
  * records {@code StepKind.SHUFFLE_INTO_LIBRARY} instead (how many each owner shuffled in: "then draw that many

@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -43,6 +44,7 @@ class TheFertileLandsOfSaulviniaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each player's land tapped for mana adds one more mana")
     void doublesManaFromLandsTappedByEitherPlayer() {
         harness.addToBattlefield(player1, new Forest());
         harness.tapPermanent(player1, 0);
@@ -58,6 +60,7 @@ class TheFertileLandsOfSaulviniaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chaos ensues on the first revealed plane, then every revealed card goes to the bottom in the chosen order")
     void chaosRevealsThroughPhenomenaTriggersTheFirstPlaneAndBottomsAllRevealedCards() {
         Card phenomenon = new Card();
         phenomenon.setName("Test phenomenon");
@@ -83,6 +86,7 @@ class TheFertileLandsOfSaulviniaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land that produced two types adds one extra mana of a type it produced")
     void landProducingTwoTypesAddsOnlyOneExtraManaOfTheChosenType() {
         harness.addToBattlefield(player1, new SimicGrowthChamber());
 
@@ -95,6 +99,7 @@ class TheFertileLandsOfSaulviniaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Tapping an artifact for mana adds no extra mana")
     void tappingAnArtifactForManaDoesNotAddExtraMana() {
         harness.addToBattlefield(player1, new SolRing());
 
@@ -105,6 +110,7 @@ class TheFertileLandsOfSaulviniaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chaos ensuing on the top plane doesn't planeswalk or reveal the cards below it")
     void chaosOnTheTopPlaneDoesNotPlaneswalkOrRevealLaterCards() {
         Card plane = new Panopticon();
         Card unrevealed = new SpatialMerging();
@@ -125,6 +131,7 @@ class TheFertileLandsOfSaulviniaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A phenomenon revealed alone isn't encountered and goes back to the planar deck")
     void revealingOnlyAPhenomenonDoesNotEncounterItAndReturnsItToTheDeck() {
         Card phenomenon = new SpatialMerging();
         gd.planechase.deck.add(phenomenon);

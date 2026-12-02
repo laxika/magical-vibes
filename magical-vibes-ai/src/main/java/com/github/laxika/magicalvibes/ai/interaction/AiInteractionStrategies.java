@@ -32,8 +32,6 @@ public final class AiInteractionStrategies {
         register(new CounteredSpellLibraryDestinationChoiceAiStrategy());
         register(new LibraryReorderAiStrategy());
         register(new TargetPlayerHandOrderChoiceAiStrategy());
-        register(new SpatialMergingCardOrderAiStrategy());
-        register(new PlanarDeckPlaneswalkCardOrderAiStrategy());
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.PlanarCardChoice.class, 1));
         register(new PlanarDieChoiceAiStrategy());
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.SpellbookDraftChoice.class, 1));

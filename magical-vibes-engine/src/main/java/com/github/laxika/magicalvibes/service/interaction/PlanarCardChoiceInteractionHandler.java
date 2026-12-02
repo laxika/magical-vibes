@@ -13,8 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -61,39 +59,21 @@ public class PlanarCardChoiceInteractionHandler
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("Selected plane is no longer available"));
 
-        if (interaction.planeswalkAfterChoice()) {
-            if (interaction.revealedCards().size() != 2 || gameData.planechase == null) {
-                throw new IllegalStateException("Invalid planeswalk replacement choice");
-            }
-            Card remaining = interaction.revealedCards().stream()
-                    .filter(card -> !card.getId().equals(selectedId))
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalStateException("Missing second planar card"));
-            gameData.planechase.deck.add(selected);
-            gameData.planechase.deck.add(0, remaining);
-            gameData.interaction.clearAwaitingInput();
-            gameLogService.append(gameData, GameLog.text(player.getUsername()
-                    + " puts one planar card on the bottom and one on top, then planeswalks."));
-            planechaseService.continuePlaneswalk(gameData);
-            if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            }
-            return;
+        if (interaction.revealedCards().size() != 2 || gameData.planechase == null) {
+            throw new IllegalStateException("Invalid planeswalk replacement choice");
         }
-
-        List<Card> remaining = new ArrayList<>(interaction.revealedCards());
-        remaining.remove(selected);
-
-        if (gameData.planechase == null) {
-            throw new IllegalStateException("No planar deck is active");
-        }
-        gameData.planechase.deck.add(0, selected);
-        Collections.shuffle(remaining);
-        gameData.planechase.deck.addAll(remaining);
-
+        Card remaining = interaction.revealedCards().stream()
+                .filter(card -> !card.getId().equals(selectedId))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Missing second planar card"));
+        gameData.planechase.deck.add(selected);
+        gameData.planechase.deck.add(0, remaining);
         gameData.interaction.clearAwaitingInput();
-        gameLogService.append(gameData, GameLog.text(player.getUsername() + " puts " + selected.getName()
-                + " on top of the planar deck and the rest on the bottom in a random order."));
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        gameLogService.append(gameData, GameLog.text(player.getUsername()
+                + " puts one planar card on the bottom and one on top, then planeswalks."));
+        planechaseService.continuePlaneswalk(gameData);
+        if (!gameData.interaction.isAwaitingInput()) {
+            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        }
     }
 }

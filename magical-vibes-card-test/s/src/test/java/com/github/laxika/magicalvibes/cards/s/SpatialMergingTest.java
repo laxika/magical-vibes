@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -35,6 +36,7 @@ class SpatialMergingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Planeswalks to both revealed planes, then the other revealed cards go to the bottom in the chosen order")
     void planeswalksToBothRevealedPlanesAndOrdersOtherCards() {
         SpatialMerging source = new SpatialMerging();
         Panopticon firstPlane = new Panopticon();
@@ -48,11 +50,13 @@ class SpatialMergingTest extends BaseCardTest {
                 Triggers.encounterThis(), player1.getId()));
         harness.passBothPriorities();
 
-        PendingInteraction.SpatialMergingCardOrder choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpatialMergingCardOrder.class);
+        PendingInteraction.LibraryReorder choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.planes()).containsExactly(firstPlane, secondPlane);
-        assertThat(choice.cardsToBottom()).containsExactly(firstOther, secondOther);
+        assertThat(choice.planarDeck()).isTrue();
+        assertThat(choice.cards()).containsExactly(firstOther, secondOther);
+        assertThat(gd.planechase.faceUp).extracting(PlanarObject::getCard)
+                .containsExactly(firstPlane, secondPlane);
 
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(1, 0)));
 
@@ -63,6 +67,7 @@ class SpatialMergingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With only the two planes revealed nothing is ordered")
     void planeswalksImmediatelyWhenNoOtherCardsAreRevealed() {
         SpatialMerging source = new SpatialMerging();
         Panopticon firstPlane = new Panopticon();
@@ -81,6 +86,7 @@ class SpatialMergingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Reveals past a phenomenon, stops at the second plane and triggers both planes' arrival abilities")
     void skipsOnePhenomenonStopsAtSecondPlaneAndTriggersBothArrivals() {
         SpatialMerging source = new SpatialMerging();
         SpatialMerging other = new SpatialMerging();
@@ -112,6 +118,7 @@ class SpatialMergingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Arriving at an ascend plane gives the city's blessing before the arrival abilities resolve")
     void arrivingAtAscendPlaneGrantsBlessingBeforeArrivalTriggersResolve() {
         SpatialMerging source = new SpatialMerging();
         TheGoldenCityOfOrazca firstPlane = new TheGoldenCityOfOrazca();
@@ -131,5 +138,23 @@ class SpatialMergingTest extends BaseCardTest {
                 .containsExactly(firstPlane, secondPlane);
         assertThat(gd.playersWithCityBlessing).contains(player1.getId());
         assertThat(gd.playersWithCityBlessing).doesNotContain(player2.getId());
+    }
+
+    @Test
+    @DisplayName("With one plane left in the planar deck it planeswalks to that plane")
+    void planeswalksToTheOnlyPlaneWhenTheDeckHoldsOne() {
+        SpatialMerging source = new SpatialMerging();
+        SpatialMerging other = new SpatialMerging();
+        Panopticon onlyPlane = new Panopticon();
+        gd.planechase.faceUp.add(new PlanarObject(source, gd.nextTimestamp()));
+        gd.planechase.deck.addAll(List.of(other, onlyPlane));
+
+        harness.inMutationScope(() -> planar.trigger(gd, gd.planechase.faceUp.getFirst(),
+                Triggers.encounterThis(), player1.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.planechase.faceUp).extracting(PlanarObject::getCard).containsExactly(onlyPlane);
+        assertThat(gd.planechase.deck).containsExactly(source, other);
     }
 }
