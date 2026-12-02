@@ -68,7 +68,7 @@ public class KinshipHandler implements MayEffectHandlerBean {
                     StackEntry kinshipEntry = StackEntry.carrier(ability.sourceCard(), ability.controllerId(),
                             ability.sourceCard().getName() + " (Kinship)",
                             kinship.revealEffects(), 0, ability.sourcePermanentId());
-                    effectResolutionService.resolveEffects(gameData, kinshipEntry);
+                    effectResolutionService.resolveNestedInParkedResolution(gameData, kinshipEntry);
                 }
             } else {
                 gameLogService.append(gameData, GameLog.text(player.getUsername() + " chooses not to reveal."));

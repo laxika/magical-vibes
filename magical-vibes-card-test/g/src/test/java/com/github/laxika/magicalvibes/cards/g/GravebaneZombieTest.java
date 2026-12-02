@@ -724,7 +724,9 @@ class GravebaneZombieTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly("Put it into its owner's library", "Kalitas, Traitor of Ghet");
         harness.assertOnBattlefield(player1, "Gravebane Zombie");
-        assertThat(gd.stack).noneMatch(entry -> entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY);
+        // The resolving enters trigger stays on the stack until it finishes (CR 608.2n); the reflexive one isn't there yet.
+        assertThat(gd.stack).singleElement()
+                .matches(entry -> entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY);
 
         harness.handleListChoice(player1, "Put it into its owner's library");
 
@@ -1523,7 +1525,7 @@ class GravebaneZombieTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly("Put it into its owner's library", "Kalitas, Traitor of Ghet");
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(4);
-        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("sacrifices")).isEmpty();
+        assertThat(zombieSacrificeLogs()).isEmpty();
 
         harness.handleListChoice(player2, "Put it into its owner's library");
 
@@ -1534,7 +1536,7 @@ class GravebaneZombieTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(permanent -> permanent.getCard().getName())
                 .containsExactlyInAnyOrder("Kalitas, Traitor of Ghet", "Archfiend of Depravity", "Zombie");
-        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("sacrifices Gravebane Zombie"))
+        assertThat(zombieSacrificeLogs())
                 .hasSize(1);
     }
 
@@ -1805,8 +1807,8 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.castFromHand(player1, new SadisticShellGame(), "{4}{B}");
         harness.passBothPriorities();
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(bears.getId()));
-        harness.handleMultiplePermanentsChosen(player1, List.of(zombie.getId()));
+        harness.handlePermanentChosen(player2, bears.getId());
+        harness.handlePermanentChosen(player1, zombie.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly("Put it into its owner's library", "Kalitas, Traitor of Ghet");
@@ -2403,6 +2405,8 @@ class GravebaneZombieTest extends BaseCardTest {
         resolveEndStepTriggers();
 
         harness.handleMayAbilityChosen(player2, true);
+        // The lone sacrifice candidate is picked so its death replacement is asked before it leaves.
+        harness.handlePermanentChosen(player2, zombie.getId());
 
         assertMayAnswerAskedWhileTheZombieStays();
 
@@ -2498,6 +2502,8 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player2, true);
+        // The lone sacrifice candidate is picked so its death replacement is asked before it leaves.
+        harness.handlePermanentChosen(player2, zombie.getId());
 
         assertMayAnswerAskedWhileTheZombieStays();
 
@@ -2523,6 +2529,8 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player2, true);
+        // The lone sacrifice candidate is picked so its death replacement is asked before it leaves.
+        harness.handlePermanentChosen(player2, zombie.getId());
 
         assertMayAnswerAskedWhileTheZombieStays();
 
@@ -2656,12 +2664,23 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
+    /**
+     * The log lines of the Zombie being sacrificed, in either wording: "<player> sacrifices Gravebane Zombie" or, for a
+     * resolution step's sacrifice, "Gravebane Zombie is sacrificed".
+     */
+    private List<String> zombieSacrificeLogs() {
+        return gd.gameLog.stream().map(entry -> entry.plainText())
+                .filter(text -> text.contains("sacrifices Gravebane Zombie")
+                        || text.contains("Gravebane Zombie is sacrificed"))
+                .toList();
+    }
+
     private void assertMayAnswerAskedWhileTheZombieStays() {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly("Put it into its owner's library", "Kalitas, Traitor of Ghet");
         harness.assertOnBattlefield(player2, "Gravebane Zombie");
         harness.assertLife(player2, 20);
-        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("sacrifices Gravebane Zombie"))
+        assertThat(zombieSacrificeLogs())
                 .isEmpty();
     }
 
@@ -2678,7 +2697,7 @@ class GravebaneZombieTest extends BaseCardTest {
         } else {
             assertThat(gd.playerDecks.get(player2.getId())).containsExactly(zombie.getCard(), filler);
         }
-        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("sacrifices Gravebane Zombie"))
+        assertThat(zombieSacrificeLogs())
                 .hasSize(1);
         assertThat(gd.playerBattlefields.get(player1.getId())).extracting(permanent -> permanent.getCard().getName())
                 .doesNotContain("Zombie");

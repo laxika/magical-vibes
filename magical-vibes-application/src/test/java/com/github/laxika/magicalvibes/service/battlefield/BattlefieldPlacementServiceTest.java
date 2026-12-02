@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.battlefield;
 
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 
+import com.github.laxika.magicalvibes.model.effect.ExileUncastEnteringCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -188,6 +189,28 @@ class BattlefieldPlacementServiceTest {
 
         assertThat(gd.playerBattlefields.get(player1Id)).isEmpty();
         assertThat(gd.findExiledCard(artifact.getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("An uncast creature exiled instead of entering is asked none of its pre-entry choices")
+    void uncastCreatureExiledInsteadOfEnteringSkipsPreEntryChoices() {
+        Card priest = new Card();
+        priest.setName("Exiling watcher");
+        priest.setType(CardType.CREATURE);
+        priest.addStaticEffect(new ExileUncastEnteringCreaturesEffect(true));
+        gd.playerBattlefields.get(player1Id).add(new Permanent(priest));
+        Card creature = new Card();
+        creature.setName("Uncast devourer");
+        creature.setType(CardType.CREATURE);
+        creature.setOwnerId(player1Id);
+        Permanent entering = new Permanent(creature);
+        when(gameQueryService.isCreature(eq(gd), eq(entering), eq(player1Id))).thenReturn(true);
+
+        putPermanentOntoBattlefield(service, gd, player1Id, entering);
+
+        verify(preEntryChoiceSupport, never()).begin(any(), any());
+        assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(entering);
+        assertThat(gd.findExiledCard(creature.getId())).isNotNull();
     }
 
     @Test

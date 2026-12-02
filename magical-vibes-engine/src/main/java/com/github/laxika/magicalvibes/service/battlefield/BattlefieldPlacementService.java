@@ -299,7 +299,7 @@ public class BattlefieldPlacementService {
         if (beginRiotChoices(gameData, request)) return;
         if (asEntersDiscardSupport.begin(gameData, request)) return;
         if (loseLifeAsEntersHandler != null && loseLifeAsEntersHandler.askBeforeEntering(gameData, request)) return;
-        if (preEntryChoiceSupport.begin(gameData, request)) return;
+        if (beginPreEntryChoices(gameData, request)) return;
         if (creaturePositioningSupport != null && creaturePositioningSupport.beginEntryChoice(gameData, request)) return;
         UUID controllerId = request.controllerId();
         Permanent permanent = request.permanent();
@@ -762,7 +762,7 @@ public class BattlefieldPlacementService {
         if (asEntersDiscardSupport.begin(gameData, request)) {
             return true;
         }
-        if (preEntryChoiceSupport.begin(gameData, request)) {
+        if (beginPreEntryChoices(gameData, request)) {
             return true;
         }
         return creaturePositioningSupport != null && creaturePositioningSupport.beginEntryChoice(gameData, request);
@@ -1057,20 +1057,7 @@ public class BattlefieldPlacementService {
     private boolean applyExileUncastEnteringCreature(GameData gameData, UUID controllerId, Permanent permanent,
                                                       List<Permanent> simultaneouslyEntered) {
         Card card = permanent.getCard();
-        boolean applies;
-        Map<UUID, List<Permanent>> hidden = hideSimultaneouslyEntered(gameData, simultaneouslyEntered);
-        try {
-            if (!isCreatureAsEntering(gameData, controllerId, permanent)) return false;
-            boolean selfReplacementApplies = UncastEnteringCreatureExileSupport.hasSelfEntryReplacement(permanent)
-                    && !hasLostAbilitiesAsEntering(gameData, controllerId, permanent)
-                    && enterAsCopyCandidates(gameData, controllerId, permanent).isEmpty();
-            applies = selfReplacementApplies
-                    || (!permanent.isCast() && (uncastEnteringCreatureExiledThisTurn(gameData, card)
-                    || UncastEnteringCreatureExileSupport.hasActiveStaticReplacement(gameData, card, gameQueryService)));
-        } finally {
-            restoreHiddenBattlefields(gameData, hidden);
-        }
-        if (!applies) {
+        if (!exileUncastEnteringCreatureApplies(gameData, controllerId, permanent, simultaneouslyEntered)) {
             return false;
         }
         if (!card.isToken()) {
@@ -1081,6 +1068,41 @@ public class BattlefieldPlacementService {
         gameLogService.append(gameData, GameLog.cardThen(card, " is exiled instead of entering the battlefield."));
         log.info("Game {} - {} exiled instead of entering due to an entry replacement", gameData.id, card.getName());
         return true;
+    }
+
+    /**
+     * Whether a creature-entry exile replacement (Containment Priest, Hallowed Moonlight, a permanent's own
+     * uncast-or-unpaid replacement) would exile the entering permanent instead of letting it enter.
+     */
+    private boolean exileUncastEnteringCreatureApplies(GameData gameData, UUID controllerId, Permanent permanent,
+                                                       List<Permanent> simultaneouslyEntered) {
+        Card card = permanent.getCard();
+        Map<UUID, List<Permanent>> hidden = hideSimultaneouslyEntered(gameData, simultaneouslyEntered);
+        try {
+            if (!isCreatureAsEntering(gameData, controllerId, permanent)) return false;
+            boolean selfReplacementApplies = UncastEnteringCreatureExileSupport.hasSelfEntryReplacement(permanent)
+                    && !hasLostAbilitiesAsEntering(gameData, controllerId, permanent)
+                    && enterAsCopyCandidates(gameData, controllerId, permanent).isEmpty();
+            return selfReplacementApplies
+                    || (!permanent.isCast() && (uncastEnteringCreatureExiledThisTurn(gameData, card)
+                    || UncastEnteringCreatureExileSupport.hasActiveStaticReplacement(gameData, card, gameQueryService)));
+        } finally {
+            restoreHiddenBattlefields(gameData, hidden);
+        }
+    }
+
+    /**
+     * Asks the entering permanent's pre-entry sacrifice, counter-removal and exile choices (CR 614.12a), unless a
+     * creature-entry exile replacement will exile it instead: its controller orders the replacements (CR 616.1e) and
+     * the engine applies the exile first, so the entry and every choice that modifies it never happen.
+     */
+    private boolean beginPreEntryChoices(GameData gameData, BattlefieldEntryRequest request) {
+        UUID controllerId = resolveEnteringController(gameData, request.controllerId(), request.permanent());
+        if (exileUncastEnteringCreatureApplies(gameData, controllerId, request.permanent(),
+                request.simultaneouslyEntered())) {
+            return false;
+        }
+        return preEntryChoiceSupport.begin(gameData, request);
     }
 
     /** Whether continuous effects (e.g. Humility) would strip the entering permanent of its abilities as it enters. */

@@ -17,7 +17,10 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Handles one player's Carrion Rats or Carrion Wurm graveyard-exile choice. */
+/**
+ * Handles one player's Carrion Rats or Carrion Wurm graveyard-exile choice. An accepted exile resolves inside the
+ * trigger's parked resolution, so the trigger leaves the stack once every player has answered (CR 608.2n).
+ */
 @Component
 @RequiredArgsConstructor
 public class AnyPlayerMayExileCardFromGraveyardAndAssignNoCombatDamageHandler
@@ -48,7 +51,7 @@ public class AnyPlayerMayExileCardFromGraveyardAndAssignNoCombatDamageHandler
                 effects.add(new AnyPlayerMayExileCardFromGraveyardAndAssignNoCombatDamageEffect(
                         effect.cardsToExile(), remaining, effect.abilityControllerId(), effect.sourcePermanentId()));
             }
-            effectResolutionService.resolveEffects(gameData, StackEntry.carrier(ability.sourceCard(),
+            effectResolutionService.resolveNestedInParkedResolution(gameData, StackEntry.carrier(ability.sourceCard(),
                     effect.abilityControllerId(),
                     ability.sourceCard().getName() + "'s ability",
                     effects,

@@ -36,6 +36,19 @@ class CarrionRatsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The attack trigger leaves the stack once the graveyard exile is accepted")
+    void acceptedExileFinishesTheTriggersResolution() {
+        Permanent rats = addCreatureReady(player1, new CarrionRats());
+        harness.setGraveyard(player2, List.of(new CabalSurgeon()));
+
+        attackUnblocked(rats);
+        harness.handleMayAbilityChosen(player2, true);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
     @DisplayName("An accepted choice can select one of several graveyard cards")
     void acceptedChoiceSelectsOneOfSeveralGraveyardCards() {
         Permanent rats = addCreatureReady(player1, new CarrionRats());
