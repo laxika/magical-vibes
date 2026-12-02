@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CreativeTechniqueTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Reveals until a nonland card and casts it for free")
     void revealsUntilNonlandAndCastsTheCardForFree() {
         harness.setLibrary(player1, List.of(new Forest(), new GrizzlyBears()));
         harness.castFromHand(player1, new CreativeTechnique(), "{4}{R}");
@@ -36,6 +38,7 @@ class CreativeTechniqueTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Demonstrate copies it for its controller and the chosen opponent")
     void demonstrateCreatesCopiesForControllerAndChosenOpponent() {
         harness.castFromHand(player1, new CreativeTechnique(), "{4}{R}");
         harness.passBothPriorities();
@@ -48,6 +51,7 @@ class CreativeTechniqueTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A declined nonland card stays in exile")
     void declinedNonlandCardRemainsInExile() {
         CreativeTechnique revealed = new CreativeTechnique();
         harness.setLibrary(player1, List.of(revealed));
@@ -64,6 +68,23 @@ class CreativeTechniqueTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only the nonland card is exiled; the revealed land stays in the library")
+    void onlyTheNonlandCardIsExiled() {
+        Forest land = new Forest();
+        GrizzlyBears nonland = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(land, nonland));
+        harness.castFromHand(player1, new CreativeTechnique(), "{4}{R}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+        harness.passBothPriorities();
+
+        assertThat(gd.findExiledCard(nonland.getId())).isNotNull();
+        assertThat(gd.findExiledCard(land.getId())).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
+    }
+
+    @Test
+    @DisplayName("The nonland card is exiled before the cast is offered")
     void nonlandIsExiledBeforeTheCastingDecision() {
         CreativeTechnique revealed = new CreativeTechnique();
         harness.setLibrary(player1, List.of(revealed));
@@ -77,6 +98,7 @@ class CreativeTechniqueTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty library resolves with no cast offered")
     void emptyLibraryResolvesWithoutACastingChoice() {
         harness.setLibrary(player1, List.of());
         harness.castFromHand(player1, new CreativeTechnique(), "{4}{R}");
@@ -90,6 +112,7 @@ class CreativeTechniqueTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A library of lands keeps every card and offers no cast")
     void allLandLibraryKeepsEveryCardAndOffersNoCast() {
         Forest first = new Forest();
         Forest second = new Forest();
@@ -105,6 +128,7 @@ class CreativeTechniqueTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Demonstrate still copies the spell after it is countered")
     void demonstrateStillCopiesTheSpellAfterItIsCountered() {
         CreativeTechnique original = new CreativeTechnique();
         harness.castFromHand(player1, original, "{4}{R}");

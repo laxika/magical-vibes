@@ -10,31 +10,22 @@ import java.util.UUID;
  * <p>{@code notPlayedDestination} says where a card that isn't (or can't be) played goes:
  * {@link LookDestination#EXILE} exiles it (Djinn of Wishes), {@link LookDestination#TOP_OF_LIBRARY}
  * leaves it where it is (Leaf-Crowned Elder's Kinship reveal, where the card has already been
- * revealed), {@link LookDestination#BOTTOM_OF_LIBRARY} bottoms it (Descendants' Path), and
- * {@link LookDestination#HAND} puts it into its controller's hand (Rashmi, Eternities Crafter).</p>
+ * revealed), {@link LookDestination#BOTTOM_OF_LIBRARY} bottoms it, and {@link LookDestination#HAND} puts it into its
+ * controller's hand (Yennett's engine-built offer).</p>
  *
- * <p>When {@code requireCreatureSharingTypeWithYourCreatures} is set, only a creature card that
- * shares a creature type with a creature the controller controls may be played; anything else goes
- * straight to {@code notPlayedDestination} without offering a choice (Descendants' Path).</p>
+ * <p>A free cast of a revealed card that isn't a play (no land) is {@code RevealTopCardOfLibraryEffect} +
+ * {@code CastCardEffect.of(Subjects.revealedThisWay(), filter).withoutPayingItsManaCost()} (Descendants' Path).</p>
  */
 public record RevealTopCardMayPlayFreeEffect(LookDestination notPlayedDestination,
-                                             boolean requireCreatureSharingTypeWithYourCreatures,
                                              UUID libraryOwnerId,
                                              boolean drawIfDeclined)
         implements CardEffect {
 
     public RevealTopCardMayPlayFreeEffect(LookDestination notPlayedDestination) {
-        this(notPlayedDestination, false, null, false);
+        this(notPlayedDestination, null, false);
     }
 
-    public RevealTopCardMayPlayFreeEffect(LookDestination notPlayedDestination,
-                                          boolean requireCreatureSharingTypeWithYourCreatures) {
-        this(notPlayedDestination, requireCreatureSharingTypeWithYourCreatures, null, false);
-    }
-
-    public RevealTopCardMayPlayFreeEffect(LookDestination notPlayedDestination,
-                                          boolean requireCreatureSharingTypeWithYourCreatures,
-                                          UUID libraryOwnerId) {
-        this(notPlayedDestination, requireCreatureSharingTypeWithYourCreatures, libraryOwnerId, false);
+    public RevealTopCardMayPlayFreeEffect(LookDestination notPlayedDestination, UUID libraryOwnerId) {
+        this(notPlayedDestination, libraryOwnerId, false);
     }
 }

@@ -25,6 +25,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -46,6 +48,7 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
     private final AmountEvaluationService amountEvaluationService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -67,9 +70,12 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
                 inGraveyards.add(located.card());
             }
         }
+        // The source as it is now, else as it last existed (CR 608.2h): "Ryan's power".
+        Permanent source = entry.getSourcePermanentId() == null ? null
+                : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         Integer totalManaValue = cast.totalManaValue() == null ? null
                 : Math.max(0, amountEvaluationService.evaluate(gameData, cast.totalManaValue(),
-                        AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot())));
+                        AmountContext.forStackEntry(entry, source)));
         if (!inGraveyards.isEmpty()) {
             if (totalManaValue != null && cast.maxCount() > 1) {
                 throw new IllegalStateException("Graveyard cards are cast one at a time, with no total mana value"
@@ -78,9 +84,13 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
             offerOneAtATime(gameData, entry, cast, inGraveyards, inExile, totalManaValue);
             return;
         }
+        // "A spell with mana value X or less" (one spell): a face whose own mana value is over X is never offered, and
+        // an adventurer card whose Adventure alone fits is cast as it (CR 716.3a; Ryan Sinclair).
+        Integer oneSpellLimit = cast.maxCount() == 1 ? totalManaValue : null;
         Set<UUID> offered = new LinkedHashSet<>();
         for (Card card : inExile) {
-            if (exileFreeCastQueueSupport.offerFaces(gameData, card, CastCardsWithoutPayingManaCostEffectHandler::isSpell)) {
+            if (exileFreeCastQueueSupport.offerFaces(gameData, card, face -> isSpell(face)
+                    && (oneSpellLimit == null || gameData.smallestSpellManaValueOf(face) <= oneSpellLimit))) {
                 offered.add(card.getId());
             }
         }

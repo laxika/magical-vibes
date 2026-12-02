@@ -32,7 +32,12 @@ import java.util.UUID;
  * mana type). "Exile cards until you exile a nonland card. You may cast that card without paying its mana cost" is
  * {@code of(cardsThisWay(EXILE)).withoutPayingItsManaCost()}; Transcendent Dragon's "exile it instead …, then you
  * may cast it" is {@code cardsThisWay(COUNTER_SPELL)}; "you may cast the discarded card", {@code cardsThisWay(DISCARD)}.
- * A declined card stays where it is.
+ * A card it names still revealed in a library is offered the same way, cast from the library (CR 701.20b): "reveal cards
+ * until you reveal a nonland card. You may cast that card without paying its mana cost" is
+ * {@code RevealCardsFromTopUntilEffect} + {@code of(revealedThisWay(nonland)).withoutPayingItsManaCost()}, the cards
+ * named there offered in one choice of one to cast (a subject naming cards in several libraries: the first one's), and
+ * "put all revealed cards not cast this way on the bottom" a later step over {@code revealedThisWay()}, which names
+ * those still in the library. A declined card stays where it is.
  *
  * @param filter                        which cards may be cast
  * @param scope                         whose graveyards

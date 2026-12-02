@@ -56,7 +56,7 @@ public class RevealTopCardIfOddMayCastFreeElseDrawEffectHandler implements Norma
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 topCard,
                 controllerId,
-                List.of(new RevealTopCardMayPlayFreeEffect(LookDestination.HAND, false, null, true)),
+                List.of(new RevealTopCardMayPlayFreeEffect(LookDestination.HAND, null, true)),
                 entry.getCard().getName() + " — Cast " + topCard.getName() + " without paying its mana cost?",
                 null,
                 null,

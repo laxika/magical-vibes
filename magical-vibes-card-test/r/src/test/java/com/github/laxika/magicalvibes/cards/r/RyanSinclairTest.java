@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.cards.t.TwiceUponATimeUnlikelyMeeting;
 import com.github.laxika.magicalvibes.cards.u.UnlikelyMeeting;
 import com.github.laxika.magicalvibes.cards.v.VillageRites;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -39,12 +38,11 @@ class RyanSinclairTest extends BaseCardTest {
         declareAttackers(List.of(0));
         resolveAllTriggers();
 
-        PendingInteraction.LibrarySearch search =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search).isNotNull();
-        assertThat(search.params().cards()).containsExactly(bears);
-        assertThat(search.params().destination())
-                .isEqualTo(LibrarySearchDestination.CAST_WITHOUT_PAYING);
+        PendingInteraction.ImprovisationCapstoneCastChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.validCardIds()).containsExactly(bears.getId());
+        assertThat(choice.maxCount()).isEqualTo(1);
     }
 
     @Test
@@ -73,7 +71,7 @@ class RyanSinclairTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
-        harness.handleCardChosen(player1, 0);
+        chooseOffered();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -81,6 +79,7 @@ class RyanSinclairTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining puts the exiled cards on the bottom, below the untouched library")
     void decliningReturnsExiledCardsBelowTheUntouchedLibrary() {
         Forest land = new Forest();
         Tardis offered = new Tardis();
@@ -90,7 +89,7 @@ class RyanSinclairTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
-        harness.handleCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3).startsWith(untouched);
         assertThat(gd.playerDecks.get(player1.getId()).subList(1, 3))
@@ -101,6 +100,7 @@ class RyanSinclairTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A library of lands goes back without a cast being offered")
     void allLandLibraryIsReturnedWithoutOfferingACast() {
         Forest first = new Forest();
         Forest second = new Forest();
@@ -116,6 +116,7 @@ class RyanSinclairTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty library offers no cast")
     void emptyLibraryDoesNotOfferACast() {
         readyRyan();
         harness.setLibrary(player1, List.of());
@@ -129,6 +130,7 @@ class RyanSinclairTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ryan's power as the ability resolves limits the mana value")
     void usesPowerAtResolutionRatherThanAtAttack() {
         Permanent ryan = addCreatureReady(player1, new RyanSinclair());
         SonicScrewdriver screwdriver = new SonicScrewdriver();
@@ -137,7 +139,7 @@ class RyanSinclairTest extends BaseCardTest {
         declareAttackers(List.of(0));
         ryan.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         resolveAllTriggers();
-        harness.handleCardChosen(player1, 0);
+        chooseOffered();
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Sonic Screwdriver");
@@ -145,6 +147,7 @@ class RyanSinclairTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each exiled card triggers The War Doctor even when the cast is declined")
     void eachExiledCardTriggersTheWarDoctorEvenWhenCastingIsDeclined() {
         readyRyan();
         Permanent doctor = harness.addToBattlefieldAndReturn(player1, new TheWarDoctor());
@@ -155,7 +158,7 @@ class RyanSinclairTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
-        harness.handleCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(doctor.getCounterCount(CounterType.TIME)).isEqualTo(3);
@@ -164,6 +167,7 @@ class RyanSinclairTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The offered spell is cast from exile")
     void offeredSpellIsCastFromExile() {
         readyRyan();
         Tardis offered = new Tardis();
@@ -171,13 +175,14 @@ class RyanSinclairTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
-        harness.handleCardChosen(player1, 0);
+        chooseOffered();
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getSourceZone()).isEqualTo(Zone.EXILE);
     }
 
     @Test
+    @DisplayName("An Adventure within Ryan's power is offered though the creature's mana value is too high")
     void offersAnEligibleAdventureEvenWhenTheNonAdventureManaValueIsTooHigh() {
         Permanent ryan = addCreatureReady(player1, new RyanSinclair());
         ryan.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
@@ -187,12 +192,18 @@ class RyanSinclairTest extends BaseCardTest {
         declareAttackers(List.of(0));
         resolveAllTriggers();
 
-        PendingInteraction.LibrarySearch choice =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        PendingInteraction.ImprovisationCapstoneCastChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.params().cards()).containsExactly(adventure);
-        harness.handleCardChosen(player1, -1);
+        assertThat(choice.validCardIds()).containsExactly(adventure.getId());
+        harness.handleMultipleCardsChosen(player1, List.of());
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(adventure);
+    }
+
+    private void chooseOffered() {
+        PendingInteraction.ImprovisationCapstoneCastChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        harness.handleMultipleCardsChosen(player1, choice.validCardIds());
     }
 
     private void readyRyan() {
@@ -200,6 +211,7 @@ class RyanSinclairTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A spell's mandatory sacrifice cost is paid before it is cast")
     void mandatorySacrificeCostMustBePaidBeforeTheSpellIsCast() {
         readyRyan();
         harness.addToBattlefield(player1, new TheWarDoctor());
@@ -208,7 +220,7 @@ class RyanSinclairTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
-        harness.handleCardChosen(player1, 0);
+        chooseOffered();
 
         boolean ritesCast = gd.stack.stream().anyMatch(entry -> entry.getCard() == rites);
         boolean bothCreaturesRemain = gd.playerBattlefields.get(player1.getId()).size() == 2;

@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -35,6 +36,7 @@ class MirroredDepthsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The player casting a spell flips the coin")
     void casterFlipsTheCoinForTheirSpell() {
         harness.addToBattlefield(player2, new EdgarKingOfFigaro());
         harness.setHand(player2, List.of(new GrizzlyBears()));
@@ -51,6 +53,7 @@ class MirroredDepthsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chaos lets its controller cast a nonland card from the target player's library")
     void chaosLetsItsControllerCastANonlandFromTheTargetPlayersLibrary() {
         harness.addToBattlefield(player1, new EdgarKingOfFigaro());
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
@@ -59,7 +62,7 @@ class MirroredDepthsTest extends BaseCardTest {
         harness.beginTriggerChoices();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -68,6 +71,7 @@ class MirroredDepthsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A revealed land stays on top with no cast offered")
     void chaosLeavesALandOnTopOfTheTargetPlayersLibrary() {
         harness.setLibrary(player2, List.of(new Forest()));
 
@@ -77,12 +81,14 @@ class MirroredDepthsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.pendingMayAbilities).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player2.getId()))
                 .extracting(Card::getName)
                 .containsExactly("Forest");
     }
 
     @Test
+    @DisplayName("The caster still flips when their spell was already countered")
     void casterStillFlipsWhenTheirSpellWasAlreadyCountered() {
         GrizzlyBears bears = new GrizzlyBears();
         harness.addToBattlefield(player1, new EdgarKingOfFigaro());
@@ -108,6 +114,7 @@ class MirroredDepthsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A sorcery cast this way goes to its owner's graveyard")
     void chaosCastSorceryReturnsToItsOwnersGraveyard() {
         harness.addToBattlefield(player1, new EdgarKingOfFigaro());
         harness.setHand(player1, List.of());
@@ -118,7 +125,7 @@ class MirroredDepthsTest extends BaseCardTest {
         harness.beginTriggerChoices();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -129,6 +136,7 @@ class MirroredDepthsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining leaves the nonland card on top")
     void decliningChaosCastLeavesTheNonlandOnTop() {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setLibrary(player2, List.of(bears, new Forest()));
@@ -137,7 +145,7 @@ class MirroredDepthsTest extends BaseCardTest {
         harness.beginTriggerChoices();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerDecks.get(player2.getId())).first().isSameAs(bears);
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -145,6 +153,7 @@ class MirroredDepthsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chaos does nothing for an empty library")
     void chaosDoesNothingForAnEmptyLibrary() {
         harness.setLibrary(player2, List.of());
 

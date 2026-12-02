@@ -6,29 +6,30 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTriggeringSpellOnBottomThenRevealEffect;
-import com.github.laxika.magicalvibes.model.effect.RevealUntilCardPredicateMayCastWithoutPayingManaEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.state.StateTriggerService;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.UUID;
 
-/** Resolves Neera's spell-bottoming and library-reveal sequence. */
+/** Resolves Neera's spell-bottoming; the reveal, the free cast and the bottoming of the rest follow as steps. */
 @Component
 public class PutTriggeringSpellOnBottomThenRevealEffectHandler implements NormalEffectHandlerBean {
 
     private final GameLogService gameLogService;
     private final StateTriggerService stateTriggerService;
-    private final RevealUntilCardPredicateMayCastWithoutPayingManaEffectHandler revealHandler;
 
     public PutTriggeringSpellOnBottomThenRevealEffectHandler(
             GameLogService gameLogService,
-            StateTriggerService stateTriggerService,
-            RevealUntilCardPredicateMayCastWithoutPayingManaEffectHandler revealHandler) {
+            StateTriggerService stateTriggerService) {
         this.gameLogService = gameLogService;
         this.stateTriggerService = stateTriggerService;
-        this.revealHandler = revealHandler;
     }
 
     @Override
@@ -59,9 +60,7 @@ public class PutTriggeringSpellOnBottomThenRevealEffectHandler implements Normal
             gameData.stack.remove(spell);
             stateTriggerService.cleanupResolvedStateTrigger(gameData, spell);
             gameLogService.append(gameData, GameLog.text("A copy of a spell is put on the bottom of its owner's library and ceases to exist."));
-            revealHandler.resolve(gameData, entry,
-                    new RevealUntilCardPredicateMayCastWithoutPayingManaEffect(
-                            ((PutTriggeringSpellOnBottomThenRevealEffect) effect).predicate()));
+            revealNext(entry, ((PutTriggeringSpellOnBottomThenRevealEffect) effect).predicate());
             return;
         }
 
@@ -77,9 +76,19 @@ public class PutTriggeringSpellOnBottomThenRevealEffectHandler implements Normal
         gameLogService.append(gameData, GameLog.cardThen(physicalCard,
                 " is put on the bottom of its owner's library."));
 
-        PutTriggeringSpellOnBottomThenRevealEffect typedEffect =
-                (PutTriggeringSpellOnBottomThenRevealEffect) effect;
-        revealHandler.resolve(gameData, entry,
-                new RevealUntilCardPredicateMayCastWithoutPayingManaEffect(typedEffect.predicate()));
+        revealNext(entry, ((PutTriggeringSpellOnBottomThenRevealEffect) effect).predicate());
+    }
+
+    /**
+     * "If you do, reveal cards from the top of your library until you reveal a [card]. You may cast that card without
+     * paying its mana cost. Then put all revealed cards not cast this way on the bottom of your library in a random
+     * order": the steps that follow this one in the resolution (CR 608.2c), the cast made from the library during it
+     * (CR 608.2g).
+     */
+    private static void revealNext(StackEntry entry, CardPredicate until) {
+        entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(
+                new RevealCardsFromTopUntilEffect(until),
+                CastCardEffect.of(Subjects.revealedThisWay(until)).withoutPayingItsManaCost(),
+                PutCardsIntoLibraryEffect.onBottomInRandomOrder(Subjects.revealedThisWay())));
     }
 }

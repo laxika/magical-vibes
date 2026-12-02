@@ -26,10 +26,11 @@ class TreasureKeeperTest extends BaseCardTest {
     @DisplayName("Death trigger reveals until the first nonland card with mana value 3 or less")
     void revealsUntilFirstQualifyingCard() {
         TreasureKeeper keeper = new TreasureKeeper();
+        Plains land = new Plains();
         HillGiant tooExpensive = new HillGiant();
         CounselOfTheSoratami hit = new CounselOfTheSoratami();
         GrizzlyBears belowHit = new GrizzlyBears();
-        setUpDeathTrigger(keeper, List.of(new Plains(), tooExpensive, hit, belowHit));
+        setUpDeathTrigger(keeper, List.of(land, tooExpensive, hit, belowHit));
 
         resolveDeathTrigger();
 
@@ -37,7 +38,8 @@ class TreasureKeeperTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).containsExactly(hit);
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(belowHit);
+        // Revealing a card doesn't move it (CR 701.20b): the cards stay in the library while the cast is offered.
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land, tooExpensive, hit, belowHit);
     }
 
     @Test

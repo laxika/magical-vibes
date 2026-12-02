@@ -114,7 +114,7 @@ class UnderdarkBeholderTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).containsExactly(spell);
         assertThat(search.params().destination())
-                .isEqualTo(LibrarySearchDestination.CAST_WITHOUT_PAYING_AND_SHUFFLE_LIBRARY);
+                .isEqualTo(LibrarySearchDestination.CAST_WITHOUT_PAYING);
 
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();

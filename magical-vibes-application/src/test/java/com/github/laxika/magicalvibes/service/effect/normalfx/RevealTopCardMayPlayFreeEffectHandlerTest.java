@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -193,62 +192,23 @@ class RevealTopCardMayPlayFreeEffectHandlerTest {
             }
 
             @Test
-            @DisplayName("Non-creature card is bottomed without a choice when a shared creature type is required")
-            void nonCreatureBottomedWhenSharedTypeRequired() {
-                Card bolt = createCard("Lightning Bolt", CardType.INSTANT);
-                Card next = createCard("Forest", CardType.LAND);
-                gd.playerDecks.get(player1Id).add(bolt);
+            @DisplayName("Unplayable land is put on the bottom when the destination is the bottom of the library")
+            void unplayableLandBottomed() {
+                Card land = createCard("Forest", CardType.LAND);
+                Card next = createCard("Lightning Bolt", CardType.INSTANT);
+                gd.playerDecks.get(player1Id).add(land);
                 gd.playerDecks.get(player1Id).add(next);
+                gd.activePlayerId = player2Id;
 
                 RevealTopCardMayPlayFreeEffect effect =
-                        new RevealTopCardMayPlayFreeEffect(LookDestination.BOTTOM_OF_LIBRARY, true);
-                StackEntry entry = TestStackDoor.triggered(createCard("Descendants' Path"),
-                        player1Id, "Descendants' Path", List.of(effect));
+                        new RevealTopCardMayPlayFreeEffect(LookDestination.BOTTOM_OF_LIBRARY);
+                StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, createCard("Djinn of Wishes"),
+                        player1Id, "Djinn of Wishes", List.of(effect));
 
                 revealTopCardMayPlayFreeEffectHandler.resolve(gd, entry, effect);
 
-                assertThat(gd.playerDecks.get(player1Id)).containsExactly(next, bolt);
+                assertThat(gd.playerDecks.get(player1Id)).containsExactly(next, land);
                 assertThat(gd.pendingMayAbilities).isEmpty();
                 verifyNoInteractions(exileService);
-            }
-
-            @Test
-            @DisplayName("Creature card sharing a creature type queues the free-cast choice")
-            void sharedTypeCreatureQueuesMayAbility() {
-                Card creature = createCard("Elvish Mystic", CardType.CREATURE);
-                gd.playerDecks.get(player1Id).add(creature);
-                when(gameQueryService.cardSharesCreatureTypeWithControlledCreature(gd, creature, player1Id))
-                        .thenReturn(true);
-
-                RevealTopCardMayPlayFreeEffect effect =
-                        new RevealTopCardMayPlayFreeEffect(LookDestination.BOTTOM_OF_LIBRARY, true);
-                StackEntry entry = TestStackDoor.triggered(createCard("Descendants' Path"),
-                        player1Id, "Descendants' Path", List.of(effect));
-
-                revealTopCardMayPlayFreeEffectHandler.resolve(gd, entry, effect);
-
-                assertThat(gd.playerDecks.get(player1Id)).containsExactly(creature);
-                assertThat(gd.pendingMayAbilities).hasSize(1);
-            }
-
-            @Test
-            @DisplayName("Creature card sharing no creature type is bottomed")
-            void unsharedTypeCreatureBottomed() {
-                Card creature = createCard("Elvish Mystic", CardType.CREATURE);
-                Card next = createCard("Forest", CardType.LAND);
-                gd.playerDecks.get(player1Id).add(creature);
-                gd.playerDecks.get(player1Id).add(next);
-                when(gameQueryService.cardSharesCreatureTypeWithControlledCreature(gd, creature, player1Id))
-                        .thenReturn(false);
-
-                RevealTopCardMayPlayFreeEffect effect =
-                        new RevealTopCardMayPlayFreeEffect(LookDestination.BOTTOM_OF_LIBRARY, true);
-                StackEntry entry = TestStackDoor.triggered(createCard("Descendants' Path"),
-                        player1Id, "Descendants' Path", List.of(effect));
-
-                revealTopCardMayPlayFreeEffectHandler.resolve(gd, entry, effect);
-
-                assertThat(gd.playerDecks.get(player1Id)).containsExactly(next, creature);
-                assertThat(gd.pendingMayAbilities).isEmpty();
             }
 }

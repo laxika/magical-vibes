@@ -51,16 +51,6 @@ public class RevealTopCardMayPlayFreeEffectHandler implements NormalEffectHandle
         gameLogService.append(gameData, GameLog.builder().text(playerName + " reveals ").card(topCard).text(" from the top of their library (" + sourceName + ").").build());
         log.info("Game {} - {} reveals top card: {} ({})", gameData.id, playerName, topCard.getName(), sourceName);
 
-        // Descendants' Path: only a creature card sharing a creature type with a creature you
-        // control may be cast; anything else never gets offered.
-        if (e.requireCreatureSharingTypeWithYourCreatures()
-                && !(topCard.hasType(CardType.CREATURE)
-                        && gameQueryService.cardSharesCreatureTypeWithControlledCreature(gameData, topCard, controllerId))) {
-            disposeOfUnplayedCard(gameData, controllerId, deck, topCard, e.notPlayedDestination(),
-                    "doesn't share a creature type with a creature you control");
-            return;
-        }
-
         // Lands can only be played if it's the controller's turn and they haven't played a land this turn
         if (topCard.hasType(CardType.LAND)) {
             boolean isControllersTurn = controllerId.equals(gameData.activePlayerId);

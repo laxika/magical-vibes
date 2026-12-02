@@ -77,7 +77,7 @@ public class RevealTopCardAndCounterTriggeringSpellIfMatchesEffectHandler
                     topCard,
                     triggeringSpell.getControllerId(),
                     List.of(new RevealTopCardMayPlayFreeEffect(
-                            LookDestination.TOP_OF_LIBRARY, false, entry.getControllerId())),
+                            LookDestination.TOP_OF_LIBRARY, entry.getControllerId())),
                     "Cast " + topCard.getName() + " without paying its mana cost?"));
             log.info("Game {} - {} may cast {} without paying its mana cost",
                     gameData.id, gameData.playerIdToName.get(triggeringSpell.getControllerId()),

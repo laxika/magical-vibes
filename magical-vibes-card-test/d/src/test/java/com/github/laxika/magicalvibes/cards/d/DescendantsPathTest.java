@@ -28,7 +28,7 @@ class DescendantsPathTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
     }
 
     @Test
@@ -40,7 +40,7 @@ class DescendantsPathTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
         harness.passBothPriorities(); // resolve the free creature spell
 
         assertThat(countPermanents(player1, "Wandering Wolf")).isEqualTo(2);
@@ -56,7 +56,7 @@ class DescendantsPathTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleCardChosen(player1, -1);
 
         List<Card> deck = gd.playerDecks.get(player1.getId());
         assertThat(deck.getFirst()).isNotSameAs(top);
@@ -76,7 +76,7 @@ class DescendantsPathTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId()).getLast()).isSameAs(top);
     }
 
@@ -91,7 +91,7 @@ class DescendantsPathTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         List<Card> deck = gd.playerDecks.get(player1.getId());
         assertThat(deck.getFirst()).isNotSameAs(top);
         assertThat(deck.getLast()).isSameAs(top);
@@ -107,11 +107,12 @@ class DescendantsPathTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId()).getLast()).isSameAs(top);
     }
 
     @Test
+    @DisplayName("An opponent's creature sharing the type doesn't enable the cast")
     void opponentsMatchingCreatureDoesNotEnableCasting() {
         harness.addToBattlefield(player1, new DescendantsPath());
         addCreatureReady(player2, new WanderingWolf());
@@ -121,11 +122,12 @@ class DescendantsPathTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId()).getLast()).isSameAs(top);
     }
 
     @Test
+    @DisplayName("The sharing creature must still be controlled as the ability resolves")
     void matchingCreatureMustStillBeControlledWhenTriggerResolves() {
         harness.addToBattlefield(player1, new DescendantsPath());
         var wolf = addCreatureReady(player1, new WanderingWolf());
@@ -137,11 +139,12 @@ class DescendantsPathTest extends BaseCardTest {
         gd.playerGraveyards.get(player1.getId()).add(wolf.getCard());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId()).getLast()).isSameAs(top);
     }
 
     @Test
+    @DisplayName("An empty library offers no choice")
     void emptyLibraryDoesNotOfferChoice() {
         harness.addToBattlefield(player1, new DescendantsPath());
         harness.setLibrary(player1, List.of());
@@ -149,12 +152,13 @@ class DescendantsPathTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
     }
 
     @Test
+    @DisplayName("Nothing happens in an opponent's upkeep")
     void opponentsUpkeepDoesNotTrigger() {
         harness.addToBattlefield(player1, new DescendantsPath());
         addCreatureReady(player1, new WanderingWolf());
@@ -164,12 +168,13 @@ class DescendantsPathTest extends BaseCardTest {
         advanceToUpkeep(player2);
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(top);
     }
 
     @Test
     @CardUsed({GrafdiggersCage.class})
+    @DisplayName("A creature that may not be cast is put on the bottom")
     void castingProhibitionBottomsMatchingCreature() {
         harness.addToBattlefield(player1, new DescendantsPath());
         harness.addToBattlefield(player2, new GrafdiggersCage());
@@ -179,8 +184,8 @@ class DescendantsPathTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        if (gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class) != null) {
-            harness.handleMayAbilityChosen(player1, true);
+        if (gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class) != null) {
+            harness.handleCardChosen(player1, 0);
         }
 
         assertThat(gd.stack).isEmpty();

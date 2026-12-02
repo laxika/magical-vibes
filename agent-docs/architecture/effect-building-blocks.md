@@ -459,8 +459,11 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `LookAtTopCardMayPutMatchingOntoBattlefieldEffect`, `LookAtTopCardsOfTargetLibraryEffect.lookingAt`, `LibrarySelectionFollowUp.inResolution`.
 - Casting now: `CastCardsWithoutPayingManaCostEffect` (`anyNumber`, `upTo`, `withTotalManaValueAtMost`; one ordered choice, CR 608.2g;
   with graveyard cards among those named, one spell at a time over graveyard and exile in one choice group, a total limit only on
-  `upTo(1)`: "a spell with mana value X or less from among them", the split half judged as cast, CR 709.3a),
-  `CastCardEffect.of(CardSubject[, filter])` (`.ifCast`; free, a card in exile too; `.castBy`), `CastCardWithoutPayingManaCostIfAbleEffect`,
+  `upTo(1)`: "a spell with mana value X or less from among them", the split half judged as cast, CR 709.3a; a face over X never
+  offered, an Adventure alone fitting cast as it, CR 716.3a: Ryan Sinclair),
+  `CastCardEffect.of(CardSubject[, filter])` (`.ifCast`; free, a card in exile too, or one still revealed in a library, cast from
+  there with the resolution resuming after it, CR 701.20b, 608.2g: `RevealCardsFromTopUntilEffect` + `.of(revealedThisWay(p))` +
+  `PutCardsIntoLibraryEffect.onBottomInRandomOrder(revealedThisWay())`, entry 16 C9; `.castBy`), `CastCardWithoutPayingManaCostIfAbleEffect`,
   `MayCastAnySpellFromHandWithoutPayingManaCostEffect` (`anyNumber`, `upTo`, `orElse`),
   `CopyImprintedCardAndMayCastCopyEffect.of(cards)` (`.castingUpTo`, `.castingAnyNumber`), `ExileTopCardsAndMayCastSpellsEffect`
   (`controllerMayPlayUpTo`, CR 305.2, 305.3). A producer of the free-cast queue offers each card through
