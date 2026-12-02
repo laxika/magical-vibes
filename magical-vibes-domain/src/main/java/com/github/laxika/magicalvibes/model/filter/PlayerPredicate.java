@@ -37,5 +37,6 @@ public sealed interface PlayerPredicate permits
         PlayerOtherThanSourceOwnerPredicate,
         PlayerIsActiveOpponentPredicate,
         PlayerCanSearchTheirLibraryPredicate,
+        PlayerCanBeMadeToDiscardPredicate,
         PlayerWithoutMaxSpeedPredicate {
 }

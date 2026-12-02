@@ -5,7 +5,12 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerMayDiscardHandThenDrawEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardHandEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.EachPlayerMayEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PlayerCanBeMadeToDiscardPredicate;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -18,7 +23,10 @@ import java.util.List;
 public class RuinGrinder extends Card {
 
     public RuinGrinder() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new EachPlayerMayDiscardHandThenDrawEffect(7));
+        addTrigger(Triggers.dies(ObjectRelation.THIS), EachPlayerMayEffect.of(
+                Subjects.matching(Subjects.eachPlayer(), new PlayerCanBeMadeToDiscardPredicate()),
+                "Discard your hand and draw seven cards?",
+                players -> SequenceEffect.of(new DiscardHandEffect(players), new DrawCardEffect(7, players))));
 
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(false, "{2}",
                 List.of(new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.MOUNTAIN))),

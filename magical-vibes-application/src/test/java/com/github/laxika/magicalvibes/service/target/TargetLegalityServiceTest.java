@@ -134,6 +134,16 @@ class TargetLegalityServiceTest {
     }
 
     @Test
+    @DisplayName("A player matches \"can be made to discard\" only while the controller's effects can make them discard")
+    void playerCanBeMadeToDiscardFollowsTheDiscardRestriction() {
+        var predicate = new com.github.laxika.magicalvibes.model.filter.PlayerCanBeMadeToDiscardPredicate();
+        when(gameQueryService.canEffectCauseDiscard(gd, player2Id, player1Id)).thenReturn(true, false);
+
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, predicate)).isTrue();
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, predicate)).isFalse();
+    }
+
+    @Test
     @DisplayName("Player protection is checked against every color of the source")
     void playerProtectionChecksEverySourceColor() {
         Card source = new Card();

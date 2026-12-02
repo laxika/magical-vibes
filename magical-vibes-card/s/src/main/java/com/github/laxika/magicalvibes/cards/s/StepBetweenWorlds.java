@@ -4,7 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerMayShuffleZonesIntoLibraryAndDrawEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.EachPlayerMayEffect;
+import com.github.laxika.magicalvibes.model.effect.EachPlayerShufflesZonesIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 
 import java.util.List;
@@ -13,7 +17,11 @@ import java.util.List;
 public class StepBetweenWorlds extends Card {
 
     public StepBetweenWorlds() {
-        addSpellEffect(new EachPlayerMayShuffleZonesIntoLibraryAndDrawEffect(7));
+        addSpellEffect(EachPlayerMayEffect.of(Subjects.eachPlayer(),
+                "Shuffle your hand and graveyard into your library, then draw seven cards?",
+                players -> SequenceEffect.of(
+                        EachPlayerShufflesZonesIntoLibraryEffect.handsAndGraveyardsOf(players),
+                        new DrawCardEffect(7, players))));
         addSpellEffect(new ExileSpellEffect());
 
         // Plot {4}{U}{U}

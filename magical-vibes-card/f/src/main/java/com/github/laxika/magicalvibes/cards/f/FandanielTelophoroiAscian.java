@@ -6,7 +6,14 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
-import com.github.laxika.magicalvibes.model.effect.EachOpponentMaySacrificeNontokenCreatureOrLoseLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -24,8 +31,13 @@ public class FandanielTelophoroiAscian extends Card {
                 new CardTypePredicate(CardType.SORCERY)));
 
         addTrigger(Triggers.youCastSpell().withFilter(instantOrSorcery), new SurveilEffect(1));
-        addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                new EachOpponentMaySacrificeNontokenCreatureOrLoseLifeEffect(
-                        new Scaled(new CardsInGraveyard(instantOrSorcery, CountScope.CONTROLLER), 2)));
+        // Each opponent chooses up to one nontoken creature in turn order, the chosen ones are sacrificed together,
+        // then each opponent who sacrificed none loses the life (the card's ruling, CR 101.4).
+        addTrigger(Triggers.endStep(ActivePlayer.YOU), UnlessPaysEffect.eachUnless(Subjects.eachOpponent(),
+                new SacrificePermanentCost(new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
+                        new PermanentNotPredicate(new PermanentIsTokenPredicate()))), "nontoken creature", false),
+                opponents -> new LoseLifeEffect(
+                        new Scaled(new CardsInGraveyard(instantOrSorcery, CountScope.CONTROLLER), 2), opponents))
+                .payingTogether());
     }
 }

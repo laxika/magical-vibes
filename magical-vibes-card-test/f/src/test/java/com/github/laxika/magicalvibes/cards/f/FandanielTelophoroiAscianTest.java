@@ -189,7 +189,7 @@ class FandanielTelophoroiAscianTest extends BaseCardTest {
 
         resolveEndStepTrigger();
         harness.handleMayAbilityChosen(player2, true);
-        harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
+        harness.handlePermanentChosen(player2, second.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(first).doesNotContain(second);
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(second.getCard());

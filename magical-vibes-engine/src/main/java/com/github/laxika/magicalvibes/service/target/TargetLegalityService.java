@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.filter.PlayerControlsCreaturesSharin
 import com.github.laxika.magicalvibes.model.filter.PlayerControlsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerHasNoCardsInHandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerWithoutMaxSpeedPredicate;
+import com.github.laxika.magicalvibes.model.filter.PlayerCanBeMadeToDiscardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerCanSearchTheirLibraryPredicate;
 import com.github.laxika.magicalvibes.service.library.LibrarySearchRestrictions;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -6467,6 +6468,8 @@ public class TargetLegalityService {
                     controllerId != null
                             && !controllerId.equals(targetPlayerId)
                             && gameQueryService.controlsMoreLandsThan(gameData, targetPlayerId, controllerId);
+            case PlayerCanBeMadeToDiscardPredicate ignored -> targetPlayerId != null
+                    && gameQueryService.canEffectCauseDiscard(gameData, targetPlayerId, controllerId);
             case PlayerCanSearchTheirLibraryPredicate ignored -> targetPlayerId != null
                     && LibrarySearchRestrictions.find(gameData, gameQueryService, targetPlayerId, targetPlayerId,
                             controllerId) == null;

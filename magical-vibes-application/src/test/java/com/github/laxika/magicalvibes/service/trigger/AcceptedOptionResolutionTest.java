@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.EachOpponentOfTriggeringPlayerMayDrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.EachPlayerMayEffect;
 import com.github.laxika.magicalvibes.model.effect.ExertAsItAttacksEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -74,7 +74,9 @@ class AcceptedOptionResolutionTest extends BaseCardTest {
     @DisplayName("\"Each of that player's opponents may draw a card\": the draw is made as the ability resolves")
     void opponentsDrawAsTheAbilityResolves() {
         Card storyteller = creature("Fixture Storyteller");
-        storyteller.addTrigger(Triggers.playerCastsSpell(), new EachOpponentOfTriggeringPlayerMayDrawCardEffect());
+        storyteller.addTrigger(Triggers.playerCastsSpell(), EachPlayerMayEffect.of(
+                Subjects.opponentsOf(Subjects.triggeringPlayer()), "Draw a card?",
+                players -> new DrawCardEffect(1, players)));
         harness.addToBattlefield(player1, storyteller);
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, List.of(new GrizzlyBears()));

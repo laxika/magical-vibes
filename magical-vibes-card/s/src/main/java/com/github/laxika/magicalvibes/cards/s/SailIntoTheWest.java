@@ -5,13 +5,16 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.VoteResult;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerMayDiscardHandThenDrawEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardHandEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.EachPlayerMayEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PlayerCanBeMadeToDiscardPredicate;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.VoteEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "LTC", collectorNumber = "68")
 @CardRegistration(set = "LTC", collectorNumber = "149")
@@ -29,6 +32,9 @@ public class SailIntoTheWest extends Card {
                 new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.CHOOSE)),
                 new ExileSpellEffect())));
         addSpellEffect(new ConditionalEffect(VoteResult.moreVotesOrTied(EMBARK),
-                new EachPlayerMayDiscardHandThenDrawEffect(7)));
+                EachPlayerMayEffect.of(
+                        Subjects.matching(Subjects.eachPlayer(), new PlayerCanBeMadeToDiscardPredicate()),
+                        "Discard your hand and draw seven cards?",
+                        players -> SequenceEffect.of(new DiscardHandEffect(players), new DrawCardEffect(7, players)))));
     }
 }

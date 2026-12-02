@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -98,7 +99,8 @@ class OsseousSticktwisterTest extends BaseCardTest {
     }
 
     @Test
-    void decliningDiscardStillAllowsSacrifice() {
+    @DisplayName("An opponent who declines the sacrifice is still offered the discard")
+    void decliningSacrificeStillAllowsDiscard() {
         harness.addToBattlefield(player1, new OsseousSticktwister());
         enableDelirium();
         harness.setHand(player2, List.of(new Shock()));
@@ -107,9 +109,11 @@ class OsseousSticktwisterTest extends BaseCardTest {
         resolveTrigger();
         harness.handleMayAbilityChosen(player2, false);
         harness.handleMayAbilityChosen(player2, true);
+        harness.handleCardChosen(player2, 0);
 
-        harness.assertInGraveyard(player2, "Grizzly Bears");
-        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+        harness.assertInGraveyard(player2, "Shock");
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
     }

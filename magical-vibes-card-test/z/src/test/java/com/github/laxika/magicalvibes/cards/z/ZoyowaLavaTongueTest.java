@@ -199,7 +199,7 @@ class ZoyowaLavaTongueTest extends BaseCardTest {
         resolveTrigger();
         harness.handleMayAbilityChosen(player2, false);
         harness.handleMayAbilityChosen(player2, true);
-        harness.handleMultiplePermanentsChosen(player2, List.of(land.getId()));
+        harness.handlePermanentChosen(player2, land.getId());
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
         harness.assertInGraveyard(player2, "Mountain");

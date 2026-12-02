@@ -153,3 +153,17 @@ nothing differs.
 **Needs.** Pair the substitutes with the replaced copies one to one, passing each the copied card of the copy it replaces, as
 Jinnie Fay's substitutes are. Test: in a three-player game, Esix replaces an encore creation and each substitute must attack a
 different opponent.
+
+## 12. "Each opponent may discard a card or sacrifice a permanent" pays as each opponent answers
+
+**Found:** 2026-12-02, refactors-to-do.md entry 16 step C15 (Zoyowa Lava-Tongue and Osseous Sticktwister onto
+`UnlessPaysEffect.eachUnless`)
+
+**Problem.** Both are `eachUnless(eachOpponent(), AnyOfCost.of(discard, sacrifice), players -> DealDamageEffect.to(players, …))`.
+An any-of ransom can't be `.payingTogether()`, so an opponent who chooses to discard or sacrifice does it right then, before
+the next opponent answers. Osseous Sticktwister's ruling has every opponent choose first (the discarded card unrevealed),
+and then all of the actions happen at once (CR 101.4). With one opponent nothing differs.
+
+**Needs.** Let `.payingTogether()` take an `AnyOfCost` whose alternatives are each payable together (a discard and a
+sacrifice), keeping the chosen alternative and its pick on the `UnlessAnswer`, and use it on both cards. Test: in a
+three-player game, the second opponent answers while the first opponent's chosen permanent is still on the battlefield.

@@ -2121,13 +2121,12 @@ Steps add notes here for later steps, under their number.
   - Their may answers (`LoseLifeUnlessPaysHandler`, `LoseLifeUnlessDiscardHandler`) run through
     `answerAskingDeathReplacementsFirst`: a declined or unpayable answer loses the life first (Rhystic Syphon's gain
     follows it), an accepted one only pays mana or starts the discard choice.
-  - Fandaniel's and Braids's resolutions (`EachOpponentMaySacrificeNontokenCreatureOrLoseLifeEffectHandler`,
-    `EachOpponentMaySacrificeMatchingPermanentOrLoseLifeAndControllerDrawsEffectHandler`), now marked, compute the
-    at-once losses of every opponent without a legal sacrifice first and ask them through
-    `askBeforeLifeLossesThatFollowAChange` before queuing any prompt, losing any life or drawing (Fandaniel's amount is
-    evaluated as its `LoseLifeEffect` evaluates it). Their declines (`EachOpponentMaySacrificeNontokenCreatureOrLoseLifeHandler`,
-    `EachOpponentMaySacrificeMatchingPermanentOrLoseLifeAndControllerDrawsChoiceHandler`) run the loss through
-    `answerAskingDeathReplacementsFirst` too; Braids's closes the window after the loss, before the draw.
+  - Braids's resolution (`EachOpponentMaySacrificeMatchingPermanentOrLoseLifeAndControllerDrawsEffectHandler`), now
+    marked, computes the at-once losses of every opponent without a legal sacrifice first and asks them through
+    `askBeforeLifeLossesThatFollowAChange` before queuing any prompt, losing any life or drawing. Its decline
+    (`EachOpponentMaySacrificeMatchingPermanentOrLoseLifeAndControllerDrawsChoiceHandler`) runs the loss through
+    `answerAskingDeathReplacementsFirst` too and closes the window after the loss, before the draw. (Fandaniel's
+    record, handled the same way, is now `UnlessPaysEffect.eachUnless`, refactors entry 16 C15.)
 - **Left**:
   - Life loss elsewhere: 82 files still call `applyLifeLoss` / `applySetLifeTotal` / `applyLifePayment` without being
     marked (same grep as in the eleventh part; the two Fandaniel / Braids may handlers above stay listed although their
