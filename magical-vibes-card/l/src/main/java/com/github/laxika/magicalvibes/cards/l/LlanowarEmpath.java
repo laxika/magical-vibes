@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.RevealTopCardMatchingToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -19,6 +21,7 @@ public class LlanowarEmpath extends Card {
         // If it's a creature card, put it into your hand.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new ScryEffect(2),
-                new RevealTopCardMatchingToHandEffect(new CardTypePredicate(CardType.CREATURE)));
+                new RevealTopCardOfLibraryEffect(Subjects.you()),
+                new PutCardsIntoHandEffect(Subjects.revealedThisWay(new CardTypePredicate(CardType.CREATURE))));
     }
 }

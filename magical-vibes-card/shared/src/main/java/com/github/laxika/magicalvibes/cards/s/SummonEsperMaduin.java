@@ -1,12 +1,13 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.RevealTopCardMatchingToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -25,7 +26,8 @@ public class SummonEsperMaduin extends Card {
 
     public SummonEsperMaduin() {
         addTrigger(Triggers.chapter(1),
-                new RevealTopCardMatchingToHandEffect(new CardIsPermanentPredicate()));
+                new RevealTopCardOfLibraryEffect(Subjects.you()),
+                new PutCardsIntoHandEffect(Subjects.revealedThisWay(new CardIsPermanentPredicate())));
         addTrigger(Triggers.chapter(2), new AwardManaEffect(ManaColor.GREEN, 2));
         addTrigger(Triggers.chapter(3),
                 BoostEffect.creaturesYouControl(2, 2, OTHER_CREATURES),

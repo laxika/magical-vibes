@@ -461,7 +461,7 @@ Steps add notes here for later steps, under their number.
 - Through `depart` now: `DestructionSupport.destroyBatch` / `destroyBatchCollecting` / `destroyBatchDestroyed`
   (via `departDestroyBatch`; intents `DepartureIntent.destroy(id, cantBeRegenerated)`; `died` = results that
   went to a graveyard plus tokens that ended in no zone), `performSimultaneousSacrifice` (via
-  `sacrificeTogether`), `SacrificeEachMatchingPermanentEffectHandler`, Make an Example's pile, the sacrificed
+  `sacrificeTogether`), `SacrificeSelfEffectHandler`'s set subjects, Make an Example's pile, the sacrificed
   pile of `completePileSeparationStep2`, and the Scapeshift and "sacrifice any number and record count"
   multi-choice completions.
 - Still on `performSimultaneousRemovals` (now package-private, snapshots only): exile/bounce callers, which

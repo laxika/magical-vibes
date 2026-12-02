@@ -1,9 +1,10 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.SacrificeEachMatchingPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNameInPredicate;
@@ -41,9 +42,11 @@ public class GolgothianSylex extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{1}",
-                List.of(new SacrificeEachMatchingPermanentEffect(new PermanentAllOfPredicate(List.of(
-                        new PermanentNameInPredicate(ANTIQUITIES_CARD_NAMES),
-                        new PermanentNotPredicate(new PermanentIsTokenPredicate()))))),
+                List.of(new SacrificeSelfEffect(Subjects.controlledBy(Subjects.eachPlayer(),
+                        new PermanentAllOfPredicate(List.of(
+                                new PermanentNameInPredicate(ANTIQUITIES_CARD_NAMES),
+                                new PermanentNotPredicate(new PermanentIsTokenPredicate())))),
+                        Subjects.eachPlayer())),
                 "{1}, {T}: Each nontoken permanent with a name originally printed in the Antiquities "
                         + "expansion is sacrificed by its controller."));
     }

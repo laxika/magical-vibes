@@ -802,6 +802,8 @@ public class DepartureService {
         boolean leaveBatch = departing.size() > 1;
         if (leaveBatch) {
             permanentRemovalService.beginPermanentLeaveBatch(gameData);
+            // One event, so a player who sacrifices several of them sacrificed "one or more permanents" once.
+            gameData.simultaneousSacrificeDepth++;
         }
         permanentRemovalService.beginDeathReplacementChoiceBatch(gameData);
         try {
@@ -817,6 +819,9 @@ public class DepartureService {
             // show what left together, so look-back abilities see it (CR 603.10a).
             if (leaveBatch) {
                 permanentRemovalService.endPermanentLeaveBatch(gameData);
+                if (--gameData.simultaneousSacrificeDepth == 0) {
+                    gameData.sacrificeBoonBatchPlayerIds.clear();
+                }
             }
             restore(gameData.simultaneousDyingPermanents, oldPermanents);
             restore(gameData.simultaneousDyingPermanentControllers, oldPermanentControllers);

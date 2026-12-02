@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.effect.RegenerateEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.RegenerateAllOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -29,7 +31,9 @@ public class FullMoonsRise extends Card {
                 null,
                 List.of(
                         new SacrificeSelfCost(),
-                        new RegenerateAllOwnCreaturesEffect(new PermanentHasSubtypePredicate(CardSubtype.WEREWOLF))
+                        RegenerateEffect.each(Subjects.controlledBy(Subjects.you(), new PermanentAllOfPredicate(List.of(
+                                new PermanentIsCreaturePredicate(),
+                                new PermanentHasSubtypePredicate(CardSubtype.WEREWOLF)))))
                 ),
                 "Sacrifice Full Moon's Rise: Regenerate all Werewolf creatures you control."
         ));

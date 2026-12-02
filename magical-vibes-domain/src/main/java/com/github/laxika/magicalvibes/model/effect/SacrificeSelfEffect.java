@@ -23,7 +23,12 @@ import java.util.Objects;
  * player, choose target permanent that player controls. Those players sacrifice those permanents", sacrificed by
  * {@code controllerOf(allTargets())}: each still legal target its controller sacrifices, all as one event; Vaevictis
  * Asmadi, the Dire) or {@link Subjects#triggeringAll()} ("sacrifice them" of a delayed ability about several
- * permanents: those the sacrificer controls, as one event; Depthshaker Titan).
+ * permanents: those the sacrificer controls, as one event; Depthshaker Titan) or a
+ * {@link Subjects#controlledBy(PlayerSubject, PermanentPredicate)} set ("each player sacrifices all lands they control",
+ * "each blocking creature is sacrificed by its controller": {@code controlledBy(eachPlayer(), filter)} sacrificed by
+ * {@code eachPlayer()}; "sacrifice all Reflections you control": {@code controlledBy(you(), filter)}): each permanent of
+ * the set whose controller is one of the sacrificers, sacrificed by that controller, all as one event (CR 701.21a,
+ * 101.4).
  *
  * <p>"Sacrifice it. If you do, ..." is this effect followed by a {@code ConditionalEffect} of
  * {@code HappenedThisWay.sacrificed()} (in a {@link SequenceEffect} where the steps must stay one effect); "when you
@@ -57,17 +62,20 @@ public record SacrificeSelfEffect(PermanentSubject subject,
                 || subject instanceof PermanentSubject.Target || subject instanceof PermanentSubject.AllTargets
                 || subject instanceof PermanentSubject.TriggeringOrSource
                 || subject instanceof PermanentSubject.TriggeringAll
+                || subject instanceof PermanentSubject.ControlledBy
                 || subject instanceof PermanentSubject.Granter
                 || subject instanceof PermanentSubject.ThisWay thisWay && thisWay.kind() == StepKind.CHOOSE)) {
             throw new IllegalArgumentException("Sacrifices the source, the triggering (or else the source), the "
-                    + "attached (now or at trigger), the granting, the chosen or the target permanent: " + subject);
+                    + "attached (now or at trigger), the granting, the chosen, the target or the controlled "
+                    + "permanents: " + subject);
         }
         if (targetFilter != null && !subject.declaresTarget()) {
             throw new IllegalArgumentException("A target filter needs a target subject: " + subject);
         }
         if (tokenForSacrificingPlayer != null
                 && (subject instanceof PermanentSubject.ThisWay || subject instanceof PermanentSubject.AllTargets
-                || subject instanceof PermanentSubject.TriggeringAll)) {
+                || subject instanceof PermanentSubject.TriggeringAll
+                || subject instanceof PermanentSubject.ControlledBy)) {
             throw new IllegalArgumentException("A token rider follows one named permanent: " + subject);
         }
     }

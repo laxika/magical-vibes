@@ -1,11 +1,17 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.RevealTopCardCreatureToBattlefieldElseGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -24,10 +30,16 @@ import java.util.List;
 @CardRegistration(set = "EVG", collectorNumber = "49")
 public class SkirkDrillSergeant extends Card {
 
-    private static final UnlessPaysEffect DRILL_SERGEANT_ABILITY = UnlessPaysEffect.youMayPay("{2}{R}", new RevealTopCardCreatureToBattlefieldElseGraveyardEffect(
-                    new CardAllOfPredicate(List.of(
-                            new CardIsPermanentPredicate(),
-                            new CardSubtypePredicate(CardSubtype.GOBLIN)))));
+    private static final CardPredicate GOBLIN_PERMANENT_CARD = new CardAllOfPredicate(List.of(
+            new CardIsPermanentPredicate(),
+            new CardSubtypePredicate(CardSubtype.GOBLIN)));
+
+    private static final UnlessPaysEffect DRILL_SERGEANT_ABILITY = UnlessPaysEffect.youMayPay("{2}{R}",
+            SequenceEffect.of(new RevealTopCardOfLibraryEffect(Subjects.you()),
+                    new PutCardsOntoBattlefieldEffect(Subjects.revealedThisWay(GOBLIN_PERMANENT_CARD))
+                            .underControlOf(Subjects.you()),
+                    new PutExiledCardsIntoOwnersGraveyardEffect(
+                            Subjects.revealedThisWay(new CardNotPredicate(GOBLIN_PERMANENT_CARD)))));
 
     public SkirkDrillSergeant() {
         // Whenever this creature or another Goblin dies, you may pay {2}{R}. If you do, reveal the

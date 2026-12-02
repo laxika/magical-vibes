@@ -1,8 +1,9 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.SacrificeEachMatchingPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.SpellsAndLandsWithSpecifiedNamesCantBePlayedEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
@@ -107,6 +108,7 @@ public class CityInABottle extends Card {
     public CityInABottle() {
         addStaticEffect(new SpellsAndLandsWithSpecifiedNamesCantBePlayedEffect(ARABIAN_NIGHTS_CARD_NAMES));
         addTrigger(Triggers.battlefieldHasAtLeast(1, OTHER_ARABIAN_NIGHTS_PERMANENT),
-                new SacrificeEachMatchingPermanentEffect(OTHER_ARABIAN_NIGHTS_PERMANENT));
+                new SacrificeSelfEffect(Subjects.controlledBy(Subjects.eachPlayer(), OTHER_ARABIAN_NIGHTS_PERMANENT),
+                        Subjects.eachPlayer()));
     }
 }

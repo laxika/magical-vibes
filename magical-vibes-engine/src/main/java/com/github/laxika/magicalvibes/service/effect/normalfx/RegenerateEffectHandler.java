@@ -10,11 +10,17 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.RegenerateEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+/**
+ * Gives a regeneration shield (CR 701.19a) to the source, its target or the creature its source is attached to, or, for
+ * a {@link RegenerateEffect#each} set, to each permanent of the set as the effect resolves.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -22,6 +28,7 @@ public class RegenerateEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
+    private final SubjectResolutionService subjectResolutionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -30,7 +37,10 @@ public class RegenerateEffectHandler implements NormalEffectHandlerBean {
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        
+        if (effect instanceof RegenerateEffect regenerate && regenerate.permanents() != null) {
+            regenerateEach(gameData, entry, regenerate);
+            return;
+        }
                 UUID regenerationTargetId = effect.targetSpec().selfTargeting()
                         && entry.getTriggeringCardId() != null
                         && entry.getSourcePermanentId() != null
@@ -75,6 +85,19 @@ public class RegenerateEffectHandler implements NormalEffectHandlerBean {
                 gameLogService.append(gameData, GameLog.cardThen(perm.getCard(), " gains a regeneration shield."));
                 log.info("Game {} - {} gains a regeneration shield", gameData.id, perm.getCard().getName());
     
+    }
+
+    /** Each permanent of the set gets its own plain shield, the set found once as the effect resolves. */
+    private void regenerateEach(GameData gameData, StackEntry entry, RegenerateEffect regenerate) {
+        List<Permanent> permanents = subjectResolutionService.permanents(gameData, entry, regenerate,
+                regenerate.permanents());
+        for (Permanent permanent : permanents) {
+            gameData.addEffectOnPermanent(entry, RegenerationShield.PLAIN, permanent.getId(),
+                    Duration.UNTIL_END_OF_TURN);
+        }
+        if (!permanents.isEmpty()) {
+            gameLogService.append(gameData, GameLog.text(permanents.size() + " permanent(s) gain a regeneration shield."));
+        }
     }
 
     /**

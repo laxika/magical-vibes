@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -11,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.effect.HandChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.RevealTargetHandEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -36,7 +37,7 @@ public class CloakAndDaggerEntwined extends Card {
         SpellTarget opponentTarget = target(opponentFilter);
         SpellTarget creatureTarget = target(creatureFilter, 0, 1);
 
-        RevealTargetHandEffect revealHand = new RevealTargetHandEffect();
+        RevealCardsFromHandEffect revealHand = RevealCardsFromHandEffect.hand(Subjects.targetPlayer());
         ChooseCardsFromTargetHandEffect exileFromHand = new ChooseCardsFromTargetHandEffect(
                 new Fixed(1), List.of(CardType.LAND), List.of(), HandChoiceDestination.EXILE,
                 true, null, 0, true, false, false, false, false);

@@ -19,7 +19,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 569 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 568 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
 ledger steps `entry 16 F1` to `entry 16 F5`); and 21 step-10 lines stay on their own records. The retired effect merge
 plan's sibling merges are all done (the last, `TapCreatureCost`, ledger step `entry 16 M16`). One line each: the class or
@@ -64,10 +64,10 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Draw: `EachOtherPlayerDrawsCardEffect` (the gift files: the owner's gift opponent).
 - Destroy and exile: `DestroyAllPermanentsEffect` (Seeds of Innocence's and Stench of Evil's per-destroyed riders), `ExileAllPermanentsEffect` (five one-card riders: source tracking, the upkeep return, perpetual changes, play permissions), `DestroyTargetPermanentThenEffect`, `ExileChosenPermanentsEffect`.
 - Conjure: `ConjureCardOntoBattlefieldEffect` (the `Supplier` draft path), `ConjureCardOntoBattlefieldForTriggeringPermanentControllerEffect` (one card), `ConjureCardToOpponentBattlefieldEffect` (gift), `ConjureDuplicateOntoBattlefieldEffect` (three cards).
-- Other: `SacrificeEachMatchingPermanentEffect` (7 cards), `RegenerateAllOwnCreaturesEffect` (6), the reveal heads, Mirrorform's copier set (`EachControlledPermanentBecomesCopyOfTargetNonAuraPermanentEffect`): not audited for a fold yet.
-- Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files).
+- Reveal heads (the Reveal records of three or more cards; audited in P7, which folded the mass sacrifice, mass regeneration, Mirrorform and five reveal heads): `RevealAnyNumberOfCardsFromHandEffect` (17: `ChooseCardEffect.upTo(cardsInHands(you(), filter), …)` + `RevealCardsFromHandEffect.cards(you(), cardsThisWay(CHOOSE))` would do the reveal, but each card's follow-up reads the count the record stores and has to move to `AmountThisWay` over REVEAL, Xyru Specter's counted filter too: not taken for size), `RevealUntilCountMatchingCardsToBattlefieldRestOnBottomRandomEffect` (6: `RevealCardsFromTopUntilEffect` with a match count + a choose-any-number of the matches + the put + the random bottom; not taken for size), `RevealCardsChooseOneToDiscardEffect` (8: the target chooses X cards of their hand to reveal, `ChooseCardEffect.exactly(…).by(targetPlayer())`, but `exactly` takes an int and X is a `DynamicAmount`, Hollow Specter's paid X, Disciple of Phenax's devotion), `RevealTopCardsOfChosenTypeToHandRestEffect` (3: `ChooseCardTypeAtResolutionEffect` offers every card type, Winding Way's is "creature or land"), `RevealTopCardMayPlayFreeEffect` (4) and `RevealUntilCardPredicateMayCastWithoutPayingManaEffect` (4): a free cast or play of a revealed library card, no CAST step (as `CastTargetInstantOrSorceryFromGraveyardEffect`).
+- Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files); checked in P7: `RevealSubtypeOrEntersTappedEffect` (an as-enters replacement read by battlefield entry, 21 lands, as its counters twin), `RevealDrawnCardsEffect` (a static read by `DrawService` as each card is drawn), the reveal costs `RevealCardFromHandCost`, `RevealXCardsFromHandCost`, `RevealChosenPlayerCost` (paid before the ability is on the stack, not steps).
 
-#### Blocked records by cause (569)
+#### Blocked records by cause (568)
 
 #### The first half prompts mid-step (blocked-step-model) (24)
 
@@ -190,7 +190,7 @@ over `acceptedPlayers()`).
 - `ShuffleTargetPermanentsThenEachControllerMayCastEffect`: Guff Rewrites History: each player who controlled a shuffled permanent may cast the nonland card they exiled for free: a resolution cast offered to several players in turn, which no step does.
 - `TargetPlayerExilesFromHandEffect`: each has its own per-player choose-then-exile loop and riders (play permission, return on leave, face down).
 
-#### A subject or step result that does not exist yet (70)
+#### A subject or step result that does not exist yet (69)
 
 - `ActivePlayerReturnsCardFromGraveyardToHandEffect`: declares the player target the trigger restricts, but the recorded active player returns: no subject for that player, and another return path (Oath of Ghouls).
 - `AnimateChosenOwnPermanentEffect`: Turbocharged Escape's 'it perpetually becomes an artifact creature' needs a card subject naming a chosen permanent's card (cardsThisWay(CHOOSE) names chosen cards only); one user, no ledger row waits for that subject.
@@ -224,7 +224,6 @@ over `acceptedPlayers()`).
 - `DestroyTargetPermanentThenPerpetuallyBoostEffect`: the hidden-zone logging decision (2026-11-23) settles its log, but Territorial Strike still waits on a part: the boost goes to the beheld object (StackEntry.beholdCardId, a permanent or a card in hand), which no subject names and which only this handler ….
 - `DiscardCardThenEffect`: 41 of its 70 cards split (the same-resolution 'if you do' / 'then' ones: DiscardEffect[.matching] + ConditionalEffect(HappenedThisWay.discarded() | toACard(DISCARD, kind))).
 - `DubiousChallengeEffect`: left. No step looks at the top N cards of a library and exiles up to M matching cards from among them, the rest staying in the library, recording EXILE: LookAtTopCardsEffect has no stay-in-library rest and records no EXILE.
-- `EachControlledPermanentBecomesCopyOfTargetNonAuraPermanentEffect`: a set of copiers: the copier subject of the copy verb, which step 10 decides with the human sign-off (Mirrorform).
 - `EachPlayerShufflesOwnedCreaturesIntoLibraryThenRevealsCreatureEffect`: the shuffle step takes no permanent filter and records no nontoken per player for "each player who shuffled a nontoken creature this way"; one card (Collision of Realms).
 - `EnchantedCreatureFightsTargetCreatureEffect`: goes through FightSupport, the source sibling does not: one path, then a fighter subject.
 - `ExileOneOfCombatOpponentsAndTrackWithSourceEffect`: ExileChosenPermanentsEffect chooses among permanents you control; no subject names the creatures that blocked or were blocked by the trigger's creature; one card (Godsend).
@@ -246,7 +245,7 @@ over `acceptedPlayers()`).
 - `PerpetuallyMakeMatchingHandAndLibraryCardsCreatureEffect`: the handler now records the changes in the perpetual stores (types and Treefolk through PerpetuallyGrantCardCharacteristicsEffectHandler.grant, base P/T, keywords) instead of exchanging cards, so a copy copies the printed Forest (CR 707.2).
 - `PerpetualReduceRandomGreatestManaValueCreatureCardCostEffect`: Fuel Tank Feaster: 'a random creature card with the greatest mana value among creature cards in your hand' has no card predicate for the greatest mana value among the cards a subject names; one user.
 - `PhaseOutSelfAndCombatOpponentEffect`: source and combat opponent (Dream Fighter): folds into PhaseOutEffect(allOf(source(), ...)) once the block trigger records the opponent as a subject can read it; not checked here.
-- `PlayerChoosesUpToPermanentsThenSacrificesRestEffect`: Archfiend of Depravity: no verb sacrifices the set a subject names (SacrificeSelfEffect takes one permanent, SacrificeEachMatchingPermanentEffect a filter that reads no step result), so except(controlledBy(that player, creature), thisWay(CHOOSE)) has no ….
+- `PlayerChoosesUpToPermanentsThenSacrificesRestEffect`: Archfiend of Depravity: SacrificeSelfEffect sacrifices a controlledBy set since entry 16 P7 (each permanent by its controller, one event), but not an except(controlledBy(that player, creature), thisWay(CHOOSE)) set: accepting Except over a controlledBy set folds it.
 - `PlayersLoseLifeEffect`: engine-internal step with players and amounts fixed; not a subject.
 - `PreventCombatDamageFromAttackingCreaturesUnlessPaysEffect`: left: forEach fits but PreventDamageEffect takes scopes, not subjects ('prevent all combat damage that would be dealt by that creature this turn' over thisWay(CHOOSE)); AssignNoCombatDamageEffect differs (unpreventable damage); a one-card subject (Heroism).
 - `PutCardToBattlefieldThenEffect`: the hand subject and the put step's RETURN exist; left: eight cards whose then-effects read the chosen card's id through the carrier entry, and attacking entry, which the put step lacks.

@@ -221,6 +221,11 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `eachTargetMatching(filter)` over `allTargets([filter])` (a resolution-time filter); a set's filter bound as it applies (CR 608.2h);
   `sweepsBoard()` / `setFilter()`; every batch records DESTROY departures, kept per kind (`ResolutionResults.departures(kind)`,
   `departureOf(id)`). `ExileTargetPermanentEffect.all(filter)` (run K2): a set exile is one occurrence (CR 603.2c).
+- `SacrificeSelfEffect` over a set (entry 16 P7): `(controlledBy(players, filter), sacrificers)` is "each player sacrifices all [filter]
+  they control" / "each [filter] permanent is sacrificed by its controller": every permanent of the set whose controller is a sacrificer,
+  sacrificed by that controller, all as one event (CR 701.21a, 101.4) and one SACRIFICE step. A departure batch of several permanents is
+  one sacrifice event per player (`DepartureService` keeps `simultaneousSacrificeDepth` up while it departs), so "whenever you sacrifice
+  one or more permanents" fires once. `RegenerateEffect.each(subject)` (P7): a plain shield on each permanent of a set (CR 701.19a).
 - `PutCardsOntoBattlefieldEffect` (run R2): "return this card / it to the battlefield" over `sourceObjectCard()` (a copy returns its
   copying card), "that card" over `triggeringCards()`; `withCounters(kind, DynamicAmount)` worked out once before any card moves (CR 608.2h);
   a later step names the returned permanent with `returnedThisResolution()`.

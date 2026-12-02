@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -9,7 +15,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.RevealTopCardLandToBattlefieldElseToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
@@ -25,11 +30,16 @@ import java.util.Set;
 public class NissaSageAnimist extends Card {
 
     public NissaSageAnimist() {
+        CardPredicate landCard = new CardTypePredicate(CardType.LAND);
         // +1: Reveal the top card of your library. If it's a land card, put it onto the battlefield.
         //     Otherwise, put it into your hand.
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new RevealTopCardLandToBattlefieldElseToHandEffect()),
+                List.of(new RevealTopCardOfLibraryEffect(Subjects.you()),
+                        new PutCardsOntoBattlefieldEffect(Subjects.revealedThisWay(landCard))
+                                .underControlOf(Subjects.you()),
+                        new PutCardsIntoHandEffect(Subjects.revealedThisWay(
+                                new CardNotPredicate(landCard)))),
                 "+1: Reveal the top card of your library. If it's a land card, put it onto the "
                         + "battlefield. Otherwise, put it into your hand."
         ));

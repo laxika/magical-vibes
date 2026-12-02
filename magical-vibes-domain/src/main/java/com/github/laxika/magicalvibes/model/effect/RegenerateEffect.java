@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import java.util.Objects;
+
 /**
  * Grants a regeneration shield (CR 701.19a): a floating {@code RegenerationShield} on the permanent until end of turn.
  * <p>
@@ -24,6 +26,13 @@ package com.github.laxika.magicalvibes.model.effect;
  * {@code gainControlOnRegenerate} is Debt of Loyalty's rider: "You gain control of that creature if
  * it regenerates this way." Same shield-tagging pattern (rider {@code GAIN_CONTROL}); control goes to the
  * shield's controller, this spell's controller.
+ * <p>
+ * {@code permanents}, when set ({@link #each}), names the permanents regenerated instead of the source or target: "regenerate
+ * each creature you control" is {@code each(creaturesYouControl())}, "regenerate all Werewolf creatures you control"
+ * {@code each(controlledBy(you(), Werewolf creature))}, and "also regenerate each other creature you control" after
+ * "regenerate target creature" {@code each(except(creaturesYouControl(), targetDeclaredElsewhere()))} (Dark Dabbling).
+ * The set is found once as the effect resolves (CR 608.2h) and each permanent in it gets its own plain shield
+ * (CR 701.19a); it declares no target and takes none of the riders.
  */
 public record RegenerateEffect(
         boolean targetsPermanent,
@@ -31,11 +40,38 @@ public record RegenerateEffect(
         boolean putMinusOneCounterOnRegenerate,
         boolean regeneratesEnchantedCreature,
         boolean gainControlOnRegenerate,
-        boolean putPlusOnePlusOneCounterOnRegenerate
+        boolean putPlusOnePlusOneCounterOnRegenerate,
+        PermanentSubject permanents
 ) implements RegenerationEffect, AttachedPermanentSelfTargetingEffect {
+
+    public RegenerateEffect {
+        if (permanents != null && (targetsPermanent || opponentMayDrawOnRegenerate || putMinusOneCounterOnRegenerate
+                || regeneratesEnchantedCreature || gainControlOnRegenerate || putPlusOnePlusOneCounterOnRegenerate)) {
+            throw new IllegalArgumentException("A regenerated set takes no target and no rider: " + permanents);
+        }
+        if (permanents != null && permanents.declaresTarget()) {
+            throw new IllegalArgumentException("A regenerated set declares no target: " + permanents);
+        }
+    }
+
+    public RegenerateEffect(boolean targetsPermanent,
+                            boolean opponentMayDrawOnRegenerate,
+                            boolean putMinusOneCounterOnRegenerate,
+                            boolean regeneratesEnchantedCreature,
+                            boolean gainControlOnRegenerate,
+                            boolean putPlusOnePlusOneCounterOnRegenerate) {
+        this(targetsPermanent, opponentMayDrawOnRegenerate, putMinusOneCounterOnRegenerate,
+                regeneratesEnchantedCreature, gainControlOnRegenerate, putPlusOnePlusOneCounterOnRegenerate, null);
+    }
 
     public RegenerateEffect() {
         this(false, false, false, false, false, false);
+    }
+
+    /** "Regenerate each creature you control": each permanent {@code permanents} names gets a shield. */
+    public static RegenerateEffect each(PermanentSubject permanents) {
+        return new RegenerateEffect(false, false, false, false, false, false,
+                Objects.requireNonNull(permanents, "permanents"));
     }
 
     public RegenerateEffect(boolean targetsPermanent) {
@@ -74,6 +110,9 @@ public record RegenerateEffect(
 
     @Override
     public TargetSpec targetSpec() {
+        if (permanents != null) {
+            return TargetSpec.NONE;
+        }
         if (targetsPermanent) {
             return TargetSpec.benign(TargetPredicates.permanent());
         }

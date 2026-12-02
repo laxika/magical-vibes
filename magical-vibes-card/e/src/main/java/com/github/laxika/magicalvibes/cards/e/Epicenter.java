@@ -1,11 +1,11 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeEachMatchingPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -22,7 +22,7 @@ public class Epicenter extends Card {
         // sees the threshold state from before any sacrifice.
         addSpellEffect(new ConditionalEffect(
                 threshold,
-                new SacrificeEachMatchingPermanentEffect(land)));
+                new SacrificeSelfEffect(Subjects.controlledBy(Subjects.eachPlayer(), land), Subjects.eachPlayer())));
         addSpellEffect(new ConditionalEffect(
                 new NotCondition(threshold),
                 new SacrificePermanentsEffect(1, land, Subjects.targetPlayer())));

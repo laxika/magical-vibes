@@ -1,8 +1,15 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.RevealTopCardLandToBattlefieldElseToHandEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -20,7 +27,12 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class CoilingOracle extends Card {
 
     public CoilingOracle() {
+        CardPredicate landCard = new CardTypePredicate(CardType.LAND);
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new RevealTopCardLandToBattlefieldElseToHandEffect());
+                new RevealTopCardOfLibraryEffect(Subjects.you()),
+                new PutCardsOntoBattlefieldEffect(Subjects.revealedThisWay(landCard))
+                        .underControlOf(Subjects.you()),
+                new PutCardsIntoHandEffect(Subjects.revealedThisWay(
+                        new CardNotPredicate(landCard))));
     }
 }

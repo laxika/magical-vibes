@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -8,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffe
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReadAheadEffect;
-import com.github.laxika.magicalvibes.model.effect.RevealTopCardMatchingToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
@@ -33,7 +36,8 @@ public class UrzaAssemblesTheTitans extends Card {
         addTrigger(Triggers.chapter(1),
                 new ScryEffect(4),
                 new MayEffect(
-                        new RevealTopCardMatchingToHandEffect(planeswalker),
+                        SequenceEffect.of(new RevealTopCardOfLibraryEffect(Subjects.you()),
+                                new PutCardsIntoHandEffect(Subjects.revealedThisWay(planeswalker))),
                         "Reveal the top card of your library?"
                 ));
 

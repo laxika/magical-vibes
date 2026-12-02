@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 /**
  * "You may cast a [filter] spell from among the cards in target player's hand without paying its
- * mana cost." (Mindclaw Shaman, paired with {@link RevealTargetHandEffect} for the reveal.)
+ * mana cost." (Mindclaw Shaman, paired with {@code RevealCardsFromHandEffect.hand(targetPlayer())} for the reveal.)
  * The {@link #damagedPlayer()} form uses the player dealt combat damage as non-targeting context.
  *
  * <p>Same may-cast routing as {@link MayCastAnySpellFromHandWithoutPayingManaCostEffect}, but the

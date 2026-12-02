@@ -1,9 +1,10 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.FlipCoinWinEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeEachMatchingPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsBlockedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsBlockingPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -16,7 +17,11 @@ public class TideOfWar extends Card {
         // creature is sacrificed by its controller. If you lose the flip, each blocked creature is
         // sacrificed by its controller.
         addTrigger(Triggers.creaturesBlock(), new FlipCoinWinEffect(
-                new SacrificeEachMatchingPermanentEffect(new PermanentIsBlockingPredicate()),
-                new SacrificeEachMatchingPermanentEffect(new PermanentIsBlockedPredicate())));
+                new SacrificeSelfEffect(
+                        Subjects.controlledBy(Subjects.eachPlayer(), new PermanentIsBlockingPredicate()),
+                        Subjects.eachPlayer()),
+                new SacrificeSelfEffect(
+                        Subjects.controlledBy(Subjects.eachPlayer(), new PermanentIsBlockedPredicate()),
+                        Subjects.eachPlayer())));
     }
 }

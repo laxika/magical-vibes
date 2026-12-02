@@ -37,7 +37,9 @@ import java.util.UUID;
  * player who controlled the permanent as it was sacrificed, once it has left. A {@code thisWay(CHOOSE)} subject names
  * every permanent chosen ("that player sacrifices all permanents in the pile of their choice"): those of them the
  * sacrificer controls leave as one event (CR 101.4), as do those of a {@code triggeringAll()} subject; an {@code allTargets()} subject names every still legal target,
- * each sacrificed by its controller when that player is one of the sacrificers, as one event.
+ * each sacrificed by its controller when that player is one of the sacrificers, as one event, and a {@code controlledBy}
+ * subject every permanent of its set, found once as the step begins, sacrificed the same way ("each player sacrifices
+ * all lands they control").
  */
 @Component
 @RequiredArgsConstructor
@@ -70,8 +72,9 @@ public class SacrificeSelfEffectHandler implements NormalEffectHandlerBean, Asks
             sacrificeAllChosen(gameData, entry, sacrifice);
             return;
         }
-        if (sacrifice.subject() instanceof PermanentSubject.AllTargets) {
-            sacrificeAllTargets(gameData, entry, sacrifice);
+        if (sacrifice.subject() instanceof PermanentSubject.AllTargets
+                || sacrifice.subject() instanceof PermanentSubject.ControlledBy) {
+            sacrificeEachByItsController(gameData, entry, sacrifice);
             return;
         }
         Permanent sacrificed = subjectResolutionService.permanent(gameData, entry, effect, sacrifice.subject());
@@ -118,22 +121,27 @@ public class SacrificeSelfEffectHandler implements NormalEffectHandlerBean, Asks
     }
 
     /**
-     * Every still legal target whose controller is one of the sacrificers, sacrificed by that controller, as one batch
-     * ("those players sacrifice those permanents").
+     * Every permanent of the set whose controller is one of the sacrificers, sacrificed by that controller, as one batch:
+     * the still legal targets ("those players sacrifice those permanents") or the controlled permanents ("each player
+     * sacrifices all lands they control").
      */
-    private void sacrificeAllTargets(GameData gameData, StackEntry entry, SacrificeSelfEffect sacrifice) {
+    private void sacrificeEachByItsController(GameData gameData, StackEntry entry, SacrificeSelfEffect sacrifice) {
         List<UUID> sacrificers = subjectResolutionService.players(gameData, entry, sacrifice, sacrifice.sacrificer());
+        boolean targets = sacrifice.subject().declaresTarget();
         List<DepartureIntent> intents = new ArrayList<>();
-        for (Permanent target : subjectResolutionService.permanents(gameData, entry, sacrifice, sacrifice.subject())) {
-            UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
+        for (Permanent permanent : subjectResolutionService.permanents(gameData, entry, sacrifice,
+                sacrifice.subject())) {
+            UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
             if (controllerId == null || !sacrificers.contains(controllerId)
-                    || !isStillLegalTarget(gameData, entry, sacrifice, target)
-                    || gameQueryService.cantBeSacrificed(gameData, target)
+                    || targets && !isStillLegalTarget(gameData, entry, sacrifice, permanent)
+                    || gameQueryService.cantBeSacrificed(gameData, permanent)
                     || !gameQueryService.canEffectCauseSacrifice(gameData, controllerId, entry.getControllerId())) {
                 continue;
             }
-            rememberTarget(gameData, entry, target, controllerId);
-            intents.add(DepartureIntent.sacrifice(target.getId()));
+            if (targets) {
+                rememberTarget(gameData, entry, permanent, controllerId);
+            }
+            intents.add(DepartureIntent.sacrifice(permanent.getId()));
         }
         if (intents.isEmpty()) {
             entry.recordDepartures(List.of());

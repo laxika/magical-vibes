@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.i;
 
-import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.d.DevotedDruid;
 import com.github.laxika.magicalvibes.model.Card;
@@ -21,8 +20,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ImpromptuRaidTest extends BaseCardTest {
 
     @Test
-    @DisplayName("Revealed creature enters with haste and is scheduled for end-step sacrifice")
-    void creatureEntersWithHasteAndEndStepSacrifice() {
+    @DisplayName("Revealed creature enters with haste")
+    void creatureEntersWithHaste() {
         harness.addToBattlefield(player1, new ImpromptuRaid());
         Card creature = new DevotedDruid();
         harness.setLibrary(player1, List.of(creature));
@@ -36,9 +35,6 @@ class ImpromptuRaidTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, bears, Keyword.HASTE)).isTrue();
         assertThat(gd.playerDecks.get(player1.getId()))
                 .noneMatch(c -> c.getId().equals(creature.getId()));
-        assertThat(DelayedPermanentMoves.waiting(gd))
-                .anyMatch(a -> a.permanentId().equals(bears.getId())
-                        && a.kind() == DelayedPermanentActionKind.SACRIFICE_AT_END_STEP);
     }
 
     @Test

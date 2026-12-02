@@ -1,10 +1,11 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.RegenerateEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.RegenerateAllOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -22,7 +23,7 @@ public class LoxodonHierarch extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{G}{W}",
-                List.of(new SacrificeSelfCost(), new RegenerateAllOwnCreaturesEffect()),
+                List.of(new SacrificeSelfCost(), RegenerateEffect.each(Subjects.creaturesYouControl())),
                 "{G}{W}, Sacrifice Loxodon Hierarch: Regenerate each creature you control."
         ));
     }

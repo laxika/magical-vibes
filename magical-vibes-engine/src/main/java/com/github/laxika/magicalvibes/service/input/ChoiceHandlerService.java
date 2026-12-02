@@ -6025,9 +6025,11 @@ public class ChoiceHandlerService {
                         + " for whether the controller has a card named \"" + ctx.chosenName() + "\"."));
 
         List<com.github.laxika.magicalvibes.model.effect.CardEffect> revealEffects = guessedWrong
-                ? List.of(new com.github.laxika.magicalvibes.model.effect.RevealTargetHandEffect(),
+                ? List.of(com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect.hand(
+                                com.github.laxika.magicalvibes.model.effect.Subjects.you()),
                         new com.github.laxika.magicalvibes.model.effect.DrawCardEffect())
-                : List.of(new com.github.laxika.magicalvibes.model.effect.RevealTargetHandEffect());
+                : List.of(com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect.hand(
+                        com.github.laxika.magicalvibes.model.effect.Subjects.you()));
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 ctx.sourceCard(),
                 ctx.controllerId(),
