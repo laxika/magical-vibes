@@ -13687,7 +13687,8 @@ public class GameQueryService {
         }
         if (isCombatDamage
                 && gameData.hasPreventionOnPermanent(creature.getId(), true,
-                PreventionScope.ALL_BY_TARGET_CREATURES, PreventionScope.ALL_BY_SELF)) {
+                PreventionScope.ALL_BY_TARGET_CREATURES, PreventionScope.ALL_BY_PERMANENTS,
+                PreventionScope.ALL_BY_SELF)) {
             return true;
         }
         if (isCombatDamage && gameData.combatDamageExemptPredicate != null

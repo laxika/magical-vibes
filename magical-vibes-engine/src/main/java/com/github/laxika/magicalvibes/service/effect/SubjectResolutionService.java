@@ -1911,6 +1911,9 @@ public class SubjectResolutionService {
         if (subject instanceof PermanentSubject.AttachedToPlayers attached) {
             return attachedToPlayers(ctx, attached);
         }
+        if (subject instanceof PermanentSubject.BlockersOf blockers) {
+            return blockersOf(ctx, blockers);
+        }
         List<Permanent> live = new ArrayList<>();
         for (UUID id : ids(ctx, subject)) {
             Permanent permanent = gameQueryService.findPermanentById(ctx.gameData(), id);
@@ -1961,6 +1964,9 @@ public class SubjectResolutionService {
                     .map(Permanent::getId)
                     .toList();
             case PermanentSubject.AttachedToPlayers attached -> attachedToPlayers(ctx, attached).stream()
+                    .map(Permanent::getId)
+                    .toList();
+            case PermanentSubject.BlockersOf blockers -> blockersOf(ctx, blockers).stream()
                     .map(Permanent::getId)
                     .toList();
             case PermanentSubject.AllOf allOf -> {
@@ -2513,6 +2519,31 @@ public class SubjectResolutionService {
         for (UUID playerId : apnapOrder(ctx.gameData())) {
             for (Permanent permanent : ctx.gameData().playerBattlefields.getOrDefault(playerId, List.of())) {
                 if (permanent.getAttachedTo() != null && hosts.contains(permanent.getAttachedTo())
+                        && predicateEvaluationService.matchesPermanentPredicate(permanent, subject.filter(),
+                        filterContext)) {
+                    matching.add(permanent);
+                }
+            }
+        }
+        return matching;
+    }
+
+    /** Every matching creature blocking one of the named permanents that are on the battlefield (CR 509.1g). */
+    private List<Permanent> blockersOf(Context ctx, PermanentSubject.BlockersOf subject) {
+        Set<UUID> blocked = new LinkedHashSet<>();
+        for (Permanent permanent : livePermanents(ctx, subject.blocked())) {
+            blocked.add(permanent.getId());
+        }
+        if (blocked.isEmpty()) {
+            return List.of();
+        }
+        FilterContext filterContext = filterContext(ctx);
+        List<Permanent> matching = new ArrayList<>();
+        for (UUID playerId : apnapOrder(ctx.gameData())) {
+            for (Permanent permanent : ctx.gameData().playerBattlefields.getOrDefault(playerId, List.of())) {
+                if (permanent.isBlocking()
+                        && permanent.getBlockingTargetIds().stream().anyMatch(blocked::contains)
+                        && gameQueryService.isCreature(ctx.gameData(), permanent)
                         && predicateEvaluationService.matchesPermanentPredicate(permanent, subject.filter(),
                         filterContext)) {
                     matching.add(permanent);

@@ -26,7 +26,7 @@ All paths relative to `cards/`.
 
 | Planeswalker with opponent damage, filtered graveyard permission, and temporary hand free-cast permission | `c/ChandraFlamesCatalyst.java` | +1 `DealDamageEffect.to(EACH_OPPONENT, 3)`. −2 `AllowCastTargetCardFromGraveyardThisTurnEffect(red instant-or-sorcery, CONTROLLERS_GRAVEYARD, true)`. −8 `DiscardHandEffect()` + `DrawCardEffect(7)` + `GrantStaticEffectToPlayerEffect.untilEndOfTurn(new AlternativeCostForSpellsEffect("{0}", null, null, false, true))`; the latter is a turn-scoped permission floated on the player, not an emblem |
 
-| Sacrifice white creature + per-attacking-red-creature payment | `h/Heroism.java` | SacrificePermanentCost(creature + WHITE, "Sacrifice a white creature") + PreventCombatDamageFromAttackingCreaturesUnlessPaysEffect(attacking creature + RED, "{2}{R}") - each matching attacker controller independently pays or that creature deals no combat damage this turn |
+| Sacrifice white creature + per-attacking-red-creature payment | `h/Heroism.java` | SacrificePermanentCost(creature + WHITE, "Sacrifice a white creature") + `UnlessPaysEffect.forEach(attacking red creatures, controllerOf(them), PayManaCost("{2}{R}"), PreventDamageEffect::allCombatBy)` - each matching attacker's controller pays or that creature deals no combat damage this turn |
 
 | Planeswalker with source-tracked exile, filtered X return, and opponent hand/graveyard exile | `a/AshiokNightmareWeaver.java` | `ExileTopCardsToSourceEffect(... TARGET_OPPONENT, true)` + `ReturnCardExiledWithSourceToBattlefieldEffect(CardTypePredicate(CREATURE), true, NIGHTMARE)` + `ExileTargetPlayerHandEffect.handsOfWithSource(eachOpponent())` + `ExileGraveyardCardsEffect(ALL_OPPONENTS)` |
 

@@ -75,6 +75,32 @@ class SeasonOfTheBoldTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The spell-cast mode lasts through the end of your next turn")
+    void spellCastModeLastsThroughYourNextTurn() {
+        cast(mode(2));
+
+        endTurn();
+        assertThat(gd.activePlayerId).isEqualTo(player2.getId());
+        assertThat(gd.temporaryGlobalTriggeredAbilities).hasSize(1);
+        endTurn();
+        assertThat(gd.activePlayerId).isEqualTo(player1.getId());
+        assertThat(gd.temporaryGlobalTriggeredAbilities).hasSize(1);
+
+        Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castInstant(player1, 0, player2.getId());
+        harness.handlePermanentChosen(player1, bear.getId());
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+
+        endTurn();
+
+        assertThat(gd.temporaryGlobalTriggeredAbilities).isEmpty();
+    }
+
+    @Test
     void canChooseNoModes() {
         Card topCard = new Plains();
         harness.setLibrary(player1, List.of(topCard));
@@ -249,5 +275,15 @@ class SeasonOfTheBoldTest extends BaseCardTest {
 
     private static int mode(int... modeIndices) {
         return ChooseOneEffect.encodeBudgetedModeSelection(5, List.of(1, 2, 3), modeIndices);
+    }
+
+    private void endTurn() {
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
     }
 }

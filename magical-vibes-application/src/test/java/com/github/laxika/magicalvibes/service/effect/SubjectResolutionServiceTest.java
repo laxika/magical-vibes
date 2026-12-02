@@ -61,6 +61,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -161,6 +163,65 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         Permanent attachment = addCreatureReady(controller, aura);
         attachment.setAttachedTo(host.getId());
         return attachment;
+    }
+
+    @Nested
+    @DisplayName("blockersOf(blocked, filter)")
+    class BlockersOf {
+
+        private Permanent attacker(Player controller) {
+            Permanent attacker = addCreatureReady(controller, new GrizzlyBears());
+            attacker.setAttacking(true);
+            return attacker;
+        }
+
+        private Permanent blocker(Player controller, Permanent blocked) {
+            Permanent blocker = addCreatureReady(controller, new GrizzlyBears());
+            blocker.setBlocking(true);
+            blocker.addBlockingTargetId(blocked.getId());
+            return blocker;
+        }
+
+        @Test
+        @DisplayName("Names each matching creature blocking one of the named permanents, and no other")
+        void blockersOfTheNamedPermanents() {
+            Permanent blockedAttacker = attacker(player2);
+            Permanent otherAttacker = attacker(player2);
+            Permanent ownBlocker = blocker(player1, blockedAttacker);
+            Permanent opponentsBlocker = blocker(player2, blockedAttacker);
+            Permanent otherBlocker = blocker(player1, otherAttacker);
+            Permanent bystander = addCreatureReady(player1, new GrizzlyBears());
+
+            assertThat(permanents(entry(player1, blockedAttacker.getId(), null), Subjects.blockersOf(target(),
+                    new PermanentControlledBySourceControllerPredicate())))
+                    .containsExactly(ownBlocker)
+                    .doesNotContain(opponentsBlocker, otherBlocker, bystander);
+        }
+
+        @Test
+        @DisplayName("Names nothing once the blocked permanent left the battlefield")
+        void nothingOnceTheBlockedPermanentLeft() {
+            Permanent blockedAttacker = attacker(player2);
+            blocker(player1, blockedAttacker);
+            StackEntry entry = entry(player1, blockedAttacker.getId(), null);
+            leaveBattlefield(blockedAttacker);
+
+            assertThat(permanents(entry, Subjects.blockersOf(target(), new PermanentTruePredicate()))).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Is narrowed by an effect's own filter")
+        void narrowedByAFilter() {
+            Permanent blockedAttacker = attacker(player2);
+            Permanent ownBlocker = blocker(player1, blockedAttacker);
+            Permanent opponentsBlocker = blocker(player2, blockedAttacker);
+
+            assertThat(permanents(entry(player1, blockedAttacker.getId(), null), Subjects.narrowed(
+                    Subjects.blockersOf(target(), new PermanentTruePredicate()),
+                    new PermanentControlledBySourceControllerPredicate())))
+                    .containsExactly(ownBlocker)
+                    .doesNotContain(opponentsBlocker);
+        }
     }
 
     @Nested

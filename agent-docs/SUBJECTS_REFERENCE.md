@@ -37,6 +37,7 @@ resolver's static entry point rejects the others).
 | `named(permanentId)` | "that creature" bound by an engine-built effect to one permanent as it resolves (`PhaseOutAttackingCreatureAtEndOfCombatEffect`, the attached Aura of a returned creature; a permanent that left and came back is not named). A delayed ability made about another permanent than its event's ("when this leaves the battlefield or becomes untapped, remove all -1/-1 counters from the creature", Giant Oyster) names it as `triggering()` instead (`RegisterDelayedEventTriggerEffect.about…`) | no | no |
 | `controlledBy(players, filter)` | "each creature you control", "all creatures", "each land target player controls" (the filter knows the source, X, the defending player, the triggering player and permanent: "tap all lands that player controls") | only if `players` targets | if `players` may |
 | `ownedBy(players, filter)` | "all artifacts target player owns" (each matching permanent whose card's owner is one of `players`, whoever controls it; the effect declares a player target) | no | if `players` may |
+| `blockersOf(blocked, filter)` | "creatures you control blocking that creature" (each matching creature blocking one of the named permanents still on the battlefield, found as the effect applies; the blockers are not targeted; Tidal Flats over `thisWay(CHOOSE)`) | no | if `blocked` may |
 | `attachmentsOf(permanents, filter)` | "all Auras attached to target permanent" (each matching permanent attached to one of the named permanents still on the battlefield; the attachments are not targeted) | no | if `permanents` may |
 | `attachedToPlayers(players, filter)` | "each Curse attached to enchanted player" (each matching permanent attached to one of the named players, whoever controls it; nothing is targeted, Curse of Misfortunes) | no | if `players` may |
 | `allOf(subjects...)` | "this creature and target creature" | if one part targets | if every part may |
@@ -174,7 +175,7 @@ the effect's target permanent, and returns a predicate judged later without a st
 the set's filter when the rule is checked. A static ability whose source is off the battlefield (an emblem's) resolves a
 set with `permanents(GameData, source, controllerId, subject)`.
 
-`Subjects.narrowed(set, filter)` narrows a set subject (`controlledBy`, `ownedBy`, `attachmentsOf`) by an effect's own
+`Subjects.narrowed(set, filter)` narrows a set subject (`controlledBy`, `ownedBy`, `attachmentsOf`, `blockersOf`) by an effect's own
 filter.
 
 A static ability's handler asks about one permanent at a time: `SubjectResolutionService.names(StaticEffectContext,

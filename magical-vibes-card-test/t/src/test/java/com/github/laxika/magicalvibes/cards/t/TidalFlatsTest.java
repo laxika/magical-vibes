@@ -25,10 +25,12 @@ class TidalFlatsTest extends BaseCardTest {
         Permanent attacker = addAttacker(player2, new GrizzlyBears());
         Permanent blocker = addBlocker(player1, attacker);
         harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
 
         activateTidalFlats();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+                .isEqualTo(player2.getId());
         harness.handleMayAbilityChosen(player2, false);
 
         assertThat(gqs.hasKeyword(gd, blocker, Keyword.FIRST_STRIKE)).isTrue();
@@ -61,11 +63,12 @@ class TidalFlatsTest extends BaseCardTest {
         Permanent groundBlocker = addBlocker(player1, groundAttacker);
         Permanent flyingBlocker = addBlocker(player1, new WindDrake(), flyingAttacker);
         harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
 
         activateTidalFlats();
 
-        assertThat(gd.pendingMayAbilities).hasSize(1);
         harness.handleMayAbilityChosen(player2, false);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
         assertThat(gqs.hasKeyword(gd, groundBlocker, Keyword.FIRST_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, flyingBlocker, Keyword.FIRST_STRIKE)).isFalse();
@@ -78,6 +81,7 @@ class TidalFlatsTest extends BaseCardTest {
         Permanent attacker = addAttacker(player2, new GrizzlyBears());
         Permanent blocker = addBlocker(player1, attacker);
         harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
 
         activateTidalFlats();
         harness.handleMayAbilityChosen(player2, false);
@@ -104,7 +108,6 @@ class TidalFlatsTest extends BaseCardTest {
 
         activateTidalFlats();
 
-        assertThat(gd.pendingMayAbilities).hasSize(2);
         harness.handleMayAbilityChosen(player2, false);
         harness.handleMayAbilityChosen(player2, true);
 
@@ -120,13 +123,15 @@ class TidalFlatsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TidalFlats());
         Permanent attacker = addAttacker(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
 
         activateTidalFlats();
 
-        assertThat(gd.pendingMayAbilities).hasSize(1);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+                .isEqualTo(player2.getId());
         harness.handleMayAbilityChosen(player2, false);
 
-        assertThat(gd.pendingMayAbilities).isEmpty();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gqs.hasKeyword(gd, attacker, Keyword.FIRST_STRIKE)).isFalse();
     }
 
@@ -138,6 +143,7 @@ class TidalFlatsTest extends BaseCardTest {
         Permanent blocker = addBlocker(player1, attacker);
         Permanent bystander = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
 
         activateTidalFlats();
         harness.handleMayAbilityChosen(player2, false);
@@ -153,6 +159,7 @@ class TidalFlatsTest extends BaseCardTest {
         Permanent attacker = addAttacker(player2, new GrizzlyBears());
         Permanent futureBlocker = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
 
         activateTidalFlats();
         harness.handleMayAbilityChosen(player2, false);
@@ -186,6 +193,7 @@ class TidalFlatsTest extends BaseCardTest {
         Permanent attacker = addAttacker(player2, new GrizzlyBears());
         Permanent blocker = addBlocker(player1, attacker);
         harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, null);
         gd.playerBattlefields.get(player1.getId()).remove(source);
@@ -205,10 +213,38 @@ class TidalFlatsTest extends BaseCardTest {
 
         activateTidalFlats();
 
-        assertThat(gd.pendingMayAbilities).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gqs.hasKeyword(gd, bystander, Keyword.FIRST_STRIKE)).isFalse();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A controller who can't pay isn't asked and the blockers gain first strike")
+    void controllerWhoCannotPayIsNotAsked() {
+        harness.addToBattlefield(player1, new TidalFlats());
+        Permanent attacker = addAttacker(player2, new GrizzlyBears());
+        Permanent blocker = addBlocker(player1, attacker);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        activateTidalFlats();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gqs.hasKeyword(gd, blocker, Keyword.FIRST_STRIKE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Creatures another player controls blocking the unpaid attacker don't gain first strike")
+    void otherPlayersBlockersDoNotGainFirstStrike() {
+        harness.addToBattlefield(player1, new TidalFlats());
+        Permanent attacker = addAttacker(player2, new GrizzlyBears());
+        Permanent ownBlocker = addBlocker(player1, attacker);
+        Permanent otherBlocker = addBlocker(player2, attacker);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        activateTidalFlats();
+
+        assertThat(gqs.hasKeyword(gd, ownBlocker, Keyword.FIRST_STRIKE)).isTrue();
+        assertThat(gqs.hasKeyword(gd, otherBlocker, Keyword.FIRST_STRIKE)).isFalse();
     }
 
     private void activateTidalFlats() {

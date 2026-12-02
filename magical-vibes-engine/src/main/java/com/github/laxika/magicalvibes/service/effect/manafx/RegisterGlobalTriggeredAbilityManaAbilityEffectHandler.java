@@ -32,11 +32,15 @@ public class RegisterGlobalTriggeredAbilityManaAbilityEffectHandler implements M
     public void resolve(GameData gameData, UUID playerId, Player player, Permanent permanent,
                         CardEffect effect, int manaMultiplier, boolean creatureSource) {
         var registration = (RegisterGlobalTriggeredAbilityEffect) effect;
+        if (registration.watched() != null) {
+            throw new IllegalStateException("A mana ability names no watched player: " + registration);
+        }
         boolean untilNextTurn = Duration.UNTIL_YOUR_NEXT_TURN.equals(registration.duration());
+        boolean untilEndOfNextTurn = Duration.UNTIL_END_OF_YOUR_NEXT_TURN.equals(registration.duration());
         gameData.temporaryGlobalTriggeredAbilities.add(new TemporaryGlobalTriggeredAbility(playerId,
-                permanent.getCard(), (TriggeredAbility) registration.grantedAbility(), null, false, untilNextTurn,
-                untilNextTurn ? gameData.turnNumber : -1, null, null, permanent.getId(), null, null, false,
-                registration.next()));
+                permanent.getCard(), (TriggeredAbility) registration.grantedAbility(), null, untilEndOfNextTurn,
+                untilNextTurn, untilNextTurn || untilEndOfNextTurn ? gameData.turnNumber : -1, null, null,
+                permanent.getId(), null, null, false, registration.next()));
         log.info("Game {} - {} registers a delayed triggered ability with a mana ability", gameData.id, playerId);
     }
 }

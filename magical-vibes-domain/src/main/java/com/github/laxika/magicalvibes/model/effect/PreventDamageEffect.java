@@ -36,6 +36,7 @@ import java.util.Set;
  *                        {@link PreventionScope#NEXT_TO_CONTROLLER_FROM_MATCHING_SOURCES} or
  *                        {@link PreventionScope#ALL_TO_PLAYERS_FROM_MATCHING_SOURCES} or
  *                        {@link PreventionScope#ALL_TO_CONTROLLER_AND_CREATURES_FROM_MATCHING_SOURCES}
+ * @param dealers         the permanents whose damage {@link PreventionScope#ALL_BY_PERMANENTS} prevents, no target
  */
 public record PreventDamageEffect(
         PreventionScope scope,
@@ -45,8 +46,21 @@ public record PreventDamageEffect(
         PermanentPredicate exemptPredicate,
         PermanentPredicate victimPredicate,
         boolean gainLife,
-        PermanentPredicate sourcePredicate
+        PermanentPredicate sourcePredicate,
+        PermanentSubject dealers
 ) implements CardEffect {
+
+    public PreventDamageEffect(PreventionScope scope,
+                               DynamicAmount amount,
+                               boolean combatOnly,
+                               Set<CardColor> sourceColors,
+                               PermanentPredicate exemptPredicate,
+                               PermanentPredicate victimPredicate,
+                               boolean gainLife,
+                               PermanentPredicate sourcePredicate) {
+        this(scope, amount, combatOnly, sourceColors, exemptPredicate, victimPredicate, gainLife, sourcePredicate,
+                null);
+    }
 
     public PreventDamageEffect(PreventionScope scope,
                                DynamicAmount amount,
@@ -122,6 +136,12 @@ public record PreventDamageEffect(
         if ((sourcePredicate != null) != acceptsSourcePredicate) {
             throw new IllegalArgumentException(
                     "sourcePredicate is exactly a matching-source prevention parameter: " + scope);
+        }
+        if ((dealers != null) != (scope == PreventionScope.ALL_BY_PERMANENTS)) {
+            throw new IllegalArgumentException("dealers is exactly the ALL_BY_PERMANENTS parameter: " + scope);
+        }
+        if (dealers != null && dealers.declaresTarget()) {
+            throw new IllegalArgumentException("The dealers of ALL_BY_PERMANENTS are no target: " + dealers);
         }
     }
 
@@ -355,6 +375,16 @@ public record PreventDamageEffect(
     /** "Prevent all combat damage that would be dealt to ~ this turn" — the source permanent (Oketra's Avenger). */
     public static PreventDamageEffect allCombatToSelf() {
         return new PreventDamageEffect(PreventionScope.ALL_TO_SELF, null, true, null, null, null);
+    }
+
+    /**
+     * "Prevent all combat damage that would be dealt by that creature this turn" over the permanents {@code dealers}
+     * names as it resolves, none of them targeted ("for each attacking red creature, … unless its controller pays",
+     * Heroism: {@code thisWay(CHOOSE)} of {@code UnlessPaysEffect.forEach}).
+     */
+    public static PreventDamageEffect allCombatBy(PermanentSubject dealers) {
+        return new PreventDamageEffect(PreventionScope.ALL_BY_PERMANENTS, null, true, null, null, null, false, null,
+                java.util.Objects.requireNonNull(dealers, "dealers"));
     }
 
     /** "Prevent all combat damage that would be dealt by ~ this turn" — the source permanent (Goblin Snowman). */

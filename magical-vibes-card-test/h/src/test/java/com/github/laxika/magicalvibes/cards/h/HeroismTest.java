@@ -22,15 +22,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class HeroismTest extends BaseCardTest {
 
     @Test
-    @DisplayName("Sacrificing a white creature prevents unpaid attacking red creature damage")
-    void preventsUnpaidAttackingRedCreatureDamage() {
+    @DisplayName("Declining the payment prevents the attacking red creature's combat damage")
+    void decliningPreventsAttackingRedCreatureDamage() {
         addHeroismAndWhiteCreature();
         Permanent attacker = addAttacker(player2, new BrassclawOrcs());
         harness.setLife(player1, 20);
+        harness.addMana(player2, ManaColor.RED, 3);
 
         activateHeroism();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+                .isEqualTo(player2.getId());
         harness.handleMayAbilityChosen(player2, false);
         resolveCombat(player2);
 
@@ -43,11 +45,12 @@ class HeroismTest extends BaseCardTest {
     void preventionIsControlledByHeroismsController() {
         addHeroismAndWhiteCreature();
         Permanent attacker = addAttacker(player2, new BrassclawOrcs());
+        harness.addMana(player2, ManaColor.RED, 3);
 
         activateHeroism();
         harness.handleMayAbilityChosen(player2, false);
 
-        assertThat(gd.preventionEffects(PreventionScope.ALL_BY_SELF))
+        assertThat(gd.preventionEffects(PreventionScope.ALL_BY_PERMANENTS))
                 .filteredOn(prevention -> attacker.getId().equals(prevention.affectedPermanentId()))
                 .singleElement()
                 .satisfies(prevention -> assertThat(prevention.controllerId()).isEqualTo(player1.getId()));
@@ -68,18 +71,19 @@ class HeroismTest extends BaseCardTest {
 
         harness.assertLife(player1, 17);
         assertThat(Prevention.preventedFromDealingCombat(gd)).isEmpty();
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
     }
 
     @Test
-    @DisplayName("Accepting without enough mana still prevents attacking red creature damage")
-    void insufficientPaymentStillPreventsAttackingRedCreatureDamage() {
+    @DisplayName("A controller who can't pay isn't asked and the attacker's combat damage is prevented")
+    void controllerWhoCannotPayIsNotAsked() {
         addHeroismAndWhiteCreature();
         Permanent attacker = addAttacker(player2, new BrassclawOrcs());
         harness.setLife(player1, 20);
 
         activateHeroism();
 
-        harness.handleMayAbilityChosen(player2, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         resolveCombat(player2);
 
         harness.assertLife(player1, 20);
@@ -90,10 +94,11 @@ class HeroismTest extends BaseCardTest {
     @DisplayName("Heroism resolves without a payment choice when no red creature is attacking")
     void resolvesWithoutAttackingRedCreature() {
         addHeroismAndWhiteCreature();
+        harness.addMana(player2, ManaColor.RED, 3);
 
         activateHeroism();
 
-        assertThat(gd.pendingMayAbilities).isEmpty();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(Prevention.preventedFromDealingCombat(gd)).isEmpty();
     }
 
@@ -108,62 +113,65 @@ class HeroismTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Only attacking red creatures receive Heroism payment choices")
+    @DisplayName("Only attacking red creatures are asked about and have their damage prevented")
     void onlyAttackingRedCreaturesAreAffected() {
         addHeroismAndWhiteCreature();
         Permanent redAttacker = addAttacker(player2, new BrassclawOrcs());
         Permanent secondRedAttacker = addAttacker(player2, new BrassclawOrcs());
-        addAttacker(player2, new RiverMerfolk());
+        Permanent blueAttacker = addAttacker(player2, new RiverMerfolk());
         Permanent redNotAttacking = harness.addToBattlefieldAndReturn(player2, new BrassclawOrcs());
         harness.setLife(player1, 20);
+        harness.addMana(player2, ManaColor.RED, 6);
 
         activateHeroism();
 
-        assertThat(gd.pendingMayAbilities).hasSize(2);
         harness.handleMayAbilityChosen(player2, false);
         harness.handleMayAbilityChosen(player2, false);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         resolveCombat(player2);
 
         harness.assertLife(player1, 18);
         assertThat(Prevention.preventedFromDealingCombat(gd))
-                .contains(redAttacker.getId(), secondRedAttacker.getId());
-        assertThat(Prevention.preventedFromDealingCombat(gd)).doesNotContain(redNotAttacking.getId());
+                .contains(redAttacker.getId(), secondRedAttacker.getId())
+                .doesNotContain(redNotAttacking.getId(), blueAttacker.getId());
     }
 
     @Test
     @DisplayName("Each red attacker requires its own payment")
     void paymentForOneAttackerDoesNotPayForAnother() {
         addHeroismAndWhiteCreature();
-        Permanent paidAttacker = addAttacker(player2, new BrassclawOrcs());
-        Permanent unpaidAttacker = addAttacker(player2, new BrassclawOrcs());
+        Permanent firstAttacker = addAttacker(player2, new BrassclawOrcs());
+        Permanent secondAttacker = addAttacker(player2, new BrassclawOrcs());
         harness.setLife(player1, 20);
         harness.addMana(player2, ManaColor.RED, 3);
 
         activateHeroism();
 
         harness.handleMayAbilityChosen(player2, true);
-        harness.handleMayAbilityChosen(player2, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         resolveCombat(player2);
 
         harness.assertLife(player1, 17);
-        assertThat(Prevention.preventedFromDealingCombat(gd)).contains(unpaidAttacker.getId())
-                .doesNotContain(paidAttacker.getId());
+        assertThat(Prevention.preventedFromDealingCombat(gd))
+                .filteredOn(id -> id.equals(firstAttacker.getId()) || id.equals(secondAttacker.getId()))
+                .hasSize(1);
     }
 
     @Test
     @DisplayName("The payment requires red mana even when three other mana are available")
     void paymentRequiresRedMana() {
         addHeroismAndWhiteCreature();
-        addAttacker(player2, new BrassclawOrcs());
+        Permanent attacker = addAttacker(player2, new BrassclawOrcs());
         harness.setLife(player1, 20);
         harness.addMana(player2, ManaColor.BLUE, 3);
 
         activateHeroism();
 
-        harness.handleMayAbilityChosen(player2, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         resolveCombat(player2);
 
         harness.assertLife(player1, 20);
+        assertThat(Prevention.preventedFromDealingCombat(gd)).contains(attacker.getId());
     }
 
     @Test
@@ -172,10 +180,11 @@ class HeroismTest extends BaseCardTest {
         addHeroismAndWhiteCreature();
         Permanent laterAttacker = addCreatureReady(player2, new BrassclawOrcs());
         harness.setLife(player1, 20);
+        harness.addMana(player2, ManaColor.RED, 3);
 
         harness.withAutoStop(gd.currentStep, this::activateHeroism);
 
-        assertThat(gd.pendingMayAbilities).isEmpty();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         laterAttacker.setAttacking(true);
         laterAttacker.setAttackTarget(player1.getId());
         resolveCombat(player2);
@@ -189,7 +198,7 @@ class HeroismTest extends BaseCardTest {
         addHeroismAndWhiteCreature();
         addAttacker(player2, new BrassclawOrcs());
         harness.setLife(player1, 20);
-        harness.addMana(player2, ManaColor.RED, 3);
+        harness.addMana(player2, ManaColor.RED, 6);
 
         harness.withAutoStop(gd.currentStep, () -> {
             activateHeroism();

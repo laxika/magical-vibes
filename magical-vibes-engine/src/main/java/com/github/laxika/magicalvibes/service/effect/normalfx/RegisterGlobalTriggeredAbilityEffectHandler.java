@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -18,8 +19,8 @@ import org.springframework.stereotype.Component;
 import java.util.UUID;
 
 /**
- * Stores a global trigger registered by a resolving spell or ability until turn cleanup, or until the beginning of its
- * controller's next turn, or, of a "when you next ..." one, until it first triggers. The trigger remains active if the registering spell has already moved to its owner's
+ * Stores a global trigger registered by a resolving spell or ability until turn cleanup, until the beginning of its
+ * controller's next turn, until the end of its controller's or watched player's next turn, or, of a "when you next ..." one, until it first triggers. The trigger remains active if the registering spell has already moved to its owner's
  * graveyard.
  */
 @Slf4j
@@ -28,6 +29,7 @@ import java.util.UUID;
 public class RegisterGlobalTriggeredAbilityEffectHandler implements NormalEffectHandlerBean {
 
     private final GameLogService gameLogService;
+    private final SubjectResolutionService subjectResolutionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -41,21 +43,30 @@ public class RegisterGlobalTriggeredAbilityEffectHandler implements NormalEffect
         // The registration records the registering source permanent, the player the resolving ability targets and
         // the card its source exiled with its linked ability, whatever the ability's effects are; the ability's
         // filters and effects read them (CR 603.7c, 603.7e).
-        UUID watchedPlayerId = entry.getTargetId() != null && gameData.playerIds.contains(entry.getTargetId())
+        UUID watchedPlayerId = registration.watched() != null
+                ? subjectResolutionService.player(gameData, entry, registration, registration.watched())
+                : entry.getTargetId() != null && gameData.playerIds.contains(entry.getTargetId())
                 ? entry.getTargetId() : null;
         // "Whenever a creature attacks you or <this permanent>" (Tasha, Unholy Archmage) watches the registering
         // permanent, so attacks on other planeswalkers the player controls don't count.
         UUID watchedPermanentId = ability.hasWatchedTrigger(Triggers.creatureAttacksYouOrYourPlaneswalker())
                 ? entry.getSourcePermanentId() : null;
         boolean untilNextTurn = Duration.UNTIL_YOUR_NEXT_TURN.equals(registration.duration());
+        boolean untilEndOfNextTurn = Duration.UNTIL_END_OF_YOUR_NEXT_TURN.equals(registration.duration());
+        // "Until the end of defending player's next turn" ends with the watched player's turn, else the controller's.
+        UUID expirationPlayerId = untilEndOfNextTurn && registration.watched() != null && watchedPlayerId != null
+                ? watchedPlayerId : null;
         // A "when you next ..." one is used up the first time it triggers (CR 603.7b); each keeps the number the
         // resolution noted ("copy that spell X times").
         gameData.temporaryGlobalTriggeredAbilities.add(new TemporaryGlobalTriggeredAbility(
-                entry.getControllerId(), entry.getCard(), ability, null, false, untilNextTurn,
-                untilNextTurn ? gameData.turnNumber : -1, null, watchedPermanentId,
-                entry.getSourcePermanentId(), watchedPlayerId, linkedExiledCardId(gameData, entry), false,
-                registration.next()).keepingNotedAmount(entry.getResolutionResults()));
-        String until = untilNextTurn ? "until their next turn" : "until end of turn";
+                entry.getControllerId(), entry.getCard(), ability, null, untilEndOfNextTurn, untilNextTurn,
+                untilNextTurn || untilEndOfNextTurn ? gameData.turnNumber : -1, expirationPlayerId,
+                watchedPermanentId, entry.getSourcePermanentId(), watchedPlayerId,
+                linkedExiledCardId(gameData, entry), false, registration.next())
+                .keepingNotedAmount(entry.getResolutionResults()));
+        String until = untilEndOfNextTurn ? "until the end of " + (expirationPlayerId != null
+                ? gameData.playerIdToName.get(expirationPlayerId) + "'s" : "their") + " next turn"
+                : untilNextTurn ? "until their next turn" : "until end of turn";
         gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
                 " registers a global triggered ability " + until + "."));
         log.info("Game {} - {} registers a global triggered ability {}", gameData.id, entry.getCard().getName(), until);

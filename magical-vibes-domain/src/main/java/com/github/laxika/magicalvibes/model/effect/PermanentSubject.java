@@ -21,7 +21,7 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
         PermanentSubject.Attached, PermanentSubject.AttachedOrSource, PermanentSubject.AttachedAtTrigger, PermanentSubject.Triggering, PermanentSubject.TriggeringAll, PermanentSubject.TriggeringOrSource, PermanentSubject.TriggeringCard,
         PermanentSubject.TargetSpell, PermanentSubject.TargetAbilitySource, PermanentSubject.TriggeringSpell, PermanentSubject.Returned,
         PermanentSubject.ReturnedThisResolution, PermanentSubject.ExiledThisResolution, PermanentSubject.Granter,
-        PermanentSubject.Named, PermanentSubject.ControlledBy, PermanentSubject.OwnedBy, PermanentSubject.AttachmentsOf, PermanentSubject.AttachedToPlayers,
+        PermanentSubject.Named, PermanentSubject.ControlledBy, PermanentSubject.OwnedBy, PermanentSubject.AttachmentsOf, PermanentSubject.BlockersOf, PermanentSubject.AttachedToPlayers,
         PermanentSubject.AllOf, PermanentSubject.Except, PermanentSubject.OneOf, PermanentSubject.TriggeringAttackers,
         PermanentSubject.TriggeringSpellTargets, PermanentSubject.CreatedThisResolution, PermanentSubject.BandmatesOf,
         PermanentSubject.WithCreaturesSharingAColor, PermanentSubject.OtherPermanentsSharing, PermanentSubject.AttachedAndSharingCreatureType,
@@ -397,6 +397,29 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
         @Override
         public boolean needsStackEntry() {
             return permanents.needsStackEntry();
+        }
+
+        @Override
+        public boolean isSet() {
+            return true;
+        }
+    }
+
+    /**
+     * "Creatures you control blocking that creature": every creature matching {@code filter} that is blocking one of the
+     * permanents {@code blocked} names, whoever controls it, found once when the effect is applied (CR 509.1g). The
+     * blockers are not targeted; a target in {@code blocked} is declared by the effect that reads it.
+     */
+    record BlockersOf(PermanentSubject blocked, PermanentPredicate filter) implements PermanentSubject {
+
+        public BlockersOf {
+            Objects.requireNonNull(blocked, "blocked");
+            Objects.requireNonNull(filter, "filter (use PermanentTruePredicate for any blocker)");
+        }
+
+        @Override
+        public boolean needsStackEntry() {
+            return blocked.needsStackEntry();
         }
 
         @Override

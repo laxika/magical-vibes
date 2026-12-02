@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.GiveRadCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityUntilEndOfNextTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -23,7 +23,7 @@ public class NukaNukeLauncher extends Card {
         addStaticEffect(new StaticBoostEffect(3, 0, Subjects.attachedCreature()));
         addStaticEffect(new GrantKeywordEffect(Keyword.INTIMIDATE, Subjects.attachedCreature()));
         addTrigger(Triggers.attacks(),
-                RegisterGlobalTriggeredAbilityUntilEndOfNextTurnEffect.untilWatchedPlayersNextTurn(
+                RegisterGlobalTriggeredAbilityEffect.untilEndOfNextTurnOf(Subjects.defendingPlayer(),
                         new TriggeredAbility(Triggers.playerCastsSpell()
                                 .withStackEntryFilter(new StackEntryControlledByWatchedPlayerPredicate()),
                                 new GiveRadCountersEffect(2, Subjects.targetPlayer()))));

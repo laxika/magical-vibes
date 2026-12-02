@@ -67,6 +67,12 @@ public enum PreventionScope {
     ALL_TO_TARGET_CREATURES_REPLACED_BY_PLUS_ONE_PLUS_ONE_COUNTERS,
     /** "Prevent all [combat] damage target creature(s) would deal this turn" (Soul Parry, Resistance Fighter). */
     ALL_BY_TARGET_CREATURES,
+    /**
+     * "Prevent all [combat] damage that would be dealt by that creature this turn": each permanent the effect's
+     * {@code dealers} subject names as it resolves, none of them targeted (Heroism's unpaid attackers). The
+     * prevention follows each one, not the set (CR 615.1).
+     */
+    ALL_BY_PERMANENTS,
     /** Prevents all damage target creature would deal while the source remains on the battlefield. */
     ALL_BY_TARGET_CREATURES_WHILE_SOURCE_REMAINS,
     /** "Until your next turn, prevent all damage target permanent would deal" (Gideon of the Trials +1).

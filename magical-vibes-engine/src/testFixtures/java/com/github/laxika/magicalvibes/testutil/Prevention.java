@@ -108,12 +108,14 @@ public final class Prevention {
 
     /** Permanents prevented from dealing damage this turn. */
     public static Set<UUID> preventedFromDealing(GameData gd) {
-        return permanents(gd, false, PreventionScope.ALL_BY_TARGET_CREATURES, PreventionScope.ALL_BY_SELF);
+        return permanents(gd, false, PreventionScope.ALL_BY_TARGET_CREATURES, PreventionScope.ALL_BY_PERMANENTS,
+                PreventionScope.ALL_BY_SELF);
     }
 
     /** Permanents prevented from dealing combat damage. */
     public static Set<UUID> preventedFromDealingCombat(GameData gd) {
-        return permanents(gd, true, PreventionScope.ALL_BY_TARGET_CREATURES, PreventionScope.ALL_BY_SELF);
+        return permanents(gd, true, PreventionScope.ALL_BY_TARGET_CREATURES, PreventionScope.ALL_BY_PERMANENTS,
+                PreventionScope.ALL_BY_SELF);
     }
 
     /** Permanents all damage to which is prevented this turn. */

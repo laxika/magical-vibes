@@ -4310,7 +4310,7 @@ public class GameData {
      */
     public boolean isPreventedFromDealingDamage(UUID permanentId) {
         return hasPreventionOnPermanent(permanentId, false,
-                PreventionScope.ALL_BY_TARGET_CREATURES, PreventionScope.ALL_BY_SELF)
+                PreventionScope.ALL_BY_TARGET_CREATURES, PreventionScope.ALL_BY_PERMANENTS, PreventionScope.ALL_BY_SELF)
                 || hasPreventionOnPermanent(permanentId,
                 PreventionScope.ALL_BY_TARGET_PERMANENT_UNTIL_NEXT_TURN,
                 PreventionScope.ALL_TO_AND_BY_TARGET_PERMANENT_UNTIL_NEXT_TURN);

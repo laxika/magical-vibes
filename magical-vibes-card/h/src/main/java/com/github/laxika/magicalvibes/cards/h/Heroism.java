@@ -4,8 +4,12 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.effect.PreventCombatDamageFromAttackingCreaturesUnlessPaysEffect;
+import com.github.laxika.magicalvibes.model.effect.PayManaCost;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
@@ -19,6 +23,10 @@ import java.util.Set;
 public class Heroism extends Card {
 
     public Heroism() {
+        PermanentSubject redAttackers = Subjects.controlledBy(Subjects.eachPlayer(), new PermanentAllOfPredicate(List.of(
+                new PermanentIsCreaturePredicate(),
+                new PermanentIsAttackingPredicate(),
+                new PermanentColorInPredicate(Set.of(CardColor.RED)))));
         addActivatedAbility(new ActivatedAbility(
                 false,
                 null,
@@ -31,14 +39,8 @@ public class Heroism extends Card {
                                 "Sacrifice a white creature",
                                 false
                         ),
-                        new PreventCombatDamageFromAttackingCreaturesUnlessPaysEffect(
-                                new PermanentAllOfPredicate(List.of(
-                                        new PermanentIsCreaturePredicate(),
-                                        new PermanentIsAttackingPredicate(),
-                                        new PermanentColorInPredicate(Set.of(CardColor.RED))
-                                )),
-                                "{2}{R}"
-                        )
+                        UnlessPaysEffect.forEach(redAttackers, Subjects.controllerOf(redAttackers),
+                                new PayManaCost("{2}{R}"), PreventDamageEffect::allCombatBy)
                 ),
                 "Sacrifice a white creature: For each attacking red creature, prevent all combat damage that would be dealt by that creature this turn unless its controller pays {2}{R}."
         ));

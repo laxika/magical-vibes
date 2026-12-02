@@ -825,6 +825,8 @@ public final class Subjects {
                     new PermanentSubject.AttachmentsOf(attachmentsOf.permanents(), and(attachmentsOf.filter(), filter));
             case PermanentSubject.AttachedToPlayers attached ->
                     new PermanentSubject.AttachedToPlayers(attached.players(), and(attached.filter(), filter));
+            case PermanentSubject.BlockersOf blockers ->
+                    new PermanentSubject.BlockersOf(blockers.blocked(), and(blockers.filter(), filter));
             default -> throw new IllegalArgumentException("Only a set is narrowed by a filter: " + set);
         };
     }
@@ -845,6 +847,14 @@ public final class Subjects {
     /** Every permanent matching {@code filter} attached to a permanent {@code permanents} names ("all Auras attached to it"). */
     public static PermanentSubject attachmentsOf(PermanentSubject permanents, PermanentPredicate filter) {
         return new PermanentSubject.AttachmentsOf(permanents, filter);
+    }
+
+    /**
+     * Every creature matching {@code filter} blocking a permanent {@code blocked} names ("creatures you control blocking
+     * that creature": {@code blockersOf(thisWay(CHOOSE), new PermanentControlledBySourceControllerPredicate())}).
+     */
+    public static PermanentSubject blockersOf(PermanentSubject blocked, PermanentPredicate filter) {
+        return new PermanentSubject.BlockersOf(blocked, filter);
     }
 
     /** Every permanent matching {@code filter} attached to a player {@code players} names ("each Curse attached to enchanted player"). */

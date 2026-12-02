@@ -23,6 +23,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import java.util.List;
 import java.util.Set;
@@ -46,6 +47,7 @@ public class PreventDamageEffectHandler implements NormalEffectHandlerBean {
     private final AmountEvaluationService amountEvaluationService;
     private final PlayerInputService playerInputService;
     private final PredicateEvaluationService predicateEvaluationService;
+    private final SubjectResolutionService subjectResolutionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -160,6 +162,7 @@ public class PreventDamageEffectHandler implements NormalEffectHandlerBean {
                  ALL_TO_TARGET_CREATURES_REPLACED_BY_PLUS_ONE_PLUS_ONE_COUNTERS ->
                     allToTargetCreaturesAndAddPlusOnePlusOneCounters(gameData, entry, e);
             case ALL_BY_TARGET_CREATURES -> allByTargetCreatures(gameData, entry, e);
+            case ALL_BY_PERMANENTS -> allByPermanents(gameData, entry, e);
             case ALL_BY_TARGET_CREATURES_WHILE_SOURCE_REMAINS ->
                     allByTargetCreatureWhileSourceRemains(gameData, entry, e);
             case ALL_BY_TARGET_PERMANENT_UNTIL_NEXT_TURN -> allByTargetPermanentUntilNextTurn(gameData, entry, e);
@@ -586,6 +589,16 @@ public class PreventDamageEffectHandler implements NormalEffectHandlerBean {
                     " would deal this turn is prevented."));
             log.info("Game {} - {} prevented from dealing {}damage this turn",
                     gameData.id, target.getCard().getName(), combatOnly ? "combat " : "");
+        }
+    }
+
+    /** One prevention on each permanent the effect's dealers name now, none of them targeted. */
+    private void allByPermanents(GameData gameData, StackEntry entry, PreventDamageEffect e) {
+        for (Permanent dealer : subjectResolutionService.permanents(gameData, entry, e, e.dealers())) {
+            addPreventionOnPermanent(gameData, entry, e, dealer.getId(), Duration.UNTIL_END_OF_TURN);
+            gameLogService.append(gameData, GameLog.textCardText(
+                    "All " + (e.combatOnly() ? "combat damage " : "damage "), dealer.getCard(),
+                    " would deal this turn is prevented."));
         }
     }
 

@@ -8,9 +8,8 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityUntilEndOfNextTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -27,10 +26,9 @@ public class SeasonOfTheBold extends Card {
                         new ExileTopCardMayPlayThisTurnEffect(2, false).until(Duration.UNTIL_END_OF_YOUR_NEXT_TURN)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Until the end of your next turn, whenever you cast a spell, deal 2 damage to up to one target creature.",
-                        new RegisterGlobalTriggeredAbilityUntilEndOfNextTurnEffect(
+                        RegisterGlobalTriggeredAbilityEffect.untilEndOfYourNextTurn(
                                 new TriggeredAbility(Triggers.youCastSpell(),
-                                SequenceEffect.upToOneTarget(DealDamageEffect.toTargetCreature(2))),
-                                TargetFilters.creature()))
+                                        SequenceEffect.upToOneTarget(DealDamageEffect.toTargetCreature(2)))))
         ), List.of(1, 2, 3), 5));
     }
 }
