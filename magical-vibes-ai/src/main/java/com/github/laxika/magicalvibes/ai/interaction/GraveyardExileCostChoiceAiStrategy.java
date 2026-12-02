@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingAbilityActivation;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import lombok.extern.slf4j.Slf4j;
 
@@ -52,7 +52,7 @@ class GraveyardExileCostChoiceAiStrategy implements AiInteractionStrategy<Pendin
 
     private List<Integer> affordableIndices(
             List<Integer> validIndices, List<Card> graveyard, AiInteractionContext ctx) {
-        ExileCardFromGraveyardCost cost = findPayExiledCardManaCost(ctx);
+        ExileCardsFromGraveyardCost cost = findPayExiledCardManaCost(ctx);
         ManaPool manaPool = ctx.gameData().playerManaPools.get(ctx.aiPlayerId());
         if (cost == null || manaPool == null) {
             return validIndices;
@@ -69,7 +69,7 @@ class GraveyardExileCostChoiceAiStrategy implements AiInteractionStrategy<Pendin
         return affordable.isEmpty() ? validIndices : affordable;
     }
 
-    private ExileCardFromGraveyardCost findPayExiledCardManaCost(AiInteractionContext ctx) {
+    private ExileCardsFromGraveyardCost findPayExiledCardManaCost(AiInteractionContext ctx) {
         PendingAbilityActivation pending = ctx.gameData().pendingAbilityActivation;
         if (pending == null) {
             return null;
@@ -84,9 +84,9 @@ class GraveyardExileCostChoiceAiStrategy implements AiInteractionStrategy<Pendin
             return null;
         }
         return abilities.get(pending.abilityIndex()).getEffects().stream()
-                .filter(ExileCardFromGraveyardCost.class::isInstance)
-                .map(ExileCardFromGraveyardCost.class::cast)
-                .filter(ExileCardFromGraveyardCost::payExiledCardManaCost)
+                .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                .map(ExileCardsFromGraveyardCost.class::cast)
+                .filter(ExileCardsFromGraveyardCost::payExiledCardManaCost)
                 .findFirst()
                 .orElse(null);
     }

@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfImprintedCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -55,13 +55,7 @@ public class TawnosSolemnSurvivor extends Card {
                                 new PermanentIsArtifactPredicate(),
                                 new PermanentIsTokenPredicate()
                         ))),
-                        new ExileCardFromGraveyardCost(
-                                CardType.ARTIFACT,
-                                false,
-                                true,
-                                false,
-                                null,
-                                CardType.CREATURE),
+                        ExileCardsFromGraveyardCost.oneOf(CardType.ARTIFACT, CardType.CREATURE).imprinting(),
                         new CreateTokenCopyOfImprintedCardEffect(
                                 false,
                                 false,

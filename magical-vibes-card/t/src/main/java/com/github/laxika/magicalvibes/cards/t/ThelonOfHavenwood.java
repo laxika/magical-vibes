@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -26,7 +27,8 @@ public class ThelonOfHavenwood extends Card {
                 false,
                 "{B}{G}",
                 List.of(
-                        new ExileCardFromGraveyardCost(CardSubtype.FUNGUS, true),
+                        ExileCardsFromGraveyardCost.fromSingleGraveyard(
+                                1, null, new CardSubtypePredicate(CardSubtype.FUNGUS)),
                         PutCountersEffect.onEach(CounterType.SPORE, 1, fungus)
                 ),
                 "{B}{G}, Exile a Fungus card from a graveyard: Put a spore counter on each Fungus on the battlefield."

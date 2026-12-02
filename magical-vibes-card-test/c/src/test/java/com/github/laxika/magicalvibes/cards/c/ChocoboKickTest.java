@@ -44,7 +44,7 @@ class ChocoboKickTest extends BaseCardTest {
         addMana();
 
         gs.playCard(gd, player1, 0, 0, null, null, List.of(source.getId(), target.getId()), List.of(),
-                false, land.getId(), null, null, null, null, true);
+                false, land.getId(), null, null, null, true);
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Forest");
@@ -75,7 +75,7 @@ class ChocoboKickTest extends BaseCardTest {
         addMana();
 
         gs.playCard(gd, player1, 0, 0, null, null, List.of(source.getId(), target.getId()), List.of(),
-                false, land.getId(), null, null, null, null, true);
+                false, land.getId(), null, null, null, true);
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isEqualTo(4);
@@ -150,7 +150,7 @@ class ChocoboKickTest extends BaseCardTest {
         addMana();
 
         gs.playCard(gd, player1, 0, 0, null, null, List.of(source.getId(), target.getId()), List.of(),
-                false, land.getId(), null, null, null, null, true);
+                false, land.getId(), null, null, null, true);
         harness.assertInHand(player1, "Forest");
         harness.assertNotOnBattlefield(player1, "Forest");
         harness.getPermanentRemovalService().removePermanentToHand(gd, source);
@@ -171,7 +171,7 @@ class ChocoboKickTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(source.getId(), target.getId()), List.of(), false, land.getId(),
-                null, null, null, null, true))
+                null, null, null, true))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("you control");
         harness.assertOnBattlefield(player2, "Forest");
@@ -186,7 +186,7 @@ class ChocoboKickTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(source.getId(), target.getId()), List.of(), false, source.getId(),
-                null, null, null, null, true))
+                null, null, null, true))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("return cost");
         harness.assertOnBattlefield(player1, "Grizzly Bears");

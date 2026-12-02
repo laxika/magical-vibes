@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -50,7 +51,7 @@ class CobbledLancerTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot exile a non-creature card from graveyard")
     void cannotExileNonCreatureCard() {
-        harness.setGraveyard(player1, List.of(new ThinkTwice()));
+        harness.setGraveyard(player1, List.of(new ThinkTwice(), new GrizzlyBears()));
         harness.setHand(player1, List.of(new CobbledLancer()));
         harness.addMana(player1, ManaColor.BLUE, 1);
 

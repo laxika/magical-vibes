@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.RegenerateEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
@@ -29,7 +29,7 @@ public class MoltenTailMasticore extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{4}",
-                List.of(new ExileCardFromGraveyardCost(CardType.CREATURE), DealDamageEffect.toAnyTarget(4)),
+                List.of(ExileCardsFromGraveyardCost.one(CardType.CREATURE), DealDamageEffect.toAnyTarget(4)),
                 "{4}, Exile a creature card from your graveyard: Molten-Tail Masticore deals 4 damage to any target."
         ));
 

@@ -46,7 +46,7 @@ class UrborgRepossessionTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(creature.getId(), artifact.getId()), List.of(), false,
-                null, null, null, null, null, true);
+                null, null, null, null, true);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 12);
@@ -65,7 +65,7 @@ class UrborgRepossessionTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(creature.getId(), nonPermanent.getId()), List.of(), false,
-                null, null, null, null, null, true))
+                null, null, null, null, true))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -78,7 +78,7 @@ class UrborgRepossessionTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(creature.getId(), creature.getId()), List.of(), false,
-                null, null, null, null, null, true))
+                null, null, null, null, true))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -92,7 +92,7 @@ class UrborgRepossessionTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(first.getId(), second.getId()), List.of(), false,
-                null, null, null, null, null, true);
+                null, null, null, null, true);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId)
@@ -131,7 +131,7 @@ class UrborgRepossessionTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(creature.getId()), List.of(), false,
-                null, null, null, null, null, true))
+                null, null, null, null, true))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -164,7 +164,7 @@ class UrborgRepossessionTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(creature.getId(), artifact.getId()), List.of(), false,
-                null, null, null, null, null, true);
+                null, null, null, null, true);
         harness.setGraveyard(player1, List.of(artifact));
         harness.setExile(player1, List.of(creature));
         harness.passBothPriorities();
@@ -185,7 +185,7 @@ class UrborgRepossessionTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(creature.getId(), artifact.getId()), List.of(), false,
-                null, null, null, null, null, true);
+                null, null, null, null, true);
         harness.setGraveyard(player1, List.of(creature));
         harness.setExile(player1, List.of(artifact));
         harness.passBothPriorities();
@@ -206,7 +206,7 @@ class UrborgRepossessionTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(creature.getId(), artifact.getId()), List.of(), false,
-                null, null, null, null, null, true);
+                null, null, null, null, true);
         harness.setGraveyard(player1, List.of());
         harness.setExile(player1, List.of(creature, artifact));
         harness.passBothPriorities();

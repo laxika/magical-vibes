@@ -187,7 +187,7 @@ class AnavolverTest extends BaseCardTest {
 
     private void castWithBothKickers() {
         gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, true, null, null, null, null,
+                null, null, null, null, true, null, null, null, null,
                 List.of("{B}"), false);
     }
 

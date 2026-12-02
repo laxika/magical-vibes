@@ -345,7 +345,7 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
         send(() -> gameActions.handlePlayCard(
                 buildSpellPlayCardRequest(gameData, card, cardIndex, finalXValue, finalTargetId, finalDamageAssignments,
                         finalMultiTargetIds, convokeCreatureIds, costReductionPlan.permanentIds(),
-                        finalSacrificePermanentId, null,
+                        finalSacrificePermanentId,
                         finalExileGraveyardCardIndices, finalDiscardHandCardIndex,
                         finalDiscardHandCardIndices, finalImposedSacrificeIds, finalMultiSacrificeIds,
                         finalBeholdSelection)));
@@ -614,7 +614,7 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
         send(() -> gameActions.handlePlayCard(
                 buildSpellPlayCardRequest(gameData, card, cardIndex, finalXValue, finalTargetId, finalDamageAssignments,
                         finalMultiTargetIds, convokeCreatureIds, costReductionPlan.permanentIds(),
-                        finalSacrificePermanentId, null,
+                        finalSacrificePermanentId,
                         finalExileGraveyardCardIndices, finalDiscardHandCardIndex,
                         finalDiscardHandCardIndices, finalImposedSacrificeIds, finalMultiSacrificeIds,
                         finalBeholdSelection)));

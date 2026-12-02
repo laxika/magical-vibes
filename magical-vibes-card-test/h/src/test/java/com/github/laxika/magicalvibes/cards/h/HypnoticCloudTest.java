@@ -43,7 +43,7 @@ class HypnoticCloudTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 6);
 
         gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), List.of(),
-                false, null, null, List.of(), null, List.of(), true);
+                false, null, null, List.of(), List.of(), true);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class).remainingCount())
@@ -93,7 +93,7 @@ class HypnoticCloudTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 6);
 
         gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), List.of(),
-                false, null, null, List.of(), null, List.of(), true);
+                false, null, null, List.of(), List.of(), true);
         harness.passBothPriorities();
         harness.handleCardChosen(player2, 0);
         harness.handleCardChosen(player2, 0);
@@ -113,7 +113,7 @@ class HypnoticCloudTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 6);
 
         gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), List.of(),
-                false, null, null, List.of(), null, List.of(), true);
+                false, null, null, List.of(), List.of(), true);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
@@ -146,7 +146,7 @@ class HypnoticCloudTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 5);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, player2.getId(), null,
-                List.of(), List.of(), false, null, null, List.of(), null, List.of(), true))
+                List.of(), List.of(), false, null, null, List.of(), List.of(), true))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Hypnotic Cloud");

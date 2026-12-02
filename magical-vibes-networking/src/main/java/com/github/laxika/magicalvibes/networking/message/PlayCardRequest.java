@@ -11,8 +11,7 @@ import java.util.UUID;
 public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
                               List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
                               UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback,
-                              Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices,
+                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
                               Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
                               Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
                               List<UUID> imposedSacrificePermanentIds,
@@ -40,8 +39,7 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
     public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
                               List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
                               UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback,
-                              Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices,
+                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
                               Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
                               Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
                               List<UUID> imposedSacrificePermanentIds,
@@ -65,14 +63,13 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
                               Boolean giftPromised,
                               UUID chosenAdditionalCostObjectId, List<UUID> casualtyCreatureIds, UUID commandCardId,
                               UUID handOwnerId, UUID libraryOwnerId) {
-        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndex, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, handOwnerId, libraryOwnerId, null);
+        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, handOwnerId, libraryOwnerId, null);
     }
     /** As the canonical constructor, playing a library-top card from the first library open to the player. */
     public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
                               List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
                               UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback,
-                              Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices,
+                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
                               Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
                               Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
                               List<UUID> imposedSacrificePermanentIds,
@@ -96,13 +93,12 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
                               Boolean giftPromised,
                               UUID chosenAdditionalCostObjectId, List<UUID> casualtyCreatureIds, UUID commandCardId,
                               UUID handOwnerId) {
-        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndex, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, handOwnerId, null);
+        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, handOwnerId, null);
     }
     public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
                               List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
                               UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback,
-                              Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices,
+                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
                               Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
                               Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
                               List<UUID> imposedSacrificePermanentIds,
@@ -125,13 +121,12 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
                               Boolean alternateCost,
                               Boolean giftPromised,
                               UUID chosenAdditionalCostObjectId, List<UUID> casualtyCreatureIds, UUID commandCardId) {
-        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndex, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, null);
+        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, null);
     }
     public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
                               List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
                               UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback,
-                              Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices,
+                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
                               Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
                               Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
                               List<UUID> imposedSacrificePermanentIds,
@@ -154,32 +149,31 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
                               Boolean alternateCost,
                               Boolean giftPromised,
                               UUID chosenAdditionalCostObjectId, List<UUID> casualtyCreatureIds) {
-        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndex, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, null);
+        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, null);
     }
     public PlayCardRequest withoutCommandSource() {
-        return new PlayCardRequest(0, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndex, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, null, handOwnerId, libraryOwnerId, alternativeCostId);
+        return new PlayCardRequest(0, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, null, handOwnerId, libraryOwnerId, alternativeCostId);
     }
     public PlayCardRequest withCommandSource(UUID id) {
-        return new PlayCardRequest(0, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndex, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, id, handOwnerId, libraryOwnerId, alternativeCostId);
+        return new PlayCardRequest(0, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, id, handOwnerId, libraryOwnerId, alternativeCostId);
     }
     /** This request without the other player's hand it plays from, once that hand has been selected. */
     public PlayCardRequest withoutHandOwner() {
-        return new PlayCardRequest(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndex, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, null, libraryOwnerId, alternativeCostId);
+        return new PlayCardRequest(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, null, libraryOwnerId, alternativeCostId);
     }
     /** This request without the alternative cost it names, once that cost has been announced. */
     public PlayCardRequest withoutAlternativeCost() {
-        return new PlayCardRequest(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndex, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, handOwnerId, libraryOwnerId, null);
+        return new PlayCardRequest(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, handOwnerId, libraryOwnerId, null);
     }
     /** This request playing its card from {@code ownerId}'s hand (Sen Triplets). */
     public PlayCardRequest withHandOwner(UUID ownerId) {
-        return new PlayCardRequest(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndex, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, ownerId, libraryOwnerId, alternativeCostId);
+        return new PlayCardRequest(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, ownerId, libraryOwnerId, alternativeCostId);
     }
 
     public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
                               List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
                               UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback,
-                              Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices,
+                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
                               Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
                               Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
                               List<UUID> imposedSacrificePermanentIds,
@@ -202,7 +196,7 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
                               Boolean alternateCost,
                               Boolean giftPromised,
                               UUID chosenAdditionalCostObjectId) {
-        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndex, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, null);
+        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, null);
     }
 
 
@@ -211,8 +205,7 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
                            List<UUID> targetIds, List<UUID> convokeCreatureIds,
                            Boolean fromGraveyard, UUID sacrificePermanentId,
                            Integer phyrexianLifeCount, UUID fromExileCardId,
-                           List<UUID> alternateCostSacrificePermanentIds, Boolean flashback,
-                           Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices,
+                           List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
                            Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
                            Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
                            List<UUID> imposedSacrificePermanentIds,
@@ -227,7 +220,7 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
                            Boolean adventure, Boolean alternateCost) {
         this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds,
                 fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId,
-                alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndex,
+                alternateCostSacrificePermanentIds, flashback,
                 exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType,
                 discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
                 additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
@@ -242,8 +235,7 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
                            List<UUID> targetIds, List<UUID> convokeCreatureIds,
                            Boolean fromGraveyard, UUID sacrificePermanentId,
                            Integer phyrexianLifeCount, UUID fromExileCardId,
-                           List<UUID> alternateCostSacrificePermanentIds, Boolean flashback,
-                           Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices,
+                           List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
                            Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
                            Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
                            List<UUID> imposedSacrificePermanentIds,
@@ -257,7 +249,7 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
                            Boolean adventure, UUID chosenAdditionalCostObjectId) {
         this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds,
                 fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId,
-                alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndex,
+                alternateCostSacrificePermanentIds, flashback,
                 exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType,
                 discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
                 additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
@@ -270,8 +262,7 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
     public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
                            List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
                            UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                           List<UUID> alternateCostSacrificePermanentIds, Boolean flashback,
-                           Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices,
+                           List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
                            Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
                            Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
                            List<UUID> imposedSacrificePermanentIds,
@@ -283,7 +274,7 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
                            String beholdCreatureType, Boolean morph, String chosenCreatureType) {
         this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds,
                 fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId,
-                alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndex,
+                alternateCostSacrificePermanentIds, flashback,
                 exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType,
                 discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
                 additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
@@ -295,8 +286,7 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
     public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
                            List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
                            UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                           List<UUID> alternateCostSacrificePermanentIds, Boolean flashback,
-                           Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices,
+                           List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
                            Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
                            Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
                            List<UUID> imposedSacrificePermanentIds,
@@ -305,7 +295,7 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
                            Boolean buyback) {
         this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard,
                 sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds,
-                flashback, exileGraveyardCardIndex, exileGraveyardCardIndices, kicked, fromLibraryTop,
+                flashback, exileGraveyardCardIndices, kicked, fromLibraryTop,
                 chosenGraveyardType, discardHandCardIndex, discardHandCardIndices,
                 imposedSacrificePermanentIds, additionalCostSacrificePermanentIds,
                 repeatedAdditionalCosts, buyback, null, null, null, null, null, null, null, null, null, null, null,
@@ -316,15 +306,14 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
     public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
                            List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
                            UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                           List<UUID> alternateCostSacrificePermanentIds, Boolean flashback,
-                           Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices,
+                           List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
                            Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
                            Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
                            List<UUID> imposedSacrificePermanentIds,
                            List<UUID> additionalCostSacrificePermanentIds) {
         this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard,
                 sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds,
-                flashback, exileGraveyardCardIndex, exileGraveyardCardIndices, kicked, fromLibraryTop,
+                flashback, exileGraveyardCardIndices, kicked, fromLibraryTop,
                 chosenGraveyardType, discardHandCardIndex, discardHandCardIndices,
                 imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, List.of(), null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);

@@ -72,7 +72,7 @@ class WeighDownTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot exile a noncreature card as the additional cost")
     void cannotExileNoncreatureCard() {
-        harness.setGraveyard(player1, List.of(new Shock()));
+        harness.setGraveyard(player1, List.of(new Shock(), new GrizzlyBears()));
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
         harness.setHand(player1, List.of(new WeighDown()));
         harness.addMana(player1, ManaColor.BLACK, 1);

@@ -5,13 +5,14 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost.OneCardRider;
 
 @CardRegistration(set = "SNC", collectorNumber = "179")
 public class CorpseExplosion extends Card {
 
     public CorpseExplosion() {
-        addCastingCost(new ExileCardFromGraveyardCost(CardType.CREATURE, false, false, true));
+        addCastingCost(ExileCardsFromGraveyardCost.one(CardType.CREATURE).with(OneCardRider.X_IS_ITS_POWER));
         addSpellEffect(DealDamageEffect.toEachCreatureAndPlaneswalker(new XValue()));
     }
 }

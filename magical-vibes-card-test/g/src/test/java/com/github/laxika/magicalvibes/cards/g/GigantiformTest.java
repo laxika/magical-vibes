@@ -166,7 +166,7 @@ class GigantiformTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, kicked ? 7 : 3);
         if (kicked) {
             harness.getGameService().playCard(gd, player1, 0, 0, targetId, null,
-                    List.of(), List.of(), false, null, null, null, null, null, true);
+                    List.of(), List.of(), false, null, null, null, null, true);
         } else {
             harness.castEnchantment(player1, 0, targetId);
         }

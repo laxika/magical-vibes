@@ -93,7 +93,7 @@ class BetrayalOfFleshTest extends BaseCardTest {
         gs.playCard(gd, player1, 0,
                 ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}),
                 deadCreature.getId(), null, List.of(target.getId()), List.of(), false, null, null,
-                List.of(), null, null, false, null, List.of(), null,
+                List.of(), null, false, null, List.of(), null,
                 List.of(firstLand.getId(), secondLand.getId(), thirdLand.getId()));
         harness.passBothPriorities();
 
@@ -116,7 +116,7 @@ class BetrayalOfFleshTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0,
                 ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}),
                 deadCreature.getId(), null, List.of(target.getId()), List.of(), false, null, null,
-                List.of(), null, null, false, null, List.of(), null,
+                List.of(), null, false, null, List.of(), null,
                 List.of(firstLand.getId(), secondLand.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -135,7 +135,7 @@ class BetrayalOfFleshTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0,
                 ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}),
                 deadCreature.getId(), null, List.of(target.getId()), List.of(), false, null, null,
-                List.of(), null, null, false, null, List.of(), null,
+                List.of(), null, false, null, List.of(), null,
                 List.of(firstLand.getId(), secondLand.getId(), nonland.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -154,7 +154,7 @@ class BetrayalOfFleshTest extends BaseCardTest {
         gs.playCard(gd, player1, 0,
                 ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}),
                 deadCreature.getId(), null, List.of(target.getId()), List.of(), false, null, null,
-                List.of(), null, null, false, null, List.of(), null,
+                List.of(), null, false, null, List.of(), null,
                 List.of(firstLand.getId(), secondLand.getId(), thirdLand.getId()));
         harness.setGraveyard(player1, List.of());
         harness.setExile(player1, List.of(deadCreature));
@@ -179,7 +179,7 @@ class BetrayalOfFleshTest extends BaseCardTest {
         gs.playCard(gd, player1, 0,
                 ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}),
                 deadCreature.getId(), null, List.of(target.getId()), List.of(), false, null, null,
-                List.of(), null, null, false, null, List.of(), null,
+                List.of(), null, false, null, List.of(), null,
                 List.of(firstLand.getId(), secondLand.getId(), thirdLand.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(target);
         harness.setExile(player2, List.of(target.getCard()));
@@ -203,7 +203,7 @@ class BetrayalOfFleshTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0,
                 ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}),
                 deadCreature.getId(), null, List.of(target.getId()), List.of(), false, null, null,
-                List.of(), null, null, false, null, List.of(), null,
+                List.of(), null, false, null, List.of(), null,
                 List.of(firstLand.getId(), secondLand.getId(), firstLand.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(firstLand, secondLand);
@@ -223,7 +223,7 @@ class BetrayalOfFleshTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0,
                 ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}),
                 deadCreature.getId(), null, List.of(target.getId()), List.of(), false, null, null,
-                List.of(), null, null, false, null, List.of(), null,
+                List.of(), null, false, null, List.of(), null,
                 List.of(firstLand.getId(), secondLand.getId(), opponentLand.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(firstLand, secondLand);

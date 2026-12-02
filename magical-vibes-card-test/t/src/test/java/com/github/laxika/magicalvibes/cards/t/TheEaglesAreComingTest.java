@@ -220,7 +220,7 @@ class TheEaglesAreComingTest extends BaseCardTest {
     private void castKickedTargets(List<UUID> targets) {
         harness.ensurePriority(player1);
         gs.playCard(gd, player1, 0, 0, null, null, targets, List.of(), false,
-                null, null, null, null, null, true);
+                null, null, null, null, true);
     }
 
     private void cast(Permanent target) {

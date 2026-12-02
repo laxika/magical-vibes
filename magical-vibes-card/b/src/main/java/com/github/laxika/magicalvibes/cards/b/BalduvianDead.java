@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreatedPermanentsAtEndStepEffect;
 
 import java.util.List;
@@ -25,7 +25,7 @@ public class BalduvianDead extends Card {
                 false,
                 "{2}{R}",
                 List.of(
-                        new ExileCardFromGraveyardCost(CardType.CREATURE),
+                        ExileCardsFromGraveyardCost.one(CardType.CREATURE),
                         new CreateTokenEffect(
                                 1, "Graveborn", 3, 1,
                                 CardColor.BLACK, Set.of(CardColor.BLACK, CardColor.RED),

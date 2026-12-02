@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
@@ -28,7 +28,7 @@ public class CabalPatriarch extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}{B}",
-                List.of(new ExileCardFromGraveyardCost(CardType.CREATURE),
+                List.of(ExileCardsFromGraveyardCost.one(CardType.CREATURE),
                         BoostEffect.target(-2, -2)),
                 "{2}{B}, Exile a creature card from your graveyard: Target creature gets -2/-2 until end of turn.",
                 creatureTargetFilter()

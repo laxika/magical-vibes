@@ -30,7 +30,7 @@ class ScapegoatTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(targetA.getId(), targetB.getId()), List.of(), false, sacrifice.getId(), null,
-                null, null, null, false, null, null, null, List.of());
+                null, null, false, null, null, null, List.of());
 
         harness.assertInGraveyard(player1, "Honor Guard");
         harness.assertOnBattlefield(player1, "Venerable Monk");
@@ -124,7 +124,7 @@ class ScapegoatTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(sacrifice.getId(), remaining.getId()), List.of(), false, sacrifice.getId(), null,
-                null, null, null, false, null, null, null, List.of());
+                null, null, false, null, null, null, List.of());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Honor Guard");
@@ -183,7 +183,7 @@ class ScapegoatTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 0, null, null,
                 targets, List.of(), false, sacrifice.getId(), null,
-                null, null, null, false, null, null, null, List.of());
+                null, null, false, null, null, null, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(100);

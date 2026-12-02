@@ -182,7 +182,7 @@ class FireLordAzulaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 7);
         harness.ensurePriority(player1);
         gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null,
+                null, null, null, null, false, null, null, null,
                 List.of(), List.of(), false, null, null, List.of(), List.of(), null, null, true);
         resolveAllTriggers();
 

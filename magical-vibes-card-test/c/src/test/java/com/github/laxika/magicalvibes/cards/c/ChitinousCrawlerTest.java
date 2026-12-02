@@ -46,6 +46,7 @@ class ChitinousCrawlerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exiled card can't be cast once the ability has resolved")
     void descendCannotDeferCastingUntilAfterResolution() {
         GrizzlyBears target = new GrizzlyBears();
         List<Card> graveyard = new ArrayList<>();
@@ -56,11 +57,11 @@ class ChitinousCrawlerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, null);
 
-        PendingInteraction.ActivatedAbilityGraveyardExileCostChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class);
+        PendingInteraction.GraveyardExileCostChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.GraveyardExileCostChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.cards()).containsExactlyElementsOf(graveyard);
-        harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
+        assertThat(choice.validIndices()).containsExactly(0, 1, 2, 3, 4, 5, 6, 7);
+        harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(target.getId())).isNotNull();
@@ -71,6 +72,7 @@ class ChitinousCrawlerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exiled card can be cast while the ability resolves")
     void descendCanCastTheExiledCardWhileTheAbilityResolves() {
         GrizzlyBears target = new GrizzlyBears();
         List<Card> graveyard = new ArrayList<>();
@@ -81,7 +83,7 @@ class ChitinousCrawlerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
 
         harness.activateAbility(player1, 0, 0, null, null);
-        harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
+        harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();

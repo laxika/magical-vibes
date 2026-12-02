@@ -38,7 +38,7 @@ class KangeeAerieKeeperTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         gs.playCard(gd, player1, 0, 3, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, true);
+                null, null, null, null, true);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -75,7 +75,7 @@ class KangeeAerieKeeperTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         gs.playCard(gd, player1, 0, 3, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, true);
+                null, null, null, null, true);
         harness.withAutoStop(gd.currentStep, () -> {
             harness.passBothPriorities();
 

@@ -96,7 +96,7 @@ class WurmcallingTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         gs.playCard(gd, player1, 0, 3, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null, null, List.of(), true);
+                null, null, null, null, false, null, null, null, null, List.of(), true);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).singleElement().satisfies(token -> {
@@ -132,7 +132,7 @@ class WurmcallingTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         gs.playCard(gd, player1, 0, 3, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null, null, List.of(), true);
+                null, null, null, null, false, null, null, null, null, List.of(), true);
         harness.passPriority(player1);
         harness.castInstant(player2, 0, spell.getId());
         harness.passBothPriorities();

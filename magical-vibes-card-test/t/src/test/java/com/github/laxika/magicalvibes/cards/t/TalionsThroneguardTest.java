@@ -148,7 +148,7 @@ class TalionsThroneguardTest extends BaseCardTest {
     private void castBargained(UUID sacrificeId) {
         harness.ensurePriority(player1);
         gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, sacrificeId, null, null, null, null, true);
+                List.of(), List.of(), false, sacrificeId, null, null, null, true);
     }
 
     private void addTalionMana(int amount) {

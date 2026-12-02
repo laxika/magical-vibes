@@ -55,7 +55,6 @@ import com.github.laxika.magicalvibes.model.effect.ReduceOpponentCostForTargetin
 import com.github.laxika.magicalvibes.model.effect.ReduceTargetedCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingGraveyardCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingEnchantedPlayerEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
@@ -2085,9 +2084,9 @@ class CastingCostServiceTest {
         }
 
         @Test
-        @DisplayName("ExileCardFromGraveyardCost — needs a matching card in graveyard")
-        void exileCardFromGraveyardCost() {
-            Card spell = spellWith(new ExileCardFromGraveyardCost(CardType.CREATURE));
+        @DisplayName("Exiling one card from the graveyard needs a matching card there")
+        void exileOneCardFromGraveyardCost() {
+            Card spell = spellWith(ExileCardsFromGraveyardCost.one(CardType.CREATURE));
             gd.playerGraveyards.get(player1Id).add(graveyardCard("Bolt", CardType.INSTANT));
             assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
 

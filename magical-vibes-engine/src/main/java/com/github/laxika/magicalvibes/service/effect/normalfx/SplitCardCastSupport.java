@@ -740,7 +740,7 @@ public class SplitCardCastSupport {
             spellCastingService.playCard(gameData, new Player(controllerId, gameData.playerIdToName.get(controllerId)),
                     cardIndex, targeting.modeEncoding(), singleTarget ? targets.getFirst() : null,
                     damageAssignments == null ? Map.of() : damageAssignments,
-                    singleTarget ? List.of() : targets, List.of(), false, null, null, List.of(), null, null,
+                    singleTarget ? List.of() : targets, List.of(), false, null, null, List.of(), null,
                     false, null, targeting.xValue());
         } catch (IllegalArgumentException | IllegalStateException failure) {
             log.info("Game {} - could not cast {} from hand: {}", gameData.id, targeting.cardToCast().getName(),

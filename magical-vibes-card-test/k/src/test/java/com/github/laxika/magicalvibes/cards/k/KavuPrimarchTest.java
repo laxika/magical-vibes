@@ -100,7 +100,7 @@ class KavuPrimarchTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         gs.playCard(gd, player1, 0, 0, null, null, List.of(), creatureIds,
-                false, null, null, null, null, null, true);
+                false, null, null, null, null, true);
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Kavu Primarch")

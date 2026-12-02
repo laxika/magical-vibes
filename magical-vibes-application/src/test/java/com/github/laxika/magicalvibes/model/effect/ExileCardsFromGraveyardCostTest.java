@@ -51,6 +51,42 @@ class ExileCardsFromGraveyardCostTest {
     }
 
     @Test
+    @DisplayName("One card from your graveyard is its own activation path; two or more share the several-card path")
+    void oneAndSeveralFromYourGraveyardSplitTheExactCount() {
+        assertThat(ExileCardsFromGraveyardCost.one(CardType.CREATURE).oneFromYourGraveyard()).isTrue();
+        assertThat(ExileCardsFromGraveyardCost.one(CardType.CREATURE).severalFromYourGraveyard()).isFalse();
+        assertThat(new ExileCardsFromGraveyardCost(2, null).severalFromYourGraveyard()).isTrue();
+        assertThat(new ExileCardsFromGraveyardCost(2, null).oneFromYourGraveyard()).isFalse();
+        assertThat(ExileCardsFromGraveyardCost.fromSingleGraveyard(1, null, null).oneFromYourGraveyard()).isFalse();
+        assertThat(ExileCardsFromGraveyardCost.one(CardType.CREATURE).consumedGraveyardCardCount()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A one-card rider and imprint are read back, and only one card from your graveyard takes them")
+    void ridersBelongToOneCardFromYourGraveyard() {
+        ExileCardsFromGraveyardCost backFromTheBrink = ExileCardsFromGraveyardCost.one(CardType.CREATURE)
+                .with(ExileCardsFromGraveyardCost.OneCardRider.PAY_ITS_MANA_COST).imprinting();
+
+        assertThat(backFromTheBrink.payExiledCardManaCost()).isTrue();
+        assertThat(backFromTheBrink.imprintOnSource()).isTrue();
+        assertThat(backFromTheBrink.trackExiledPower()).isFalse();
+        assertThat(ExileCardsFromGraveyardCost.one(CardType.CREATURE)
+                .with(ExileCardsFromGraveyardCost.OneCardRider.X_IS_ITS_POWER).trackExiledPower()).isTrue();
+        assertThat(ExileCardsFromGraveyardCost.oneOf(CardType.INSTANT, CardType.SORCERY)
+                .with(ExileCardsFromGraveyardCost.OneCardRider.X_IS_ITS_MANA_VALUE).trackExiledManaValue()).isTrue();
+        assertThat(ExileCardsFromGraveyardCost.one(CardType.ARTIFACT)
+                .with(ExileCardsFromGraveyardCost.OneCardRider.ITS_MANA_VALUE_IS_X).manaValueEqualsX()).isTrue();
+        assertThatThrownBy(() -> new ExileCardsFromGraveyardCost(2, null).imprinting())
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ExileCardsFromGraveyardCost.fromSingleGraveyard(1, null, null)
+                .with(ExileCardsFromGraveyardCost.OneCardRider.PAY_ITS_MANA_COST))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ExileCardsFromGraveyardCost.x()
+                .with(ExileCardsFromGraveyardCost.OneCardRider.X_IS_ITS_POWER))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     @DisplayName("A form refuses the components it can't pay")
     void formsRefuseUnsupportedComponents() {
         assertThatThrownBy(() -> new ExileCardsFromGraveyardCost(0, null))

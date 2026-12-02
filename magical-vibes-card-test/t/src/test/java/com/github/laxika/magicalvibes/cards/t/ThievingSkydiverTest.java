@@ -77,7 +77,7 @@ class ThievingSkydiverTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         gs.playCard(gd, player1, 0, 2, null, null, List.of(), List.of(),
-                false, null, null, null, null, null, true);
+                false, null, null, null, null, true);
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, artifact.getId()))
@@ -118,7 +118,7 @@ class ThievingSkydiverTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         gs.playCard(gd, player1, 0, 1, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, true);
+                null, null, null, null, true);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Thieving Skydiver");

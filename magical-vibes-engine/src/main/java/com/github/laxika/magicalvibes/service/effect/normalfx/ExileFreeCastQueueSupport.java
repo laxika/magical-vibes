@@ -1222,7 +1222,7 @@ public class ExileFreeCastQueueSupport {
     public void completeTapCost(GameData gameData, List<UUID> permanentIds,
                                 MultiPermanentChoiceContext.FreeCastTapCost context) {
         spellCastingService.payAdditionalCostsForFreeCast(gameData, context.entry(),
-                new AdditionalSpellCostService.CostSelection(null, null, null, null, null,
+                new AdditionalSpellCostService.CostSelection(null, null, null, null,
                         Objects.requireNonNullElse(context.entry().getModalModeCount(), 0), -1,
                         List.copyOf(permanentIds), null, null, List.of(), List.of()));
         // An escalate sacrifice was asked its death replacements first (CR 616.1); nothing after it is redone.

@@ -40,7 +40,7 @@ class DivineResilienceTest extends BaseCardTest {
 
         harness.getGameService().playCard(gd, player1, 0, 0, null, null,
                 List.of(first.getId(), second.getId()), List.of(), false,
-                null, null, null, null, null, true);
+                null, null, null, null, true);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, first, Keyword.INDESTRUCTIBLE)).isTrue();
@@ -116,7 +116,7 @@ class DivineResilienceTest extends BaseCardTest {
 
         harness.getGameService().playCard(gd, player1, 0, 0, null, null,
                 targets.stream().map(Permanent::getId).toList(), List.of(), false,
-                null, null, null, null, null, true);
+                null, null, null, null, true);
         harness.passBothPriorities();
 
         assertThat(targets).allSatisfy(target ->
@@ -133,7 +133,7 @@ class DivineResilienceTest extends BaseCardTest {
 
         harness.getGameService().playCard(gd, player1, 0, 0, null, null,
                 List.of(first.getId(), second.getId()), List.of(), false,
-                null, null, null, null, null, true);
+                null, null, null, null, true);
         gd.playerBattlefields.get(player1.getId()).remove(first);
         gd.playerGraveyards.get(player1.getId()).add(first.getCard());
         harness.passBothPriorities();

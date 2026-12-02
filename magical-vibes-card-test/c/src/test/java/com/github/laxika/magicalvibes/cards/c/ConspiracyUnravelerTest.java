@@ -95,7 +95,7 @@ class ConspiracyUnravelerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CrimestopperSprite()));
 
         gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, null, null, List.of(0, 1));
+                List.of(), List.of(), false, null, null, null, List.of(0, 1));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -112,7 +112,7 @@ class ConspiracyUnravelerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Doppelgang()));
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, source.getId(), null,
-                List.of(), List.of(), false, null, null, null, null, List.of(0, 1)))
+                List.of(), List.of(), false, null, null, null, List.of(0, 1)))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
     }

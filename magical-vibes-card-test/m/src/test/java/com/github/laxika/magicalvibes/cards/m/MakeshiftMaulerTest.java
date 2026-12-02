@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.cards.d.Dissipate;
@@ -57,7 +58,7 @@ class MakeshiftMaulerTest extends BaseCardTest {
     @DisplayName("Cannot exile a non-creature card from graveyard for Makeshift Mauler")
     void cannotExileNonCreatureCard() {
         ThinkTwice instant = new ThinkTwice(); // Instant, not a creature
-        harness.setGraveyard(player1, List.of(instant));
+        harness.setGraveyard(player1, List.of(instant, new GrizzlyBears()));
 
         harness.setHand(player1, List.of(new MakeshiftMauler()));
         harness.addMana(player1, ManaColor.BLUE, 1);

@@ -157,6 +157,6 @@ class VineDryadTest extends BaseCardTest {
     private void castWithAlternateExileFromHand(com.github.laxika.magicalvibes.model.Player player,
                                                  int cardIndex, int exileHandCardIndex) {
         gs.playCard(gd, player, cardIndex, 0, null, null, List.of(), List.of(), false,
-                null, null, List.of(), null, List.of(), false, exileHandCardIndex);
+                null, null, List.of(), List.of(), false, exileHandCardIndex);
     }
 }

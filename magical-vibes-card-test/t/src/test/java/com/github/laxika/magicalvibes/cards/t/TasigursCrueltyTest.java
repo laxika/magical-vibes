@@ -114,7 +114,7 @@ class TasigursCrueltyTest extends BaseCardTest {
 
     private void castWithDelve(List<Integer> indices) {
         gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, indices);
+                null, null, null, indices);
     }
 
     private void castTasigursCruelty() {

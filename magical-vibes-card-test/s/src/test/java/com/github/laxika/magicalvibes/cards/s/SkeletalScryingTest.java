@@ -19,7 +19,7 @@ class SkeletalScryingTest extends BaseCardTest {
 
     private void cast(int xValue, List<Integer> exileIndices) {
         gs.playCard(gd, player1, 0, xValue, null, null, List.of(), List.of(), false,
-                null, null, List.of(), null, exileIndices);
+                null, null, List.of(), exileIndices);
     }
 
     @Test

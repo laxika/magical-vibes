@@ -86,7 +86,7 @@ class VerdelothTheAncientTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         gs.playCard(gd, player1, 0, 3, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, true);
+                null, null, null, null, true);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
 
         resolveAllTriggers();
@@ -128,7 +128,7 @@ class VerdelothTheAncientTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 9);
         harness.ensurePriority(player1);
         gs.playCard(gd, player1, 0, 3, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, true);
+                null, null, null, null, true);
         harness.passBothPriorities();
 
         Permanent source = gd.playerBattlefields.get(player1.getId()).stream()

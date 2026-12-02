@@ -51,7 +51,7 @@ class RuinousWaterbendingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null,
+                null, null, null, null, false, null, null, null,
                 paymentCreatures.stream().map(Permanent::getId).toList(), List.of(), false,
                 null, null, List.of(), List.of(), null, null, true);
         harness.passBothPriorities();
@@ -153,7 +153,7 @@ class RuinousWaterbendingTest extends BaseCardTest {
 
     private void castWithWaterbendPaid() {
         gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null,
+                null, null, null, null, false, null, null, null,
                 List.of(), List.of(), false, null, null, List.of(), List.of(), null, null, true);
     }
 }

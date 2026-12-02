@@ -71,7 +71,7 @@ class CetavolverTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Cetavolver()));
 
         gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, true, null, null, null, null,
+                null, null, null, null, true, null, null, null, null,
                 List.of("{G}"), false);
         harness.passBothPriorities();
 

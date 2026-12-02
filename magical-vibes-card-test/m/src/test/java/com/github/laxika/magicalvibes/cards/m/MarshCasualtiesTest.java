@@ -45,7 +45,7 @@ class MarshCasualtiesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), List.of(), false,
-                null, null, List.of(), null, List.of(), true);
+                null, null, List.of(), List.of(), true);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, own)).isZero();
@@ -100,7 +100,7 @@ class MarshCasualtiesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), List.of(), false,
-                null, null, List.of(), null, List.of(), true);
+                null, null, List.of(), List.of(), true);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Stonework Puma");

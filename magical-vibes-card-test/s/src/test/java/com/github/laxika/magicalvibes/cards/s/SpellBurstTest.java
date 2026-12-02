@@ -95,7 +95,7 @@ class SpellBurstTest extends BaseCardTest {
     }
 
     private void castWithBuybackForX(com.github.laxika.magicalvibes.model.Player player, java.util.UUID targetId) {
-        gs.playCard(gd, player, 0, 2, targetId, null, List.of(), List.of(), false, null, null, List.of(), null,
+        gs.playCard(gd, player, 0, 2, targetId, null, List.of(), List.of(), false, null, null, List.of(),
                 List.of(), false, null, List.of(), null, null, List.of(), true);
     }
 

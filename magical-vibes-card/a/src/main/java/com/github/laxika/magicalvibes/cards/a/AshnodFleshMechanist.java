@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -40,7 +40,7 @@ public class AshnodFleshMechanist extends Card {
                 false,
                 "{5}",
                 List.of(
-                        new ExileCardFromGraveyardCost(CardType.CREATURE),
+                        ExileCardsFromGraveyardCost.one(CardType.CREATURE),
                         new CreateTokenEffect(
                                 1, "Zombie", 3, 3, null,
                                 List.of(CardSubtype.ZOMBIE), Set.of(), Set.of(CardType.ARTIFACT),

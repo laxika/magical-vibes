@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
@@ -74,7 +74,7 @@ public class DiscipleOfTheRing extends Card {
         ));
     }
 
-    private static ExileCardFromGraveyardCost exileInstantOrSorceryCost() {
-        return new ExileCardFromGraveyardCost(CardType.INSTANT, CardType.SORCERY);
+    private static ExileCardsFromGraveyardCost exileInstantOrSorceryCost() {
+        return ExileCardsFromGraveyardCost.oneOf(CardType.INSTANT, CardType.SORCERY);
     }
 }

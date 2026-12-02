@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -25,7 +25,7 @@ public class GrafHarvest extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false, "{3}{B}",
                 List.of(
-                        new ExileCardFromGraveyardCost(CardType.CREATURE),
+                        ExileCardsFromGraveyardCost.one(CardType.CREATURE),
                         CreateTokenEffect.blackZombie(1)
                 ),
                 "{3}{B}, Exile a creature card from your graveyard: Create a 2/2 black Zombie creature token."

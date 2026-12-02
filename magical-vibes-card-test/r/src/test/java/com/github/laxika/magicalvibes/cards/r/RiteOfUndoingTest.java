@@ -70,7 +70,7 @@ class RiteOfUndoingTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         gs.playCard(gd, player1, 0, 0, null, null, List.of(ownId, opposingId), List.of(),
-                false, null, null, null, null, List.of(0, 1, 2, 3));
+                false, null, null, null, List.of(0, 1, 2, 3));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId()))

@@ -52,7 +52,7 @@ class WaterWhipTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, null, null, null, false,
+                List.of(), List.of(), false, null, null, null, null, false,
                 null, null, null, List.of(firstSource.getId(), secondSource.getId(), thirdSource.getId(),
                         fourthSource.getId(), fifthSource.getId()), List.of(), false,
                 null, null, List.of(), List.of(), null, null, true);
@@ -132,7 +132,7 @@ class WaterWhipTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, null, null, null, false,
+                List.of(), List.of(), false, null, null, null, null, false,
                 null, null, null, List.of(artifact.getId(), creature.getId()), List.of(), false,
                 null, null, List.of(), List.of(), null, null, true);
 

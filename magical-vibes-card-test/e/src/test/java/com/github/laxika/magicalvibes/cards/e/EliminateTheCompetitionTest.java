@@ -24,7 +24,7 @@ class EliminateTheCompetitionTest extends BaseCardTest {
 
     private void castWithSacrifices(List<UUID> targetIds, List<UUID> sacrificeIds) {
         gs.playCard(gd, player1, 0, 0, null, null, targetIds, List.of(), false, null,
-                null, null, null, null, false, null, null, null, sacrificeIds);
+                null, null, null, false, null, null, null, sacrificeIds);
     }
 
     @Test

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -19,7 +19,7 @@ public class ThroneOfDeath extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}{B}",
-                List.of(new ExileCardFromGraveyardCost(CardType.CREATURE), new DrawCardEffect(1)),
+                List.of(ExileCardsFromGraveyardCost.one(CardType.CREATURE), new DrawCardEffect(1)),
                 "{2}{B}, {T}, Exile a creature card from your graveyard: Draw a card."
         ));
     }

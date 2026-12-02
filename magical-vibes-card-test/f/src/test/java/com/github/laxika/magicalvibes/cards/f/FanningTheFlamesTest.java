@@ -94,7 +94,7 @@ class FanningTheFlamesTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         gs.playCard(gd, player1, 0, 3, player2.getId(), null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null, null, List.of(), true);
+                null, null, null, null, false, null, null, null, null, List.of(), true);
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);

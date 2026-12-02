@@ -348,7 +348,7 @@ public abstract class AiDecisionEngine {
                         tax + targetingTax + castingCostService.getCastCostModifier(gameData, playerId, card)) : 0;
             if (!tapManaForSpell(gameData, card, x, tax + targetingTax)) continue;
             var request = buildSpellPlayCardRequest(gameData, card, 0, x, target, null, targets,
-                    List.of(), List.of(), selectSacrificeTarget(gameData, card), null, null, null, null,
+                    List.of(), List.of(), selectSacrificeTarget(gameData, card), null, null, null,
                     List.of(), List.of(), null).withCommandSource(card.getId());
             send(() -> gameActions.handlePlayCard(request));
             if (gameData.playerCommandZones.getOrDefault(playerId, List.of()).stream().noneMatch(c -> c.getId().equals(card.getId()))
@@ -373,7 +373,7 @@ public abstract class AiDecisionEngine {
             PlayCardRequest request;
             if (card.hasType(CardType.LAND)) {
                 request = new PlayCardRequest(index, null, null, null, null, null, null, null, null, null, null, null,
-                        null, null, null, null, null, null, null, null, null).withHandOwner(ownerId);
+                        null, null, null, null, null, null, null, null).withHandOwner(ownerId);
             } else {
                 UUID target = null;
                 List<UUID> targets = null;
@@ -392,7 +392,7 @@ public abstract class AiDecisionEngine {
                             targetingTax + castingCostService.getCastCostModifier(gameData, playerId, card)) : 0;
                 if (!tapManaForSpell(gameData, card, x, targetingTax)) continue;
                 request = buildSpellPlayCardRequest(gameData, card, index, x, target, null, targets,
-                        List.of(), List.of(), selectSacrificeTarget(gameData, card), null, null, null, null,
+                        List.of(), List.of(), selectSacrificeTarget(gameData, card), null, null, null,
                         List.of(), List.of(), null).withHandOwner(ownerId);
             }
             log.info("AI: Playing {} from an opponent's hand in game {}", card.getName(), gameId);
@@ -793,7 +793,7 @@ public abstract class AiDecisionEngine {
                 log.info("AI: Playing land {} in game {}", card.getName(), gameId);
                 final int idx = i;
                 send(() -> gameActions.handlePlayCard(
-                        new PlayCardRequest(idx, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null)));
+                        new PlayCardRequest(idx, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null)));
                 // Verify the land was actually played — handlePlayCard silently
                 // swallows errors, so we must confirm the state actually changed.
                 // Identity check: hand size alone is unreliable because landfall/ETB
@@ -2892,7 +2892,6 @@ public abstract class AiDecisionEngine {
             List<UUID> convokeCreatureIds,
             List<UUID> alternateCostSacrificePermanentIds,
             UUID sacrificePermanentId,
-            Integer exileGraveyardCardIndex,
             List<Integer> exileGraveyardCardIndices,
             Integer discardHandCardIndex,
             List<Integer> discardHandCardIndices,
@@ -2922,7 +2921,6 @@ public abstract class AiDecisionEngine {
                 cardIndex, effectiveXValue, collectEvidencePlan.targetId(), damageAssignments,
                 collectEvidencePlan.targetIds(), convokeCreatureIds,
                 null, sacrificePermanentId, null, null, alternateCostSacrificePermanentIds, null,
-                exileGraveyardCardIndex,
                 collectEvidencePlan.graveyardCardIndices(), null, null, null, discardHandCardIndex,
                 discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds,
                 List.of(), null,

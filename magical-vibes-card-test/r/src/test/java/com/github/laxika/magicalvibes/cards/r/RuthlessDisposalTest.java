@@ -105,7 +105,7 @@ class RuthlessDisposalTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(first.getId(), second.getId()), List.of(), false, sacrifice.getId(),
-                null, List.of(), null, List.of(), false, 0, null, null, null))
+                null, List.of(), List.of(), false, 0, null, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("discard");
     }
@@ -166,7 +166,7 @@ class RuthlessDisposalTest extends BaseCardTest {
 
     private void playRuthlessDisposal(List<java.util.UUID> targetIds, java.util.UUID sacrificeId) {
         gs.playCard(gd, player1, 0, 0, null, null, targetIds, List.of(), false, sacrificeId,
-                null, List.of(), null, List.of(), false, 1, null, null, null);
+                null, List.of(), List.of(), false, 1, null, null, null);
     }
 
     private void addMana() {

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 import java.util.List;
 
@@ -18,7 +18,7 @@ public class Earthrumbler extends Card {
                 false,
                 null,
                 List.of(
-                        new ExileCardFromGraveyardCost(CardType.ARTIFACT, CardType.CREATURE),
+                        ExileCardsFromGraveyardCost.oneOf(CardType.ARTIFACT, CardType.CREATURE),
                         AnimatePermanentsEffect.crew()
                 ),
                 "Exile an artifact or creature card from your graveyard: This Vehicle becomes an artifact creature until end of turn."

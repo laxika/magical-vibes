@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AwardRestrictedManaEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -24,7 +24,7 @@ public class TitansNest extends Card {
                 false,
                 null,
                 List.of(
-                        new ExileCardFromGraveyardCost((CardType) null),
+                        ExileCardsFromGraveyardCost.one((CardType) null),
                         new AwardRestrictedManaEffect(
                                 ManaColor.COLORLESS, 1, new ManaRestriction.ColoredSpellsWithoutX())),
                 "Exile a card from your graveyard: Add {C}. Spend this mana only to cast a spell that's one or more colors without {X} in its mana cost."

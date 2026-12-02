@@ -42,7 +42,7 @@ class CrimestopperSpriteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.castDeclaringEtbTargets(player1, 0, target.getId(), null, (targetId, targetIds) ->
-                gs.playCard(gd, player1, 0, 0, targetId, null, targetIds, List.of(), false, null, null, null, null,
+                gs.playCard(gd, player1, 0, 0, targetId, null, targetIds, List.of(), false, null, null, null,
                         List.of(0, 1, 2)));
         resolveAllTriggers();
 
@@ -78,7 +78,7 @@ class CrimestopperSpriteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
 
         harness.castDeclaringEtbTargets(player1, 0, target.getId(), null, (targetId, targetIds) ->
-                gs.playCard(gd, player1, 0, 0, targetId, null, targetIds, List.of(), false, null, null, null, null,
+                gs.playCard(gd, player1, 0, 0, targetId, null, targetIds, List.of(), false, null, null, null,
                         List.of(0, 1, 2)));
         resolveAllTriggers();
 
@@ -100,7 +100,7 @@ class CrimestopperSpriteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
 
         harness.castDeclaringEtbTargets(player1, 0, target.getId(), null, (targetId, targetIds) ->
-                gs.playCard(gd, player1, 0, 0, targetId, null, targetIds, List.of(), false, null, null, null, null,
+                gs.playCard(gd, player1, 0, 0, targetId, null, targetIds, List.of(), false, null, null, null,
                         List.of(0, 1, 2, 3)));
         resolveAllTriggers();
 
@@ -120,7 +120,7 @@ class CrimestopperSpriteTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castDeclaringEtbTargets(player1, 0, target.getId(), null,
                 (targetId, targetIds) -> gs.playCard(gd, player1, 0, 0, targetId, null, targetIds, List.of(),
-                        false, null, null, null, null, List.of(0, 1))))
+                        false, null, null, null, List.of(0, 1))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("collect evidence 6");
 

@@ -167,7 +167,7 @@ class StrengthOfTheTajuruTest extends BaseCardTest {
             return;
         }
         gs.playCard(gd, player1, 0, xValue, null, null, targets, List.of(), false,
-                null, null, null, null, null, false, null, null, null, null,
+                null, null, null, null, false, null, null, null, null,
                 repeatedCosts, false);
     }
 }

@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMo
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
 
 import java.util.List;
@@ -35,7 +35,7 @@ public class GreatArashinCity extends Card {
                 true,
                 "{1}{B}",
                 List.of(
-                        new ExileCardFromGraveyardCost(CardType.CREATURE),
+                        ExileCardsFromGraveyardCost.one(CardType.CREATURE),
                         new CreateTokenEffect("Spirit", 1, 1, CardColor.WHITE,
                                 List.of(CardSubtype.SPIRIT), Set.of(), Set.of())
                 ),

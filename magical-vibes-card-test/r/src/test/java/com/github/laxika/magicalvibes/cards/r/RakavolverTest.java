@@ -162,7 +162,7 @@ class RakavolverTest extends BaseCardTest {
         addMana(ManaColor.BLUE, 1);
         harness.setHand(player1, List.of(new Rakavolver()));
         gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, true, null, null, null, null,
+                null, null, null, null, true, null, null, null, null,
                 List.of("{U}"), false);
         harness.passBothPriorities();
         return findRakavolver();

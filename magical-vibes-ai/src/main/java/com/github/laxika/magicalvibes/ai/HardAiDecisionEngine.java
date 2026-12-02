@@ -246,7 +246,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 String.format("%.1f", bestSpellValue), bestColorCoverage, gameId);
         final int idx = bestLandIndex;
         send(() -> gameActions.handlePlayCard(
-                new PlayCardRequest(idx, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null)));
+                new PlayCardRequest(idx, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null)));
         // Identity check: hand size alone is unreliable because landfall/ETB triggers
         // can add cards to hand (e.g. "draw a card" effects), masking a successful play.
         if (hand.contains(landCard)) {
@@ -1248,7 +1248,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         }
         PlayCardRequest request = buildSpellPlayCardRequest(gameData, plan.card, idx, fXValue, fTargetId, fDamage,
                 fMultiTargets, convokeCreatureIds, costReductionPlan.permanentIds(),
-                fSacrifice, null, fExileIndices,
+                fSacrifice, fExileIndices,
                 fDiscardHandCardIndex, fDiscardHandCardIndices, fImposedSacrificeIds,
                 fMultiSacrificeIds, plan.beholdSelection);
         PlayCardRequest finalRequest = plan.handOwnerId != null ? request.withHandOwner(plan.handOwnerId) : request;
@@ -2939,7 +2939,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             final UUID targetId = opponentId;
             send(() -> gameActions.handlePlayCard(
                     buildSpellPlayCardRequest(gameData, burnCard, idx, null, targetId, null, null, null,
-                            costReductionPlan.permanentIds(), sacrificePermanentId, null, delveIndices, null, null,
+                            costReductionPlan.permanentIds(), sacrificePermanentId, delveIndices, null, null,
                             imposedSacrificeIds, List.of(), beholdSelection)));
             // Identity check: hand size alone is unreliable because ETB/cast triggers
             // can add cards back to hand, masking a successful cast.

@@ -168,7 +168,7 @@ class AfterlifeFromTheLoamTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(ownCreature.getId(), opponentCreature.getId()), List.of(),
-                false, null, null, null, null, List.of(0));
+                false, null, null, null, List.of(0));
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(ownCreature);

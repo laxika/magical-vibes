@@ -54,7 +54,7 @@ class UrgentNecropsyTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(artifact.getId(), creature.getId(), enchantment.getId(), planeswalker.getId()),
-                List.of(), false, null, null, null, null, evidenceIndices(evidence.size()));
+                List.of(), false, null, null, null, evidenceIndices(evidence.size()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Fountain of Youth");
@@ -76,7 +76,7 @@ class UrgentNecropsyTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(artifactCreature.getId(), artifactCreature.getId()), List.of(), false,
-                null, null, null, null, List.of(0));
+                null, null, null, List.of(0));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Omega Myr");
@@ -144,7 +144,7 @@ class UrgentNecropsyTest extends BaseCardTest {
         addManaForUrgentNecropsy();
         gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(artifact.getId(), creature.getId()), List.of(), false,
-                null, null, null, null, List.of(0, 1));
+                null, null, null, List.of(0, 1));
 
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, 1, null, artifact.getId());
@@ -166,7 +166,7 @@ class UrgentNecropsyTest extends BaseCardTest {
         addManaForUrgentNecropsy();
         gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(artifactCreature.getId(), artifactCreature.getId()), List.of(), false,
-                null, null, null, null, List.of(0));
+                null, null, null, List.of(0));
 
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, 1, null, artifactCreature.getId());
@@ -207,7 +207,7 @@ class UrgentNecropsyTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(first.getId(), second.getId()), List.of(), false,
-                null, null, null, null, List.of(0, 1));
+                null, null, null, List.of(0, 1));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(first, second);

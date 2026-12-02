@@ -134,7 +134,7 @@ class ChorusOfTheConclaveTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
         gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(chorus.getId()), false, null, null, List.of(), null, null,
+                List.of(), List.of(chorus.getId()), false, null, null, List.of(), null,
                 false, null, null, List.of(), List.of(), List.of("{1}"), false);
         harness.passBothPriorities();
 

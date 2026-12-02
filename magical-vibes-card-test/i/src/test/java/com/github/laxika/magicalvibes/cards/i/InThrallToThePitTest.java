@@ -54,7 +54,7 @@ class InThrallToThePitTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
         harness.getGameService().playCard(harness.getGameData(), player1, 0, 0, target.getId(), null,
-                List.of(), List.of(), false, null, null, null, null, null, true);
+                List.of(), List.of(), false, null, null, null, null, true);
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isFalse();
@@ -83,7 +83,7 @@ class InThrallToThePitTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
         gs.playCard(gd, player1, 0, 0, target.getId(), null,
-                List.of(), List.of(), false, null, null, null, null, null, true);
+                List.of(), List.of(), false, null, null, null, null, true);
         harness.passBothPriorities();
         harness.passUntil(TurnStep.END_STEP);
         harness.addMana(player2, ManaColor.BLUE, 1);
@@ -125,7 +125,7 @@ class InThrallToThePitTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 3);
 
         gs.playCard(gd, player1, 0, 0, target.getId(), null,
-                List.of(), List.of(), false, null, null, null, null, null, true);
+                List.of(), List.of(), false, null, null, null, null, true);
         harness.passBothPriorities();
         harness.castAndResolveInstant(player2, 0, target.getId());
         harness.passUntil(TurnStep.END_STEP);

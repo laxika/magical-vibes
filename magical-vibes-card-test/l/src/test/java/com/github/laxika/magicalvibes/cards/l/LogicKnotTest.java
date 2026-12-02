@@ -32,7 +32,7 @@ class LogicKnotTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passPriority(player1);
         gs.playCard(gd, player2, 0, 1, phantasm.getId(), null,
-                List.of(), List.of(), false, null, null, null, null, List.of(0));
+                List.of(), List.of(), false, null, null, null, List.of(0));
 
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
@@ -128,7 +128,7 @@ class LogicKnotTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passPriority(player1);
         gs.playCard(gd, player2, 0, 3, phantasm.getId(), null,
-                List.of(), List.of(), false, null, null, null, null, List.of(0, 1));
+                List.of(), List.of(), false, null, null, null, List.of(0, 1));
 
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();

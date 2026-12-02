@@ -174,7 +174,7 @@ class ChargeOfTheForeverBeastTest extends BaseCardTest {
 
     private void castCharge(UUID targetId, Integer revealedHandCardIndex) {
         gs.playCard(gd, player1, 0, 0, targetId, null, List.of(), List.of(), false,
-                null, null, List.of(), null, List.of(), false, revealedHandCardIndex);
+                null, null, List.of(), List.of(), false, revealedHandCardIndex);
     }
 
     private void addMana() {

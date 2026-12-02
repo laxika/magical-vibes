@@ -68,7 +68,7 @@ class InscriptionOfAbundanceTest extends BaseCardTest {
         gs.playCard(gd, player1, 0,
                 com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.encodeModeSelection(1, 3, new int[]{0, 1, 2}),
                 null, null, List.of(counterTarget.getId(), player2.getId(), fighter.getId(), opponent.getId()),
-                List.of(), false, null, null, null, null, null, true);
+                List.of(), false, null, null, null, null, true);
         harness.passBothPriorities();
 
         assertThat(counterTarget.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -91,7 +91,7 @@ class InscriptionOfAbundanceTest extends BaseCardTest {
         addMana(2, 3);
 
         gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(), false, null, null, null, null, null, true);
+                List.of(), false, null, null, null, null, true);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Inscription of Abundance");
@@ -110,7 +110,7 @@ class InscriptionOfAbundanceTest extends BaseCardTest {
         gs.playCard(gd, player1, 0,
                 com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.encodeModeSelection(1, 3, new int[]{0, 1, 2}),
                 null, null, List.of(fighter.getId(), player1.getId(), fighter.getId(), opponent.getId()),
-                List.of(), false, null, null, null, null, null, true);
+                List.of(), false, null, null, null, null, true);
         harness.passBothPriorities();
 
         assertThat(fighter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -154,7 +154,7 @@ class InscriptionOfAbundanceTest extends BaseCardTest {
         gs.playCard(gd, player1, 0,
                 com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.encodeModeSelection(1, 3, new int[]{1, 2}),
                 null, null, List.of(player1.getId(), fighter.getId(), opponent.getId()),
-                List.of(), false, null, null, null, null, null, true);
+                List.of(), false, null, null, null, null, true);
         gd.playerBattlefields.get(player2.getId()).remove(opponent);
         gd.playerGraveyards.get(player2.getId()).add(opponent.getCard());
         harness.passBothPriorities();

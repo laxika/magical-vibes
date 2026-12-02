@@ -781,7 +781,7 @@ public class GameService {
             requirePriority(gameData, player);
             spellCastingService.playCard(gameData, player, cardIndex, modeIndex, targetId, damageAssignments,
                     targetIds, List.of(),
-                    false, null, null, List.of(), null, null, false, null, modalXValue);
+                    false, null, null, List.of(), null, false, null, modalXValue);
         }
     }
 
@@ -852,67 +852,52 @@ public class GameService {
         }
     }
 
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, Integer exileGraveyardCardIndex) {
+    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices) {
+        playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds, exileGraveyardCardIndices, false);
+    }
+
+    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices, boolean kicked) {
         Player actionPlayer = player;
         if (runAsActionIfNeeded(gameData,
                 () -> playCard(gameData, actionPlayer, cardIndex, xValue, targetId, damageAssignments,
                         targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId,
                         phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                        exileGraveyardCardIndex))) return;
+                        exileGraveyardCardIndices, kicked))) return;
         synchronized (gameData) {
             requireNotControlledByAnotherPlayer(gameData, player);
             player = resolveActingPlayer(gameData, player);
             requirePriority(gameData, player);
-            spellCastingService.playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds, exileGraveyardCardIndex);
+            spellCastingService.playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds, exileGraveyardCardIndices, kicked);
         }
     }
 
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices) {
-        playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds, exileGraveyardCardIndex, exileGraveyardCardIndices, false);
-    }
-
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices, boolean kicked) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCard(gameData, actionPlayer, cardIndex, xValue, targetId, damageAssignments,
-                        targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId,
-                        phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                        exileGraveyardCardIndex, exileGraveyardCardIndices, kicked))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds, exileGraveyardCardIndex, exileGraveyardCardIndices, kicked);
-        }
-    }
-
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices, boolean kicked, Integer discardHandCardIndex) {
+    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices, boolean kicked, Integer discardHandCardIndex) {
         playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds,
                 fromGraveyard, sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                exileGraveyardCardIndex, exileGraveyardCardIndices, kicked, discardHandCardIndex, null);
+                exileGraveyardCardIndices, kicked, discardHandCardIndex, null);
     }
 
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices, boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices) {
+    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices, boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices) {
         playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds,
                 fromGraveyard, sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                exileGraveyardCardIndex, exileGraveyardCardIndices, kicked, discardHandCardIndex,
+                exileGraveyardCardIndices, kicked, discardHandCardIndex,
                 discardHandCardIndices, null);
     }
 
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices, boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices, List<UUID> imposedSacrificePermanentIds) {
+    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices, boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices, List<UUID> imposedSacrificePermanentIds) {
         playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds,
                 fromGraveyard, sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                exileGraveyardCardIndex, exileGraveyardCardIndices, kicked, discardHandCardIndex,
+                exileGraveyardCardIndices, kicked, discardHandCardIndex,
                 discardHandCardIndices, imposedSacrificePermanentIds, null);
     }
 
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices, boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices, List<UUID> imposedSacrificePermanentIds, List<UUID> additionalCostSacrificePermanentIds) {
+    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices, boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices, List<UUID> imposedSacrificePermanentIds, List<UUID> additionalCostSacrificePermanentIds) {
         Player actionPlayer = player;
         if (runAsActionIfNeeded(gameData,
                 () -> playCard(gameData, actionPlayer, cardIndex, xValue, targetId, damageAssignments,
                         targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId,
                         phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                        exileGraveyardCardIndex, exileGraveyardCardIndices, kicked,
+                        exileGraveyardCardIndices, kicked,
                         discardHandCardIndex, discardHandCardIndices,
                         imposedSacrificePermanentIds, additionalCostSacrificePermanentIds))) return;
         synchronized (gameData) {
@@ -921,7 +906,7 @@ public class GameService {
             requirePriority(gameData, player);
             spellCastingService.playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments,
                     targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
-                    alternateCostSacrificePermanentIds, exileGraveyardCardIndex, exileGraveyardCardIndices,
+                    alternateCostSacrificePermanentIds, exileGraveyardCardIndices,
                     kicked, discardHandCardIndex, discardHandCardIndices, null,
                     imposedSacrificePermanentIds, additionalCostSacrificePermanentIds);
         }
@@ -933,10 +918,10 @@ public class GameService {
      * of times", Primitive Justice), one entry per repetition — and {@code buyback}, whether the
      * caster pays the spell's optional buyback cost (CR 702.27).
      */
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices, boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices, List<UUID> imposedSacrificePermanentIds, List<UUID> additionalCostSacrificePermanentIds, List<String> repeatedAdditionalCosts, boolean buyback) {
+    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices, boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices, List<UUID> imposedSacrificePermanentIds, List<UUID> additionalCostSacrificePermanentIds, List<String> repeatedAdditionalCosts, boolean buyback) {
         playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds,
                 fromGraveyard, sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                exileGraveyardCardIndex, exileGraveyardCardIndices, kicked, discardHandCardIndex,
+                exileGraveyardCardIndices, kicked, discardHandCardIndex,
                 discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds,
                 repeatedAdditionalCosts, buyback, null);
     }
@@ -944,8 +929,7 @@ public class GameService {
     public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
                          Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
                          List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId,
-                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds,
-                         Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices,
+                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
                          boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
                          List<UUID> imposedSacrificePermanentIds,
                          List<UUID> additionalCostSacrificePermanentIds,
@@ -953,19 +937,19 @@ public class GameService {
                          UUID beholdPermanentId, Integer beholdHandCardIndex) {
         playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
                 convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
-                alternateCostSacrificePermanentIds, exileGraveyardCardIndex, exileGraveyardCardIndices,
+                alternateCostSacrificePermanentIds, exileGraveyardCardIndices,
                 kicked, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
                 additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
                 beholdPermanentId, beholdHandCardIndex, List.of(), List.of(), null);
     }
 
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices, boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices, List<UUID> imposedSacrificePermanentIds, List<UUID> additionalCostSacrificePermanentIds, List<String> repeatedAdditionalCosts, boolean buyback, Integer sharedColorDiscardHandCardIndex) {
+    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices, boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices, List<UUID> imposedSacrificePermanentIds, List<UUID> additionalCostSacrificePermanentIds, List<String> repeatedAdditionalCosts, boolean buyback, Integer sharedColorDiscardHandCardIndex) {
         Player actionPlayer = player;
         if (runAsActionIfNeeded(gameData,
                 () -> playCard(gameData, actionPlayer, cardIndex, xValue, targetId, damageAssignments,
                         targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId,
                         phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                        exileGraveyardCardIndex, exileGraveyardCardIndices, kicked,
+                        exileGraveyardCardIndices, kicked,
                         discardHandCardIndex, discardHandCardIndices,
                         imposedSacrificePermanentIds, additionalCostSacrificePermanentIds,
                         repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex))) return;
@@ -975,7 +959,7 @@ public class GameService {
             requirePriority(gameData, player);
             spellCastingService.playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments,
                     targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
-                    alternateCostSacrificePermanentIds, exileGraveyardCardIndex, exileGraveyardCardIndices,
+                    alternateCostSacrificePermanentIds, exileGraveyardCardIndices,
                     kicked, discardHandCardIndex, discardHandCardIndices, null,
                     imposedSacrificePermanentIds, additionalCostSacrificePermanentIds,
                     repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex);
@@ -985,8 +969,7 @@ public class GameService {
     public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
                          Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
                          List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId,
-                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds,
-                         Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices,
+                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
                          boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
                          List<UUID> imposedSacrificePermanentIds,
                          List<UUID> additionalCostSacrificePermanentIds,
@@ -996,7 +979,7 @@ public class GameService {
                          CardSubtype beholdChosenSubtype) {
         playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
                 convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
-                alternateCostSacrificePermanentIds, exileGraveyardCardIndex, exileGraveyardCardIndices,
+                alternateCostSacrificePermanentIds, exileGraveyardCardIndices,
                 kicked, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
                 additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
                 beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices,
@@ -1006,8 +989,7 @@ public class GameService {
     public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
                          Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
                          List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId,
-                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds,
-                         Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices,
+                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
                          boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
                          List<UUID> imposedSacrificePermanentIds,
                          List<UUID> additionalCostSacrificePermanentIds,
@@ -1017,7 +999,7 @@ public class GameService {
                          CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType) {
         playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
                 convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
-                alternateCostSacrificePermanentIds, exileGraveyardCardIndex, exileGraveyardCardIndices,
+                alternateCostSacrificePermanentIds, exileGraveyardCardIndices,
                 kicked, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
                 additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
                 beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices,
@@ -1029,8 +1011,7 @@ public class GameService {
     public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
                          Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
                          List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId,
-                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds,
-                         Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices,
+                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
                          boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
                          List<UUID> imposedSacrificePermanentIds,
                          List<UUID> additionalCostSacrificePermanentIds,
@@ -1041,7 +1022,7 @@ public class GameService {
                          UUID chosenAdditionalCostObjectId) {
         playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
                 convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
-                alternateCostSacrificePermanentIds, exileGraveyardCardIndex, exileGraveyardCardIndices,
+                alternateCostSacrificePermanentIds, exileGraveyardCardIndices,
                 kicked, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
                 additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
                 beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices,
@@ -1053,8 +1034,7 @@ public class GameService {
     public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
                          Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
                          List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId,
-                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds,
-                         Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices,
+                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
                          boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
                          List<UUID> imposedSacrificePermanentIds,
                          List<UUID> additionalCostSacrificePermanentIds,
@@ -1065,7 +1045,7 @@ public class GameService {
                          boolean waterbendPaid) {
         playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
                 convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
-                alternateCostSacrificePermanentIds, exileGraveyardCardIndex, exileGraveyardCardIndices,
+                alternateCostSacrificePermanentIds, exileGraveyardCardIndices,
                 kicked, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
                 additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
                 beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices,
@@ -1075,8 +1055,7 @@ public class GameService {
     public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
                          Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
                          List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId,
-                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds,
-                         Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices,
+                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
                          boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
                          List<UUID> imposedSacrificePermanentIds,
                          List<UUID> additionalCostSacrificePermanentIds,
@@ -1091,7 +1070,7 @@ public class GameService {
                 () -> playCard(gameData, actionPlayer, cardIndex, xValue, targetId, damageAssignments,
                         targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId,
                         phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                        exileGraveyardCardIndex, exileGraveyardCardIndices, kicked,
+                        exileGraveyardCardIndices, kicked,
                         discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
                         additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
                         beholdPermanentId, beholdHandCardIndex, beholdPermanentIds,
@@ -1103,7 +1082,7 @@ public class GameService {
             requirePriority(gameData, player);
             spellCastingService.playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments,
                     targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId,
-                    phyrexianLifeCount, alternateCostSacrificePermanentIds, exileGraveyardCardIndex,
+                    phyrexianLifeCount, alternateCostSacrificePermanentIds,
                     exileGraveyardCardIndices, kicked, discardHandCardIndex, discardHandCardIndices,
                     null, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds,
                     repeatedAdditionalCosts, buyback, beholdPermanentId, beholdHandCardIndex,
@@ -1116,8 +1095,7 @@ public class GameService {
                                      UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
                                      List<UUID> convokeCreatureIds, boolean fromGraveyard,
                                      UUID sacrificePermanentId, Integer phyrexianLifeCount,
-                                     List<UUID> alternateCostSacrificePermanentIds,
-                                     Integer exileGraveyardCardIndex, List<Integer> exileGraveyardCardIndices,
+                                     List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
                                      boolean kicked, Integer discardHandCardIndex,
                                      List<Integer> discardHandCardIndices,
                                      List<UUID> imposedSacrificePermanentIds,
@@ -1132,7 +1110,7 @@ public class GameService {
                 () -> playCardWithCasualty(gameData, actionPlayer, cardIndex, xValue, targetId,
                         damageAssignments, targetIds, convokeCreatureIds, fromGraveyard,
                         sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                        exileGraveyardCardIndex, exileGraveyardCardIndices, kicked, discardHandCardIndex,
+                        exileGraveyardCardIndices, kicked, discardHandCardIndex,
                         discardHandCardIndices, imposedSacrificePermanentIds,
                         additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
                         sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex,
@@ -1144,7 +1122,7 @@ public class GameService {
             requirePriority(gameData, player);
             spellCastingService.playCardWithCasualty(gameData, player, cardIndex, xValue, targetId,
                     damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId,
-                    phyrexianLifeCount, alternateCostSacrificePermanentIds, exileGraveyardCardIndex,
+                    phyrexianLifeCount, alternateCostSacrificePermanentIds,
                     exileGraveyardCardIndices, kicked, discardHandCardIndex, discardHandCardIndices,
                     imposedSacrificePermanentIds, additionalCostSacrificePermanentIds,
                     repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex,

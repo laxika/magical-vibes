@@ -17,7 +17,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.effect.BidLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -379,7 +379,8 @@ class SpecializedInteractionAiStrategiesTest {
         ActivatedAbility ability = new ActivatedAbility(
                 false,
                 null,
-                List.of(new ExileCardFromGraveyardCost(CardType.CREATURE, true, false)),
+                List.of(ExileCardsFromGraveyardCost.one(CardType.CREATURE)
+                        .with(ExileCardsFromGraveyardCost.OneCardRider.PAY_ITS_MANA_COST)),
                 "Choose a creature and pay its mana cost.");
         when(context.gameQueryService().findPermanentById(gameData, sourceId)).thenReturn(source);
         when(actions.getEffectiveActivatedAbilities(gameData, source)).thenReturn(List.of(ability));

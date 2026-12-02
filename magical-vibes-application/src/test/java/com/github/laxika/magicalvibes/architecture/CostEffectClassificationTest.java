@@ -125,7 +125,6 @@ class CostEffectClassificationTest {
             "PayLifeOrPayManaCost",
             "ChooseXValueCost",
             "ChooseCreatureTypeCost",
-            "ExileCardFromGraveyardCost",
             "ExileAnyNumberOfCardsFromHandCost",
             "PutOpponentOwnedExiledCardIntoGraveyardCost",
             "CollectEvidenceCost",

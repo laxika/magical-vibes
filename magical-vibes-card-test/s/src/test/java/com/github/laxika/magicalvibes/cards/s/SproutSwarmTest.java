@@ -123,7 +123,7 @@ class SproutSwarmTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                creatures.stream().map(Permanent::getId).toList(), false, null, null, null, null, null,
+                creatures.stream().map(Permanent::getId).toList(), false, null, null, null, null,
                 false, null, null, null, null, List.of(), true);
         harness.passBothPriorities();
 

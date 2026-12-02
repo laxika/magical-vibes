@@ -142,7 +142,7 @@ class DemandAnswersTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                artifact.getId(), null, List.of(), null, List.of(), false, 1))
+                artifact.getId(), null, List.of(), List.of(), false, 1))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Must discard a card or sacrifice an artifact");
 

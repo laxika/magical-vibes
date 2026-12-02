@@ -178,7 +178,7 @@ class WidowsBiteTest extends BaseCardTest {
         } else {
             harness.getGameService().playCard(gd, player1, 0,
                     ChooseOneEffect.encodeModeSelection(1, 2, modes),
-                    null, null, targetIds, List.of(), false, null, null, null, null, null,
+                    null, null, targetIds, List.of(), false, null, null, null, null,
                     false, null, null, null, teamworkIds);
         }
         harness.passBothPriorities();

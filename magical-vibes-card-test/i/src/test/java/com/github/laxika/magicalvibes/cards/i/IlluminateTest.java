@@ -188,7 +188,7 @@ class IlluminateTest extends BaseCardTest {
             return;
         }
         gs.playCard(gd, player1, 0, xValue, targetId, null, List.of(), List.of(), false,
-                null, null, null, null, null, kicked, null, null, null, null,
+                null, null, null, null, kicked, null, null, null, null,
                 additionalCosts, false);
     }
 }

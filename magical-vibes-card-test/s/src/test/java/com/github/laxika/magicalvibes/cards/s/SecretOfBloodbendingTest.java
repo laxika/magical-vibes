@@ -51,7 +51,7 @@ class SecretOfBloodbendingTest extends BaseCardTest {
                 addCreatureReady(player1, new GrizzlyBears()), addCreatureReady(player1, new GrizzlyBears()));
 
         gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null,
+                null, null, null, null, false, null, null, null,
                 sources.stream().map(Permanent::getId).toList(), List.of(), false,
                 null, null, List.of(), List.of(), null, null, true);
         harness.passBothPriorities();
@@ -132,7 +132,7 @@ class SecretOfBloodbendingTest extends BaseCardTest {
 
     private void castWithWaterbendUsingMana() {
         gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null,
+                null, null, null, null, false, null, null, null,
                 List.of(), List.of(), false,
                 null, null, List.of(), List.of(), null, null, true);
         harness.passBothPriorities();

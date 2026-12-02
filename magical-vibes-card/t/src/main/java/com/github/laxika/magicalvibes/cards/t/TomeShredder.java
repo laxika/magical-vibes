@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 
 import java.util.List;
@@ -18,7 +18,7 @@ public class TomeShredder extends Card {
                 true,
                 null,
                 List.of(
-                        new ExileCardFromGraveyardCost(CardType.INSTANT, CardType.SORCERY),
+                        ExileCardsFromGraveyardCost.oneOf(CardType.INSTANT, CardType.SORCERY),
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)
                 ),
                 "{T}, Exile an instant or sorcery card from your graveyard: Put a +1/+1 counter on this creature."

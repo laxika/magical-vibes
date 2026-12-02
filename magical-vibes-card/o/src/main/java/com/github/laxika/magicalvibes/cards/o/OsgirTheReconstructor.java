@@ -9,7 +9,8 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost.OneCardRider;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -34,7 +35,8 @@ public class OsgirTheReconstructor extends Card {
                 true,
                 "{X}",
                 List.of(
-                        ExileCardFromGraveyardCost.withManaValueEqualsX(CardType.ARTIFACT, true),
+                        ExileCardsFromGraveyardCost.one(CardType.ARTIFACT)
+                                .with(OneCardRider.ITS_MANA_VALUE_IS_X).imprinting(),
                         CreateTokenCopyOfCardEffect.of(Subjects.exiledAsCost(),
                                 new CreateTokenCopyOfTargetPermanentEffect(new Fixed(2)))),
                 "{X}, {T}, Exile an artifact card with mana value X from your graveyard: Create two tokens that are copies of the exiled card. Activate only as a sorcery.",

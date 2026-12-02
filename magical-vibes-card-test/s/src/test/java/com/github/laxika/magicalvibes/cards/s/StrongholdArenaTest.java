@@ -217,7 +217,7 @@ class StrongholdArenaTest extends BaseCardTest {
 
     private void castArena(boolean kicked, List<String> repeatedAdditionalCosts) {
         gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, kicked, null, null, null, null,
+                null, null, null, null, kicked, null, null, null, null,
                 repeatedAdditionalCosts, false);
     }
 }

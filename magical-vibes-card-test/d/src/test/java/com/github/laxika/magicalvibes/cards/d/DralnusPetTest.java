@@ -43,7 +43,7 @@ class DralnusPetTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, List.of(), null, List.of(), true, 1);
+                null, null, List.of(), List.of(), true, 1);
         harness.passBothPriorities();
 
         Permanent pet = findPermanent(player1, "Dralnu's Pet");
@@ -62,7 +62,7 @@ class DralnusPetTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, List.of(), null, List.of(), true, 1))
+                null, null, List.of(), List.of(), true, 1))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(pet, discarded);
     }
@@ -75,7 +75,7 @@ class DralnusPetTest extends BaseCardTest {
         addBaseMana();
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, List.of(), null, List.of(), true, 1))
+                null, null, List.of(), List.of(), true, 1))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(pet, discarded);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(discarded);
@@ -91,7 +91,7 @@ class DralnusPetTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, List.of(), null, List.of(), true, 0))
+                null, null, List.of(), List.of(), true, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(pet);
         assertThat(gd.stack).isEmpty();
@@ -110,7 +110,7 @@ class DralnusPetTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, List.of(), null, List.of(), true, 1);
+                null, null, List.of(), List.of(), true, 1);
         harness.activateAbility(player2, 0, null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player2, 0);

@@ -79,7 +79,7 @@ class InscriptionOfInsightTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, ChooseOneEffect.encodeModeSelection(1, 3, new int[]{0, 1, 2}),
                 null, null, List.of(first.getId(), second.getId(), player2.getId()),
-                List.of(), false, null, null, null, null, null, true);
+                List.of(), false, null, null, null, null, true);
         harness.passBothPriorities();
         gs.handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.ScryOrder(List.of(0, 1), List.of()));
@@ -108,7 +108,7 @@ class InscriptionOfInsightTest extends BaseCardTest {
         addMana(3, 5);
 
         gs.playCard(gd, player1, 0, ChooseOneEffect.encodeModeSelection(0, 3, new int[]{}),
-                null, null, List.of(), List.of(), false, null, null, null, null, null, true);
+                null, null, List.of(), List.of(), false, null, null, null, null, true);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Inscription of Insight");
@@ -152,7 +152,7 @@ class InscriptionOfInsightTest extends BaseCardTest {
         addMana(3, 5);
 
         gs.playCard(gd, player1, 0, ChooseOneEffect.encodeModeSelection(1, 3, new int[]{1, 2}),
-                null, null, List.of(player1.getId()), List.of(), false, null, null, null, null, null, true);
+                null, null, List.of(player1.getId()), List.of(), false, null, null, null, null, true);
         harness.passBothPriorities();
         gs.handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.ScryOrder(List.of(0, 1), List.of()));
@@ -203,7 +203,7 @@ class InscriptionOfInsightTest extends BaseCardTest {
         addMana(3, 5);
 
         gs.playCard(gd, player1, 0, ChooseOneEffect.encodeModeSelection(1, 3, new int[]{0, 1}),
-                null, null, List.of(creature.getId()), List.of(), false, null, null, null, null, null, true);
+                null, null, List.of(creature.getId()), List.of(), false, null, null, null, null, true);
         gd.playerBattlefields.get(player2.getId()).remove(creature);
         gd.playerGraveyards.get(player2.getId()).add(creature.getCard());
         harness.passBothPriorities();

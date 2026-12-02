@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -171,11 +170,6 @@ final class AiTestPlayabilityStub {
                             .filter(c -> cost.requiredType() == null || c.hasType(cost.requiredType()))
                             .count();
                     if (matchingCount < cost.count()) return false;
-                }
-                case ExileCardFromGraveyardCost cost -> {
-                    if (graveyard.stream().noneMatch(c ->
-                            (cost.requiredType() == null || c.hasType(cost.requiredType()))
-                                    && (cost.requiredSubtype() == null || c.getSubtypes().contains(cost.requiredSubtype())))) return false;
                 }
                 case DiscardCardTypeCost ignored -> {
                     // Predicate treated as satisfiable (like permanent-predicate sacrifice costs);

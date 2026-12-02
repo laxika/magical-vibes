@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 
 import java.util.List;
@@ -26,7 +26,7 @@ public class MoltTender extends Card {
                 true,
                 null,
                 List.of(
-                        new ExileCardFromGraveyardCost((CardType) null),
+                        ExileCardsFromGraveyardCost.one((CardType) null),
                         new AwardAnyColorManaEffect()
                 ),
                 "{T}, Exile a card from your graveyard: Add one mana of any color."

@@ -183,7 +183,7 @@ class NecravolverTest extends BaseCardTest {
         addMana(ManaColor.WHITE, 1);
         harness.setHand(player1, List.of(new Necravolver()));
         gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, true, null, null, null, null,
+                null, null, null, null, true, null, null, null, null,
                 List.of("{W}"), false);
         harness.passBothPriorities();
         return findNecravolver();

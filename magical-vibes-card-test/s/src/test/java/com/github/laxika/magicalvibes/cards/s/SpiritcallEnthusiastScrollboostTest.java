@@ -144,7 +144,7 @@ class SpiritcallEnthusiastScrollboostTest extends BaseCardTest {
                 0, null, spiritcall.getId(), null,
                 List.of(spiritcall.getId(), other.getId()), null, null, null,
                 null, copyId, null, null,
-                null, null, null, null,
+                null, null, null,
                 null, null, null, null, null);
 
         new PlayCardRequestDispatchService(gs).dispatch(gd, player1, request);

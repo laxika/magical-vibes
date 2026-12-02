@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
 import com.github.laxika.magicalvibes.cards.d.DreamTwist;
 import com.github.laxika.magicalvibes.cards.d.Dissipate;
@@ -57,7 +58,7 @@ class StitchedDrakeTest extends BaseCardTest {
     @DisplayName("Cannot exile a non-creature card from graveyard for Stitched Drake")
     void cannotExileNonCreatureCard() {
         DreamTwist dreamTwist = new DreamTwist(); // Instant, not a creature
-        harness.setGraveyard(player1, List.of(dreamTwist));
+        harness.setGraveyard(player1, List.of(dreamTwist, new GrizzlyBears()));
 
         harness.setHand(player1, List.of(new StitchedDrake()));
         harness.addMana(player1, ManaColor.BLUE, 2);

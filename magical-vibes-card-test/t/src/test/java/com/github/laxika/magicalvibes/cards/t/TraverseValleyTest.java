@@ -83,7 +83,7 @@ class TraverseValleyTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, List.of(0, 1, 2), true);
+                null, null, null, List.of(0, 1, 2), true);
         harness.passBothPriorities();
 
         Permanent foundLand = findPermanent(player1, "Evolving Wilds");

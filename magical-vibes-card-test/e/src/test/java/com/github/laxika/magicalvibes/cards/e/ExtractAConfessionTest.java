@@ -157,7 +157,7 @@ class ExtractAConfessionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, null, null, List.of(0, 1)))
+                List.of(), List.of(), false, null, null, null, List.of(0, 1)))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(firstEvidence, secondEvidence);
@@ -176,6 +176,6 @@ class ExtractAConfessionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ExtractAConfession()));
         harness.addMana(player1, ManaColor.BLACK, 2);
         gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, null, null, List.of(0, 1, 2));
+                List.of(), List.of(), false, null, null, null, List.of(0, 1, 2));
     }
 }

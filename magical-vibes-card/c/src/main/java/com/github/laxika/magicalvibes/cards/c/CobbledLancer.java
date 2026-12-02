@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 
 import java.util.List;
@@ -18,7 +18,7 @@ public class CobbledLancer extends Card {
 
     public CobbledLancer() {
         // As an additional cost to cast this spell, exile a creature card from your graveyard.
-        addCastingCost(new ExileCardFromGraveyardCost(CardType.CREATURE));
+        addCastingCost(ExileCardsFromGraveyardCost.one(CardType.CREATURE));
 
         // {3}{U}, Exile this card from your graveyard: Draw a card.
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(

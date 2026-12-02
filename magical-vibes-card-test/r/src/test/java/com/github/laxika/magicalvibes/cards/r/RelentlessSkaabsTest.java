@@ -52,7 +52,7 @@ class RelentlessSkaabsTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot exile a non-creature card to pay the additional cost")
     void cannotExileNonCreatureCard() {
-        harness.setGraveyard(player1, List.of(new Shock()));
+        harness.setGraveyard(player1, List.of(new Shock(), new GrizzlyBears()));
         harness.setHand(player1, List.of(new RelentlessSkaabs()));
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);

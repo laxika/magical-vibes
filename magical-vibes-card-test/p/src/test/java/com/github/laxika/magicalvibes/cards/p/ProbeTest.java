@@ -47,7 +47,7 @@ class ProbeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), List.of(),
-                false, null, null, List.of(), null, List.of(), true);
+                false, null, null, List.of(), List.of(), true);
         harness.passBothPriorities();
 
         harness.handleCardChosen(player1, 0);
@@ -70,7 +70,7 @@ class ProbeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, permanentId, null, List.of(), List.of(),
-                false, null, null, List.of(), null, List.of(), true))
+                false, null, null, List.of(), List.of(), true))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("only target players");
     }
@@ -108,7 +108,7 @@ class ProbeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         gs.playCard(gd, player1, 0, 0, player1.getId(), null, List.of(), List.of(),
-                false, null, null, List.of(), null, List.of(), true);
+                false, null, null, List.of(), List.of(), true);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(5);
@@ -136,7 +136,7 @@ class ProbeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), List.of(),
-                false, null, null, List.of(), null, List.of(), true);
+                false, null, null, List.of(), List.of(), true);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 0);
@@ -159,7 +159,7 @@ class ProbeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), List.of(),
-                false, null, null, List.of(), null, List.of(), true);
+                false, null, null, List.of(), List.of(), true);
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
         harness.handleCardChosen(player1, 0);

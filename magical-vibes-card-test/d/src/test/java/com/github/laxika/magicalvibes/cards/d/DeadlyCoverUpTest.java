@@ -48,7 +48,7 @@ class DeadlyCoverUpTest extends BaseCardTest {
         addManaForDeadlyCoverUp();
 
         gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, null, null, List.of(0, 1, 2));
+                List.of(), List.of(), false, null, null, null, List.of(0, 1, 2));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
@@ -82,7 +82,7 @@ class DeadlyCoverUpTest extends BaseCardTest {
         addManaForDeadlyCoverUp();
 
         gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, null, null, List.of(0, 1, 2));
+                List.of(), List.of(), false, null, null, null, List.of(0, 1, 2));
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrderElementsOf(evidence);
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -107,7 +107,7 @@ class DeadlyCoverUpTest extends BaseCardTest {
         addManaForDeadlyCoverUp();
 
         gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, null, null, List.of(0, 1, 2));
+                List.of(), List.of(), false, null, null, null, List.of(0, 1, 2));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Island");
@@ -124,7 +124,7 @@ class DeadlyCoverUpTest extends BaseCardTest {
         addManaForDeadlyCoverUp();
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, null, null, List.of(0, 1, 2)))
+                List.of(), List.of(), false, null, null, null, List.of(0, 1, 2)))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(evidence);
@@ -148,7 +148,7 @@ class DeadlyCoverUpTest extends BaseCardTest {
         addManaForDeadlyCoverUp();
 
         gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, null, null, List.of(0, 1, 2));
+                List.of(), List.of(), false, null, null, null, List.of(0, 1, 2));
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(chosenCard.getId()));
         harness.handleMultipleCardsChosen(player1, List.of(graveyardCopy.getId(), libraryCopy.getId()));

@@ -116,7 +116,7 @@ class CorpseLungeTest extends BaseCardTest {
     @DisplayName("Cannot exile a non-creature card from graveyard")
     void cannotExileNonCreatureCard() {
         Shock shock = new Shock(); // Instant, not a creature
-        harness.setGraveyard(player1, List.of(shock));
+        harness.setGraveyard(player1, List.of(shock, new GrizzlyBears()));
 
         Permanent target = harness.addToBattlefieldAndReturn(player2, new RagingGoblin());
 

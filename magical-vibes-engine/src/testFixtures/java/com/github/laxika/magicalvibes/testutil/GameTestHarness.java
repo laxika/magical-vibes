@@ -637,7 +637,7 @@ public class GameTestHarness {
                                                List<String> repeatedAdditionalCosts) {
         castPermanentFromHand(player, cardIndex, targetId, null, 0, false, (castTargetId, castTargetIds) ->
                 gameService.playCard(gameData, player, cardIndex, 0, castTargetId, null, castTargetIds, List.of(),
-                        false, null, null, null, null, null, false, null, null, null, null,
+                        false, null, null, null, null, false, null, null, null, null,
                         repeatedAdditionalCosts, false));
     }
 
@@ -645,7 +645,7 @@ public class GameTestHarness {
                                                List<String> repeatedAdditionalCosts) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null, null,
+                null, null, null, null, false, null, null, null, null,
                 repeatedAdditionalCosts, false);
     }
 
@@ -654,7 +654,7 @@ public class GameTestHarness {
                                                           List<Integer> discardHandCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, discardHandCardIndices, null, null,
+                null, null, null, null, false, null, discardHandCardIndices, null, null,
                 repeatedAdditionalCosts, false);
     }
 
@@ -663,14 +663,14 @@ public class GameTestHarness {
             List<Integer> exileGraveyardCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, exileGraveyardCardIndices, false, null, null, null, null,
+                null, null, null, exileGraveyardCardIndices, false, null, null, null, null,
                 repeatedAdditionalCosts, false);
     }
 
     public void castCreatureTappingPermanents(Player player, int cardIndex, List<UUID> tapPermanentIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null, tapPermanentIds);
+                null, null, null, null, false, null, null, null, tapPermanentIds);
     }
 
     /** Casts a creature spell, tapping the given permanents for convoke or improvise. */
@@ -681,48 +681,48 @@ public class GameTestHarness {
 
     public void castKickedCreature(Player player, int cardIndex) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false, null, null, null, null, null, true);
+        gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false, null, null, null, null, true);
     }
 
     public void castKickedCreature(Player player, int cardIndex, UUID targetId) {
         castPermanentFromHand(player, cardIndex, targetId, null, 0, true, (castTargetId, castTargetIds) ->
                 gameService.playCard(gameData, player, cardIndex, 0, castTargetId, null, castTargetIds, List.of(),
-                        false, null, null, null, null, null, true));
+                        false, null, null, null, null, true));
     }
 
     public void castKickedCreatureForX(Player player, int cardIndex, int xValue, UUID targetId) {
         castPermanentFromHand(player, cardIndex, targetId, null, xValue, true, (castTargetId, castTargetIds) ->
                 gameService.playCard(gameData, player, cardIndex, xValue, castTargetId, null, castTargetIds,
-                        List.of(), false, null, null, null, null, null, true));
+                        List.of(), false, null, null, null, null, true));
     }
 
     public void castKickedCreatureWithRepeatedCosts(Player player, int cardIndex, UUID targetId,
                                                      List<String> repeatedAdditionalCosts) {
         castPermanentFromHand(player, cardIndex, targetId, null, 0, true, (castTargetId, castTargetIds) ->
                 gameService.playCard(gameData, player, cardIndex, 0, castTargetId, null, castTargetIds, List.of(),
-                        false, null, null, null, null, null, true, null, null, null, null,
+                        false, null, null, null, null, true, null, null, null, null,
                         repeatedAdditionalCosts, false));
     }
 
     public void castKickedCreatureWithPermanent(Player player, int cardIndex, UUID permanentId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false,
-                permanentId, null, null, null, null, true);
+                permanentId, null, null, null, true);
     }
 
     public void castKickedInstant(Player player, int cardIndex) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false, null, null, null, null, null, true);
+        gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false, null, null, null, null, true);
     }
 
     public void castKickedInstant(Player player, int cardIndex, UUID targetId) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false, null, null, null, null, null, true);
+        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false, null, null, null, null, true);
     }
 
     public void castKickedInstantWithSacrifice(Player player, int cardIndex, UUID targetId, UUID sacrificePermanentId) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false, sacrificePermanentId, null, null, null, null, true);
+        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false, sacrificePermanentId, null, null, null, true);
     }
 
     public void castKickedInstantWithSacrifices(Player player, int cardIndex, UUID targetId,
@@ -730,89 +730,88 @@ public class GameTestHarness {
                                                  List<UUID> sacrificePermanentIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, targetId, null, additionalTargetIds, List.of(), false,
-                null, null, null, null, null, true, null, null, List.of(), sacrificePermanentIds);
+                null, null, null, null, true, null, null, List.of(), sacrificePermanentIds);
     }
 
     public void castKickedSorcery(Player player, int cardIndex) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false, null, null, null, null, null, true);
+        gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false, null, null, null, null, true);
     }
 
     public void castKickedSorcery(Player player, int cardIndex, Map<UUID, Integer> damageAssignments) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, null, damageAssignments, List.of(), List.of(), false, null, null, null, null, null, true);
+        gameService.playCard(gameData, player, cardIndex, 0, null, damageAssignments, List.of(), List.of(), false, null, null, null, null, true);
     }
 
     public void castKickedSorceryWithSacrifice(Player player, int cardIndex, UUID targetId, UUID kickerTargetId, UUID sacrificePermanentId) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(kickerTargetId), List.of(), false, sacrificePermanentId, null, null, null, null, true);
+        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(kickerTargetId), List.of(), false, sacrificePermanentId, null, null, null, true);
     }
 
     public void castKickedSorceryWithSacrificeNoKickerTarget(Player player, int cardIndex, UUID targetId, UUID sacrificePermanentId) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false, sacrificePermanentId, null, null, null, null, true);
+        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false, sacrificePermanentId, null, null, null, true);
     }
 
     public void castKickedSorceryWithSacrifices(Player player, int cardIndex, UUID targetId,
                                                 List<UUID> sacrificePermanentIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false,
-                null, null, null, null, null, true, null, null, List.of(), sacrificePermanentIds);
+                null, null, null, null, true, null, null, List.of(), sacrificePermanentIds);
     }
 
     public void castKickedSorceryWithTap(Player player, int cardIndex, UUID targetId, UUID tappedPermanentId) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false, tappedPermanentId, null, null, null, null, true);
+        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false, tappedPermanentId, null, null, null, true);
     }
 
     public void castInstantWithBuyback(Player player, int cardIndex, UUID targetId) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false, null, null, null, null, null,
+        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false, null, null, null, null,
                 false, null, null, null, null, List.of(), true);
     }
 
     public void castInstantWithDiscardBuyback(Player player, int cardIndex, UUID targetId,
                                               List<Integer> discardHandCardIndices) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false, null, null, null, null, null,
+        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false, null, null, null, null,
                 false, null, discardHandCardIndices, null, null, List.of(), true);
     }
 
     /** Cast an instant paying both buyback and a sacrifice additional cost (Worthy Cause). */
     public void castInstantWithSacrificeAndBuyback(Player player, int cardIndex, UUID targetId, UUID sacrificePermanentId) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false, sacrificePermanentId, null, null, null, null,
+        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false, sacrificePermanentId, null, null, null,
                 false, null, null, null, null, List.of(), true);
     }
 
     public void castSorceryWithBuyback(Player player, int cardIndex, UUID targetId) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false, null, null, null, null, null,
+        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false, null, null, null, null,
                 false, null, null, null, null, List.of(), true);
     }
 
     public void castSorceryWithSacrificeAndBuyback(Player player, int cardIndex, UUID sacrificePermanentId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false,
-                sacrificePermanentId, null, null, null, null, false, null, null, null, null, List.of(), true);
+                sacrificePermanentId, null, null, null, false, null, null, null, null, List.of(), true);
     }
 
     public void castSorceryWithSacrificesAndBuyback(Player player, int cardIndex, UUID targetId,
                                                      List<UUID> sacrificePermanentIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null, sacrificePermanentIds,
+                null, null, null, null, false, null, null, null, sacrificePermanentIds,
                 List.of(), true);
     }
 
     public void castCreatureWithGraveyardExile(Player player, int cardIndex, int exileGraveyardCardIndex) {
-        ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false, null, null, null, exileGraveyardCardIndex);
+        castCreatureWithMultipleGraveyardExile(player, cardIndex, List.of(exileGraveyardCardIndex));
     }
 
     public void castCreatureWithMultipleGraveyardExile(Player player, int cardIndex, List<Integer> exileGraveyardCardIndices) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false, null, null, null, null, exileGraveyardCardIndices);
+        gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false, null, null, null, exileGraveyardCardIndices);
     }
 
     public void castFromGraveyard(Player player, int graveyardCardIndex) {
@@ -1053,21 +1052,21 @@ public class GameTestHarness {
     public void castCreatureWithBeholdPermanent(Player player, int cardIndex, UUID permanentId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null, null, List.of(), false,
+                null, null, null, null, false, null, null, null, null, List.of(), false,
                 permanentId, null);
     }
 
     public void castCreatureWithBeholdHandCard(Player player, int cardIndex, int beholdHandCardIndex) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null, null, List.of(), false,
+                null, null, null, null, false, null, null, null, null, List.of(), false,
                 null, beholdHandCardIndex);
     }
 
     public void castCreatureWithChosenType(Player player, int cardIndex, CardSubtype chosenSubtype) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null, null, List.of(), false,
+                null, null, null, null, false, null, null, null, null, List.of(), false,
                 null, null, List.of(), List.of(), chosenSubtype);
     }
 
@@ -1126,7 +1125,7 @@ public class GameTestHarness {
                                                       List<UUID> permanentIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false,
-                null, null, permanentIds, null, null, false);
+                null, null, permanentIds, null, false);
     }
 
     public void castEnchantment(Player player, int cardIndex) {
@@ -1148,7 +1147,7 @@ public class GameTestHarness {
                                                    List<String> repeatedAdditionalCosts) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null, null, repeatedAdditionalCosts, false);
+                null, null, null, null, false, null, null, null, null, repeatedAdditionalCosts, false);
     }
 
     public void castArtifact(Player player, int cardIndex) {
@@ -1198,7 +1197,7 @@ public class GameTestHarness {
                                       List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, xValue, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, List.of(), List.of(), List.of(), false,
+                null, null, null, null, false, null, null, List.of(), List.of(), List.of(), false,
                 null, null, beholdPermanentIds, beholdHandCardIndices, chosenType);
     }
 
@@ -1237,7 +1236,7 @@ public class GameTestHarness {
                                                    CardSubtype chosenType, List<UUID> targetIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, xValue, null, null, targetIds, List.of(), false,
-                null, null, null, null, null, false, null, null, List.of(), List.of(), List.of(), false,
+                null, null, null, null, false, null, null, List.of(), List.of(), List.of(), false,
                 null, null, List.of(), List.of(), null, chosenType);
     }
 
@@ -1250,7 +1249,7 @@ public class GameTestHarness {
                                              List<UUID> targetIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 1 + repeatedAdditionalCosts.size(), null, null,
-                targetIds, List.of(), false, null, null, null, null, null, false, null, null, null, null,
+                targetIds, List.of(), false, null, null, null, null, false, null, null, null, null,
                 repeatedAdditionalCosts, false);
     }
 
@@ -1263,7 +1262,7 @@ public class GameTestHarness {
     public void castCreatureWithImposedSacrifice(Player player, int cardIndex, List<UUID> imposedSacrificePermanentIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false, null, null,
-                null, null, null, false, null, null, imposedSacrificePermanentIds);
+                null, null, false, null, null, imposedSacrificePermanentIds);
     }
 
     /**
@@ -1274,7 +1273,7 @@ public class GameTestHarness {
                                           List<UUID> sacrificePermanentIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false, null, null,
-                null, null, null, false, null, null, null, sacrificePermanentIds);
+                null, null, false, null, null, null, sacrificePermanentIds);
     }
 
     public void castInstantWithSacrifices(Player player, int cardIndex, UUID targetId,
@@ -1303,7 +1302,7 @@ public class GameTestHarness {
                                                List<UUID> returnPermanentIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, null, damageAssignments, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null, returnPermanentIds);
+                null, null, null, null, false, null, null, null, returnPermanentIds);
     }
 
     /**
@@ -1314,7 +1313,7 @@ public class GameTestHarness {
                                         List<Integer> discardHandCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, xValue, targetId, null, List.of(), List.of(), false,
-                null, null, List.of(), null, List.of(), false, null, discardHandCardIndices);
+                null, null, List.of(), List.of(), false, null, discardHandCardIndices);
     }
 
     /**
@@ -1325,7 +1324,7 @@ public class GameTestHarness {
                                         List<Integer> discardHandCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, xValue, null, null, targetIds, List.of(), false,
-                null, null, List.of(), null, List.of(), false, null, discardHandCardIndices);
+                null, null, List.of(), List.of(), false, null, discardHandCardIndices);
     }
 
     /**
@@ -1336,18 +1335,18 @@ public class GameTestHarness {
                                             List<Integer> discardHandCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, xValue, null, null, targetIds, List.of(), false,
-                null, null, List.of(), null, List.of(), false, null, discardHandCardIndices);
+                null, null, List.of(), List.of(), false, null, discardHandCardIndices);
     }
 
     public void castSorceryWithDiscard(Player player, int cardIndex, int discardHandCardIndex) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false, null, null, List.of(), null, List.of(), false, discardHandCardIndex);
+        gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false, null, null, List.of(), List.of(), false, discardHandCardIndex);
     }
 
     public void castSorceryWithSharedColorDiscard(Player player, int cardIndex, int discardHandCardIndex) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false,
-                null, null, List.of(), null, List.of(), false, null, null, null, null, List.of(), false,
+                null, null, List.of(), List.of(), false, null, null, null, null, List.of(), false,
                 discardHandCardIndex);
     }
 
@@ -1356,7 +1355,7 @@ public class GameTestHarness {
                                                             int additionalDiscardHandCardIndex) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false,
-                null, null, List.of(), null, List.of(), false, additionalDiscardHandCardIndex, null,
+                null, null, List.of(), List.of(), false, additionalDiscardHandCardIndex, null,
                 null, null, List.of(), false, sharedColorDiscardHandCardIndex);
     }
 
@@ -1364,7 +1363,7 @@ public class GameTestHarness {
     public void castInstantWithDiscard(Player player, int cardIndex, UUID targetId, Integer discardHandCardIndex) {
         castHandCard(player, cardIndex, targetId, null, 0, false, (castTargetId, castTargetIds) ->
                 gameService.playCard(gameData, player, cardIndex, 0, castTargetId, null, castTargetIds, List.of(),
-                        false, null, null, List.of(), null, List.of(), false, discardHandCardIndex));
+                        false, null, null, List.of(), List.of(), false, discardHandCardIndex));
     }
 
     /** Casts a targeted instant with multiple hand cards paying its alternate discard cost. */
@@ -1375,7 +1374,7 @@ public class GameTestHarness {
                 (castTargetId, castTargetIds) ->
                         gameService.playCard(gameData, player, cardIndex, 0, castTargetId, null, List.of(),
                                 List.of(), false,
-                        null, null, List.of(), null, List.of(), false, firstDiscardHandCardIndex,
+                        null, null, List.of(), List.of(), false, firstDiscardHandCardIndex,
                         additionalDiscardHandCardIndices));
     }
 
@@ -1393,7 +1392,7 @@ public class GameTestHarness {
                                                       List<Integer> exileHandCardIndices) {
         castHandCard(player, cardIndex, targetId, null, 0, false, (castTargetId, castTargetIds) ->
                 gameService.playCard(gameData, player, cardIndex, 0, castTargetId, null, castTargetIds, List.of(),
-                        false, null, null, List.of(), null, List.of(), false, exileHandCardIndices.getFirst(),
+                        false, null, null, List.of(), List.of(), false, exileHandCardIndices.getFirst(),
                         exileHandCardIndices));
     }
 
@@ -1402,7 +1401,7 @@ public class GameTestHarness {
                                                       int exileHandCardIndex) {
         castHandCard(player, cardIndex, null, targetIds, 0, false, (castTargetId, castTargetIds) ->
                 gameService.playCard(gameData, player, cardIndex, 0, castTargetId, null, castTargetIds, List.of(),
-                        false, null, null, List.of(), null, List.of(), false, exileHandCardIndex));
+                        false, null, null, List.of(), List.of(), false, exileHandCardIndex));
     }
 
     /**
@@ -1414,7 +1413,7 @@ public class GameTestHarness {
         castHandCard(player, cardIndex, targetId, null, xValue, false,
                 (castTargetId, castTargetIds) ->
                         gameService.playCard(gameData, player, cardIndex, xValue, castTargetId, null, List.of(),
-                                List.of(), false, null, null, List.of(), null, List.of(), false, exileHandCardIndex));
+                                List.of(), false, null, null, List.of(), List.of(), false, exileHandCardIndex));
     }
 
     /**
@@ -1425,7 +1424,7 @@ public class GameTestHarness {
                                                       Map<UUID, Integer> damageAssignments,
                                                       int exileHandCardIndex) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, null, damageAssignments, List.of(), List.of(), false, null, null, List.of(), null, List.of(), false, exileHandCardIndex);
+        gameService.playCard(gameData, player, cardIndex, 0, null, damageAssignments, List.of(), List.of(), false, null, null, List.of(), List.of(), false, exileHandCardIndex);
     }
 
     public void castSorceryWithSacrifice(Player player, int cardIndex, UUID targetId, UUID sacrificePermanentId) {
@@ -1482,7 +1481,7 @@ public class GameTestHarness {
                                                         boolean payLife) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null, null, List.of(), false,
+                null, null, null, null, false, null, null, null, null, List.of(), false,
                 null, null, List.of(), List.of(), null, null, false, payLife, null);
     }
 
@@ -1490,7 +1489,7 @@ public class GameTestHarness {
                                       List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, List.of(), List.of(), List.of(), false,
+                null, null, null, null, false, null, null, List.of(), List.of(), List.of(), false,
                 null, null, beholdPermanentIds, beholdHandCardIndices, null);
     }
 
@@ -1498,7 +1497,7 @@ public class GameTestHarness {
                                       List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, targetId, null, targetIds, List.of(), false,
-                null, null, null, null, null, false, null, null, List.of(), List.of(), List.of(), false,
+                null, null, null, null, false, null, null, List.of(), List.of(), List.of(), false,
                 null, null, beholdPermanentIds, beholdHandCardIndices, null);
     }
 
@@ -1506,7 +1505,7 @@ public class GameTestHarness {
                                                           UUID chosenObjectId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, List.of(), List.of(), List.of(), false,
+                null, null, null, null, false, null, null, List.of(), List.of(), List.of(), false,
                 null, null, List.of(), List.of(), null, null, chosenObjectId);
     }
 
@@ -1514,7 +1513,7 @@ public class GameTestHarness {
                                                           UUID chosenObjectId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, List.of(), List.of(), List.of(), false,
+                null, null, null, null, false, null, null, List.of(), List.of(), List.of(), false,
                 null, null, List.of(), List.of(), null, null, chosenObjectId);
     }
 
@@ -1522,7 +1521,7 @@ public class GameTestHarness {
                                               List<String> repeatedAdditionalCosts) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null, null, repeatedAdditionalCosts, false);
+                null, null, null, null, false, null, null, null, null, repeatedAdditionalCosts, false);
     }
 
     public void castInstant(Player player, int cardIndex, int xValue, UUID targetId) {
@@ -1661,7 +1660,7 @@ public class GameTestHarness {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex,
                 ChooseOneEffect.encodeModeSelection(choicesRequired, choicesMax, modeIndices),
-                null, null, List.of(), List.of(), false, null, null, null, null, null, false,
+                null, null, List.of(), List.of(), false, null, null, null, null, false,
                 null, null, null, sacrificePermanentIds);
     }
 
@@ -1684,7 +1683,7 @@ public class GameTestHarness {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex,
                 ChooseOneEffect.encodeModeSelection(choicesRequired, choicesMax, modeIndices),
-                null, null, targetIds, List.of(), false, null, null, null, null, null, false,
+                null, null, targetIds, List.of(), false, null, null, null, null, false,
                 null, null, null, tapPermanentIds);
     }
 
@@ -1698,7 +1697,7 @@ public class GameTestHarness {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex,
                 ChooseOneEffect.encodeModeSelection(choicesRequired, choicesMax, modeIndices),
-                null, null, targetIds, List.of(), false, null, null, List.of(), null, List.of(), false,
+                null, null, targetIds, List.of(), false, null, null, List.of(), List.of(), false,
                 null, discardHandCardIndices);
     }
 
@@ -1753,13 +1752,12 @@ public class GameTestHarness {
     }
 
     public void castInstantWithGraveyardExile(Player player, int cardIndex, UUID targetId, int exileGraveyardCardIndex) {
-        ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false, null, null, null, exileGraveyardCardIndex);
+        castInstantWithMultipleGraveyardExile(player, cardIndex, targetId, List.of(exileGraveyardCardIndex));
     }
 
     public void castInstantWithMultipleGraveyardExile(Player player, int cardIndex, UUID targetId, List<Integer> exileGraveyardCardIndices) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false, null, null, null, null, exileGraveyardCardIndices);
+        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, List.of(), List.of(), false, null, null, null, exileGraveyardCardIndices);
     }
 
     public void castInstantWithConvoke(Player player, int cardIndex, List<UUID> targetIds, List<UUID> convokeCreatureIds) {
@@ -1783,7 +1781,7 @@ public class GameTestHarness {
     public void castWithCasualty(Player player, int cardIndex, UUID targetId, List<UUID> casualtyCreatureIds) {
         ensurePriority(player);
         gameService.playCardWithCasualty(gameData, player, cardIndex, 0, targetId, null,
-                List.of(), List.of(), false, null, null, null, null, null, false, null, null,
+                List.of(), List.of(), false, null, null, null, null, false, null, null,
                 List.of(), List.of(), List.of(), false, null, null, null, List.of(), List.of(), null,
                 casualtyCreatureIds);
     }

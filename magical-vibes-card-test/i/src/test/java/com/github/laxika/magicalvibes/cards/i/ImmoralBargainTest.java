@@ -31,7 +31,7 @@ class ImmoralBargainTest extends BaseCardTest {
             return;
         }
         gs.playCard(gd, player1, 0, 0, null, null, targetIds, List.of(), false, null,
-                null, null, null, null, false, null, null, null, sacrificeIds);
+                null, null, null, false, null, null, null, sacrificeIds);
     }
 
     @Test

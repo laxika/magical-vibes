@@ -30,7 +30,7 @@ class WaterbendersRestorationTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 2, null, null,
                 List.of(firstTarget.getId(), secondTarget.getId()), List.of(), false,
-                null, null, null, null, null, false, null, null, null,
+                null, null, null, null, false, null, null, null,
                 List.of(waterbendSourceOne.getId(), waterbendSourceTwo.getId()));
         assertThat(waterbendSourceOne.isTapped()).isTrue();
         assertThat(waterbendSourceTwo.isTapped()).isTrue();
@@ -138,7 +138,7 @@ class WaterbendersRestorationTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 1, null, null,
                 List.of(target.getId()), List.of(), false,
-                null, null, null, null, null, false, null, null, null,
+                null, null, null, null, false, null, null, null,
                 List.of(target.getId()));
         assertThat(target.isTapped()).isTrue();
         harness.passBothPriorities();

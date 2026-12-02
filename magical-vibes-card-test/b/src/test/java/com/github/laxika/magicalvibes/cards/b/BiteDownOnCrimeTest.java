@@ -43,7 +43,7 @@ class BiteDownOnCrimeTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(attacker.getId(), victim.getId()), List.of(), false,
-                null, null, null, null, List.of(0, 1, 2));
+                null, null, null, List.of(0, 1, 2));
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrderElementsOf(evidence);
@@ -110,7 +110,7 @@ class BiteDownOnCrimeTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(attacker.getId(), victim.getId()), List.of(), false,
-                null, null, null, null, List.of(0, 1)))
+                null, null, null, List.of(0, 1)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("collect evidence 6");
 

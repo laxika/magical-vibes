@@ -104,7 +104,7 @@ class StallForTimeTest extends BaseCardTest {
         harness.ensurePriority(player1);
         gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(first.getId(), second.getId()), List.of(),
-                false, null, null, null, null, null, true);
+                false, null, null, null, null, true);
         harness.passBothPriorities();
 
         assertThat(first.isTapped()).isTrue();

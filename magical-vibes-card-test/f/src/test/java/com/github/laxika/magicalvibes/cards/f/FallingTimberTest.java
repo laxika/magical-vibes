@@ -43,7 +43,7 @@ class FallingTimberTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(firstTarget.getId(), secondTarget.getId()), List.of(), false, land.getId(), null,
-                null, null, null, true);
+                null, null, true);
         harness.passBothPriorities();
         declareAttackers(player2, List.of(0, 1));
         resolveCombat(player2);
@@ -61,7 +61,7 @@ class FallingTimberTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(target.getId(), target.getId()), List.of(), false, land.getId(), null,
-                null, null, null, true))
+                null, null, true))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -120,7 +120,7 @@ class FallingTimberTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(firstTarget.getId(), secondTarget.getId()), List.of(), false, nonland.getId(), null,
-                null, null, null, true))
+                null, null, true))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(nonland);
         assertThat(gd.stack).isEmpty();
@@ -137,7 +137,7 @@ class FallingTimberTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(firstTarget.getId(), secondTarget.getId()), List.of(), false, land.getId(), null,
-                null, null, null, true);
+                null, null, true);
         gd.playerBattlefields.get(player2.getId()).remove(firstTarget);
         gd.playerGraveyards.get(player2.getId()).add(firstTarget.getCard());
         harness.passBothPriorities();

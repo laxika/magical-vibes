@@ -159,7 +159,7 @@ class SunscapeBattlemageTest extends BaseCardTest {
             return;
         }
         gs.playCard(gd, player1, 0, 0, targetId, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null, null,
+                null, null, null, null, false, null, null, null, null,
                 payments, false);
     }
 }

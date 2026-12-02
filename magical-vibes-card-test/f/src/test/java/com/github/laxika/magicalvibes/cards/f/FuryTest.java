@@ -50,7 +50,7 @@ class FuryTest extends BaseCardTest {
 
         harness.castDeclaringEtbTargets(player1, 0, null, List.of(target.getId()), (targetId, targetIds) ->
                 gs.playCard(gd, player1, 0, 0, targetId, null, targetIds, List.of(), false, null, null, List.of(),
-                        null, List.of(), false, 1));
+                        List.of(), false, 1));
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -110,7 +110,7 @@ class FuryTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Fury(), new GrizzlyBears()));
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, List.of(), null, List.of(), false, 1))
+                List.of(), List.of(), false, null, null, List.of(), List.of(), false, 1))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertNotOnBattlefield(player1, "Fury");
         assertThat(gd.exiledCards).isEmpty();
@@ -122,7 +122,7 @@ class FuryTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Fury()));
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, List.of(), null, List.of(), false, 0))
+                List.of(), List.of(), false, null, null, List.of(), List.of(), false, 0))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertNotOnBattlefield(player1, "Fury");
         assertThat(gd.exiledCards).isEmpty();

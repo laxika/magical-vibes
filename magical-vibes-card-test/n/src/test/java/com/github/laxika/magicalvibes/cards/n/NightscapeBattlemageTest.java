@@ -209,7 +209,7 @@ class NightscapeBattlemageTest extends BaseCardTest {
                                          List<java.util.UUID> targetIds, boolean kicked) {
         harness.castDeclaringEtbTargets(player1, 0, targetId, targetIds, kicked, (castTargetId, castTargetIds) ->
                 gs.playCard(gd, player1, 0, 0, castTargetId, null, castTargetIds, List.of(), false,
-                        null, null, null, null, null, kicked, null, null, null, null,
+                        null, null, null, null, kicked, null, null, null, null,
                         payments, false));
     }
 }

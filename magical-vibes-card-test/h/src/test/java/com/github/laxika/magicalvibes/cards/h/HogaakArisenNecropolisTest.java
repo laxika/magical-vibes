@@ -44,7 +44,7 @@ class HogaakArisenNecropolisTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 0, null, null, List.of(),
                 List.of(firstCreature.getId(), secondCreature.getId()),
-                false, null, null, null, null, List.of(0, 1, 2, 3, 4));
+                false, null, null, null, List.of(0, 1, 2, 3, 4));
 
         assertThat(firstCreature.isTapped()).isTrue();
         assertThat(secondCreature.isTapped()).isTrue();
@@ -101,7 +101,7 @@ class HogaakArisenNecropolisTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(creature.getId()), false, null, null, null, null, List.of(0, 1, 2, 3, 4)))
+                List.of(creature.getId()), false, null, null, null, List.of(0, 1, 2, 3, 4)))
                 .isInstanceOf(IllegalStateException.class);
     }
 

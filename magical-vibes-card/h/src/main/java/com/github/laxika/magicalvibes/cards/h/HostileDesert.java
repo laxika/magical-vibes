@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 import java.util.List;
 import java.util.Set;
@@ -24,7 +24,7 @@ public class HostileDesert extends Card {
                 false,
                 "{2}",
                 List.of(
-                        new ExileCardFromGraveyardCost(CardType.LAND),
+                        ExileCardsFromGraveyardCost.one(CardType.LAND),
                         new AnimatePermanentsEffect(3, 4, List.of(CardSubtype.ELEMENTAL), Set.of())
                 ),
                 "{2}, Exile a land card from your graveyard: This land becomes a 3/4 Elemental creature until end of turn. It's still a land."

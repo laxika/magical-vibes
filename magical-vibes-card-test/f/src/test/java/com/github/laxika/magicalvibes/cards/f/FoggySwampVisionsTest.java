@@ -38,7 +38,7 @@ class FoggySwampVisionsTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 2, null, null,
                 List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null,
+                null, null, null, null, false, null, null, null,
                 List.of(waterbendSourceOne.getId(), waterbendSourceTwo.getId()));
 
         assertThat(waterbendSourceOne.isTapped()).isTrue();
@@ -206,7 +206,7 @@ class FoggySwampVisionsTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 2, null, null,
                 List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null,
+                null, null, null, null, false, null, null, null,
                 List.of(artifact.getId()));
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();

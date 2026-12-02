@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.ImprintedCardManaValue;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 
 import java.util.List;
@@ -19,7 +19,7 @@ public class Necropolis extends Card {
                 false,
                 "{0}",
                 List.of(
-                        new ExileCardFromGraveyardCost(CardType.CREATURE, false, true),
+                        ExileCardsFromGraveyardCost.one(CardType.CREATURE).imprinting(),
                         PutCountersEffect.onSelf(CounterType.PLUS_ZERO_PLUS_ONE, new ImprintedCardManaValue())
                 ),
                 "Exile a creature card from your graveyard: Put X +0/+1 counters on this creature, where X is the exiled card's mana value."

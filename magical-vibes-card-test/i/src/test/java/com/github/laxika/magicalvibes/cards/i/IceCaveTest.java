@@ -225,7 +225,7 @@ class IceCaveTest extends BaseCardTest {
 
         harness.ensurePriority(player2);
         gs.playCard(gd, player2, 0, 2, target.getId(), null, List.of(), List.of(), false,
-                null, null, null, null, null, true, null, null, null, null,
+                null, null, null, null, true, null, null, null, null,
                 List.of(), false);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

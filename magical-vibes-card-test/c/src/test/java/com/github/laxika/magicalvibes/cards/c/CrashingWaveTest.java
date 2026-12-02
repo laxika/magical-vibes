@@ -29,7 +29,7 @@ class CrashingWaveTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 2, null, null,
                 List.of(firstTarget.getId(), secondTarget.getId()), List.of(), false,
-                null, null, null, null, null, false, null, null, null,
+                null, null, null, null, false, null, null, null,
                 List.of(waterbendSourceOne.getId(), waterbendSourceTwo.getId()));
         harness.passBothPriorities();
 

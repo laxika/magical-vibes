@@ -2459,7 +2459,7 @@ public class GameData {
                                   java.util.List<UUID> convokeCreatureIds, boolean fromGraveyard,
                                   UUID sacrificePermanentId, Integer phyrexianLifeCount,
                                   java.util.List<UUID> alternateCostSacrificePermanentIds,
-                                  Integer exileGraveyardCardIndex, java.util.List<Integer> exileGraveyardCardIndices,
+                                  java.util.List<Integer> exileGraveyardCardIndices,
                                   boolean kicked, Integer discardHandCardIndex,
                                   java.util.List<Integer> discardHandCardIndices, boolean forceAlternateCost,
                                   java.util.List<UUID> conspireCreatureIds, Integer modalXValue,
@@ -2482,7 +2482,7 @@ public class GameData {
         public SpellCastReplay withOpponentChosenTargetPlayerId(UUID playerId) {
             return new SpellCastReplay(player, cardIndex, xValue, targetId, damageAssignments, targetIds,
                     convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
-                    alternateCostSacrificePermanentIds, exileGraveyardCardIndex, exileGraveyardCardIndices, kicked,
+                    alternateCostSacrificePermanentIds, exileGraveyardCardIndices, kicked,
                     discardHandCardIndex, discardHandCardIndices, forceAlternateCost, conspireCreatureIds,
                     modalXValue, spliceHandCardIndices, imposedSacrificePermanentIds,
                     additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, overloaded,

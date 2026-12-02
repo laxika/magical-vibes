@@ -146,7 +146,7 @@ class DiminisherWitchTest extends BaseCardTest {
     private void castBargained(UUID targetId, UUID sacrificeId) {
         harness.castDeclaringEtbTargets(player1, 0, targetId, null, true, (castTargetId, castTargetIds) ->
                 gs.playCard(gd, player1, 0, 0, castTargetId, null, castTargetIds, List.of(), false,
-                        sacrificeId, null, null, null, null, true));
+                        sacrificeId, null, null, null, true));
     }
 
     private void addMana() {

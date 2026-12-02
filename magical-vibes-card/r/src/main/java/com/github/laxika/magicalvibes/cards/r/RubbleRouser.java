@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -31,7 +31,7 @@ public class RubbleRouser extends Card {
                 true,
                 null,
                 List.of(
-                        new ExileCardFromGraveyardCost((CardType) null),
+                        ExileCardsFromGraveyardCost.one((CardType) null),
                         new AwardManaEffect(ManaColor.RED, 1),
                         new QueueReflexiveAbilityEffect(
                                 DealDamageEffect.to(Subjects.eachOpponent(), 1))

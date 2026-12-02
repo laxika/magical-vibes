@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.effect.BecomePreparedEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 import java.util.List;
 
@@ -23,7 +23,7 @@ public class LluwenExchangeStudentPestFriend extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 null,
-                List.of(new ExileCardFromGraveyardCost(CardType.CREATURE), new BecomePreparedEffect()),
+                List.of(ExileCardsFromGraveyardCost.one(CardType.CREATURE), new BecomePreparedEffect()),
                 "Exile a creature card from your graveyard: Lluwen becomes prepared. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED
         ));

@@ -847,7 +847,7 @@ public class GameSimulator {
                 || beholdSelection.permanentId() != null || beholdSelection.handCardIndex() != null
                 || chosenAdditionalCostObjectId != null) {
             gameService.playCard(gd, player, pc.handIndex(), pc.xValue(), pc.targetId(),
-                    null, List.of(), List.of(), false, sacrificeId, null, null, null, exileIndices,
+                    null, List.of(), List.of(), false, sacrificeId, null, null, exileIndices,
                     false, discardIndex, discardIndices, imposedSacrificeIds, multiSacrificeIds,
                     List.of(), false,
                     beholdSelection.permanentId(), beholdSelection.handCardIndex(), List.of(), List.of(),

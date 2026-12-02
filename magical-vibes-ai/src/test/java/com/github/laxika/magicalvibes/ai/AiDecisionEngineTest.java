@@ -1314,7 +1314,7 @@ class AiDecisionEngineTest {
         assertThat(gd.stack.getFirst().getXValue()).isEqualTo(1);
     }
 
-    // ===== Graveyard exile cost (ExileCardsFromGraveyardCost / ExileCardFromGraveyardCost) =====
+    // ===== Graveyard exile cost (ExileCardsFromGraveyardCost) =====
 
     /**
      * Adds the given number of untapped Islands to the AI's battlefield.

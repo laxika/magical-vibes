@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.ImprintedCardManaValue;
 import com.github.laxika.magicalvibes.model.effect.DiscoverEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 import java.util.List;
 
@@ -20,7 +20,7 @@ public class EllieAndAlanPaleontologists extends Card {
                 true,
                 null,
                 List.of(
-                        new ExileCardFromGraveyardCost(CardType.CREATURE, false, true),
+                        ExileCardsFromGraveyardCost.one(CardType.CREATURE).imprinting(),
                         new DiscoverEffect(new ImprintedCardManaValue())
                 ),
                 "{T}, Exile a creature card from your graveyard: Discover X, where X is the mana value of the exiled card. Activate only as a sorcery.",

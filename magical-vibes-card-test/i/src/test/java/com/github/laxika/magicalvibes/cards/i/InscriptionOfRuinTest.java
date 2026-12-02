@@ -76,7 +76,7 @@ class InscriptionOfRuinTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, ChooseOneEffect.encodeModeSelection(1, 3, new int[]{0, 1, 2}),
                 null, null, List.of(player2.getId(), reanimated.getId(), destroyed.getId()),
-                List.of(), false, null, null, null, null, null, true);
+                List.of(), false, null, null, null, null, true);
         harness.passBothPriorities();
         harness.handleCardChosen(player2, 0);
         harness.handleCardChosen(player2, 0);
@@ -104,7 +104,7 @@ class InscriptionOfRuinTest extends BaseCardTest {
         addMana(7);
 
         gs.playCard(gd, player1, 0, ChooseOneEffect.encodeModeSelection(0, 3, new int[]{}),
-                null, null, List.of(), List.of(), false, null, null, null, null, null, true);
+                null, null, List.of(), List.of(), false, null, null, null, null, true);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Inscription of Ruin");
@@ -224,7 +224,7 @@ class InscriptionOfRuinTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, ChooseOneEffect.encodeModeSelection(1, 3, new int[]{1, 2}),
                 null, null, List.of(returned.getId(), destroyed.getId()),
-                List.of(), false, null, null, null, null, null, true);
+                List.of(), false, null, null, null, null, true);
         harness.setGraveyard(player1, List.of());
         harness.passBothPriorities();
 
@@ -281,7 +281,7 @@ class InscriptionOfRuinTest extends BaseCardTest {
         addMana(7);
 
         gs.playCard(gd, player1, 0, ChooseOneEffect.encodeModeSelection(1, 3, new int[]{2}),
-                null, null, List.of(creature.getId()), List.of(), false, null, null, null, null, null, true);
+                null, null, List.of(creature.getId()), List.of(), false, null, null, null, null, true);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(creature);
@@ -296,7 +296,7 @@ class InscriptionOfRuinTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0,
                 ChooseOneEffect.encodeModeSelection(1, 3, new int[]{0, 2}),
                 null, null, List.of(player2.getId(), creature.getId()),
-                List.of(), false, null, null, null, null, null, true))
+                List.of(), false, null, null, null, null, true))
                 .isInstanceOf(IllegalStateException.class);
     }
 

@@ -42,7 +42,7 @@ class RushingRiverTest extends BaseCardTest {
         harness.getGameService().playCard(
                 harness.getGameData(), player1, 0, 0, null, null,
                 List.of(firstTarget.getId(), secondTarget.getId()), List.of(), false, land.getId(), null,
-                null, null, null, true
+                null, null, true
         );
         harness.passBothPriorities();
 
@@ -88,7 +88,7 @@ class RushingRiverTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.getGameService().playCard(
                 harness.getGameData(), player1, 0, 0, null, null,
                 List.of(target.getId(), target.getId()), List.of(), false, land.getId(), null,
-                null, null, null, true))
+                null, null, true))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -103,7 +103,7 @@ class RushingRiverTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.getGameService().playCard(
                 harness.getGameData(), player1, 0, 0, null, null,
                 List.of(firstTarget.getId(), secondTarget.getId()), List.of(), false,
-                invalidSacrifice.getId(), null, null, null, null, true))
+                invalidSacrifice.getId(), null, null, null, true))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("a land");
     }
@@ -121,7 +121,7 @@ class RushingRiverTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 0, null, null,
                 List.of(firstTarget.getId(), secondTarget.getId()), List.of(), false,
-                land.getId(), null, null, null, null, true);
+                land.getId(), null, null, null, true);
         harness.castInstant(player2, 0, firstTarget.getId());
         harness.passBothPriorities();
         harness.assertInHand(player2, "Mogg Jailer");

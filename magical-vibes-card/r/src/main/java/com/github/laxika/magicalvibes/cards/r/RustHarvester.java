@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 
 import java.util.List;
@@ -20,7 +20,7 @@ public class RustHarvester extends Card {
                 true,
                 "{2}",
                 List.of(
-                        new ExileCardFromGraveyardCost(CardType.ARTIFACT),
+                        ExileCardsFromGraveyardCost.one(CardType.ARTIFACT),
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE),
                         DealDamageEffect.toAnyTarget(new SourcePower())
                 ),

@@ -27,7 +27,7 @@ class EmptyThePitsTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         gs.playCard(gd, player1, 0, 2, null, null, List.of(), List.of(), false,
-                null, null, null, null, List.of(0, 1, 2));
+                null, null, null, List.of(0, 1, 2));
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -84,7 +84,7 @@ class EmptyThePitsTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         gs.playCard(gd, player1, 0, 1, null, null, List.of(), List.of(), false,
-                null, null, null, null, List.of(0, 1));
+                null, null, null, List.of(0, 1));
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .containsExactlyInAnyOrderElementsOf(graveyard);
@@ -103,7 +103,7 @@ class EmptyThePitsTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, null, null,
-                List.of(), List.of(), false, null, null, null, null, List.of(0, 1)))
+                List.of(), List.of(), false, null, null, null, List.of(0, 1)))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
     }

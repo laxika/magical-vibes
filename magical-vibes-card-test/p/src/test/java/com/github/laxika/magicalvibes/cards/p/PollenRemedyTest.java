@@ -47,7 +47,7 @@ class PollenRemedyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         gs.playCard(gd, player1, 0, 0, null, Map.of(spider.getId(), 3, player2.getId(), 3),
-                List.of(), List.of(), false, land.getId(), null, null, null, null, true);
+                List.of(), List.of(), false, land.getId(), null, null, null, true);
         harness.passBothPriorities();
 
         GameData gameData = harness.getGameData();
@@ -77,7 +77,7 @@ class PollenRemedyTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null,
                 Map.of(player2.getId(), 6), List.of(), List.of(), false, nonland.getId(), null,
-                null, null, null, true))
+                null, null, true))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -197,7 +197,7 @@ class PollenRemedyTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null,
                 Map.of(player2.getId(), 3), List.of(), List.of(), false, land.getId(), null,
-                null, null, null, true))
+                null, null, true))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Prevention assignments must sum to 6");
     }
@@ -210,7 +210,7 @@ class PollenRemedyTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null,
                 Map.of(player2.getId(), 6), List.of(), List.of(), false, land.getId(), null,
-                null, null, null, true))
+                null, null, true))
                 .isInstanceOf(IllegalStateException.class);
     }
 

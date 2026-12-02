@@ -59,7 +59,7 @@ class KataraSeekingRevengeTest extends BaseCardTest {
         addMana();
 
         gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null,
+                null, null, null, null, false, null, null, null,
                 List.of(firstSource.getId(), secondSource.getId()), List.of(), false,
                 null, null, null, null, null, null, true);
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
@@ -84,7 +84,7 @@ class KataraSeekingRevengeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
         gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, false, null, null, null,
+                null, null, null, null, false, null, null, null,
                 List.of(), List.of(), false, null, null, null, null, null, null, true);
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
             harness.passBothPriorities();

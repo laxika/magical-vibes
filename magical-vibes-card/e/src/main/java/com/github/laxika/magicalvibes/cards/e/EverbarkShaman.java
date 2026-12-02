@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 
@@ -21,7 +21,7 @@ public class EverbarkShaman extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true, null,
                 List.of(
-                        new ExileCardFromGraveyardCost(CardSubtype.TREEFOLK),
+                        ExileCardsFromGraveyardCost.one(CardSubtype.TREEFOLK),
                         new SearchLibraryEffect(
                                 new Fixed(2),
                                 new CardSubtypePredicate(CardSubtype.FOREST),

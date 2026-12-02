@@ -129,6 +129,6 @@ class EmblazonedGolemTest extends BaseCardTest {
     private void castWithKickerX(int xValue) {
         harness.ensurePriority(player1);
         gs.playCard(gd, player1, 0, xValue, null, null, List.of(), List.of(), false,
-                null, null, null, null, null, true);
+                null, null, null, null, true);
     }
 }

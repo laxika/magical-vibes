@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
@@ -275,7 +274,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
             int additionalGenericCost =
                     gameActions.getActivatedAbilityAdditionalGenericCost(
                             gameData, permanent, candidate.abilityIndex(), targetId, null);
-            ExileCardFromGraveyardCost dynamicManaCost =
+            ExileCardsFromGraveyardCost dynamicManaCost =
                     findPayExiledCardManaCost(candidate.ability());
             Card plannedGraveyardCard = null;
             if (dynamicManaCost != null) {
@@ -411,24 +410,24 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 modalEffect.choicesRequired(), modalEffect.choicesMax(), selectedModes);
     }
 
-    private ExileCardFromGraveyardCost findPayExiledCardManaCost(ActivatedAbility ability) {
+    private ExileCardsFromGraveyardCost findPayExiledCardManaCost(ActivatedAbility ability) {
         return ability.getEffects().stream()
-                .filter(ExileCardFromGraveyardCost.class::isInstance)
-                .map(ExileCardFromGraveyardCost.class::cast)
-                .filter(ExileCardFromGraveyardCost::payExiledCardManaCost)
+                .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                .map(ExileCardsFromGraveyardCost.class::cast)
+                .filter(ExileCardsFromGraveyardCost::payExiledCardManaCost)
                 .findFirst()
                 .orElse(null);
     }
 
     private Card chooseAffordableGraveyardCostCard(
-            GameData gameData, ExileCardFromGraveyardCost cost, ManaPool manaPool,
+            GameData gameData, ExileCardsFromGraveyardCost cost, ManaPool manaPool,
             int additionalGenericCost) {
         List<Card> affordable = gameData.playerGraveyards
                 .getOrDefault(aiPlayer.getId(), List.of())
                 .stream()
                 .filter(card -> cost.requiredType() == null || card.hasType(cost.requiredType()))
-                .filter(card -> cost.requiredSubtype() == null
-                        || card.getSubtypes().contains(cost.requiredSubtype()))
+                .filter(card -> cost.predicate() == null
+                        || predicateEvaluationService.matchesCardPredicate(card, cost.predicate(), null, gameData))
                 .filter(card -> card.getManaCost() != null)
                 .filter(card -> new ManaCost(card.getManaCost())
                         .canPay(manaPool, additionalGenericCost))
@@ -553,17 +552,6 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                     && !canAffordSpell(gameData, card, virtualPool, targetingTax)) {
                 telemetry.recordSkip("spell: targeting tax unaffordable", card.getName());
                 continue; // Can't afford with targeting tax, try next spell
-            }
-
-            // Determine exile graveyard card index if needed (single card exile)
-            Integer exileGraveyardCardIndex = null;
-            ExileCardFromGraveyardCost exileCost = findExileGraveyardCost(card);
-            if (exileCost != null) {
-                exileGraveyardCardIndex = findValidGraveyardIndex(graveyard, exileCost);
-                if (exileGraveyardCardIndex == null) {
-                    telemetry.recordSkip("spell: graveyard exile cost unpayable", card.getName());
-                    continue; // No valid graveyard card, try next spell
-                }
             }
 
             // Determine exile graveyard card indices if needed (X cards exile, e.g. Harvest Pyre)
@@ -865,7 +853,6 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
 
             final UUID finalTargetId = targetId;
             final Integer finalXValue = xValue;
-            final Integer finalExileGraveyardCardIndex = exileGraveyardCardIndex;
             final List<Integer> finalExileGraveyardCardIndices = exileGraveyardCardIndices;
             final UUID finalSacrificePermanentId = sacrificePermanentId;
             final Map<UUID, Integer> finalDamageAssignments = damageAssignments;
@@ -890,7 +877,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                     buildSpellPlayCardRequest(gameData, card, cardIndex, finalXValue, finalTargetId, finalDamageAssignments,
                             finalMultiTargetIds, convokeCreatureIds, finalAlternateCostSacrificeIds,
                             finalSacrificePermanentId,
-                            finalExileGraveyardCardIndex, finalExileGraveyardCardIndices,
+                            finalExileGraveyardCardIndices,
                             finalDiscardHandCardIndex, finalDiscardHandCardIndices,
                             finalImposedSacrificeIds, finalMultiSacrificeIds, finalBeholdSelection)));
 
@@ -916,36 +903,6 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
             return true;
         }
         return false;
-    }
-
-    /**
-     * Finds an ExileCardFromGraveyardCost in the card's SPELL effects, if any.
-     */
-    private ExileCardFromGraveyardCost findExileGraveyardCost(Card card) {
-        for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
-            if (effect instanceof ExileCardFromGraveyardCost cost) {
-                return cost;
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Finds a random valid graveyard card index matching the exile cost's required type.
-     * Returns null if no valid card exists.
-     */
-    private Integer findValidGraveyardIndex(List<Card> graveyard, ExileCardFromGraveyardCost cost) {
-        List<Integer> validIndices = new ArrayList<>();
-        for (int i = 0; i < graveyard.size(); i++) {
-            Card graveyardCard = graveyard.get(i);
-            if (cost.requiredType() == null || graveyardCard.hasType(cost.requiredType())) {
-                validIndices.add(i);
-            }
-        }
-        if (validIndices.isEmpty()) {
-            return null;
-        }
-        return validIndices.get(rng.nextInt(validIndices.size()));
     }
 
     /**

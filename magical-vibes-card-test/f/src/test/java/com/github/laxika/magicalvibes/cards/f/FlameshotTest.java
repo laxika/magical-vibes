@@ -187,6 +187,6 @@ class FlameshotTest extends BaseCardTest {
 
     private void castWithDiscard(Map<UUID, Integer> damageAssignments, int discardHandCardIndex) {
         gs.playCard(gd, player1, 0, 0, null, damageAssignments, List.of(), List.of(), false,
-                null, null, List.of(), null, List.of(), false, discardHandCardIndex);
+                null, null, List.of(), List.of(), false, discardHandCardIndex);
     }
 }

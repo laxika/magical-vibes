@@ -763,7 +763,7 @@ class SpellCastingServiceTest {
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             svc.playCard(gd, player1, 0, null, null, null, List.of(), List.of(), false,
-                    null, null, List.of(), null, null, false, 1, List.of(1, 2));
+                    null, null, List.of(), null, false, 1, List.of(1, 2));
 
             verify(exileService, times(2)).exileCard(eq(gd), eq(player1Id), any(Card.class));
             assertThat(gd.playerHands.get(player1Id)).isEmpty();
@@ -1317,7 +1317,7 @@ class SpellCastingServiceTest {
             when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any(), any())).thenReturn(true);
 
             svc.playCard(gd, player1, 0, 2, null, null, null, List.of(), false, null,
-                    null, List.of(), null, List.of(), false, null, List.of(1));
+                    null, List.of(), List.of(), false, null, List.of(1));
 
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
             assertThat(gd.playerHands.get(player1Id)).isEmpty();
@@ -1601,7 +1601,7 @@ class SpellCastingServiceTest {
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             svc.playCard(gd, player1, 0, 3, null, null, List.of(), List.of(), false,
-                    null, null, null, null, null, true);
+                    null, null, null, null, true);
 
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
             assertThat(gd.stack).hasSize(1);

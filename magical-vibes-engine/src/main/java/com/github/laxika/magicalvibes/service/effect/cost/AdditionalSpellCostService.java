@@ -31,7 +31,6 @@ import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
 import com.github.laxika.magicalvibes.model.effect.DelveCost;
 import com.github.laxika.magicalvibes.model.effect.EscalateCost;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileAnyNumberOfCardsFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
@@ -122,7 +121,6 @@ public class AdditionalSpellCostService {
             PayLifeCost.class,
             PayManaCost.class,
             PayLifeOrPayManaCost.class,
-            ExileCardFromGraveyardCost.class,
             ExileAnyNumberOfCardsFromHandCost.class,
             PutOpponentOwnedExiledCardIntoGraveyardCost.class,
             CollectEvidenceCost.class,
@@ -244,7 +242,6 @@ public class AdditionalSpellCostService {
             PayLifeOrPayManaCost payLifeOrPayManaCost,
             ExileAnyNumberOfCardsFromHandCost exileAnyNumberOfCardsFromHandCost,
             ExileCardsFromGraveyardCost exileAnyNumberOfCardsFromGraveyardCost,
-            ExileCardFromGraveyardCost exileGraveyardCost,
             ExileCardsFromGraveyardCost exileXCardsCost,
             PutOpponentOwnedExiledCardIntoGraveyardCost putOpponentOwnedExiledCardIntoGraveyardCost,
             CollectEvidenceCost collectEvidenceCost,
@@ -297,7 +294,7 @@ public class AdditionalSpellCostService {
                     || payLifeCost != null || payLifeOrPayManaCost != null
                     || exileAnyNumberOfCardsFromHandCost != null
                     || exileAnyNumberOfCardsFromGraveyardCost != null
-                    || exileGraveyardCost != null || exileXCardsCost != null
+                    || exileXCardsCost != null
                     || putOpponentOwnedExiledCardIntoGraveyardCost != null
                     || collectEvidenceCost != null || exileNCardsCost != null
                     || discardCost != null || discardRandomCost != null
@@ -334,7 +331,6 @@ public class AdditionalSpellCostService {
      */
     public record CostSelection(
             UUID sacrificePermanentId,
-            Integer exileGraveyardCardIndex,
             List<Integer> exileGraveyardCardIndices,
             Integer discardHandCardIndex,
             List<Integer> discardHandCardIndices,
@@ -349,93 +345,93 @@ public class AdditionalSpellCostService {
             UUID chosenObjectId,
             Boolean payLifeForAdditionalCost
     ) {
-        public CostSelection(UUID sacrificePermanentId, Integer exileGraveyardCardIndex,
+        public CostSelection(UUID sacrificePermanentId,
                              List<Integer> exileGraveyardCardIndices, Integer discardHandCardIndex,
                              List<Integer> discardHandCardIndices, int escalateModeCount, int spellCardIndex,
                              List<UUID> sacrificePermanentIds, UUID beholdPermanentId,
                              Integer beholdHandCardIndex, List<UUID> beholdPermanentIds,
                              List<Integer> beholdHandCardIndices, CardSubtype beholdChosenSubtype) {
-            this(sacrificePermanentId, exileGraveyardCardIndex, exileGraveyardCardIndices,
+            this(sacrificePermanentId, exileGraveyardCardIndices,
                     discardHandCardIndex, discardHandCardIndices, escalateModeCount, spellCardIndex,
                     sacrificePermanentIds, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds,
                     beholdHandCardIndices, beholdChosenSubtype, null, null);
         }
 
-        public CostSelection(UUID sacrificePermanentId, Integer exileGraveyardCardIndex,
+        public CostSelection(UUID sacrificePermanentId,
                              List<Integer> exileGraveyardCardIndices, Integer discardHandCardIndex,
                              List<Integer> discardHandCardIndices, int escalateModeCount, int spellCardIndex,
                              List<UUID> sacrificePermanentIds, UUID beholdPermanentId,
                              Integer beholdHandCardIndex, List<UUID> beholdPermanentIds,
                              List<Integer> beholdHandCardIndices, CardSubtype beholdChosenSubtype,
                              UUID chosenObjectId) {
-            this(sacrificePermanentId, exileGraveyardCardIndex, exileGraveyardCardIndices,
+            this(sacrificePermanentId, exileGraveyardCardIndices,
                     discardHandCardIndex, discardHandCardIndices, escalateModeCount, spellCardIndex,
                     sacrificePermanentIds, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds,
                     beholdHandCardIndices, beholdChosenSubtype, chosenObjectId, null);
         }
 
-        public CostSelection(UUID sacrificePermanentId, Integer exileGraveyardCardIndex,
+        public CostSelection(UUID sacrificePermanentId,
                              List<Integer> exileGraveyardCardIndices, Integer discardHandCardIndex,
                              List<Integer> discardHandCardIndices, int escalateModeCount, int spellCardIndex,
                              List<UUID> sacrificePermanentIds, UUID beholdPermanentId,
                              Integer beholdHandCardIndex, List<UUID> beholdPermanentIds,
                              List<Integer> beholdHandCardIndices, CardSubtype beholdChosenSubtype,
                              Boolean payLifeForAdditionalCost) {
-            this(sacrificePermanentId, exileGraveyardCardIndex, exileGraveyardCardIndices,
+            this(sacrificePermanentId, exileGraveyardCardIndices,
                     discardHandCardIndex, discardHandCardIndices, escalateModeCount, spellCardIndex,
                     sacrificePermanentIds, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds,
                     beholdHandCardIndices, beholdChosenSubtype, null, payLifeForAdditionalCost);
         }
 
-        public CostSelection(UUID sacrificePermanentId, Integer exileGraveyardCardIndex,
+        public CostSelection(UUID sacrificePermanentId,
                              List<Integer> exileGraveyardCardIndices, Integer discardHandCardIndex,
                              List<Integer> discardHandCardIndices, int escalateModeCount, int spellCardIndex,
                              List<UUID> sacrificePermanentIds, UUID beholdPermanentId,
                              Integer beholdHandCardIndex, List<UUID> beholdPermanentIds,
                              List<Integer> beholdHandCardIndices) {
-            this(sacrificePermanentId, exileGraveyardCardIndex, exileGraveyardCardIndices,
+            this(sacrificePermanentId, exileGraveyardCardIndices,
                     discardHandCardIndex, discardHandCardIndices, escalateModeCount, spellCardIndex,
                     sacrificePermanentIds, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds,
                     beholdHandCardIndices, null, null, null);
         }
 
-        public CostSelection(UUID sacrificePermanentId, Integer exileGraveyardCardIndex,
+        public CostSelection(UUID sacrificePermanentId,
                              List<Integer> exileGraveyardCardIndices, Integer discardHandCardIndex,
                              List<Integer> discardHandCardIndices, int escalateModeCount, int spellCardIndex,
                              List<UUID> sacrificePermanentIds, UUID beholdPermanentId,
                              Integer beholdHandCardIndex) {
-            this(sacrificePermanentId, exileGraveyardCardIndex, exileGraveyardCardIndices,
+            this(sacrificePermanentId, exileGraveyardCardIndices,
                     discardHandCardIndex, discardHandCardIndices, escalateModeCount, spellCardIndex,
                     sacrificePermanentIds, beholdPermanentId, beholdHandCardIndex, List.of(), List.of());
         }
 
         public static CostSelection none() {
-            return new CostSelection(null, null, null, null, null, 0, -1, List.of(), null, null,
+            return new CostSelection(null, null, null, null, 0, -1, List.of(), null, null,
                     List.of(), List.of());
         }
 
         /** Convenience for the common single-discard / no-escalate case. */
-        public CostSelection(UUID sacrificePermanentId, Integer exileGraveyardCardIndex,
+        public CostSelection(UUID sacrificePermanentId,
                              List<Integer> exileGraveyardCardIndices, Integer discardHandCardIndex,
                              int spellCardIndex) {
-            this(sacrificePermanentId, exileGraveyardCardIndex, exileGraveyardCardIndices,
+            this(sacrificePermanentId, exileGraveyardCardIndices,
                     discardHandCardIndex, null, 0, spellCardIndex, List.of(), null, null,
                     List.of(), List.of());
         }
 
-        public CostSelection(UUID sacrificePermanentId, Integer exileGraveyardCardIndex,
+        public CostSelection(UUID sacrificePermanentId,
                              List<Integer> exileGraveyardCardIndices, Integer discardHandCardIndex,
                              List<Integer> discardHandCardIndices, int escalateModeCount, int spellCardIndex) {
-            this(sacrificePermanentId, exileGraveyardCardIndex, exileGraveyardCardIndices,
+            this(sacrificePermanentId, exileGraveyardCardIndices,
                     discardHandCardIndex, discardHandCardIndices, escalateModeCount, spellCardIndex,
                     List.of(), null, null, List.of(), List.of());
         }
 
-        public CostSelection(UUID sacrificePermanentId, Integer exileGraveyardCardIndex,
+        public CostSelection(UUID sacrificePermanentId,
                              List<Integer> exileGraveyardCardIndices, Integer discardHandCardIndex,
                              List<Integer> discardHandCardIndices, int escalateModeCount, int spellCardIndex,
                              List<UUID> sacrificePermanentIds) {
-            this(sacrificePermanentId, exileGraveyardCardIndex, exileGraveyardCardIndices,
+            this(sacrificePermanentId, exileGraveyardCardIndices,
                     discardHandCardIndex, discardHandCardIndices, escalateModeCount, spellCardIndex,
                     sacrificePermanentIds, null, null, List.of(), List.of());
         }
@@ -491,7 +487,6 @@ public class AdditionalSpellCostService {
                 removeFirst(effects, ExileAnyNumberOfCardsFromHandCost.class);
         ExileCardsFromGraveyardCost exileAnyNumberOfCardsFromGraveyardCost =
                 removeFirst(effects, ExileCardsFromGraveyardCost.class, ExileCardsFromGraveyardCost::anyNumberForm);
-        ExileCardFromGraveyardCost exileGraveyardCost = removeFirst(effects, ExileCardFromGraveyardCost.class);
         ExileCardsFromGraveyardCost exileXCardsCost =
                 removeFirst(effects, ExileCardsFromGraveyardCost.class, ExileCardsFromGraveyardCost::xForm);
         PutOpponentOwnedExiledCardIntoGraveyardCost putOpponentOwnedExiledCardIntoGraveyardCost =
@@ -541,7 +536,7 @@ public class AdditionalSpellCostService {
                 putCounterCost,
                 payLifeCost, payLifeOrPayManaCost, exileAnyNumberOfCardsFromHandCost,
                 exileAnyNumberOfCardsFromGraveyardCost,
-                exileGraveyardCost, exileXCardsCost, putOpponentOwnedExiledCardIntoGraveyardCost,
+                exileXCardsCost, putOpponentOwnedExiledCardIntoGraveyardCost,
                 collectEvidenceCost, exileNCardsCost, discardCost, discardRandomCost,
                 discardHand, discardXCards, repeatableManaCost,
                 chooseXValueCost, beholdCost, beholdSelectionCost, chosenCreatureOrWarpedCardCost,
@@ -921,12 +916,6 @@ public class AdditionalSpellCostService {
                         .count();
                 if (matchingCount < cost.count()) return false;
             }
-            case ExileCardFromGraveyardCost cost -> {
-                if (graveyard.stream().noneMatch(c ->
-                        (cost.requiredType() == null || c.hasType(cost.requiredType())
-                                || (cost.alternateType() != null && c.hasType(cost.alternateType())))
-                                && (cost.requiredSubtype() == null || c.getSubtypes().contains(cost.requiredSubtype())))) return false;
-            }
             case PutOpponentOwnedExiledCardIntoGraveyardCost ignored -> {
                 if (gameData.exiledCards.stream().noneMatch(exiled ->
                         gameData.playerIds.contains(exiled.ownerId())
@@ -1265,10 +1254,6 @@ public class AdditionalSpellCostService {
                 && (!costs.putCounterCost().optional() || selection.sacrificePermanentId() != null)) {
             validatePutCounterOnControlledCreatureCost(gameData, player, card, costs.putCounterCost(),
                     selection.sacrificePermanentId());
-        }
-        if (costs.exileGraveyardCost() != null) {
-            validateExileGraveyardCost(gameData, player, card, costs.exileGraveyardCost(),
-                    selection.exileGraveyardCardIndex());
         }
         if (costs.exileAnyNumberOfCardsFromHandCost() != null) {
             validateExileAnyNumberOfCardsFromHandCost(gameData, player, card,
@@ -2499,29 +2484,6 @@ public class AdditionalSpellCostService {
                 || !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, creature))
                 && (counterType != CounterType.MINUS_ONE_MINUS_ONE
                 || !gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, creature));
-    }
-
-    /**
-     * Validates the "exile a card from your graveyard" cost without mutating anything. Returns
-     * the card that would be exiled.
-     */
-    public Card validateExileGraveyardCost(GameData gameData, Player player, Card card,
-                                           ExileCardFromGraveyardCost cost, Integer exileGraveyardCardIndex) {
-        List<Card> graveyard = gameData.playerGraveyards.get(player.getId());
-        if (exileGraveyardCardIndex == null) {
-            throw new IllegalStateException("Must exile a creature card from your graveyard to cast " + card.getName());
-        }
-        if (graveyard == null || exileGraveyardCardIndex < 0 || exileGraveyardCardIndex >= graveyard.size()) {
-            throw new IllegalStateException("Invalid graveyard card index");
-        }
-        Card exiledCard = graveyard.get(exileGraveyardCardIndex);
-        if (cost.requiredType() != null && !exiledCard.hasType(cost.requiredType())
-                && !(cost.alternateType() != null && exiledCard.hasType(cost.alternateType()))) {
-            String typeName = cost.requiredType().name().toLowerCase()
-                    + (cost.alternateType() != null ? " or " + cost.alternateType().name().toLowerCase() : "");
-            throw new IllegalStateException("Must exile a " + typeName + " card from your graveyard");
-        }
-        return exiledCard;
     }
 
     /** Validates the selected opponent-owned exiled card without mutating anything. */

@@ -71,7 +71,7 @@ class TemporalTrespassTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, List.of(0, 1, 2, 3, 4, 5, 6, 7));
+                null, null, null, List.of(0, 1, 2, 3, 4, 5, 6, 7));
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -99,7 +99,7 @@ class TemporalTrespassTest extends BaseCardTest {
 
     private void castWithDelve(List<Integer> indices) {
         gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, indices);
+                null, null, null, indices);
     }
 
     @Test

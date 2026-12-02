@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 
 import java.util.List;
@@ -17,7 +17,7 @@ public class SoulShepherd extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{W}",
-                List.of(new ExileCardFromGraveyardCost(CardType.CREATURE), new GainLifeEffect(1)),
+                List.of(ExileCardsFromGraveyardCost.one(CardType.CREATURE), new GainLifeEffect(1)),
                 "{W}, Exile a creature card from your graveyard: You gain 1 life."
         ));
     }

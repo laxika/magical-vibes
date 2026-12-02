@@ -44,7 +44,7 @@ class StonesplitterBoltTest extends BaseCardTest {
         addMana();
 
         harness.getGameService().playCard(harness.getGameData(), player1, 0, 3, target.getId(), null,
-                List.of(), List.of(), false, sacrifice.getId(), null, null, null, null, true);
+                List.of(), List.of(), false, sacrifice.getId(), null, null, null, true);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Hill Giant");
@@ -183,7 +183,7 @@ class StonesplitterBoltTest extends BaseCardTest {
 
     private void castBargainedBolt(int xValue, java.util.UUID targetId, java.util.UUID sacrificeId) {
         gs.playCard(gd, player1, 0, xValue, targetId, null,
-                List.of(), List.of(), false, sacrificeId, null, null, null, null, true);
+                List.of(), List.of(), false, sacrificeId, null, null, null, true);
     }
 
     private void castBolt(java.util.UUID targetId) {

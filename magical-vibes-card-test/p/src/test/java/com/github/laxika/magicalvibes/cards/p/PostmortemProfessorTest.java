@@ -53,7 +53,7 @@ class PostmortemProfessorTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Exiling an instant from the graveyard returns the professor to the battlefield")
+    @DisplayName("Exiling the only instant from the graveyard, with no choice to make, returns the professor")
     void exilesInstantAndReturnsToBattlefield() {
         PostmortemProfessor professor = new PostmortemProfessor();
         QuickStudy instant = new QuickStudy();
@@ -63,9 +63,7 @@ class PostmortemProfessorTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0);
 
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.GraveyardExileCostChoice.class);
-        harness.handleGraveyardCardChosen(player1, 1);
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(instant);
 
         harness.passBothPriorities();
@@ -97,7 +95,6 @@ class PostmortemProfessorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateGraveyardAbility(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 2);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(sorcery);
         harness.assertNotOnBattlefield(player1, "Postmortem Professor");
@@ -143,15 +140,20 @@ class PostmortemProfessorTest extends BaseCardTest {
     @DisplayName("An older activation cannot return the professor after it returns and dies again")
     void oldActivationCannotReturnNewGraveyardObject() {
         PostmortemProfessor professor = new PostmortemProfessor();
-        harness.setGraveyard(player1, List.of(professor, new QuickStudy(), new MindRoots()));
+        QuickStudy instant = new QuickStudy();
+        MindRoots sorcery = new MindRoots();
+        harness.setGraveyard(player1, List.of(professor, instant, sorcery));
         harness.setHand(player1, List.of(new LastGasp()));
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateGraveyardAbility(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 1);
+        PendingInteraction.ActivatedAbilityGraveyardExileCostChoice choice = gd.interaction.activeInteraction(
+                PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class);
+        assertThat(choice.cards()).containsExactly(instant, sorcery);
+        harness.handleMultipleCardsChosen(player1, List.of(instant.getId()));
         harness.activateGraveyardAbility(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 1);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(instant, sorcery);
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Postmortem Professor");
 

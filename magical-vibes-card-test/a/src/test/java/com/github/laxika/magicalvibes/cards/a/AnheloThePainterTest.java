@@ -220,7 +220,7 @@ class AnheloThePainterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 6);
 
         gs.playCardWithCasualty(gd, player1, 0, 0, null, null,
-                targets, List.of(), false, null, null, null, null, null, false, null, null,
+                targets, List.of(), false, null, null, null, null, false, null, null,
                 List.of(), List.of(), List.of(), false, null, null, null, List.of(), List.of(), null,
                 List.of(fodder.getId()));
         harness.passBothPriorities();

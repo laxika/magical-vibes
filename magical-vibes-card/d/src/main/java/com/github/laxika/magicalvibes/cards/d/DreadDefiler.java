@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.SourceCardPower;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -22,7 +22,7 @@ public class DreadDefiler extends Card {
                 false,
                 "{3}{C}",
                 List.of(
-                        new ExileCardFromGraveyardCost(CardType.CREATURE, false, true),
+                        ExileCardsFromGraveyardCost.one(CardType.CREATURE).imprinting(),
                         new LoseLifeEffect(SourceCardPower.ofExiledCostCard(), Subjects.targetPlayer())
                 ),
                 "{3}{C}, Exile a creature card from your graveyard: Target opponent loses life equal to the exiled card's power.",

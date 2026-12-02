@@ -120,7 +120,7 @@ class CometStormTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 2, null, null,
                 List.of(creature.getId(), player1.getId(), player2.getId()), List.of(), false,
-                null, null, null, null, null, false, null, null, null, null,
+                null, null, null, null, false, null, null, null, null,
                 List.of("{1}", "{1}"), false);
         harness.passBothPriorities();
 
@@ -139,7 +139,7 @@ class CometStormTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 2, null, null,
                 List.of(creature.getId(), player1.getId(), player2.getId()), List.of(), false,
-                null, null, null, null, null, false, null, null, null, null,
+                null, null, null, null, false, null, null, null, null,
                 List.of("{1}"), false))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("additional target");

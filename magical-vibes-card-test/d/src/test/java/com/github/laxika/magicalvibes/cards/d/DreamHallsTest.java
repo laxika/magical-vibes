@@ -212,7 +212,7 @@ class DreamHallsTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 5, player2.getId(), null,
-                List.of(), List.of(), false, null, null, List.of(), null, List.of(), false,
+                List.of(), List.of(), false, null, null, List.of(), List.of(), false,
                 null, null, null, null, List.of(), false, 1))
                 .isInstanceOf(IllegalStateException.class);
 
@@ -234,7 +234,7 @@ class DreamHallsTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), true,
-                null, null, List.of(), null, List.of(), false, null, null, null, null,
+                null, null, List.of(), List.of(), false, null, null, null, null,
                 List.of(), false, 0);
 
         assertThat(gd.stack).hasSize(1);

@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.GainActivatedAbilitiesOfExiledCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ImprintedCardXCostEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -84,7 +84,7 @@ public class GainActivatedAbilitiesOfExiledCardsSelfEffectHandler implements Sta
 
     static ActivatedAbility borrowedAbility(ActivatedAbility ability, String link, boolean linkedExileGained) {
         boolean linkedToOwnExileCost = ability.getEffects().stream().anyMatch(effect ->
-                effect instanceof ExileCardFromGraveyardCost cost && cost.imprintOnSource());
+                effect instanceof ExileCardsFromGraveyardCost cost && cost.imprintOnSource());
         boolean undefinedX = false;
         List<CardEffect> gainedEffects = new ArrayList<>();
         for (CardEffect effect : ability.getEffects()) {

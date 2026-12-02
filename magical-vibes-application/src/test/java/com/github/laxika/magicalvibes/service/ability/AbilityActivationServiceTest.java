@@ -43,7 +43,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentCantActivateAbilitiesEffect;
 import org.mockito.ArgumentMatchers;
 import java.util.function.Predicate;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.MillControllerCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
@@ -1449,24 +1448,28 @@ class AbilityActivationServiceTest {
     }
 
     @Test
-    @DisplayName("Graveyard ability: single instant-or-sorcery exile cost prompts and resumes activation")
-    void graveyardAbilitySingleExileCostPromptsAndResumes() {
+    @DisplayName("Graveyard ability: a one-card instant-or-sorcery exile cost asks among the matching cards, then resumes")
+    void graveyardAbilityOneCardExileCostPromptsAndResumes() {
         Card source = createCard("Test Professor", CardType.CREATURE);
         source.addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
                 false,
                 "{1}{B}",
-                List.of(new ExileCardFromGraveyardCost(CardType.INSTANT, CardType.SORCERY), new DrawCardEffect()),
+                List.of(ExileCardsFromGraveyardCost.oneOf(CardType.INSTANT, CardType.SORCERY), new DrawCardEffect()),
                 "Exile an instant or sorcery card: Draw a card."
         ));
         Card instant = createCard("Test Shock", CardType.INSTANT);
+        Card sorcery = createCard("Test Rift", CardType.SORCERY);
         gameData.playerGraveyards.get(player1Id).add(source);
         gameData.playerGraveyards.get(player1Id).add(instant);
+        gameData.playerGraveyards.get(player1Id).add(sorcery);
         gameData.playerManaPools.get(player1Id).add(ManaColor.BLACK, 1);
         gameData.playerManaPools.get(player1Id).add(ManaColor.COLORLESS, 1);
 
         when(gameQueryService.canPlayersActivateGraveyardAbilities(gameData)).thenReturn(true);
         when(gameQueryService.computeGrantedGraveyardAbilitiesForOwnedCard(gameData, player1Id, source))
                 .thenReturn(List.of());
+        when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), eq(gameData)))
+                .thenAnswer(invocation -> invocation.getArgument(0) != source);
 
         org.mockito.Mockito.doAnswer(invocation -> {
             gameData.interaction.beginInteraction(invocation.getArgument(1));
@@ -1474,15 +1477,18 @@ class AbilityActivationServiceTest {
         }).when(interactionHandlerRegistry).begin(eq(gameData), any(PendingInteraction.class));
         service.activateGraveyardAbility(gameData, player1, 0, null);
 
-        assertThat(gameData.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.GraveyardExileCostChoice.class);
+        PendingInteraction.ActivatedAbilityGraveyardExileCostChoice choice = gameData.interaction.activeInteraction(
+                PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.cards()).containsExactly(instant, sorcery);
+        assertThat(choice.minimumCards()).isEqualTo(1);
+        assertThat(choice.maximumCards()).isEqualTo(1);
+
+        service.handleActivatedAbilityGraveyardExileCostChosen(gameData, player1, choice, List.of(instant.getId()));
+
+        assertThat(gameData.playerGraveyards.get(player1Id)).containsExactly(source, sorcery);
         assertThat(gameData.playerManaPools.get(player1Id).getTotal()).isZero();
-
-        service.handleActivatedAbilityGraveyardExileCostChosen(gameData, player1, 1);
-
-        assertThat(gameData.playerGraveyards.get(player1Id)).containsExactly(source);
         assertThat(gameData.stack).hasSize(1);
-        verify(exileService).exileCard(gameData, player1Id, instant);
     }
 
     private Card createCard(String name, CardType type) {
