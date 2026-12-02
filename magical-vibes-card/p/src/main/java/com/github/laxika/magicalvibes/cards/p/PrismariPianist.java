@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTriggeringPlayerEffect;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -34,9 +33,9 @@ public class PrismariPianist extends Card {
                 List.of(CardSubtype.ELEMENTAL));
         List<CardEffect> magecraft = List.of(
                 new ConditionalEffect(new EventValueAtLeast(5),
-                        new CreateTokenForTriggeringPlayerEffect(threeElementals)),
+                        threeElementals),
                 new ConditionalEffect(new NotCondition(new EventValueAtLeast(5)),
-                        new CreateTokenForTriggeringPlayerEffect(oneElemental)));
+                        oneElemental));
 
         // Whenever you cast an instant or sorcery spell, create a 1/1 blue and red Elemental
         // creature token. If that spell's mana value is 5 or greater, create three of those

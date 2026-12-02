@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTriggeringPlayerEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -28,7 +27,7 @@ public class SharkTyphoon extends Card {
                 "Shark", new TargetSpellManaValue(), new TargetSpellManaValue(), CardColor.BLUE,
                 List.of(CardSubtype.SHARK), Set.of(Keyword.FLYING), Set.of());
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
-                new CreateTokenForTriggeringPlayerEffect(castShark));
+                castShark);
 
         CreateTokenEffect cyclingShark = new CreateTokenEffect(
                 "Shark", new XValue(), new XValue(), CardColor.BLUE,

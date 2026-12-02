@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.SourceUntapped;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTriggeringPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
@@ -31,6 +31,6 @@ public class GenesisChamber extends Card {
                                 new PermanentNotPredicate(new PermanentIsTokenPredicate()))),
                         ObjectRelation.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(new SourceUntapped()),
-                new CreateTokenForTriggeringPlayerEffect(myrToken, false, true));
+                myrToken.forController(Subjects.controllerOf(Subjects.triggering())));
     }
 }

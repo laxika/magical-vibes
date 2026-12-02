@@ -4,8 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.MayChoicePlayer;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTriggeringPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -20,8 +20,8 @@ public class BroodSliver extends Card {
 
     public BroodSliver() {
         MayEffect createToken = new MayEffect(
-                new CreateTokenForTriggeringPlayerEffect(new CreateTokenEffect(
-                        "Sliver", 1, 1, null, List.of(CardSubtype.SLIVER), Set.of(), Set.of()), false, true),
+                new CreateTokenEffect(
+                        "Sliver", 1, 1, null, List.of(CardSubtype.SLIVER), Set.of(), Set.of()).forController(Subjects.controllerOf(Subjects.triggering())),
                 "Create a 1/1 colorless Sliver creature token?",
                 null,
                 MayChoicePlayer.TRIGGERING_PERMANENT_CONTROLLER);

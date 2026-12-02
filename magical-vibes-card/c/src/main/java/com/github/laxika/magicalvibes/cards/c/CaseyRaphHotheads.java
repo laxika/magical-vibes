@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -38,7 +37,7 @@ public class CaseyRaphHotheads extends Card {
                                 anyPlayer),
                         new ChooseOneEffect.ChooseOneOption(
                                 "Target player creates two Treasure tokens",
-                                new CreateTokenForTargetPlayerEffect(CreateTokenEffect.ofTreasureToken(2)),
+                                CreateTokenEffect.ofTreasureToken(2).forController(Subjects.targetPlayer()),
                                 anyPlayer)
                 ), false, 1, 2, false)));
     }

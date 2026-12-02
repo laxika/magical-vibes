@@ -13,7 +13,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Resolves a token creation effect for the player whose action caused the trigger. */
+/** Creates attacking tokens for the player whose attack caused the trigger, attacking the player that attack was aimed at. */
 @Component
 @RequiredArgsConstructor
 public class CreateTokenForTriggeringPlayerEffectHandler implements NormalEffectHandlerBean {
@@ -34,11 +34,6 @@ public class CreateTokenForTriggeringPlayerEffectHandler implements NormalEffect
         UUID playerId = entry.getTriggeringPermanentControllerId() != null
                 ? entry.getTriggeringPermanentControllerId()
                 : entry.getTargetId() != null ? entry.getTargetId() : entry.getControllerId();
-        if (e.resolveCurrentController() && entry.getTriggeringPermanentId() != null) {
-            UUID currentController = gameQueryService.findPermanentController(
-                    gameData, entry.getTriggeringPermanentId());
-            if (currentController != null) playerId = currentController;
-        }
         if (playerId == null || !gameData.playerIds.contains(playerId)) {
             return;
         }
@@ -61,15 +56,10 @@ public class CreateTokenForTriggeringPlayerEffectHandler implements NormalEffect
         List<UUID> createdIds = permanentControlSupport.applyCreateToken(
                 gameData, playerId, e.token(), amount, entry.getCard().getSetCode(), power, toughness);
         entry.getCreatedPermanentIds().addAll(createdIds);
-        if (e.token().tappedAndAttacking()) {
-            if (!e.attacking()) {
-                // Their controller chooses what each one attacks once the ordered creation has finished (CR 508.4).
-                attackTargetsHandler.createdTokensAttack(gameData, entry, playerId, createdFromIndex, false);
-            } else if (entry.getAttackedTargetId() != null) {
-                // Each one attacks the opponent the triggering attack was aimed at, with no choice.
-                attackTargetsHandler.createdTokensAttack(gameData, entry, playerId, createdFromIndex, false,
-                        entry.getAttackedTargetId());
-            }
+        if (e.token().tappedAndAttacking() && entry.getAttackedTargetId() != null) {
+            // Each one attacks the opponent the triggering attack was aimed at, with no choice (CR 508.4).
+            attackTargetsHandler.createdTokensAttack(gameData, entry, playerId, createdFromIndex, false,
+                    entry.getAttackedTargetId());
         }
     }
 }

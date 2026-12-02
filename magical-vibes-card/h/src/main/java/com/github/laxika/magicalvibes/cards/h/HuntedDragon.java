@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -25,9 +25,7 @@ public class HuntedDragon extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenForTargetPlayerEffect(
-                new CreateTokenEffect(3, "Knight", 2, 2, CardColor.WHITE,
-                        List.of(CardSubtype.KNIGHT), Set.of(Keyword.FIRST_STRIKE), Set.of())
-        ));
+        )).addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(3, "Knight", 2, 2, CardColor.WHITE,
+                        List.of(CardSubtype.KNIGHT), Set.of(Keyword.FIRST_STRIKE), Set.of()).forController(Subjects.targetPlayer()));
     }
 }

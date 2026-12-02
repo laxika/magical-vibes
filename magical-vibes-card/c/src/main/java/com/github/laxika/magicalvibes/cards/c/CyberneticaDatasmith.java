@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromSubtypesEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -43,7 +42,7 @@ public class CyberneticaDatasmith extends Card {
                 "{U}",
                 List.of(
                         new DrawCardEffect(1, Subjects.targetPlayer(0)),
-                        CreateTokenForTargetPlayerEffect.forTargetGroup(robotToken, 1)),
+                        robotToken.forController(Subjects.targetPlayer(1))),
                 "Field Reprogramming — {U}, {T}: Target player draws a card. Another target player creates a 4/4 colorless Robot artifact creature token with \"This token can't block.\"",
                 List.of(playerTarget, playerTarget),
                 2,

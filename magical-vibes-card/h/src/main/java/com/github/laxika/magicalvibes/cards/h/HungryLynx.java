@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromSubtypesEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -39,10 +38,8 @@ public class HungryLynx extends Card {
         setCastTimeTargetFilter(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"));
-        addTrigger(Triggers.endStep(ActivePlayer.YOU), new CreateTokenForTargetPlayerEffect(
-                new CreateTokenEffect("Rat", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.RAT), Set.of(Keyword.DEATHTOUCH), Set.of()),
-                PlayerRelation.OPPONENT));
+        addTrigger(Triggers.endStep(ActivePlayer.YOU), new CreateTokenEffect("Rat", 1, 1, CardColor.BLACK,
+                        List.of(CardSubtype.RAT), Set.of(Keyword.DEATHTOUCH), Set.of()).forController(Subjects.targetPlayer()));
 
         addTrigger(Triggers.creatureDies(new PermanentHasSubtypePredicate(CardSubtype.RAT), ObjectRelation.ANY),
                 PutCountersEffect.onEach(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentAllOfPredicate(List.of(

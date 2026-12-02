@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageToTargetPlayerControlsCreaturesThenPerpetuallyBoostEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -45,7 +44,7 @@ public class ChaosBalor extends Card {
                         "Chaos Balor deals 2 damage to target player and they create two Treasure tokens.",
                         List.of(
                                 DealDamageEffect.toTargetPlayerOrPlaneswalker(2),
-                                new CreateTokenForTargetPlayerEffect(CreateTokenEffect.ofTreasureToken(2))),
+                                CreateTokenEffect.ofTreasureToken(2).forController(Subjects.targetPlayer())),
                         playerTarget),
                 new ChooseOneEffect.ChooseOneOption(
                         "Chaos Balor deals 2 damage to each creature target player controls. Those creatures perpetually get +2/+0.",

@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTriggeringPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
@@ -1432,7 +1431,7 @@ class CombatDamageServiceTest {
             Card auraCard = createCard("Curious Inquiry", 1, 1);
             auraCard.setType(CardType.ENCHANTMENT);
             auraCard.addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                    new CreateTokenForTriggeringPlayerEffect(CreateTokenEffect.ofClueToken(1)));
+                    CreateTokenEffect.ofClueToken(1).forController(Subjects.controllerOf(Subjects.triggering())));
             Permanent aura = new Permanent(auraCard);
             aura.setAttachedTo(creature.getId());
             gameData.playerBattlefields.get(player2Id).add(aura);
@@ -1441,10 +1440,10 @@ class CombatDamageServiceTest {
 
             List<StackEntry> triggerEntries = gameData.stack.stream()
                     .filter(se -> se.getEffectsToResolve().stream()
-                            .anyMatch(CreateTokenForTriggeringPlayerEffect.class::isInstance))
+                            .anyMatch(CreateTokenEffect.class::isInstance))
                     .toList();
             assertThat(triggerEntries).hasSize(1);
-            // The token effect gives the token to the triggering permanent's controller: the enchanted creature's.
+            // "Its controller creates": the triggering permanent's controller, the enchanted creature's.
             assertThat(triggerEntries.getFirst().getTriggeringPermanentControllerId()).isEqualTo(player1Id);
         }
 

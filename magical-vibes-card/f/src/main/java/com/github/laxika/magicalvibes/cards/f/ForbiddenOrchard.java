@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -34,10 +34,7 @@ public class ForbiddenOrchard extends Card {
         // Spirit creature token.
         target(new PlayerPredicateTargetFilter(new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"))
-                .addTrigger(Triggers.youTapThisLandForMana(), new CreateTokenForTargetPlayerEffect(
-                new CreateTokenEffect("Spirit", 1, 1, null,
-                        List.of(CardSubtype.SPIRIT), Set.of(), Set.of()),
-                PlayerRelation.OPPONENT
-        ));
+                .addTrigger(Triggers.youTapThisLandForMana(), new CreateTokenEffect("Spirit", 1, 1, null,
+                        List.of(CardSubtype.SPIRIT), Set.of(), Set.of()).forController(Subjects.targetPlayer()));
     }
 }

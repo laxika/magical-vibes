@@ -8,11 +8,11 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.MayChoicePlayer;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForSourceControllerEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetGroupMarkerEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -45,8 +45,8 @@ public class TerrapactIntimidator extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                new CreateTokenForSourceControllerEffect(LANDER),
+        )).addTrigger(Triggers.enters(ObjectRelation.THIS), new TargetGroupMarkerEffect(), new MayEffect(
+                LANDER,
                 "Have this creature's controller create two Lander tokens?",
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, 2),
                 MayChoicePlayer.TARGET_PLAYER

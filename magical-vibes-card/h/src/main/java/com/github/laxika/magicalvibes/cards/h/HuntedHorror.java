@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -24,10 +24,8 @@ public class HuntedHorror extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenForTargetPlayerEffect(
-                new CreateTokenEffect(2, "Centaur", 3, 3, CardColor.GREEN,
+        )).addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(2, "Centaur", 3, 3, CardColor.GREEN,
                         List.of(CardSubtype.CENTAUR), Set.of(), Set.of(),
-                        List.of(StaticAbility.of(new ProtectionFromColorsEffect(Set.of(CardColor.BLACK)))))
-        ));
+                        List.of(StaticAbility.of(new ProtectionFromColorsEffect(Set.of(CardColor.BLACK))))).forController(Subjects.targetPlayer()));
     }
 }

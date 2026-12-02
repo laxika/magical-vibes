@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -55,7 +54,7 @@ public class PrismariCommand extends Card {
                         anyPlayer),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target player creates a Treasure token",
-                        new CreateTokenForTargetPlayerEffect(CreateTokenEffect.ofTreasureToken(1)), anyPlayer),
+                        CreateTokenEffect.ofTreasureToken(1).forController(Subjects.targetPlayer()), anyPlayer),
                 new ChooseOneEffect.ChooseOneOption(
                         "Destroy target artifact",
                         new DestroyTargetPermanentEffect(), TargetFilters.artifact())

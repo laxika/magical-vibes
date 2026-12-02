@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.model.rules.RulesEvent;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -112,6 +113,35 @@ class CreateTokenEffectHandlerTest {
         handler.resolve(gd, entry, effect);
 
         assertThat(emitted(gd)).contains(new ActionEvent.Investigated(playerId, true));
+    }
+
+    @Test
+    @DisplayName("A token controller other than you creates the tokens, investigates, and is offered the replacements")
+    void otherTokenControllerCreatesInvestigatesAndIsOffered() {
+        UUID opponentId = UUID.randomUUID();
+        gd.orderedPlayerIds.add(opponentId);
+        gd.playerIds.add(opponentId);
+        gd.playerBattlefields.put(opponentId, Collections.synchronizedList(new ArrayList<>()));
+        CreateTokenEffect effect = CreateTokenEffect.ofClueToken(1).forController(Subjects.targetPlayer());
+        Card source = new Card();
+        source.setName("Panther Pounce");
+        source.setSetCode("MSH");
+        StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, source, playerId, "Panther Pounce",
+                List.of(effect), opponentId, (UUID) null);
+
+        when(subjectResolutionService.players(gd, entry, effect, Subjects.targetPlayer()))
+                .thenReturn(List.of(opponentId));
+        when(amountEvaluationService.evaluate(eq(gd), eq(effect.amount()), any())).thenReturn(1);
+        when(amountEvaluationService.evaluate(eq(gd), eq(effect.power()), any())).thenReturn(0);
+        when(permanentControlSupport.applyCreateToken(eq(gd), eq(opponentId), eq(effect), eq(1), eq("MSH"), eq(0),
+                eq(0))).thenReturn(List.of());
+
+        handler.resolve(gd, entry, effect);
+
+        // CR 111.2: the player who creates a token is its owner and controller.
+        verify(permanentControlSupport).applyCreateToken(gd, opponentId, effect, 1, "MSH", 0, 0);
+        verify(esixTokenReplacementSupport).offer(gd, opponentId, 1, 0, 0);
+        assertThat(emitted(gd)).contains(new ActionEvent.Investigated(opponentId, true));
     }
 
     @Test

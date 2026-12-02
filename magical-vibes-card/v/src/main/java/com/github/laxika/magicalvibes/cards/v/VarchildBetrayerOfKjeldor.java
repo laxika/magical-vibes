@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.CreaturesCantAttackControllerUnlessPredicateEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfAllPermanentsMatchingEffect;
@@ -32,9 +32,9 @@ public class VarchildBetrayerOfKjeldor extends Card {
         ));
 
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                new CreateTokenForTargetPlayerEffect(new CreateTokenEffect(
+                new CreateTokenEffect(
                         new EventValue(), "Survivor", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.SURVIVOR), Set.of(), Set.of())));
+                        List.of(CardSubtype.SURVIVOR), Set.of(), Set.of()).forController(Subjects.triggeringPlayer()));
         addStaticEffect(new MatchingCreaturesCantBlockMatchingCreaturesEffect(
                 opposingSurvivors, new PermanentTruePredicate(),
                 "Survivors your opponents control can't block"));

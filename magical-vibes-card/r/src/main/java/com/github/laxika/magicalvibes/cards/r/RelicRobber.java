@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -22,7 +21,7 @@ public class RelicRobber extends Card {
 
     public RelicRobber() {
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                new CreateTokenForTargetPlayerEffect(new CreateTokenEffect(
+                new CreateTokenEffect(
                         1,
                         "Goblin Construct",
                         0,
@@ -35,6 +34,6 @@ public class RelicRobber extends Card {
                                 StaticAbility.of(new CantBlockEffect()),
                                 new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
                                         DealDamageEffect.to(Subjects.you(), 1)))
-                )));
+                ).forController(Subjects.triggeringPlayer()));
     }
 }

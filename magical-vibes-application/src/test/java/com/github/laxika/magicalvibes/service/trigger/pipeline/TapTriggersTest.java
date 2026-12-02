@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
@@ -282,9 +281,8 @@ class TapTriggersTest {
         @DisplayName("Forbidden Orchard's declared \"target opponent\" is chosen at the stack door with the record of the tap")
         void playerTargetIsChosenWithTheRecord() {
             Card orchardCard = createCard("Forbidden Orchard", CardType.LAND);
-            var effect = new CreateTokenForTargetPlayerEffect(
-                    new CreateTokenEffect("Spirit", 1, 1, null, List.of(CardSubtype.SPIRIT), Set.of(), Set.of()),
-                    PlayerRelation.OPPONENT);
+            var effect = new CreateTokenEffect("Spirit", 1, 1, null, List.of(CardSubtype.SPIRIT), Set.of(), Set.of())
+                    .forController(Subjects.targetPlayer());
             orchardCard.target(new PlayerPredicateTargetFilter(
                     new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Target must be an opponent"))
                     .addTrigger(Triggers.youTapThisLandForMana(), effect);

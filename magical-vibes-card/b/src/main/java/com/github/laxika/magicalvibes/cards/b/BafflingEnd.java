@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -43,8 +43,8 @@ public class BafflingEnd extends Card {
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
         )).addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
-                new CreateTokenForTargetPlayerEffect(new CreateTokenEffect(
+                new CreateTokenEffect(
                         "Dinosaur", 3, 3, CardColor.GREEN,
-                        List.of(CardSubtype.DINOSAUR), Set.of(Keyword.TRAMPLE), Set.of())));
+                        List.of(CardSubtype.DINOSAUR), Set.of(Keyword.TRAMPLE), Set.of()).forController(Subjects.targetPlayer()));
     }
 }

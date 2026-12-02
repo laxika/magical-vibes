@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -56,7 +55,7 @@ public class RootcastApprenticeship extends Card {
                         tokenYouControl),
                 ChooseOneEffect.ChooseOneOption.withEffectFactory(
                         "Target player creates a 1/1 green Squirrel creature token",
-                        () -> new CreateTokenForTargetPlayerEffect(squirrel),
+                        () -> squirrel.forController(Subjects.targetPlayer()),
                         anyPlayer),
                 ChooseOneEffect.ChooseOneOption.withEffectFactory(
                         "Target opponent sacrifices a nontoken artifact of their choice",

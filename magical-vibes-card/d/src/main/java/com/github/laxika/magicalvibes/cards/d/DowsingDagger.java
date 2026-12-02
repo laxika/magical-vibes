@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -33,11 +32,9 @@ public class DowsingDagger extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenForTargetPlayerEffect(
-                new CreateTokenEffect(2, "Plant", 0, 2,
+        )).addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(2, "Plant", 0, 2,
                         CardColor.GREEN, List.of(CardSubtype.PLANT),
-                        Set.of(Keyword.DEFENDER), Set.of())
-        ));
+                        Set.of(Keyword.DEFENDER), Set.of()).forController(Subjects.targetPlayer()));
 
         // Equipped creature gets +2/+1.
         addStaticEffect(new StaticBoostEffect(2, 1, Subjects.attachedCreature()));

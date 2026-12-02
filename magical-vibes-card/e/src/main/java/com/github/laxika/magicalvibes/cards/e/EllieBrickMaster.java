@@ -18,6 +18,6 @@ public class EllieBrickMaster extends Card {
                 1, "Cordyceps Infected", 1, 1, CardColor.BLACK,
                 List.of(CardSubtype.FUNGUS, CardSubtype.ZOMBIE), true);
         addTrigger(Triggers.playerAttacksOneOfYourOpponents(),
-                new CreateTokenForTriggeringPlayerEffect(cordycepsInfected, true));
+                new CreateTokenForTriggeringPlayerEffect(cordycepsInfected));
     }
 }

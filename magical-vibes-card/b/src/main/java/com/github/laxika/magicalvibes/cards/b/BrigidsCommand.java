@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.FightTargetsEffect;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -45,7 +45,7 @@ public class BrigidsCommand extends Card {
                         kithkinYouControl),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target player creates a 1/1 green and white Kithkin creature token",
-                        new CreateTokenForTargetPlayerEffect(kithkinToken),
+                        kithkinToken.forController(Subjects.targetPlayer()),
                         anyPlayer),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target creature you control gets +3/+3 until end of turn",

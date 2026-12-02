@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenThenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -37,8 +36,7 @@ public class NorthPoleResearchBase extends Card {
                 "Target must be an opponent"))
                 .addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                         new DrawCardEffect(1, Subjects.targetPlayer()),
-                        new CreateTokenForTargetPlayerEffect(
-                                CreateTokenEffect.ofTreasureToken(1), PlayerRelation.OPPONENT)));
+                        CreateTokenEffect.ofTreasureToken(1).forController(Subjects.targetPlayer())));
 
         PermanentPredicate nontokenCreatureOpponent = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),

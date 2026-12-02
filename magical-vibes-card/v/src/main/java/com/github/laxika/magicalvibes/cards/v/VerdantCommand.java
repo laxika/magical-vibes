@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -47,7 +46,7 @@ public class VerdantCommand extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Target player creates two tapped 1/1 green Squirrel creature tokens",
-                        new CreateTokenForTargetPlayerEffect(squirrels), anyPlayer),
+                        squirrels.forController(Subjects.targetPlayer()), anyPlayer),
                 new ChooseOneEffect.ChooseOneOption(
                         "Counter target loyalty ability of a planeswalker",
                         new CounterSpellEffect(), loyaltyAbility),

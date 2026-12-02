@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
@@ -43,9 +43,9 @@ public class InscriptionOfInsight extends Card {
                         List.of(new ScryEffect(2), new DrawCardEffect(2))),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target player creates an X/X blue Illusion creature token, where X is the number of cards in their hand",
-                        new CreateTokenForTargetPlayerEffect(new CreateTokenEffect(
+                        new CreateTokenEffect(
                                 "Illusion", cardsInTargetPlayerHand, cardsInTargetPlayerHand,
-                                CardColor.BLUE, List.of(CardSubtype.ILLUSION), Set.of(), Set.of())),
+                                CardColor.BLUE, List.of(CardSubtype.ILLUSION), Set.of(), Set.of()).forController(Subjects.targetPlayer()),
                         anyPlayer)
         ), new Kicked()));
     }

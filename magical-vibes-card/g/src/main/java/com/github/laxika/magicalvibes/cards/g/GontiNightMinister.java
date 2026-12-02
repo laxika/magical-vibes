@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTriggeringPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -15,7 +14,7 @@ public class GontiNightMinister extends Card {
 
     public GontiNightMinister() {
         addTrigger(Triggers.playerCastsSpell().withFilter(new CardControllerDoesNotOwnPredicate()),
-                new CreateTokenForTriggeringPlayerEffect(CreateTokenEffect.ofTreasureToken(1)));
+                CreateTokenEffect.ofTreasureToken(1).forController(Subjects.triggeringPlayer()));
         addTrigger(Triggers.creatureDealsCombatDamageToOpponent(),
                 new ExileTopCardMayPlayThisTurnEffect(1, false).fromLibraryOf(Subjects.triggeringPlayer())
                         .exiledFaceDown().withAnyManaType().until(Duration.PERMANENT)

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.PlayerAttacksOneOrMoreOfYourOpponents;
 import com.github.laxika.magicalvibes.model.effect.AddTokenCreationEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTriggeringPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -24,7 +24,7 @@ public class JoleneThePlunderQueen extends Card {
     public JoleneThePlunderQueen() {
         addTrigger(Triggers.playerAttacks(),
                 TriggerOptions.DEFAULT.withEventCondition(new PlayerAttacksOneOrMoreOfYourOpponents()),
-                new CreateTokenForTriggeringPlayerEffect(CreateTokenEffect.ofTreasureToken(1)));
+                CreateTokenEffect.ofTreasureToken(1).forController(Subjects.triggeringPlayer()));
         addStaticEffect(AddTokenCreationEffect.plus(AddTokenCreationEffect.TREASURE, AddTokenCreationEffect.TokenKind.withAnySubtype(CardSubtype.TREASURE)));
 
         addActivatedAbility(new ActivatedAbility(

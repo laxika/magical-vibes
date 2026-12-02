@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -27,8 +27,7 @@ public class ThranSpider extends Card {
         ))
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         CreateTokenEffect.ofPowerstoneToken(new Fixed(1)),
-                        new CreateTokenForTargetPlayerEffect(
-                                CreateTokenEffect.ofPowerstoneToken(new Fixed(1))));
+                        CreateTokenEffect.ofPowerstoneToken(new Fixed(1)).forController(Subjects.targetPlayer()));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

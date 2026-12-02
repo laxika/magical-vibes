@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -28,9 +28,8 @@ public class HanskSlayerZealot extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addTrigger(Triggers.upkeep(ActivePlayer.YOU), new CreateTokenForTargetPlayerEffect(
-                new CreateTokenEffect(3, "Walker", 2, 2, CardColor.BLACK,
-                        List.of(CardSubtype.ZOMBIE), Set.of(), Set.of())));
+        )).addTrigger(Triggers.upkeep(ActivePlayer.YOU), new CreateTokenEffect(3, "Walker", 2, 2, CardColor.BLACK,
+                        List.of(CardSubtype.ZOMBIE), Set.of(), Set.of()).forController(Subjects.targetPlayer()));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

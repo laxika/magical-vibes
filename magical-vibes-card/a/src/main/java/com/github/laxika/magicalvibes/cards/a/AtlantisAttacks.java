@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.condition.TeamworkCostPaid;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
@@ -34,9 +34,9 @@ public class AtlantisAttacks extends Card {
         var nonlandPermanent = new PermanentPredicateTargetFilter(
                 new PermanentNotPredicate(new PermanentIsLandPredicate()),
                 "Target must be a nonland permanent.");
-        var leviathan = new CreateTokenForTargetPlayerEffect(new CreateTokenEffect(
+        var leviathan = new CreateTokenEffect(
                 "Leviathan", 6, 5, CardColor.BLUE, List.of(CardSubtype.LEVIATHAN),
-                Set.of(Keyword.HEXPROOF), Set.of()));
+                Set.of(Keyword.HEXPROOF), Set.of()).forController(Subjects.targetPlayer());
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

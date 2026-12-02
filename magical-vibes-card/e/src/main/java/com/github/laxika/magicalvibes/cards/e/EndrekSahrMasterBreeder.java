@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTriggeringPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControllerControlsPermanentCountAtMostPredicate;
@@ -27,9 +26,8 @@ public class EndrekSahrMasterBreeder extends Card {
 
     public EndrekSahrMasterBreeder() {
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.CREATURE)),
-                new CreateTokenForTriggeringPlayerEffect(
-                        new CreateTokenEffect(new TargetSpellManaValue(), "Thrull", 1, 1,
-                                CardColor.BLACK, List.of(CardSubtype.THRULL), Set.of(), Set.of())));
+                new CreateTokenEffect(new TargetSpellManaValue(), "Thrull", 1, 1,
+                                CardColor.BLACK, List.of(CardSubtype.THRULL), Set.of(), Set.of()));
 
         addTrigger(Triggers.sourceState(new PermanentNotPredicate(new PermanentControllerControlsPermanentCountAtMostPredicate(
                         6, new PermanentHasSubtypePredicate(CardSubtype.THRULL)))),

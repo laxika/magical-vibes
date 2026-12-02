@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhaseEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTriggeringPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokensAttackingEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -32,9 +31,8 @@ public class NajeelaTheBladeBlossom extends Card {
 
     public NajeelaTheBladeBlossom() {
         MayEffect createToken = new MayEffect(
-                new CreateTokenForTriggeringPlayerEffect(
-                        new CreateTokenEffect(1, "Warrior", 1, 1, CardColor.WHITE,
-                                List.of(CardSubtype.WARRIOR), true), false, true),
+                new CreateTokenEffect(1, "Warrior", 1, 1, CardColor.WHITE,
+                                List.of(CardSubtype.WARRIOR), true).forController(Subjects.controllerOf(Subjects.triggering())),
                 "Have its controller create a 1/1 white Warrior creature token that's tapped and attacking?");
         addTrigger(Triggers.creatureAttacks().withFilter(new PermanentHasSubtypePredicate(CardSubtype.WARRIOR)),
                 createToken);

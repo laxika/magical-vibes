@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -35,10 +34,10 @@ public class ShadrixSilverquill extends Card {
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player.");
 
-        var tokenEffect = new CreateTokenForTargetPlayerEffect(new CreateTokenEffect(
+        var tokenEffect = new CreateTokenEffect(
                 1, "Inkling", 2, 1, CardColor.WHITE,
                 Set.of(CardColor.WHITE, CardColor.BLACK), List.of(CardSubtype.INKLING),
-                Set.of(Keyword.FLYING), Set.of()));
+                Set.of(Keyword.FLYING), Set.of()).forController(Subjects.targetPlayer());
         var drawEffect = new DrawCardEffect(1, Subjects.targetPlayer());
         var loseLifeEffect = new LoseLifeEffect(1, Subjects.targetPlayer());
         var counterEffect = new PutCountersEffect(

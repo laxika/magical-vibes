@@ -19,7 +19,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 556 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 551 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
 ledger steps `entry 16 F1` to `entry 16 F5`); and 17 step-10 lines stay on their own records. The retired effect merge
 plan's sibling merges are all done (the last, `TapCreatureCost`, ledger step `entry 16 M16`). One line each: the class or
@@ -63,9 +63,9 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Reveal heads (the Reveal records of three or more cards; audited in P7, which folded the mass sacrifice, mass regeneration, Mirrorform and five reveal heads; P8 folded the reveal-until-count, choose-to-discard and chosen-type heads and the 15 stack users of the any-number hand reveal): `RevealAnyNumberOfCardsFromHandEffect` (2, Metalworker and Sacellum Godspeaker, no handler: a mana ability resolves at once off the stack in `ActivatedAbilityExecutionService`, so there are no step records for `AmountThisWay(REVEAL)` to read; folds once mana abilities run steps), `RevealTopCardMayPlayFreeEffect` (4) and `RevealUntilCardPredicateMayCastWithoutPayingManaEffect` (4): a free cast or play of a revealed library card, no CAST step (as `CastTargetInstantOrSorceryFromGraveyardEffect`).
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files); checked in P7: `RevealSubtypeOrEntersTappedEffect` (an as-enters replacement read by battlefield entry, 21 lands, as its counters twin), `RevealDrawnCardsEffect` (a static read by `DrawService` as each card is drawn), the reveal costs `RevealCardFromHandCost`, `RevealXCardsFromHandCost`, `RevealChosenPlayerCost` (paid before the ability is on the stack, not steps). Checked in P10: `RemoveAllCountersFromTargetPermanentEffect` (every counter kind at once, from permanents and players, a player-or-permanent target; `RemoveCountersEffect` is one kind over permanents only), `RemoveAllCountersAsEntersForCountersEffect` (an as-enters replacement asked before entry, CR 614.1c). Checked in P11: `DealDividedDamageEffect` (the division is announced as it is cast, CR 601.2d, not an amount read at resolution), the fight records (`FightTargetsEffect`, `SourceFightsTargetCreatureEffect`, `EnteringCreatureFightsTargetCreatureEffect`, …: fight is its own keyword action with its fought events, neither creature dealing damage if either is gone, no longer a creature or an illegal target, CR 701.14b; not a dealer rider on `DealDamageEffect`).
 
-#### Blocked records by cause (556)
+#### Blocked records by cause (551)
 
-#### The first half prompts mid-step (blocked-step-model) (24)
+#### The first half prompts mid-step (blocked-step-model) (26)
 
 The fused record's first half pauses mid-step for a prompt, so it can't be an earlier step; unblocked by moving the handler onto the step model (`leave-battlefield-redesign.md` step 14).
 
@@ -88,13 +88,15 @@ The fused record's first half pauses mid-step for a prompt, so it can't be an ea
 - `RevealMatchingCardsFromTargetHandAndKeepEffect`: the hand reveal and choice steps exist; left: its two cards' riders read the chosen card through the RevealedMatchingHandCardChoice continuation, and the exiling one needs an exile step over a hand card.
 - `RevealTopCardIfOddMayCastFreeElseDrawEffect`: the free cast of a revealed library card exists only as continuations that park mid-step and also move the rest (top-card may-play, search pick, revealed dump): moving them onto the step model is outside this plan (Yennett).
 - `RevealTopCardMayCastForManaOrPutLandOntoBattlefieldEffect`: the free cast of a revealed library card exists only as continuations that park mid-step and also move the rest (top-card may-play, search pick, revealed dump): moving them onto the step model is outside this plan; cast for {1} (Jadzi).
+- `RevealTopCardMayPlayFreeEffect`: a free play of a revealed library card (Djinn of Wishes, Descendants' Path, Leaf-Crowned Elder, Quicksilver Sea): no CAST step kind (P7 audit).
 - `RevealTopCardOfTargetPlayerMayCastFreeEffect`: the free cast of a revealed library card exists only as continuations that park mid-step and also move the rest (top-card may-play, search pick, revealed dump): moving them onto the step model is outside this plan (Mirrored Depths).
 - `RevealTopCardsOfTargetPlayerAndCastInstantOrSorceryEffect`: the free cast of a revealed library card exists only as continuations that park mid-step and also move the rest (top-card may-play, search pick, revealed dump): moving them onto the step model is outside this plan (Talent of the Telepath).
 - `RevealTopCardsOfTargetPlayerUntilInstantOrSorceryAndCastEffect`: it exiles, so the exile-until step is its first half; left: the search pick's cast-without-paying continuation with haste, sacrifice and the rest's fate, which parks mid-step (four cards).
 - `RevealTopCardsOfTargetSpellControllerUntilInstantOrSorceryAndCastEffect`: the free cast of a revealed library card exists only as continuations that park mid-step and also move the rest (top-card may-play, search pick, revealed dump): moving them onto the step model is outside this plan (Spellshift).
 - `RevealUntilNonlandCardWithManaValueAndCastEffect`: the free cast of a revealed library card exists only as continuations that park mid-step and also move the rest (top-card may-play, search pick, revealed dump): moving them onto the step model is outside this plan (Treasure Keeper).
+- `RevealUntilCardPredicateMayCastWithoutPayingManaEffect`: the reveal-until step exists; the free cast of the found card has no CAST step kind (Creative Technique, Plargg, Ryan Sinclair, Underdark Beholder; P7 audit).
 
-#### Each player chooses, then all act (blocked-player-loop) (84)
+#### Each player chooses, then all act (blocked-player-loop) (83)
 
 Each player chooses in its own continuation; unblocked by a generic "each player chooses, then all act" loop (CR 101.4, 608.2e).
 rules-fixes PL-1 built two such pieces: `ChoosePermanentsEffect.eachChoosesOne` ("each [player] chooses a [permanent] they
@@ -178,7 +180,6 @@ over `acceptedPlayers()`).
 - `ExplosionOfRichesEffect`: Explosion of Riches: 'each other player may draw a card' is each asked in turn, then all draw (CR 101.4); no MayEffect over several players.
 - `MakeAnExampleEffect`: all opponents separate (APNAP), then the controller chooses every pile, then one sacrifice batch (CR 608.2e); PendingMakeAnExample carries the separations and chosen creatures.
 - `ManifoldInsightsEffect`: Manifold Insights: reveal the top ten, then starting with the next opponent in turn order each opponent chooses a different nonland card from among them, the chosen into your hand and the rest on the bottom in a random order: ChooseCardEffect takes one ….
-- `MorphicTideEffect`: Morphic Tide, Glimpse of Tomorrow: each player's shuffle of the permanents they own and the reveal of that many (a per-player count); the type batches and the bottom are steps since rules-fixes EB-1.
 - `NaturalBalanceEffect`: Natural Balance: land counts read once, then each player with six or more lands chooses five and sacrifices the rest and each with four or fewer may search for up to five minus that many basic lands, in APNAP order through BasicLandSearchQueueSupport and the ….
 - `OrderOfSuccessionEffect`: Order of Succession: starting with you, each player in turn chooses a creature controlled by the next player in the chosen direction, then each gains control of the creature they chose: one choice per player over a different player's creatures before anyone ….
 - `RebirthAnteEffect`: Rebirth: each player may ante the top card of their library, then each who did has 20 life: AnteTopCardEffect(eachPlayer()) + a set-life step over the players who anted once the choose-then-act loop exists.
@@ -256,7 +257,7 @@ over `acceptedPlayers()`).
 - `TapAndPreventCombatDamageByTargetAndBlockersEffect`: Feint: needed a creatures-blocking-[subject] PermanentSubject and a prevent-all-combat-damage-dealt-by-[subject]-this-turn record; both exist since entry 16 P14 (`Subjects.blockersOf`, `PreventDamageEffect.allCombatBy`), so it is a fold candidate (not re-checked).
 - `TurnSourceFaceUpOrExileAndMayCastEffect`: Etrata, Deadly Fugitive (granted ability): 'If you can't [turn it face up], exile it, then you may cast it' needs a turn-face-up step result (no StepKind records one) and the one turn-face-up path (this calls GameService's, Showstopping Surprise ….
 
-#### A parameter only one card would set (65)
+#### A parameter only one card would set (64)
 
 Folding would add a component only this card sets (the guard rail "never add a parameter only one card sets"); fold when a second user appears.
 
@@ -310,7 +311,6 @@ Folding would add a component only this card sets (the guard rail "never add a p
 - `PutTargetPlayerHandOnLibraryThenSearchThatManyToHandEffect`: SearchLibraryEffect has no exact count from a step for another player's library and hand; one card (Jester's Mask).
 - `PutTimeCountersOnTargetExiledCardWithSuspendEffect`: targetExiledCard exists; left: a put-into-exile-from-your-graveyard-this-turn qualifier; one card (Soovril).
 - `ReturnDyingCreatureToOwnerBattlefieldFaceDownThenTurnFaceUpEffect`: the face-down entry exists; left: the entry step records no permanent for a turn-face-up step to name; one card (Yarus).
-- `ReturnOpponentCreaturesFromGraveyardAsFoodEffect`: no CardSubject for the cards put into graveyards from the battlefield this turn; one card (Supper for Spiders).
 - `ReturnOpponentsCreaturesWithToughnessLessThanSacrificedEffect`: no predicate compares toughness with an amount (the exploited creature's); one card (Profaner of the Dead).
 - `ReturnOtherCreatureCardsWithTotalPowerFromGraveyardToBattlefieldEffect`: a resolution choice capped by the event power; the chosen-return head caps mana value only; one card (Moorland Rescuer).
 - `ReturnPermanentSharingTypeWithEnteringPermanentToHandEffect`: no shared permanent type quality, and the entered permanent is read as it last existed once it left; one card (Cloudstone Curio).
@@ -326,7 +326,7 @@ Folding would add a component only this card sets (the guard rail "never add a p
 - `SuspectChosenOtherCreatureEffect`: Frantic Scapegoat: 'if you do, this creature is no longer suspected' needs a verb that removes the suspected designation, which only this card has.
 - `TargetCreatureDealsPowerDamageToEachTargetEffect`: Spinning Wheel Kick; the bite would need every recipient of its group, and the AI scores this record as creature damage (canDamageCreatures, TargetPower) where the bite's group form is not; one card.
 
-#### Costs, "unless" and payments (40)
+#### Costs, "unless" and payments (39)
 
 - `AllowPlayExiledCostCardThisTurnEffect`: Primordial Mist moved to AllowPlayCardsFromExileEffect.thisTurn(exiledAsCost()) and the this-turn mode deleted; Chitinous Crawler's undurationed 'you may play it' (CR 608.2g, a land too) needs a normal-cost play-now offer over a card subject.
 - `AllureOfTheUnknownEffect`: 'That opponent may cast the exiled card without paying its mana cost' has its cast-now step (`CastCardEffect.of(cards).withoutPayingItsManaCost().castBy(player)`), but needs a subject for the player who made a card choice (`playersThisWay(CHOOSE)` names the cards' owners).
@@ -444,9 +444,10 @@ Unblocked by a planar-deck card subject with its reveal, bottom-order and planes
 - `RevealTopPlanarCardMayPutOnBottomEffect`: verdict corrected from unique: waits with the five other planar-deck reveals for a planar-deck card subject (its zone, a reveal step and a bottom step over it).
 - `RevealTopPlanarCardsAndTriggerChaosEffect`: verdict corrected from unique: waits with the five other planar-deck reveals for a planar-deck card subject (its zone, a reveal step and a bottom-in-any-order step over it); also a chaos-trigger step.
 
-#### Engine-built records (no card writes them) (10)
+#### Engine-built records (no card writes them) (11)
 
 - `CastInvokeCalamityChosenSpellEffect`: engine-built half of Invoke Calamity's record (its per-selection router into the hand and graveyard free casts); goes with CastUpToTwoInstantOrSorceriesFromHandOrGraveyardWithoutPayingManaCostEffect.
+- `CreateTokenForPlayerEffect`: engine-built with a fixed player id (Endure's chooser, Erestor of the Council's opponents); not a subject. Since C1 its handler creates through `CreateTokenEffectHandler.resolveForController`.
 - `DrawCardForPlayerEffect`: engine-built with a fixed player id (Seize the Spotlight, Cirdan the Shipwright); not a subject.
 - `DrawUpToNCardsEffect`: different verb (draw up to N, a choice); DrawUpToRecipient is engine-built only, OPPONENT needs a single-opponent read.
 - `LoseLifeToOpponentsWhoCastNamedSpellThisTurnEffect`: engine-built filtered each-opponent; needs a filtered each subject.
@@ -470,16 +471,6 @@ Unblocked by a redesign of the out-of-battlefield characteristic queries.
 - `GrantSubtypeToOwnCreaturesInAllZonesEffect`: an all-zones characteristic grant is read by each characteristic's own out-of-battlefield query through its capability (card types, creature types, land types, supertypes): one record needs those queries redesigned, outside this plan (Roshan).
 - `GrantSubtypeToOwnLandsAndLandCardsEffect`: an all-zones characteristic grant is read by each characteristic's own out-of-battlefield query through its capability (card types, creature types, land types, supertypes): one record needs those queries redesigned, outside this plan (Dune Chanter).
 - `GrantSupertypeToOwnLandsAndLandCardsEffect`: an all-zones characteristic grant is read by each characteristic's own out-of-battlefield query through its capability (card types, creature types, land types, supertypes): one record needs those queries redesigned, outside this plan (Rootpath Purifier: ….
-
-#### A token controller on CreateTokenEffect (5)
-
-Unblocked by a `PlayerSubject` token controller on `CreateTokenEffect` with the Esix, investigate and attack paths agreeing.
-
-- `ChooseAttackTargetsForCreatedTokensEffect`: built at runtime by its handler's createdTokensAttack, called by CreateTokenEffectHandler, CreateTokenForTriggeringPlayerEffectHandler, CreateTokensAttackingEffectHandler, PayXManaCreateXTokensEffectHandler, PermanentChoiceTriggerHandlerService.
-- `CreateTokenForPlayerEffect`: token-controller axis: CreateTokenEffect needs a PlayerSubject token controller first; paths differ (Esix offer via resolveForController vs direct applyCreateToken, investigate event, attack choice.
-- `CreateTokenForSourceControllerEffect`: token-controller axis: CreateTokenEffect needs a PlayerSubject token controller first; paths differ (Esix offer via resolveForController vs direct applyCreateToken, investigate event, attack choice.
-- `CreateTokenForTargetPlayerEffect`: token-controller axis: CreateTokenEffect needs a PlayerSubject token controller first; paths differ (Esix offer via resolveForController vs direct applyCreateToken, investigate event, attack choice.
-- `CreateTokenForTriggeringPlayerEffect`: token-controller axis: CreateTokenEffect needs a PlayerSubject token controller first; paths differ (Esix offer via resolveForController vs direct applyCreateToken, investigate event, attack choice.
 
 #### The owner's gift opponent (2)
 
@@ -524,10 +515,10 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `CopyTargetSpellOrAbilityEffect`: copies a targeted stack entry of any of those kinds with its own retarget choice (Return the Favor): one copy path with the triggering sibling first.
 - `CopyTriggeringSpellOrAbilityEffect`: dispatches to three copy paths by what triggered (spell, activated, triggered ability), from the trigger snapshot; the target sibling has a fourth: one copy path first (step 10).
 - `CreateTokenAttachedToDefendingPlayerEffect`: host is a player (defending player), not a PermanentSubject; folds once the attach verb takes a player host.
+- `CreateTokenForTriggeringPlayerEffect`: C1 moved its 24 other cards to `CreateTokenEffect.forController(...)`; left the three "tapped and attacking that player" cards (Combat Calligrapher, Ellie, Brick Master, Soaring Lightbringer): `CreateTokenEffect` can't name what its attacking tokens attack (CR 508.4), its handler lets their controller choose.
 - `CreaturesMustAttackTargetPlayerUntilNextTurnEffect`: no card: the floating requirement payload two handlers make and AttackLegalityService reads.
 - `DealDamageToAnyOtherTargetThenLockPlayerLifeGainEffect`: the can't-gain-life-for-the-rest-of-the-game records (PlayersCantGainLifeRestOfGameEffect, TargetPlayerCantGainLifeRestOfGameEffect) take no PlayerSubject; fold them first, then playersThisWay(DEAL_DAMAGE); Screaming Nemesis.
 - `DealDamageToAnyTargetThenPerpetuallyGrantStaticEffectIfCreatureEffect`: the Perpetually* grants take no PermanentSubject; Melt Through.
-- `DealDamageToAnyTargetThenPerpetuallyGrantStaticEffectsIfCreatureDamagedEffect`: the Perpetually* grants take no PermanentSubject (would read thisWay(DEAL_DAMAGE, creature)); Switchgrass Grazer.
 - `DealDamageToCombatOpponentControllerEffect`: declares a harmful permanent target over a baked non-targeting entry; the survivor's controllerOf(target()) declares a benign one.
 - `DealDamageToEachPlayerAndTheirCreaturesEqualToControlledCreatureCountEffect`: Incite Rebellion; `DealDamageEffect.eachEvaluatedFor(amount, set)` evaluates per creature with it as the amount's source, but no count scope reads that source's controller (`CountScope.CONTROLLER` is the effect's controller); one card (re-checked in P11).
 - `DealDamageToEnchantedPermanentControllerEffect`: its last-known chain (Aura snapshot, then recorded host controller, then baked targetId) and its enchanted-permanent-as-source swap differ from controllerOf(attached()) + dealtByTriggeringPermanent(); fold with tests for the Aura-gone cases.

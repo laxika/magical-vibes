@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -25,10 +24,8 @@ public class HuntedBonebrute extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenForTargetPlayerEffect(
-                new CreateTokenEffect(2, "Dog", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.DOG), Set.of(), Set.of())
-        ));
+        )).addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(2, "Dog", 1, 1, CardColor.WHITE,
+                        List.of(CardSubtype.DOG), Set.of(), Set.of()).forController(Subjects.targetPlayer()));
         addTrigger(Triggers.dies(ObjectRelation.THIS), new LoseLifeEffect(3, Subjects.eachOpponent()));
         addMorph("{1}{B}");
     }

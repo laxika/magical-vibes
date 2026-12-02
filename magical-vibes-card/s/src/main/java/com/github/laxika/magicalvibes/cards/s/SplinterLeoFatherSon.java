@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.SpellTarget;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -35,9 +35,8 @@ public class SplinterLeoFatherSon extends Card {
         SpellTarget tokenTarget = target(playerTarget);
         SpellTarget counterTarget = target(playerTarget);
 
-        CreateTokenForTargetPlayerEffect tokenEffect = new CreateTokenForTargetPlayerEffect(
-                new CreateTokenEffect(1, "Mutant", 2, 2, CardColor.RED,
-                        List.of(CardSubtype.MUTANT), Set.of(), Set.of()));
+        CreateTokenEffect tokenEffect = new CreateTokenEffect(1, "Mutant", 2, 2, CardColor.RED,
+                        List.of(CardSubtype.MUTANT), Set.of(), Set.of()).forController(Subjects.targetPlayer());
         PutCountersEffect counterEffect = PutCountersEffect.onEachTargetPlayerControls(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate()))));

@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.condition.OpponentControlsMoreCreatu
 import com.github.laxika.magicalvibes.model.effect.BecomePreparedEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -32,11 +32,9 @@ public class EmeritusOfTruceSwordsToPlowshares extends Card {
     public EmeritusOfTruceSwordsToPlowshares() {
         setBackFaceCard(new SwordsToPlowshares());
 
-        var createTokenForTargetPlayer = new CreateTokenForTargetPlayerEffect(
-                new CreateTokenEffect(1, "Inkling", 1, 1,
+        var createTokenForTargetPlayer = new CreateTokenEffect(1, "Inkling", 1, 1,
                         CardColor.WHITE, Set.of(CardColor.WHITE, CardColor.BLACK),
-                        List.of(CardSubtype.INKLING), Set.of(Keyword.FLYING), Set.of())
-        );
+                        List.of(CardSubtype.INKLING), Set.of(Keyword.FLYING), Set.of()).forController(Subjects.targetPlayer());
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"

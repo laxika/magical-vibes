@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTriggeringPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithTriggeringSpellPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -21,8 +21,8 @@ public class NantukoShrine extends Card {
         // Whenever a player casts a spell, that player creates X 1/1 green Squirrel creature tokens, where X is the
         // number of cards in all graveyards with the same name as that spell.
         addTrigger(Triggers.playerCastsSpell().anySpell(),
-                new CreateTokenForTriggeringPlayerEffect(new CreateTokenEffect(
+                new CreateTokenEffect(
                         new CardsInGraveyard(new CardSharesNameWithTriggeringSpellPredicate(), CountScope.ANY_PLAYER),
-                        "Squirrel", 1, 1, CardColor.GREEN, List.of(CardSubtype.SQUIRREL), Set.of(), Set.of())));
+                        "Squirrel", 1, 1, CardColor.GREEN, List.of(CardSubtype.SQUIRREL), Set.of(), Set.of()).forController(Subjects.triggeringPlayer()));
     }
 }

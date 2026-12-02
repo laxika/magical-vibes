@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.GivePoisonCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -23,7 +22,7 @@ import java.util.List;
 public class BloodrootApothecary extends Card {
 
     public BloodrootApothecary() {
-        var createTokenForTargetPlayer = new CreateTokenForTargetPlayerEffect(CreateTokenEffect.ofTreasureToken(1));
+        var createTokenForTargetPlayer = CreateTokenEffect.ofTreasureToken(1).forController(Subjects.targetPlayer());
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"

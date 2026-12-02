@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardForPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
@@ -159,7 +158,7 @@ public class SeizeTheSpotlightEffectHandler implements NormalEffectHandlerBean {
         List<CardEffect> effects = new ArrayList<>();
         for (int i = 0; i < fortuneCount; i++) {
             effects.add(new DrawCardForPlayerEffect(controllerId));
-            effects.add(new CreateTokenForPlayerEffect(controllerId, TREASURE));
+            effects.add(TREASURE);
         }
         pendingEntry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, effects);
     }

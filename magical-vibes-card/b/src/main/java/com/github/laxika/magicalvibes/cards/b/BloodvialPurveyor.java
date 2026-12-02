@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTriggeringPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
@@ -22,7 +22,7 @@ public class BloodvialPurveyor extends Card {
 
     public BloodvialPurveyor() {
         addTrigger(Triggers.opponentCastsSpell().anySpell(),
-                new CreateTokenForTriggeringPlayerEffect(CreateTokenEffect.ofBloodToken(1)));
+                CreateTokenEffect.ofBloodToken(1).forController(Subjects.triggeringPlayer()));
 
         PermanentCount defendingPlayerBloodTokens = new PermanentCount(
                 new PermanentAllOfPredicate(List.of(

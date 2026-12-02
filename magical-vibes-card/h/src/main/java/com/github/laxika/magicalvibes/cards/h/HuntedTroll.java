@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.RegenerateEffect;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -26,10 +26,8 @@ public class HuntedTroll extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenForTargetPlayerEffect(
-                new CreateTokenEffect(4, "Faerie", 1, 1, CardColor.BLUE,
-                        List.of(CardSubtype.FAERIE), Set.of(Keyword.FLYING), Set.of())
-        ));
+        )).addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(4, "Faerie", 1, 1, CardColor.BLUE,
+                        List.of(CardSubtype.FAERIE), Set.of(Keyword.FLYING), Set.of()).forController(Subjects.targetPlayer()));
         addActivatedAbility(new ActivatedAbility(false, "{G}",
                 List.of(new RegenerateEffect()), "{G}: Regenerate Hunted Troll."));
     }

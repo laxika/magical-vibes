@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
@@ -37,11 +36,11 @@ public class Overencumbered extends Card {
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"))
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        new CreateTokenForTargetPlayerEffect(CreateTokenEffect.ofClueToken(1)
+                        CreateTokenEffect.ofClueToken(1)
                                 .withInvestigate(false)
                                 .withSimultaneousTokens(List.of(
                                         CreateTokenEffect.ofFoodToken(1),
-                                        junkToken()))));
+                                        junkToken())).forController(Subjects.targetPlayer()));
         // At the beginning of combat on enchanted opponent's turn, that player may pay {1} for each artifact they
         // control. If they don't, creatures can't attack this combat. (It is their turn: the active player's artifacts.)
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.ENCHANTED_PLAYER), UnlessPaysEffect.unlessPays(

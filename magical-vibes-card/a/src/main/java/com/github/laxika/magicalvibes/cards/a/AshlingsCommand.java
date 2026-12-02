@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -46,7 +45,7 @@ public class AshlingsCommand extends Card {
                         anyPlayer),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target player creates two Treasure tokens",
-                        new CreateTokenForTargetPlayerEffect(CreateTokenEffect.ofTreasureToken(2)),
+                        CreateTokenEffect.ofTreasureToken(2).forController(Subjects.targetPlayer()),
                         anyPlayer)
         ), 2));
     }

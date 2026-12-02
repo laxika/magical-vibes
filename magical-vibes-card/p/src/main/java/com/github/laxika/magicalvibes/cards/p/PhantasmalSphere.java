@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountersOnTriggeringPermanent;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -45,12 +45,10 @@ public class PhantasmalSphere extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS), new CreateTokenForTargetPlayerEffect(
-                new CreateTokenEffect("Orb",
+        )).addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS), new CreateTokenEffect("Orb",
                         new CountersOnTriggeringPermanent(CounterType.PLUS_ONE_PLUS_ONE),
                         new CountersOnTriggeringPermanent(CounterType.PLUS_ONE_PLUS_ONE),
                         CardColor.BLUE, List.of(CardSubtype.ORB),
-                        Set.of(Keyword.FLYING), Set.of())
-        ));
+                        Set.of(Keyword.FLYING), Set.of()).forController(Subjects.targetPlayer()));
     }
 }

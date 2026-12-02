@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTargetPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetGroupMarkerEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardFromBattlefieldThisTurnPredicate;
@@ -28,11 +28,13 @@ public class WreckHunter extends Card {
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"
         )).addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenForTargetPlayerEffect(CreateTokenEffect.ofPowerstoneToken(
+                // "Choose target player. You create": the target only names whose graveyard is counted.
+                new TargetGroupMarkerEffect(),
+                CreateTokenEffect.ofPowerstoneToken(
                         new CardsInGraveyard(
                                 new CardAllOfPredicate(List.of(
                                         new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
                                         new CardPutIntoGraveyardFromBattlefieldThisTurnPredicate())),
-                                CountScope.TARGET_PLAYER))));
+                                CountScope.TARGET_PLAYER)));
     }
 }
