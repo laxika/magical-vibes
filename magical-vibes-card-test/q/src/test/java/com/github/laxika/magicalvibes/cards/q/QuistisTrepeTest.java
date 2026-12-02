@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.f.FireMagic;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -68,6 +69,7 @@ class QuistisTrepeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the cast leaves the spell in its owner's graveyard")
     void decliningLeavesTheSpellInItsOwnersGraveyard() {
         Shock shock = new Shock();
         harness.setGraveyard(player2, List.of(shock));
@@ -86,6 +88,7 @@ class QuistisTrepeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A spell that can't be paid for stays in its owner's graveyard")
     void unpayableSpellRemainsInItsOwnersGraveyard() {
         Shock shock = new Shock();
         harness.setGraveyard(player2, List.of(shock));
@@ -106,6 +109,7 @@ class QuistisTrepeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Casting a spell with X from a graveyard asks for X")
     void paidGraveyardCastAllowsChoosingX() {
         Fireball fireball = new Fireball();
         harness.setGraveyard(player1, List.of(fireball));
@@ -122,6 +126,7 @@ class QuistisTrepeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tiered spell asks for its mode before it is cast")
     void tieredSpellRequiresChoosingAModeBeforeItIsCast() {
         FireMagic fireMagic = new FireMagic();
         harness.setGraveyard(player1, List.of(fireMagic));
@@ -139,6 +144,7 @@ class QuistisTrepeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The chosen tier's cost is added to the graveyard cast")
     void chosenTierAddsItsCostToTheGraveyardCast() {
         FireMagic fireMagic = new FireMagic();
         harness.setGraveyard(player1, List.of(fireMagic));
@@ -156,6 +162,7 @@ class QuistisTrepeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tier that can't be paid for leaves the spell in the graveyard")
     void unaffordableTierLeavesTheSpellInTheGraveyard() {
         FireMagic fireMagic = new FireMagic();
         harness.setGraveyard(player1, List.of(fireMagic));
@@ -173,6 +180,7 @@ class QuistisTrepeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The cheapest tier is cast for the mana cost alone")
     void cheapestTierCastsForTheManaCostAlone() {
         FireMagic fireMagic = new FireMagic();
         harness.setGraveyard(player1, List.of(fireMagic));
@@ -189,6 +197,7 @@ class QuistisTrepeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A targeted mode chosen for the graveyard cast takes its target")
     void targetedModeChosenFromTheGraveyardTakesItsTarget() {
         AbzanCharm charm = new AbzanCharm();
         harness.setGraveyard(player1, List.of(charm));
@@ -206,19 +215,46 @@ class QuistisTrepeTest extends BaseCardTest {
     }
 
     @Test
-    void modeWithoutALegalTargetLeavesTheSpellInTheGraveyard() {
+    @DisplayName("A mode without a legal target isn't offered for the graveyard cast")
+    void modeWithoutALegalTargetIsNotOffered() {
         AbzanCharm charm = new AbzanCharm();
         harness.setGraveyard(player1, List.of(charm));
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new QuistisTrepe()));
         harness.addMana(player1, ManaColor.BLUE, 6);
 
-        castFromGraveyardWithMode(charm, "Exile target creature");
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(charm.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.stack).isEmpty();
+        // No creature has power 3 or greater, so the exile mode can't be chosen (CR 700.2a).
+        PendingInteraction.ColorChoice modeChoice =
+                gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(modeChoice.options())
+                .containsExactly("You draw two cards and you lose 2 life",
+                        "Distribute two +1/+1 counters among one or two target creatures");
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anyMatch(card -> card.getId().equals(charm.getId()));
-        harness.assertOnBattlefield(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A later targeted mode is judged by its own target filter, not the first mode's")
+    void laterTargetedModeTakesItsTarget() {
+        AbzanCharm charm = new AbzanCharm();
+        harness.setGraveyard(player1, List.of(charm));
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new QuistisTrepe()));
+        harness.addMana(player1, ManaColor.BLUE, 6);
+
+        castFromGraveyardWithMode(charm, "Distribute two +1/+1 counters");
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.passBothPriorities();
+
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .anyMatch(card -> card.getId().equals(charm.getId()));
     }
 
     private void castFromGraveyardWithMode(Card spell, String modeLabel) {

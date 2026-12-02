@@ -691,6 +691,29 @@ Don't commit.
 
 ---
 
+## 92. Graveyard and library-top free casts ask for only one target
+
+**Status:** open · **Found:** 2026-12-03, refactors entry 16 R3 (Quistis Trepe mode fix)
+
+**Failing tests:** none yet.
+
+**What the rules require.** A spell cast from a graveyard or the top of a library is cast normally: its controller
+chooses every target its text (or chosen mode) asks for (CR 601.2c — verify with get_rule). `MayCastHandlerService`'s
+graveyard and library-top free-cast paths ask for a single target, so a mode like "one or two target creatures"
+(Abzan Charm's counters mode) can only pick one creature and puts both counters on it.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 92: let MayCastHandlerService's graveyard and library-top free casts choose
+every target the spell or its chosen mode needs (several targets, "one or two", "up to N"), the same way a hand cast
+does (CR 601.2c — verify with get_rule). Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then casting-stack.md.
+Write a failing card test first (Quistis Trepe casting Abzan Charm's counters mode onto two creatures), then reuse
+the hand cast's target flow. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

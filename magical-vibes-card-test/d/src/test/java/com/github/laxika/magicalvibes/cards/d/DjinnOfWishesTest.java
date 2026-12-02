@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.b.BloodPet;
 import com.github.laxika.magicalvibes.cards.i.IzzetCharm;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.h.HaakonStromgaldScourge;
 import com.github.laxika.magicalvibes.cards.k.KalonianBehemoth;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
@@ -629,5 +630,30 @@ class DjinnOfWishesTest extends BaseCardTest {
         assertThat(gd.stack).noneMatch(se -> se.getCard().getId().equals(abrade.getId()));
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(abrade);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(abrade);
+    }
+
+    @Test
+    @CardUsed({Abrade.class, FountainOfYouth.class})
+    @DisplayName("A revealed modal spell's later mode is judged by its own target filter and can be cast")
+    void laterModeIsJudgedByItsOwnTargetFilter() {
+        addDjinnToBattlefield();
+        harness.addToBattlefield(player2, new FountainOfYouth());
+        Card abrade = new Abrade();
+        gd.playerDecks.get(player1.getId()).addFirst(abrade);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        addDjinnMana();
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Abrade deals 3 damage to target creature", "Destroy target artifact");
+        harness.handleListChoice(player1, "Destroy target artifact");
+        harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Fountain of Youth"));
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Fountain of Youth");
     }
 }

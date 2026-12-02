@@ -309,7 +309,7 @@ public class MayCastHandlerService {
         // The mode's effects replace the modal in chosenEffects, not on the card (prepareModalSpellCast).
         if (EffectResolution.needsSpellCastTarget(chosenEffects, card.isAuraThatRequiresAttachment(),
                 card.isEnchantPlayer())) {
-            List<UUID> validTargets = buildValidSpellTargets(gameData, card, spellEffects, player.getId());
+            List<UUID> validTargets = buildValidSpellTargets(gameData, card, spellEffects, player.getId(), mode, false);
             if (validTargets.isEmpty()) {
                 leaveLibraryTopUnplayed(gameData, player, card, top, " has no valid targets.");
                 return;
@@ -394,7 +394,8 @@ public class MayCastHandlerService {
         }
         return !EffectResolution.needsSpellCastTarget(effects, trial.isAuraThatRequiresAttachment(),
                 trial.isEnchantPlayer())
-                || !buildValidSpellTargets(gameData, trial, permanentSpell(trial) ? List.of() : effects, playerId)
+                || !buildValidSpellTargets(gameData, trial, permanentSpell(trial) ? List.of() : effects, playerId,
+                mode, false)
                 .isEmpty();
     }
 
@@ -894,6 +895,10 @@ public class MayCastHandlerService {
         return buildValidSpellTargets(gameData, card, spellEffects, controllerId, 0, false);
     }
 
+    /**
+     * As {@link #buildValidSpellTargets(GameData, Card, List, UUID)}; for a single-choice modal card {@code xValue}
+     * is the chosen mode's index, so the targets are judged by that mode's target filter, not the first mode's.
+     */
     List<UUID> buildValidSpellTargets(GameData gameData, Card card, List<CardEffect> spellEffects,
                                       UUID controllerId, int xValue, boolean castForMadnessCost) {
         List<UUID> validTargets = new ArrayList<>();
@@ -1401,7 +1406,8 @@ public class MayCastHandlerService {
                 ? EffectResolution.needsTarget(spellEffects, List.of(), false, false)
                 : EffectResolution.needsTarget(spellCard);
         if (needsTarget || EffectResolution.needsSpellTarget(spellEffects)) {
-            List<UUID> validTargets = buildValidSpellTargets(gameData, spellCard, spellEffects, player.getId(), xValue, false);
+            List<UUID> validTargets = buildValidSpellTargets(gameData, spellCard, spellEffects, player.getId(),
+                    modal != null ? chosenMode : xValue, false);
             if (validTargets.isEmpty()) {
                 gameLogService.append(gameData, GameLog.cardThen(cardToCast, " has no valid targets."));
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);

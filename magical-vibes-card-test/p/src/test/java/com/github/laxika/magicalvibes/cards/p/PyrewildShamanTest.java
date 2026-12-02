@@ -92,8 +92,13 @@ class PyrewildShamanTest extends BaseCardTest {
 
         runCombatDamage();
 
-        // Two dealers, one "one or more creatures" trigger — a single pay-{3} prompt.
+        // Two dealers, one "one or more creatures" trigger — a single pay-{3} prompt. The only stack object is
+        // that trigger, still resolving while the choice is asked (CR 608.2n); nothing is left once it is answered.
         assertThat(gd.pendingMayAbilities).hasSize(1);
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Pyrewild Shaman"));
+        harness.handleMayAbilityChosen(player1, false);
+
         assertThat(gd.stack).isEmpty();
     }
 

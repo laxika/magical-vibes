@@ -149,7 +149,13 @@ class KilliansConfidenceTest extends BaseCardTest {
 
         runCombatDamage();
 
+        // One trigger for both dealers: the only stack object is that trigger, still resolving while its
+        // pay-{W/B} choice is asked (CR 608.2n), and nothing is left once the choice is answered.
         assertThat(gd.pendingMayAbilities).hasSize(1);
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Killian's Confidence"));
+        harness.handleMayAbilityChosen(player1, false);
+
         assertThat(gd.stack).isEmpty();
     }
 
