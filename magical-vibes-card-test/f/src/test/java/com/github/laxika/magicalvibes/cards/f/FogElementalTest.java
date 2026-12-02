@@ -226,7 +226,7 @@ class FogElementalTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Attack trigger generates appropriate game log entries")
+    @DisplayName("Attack trigger is logged and its resolution leaves Fog Elemental on the battlefield until end of combat")
     void attackTriggerGeneratesLogEntries() {
         addCreatureReady(player1, new FogElemental());
         declareAttackers(List.of(0));
@@ -235,7 +235,7 @@ class FogElementalTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, harness::passBothPriorities);
 
-        assertThat(gameLogContains(" will be sacrificed at end of combat.")).isTrue();
+        assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Fog Elemental");
     }
 

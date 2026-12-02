@@ -2,7 +2,8 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.PutSelfOnTopOfLibraryAtEndOfCombatEffect;
+import com.github.laxika.magicalvibes.model.effect.PutTargetPermanentIntoLibraryNFromTopEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -13,6 +14,7 @@ public class SaprazzanOutrigger extends Card {
 
     public SaprazzanOutrigger() {
         addTrigger(List.of(Triggers.attacks(), Triggers.blocks()), TriggerOptions.ONE_OR_MORE,
-                new PutSelfOnTopOfLibraryAtEndOfCombatEffect());
+                RegisterDelayedStepTriggerEffect.aboutSourceAtNext(Triggers.endOfCombat(),
+                        PutTargetPermanentIntoLibraryNFromTopEffect.self(0)));
     }
 }

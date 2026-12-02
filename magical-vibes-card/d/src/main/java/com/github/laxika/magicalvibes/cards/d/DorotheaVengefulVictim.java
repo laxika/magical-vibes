@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DisturbCast;
-import com.github.laxika.magicalvibes.model.effect.SacrificeAtEndOfCombatEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -17,7 +18,8 @@ public class DorotheaVengefulVictim extends Card {
         setBackFaceCard(new DorotheasRetribution());
 
         addTrigger(List.of(Triggers.attacks(), Triggers.blocks()), TriggerOptions.ONE_OR_MORE,
-                new SacrificeAtEndOfCombatEffect());
+                RegisterDelayedStepTriggerEffect.aboutSourceAtNext(Triggers.endOfCombat(),
+                        SacrificeSelfEffect.ofTriggeringPermanent()));
         addCastingOption(new DisturbCast("{1}{W}{U}"));
     }
 

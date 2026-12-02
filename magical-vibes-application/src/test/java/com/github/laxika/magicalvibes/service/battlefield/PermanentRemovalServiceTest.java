@@ -347,22 +347,6 @@ class PermanentRemovalServiceTest {
         }
 
         @Test
-        @DisplayName("Top-of-library kind moves the permanent to its owner's library")
-        void topOfLibraryKindMovesToLibrary() {
-            Permanent perm = addPermanent(player1Id, createCreature("Library Bound Creature"));
-            gd.playerDecks.put(player1Id, new ArrayList<>());
-
-            prs.resolveDelayedPermanentAction(gd, new DelayedPermanentAction(perm.getId(),
-                    DelayedPermanentActionKind.PUT_ON_TOP_OF_LIBRARY_AT_END_OF_COMBAT));
-
-            assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(perm);
-            assertThat(gd.playerDecks.get(player1Id)).containsExactly(perm.getOriginalCard());
-            verify(gameLogService).append(eq(gd),
-                    argThat((GameLogEntry logEntry) -> logEntry.plainText()
-                            .equals("Library Bound Creature is put on top of its owner's library.")));
-        }
-
-        @Test
         @DisplayName("Does nothing to a permanent that already left the battlefield")
         void skipsMissingPermanents() {
             Permanent bystander = addPermanent(player1Id, createCreature("Bystander"));

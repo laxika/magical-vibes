@@ -184,7 +184,8 @@ new ActivatedAbility(...).withMaxActivationsPerGame(1)
 // {1}{R}: This creature gets +2/+0 and gains flying. … Activate only once and only if you control a snow Mountain.
 new ActivatedAbility(false, "{1}{R}",
         List.of(BoostEffect.self(2, 0), new GrantKeywordEffect(Keyword.FLYING, Subjects.source()),
-                new SacrificeSelfAtEndStepEffect()),
+                RegisterDelayedStepTriggerEffect.aboutSourceAtNext(Triggers.endStep(ActivePlayer.ANY),
+                        SacrificeSelfEffect.ofTriggeringPermanent(true, null))),
         "…")
     .withMaxActivationsPerGame(1)
     .withRequiredControlledPermanents(new PermanentAllOfPredicate(List.of(

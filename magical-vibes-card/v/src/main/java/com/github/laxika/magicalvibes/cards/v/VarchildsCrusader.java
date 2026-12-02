@@ -5,8 +5,11 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.MakeCreatureBlockableOnlyByFilterThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeSelfAtEndStepEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
 
@@ -22,7 +25,8 @@ public class VarchildsCrusader extends Card {
                 List.of(
                         new MakeCreatureBlockableOnlyByFilterThisTurnEffect(
                                 new PermanentHasSubtypePredicate(CardSubtype.WALL), "Walls", true),
-                        new SacrificeSelfAtEndStepEffect()),
+                        RegisterDelayedStepTriggerEffect.aboutSourceAtNext(Triggers.endStep(ActivePlayer.ANY),
+                                SacrificeSelfEffect.ofTriggeringPermanent())),
                 "{0}: This creature can't be blocked this turn except by Walls. Sacrifice this creature at the beginning of the next end step."));
     }
 }

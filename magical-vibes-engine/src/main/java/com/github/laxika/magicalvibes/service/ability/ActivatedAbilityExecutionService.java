@@ -84,11 +84,14 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCountersForManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnSelfToHandCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnSourceToHandAtNextUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
+import com.github.laxika.magicalvibes.model.DelayedReferents;
+import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
+import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.RevealAnyNumberOfCardsFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeGrantingPermanentAndControllerDrawsEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeSelfAtEndStepEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.RevealSourceChosenSubtypeCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
@@ -104,7 +107,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SacrificeSelfAtEndStepEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.replacement.mana.LandManaReplacementService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -1881,10 +1883,15 @@ public class ActivatedAbilityExecutionService {
                 permanent.setReturnToHandAtNextUntapPlayerId(player.getId());
                 gameLogService.append(gameData, GameLog.cardThen(
                         permanent.getCard(), " will return to its owner's hand during its controller's next untap step."));
-            } else if (effect instanceof SacrificeSelfAtEndStepEffect sacrifice) {
-                gameData.temporaryGlobalTriggeredAbilities.add(
-                        SacrificeSelfAtEndStepEffectHandler.sacrificeAtNextEndStep(
-                                sacrifice, permanent.getId(), playerId, permanent.getCard(), permanent.getId()));
+            } else if (effect instanceof RegisterDelayedStepTriggerEffect delayed
+                    && delayed.permanent() instanceof PermanentSubject.Source) {
+                // "Sacrifice this creature at the beginning of the next end step" on a mana ability (Initiates of the
+                // Ebon Hand): a delayed triggered ability about the permanent, which is its source (CR 603.7a, 603.7e).
+                gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(playerId,
+                        permanent.getCard(), new TriggeredAbility(delayed.step(),
+                                delayed.effects().toArray(CardEffect[]::new)),
+                        permanent.getId(), permanent.getId(), null,
+                        DelayedReferents.permanents(List.of(permanent.getId()))));
             } else if (effect instanceof SacrificeSelfEffect sacrifice && sacrifice.sacrificesSource()
                     && !gameQueryService.cantBeSacrificed(gameData, permanent)
                     && sacrificeAlone(gameData, permanent)) {

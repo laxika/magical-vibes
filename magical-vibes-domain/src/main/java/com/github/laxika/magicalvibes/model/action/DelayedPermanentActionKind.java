@@ -22,12 +22,10 @@ public enum DelayedPermanentActionKind {
     SACRIFICE_AT_END_OF_COMBAT(Op.SACRIFICE, StepTrigger.Moment.END_OF_COMBAT, " is sacrificed."),
     DESTROY_AT_END_OF_COMBAT(Op.DESTROY, StepTrigger.Moment.END_OF_COMBAT, " is destroyed."),
     RETURN_TO_HAND_AT_END_OF_COMBAT(Op.RETURN_TO_HAND, StepTrigger.Moment.END_OF_COMBAT,
-            " is returned to its owner's hand."),
-    PUT_ON_TOP_OF_LIBRARY_AT_END_OF_COMBAT(Op.PUT_ON_TOP_OF_LIBRARY, StepTrigger.Moment.END_OF_COMBAT,
-            " is put on top of its owner's library.");
+            " is returned to its owner's hand.");
 
     /** The zone-change operation the delayed triggered ability applies to the permanent. */
-    public enum Op { EXILE, SACRIFICE, DESTROY, RETURN_TO_HAND, RETURN_TO_COMMAND_ZONE, PUT_ON_TOP_OF_LIBRARY }
+    public enum Op { EXILE, SACRIFICE, DESTROY, RETURN_TO_HAND, RETURN_TO_COMMAND_ZONE }
 
     private final Op op;
     private final StepTrigger.Moment moment;

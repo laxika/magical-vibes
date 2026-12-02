@@ -1983,7 +1983,6 @@ public class PermanentRemovalService {
             }
             case RETURN_TO_HAND -> removePermanentToHand(gameData, perm);
             case RETURN_TO_COMMAND_ZONE -> removePermanentToCommandZone(gameData, perm);
-            case PUT_ON_TOP_OF_LIBRARY -> removePermanentToLibraryTop(gameData, perm);
             case SACRIFICE, DESTROY -> throw new IllegalArgumentException(
                     "A delayed sacrifice or destroy departs as its resolution step: " + kind);
         }

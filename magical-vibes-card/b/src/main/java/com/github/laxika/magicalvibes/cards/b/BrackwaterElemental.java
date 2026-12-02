@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.SacrificeSelfAtEndStepEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -16,7 +18,8 @@ public class BrackwaterElemental extends Card {
     public BrackwaterElemental() {
         // When this creature attacks or blocks, sacrifice it at the beginning of the next end step.
         addTrigger(List.of(Triggers.attacks(), Triggers.blocks()), TriggerOptions.ONE_OR_MORE,
-                new SacrificeSelfAtEndStepEffect());
+                RegisterDelayedStepTriggerEffect.aboutSourceAtNext(Triggers.endStep(ActivePlayer.ANY),
+                        SacrificeSelfEffect.ofTriggeringPermanent()));
 
         // Unearth {2}{U}: Return this card from your graveyard to the battlefield. It gains haste.
         // Exile it at the beginning of the next end step or if it would leave the battlefield.

@@ -12,7 +12,7 @@ package com.github.laxika.magicalvibes.model.effect;
  *   <li>{@link Subjects#triggering()} ({@link #ofTriggeringPermanent()}): "whenever this creature deals combat damage
  *       to a creature, destroy that creature at end of combat" (the basilisks, Sosuke, Son of Seshiro);</li>
  *   <li>{@link Subjects#source()}: "when this creature blocks, destroy it at end of combat" (Cinder Wall, Arrogant
- *       Bloodlord). Unlike {@link SacrificeAtEndOfCombatEffect} this is a destruction.</li>
+ *       Bloodlord). Unlike a delayed {@link SacrificeSelfEffect} this is a destruction.</li>
  * </ul>
  * Only the target subject targets.
  *

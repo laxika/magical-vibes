@@ -7,9 +7,12 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.SacrificeSelfAtEndStepEffect;
-
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
+
 import java.util.List;
 import java.util.Set;
 
@@ -24,7 +27,8 @@ public class ChimericCoils extends Card {
                         new AnimatePermanentsEffect(new XValue(), new XValue(),
                                 List.of(CardSubtype.CONSTRUCT), Set.of(), null, Set.of(),
                                 Subjects.source(), Duration.PERMANENT, null),
-                        new SacrificeSelfAtEndStepEffect()),
+                        RegisterDelayedStepTriggerEffect.aboutSourceAtNext(Triggers.endStep(ActivePlayer.ANY),
+                                SacrificeSelfEffect.ofTriggeringPermanent())),
                 "{X}{1}: This artifact becomes an X/X Construct artifact creature. Sacrifice it at the beginning of the next end step."
         ));
     }

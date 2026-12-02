@@ -2,7 +2,8 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.SacrificeAtEndOfCombatEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -13,6 +14,7 @@ public class MarduBlazebringer extends Card {
 
     public MarduBlazebringer() {
         addTrigger(List.of(Triggers.attacks(), Triggers.blocks()), TriggerOptions.ONE_OR_MORE,
-                new SacrificeAtEndOfCombatEffect());
+                RegisterDelayedStepTriggerEffect.aboutSourceAtNext(Triggers.endOfCombat(),
+                        SacrificeSelfEffect.ofTriggeringPermanent()));
     }
 }

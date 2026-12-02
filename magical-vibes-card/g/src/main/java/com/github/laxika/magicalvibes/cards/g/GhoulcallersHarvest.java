@@ -14,7 +14,8 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeAtEndOfCombatEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -37,7 +38,9 @@ public class GhoulcallersHarvest extends Card {
                 false, false,
                 List.of(
                         StaticAbility.of(new CantBlockEffect()),
-                        new TriggeredAbility(Triggers.attacks(), new SacrificeAtEndOfCombatEffect())),
+                        new TriggeredAbility(Triggers.attacks(),
+                                RegisterDelayedStepTriggerEffect.aboutSourceAtNext(Triggers.endOfCombat(),
+                                        SacrificeSelfEffect.ofTriggeringPermanent()))),
                 List.of(), false, false, false, 0, Set.of()));
         addCastingOption(new FlashbackCast("{3}{B}{G}"));
     }

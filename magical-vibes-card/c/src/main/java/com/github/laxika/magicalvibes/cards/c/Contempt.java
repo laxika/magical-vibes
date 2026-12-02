@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ReturnEnchantedCreatureAndSelfToHandAtEndOfCombatEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -15,6 +17,7 @@ public class Contempt extends Card {
         setAttackTriggerOwnedByAura(true);
 
         target(TargetFilters.creature());
-        addTrigger(Triggers.attacks(), new ReturnEnchantedCreatureAndSelfToHandAtEndOfCombatEffect());
+        addTrigger(Triggers.attacks(), RegisterDelayedStepTriggerEffect.aboutAtNext(Triggers.endOfCombat(),
+                Subjects.triggering(), new ReturnToHandEffect(Subjects.allOf(Subjects.triggering(), Subjects.source()))));
     }
 }

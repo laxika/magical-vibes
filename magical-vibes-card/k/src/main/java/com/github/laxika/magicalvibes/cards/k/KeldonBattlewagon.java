@@ -7,7 +7,8 @@ import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeAtEndOfCombatEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -19,7 +20,8 @@ public class KeldonBattlewagon extends Card {
 
     public KeldonBattlewagon() {
         addStaticEffect(new CantBlockEffect());
-        addTrigger(Triggers.attacks(), new SacrificeAtEndOfCombatEffect());
+        addTrigger(Triggers.attacks(), RegisterDelayedStepTriggerEffect.aboutSourceAtNext(Triggers.endOfCombat(),
+                        SacrificeSelfEffect.ofTriggeringPermanent()));
         addActivatedAbility(new ActivatedAbility(
                 false,
                 null,

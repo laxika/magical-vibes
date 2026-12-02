@@ -6,7 +6,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.ActivationCount;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeSelfAtEndStepEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
 
@@ -30,7 +33,9 @@ public class DragonWhelp extends Card {
     public DragonWhelp() {
         addActivatedAbility(new ActivatedAbility(false, "{R}", List.of(
                 BoostEffect.self(1, 0),
-                new ConditionalEffect(new ActivationCount(4, 0), new SacrificeSelfAtEndStepEffect())),
+                new ConditionalEffect(new ActivationCount(4, 0),
+                        RegisterDelayedStepTriggerEffect.aboutSourceAtNext(Triggers.endStep(ActivePlayer.ANY),
+                                SacrificeSelfEffect.ofTriggeringPermanent()))),
                 "{R}: Dragon Whelp gets +1/+0 until end of turn. If this ability has been activated four or more times this turn, sacrifice Dragon Whelp at the beginning of the next end step."));
     }
 }

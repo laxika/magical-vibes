@@ -167,4 +167,25 @@ class DarkMazeTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Dark Maze");
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(maze.getCard());
     }
+
+    @Test
+    @DisplayName("A Dark Maze that left the battlefield and came back is a new object and is not exiled")
+    void delayedExileDoesNotFollowNewObject() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        Permanent original = addMazeReady();
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, original));
+        Permanent replacement = addMazeReady();
+
+        harness.passUntil(player1, TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(replacement);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+    }
 }

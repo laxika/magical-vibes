@@ -7,8 +7,12 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeOwnCreaturesAtEndStepEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "DST", collectorNumber = "70")
 public class TearsOfRage extends Card {
@@ -24,6 +28,8 @@ public class TearsOfRage extends Card {
         addSpellEffect(BoostEffect.creaturesYouControl(attackingCreatures, new Fixed(0), attacking));
 
         // Sacrifice those creatures at the beginning of the next end step.
-        addSpellEffect(new SacrificeOwnCreaturesAtEndStepEffect(attacking));
+        addSpellEffect(RegisterDelayedStepTriggerEffect.aboutAtNext(Triggers.endStep(ActivePlayer.ANY),
+                Subjects.controlledBy(Subjects.you(), attacking),
+                new SacrificeSelfEffect(Subjects.triggeringAll())));
     }
 }
