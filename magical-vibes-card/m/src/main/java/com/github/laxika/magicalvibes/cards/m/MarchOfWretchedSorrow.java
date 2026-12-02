@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileAnyNumberOfCardsFromHandCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -19,7 +19,7 @@ import java.util.List;
 public class MarchOfWretchedSorrow extends Card {
 
     public MarchOfWretchedSorrow() {
-        addCastingCost(new ExileAnyNumberOfCardsFromHandCost(
+        addCastingCost(ExileCardFromHandCost.anyNumber(
                 new CardColorPredicate(CardColor.BLACK), 2));
         target(new PermanentPredicateTargetFilter(
                 new PermanentAnyOfPredicate(List.of(

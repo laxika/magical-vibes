@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
@@ -99,6 +100,28 @@ class AdditionalSpellCostServiceTest {
         @DisplayName("Sacrificing an announced X permanents is refused as a spell's additional cost")
         void refusesXSacrificeOnASpell() {
             List<CardEffect> effects = new ArrayList<>(List.of(SacrificePermanentCost.x(new PermanentIsLandPredicate())));
+
+            assertThatThrownBy(() -> svc.extractAndRemove(effects))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("activated ability's cost only");
+        }
+
+        @Test
+        @DisplayName("The any-number hand exile is extracted as the spell's hand-exile cost")
+        void extractsAnyNumberHandExile() {
+            ExileCardFromHandCost anyNumber = ExileCardFromHandCost.anyNumber(null, 2);
+            List<CardEffect> effects = new ArrayList<>(List.of(anyNumber));
+
+            AdditionalSpellCostService.ExtractedCosts costs = svc.extractAndRemove(effects);
+
+            assertThat(costs.exileAnyNumberOfCardsFromHandCost()).isSameAs(anyNumber);
+            assertThat(effects).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Exiling an exact number of cards from hand is refused as a spell's additional cost")
+        void refusesExactHandExileOnASpell() {
+            List<CardEffect> effects = new ArrayList<>(List.of(new ExileCardFromHandCost()));
 
             assertThatThrownBy(() -> svc.extractAndRemove(effects))
                     .isInstanceOf(IllegalStateException.class)

@@ -41,7 +41,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileAnyNumberOfCardsFromHandCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingStackEntryEffect;
@@ -1307,7 +1307,7 @@ class SpellCastingServiceTest {
         @DisplayName("Applies an optional hand-exile reduction to an X spell")
         void appliesHandExileReductionToXSpell() {
             Card xSpell = createInstant("Test X Spell", "{X}{U}");
-            xSpell.addCastingCost(new ExileAnyNumberOfCardsFromHandCost(
+            xSpell.addCastingCost(ExileCardFromHandCost.anyNumber(
                             new CardColorPredicate(CardColor.BLUE), 2));
             Card blueCard = createInstant("Blue Card", "{U}");
             blueCard.setColor(CardColor.BLUE);

@@ -31,7 +31,7 @@ import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
 import com.github.laxika.magicalvibes.model.effect.DelveCost;
 import com.github.laxika.magicalvibes.model.effect.EscalateCost;
-import com.github.laxika.magicalvibes.model.effect.ExileAnyNumberOfCardsFromHandCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
@@ -121,7 +121,7 @@ public class AdditionalSpellCostService {
             PayLifeCost.class,
             PayManaCost.class,
             PayLifeOrPayManaCost.class,
-            ExileAnyNumberOfCardsFromHandCost.class,
+            ExileCardFromHandCost.class,
             PutOpponentOwnedExiledCardIntoGraveyardCost.class,
             CollectEvidenceCost.class,
             ExileCardsFromGraveyardCost.class,
@@ -240,7 +240,7 @@ public class AdditionalSpellCostService {
             PutCounterOnControlledCreatureCost putCounterCost,
             PayLifeCost payLifeCost,
             PayLifeOrPayManaCost payLifeOrPayManaCost,
-            ExileAnyNumberOfCardsFromHandCost exileAnyNumberOfCardsFromHandCost,
+            ExileCardFromHandCost exileAnyNumberOfCardsFromHandCost,
             ExileCardsFromGraveyardCost exileAnyNumberOfCardsFromGraveyardCost,
             ExileCardsFromGraveyardCost exileXCardsCost,
             PutOpponentOwnedExiledCardIntoGraveyardCost putOpponentOwnedExiledCardIntoGraveyardCost,
@@ -452,6 +452,10 @@ public class AdditionalSpellCostService {
         if (effects.stream().anyMatch(effect -> effect instanceof SacrificePermanentCost sacrifice && sacrifice.xForm())) {
             throw new IllegalStateException("Sacrificing an announced X permanents is an activated ability's cost only");
         }
+        if (effects.stream().anyMatch(effect -> effect instanceof ExileCardFromHandCost exile && exile.exactCount())) {
+            throw new IllegalStateException(
+                    "Exiling an exact number of cards from hand is an activated ability's cost only");
+        }
         SacrificePermanentCost sacAllCost = removeFirst(effects, SacrificePermanentCost.class,
                 SacrificePermanentCost::allForm);
         CasualtyCost casualtyCost = removeFirst(effects, CasualtyCost.class);
@@ -483,8 +487,8 @@ public class AdditionalSpellCostService {
                         lifeOrManaCosts.stream().map(PayLifeOrPayManaCost::manaCost)
                                 .collect(java.util.stream.Collectors.joining()), lifeOrManaCosts,
                         lifeOrManaCosts.stream().anyMatch(PayLifeOrPayManaCost::baseManaCostWaived));
-        ExileAnyNumberOfCardsFromHandCost exileAnyNumberOfCardsFromHandCost =
-                removeFirst(effects, ExileAnyNumberOfCardsFromHandCost.class);
+        ExileCardFromHandCost exileAnyNumberOfCardsFromHandCost =
+                removeFirst(effects, ExileCardFromHandCost.class, ExileCardFromHandCost::anyNumberForm);
         ExileCardsFromGraveyardCost exileAnyNumberOfCardsFromGraveyardCost =
                 removeFirst(effects, ExileCardsFromGraveyardCost.class, ExileCardsFromGraveyardCost::anyNumberForm);
         ExileCardsFromGraveyardCost exileXCardsCost =
@@ -924,7 +928,10 @@ public class AdditionalSpellCostService {
             case ExileCardsFromGraveyardCost cost when cost.xForm() -> {
                 if (graveyard.stream().noneMatch(c -> cost.requiredType() == null || c.hasType(cost.requiredType()))) return false;
             }
-            case ExileAnyNumberOfCardsFromHandCost ignored -> { }
+            case ExileCardFromHandCost cost when cost.exactCount() -> throw new IllegalStateException(
+                    "Exiling an exact number of cards from hand is an activated ability's cost only");
+            // Exiling "any number of" hand cards is payable with zero, so it never blocks a cast.
+            case ExileCardFromHandCost ignored -> { }
             // Exiling "any number of" graveyard cards is payable with zero, so it never blocks a cast.
             case ExileCardsFromGraveyardCost ignored -> { }
             case CollectEvidenceCost cost -> {
@@ -2887,7 +2894,7 @@ public class AdditionalSpellCostService {
 
     /** Validates the optional hand-card exile cost without mutating the hand. */
     public List<Integer> validateExileAnyNumberOfCardsFromHandCost(
-            GameData gameData, Player player, Card card, ExileAnyNumberOfCardsFromHandCost cost,
+            GameData gameData, Player player, Card card, ExileCardFromHandCost cost,
             List<Integer> exileHandCardIndices, int spellCardIndex) {
         List<Integer> indices = exileHandCardIndices != null ? exileHandCardIndices : List.of();
         if (indices.stream().distinct().count() != indices.size()) {

@@ -358,7 +358,7 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 - Other costs: `PayLifeCost(DynamicAmount)` / `PayLifeCost.x()`, `PayEnergyCost(DynamicAmount)` / `.x()`, `fixedAmount()`
   (CR 601.2f, 602.2b); `AmountEvaluationService.evaluateCost` / `isUnpayableCost` (CR 903.4f); `GameQueryService.canPayLifeForCosts`
   (CR 119.8); `PutCounterOnControlledCreatureCost.blight(n)` / `.blightX()` (CR 701.68a, 701.68b); `EscalateCost` (`escalate`, `entwine`;
-  CR 702.120a, 702.42a); `SacrificePermanentCost`'s count forms (`anyNumber` / `upTo`, `x`, `all`, `halfRoundedUp`: CR 107.3a, 118.3); `ActivatedAbility.withMaximumXValue`; `PayZeroRatherThanAbilityCostEffect`
+  CR 702.120a, 702.42a); `SacrificePermanentCost`'s count forms (`anyNumber` / `upTo`, `x`, `all`, `halfRoundedUp`: CR 107.3a, 118.3); `ExileCardFromHandCost.anyNumber` (a spell's optional hand exile with a per-card generic reduction, CR 601.2f; exact counts are activation costs); `ActivatedAbility.withMaximumXValue`; `PayZeroRatherThanAbilityCostEffect`
   (CR 118.9, 602.2b); `ModifyKeywordCostEffect`, `ModifyCastCostPerTargetEffect`, `ReduceActivatedAbilityCostEffect`
   (`ActivatedAbilityKind`), `IncreaseSpellCostEffect(predicate, n, PlayerSubject)`, `ReduceCastCostForNextMatchingSpellEffect`,
   `ReduceActivationCostEffect` / `IncreaseActivationCostEffect` (any `DynamicAmount`), `CostModificationScope.names(controller, player)`.

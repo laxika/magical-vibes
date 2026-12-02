@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.EquipEffect;
+import com.github.laxika.magicalvibes.model.effect.HandCardCost;
 import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
@@ -311,6 +312,11 @@ public non-sealed class ActivatedAbility implements Ability {
                              List<TargetFilter> multiTargetFilters, int minTargets, int maxTargets,
                              boolean variableLoyaltyCost, UUID grantSourcePermanentId,
                              CardSubtype requiredControlledSubtype, int requiredControlledSubtypeCount) {
+        if (effects != null && effects.stream().anyMatch(effect ->
+                effect instanceof HandCardCost cost
+                        && !cost.exactCount())) {
+            throw new IllegalArgumentException("An activation cost exiles or discards an exact number of hand cards");
+        }
         this.requiresTap = requiresTap;
         this.manaCost = manaCost;
         this.effects = effects;

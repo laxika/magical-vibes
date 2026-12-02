@@ -33,6 +33,15 @@ public interface HandCardCost extends CostEffect {
     int count();
 
     /**
+     * True when the payer pays exactly {@link #count()} cards. False for a form whose number the payer picks as a
+     * spell is cast ({@link ExileCardFromHandCost#anyNumber}); the activation, planar and echo paths pay only an exact
+     * count, so an ability or echo carrying such a form is refused when it is built.
+     */
+    default boolean exactCount() {
+        return true;
+    }
+
+    /**
      * Number of cards required when this cost is used as an activation cost.
      * Fixed-count costs use {@link #count()}; dynamic costs may derive the count from X.
      */

@@ -14,6 +14,12 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 public record PayEchoCost(String echoCost, HandCardCost handCardCost, CostEffect cost,
                           DynamicAmount dynamicEchoCost) implements CostEffect {
 
+    public PayEchoCost {
+        if (handCardCost != null && !handCardCost.exactCount()) {
+            throw new IllegalArgumentException("An echo cost pays an exact number of hand cards");
+        }
+    }
+
     public PayEchoCost(String echoCost) {
         this(echoCost, null, null, null);
     }

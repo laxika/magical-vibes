@@ -103,7 +103,7 @@ import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
 import com.github.laxika.magicalvibes.model.effect.DivisionMode;
 import com.github.laxika.magicalvibes.model.effect.EscalateCost;
-import com.github.laxika.magicalvibes.model.effect.ExileAnyNumberOfCardsFromHandCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
@@ -784,7 +784,7 @@ public class SpellCastingService {
 
     /** Pays the optional additional cost that exiles selected matching cards from hand. */
     private void payExileAnyNumberOfCardsFromHandCost(
-            GameData gameData, Player player, Card card, ExileAnyNumberOfCardsFromHandCost cost,
+            GameData gameData, Player player, Card card, ExileCardFromHandCost cost,
             List<Integer> exileHandCardIndices, int spellCardIndex) {
         if (cost == null) return;
         List<Integer> effectiveIndices = new ArrayList<>(
@@ -4137,7 +4137,7 @@ public class SpellCastingService {
             boolean suppliedExileFromHandAdditionalCost = discardHandCardIndices != null
                     && !discardHandCardIndices.isEmpty()
                     && cardCheck.getCastingCosts().stream()
-                    .anyMatch(ExileAnyNumberOfCardsFromHandCost.class::isInstance);
+                    .anyMatch(effect -> effect instanceof ExileCardFromHandCost exile && exile.anyNumberForm());
             boolean suppliedExileFromGraveyardAdditionalCost = exileGraveyardCardIndices != null
                     && !exileGraveyardCardIndices.isEmpty()
                     && cardCheck.getCastingCosts().stream()
@@ -12363,7 +12363,7 @@ public class SpellCastingService {
                         || cost instanceof ChooseXValueCost);
         boolean supportedDeclinedExileFromHandCost = additionalCosts.exileAnyNumberOfCardsFromHandCost() != null
                 && card.getCastingCosts().stream()
-                .allMatch(cost -> cost instanceof ExileAnyNumberOfCardsFromHandCost
+                .allMatch(cost -> cost instanceof ExileCardFromHandCost exile && exile.anyNumberForm()
                         || cost instanceof ChooseXValueCost);
         boolean supportedOptionalTeamworkCost = additionalCosts.teamworkCost() != null
                 && card.getCastingCosts().stream()

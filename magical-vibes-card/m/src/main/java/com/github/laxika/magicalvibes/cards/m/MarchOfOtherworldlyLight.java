@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.effect.ExileAnyNumberOfCardsFromHandCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -21,7 +21,7 @@ import java.util.List;
 public class MarchOfOtherworldlyLight extends Card {
 
     public MarchOfOtherworldlyLight() {
-        addCastingCost(new ExileAnyNumberOfCardsFromHandCost(
+        addCastingCost(ExileCardFromHandCost.anyNumber(
                 new CardColorPredicate(CardColor.WHITE), 2));
         PermanentPredicate artifactCreatureOrEnchantment = new PermanentAnyOfPredicate(List.of(
                 new PermanentIsArtifactPredicate(),

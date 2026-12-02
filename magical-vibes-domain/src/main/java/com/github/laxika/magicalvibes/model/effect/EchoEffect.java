@@ -20,6 +20,9 @@ public record EchoEffect(String manaCost, DynamicAmount dynamicManaCost, HandCar
                          List<CardEffect> paidEffects) implements CardEffect {
 
     public EchoEffect {
+        if (handCardCost != null && !handCardCost.exactCount()) {
+            throw new IllegalArgumentException("An echo cost pays an exact number of hand cards");
+        }
         paidEffects = paidEffects == null ? List.of() : List.copyOf(paidEffects);
     }
 
