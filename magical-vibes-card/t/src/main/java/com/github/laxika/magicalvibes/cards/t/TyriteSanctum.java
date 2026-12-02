@@ -8,9 +8,11 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeToTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
@@ -30,7 +32,8 @@ public class TyriteSanctum extends Card {
                 true,
                 "{2}",
                 List.of(
-                        new GrantSubtypeToTargetCreatureEffect(CardSubtype.GOD),
+                        new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.GOD, Subjects.target(),
+                                null, Duration.PERMANENT),
                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE)
                 ),
                 "{2}, {T}: Target legendary creature becomes a God in addition to its other types. Put a +1/+1 counter on it.",

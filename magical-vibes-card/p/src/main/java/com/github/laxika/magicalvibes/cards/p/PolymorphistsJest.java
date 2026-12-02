@@ -6,10 +6,10 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetCreatureBecomesSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -25,8 +25,8 @@ public class PolymorphistsJest extends Card {
         )).addSpellEffect(new LosesAllAbilitiesEffect(Subjects.creaturesTargetPlayerControls(),
                                 Duration.UNTIL_END_OF_TURN))
                 .addSpellEffect(BecomeColorsEffect.of(CardColor.BLUE, Subjects.creaturesTargetPlayerControls(), Duration.UNTIL_END_OF_TURN))
-                .addSpellEffect(new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.FROG,
-                                Subjects.creaturesTargetPlayerControls()))
+                .addSpellEffect(GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.FROG,
+                        Subjects.creaturesTargetPlayerControls()))
                 .addSpellEffect(new SetBasePowerToughnessEffect(1, 1, Subjects.creaturesTargetPlayerControls()));
     }
 }

@@ -16,7 +16,8 @@ import java.util.Set;
  * replacing the ones it had ("perpetually becomes a Dragon"); otherwise they are added to the existing
  * subtypes ("in addition to its other types").
  *
- * <p>{@code cards} names other cards than the source's ("it perpetually becomes an artifact" after an exile step);
+ * <p>{@code cards} names other cards than the source's ("it perpetually becomes an artifact" after an exile step,
+ * "target creature perpetually becomes a Goat" over {@code Subjects.cardsOf(Subjects.target())});
  * without it the grant is to the ability's own object, as {@code Subjects.sourceObjectCard()} names it (CR 400.7).
  */
 public record PerpetuallyGrantCardCharacteristicsEffect(
@@ -48,6 +49,15 @@ public record PerpetuallyGrantCardCharacteristicsEffect(
     public PerpetuallyGrantCardCharacteristicsEffect(Set<CardType> cardTypes, Set<CardSubtype> subtypes,
                                                        List<ActivatedAbility> activatedAbilities) {
         this(cardTypes, subtypes, activatedAbilities, false);
+    }
+
+    /**
+     * The target its cards subject declares: "another target non-Goat creature perpetually becomes a Goat" is
+     * {@code to(Subjects.cardsOf(Subjects.target()))} (The Grand Goatnapper); nothing otherwise.
+     */
+    @Override
+    public TargetSpec targetSpec() {
+        return cards == null ? TargetSpec.NONE : cards.targetSpec();
     }
 
     /** The card perpetually becomes the given creature types, replacing the creature types it had. */

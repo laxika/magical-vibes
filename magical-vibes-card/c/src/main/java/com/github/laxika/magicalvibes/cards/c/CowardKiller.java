@@ -8,8 +8,8 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject.OtherPermanentsSharing.SharedQuality;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TimeTravelEffect;
@@ -27,7 +27,7 @@ public class CowardKiller extends Card {
         TargetFilter creature = TargetFilters.creature();
         CardEffect coward = SequenceEffect.of(
                 new CantBlockThisTurnEffect(Subjects.target()),
-                new GrantSubtypeToTargetCreatureEffect(CardSubtype.COWARD, Duration.UNTIL_END_OF_TURN),
+                new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.COWARD, Subjects.target()),
                 new TimeTravelEffect(1));
 
         addSpellEffect(new ChooseOneEffect(List.of(

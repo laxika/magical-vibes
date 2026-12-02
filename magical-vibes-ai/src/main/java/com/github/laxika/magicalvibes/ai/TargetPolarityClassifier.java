@@ -41,6 +41,8 @@ import com.github.laxika.magicalvibes.model.effect.ExchangeControlOfTargetPerman
 import com.github.laxika.magicalvibes.model.effect.ExploreEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantCardCharacteristicsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.KeywordGrantingEffect;
@@ -81,7 +83,6 @@ import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.SuspectEffect;
 import com.github.laxika.magicalvibes.model.effect.TapOrUntapTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetCreatureBecomesSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetCreatureMustAttackSourcePermanentNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
@@ -620,8 +621,19 @@ public class TargetPolarityClassifier {
         if (effect instanceof BecomeColorsEffect becomes) {
             return becomes.targetSpec().declaredTarget() != null ? TargetPolarity.NEUTRAL : null;
         }
-        if (effect instanceof TargetCreatureBecomesSubtypeUntilEndOfTurnEffect becomes) {
-            return becomes.subject() instanceof PermanentSubject.Source ? null : TargetPolarity.NEUTRAL;
+        // A subtype grant has no direction of its own ("becomes a Frog", "a Vampire in addition to its other types"):
+        // the card's other effects decide. One that sets a noncreature subtype ("becomes a Treasure artifact") turns
+        // the creature into something else, so it is aimed at the opponent's. To this permanent: no polarity.
+        if (effect instanceof GrantSubtypeUntilEndOfTurnEffect grant) {
+            if (grant.subject() instanceof PermanentSubject.Source) {
+                return null;
+            }
+            return grant.overriding() && !grant.subtype().isCreatureType()
+                    ? TargetPolarity.HARMFUL : TargetPolarity.NEUTRAL;
+        }
+        // "Target creature perpetually becomes a Goat" (The Grand Goatnapper): no direction; the rest of the card decides.
+        if (effect instanceof PerpetuallyGrantCardCharacteristicsEffect perpetual) {
+            return perpetual.targetSpec().declaredTarget() != null ? TargetPolarity.NEUTRAL : null;
         }
         if (effect instanceof TransformSelfEffect transform) {
             return transform.subject() instanceof PermanentSubject.Source ? null : TargetPolarity.BENEFICIAL;
@@ -922,8 +934,6 @@ public class TargetPolarityClassifier {
             entry("GrantBasicLandTypeToTargetEffect", TargetPolarity.NEUTRAL),
             entry("GrantColorEffect", TargetPolarity.NEUTRAL),
             entry("GrantSubtypeEffect", TargetPolarity.NEUTRAL),
-            entry("GrantSubtypeUntilEndOfTurnEffect", TargetPolarity.NEUTRAL),
-            entry("GrantSubtypeToTargetCreatureEffect", TargetPolarity.HARMFUL),
             entry("RegisterControlLossUnattachTriggerEffect", TargetPolarity.NEUTRAL),
             entry("SearchLibraryForTargetCreatureNameToBattlefieldEffect", TargetPolarity.NEUTRAL),
             // Fateful Handoff: the caster's own artifact or creature is handed away for cards.

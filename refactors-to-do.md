@@ -19,9 +19,9 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 572 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 571 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
-ledger steps `entry 16 F1` to `entry 16 F5`); and 23 step-10 lines stay on their own records. The retired effect merge
+ledger steps `entry 16 F1` to `entry 16 F5`); and 22 step-10 lines stay on their own records. The retired effect merge
 plan's sibling merges are all done (the last, `TapCreatureCost`, ledger step `entry 16 M16`). One line each: the class or
 card, what it needs, why. The blocked lines are the ledger note, condensed; read the full note in the ledger before starting one.
 
@@ -57,7 +57,6 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - The cost pairs beside `MayEffect` (one cost per verb with a subject, CR 118.12's "if you do" being the choice to pay); P4 folded `PutTypedCounterOnSourceCost` and the P/T-shaped counter cost into `PutCounterOnSourceCost(CounterType)`, `ReturnCreatureToHandCost` into `ReturnPermanentToHandCost`, `ExileCreatureCost` into `ExilePermanentCost` (which gained the spell path); P4b folded `SacrificeCreatureCost` into `SacrificePermanentCost.creature()` / `anotherCreature()` with tracking withers. Left: (1) the source as a subject, one decision for three verbs: `SacrificeSelfCost` (1,255 card files), `ExileSelfCost`, `ExileSelfFromGraveyardCost`, `ReturnSelfToHandCost`, and the granter's `SacrificeSourceEquipmentCost` / `ExileSourceEquipmentCost`; (2) the counts: any number (`SacrificeAnyNumberOfPermanentsCost`, `ReturnAnyNumberOfPermanentsToHandCost`, `ExileAnyNumberOfCardsFromHandCost` / `…FromGraveyardCost`), X (`SacrificeXPermanentsCost`, `ExileXCardsFromGraveyardCost`), all (`SacrificeAllMatchingPermanentsCost`), half (`SacrificeFractionRoundedUpCost`), one or N graveyard cards (`ExileCardFromGraveyardCost`, `ExileNCardsFromGraveyardCost`, `ExileNCardsFromSingleGraveyardCost`, `ExileTopCardOfGraveyardCost`), the whole graveyard (`ExileGraveyardCost`, no card file), named cards (`ExileCardsCost(CardSubject)`), cards from hand (`ExileCardFromHandCost`); stay (one card or rule each): `SacrificeCreaturesWithTotalPowerCost`, `SacrificeDistinctNamePermanentsCost`, `SacrificePermanentsSequenceCost`, `ExileArtifactsWithTotalManaValueCost`, `ExileInstantOrSorcerySpellCost` (a spell), `ExileTopCardOfLibraryCost`, `ReturnCardFromGraveyardToHandCost` (a graveyard card, not a permanent), `PutCounterOnOpponentCreatureCost` (cumulative upkeep: a creature chosen per counter) beside `PutCounterOnControlledCreatureCost`.
 - `PayLifeOrPayManaCost` (Redirect Lightning, the Defiler units): stays beside `AnyOfCost` (orchestrator's decision U7 Q5).
 - Rescuer Sphinx, Mariposa Military Base, Channel (the last of May's 11): unique (as-enters choices; Channel is a timed special action).
-- The subtype-grant pair `GrantSubtypeToTargetCreatureEffect` / `TargetCreatureBecomesSubtypeUntilEndOfTurnEffect`: needs an `overriding` component, Goatnapper's perpetual half and a per-mode AI polarity.
 - Choose-one for a target, `ChooseOneForTargetCreatureEffect` / `ChooseOneForTargetPermanentEffect`: folding needs the per-mode AI polarity and keeps the permanent form's no-target prompt.
 - `RegisterGlobalTriggeredAbilityUntilEndOfNextTurnEffect` (Season of the Bold, Nuka-Nuke Launcher): its watched player is a permanent target's controller or the defending player, which `RegisterGlobalTriggeredAbilityEffect` can't take (three new parts for two cards).
 - Boost: the `StaticBoostEffect` family (per-creature amounts, a layered set), the while-tapped record, the chosen-type and Hand of Vecna records (a choice at resolution); `BoostOpponentCreaturesByPoisonCountersEffect` and `BoostOwnCreaturesAttackingPlayersByDefendingPlayerCreatureCountEffect` fold onto `BoostEffect.each` once its `BOOSTED` amounts read per permanent of a set.
@@ -69,7 +68,7 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Other: `SacrificeEachMatchingPermanentEffect` (7 cards), `RegenerateAllOwnCreaturesEffect` (6), the reveal heads, Mirrorform's copier set (`EachControlledPermanentBecomesCopyOfTargetNonAuraPermanentEffect`): not audited for a fold yet.
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files).
 
-#### Blocked records by cause (572)
+#### Blocked records by cause (571)
 
 #### The first half prompts mid-step (blocked-step-model) (24)
 
@@ -501,7 +500,7 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `EachOtherPlayerDrawsCardEffect`: the 4 non-gift files moved (Words of Wisdom, Deadpool Trading Card, Master of the Feast to DrawCardEffect(1, eachOpponent()); Baleful Mastery to ChoosePlayerEffect.opponent() + DrawCardEffect(1, playersThisWay(CHOOSE)), its multiplayer ruling).
 - `TargetOpponentCreatesTokenEffect`: declares no target and derives the opponent (two players): the target or promised opponent must reach the entry before it can be a subject; also fires the gift-given event.
 
-#### Other (each note names the missing part) (198)
+#### Other (each note names the missing part) (197)
 
 - `ActivePlayerDiscardsHandThenDrawsEffect`: not a step-model problem (draw is a fixed 3, reads no step); the record survives only to declare Oath of Scholars' player target. MayEffect(SequenceEffect.of(DiscardHandEffect(activePlayer()), DrawCardEffect(3, activePlayer())), ACTIVE_PLAYER) works once a target-only declaration exists; missing: a no-op player-target step/TargetSpec (sibling Oaths need it too)
 - `ActivePlayerExilesCardFromGraveyardEffect`: "if the player doesn't" also covers an accepted exile from an empty graveyard: needs the player graveyard choice to record an EXILE step (Web of Inertia).
@@ -623,7 +622,6 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `GrantOffspringToWhiteCreatureCardInHandEffect`: no perpetual offspring grant over cardsThisWay(CHOOSE): recount with the perpetual verbs in the Perpetually run (Cottontail Caretaker).
 - `GrantProtectionChoiceToControllerAndPermanentsUntilEndOfTurnEffect`: the color-choice protection step grants to permanents only: a player recipient through the choice's completion; two classes (Seht's Tiger, Faith's Shield).
 - `GrantProtectionChoiceToControllerUntilEndOfTurnEffect`: the color-choice protection step grants to permanents only: a player recipient through the choice's completion; two classes (Seht's Tiger, Faith's Shield).
-- `GrantSubtypeToTargetCreatureEffect`: not folded: needs an overriding component on GrantSubtypeUntilEndOfTurnEffect, the PERMANENT path's layer equivalence checked, Goatnapper's perpetual half split off, and a per-mode AI polarity rule (HARMFUL vs NEUTRAL today).
 - `GraveEndeavorEffect`: left: 'return ... with a number of +1/+1 counters equal to that result' enters with the counters through ReturnCardFromGraveyardEffect's int plusOneCounterCount (carried by its choice prompt); a DynamicAmount count there would be set by it alone.
 - `GuidedPassageEffect`: ChooseCardEffect.oneOfEach asks category by category, so a land creature taken as the creature can leave the land choice empty, where today's one prompt validates the whole set (GuidedPassageTest's land-creature cases).
 - `HeistTargetLibraryEffect`: one keyword action with two prompts (HeistCardChoice here, LibrarySearch HEIST there): unify the prompt and completion first.

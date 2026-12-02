@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.CopperLonglegs;
 import com.github.laxika.magicalvibes.cards.a.ArmoredScrapgorger;
+import com.github.laxika.magicalvibes.cards.r.RabbitBattery;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -20,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({VraskaBetrayalsSting.class, CopperLonglegs.class, ArmoredScrapgorger.class})
+@CardUsed({VraskaBetrayalsSting.class, CopperLonglegs.class, ArmoredScrapgorger.class, RabbitBattery.class})
 class VraskaBetrayalsStingTest extends BaseCardTest {
 
     @Test
@@ -130,6 +131,21 @@ class VraskaBetrayalsStingTest extends BaseCardTest {
         assertThat(gqs.hasEffectiveSubtype(gd, creature, CardSubtype.PHYREXIAN)).isFalse();
         assertThat(gqs.hasEffectiveSubtype(gd, creature, CardSubtype.SPIDER)).isFalse();
         assertThat(gqs.hasKeyword(gd, creature, Keyword.REACH)).isFalse();
+    }
+
+    @Test
+    @DisplayName("-2 on an artifact creature leaves it only a Treasure artifact: its artifact subtypes are replaced too")
+    void treasureReplacesArtifactSubtypes() {
+        addReadyVraska(player1, 6);
+        Permanent battery = addCreatureReady(player2, new RabbitBattery());
+
+        harness.activateAbility(player1, 0, 1, null, battery.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasEffectiveSubtype(gd, battery, CardSubtype.TREASURE)).isTrue();
+        assertThat(gqs.hasEffectiveSubtype(gd, battery, CardSubtype.EQUIPMENT)).isFalse();
+        assertThat(gqs.hasEffectiveSubtype(gd, battery, CardSubtype.RABBIT)).isFalse();
+        assertThat(gqs.isCreature(gd, battery)).isFalse();
     }
 
     @Test

@@ -9,8 +9,8 @@ import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetCreatureBecomesSubtypeUntilEndOfTurnEffect;
 
 import java.util.List;
 
@@ -19,7 +19,7 @@ public class ShadesBreath extends Card {
 
     public ShadesBreath() {
         addSpellEffect(BecomeColorsEffect.of(CardColor.BLACK, Subjects.creaturesYouControl(), Duration.UNTIL_END_OF_TURN));
-        addSpellEffect(new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.SHADE, Subjects.creaturesYouControl()));
+        addSpellEffect(GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.SHADE, Subjects.creaturesYouControl()));
         addSpellEffect(new GrantActivatedAbilityEffect(
                 new ActivatedAbility(
                         false,

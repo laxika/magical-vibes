@@ -10,10 +10,10 @@ import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SetAllOwnCreaturesBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetCreatureBecomesSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -38,8 +38,8 @@ public class ScaleUp extends Card {
                 BecomeColorsEffect.of(CardColor.GREEN, Subjects.creaturesYouControl(), Duration.UNTIL_END_OF_TURN)));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
-                new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.WURM),
-                new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.WURM, Subjects.creaturesYouControl())));
+                GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.WURM, Subjects.target()),
+                GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.WURM, Subjects.creaturesYouControl())));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
                 new SetBasePowerToughnessEffect(6, 4),

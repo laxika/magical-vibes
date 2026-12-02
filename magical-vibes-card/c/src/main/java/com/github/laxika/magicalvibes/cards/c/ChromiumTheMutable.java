@@ -9,12 +9,12 @@ import com.github.laxika.magicalvibes.model.effect.CantBeCounteredEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.MakeCreatureUnblockableEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetCreatureBecomesSubtypeUntilEndOfTurnEffect;
 import java.util.List;
 
 @CardRegistration(set = "M19", collectorNumber = "214")
@@ -28,7 +28,7 @@ public class ChromiumTheMutable extends Card {
                 null,
                 List.of(
                         new DiscardCardTypeCost(null, null),
-                        new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.HUMAN, Subjects.source()),
+                        GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.HUMAN, Subjects.source()),
                         new SetBasePowerToughnessEffect(1, 1, Subjects.source()),
                         new LosesAllAbilitiesEffect(Subjects.source(), Duration.UNTIL_END_OF_TURN),
                         new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.source()),

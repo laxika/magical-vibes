@@ -10,9 +10,9 @@ import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetCreatureBecomesSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -30,10 +30,10 @@ public class MercurialTransformation extends Card {
                 .addSpellEffect(new ChooseOneForTargetPermanentEffect(List.of(
                         new ChooseOneEffect.ChooseOneOption(FROG_MODE, List.of(
                                 animate(1, 1, CardSubtype.FROG),
-                                new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.FROG))),
+                                GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.FROG, Subjects.target()))),
                         new ChooseOneEffect.ChooseOneOption(OCTOPUS_MODE, List.of(
                                 animate(4, 4, CardSubtype.OCTOPUS),
-                                new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.OCTOPUS))))));
+                                GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.OCTOPUS, Subjects.target()))))));
     }
 
     private static AnimatePermanentsEffect animate(int power, int toughness, CardSubtype subtype) {

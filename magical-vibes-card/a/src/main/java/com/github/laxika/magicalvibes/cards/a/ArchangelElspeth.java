@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeToTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -50,7 +50,8 @@ public class ArchangelElspeth extends Card {
                 -2,
                 List.of(
                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 2),
-                        new GrantSubtypeToTargetCreatureEffect(CardSubtype.ANGEL),
+                        new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.ANGEL, Subjects.target(),
+                                null, Duration.PERMANENT),
                         new GrantKeywordEffect(Keyword.FLYING, Subjects.target(),
                                 Duration.PERMANENT)
                 ),

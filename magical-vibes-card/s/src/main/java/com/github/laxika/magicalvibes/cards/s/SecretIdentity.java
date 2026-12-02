@@ -6,12 +6,13 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetCreatureBecomesSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
+import java.util.Set;
 
 @CardRegistration(set = "SPM", collectorNumber = "43")
 @CardRegistration(set = "OM1", collectorNumber = "42")
@@ -22,14 +23,14 @@ public class SecretIdentity extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "Conceal — Target creature you control becomes a Citizen with base power and toughness 1/1 and gains hexproof until end of turn",
                         List.of(
-                                new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.CITIZEN),
+                                GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.CITIZEN, Subjects.target()),
                                 new SetBasePowerToughnessEffect(1, 1),
                                 new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.target())),
                         TargetFilters.creatureYouControl()),
                 new ChooseOneEffect.ChooseOneOption(
                         "Reveal — Target creature you control becomes a Hero with base power and toughness 3/4 and gains flying and vigilance until end of turn",
                         List.of(
-                                new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.HERO),
+                                GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.HERO, Subjects.target()),
                                 new SetBasePowerToughnessEffect(3, 4),
                                 new GrantKeywordEffect(
                                         java.util.Set.of(Keyword.FLYING, Keyword.VIGILANCE), Subjects.target())),

@@ -7,7 +7,8 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeToTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -28,7 +29,8 @@ public class BeornTheFierce extends Card {
         target(TargetFilters.creatureYouControl(), 0, 1)
                 .addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), SequenceEffect.of(
                         new PutCountersEffect(CounterType.TRAMPLE),
-                        new GrantSubtypeToTargetCreatureEffect(CardSubtype.BEAR),
+                        new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.BEAR, Subjects.target(),
+                                null, Duration.PERMANENT),
                         new ConditionalEffect(
                                 new ControlsPermanentCount(3,
                                         new PermanentHasSubtypePredicate(CardSubtype.BEAR)),

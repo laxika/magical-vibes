@@ -12,11 +12,11 @@ import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.SetAllOwnCreaturesBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetCreatureBecomesSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -50,8 +50,8 @@ public class Dragonshift extends Card {
                 BecomeColorsEffect.inAddition(CardColor.RED, Subjects.creaturesYouControl(), Duration.UNTIL_END_OF_TURN)));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
-                new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.DRAGON),
-                new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.DRAGON, Subjects.creaturesYouControl())));
+                GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.DRAGON, Subjects.target()),
+                GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.DRAGON, Subjects.creaturesYouControl())));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
                 new SetBasePowerToughnessEffect(4, 4),

@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.AddCardTypeToTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeToTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -20,8 +20,7 @@ public class JumpScare extends Card {
         target(TargetFilters.creature())
                 .addSpellEffect(BoostEffect.target(2, 2))
                 .addSpellEffect(new GrantKeywordEffect(Keyword.FLYING, Subjects.target()))
-                .addSpellEffect(new GrantSubtypeToTargetCreatureEffect(
-                        CardSubtype.HORROR, Duration.UNTIL_END_OF_TURN))
+                .addSpellEffect(new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.HORROR, Subjects.target()))
                 .addSpellEffect(new AddCardTypeToTargetPermanentEffect(CardType.ENCHANTMENT));
     }
 }

@@ -33,13 +33,15 @@ import com.github.laxika.magicalvibes.model.effect.EnteringCreatureFightsTargetC
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentMayPlayWithOpponentTaxEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilOpponentBecomesMonarchEffect;
 import com.github.laxika.magicalvibes.model.effect.FlipCoinWinEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeToTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantCardCharacteristicsEffect;
 import com.github.laxika.magicalvibes.model.effect.MakeTargetAttackingCreatureBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.MakeCreatureBlockableOnlyByFilterThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PhaseOutEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.amount.TargetPower;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
@@ -281,8 +283,27 @@ class TargetPolarityGuardTest {
                 new ReturnTargetCardOnDeathThisTurnEffect(), aiPlayerId))
                 .isEqualTo(TargetPolarity.BENEFICIAL);
         assertThat(classifier.classify(gd,
-                new GrantSubtypeToTargetCreatureEffect(CardSubtype.TREASURE), aiPlayerId))
+                GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.TREASURE, Subjects.target())
+                        .lasting(Duration.PERMANENT), aiPlayerId))
                 .isEqualTo(TargetPolarity.HARMFUL);
+        assertThat(classifier.classify(gd,
+                GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.FROG, Subjects.target()), aiPlayerId))
+                .isEqualTo(TargetPolarity.NEUTRAL);
+        assertThat(classifier.classify(gd,
+                new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.GOD, Subjects.target(), null, Duration.PERMANENT),
+                aiPlayerId))
+                .isEqualTo(TargetPolarity.NEUTRAL);
+        assertThat(classifier.classify(gd,
+                GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.DRAGON, Subjects.source()), aiPlayerId))
+                .isNull();
+        assertThat(classifier.classifyGroup(gd, List.of(
+                new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.GOD, Subjects.target(), null, Duration.PERMANENT),
+                new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE)), aiPlayerId))
+                .isEqualTo(TargetPolarity.BENEFICIAL);
+        assertThat(classifier.classify(gd,
+                new PerpetuallyGrantCardCharacteristicsEffect(Set.of(), Set.of(CardSubtype.GOAT), List.of())
+                        .to(Subjects.cardsOf(Subjects.target())), aiPlayerId))
+                .isEqualTo(TargetPolarity.NEUTRAL);
         assertThat(classifier.classify(gd,
                 new SetCardTypesEffect(Set.of(CardType.ARTIFACT), Subjects.target()), aiPlayerId))
                 .isEqualTo(TargetPolarity.HARMFUL);

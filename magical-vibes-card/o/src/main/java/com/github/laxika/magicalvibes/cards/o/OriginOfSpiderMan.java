@@ -8,8 +8,9 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeToTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SetTargetPermanentSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -35,8 +36,10 @@ public class OriginOfSpiderMan extends Card {
         addTrigger(Triggers.chapter(2),
                 new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1),
                 new SetTargetPermanentSupertypeEffect(CardSupertype.LEGENDARY, true),
-                new GrantSubtypeToTargetCreatureEffect(CardSubtype.SPIDER),
-                new GrantSubtypeToTargetCreatureEffect(CardSubtype.HERO));
+                new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.SPIDER, Subjects.target(),
+                        null, Duration.PERMANENT),
+                new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.HERO, Subjects.target(),
+                        null, Duration.PERMANENT));
         setSagaChapterTargetFilter(2, Set.of(TargetFilters.creatureYouControl()));
         setSagaChapterTargetRequired(2);
 

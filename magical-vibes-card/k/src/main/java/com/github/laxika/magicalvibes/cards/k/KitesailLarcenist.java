@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeToTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SetCardTypesEffect;
@@ -47,8 +47,8 @@ public class KitesailLarcenist extends Card {
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         new SetCardTypesEffect(Set.of(CardType.ARTIFACT), Subjects.target(),
                                 Duration.WHILE_SOURCE_REMAINS),
-                        new GrantSubtypeToTargetCreatureEffect(CardSubtype.TREASURE,
-                                Duration.WHILE_SOURCE_REMAINS, true),
+                        GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.TREASURE, Subjects.target())
+                                .lasting(Duration.WHILE_SOURCE_REMAINS),
                         new LosesAllAbilitiesEffect(Subjects.target(),
                                 Duration.WHILE_SOURCE_REMAINS),
                         new GrantActivatedAbilityEffect(

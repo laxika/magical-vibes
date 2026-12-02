@@ -390,7 +390,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `triggeringAll()`, `granter()`.
 - Player subjects: `ownersOf(CardSubject)`, `acceptedPlayers()`, `targetPlayerChosenAtRandom()`, `playersThisWay(kind, CardPredicate |
   PermanentPredicate)`, `matching(players, PlayerPredicate)`.
-- Card subjects: `cardsOf(PermanentSubject)` and `sourceObjectCard()` (perpetual verbs; the same object only, CR 400.7),
+- Card subjects: `cardsOf(PermanentSubject)` and `sourceObjectCard()` (perpetual verbs; the same object only, CR 400.7;
+  `cardsOf(target())` declares the target, for `PerpetuallyGrantCardCharacteristicsEffect` only),
   `triggeringCardsInHand()`, `triggeringCardsAsTheyLastExisted(filter)`, `cardsYouOwn(filter)`, `ownedBy(cards, owners)`,
   `topmostCardInYourLibrary(filter)`, `cardsInLibraries(players, filter)` (only for `ChooseCardEffect.atRandom`), `cardsOutsideTheGame`,
   `exiledWithSourceMatching(filter)` (a face-down card matches nothing, CR 406.3a), `exiledWithSourceBy(link, filter)` (CR 607.2a,
@@ -557,7 +558,9 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `GrantBasicLandTypeToTargetEffect.of` (CR 611.2c), `LosesAllAbilitiesEffect.exceptManaAbilities`, `AnimateNoncreatureArtifactsEffect`
   (CR 613.6), `SetBasePowerToughnessEffect` / `SetBasePowerToughnessToAmountEffect` (keep negative toughness: `SourceToughness(true)`,
   CR 107.1b), `BecomeColorsEffect` (every resolving "becomes [colors]": fixed, chosen, colorless, in addition, spells),
-  `GrantColorEffect.chosenColor`, `SetNameEffect`.
+  `GrantColorEffect.chosenColor`, `SetNameEffect`, `GrantSubtypeUntilEndOfTurnEffect` (every resolving subtype grant: additive, or
+  `becomes(...)` setting the type, CR 205.1a; any duration via `.lasting(...)`; "perpetually becomes" is
+  `PerpetuallyGrantCardCharacteristicsEffect.to(cardsOf(target()))`).
 - Protection and hexproof: `ProtectionFromColorsEffect.ColorSet` + `GameQueryService.protectionColors`, `ProtectionFromManaValueEffect`,
   `ProtectionFromMulticoloredEffect`, `ProtectionFromPermanentsMatchingEffect`, `PlayerHasProtectionEffect` +
   `GameQueryService.playerProtectionFrom` (CR 702.16k), `GrantControllerAndPermanentsHexproofFromColorsEffect`, `IgnoreOpponentHexproofEffect`.

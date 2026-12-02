@@ -8,8 +8,8 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetCreatureBecomesSubtypeUntilEndOfTurnEffect;
 import java.util.List;
 
 @CardRegistration(set = "CON", collectorNumber = "62")
@@ -18,7 +18,7 @@ public class DragonsoulKnight extends Card {
 
     public DragonsoulKnight() {
         addActivatedAbility(new ActivatedAbility(false, "{W}{U}{B}{R}{G}", List.of(
-                new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.DRAGON, Subjects.source()),
+                GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.DRAGON, Subjects.source()),
                 BoostEffect.self(5, 3),
                 new GrantKeywordEffect(Keyword.FLYING, Subjects.source()),
                 new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.source())),

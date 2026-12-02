@@ -8,8 +8,10 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeToTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -41,7 +43,8 @@ public class ButchDeLoriaTunnelSnake extends Card {
                 "{1}{B}",
                 List.of(
                         new PutCountersEffect(CounterType.MENACE),
-                        new GrantSubtypeToTargetCreatureEffect(CardSubtype.ROGUE)
+                        new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.ROGUE, Subjects.target(),
+                                null, Duration.PERMANENT)
                 ),
                 "{1}{B}: Put a menace counter on another target creature. It becomes a Rogue in addition to its other types.",
                 new PermanentPredicateTargetFilter(anotherCreature, "Target must be another creature")

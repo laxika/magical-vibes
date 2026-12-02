@@ -4,8 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesCantBlockMatchingCreaturesEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetCreatureBecomesSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -26,14 +27,14 @@ public class BoldwyrIntimidator extends Card {
         // {R}: Target creature becomes a Coward until end of turn.
         addActivatedAbility(new ActivatedAbility(
                 false, "{R}",
-                List.of(new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.COWARD)),
+                List.of(GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.COWARD, Subjects.target())),
                 "{R}: Target creature becomes a Coward until end of turn.",
                 TargetFilters.creature()));
 
         // {2}{R}: Target creature becomes a Warrior until end of turn.
         addActivatedAbility(new ActivatedAbility(
                 false, "{2}{R}",
-                List.of(new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.WARRIOR)),
+                List.of(GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.WARRIOR, Subjects.target())),
                 "{2}{R}: Target creature becomes a Warrior until end of turn.",
                 TargetFilters.creature()));
     }

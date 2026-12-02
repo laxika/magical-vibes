@@ -15,9 +15,9 @@ import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GivePoisonCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.ProliferateEffect;
@@ -46,7 +46,8 @@ public class VraskaBetrayalsSting extends Card {
                 -2,
                 List.of(
                         new SetCardTypesEffect(Set.of(CardType.ARTIFACT), Subjects.target()),
-                        new GrantSubtypeToTargetCreatureEffect(CardSubtype.TREASURE),
+                        GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.TREASURE, Subjects.target())
+                                .lasting(Duration.PERMANENT),
                         new LosesAllAbilitiesEffect(Subjects.target(), Duration.PERMANENT),
                         new GrantActivatedAbilityEffect(
                                 new ActivatedAbility(

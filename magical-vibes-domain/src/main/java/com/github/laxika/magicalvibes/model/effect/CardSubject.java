@@ -184,16 +184,31 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * CR 707.10). A permanent or spell that has left is a new object (CR 400.7), so nothing is named for it. Only for
      * the perpetual verbs, which change the cards themselves: it names cards no mover may move.
      *
-     * @param permanents the permanents (or the triggering spell) whose cards are named; it declares no target
+     * <p>Of {@code Subjects.target()} it declares that permanent target ("another target non-Goat creature perpetually
+     * becomes a Goat", The Grand Goatnapper): only {@link PerpetuallyGrantCardCharacteristicsEffect} declares the target
+     * its cards subject declares; another perpetual verb names a target's card by its own target subject.
+     *
+     * @param permanents the permanents (or the triggering spell) whose cards are named; no target but a lone
+     *                   {@code Subjects.target()}
      */
     record CardsOf(PermanentSubject permanents) implements CardSubject {
 
         public CardsOf {
             Objects.requireNonNull(permanents, "permanents");
-            if (permanents.declaresTarget()) {
-                throw new IllegalArgumentException("A perpetual change to a target's card names it by its own subject: "
+            if (permanents.declaresTarget() && !(permanents instanceof PermanentSubject.Target)) {
+                throw new IllegalArgumentException("A perpetual change names one target's card at most: "
                         + permanents);
             }
+        }
+
+        @Override
+        public boolean declaresTarget() {
+            return permanents.declaresTarget();
+        }
+
+        @Override
+        public TargetSpec targetSpec() {
+            return declaresTarget() ? TargetSpec.benign(TargetPredicates.permanent()) : TargetSpec.NONE;
         }
     }
 

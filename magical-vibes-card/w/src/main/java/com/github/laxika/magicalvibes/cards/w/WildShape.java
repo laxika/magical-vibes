@@ -6,9 +6,9 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetCreatureBecomesSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -23,21 +23,21 @@ public class WildShape extends Card {
                         "1/3 Turtle with hexproof",
                         List.of(
                                 new SetBasePowerToughnessEffect(1, 3),
-                                new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.TURTLE),
+                                GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.TURTLE, Subjects.target()),
                                 new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.target())),
                         TargetFilters.creatureYouControl()),
                 new ChooseOneEffect.ChooseOneOption(
                         "1/5 Spider with reach",
                         List.of(
                                 new SetBasePowerToughnessEffect(1, 5),
-                                new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.SPIDER),
+                                GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.SPIDER, Subjects.target()),
                                 new GrantKeywordEffect(Keyword.REACH, Subjects.target())),
                         TargetFilters.creatureYouControl()),
                 new ChooseOneEffect.ChooseOneOption(
                         "3/3 Elephant with trample",
                         List.of(
                                 new SetBasePowerToughnessEffect(3, 3),
-                                new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.ELEPHANT),
+                                GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.ELEPHANT, Subjects.target()),
                                 new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target())),
                         TargetFilters.creatureYouControl())
         )));

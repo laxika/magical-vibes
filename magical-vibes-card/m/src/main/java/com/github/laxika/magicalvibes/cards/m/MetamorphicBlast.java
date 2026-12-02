@@ -8,10 +8,10 @@ import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetCreatureBecomesSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -29,7 +29,7 @@ public class MetamorphicBlast extends Card {
                         "Until end of turn, target creature becomes a white Rabbit with base power and toughness 0/1",
                         List.of(
                                 BecomeColorsEffect.of(CardColor.WHITE, Subjects.target(), Duration.UNTIL_END_OF_TURN),
-                                new TargetCreatureBecomesSubtypeUntilEndOfTurnEffect(CardSubtype.RABBIT),
+                                GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.RABBIT, Subjects.target()),
                                 new SetBasePowerToughnessEffect(0, 1)),
                         TargetFilters.creature()),
                 new ChooseOneEffect.ChooseOneOption(

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({TheGrandGoatnapper.class, Goatnap.class, GrizzlyBears.class, PossessedGoat.class})
+@CardUsed({TheGrandGoatnapper.class, Goatnap.class, GrizzlyBears.class, PossessedGoat.class, TurnToFrog.class})
 class TheGrandGoatnapperTest extends BaseCardTest {
 
     @Test
@@ -147,5 +148,29 @@ class TheGrandGoatnapperTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         harness.assertNotInHand(player1, "Goatnap");
+    }
+
+    @Test
+    @DisplayName("The perpetual Goat is part of the card: a Frog effect from earlier this turn still overrides it until it ends")
+    void perpetualGoatIsOverriddenByAnEarlierBecomesFrogUntilItEnds() {
+        addCreatureReady(player1, new TheGrandGoatnapper());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new TurnToFrog()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasEffectiveSubtype(gd, target, CardSubtype.FROG)).isTrue();
+        assertThat(gqs.hasEffectiveSubtype(gd, target, CardSubtype.GOAT)).isFalse();
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasEffectiveSubtype(gd, target, CardSubtype.FROG)).isFalse();
+        assertThat(gqs.hasEffectiveSubtype(gd, target, CardSubtype.GOAT)).isTrue();
+        assertThat(gqs.hasEffectiveSubtype(gd, target, CardSubtype.BEAR)).isTrue();
     }
 }
