@@ -179,6 +179,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   path places it inline. A source-relative amount after a token or return step is noted first (`NoteAmountEffect`). Run C2: the
   mass forms `onEachYouControl` / `onEach` / `onEachTargetPlayerControls` (any set subject); a set's amount once against the source
   unless `.evaluatedForEach()` (CR 608.2h); one resolution's placements one batch: one Hero / loyalty event (CR 603.2c), across an order prompt.
+  "Choose a creature type. Put a counter on each creature you control of that type" is `ChooseCreatureTypeAtResolutionEffect` +
+  `onEachYouControl` filtered by `PermanentHasTypeChosenThisResolutionPredicate` (Littjara, entry 16 P10).
 - `RemoveCountersEffect` (run Remove counters): `fromSelf(kind, int | DynamicAmount)`, `fromSelfCountingTargetPlayer(kind, amount)`,
   `fromTarget()` (any one kind), `fromTarget(kind, int | DynamicAmount[, targetPredicate])`, `fromTarget(kind, targetPredicate)`,
   `new RemoveCountersEffect(subject, kind[, int])`. One removal path (`PermanentCounterSupport.removeCounterFromPermanent`): vanishing's
@@ -189,6 +191,9 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `PermanentCounterSupport.removeAllCounters`. Run C1: "remove all [kind] counters" is the `all` component, `allFromSelf(kind)`,
   `allFrom(subject, kind)` (`triggering()`, `allCreatures()` / `allLands()` / `allPermanents()`), `allFromTarget(kind, predicate)`; never
   refused for want of counters by a may or a mode; "that many" is `AmountThisWay(REMOVE_COUNTERS)`.
+  "Remove all [kind] counters from it and destroy it. That creature deals N damage to its controller" (Bomb Squad) is `allFrom(triggering(), kind)` +
+  `DestroyTargetPermanentEffect(triggering())` + `DealDamageEffect.to(controllerOf(triggering()), N).byTriggeringPermanent()` (entry 16 P10).
+  The as-enters removals are `RemoveAllCountersAsEntersForCountersEffect` (`fromAllPermanents` / `fromAnyNumberOf`), an entry replacement.
 - `DealDamageEffect` (run Damage): one source deals N damage to one recipient. A `Recipient` kind (any target, creature, creature or
   planeswalker, player or planeswalker, permanent) fixes `targetSpec()`; factories `toAnyTarget`, `toAnyTargetInGroup`,
   `toAnyOtherTarget`, `toEventObject`, `toAnyTargetOfAnOpponentsChoice`, `toAnyTargetChosenAtRandom`, `toTargetCreature`,

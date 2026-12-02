@@ -787,7 +787,7 @@ public sealed interface MultiPermanentChoiceContext {
      * {@code entryRequest} resumes.
      */
     record RemoveAllCountersAsEntersForCounters(
-            com.github.laxika.magicalvibes.model.effect.RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect effect,
+            com.github.laxika.magicalvibes.model.effect.RemoveAllCountersAsEntersForCountersEffect effect,
             UUID controllerId, BattlefieldEntryRequest entryRequest)
             implements MultiPermanentChoiceContext {
     }

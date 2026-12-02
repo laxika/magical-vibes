@@ -4,9 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersThenDestroyReferencedPermanentAndDamageControllerEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAtLeastCountersPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
@@ -36,7 +38,8 @@ public class BombSquad extends Card {
                         .referencing(new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),
                                 new PermanentHasAtLeastCountersPredicate(CounterType.FUSE, 4)))),
-                new RemoveAllCountersThenDestroyReferencedPermanentAndDamageControllerEffect(
-                        Subjects.triggering(), CounterType.FUSE, 4));
+                RemoveCountersEffect.allFrom(Subjects.triggering(), CounterType.FUSE),
+                new DestroyTargetPermanentEffect(Subjects.triggering()),
+                DealDamageEffect.to(Subjects.controllerOf(Subjects.triggering()), 4).byTriggeringPermanent());
     }
 }

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.MoveDyingSourceCountersToTargetCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersAsEntersForCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleSelfFromGraveyardIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -22,7 +22,7 @@ import java.util.List;
 public class SinUnendingCataclysm extends Card {
 
     public SinUnendingCataclysm() {
-        addStaticEffect(new RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect(
+        addStaticEffect(RemoveAllCountersAsEntersForCountersEffect.fromAnyNumberOf(
                         new PermanentAnyOfPredicate(List.of(
                                 new PermanentIsArtifactPredicate(),
                                 new PermanentIsCreaturePredicate(),

@@ -2313,9 +2313,11 @@ Steps add notes here for later steps, under their number.
   Lich's Duel Mastery replaces with its sacrifice (CR 614.6), whose death replacements are chosen before the event
   (CR 616.1, 616.1f).
 - Done:
-  - Bomb Squad (`RemoveAllCountersThenDestroyReferencedPermanentAndDamageControllerEffectHandler`) removes the
+  - Bomb Squad (then `RemoveAllCountersThenDestroyReferencedPermanentAndDamageControllerEffectHandler`) removes the
     counters, decides prevention, records the creature's last-known card and controller on the entry, destroys it as
-    a step (`destroyThenContinue`) and deals the damage in `continueAfterDeparture`.
+    a step (`destroyThenContinue`) and deals the damage in `continueAfterDeparture`. Since refactors entry 16 P10 the
+    record is gone: Bomb Squad is `RemoveCountersEffect.allFrom` + `DestroyTargetPermanentEffect` +
+    `DealDamageEffect.to(controllerOf(triggering()), 4).byTriggeringPermanent()` over the triggering creature.
   - Combat: the defending player's Mastery is asked first (the player event), and its answered batch waits for the
     life loss, so a blocker's "sacrifice it instead" (Underdark Beholder) or "destroy it instead" (Kill-Suit Cultist)
     found no window and both fell back. `DepartureService.askBeforeEvent` now sets an earlier answered, unowned,

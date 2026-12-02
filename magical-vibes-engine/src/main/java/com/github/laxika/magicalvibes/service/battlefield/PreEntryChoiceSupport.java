@@ -20,7 +20,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.DevourEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersAsEntersForCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsAsEntersForCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -28,6 +28,7 @@ import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
@@ -50,13 +51,15 @@ import java.util.function.Predicate;
  * The as-enters choices that sacrifice permanents or remove their counters for the entering permanent: devour
  * (CR 702.82a), "as this enters, sacrifice any number of [permanents]" ({@link
  * SacrificePermanentsAsEntersForCountersEffect}) and "as this enters, remove all counters from any number of
- * [permanents]" ({@link RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect}).
+ * [permanents]" or "from all permanents" ({@link RemoveAllCountersAsEntersForCountersEffect}, the latter with no
+ * choice to ask).
  *
  * <p>They are replacement effects that modify how the permanent enters (CR 614.1c), so {@link #begin} asks them
  * while it is still outside the battlefield and pauses its {@link BattlefieldEntryRequest}. Each answer instructs
  * the permanent with the counters it gets ({@link Permanent#enterWithCounters}) and resumes the request:
  * {@code BattlefieldPlacementService} puts those counters with its other entry counters as one event (CR 122.6),
- * so each counter replacement applies to them once. Only permanents already on the battlefield can be chosen.
+ * so each counter replacement applies to them once. Only permanents already on the battlefield can be chosen or
+ * lose their counters.
  */
 @Component
 @RequiredArgsConstructor
@@ -79,6 +82,8 @@ public class PreEntryChoiceSupport {
     private AsEntersInteractionService asEntersInteractionService;
     @Autowired @Lazy
     private InputCompletionService inputCompletionService;
+    @Autowired @Lazy
+    private BattleDefeatSupport battleDefeatSupport;
 
     /**
      * Asks the next unanswered sacrifice or counter-removal choice of the entering {@code request} permanent.
@@ -173,13 +178,13 @@ public class PreEntryChoiceSupport {
     private boolean beginCounterRemovalChoice(GameData gameData, BattlefieldEntryRequest request,
                                               UUID controllerId) {
         Permanent entering = request.permanent();
-        if (entering.isEntryChoiceAnswered(RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect.class)) {
+        if (entering.isEntryChoiceAnswered(RemoveAllCountersAsEntersForCountersEffect.class)) {
             return false;
         }
-        RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect effect =
+        RemoveAllCountersAsEntersForCountersEffect effect =
                 entering.getCard().getStaticEffects().stream()
-                        .filter(RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect.class::isInstance)
-                        .map(RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect.class::cast)
+                        .filter(RemoveAllCountersAsEntersForCountersEffect.class::isInstance)
+                        .map(RemoveAllCountersAsEntersForCountersEffect.class::cast)
                         .findFirst().orElse(null);
         if (effect == null) {
             return false;
@@ -192,11 +197,11 @@ public class PreEntryChoiceSupport {
                 .filter(permanent -> isOnBattlefieldBeforeEntry(request, permanent))
                 .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
                         permanent, effect.filter(), filterContext))
-                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
+                .filter(permanent -> !effect.anyNumber() || !gameQueryService.cantBeChosen(gameData, permanent))
                 .map(Permanent::getId)
                 .toList();
-        if (eligible.isEmpty()) {
-            entering.answerEntryChoice(RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect.class);
+        if (!effect.anyNumber() || eligible.isEmpty()) {
+            removeAllCountersForEntry(gameData, entering, controllerId, effect, eligible);
             return false;
         }
         playerInputService.beginMultiPermanentChoice(gameData, controllerId, new ArrayList<>(eligible),
@@ -443,30 +448,44 @@ public class PreEntryChoiceSupport {
         resumeEntry(gameData, request);
     }
 
-    /**
-     * Removes every counter from each chosen permanent that still matches, instructs the entering permanent to enter
-     * with the multiplier times that many counters, then resumes the entry.
-     */
+    /** Removes every counter from each chosen permanent that still matches, then resumes the entry. */
     public void completeCounterRemoval(GameData gameData, List<UUID> permanentIds,
                                        MultiPermanentChoiceContext.RemoveAllCountersAsEntersForCounters context) {
         BattlefieldEntryRequest request = context.entryRequest();
-        Permanent entering = request.permanent();
+        removeAllCountersForEntry(gameData, request.permanent(), context.controllerId(), context.effect(),
+                permanentIds);
+        resumeEntry(gameData, request);
+    }
+
+    /**
+     * Removes every counter from each of {@code permanentIds} that is still on the battlefield and matches, each
+     * removal followed by a battle's defeat check, and instructs the entering permanent to enter with the multiplier
+     * times that many counters; the entering permanent's controller removes them.
+     */
+    private void removeAllCountersForEntry(GameData gameData, Permanent entering, UUID controllerId,
+                                           RemoveAllCountersAsEntersForCountersEffect effect,
+                                           List<UUID> permanentIds) {
         FilterContext filterContext = FilterContext.of(gameData)
                 .withSourceCardId(entering.getCard().getId())
-                .withSourceControllerId(context.controllerId());
+                .withSourceControllerId(controllerId);
         int removed = 0;
         for (UUID permanentId : permanentIds) {
             Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
             if (permanent == null || permanent == entering
                     || !predicateEvaluationService.matchesPermanentPredicate(
-                    permanent, context.effect().filter(), filterContext)) {
+                    permanent, effect.filter(), filterContext)) {
                 continue;
             }
-            removed += permanentCounterSupport.removeAllCounters(gameData, permanent, context.controllerId());
+            boolean hadDefenseCounters = permanent.getCounterCount(CounterType.DEFENSE) > 0;
+            removed += permanentCounterSupport.removeAllCounters(gameData, permanent, controllerId);
+            if (hadDefenseCounters) {
+                battleDefeatSupport.checkAfterDefenseRemoved(gameData, permanent);
+            }
         }
-        entering.enterWithCounters(context.effect().counterType(), removed * context.effect().multiplier());
-        entering.answerEntryChoice(RemoveAllCountersFromChosenPermanentsThenEnterWithCountersEffect.class);
-        resumeEntry(gameData, request);
+        if (removed > 0) {
+            entering.enterWithCounters(effect.counterType(), removed * effect.multiplier());
+        }
+        entering.answerEntryChoice(RemoveAllCountersAsEntersForCountersEffect.class);
     }
 
     /** Resumes the paused entry: rejoins its native batch, or places it alone and runs its entry choices. */
