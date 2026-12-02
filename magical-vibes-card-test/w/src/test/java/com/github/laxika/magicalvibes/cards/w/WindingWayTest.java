@@ -9,16 +9,19 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({WindingWay.class, Forest.class, GrizzlyBears.class, Island.class, Shock.class})
 class WindingWayTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Offers only creature and land as the type to choose")
     void offersOnlyCreatureAndLandChoices() {
         cast(List.of(new GrizzlyBears(), new Forest(), new Shock(), new Island()));
 
@@ -27,6 +30,18 @@ class WindingWayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A card type other than creature or land is refused")
+    void refusesATypeThatIsNotOffered() {
+        cast(List.of(new GrizzlyBears(), new Shock()));
+
+        assertThatThrownBy(() -> harness.handleListChoice(player1, CardType.INSTANT.name()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Invalid card type");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Choosing creature puts the creature cards into hand and the rest into the graveyard")
     void choosingCreaturePutsCreaturesIntoHandAndTheRestIntoGraveyard() {
         Card creature1 = new GrizzlyBears();
         Card land = new Forest();
@@ -42,6 +57,7 @@ class WindingWayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Choosing land puts the land cards into hand and the rest into the graveyard")
     void choosingLandPutsLandsIntoHandAndTheRestIntoGraveyard() {
         Card creature = new GrizzlyBears();
         Card land1 = new Forest();
@@ -57,6 +73,7 @@ class WindingWayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cards below the top four stay in the library")
     void leavesCardsBelowTheTopFourUntouched() {
         Card creature = new GrizzlyBears();
         Card land = new Forest();
@@ -74,6 +91,7 @@ class WindingWayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A library of fewer than four cards reveals all of them")
     void revealsAllAvailableCardsWhenLibraryHasFewerThanFour() {
         Card creature = new GrizzlyBears();
         Card land = new Forest();
@@ -88,6 +106,7 @@ class WindingWayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Every revealed card goes to the graveyard when none is of the chosen type")
     void putsEveryRevealedCardIntoGraveyardWhenNoneMatch() {
         Card land = new Forest();
         Card instant = new Shock();
@@ -103,6 +122,7 @@ class WindingWayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Every revealed card of the chosen type goes into hand")
     void putsAllMatchingCardsIntoHand() {
         Card first = new GrizzlyBears();
         Card second = new GrizzlyBears();
@@ -118,6 +138,7 @@ class WindingWayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Resolves with an empty library without drawing")
     void resolvesWithAnEmptyLibraryWithoutDrawing() {
         cast(List.of());
         harness.handleListChoice(player1, CardType.LAND.name());

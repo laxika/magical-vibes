@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.h.HulkingOgre;
 import com.github.laxika.magicalvibes.cards.r.RavenousRats;
 import com.github.laxika.magicalvibes.cards.t.ThranDynamo;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -33,10 +34,10 @@ class NightshadeSeerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, ogre.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                (PendingInteraction.RevealAnyNumberOfCardsFromHandChoice)
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice)
                         gd.interaction.activeInteraction();
-        assertThat(choice.validCardIds()).containsExactly(blackCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(blackCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(blackCard.getId()));
 
@@ -73,10 +74,10 @@ class NightshadeSeerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, ogre.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                (PendingInteraction.RevealAnyNumberOfCardsFromHandChoice)
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice)
                         gd.interaction.activeInteraction();
-        assertThat(choice.validCardIds()).containsExactly(blackCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(blackCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of());
 
@@ -98,10 +99,10 @@ class NightshadeSeerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, ogre.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                (PendingInteraction.RevealAnyNumberOfCardsFromHandChoice)
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice)
                         gd.interaction.activeInteraction();
-        assertThat(choice.validCardIds()).containsExactly(firstBlackCard.getId(), secondBlackCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(firstBlackCard.getId(), secondBlackCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(firstBlackCard.getId()));
 
@@ -182,10 +183,10 @@ class NightshadeSeerTest extends BaseCardTest {
         harness.setHand(player1, List.of(replacement));
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                (PendingInteraction.RevealAnyNumberOfCardsFromHandChoice)
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice)
                         gd.interaction.activeInteraction();
-        assertThat(choice.validCardIds()).containsExactly(replacement.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(replacement.getId());
         harness.handleMultipleCardsChosen(player1, List.of(replacement.getId()));
 
         assertThat(gqs.getEffectivePower(gd, ogre)).isEqualTo(2);

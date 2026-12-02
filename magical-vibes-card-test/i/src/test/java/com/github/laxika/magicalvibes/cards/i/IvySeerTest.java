@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.BraidwoodCup;
 import com.github.laxika.magicalvibes.cards.p.PlatedSpider;
 import com.github.laxika.magicalvibes.cards.y.YavimayaElder;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -33,10 +34,10 @@ class IvySeerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                (PendingInteraction.RevealAnyNumberOfCardsFromHandChoice)
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice)
                         gd.interaction.activeInteraction();
-        assertThat(choice.validCardIds()).containsExactly(firstGreenCard.getId(), secondGreenCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(firstGreenCard.getId(), secondGreenCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(firstGreenCard.getId(), secondGreenCard.getId()));
 
@@ -73,10 +74,10 @@ class IvySeerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                (PendingInteraction.RevealAnyNumberOfCardsFromHandChoice)
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice)
                         gd.interaction.activeInteraction();
-        assertThat(choice.validCardIds()).containsExactly(greenCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(greenCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of());
 
@@ -98,10 +99,10 @@ class IvySeerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                (PendingInteraction.RevealAnyNumberOfCardsFromHandChoice)
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice)
                         gd.interaction.activeInteraction();
-        assertThat(choice.validCardIds()).containsExactly(firstGreenCard.getId(), secondGreenCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(firstGreenCard.getId(), secondGreenCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(firstGreenCard.getId()));
 

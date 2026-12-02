@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.b.BrineSeer;
 import com.github.laxika.magicalvibes.cards.f.FlameJet;
 import com.github.laxika.magicalvibes.cards.h.HulkingOgre;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -33,10 +34,10 @@ class CinderSeerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                (PendingInteraction.RevealAnyNumberOfCardsFromHandChoice)
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice)
                         gd.interaction.activeInteraction();
-        assertThat(choice.validCardIds()).containsExactly(firstRedCard.getId(), secondRedCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(firstRedCard.getId(), secondRedCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(firstRedCard.getId(), secondRedCard.getId()));
 
@@ -130,10 +131,10 @@ class CinderSeerTest extends BaseCardTest {
         harness.setHand(player1, List.of(replacement));
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                (PendingInteraction.RevealAnyNumberOfCardsFromHandChoice)
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice)
                         gd.interaction.activeInteraction();
-        assertThat(choice.validCardIds()).containsExactly(replacement.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(replacement.getId());
         harness.handleMultipleCardsChosen(player1, List.of(replacement.getId()));
         harness.assertLife(player2, 19);
     }

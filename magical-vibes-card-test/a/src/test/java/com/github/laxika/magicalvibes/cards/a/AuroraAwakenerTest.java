@@ -32,12 +32,12 @@ class AuroraAwakenerTest extends BaseCardTest {
 
         castAuroraAwakener();
 
-        PendingInteraction.LibraryRevealChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.allCards()).extracting(Card::getId)
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(bears.getId(), forest.getId());
+        assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getId)
                 .containsExactly(shock.getId(), bears.getId(), forest.getId());
-        assertThat(choice.validCardIds()).containsExactly(bears.getId(), forest.getId());
     }
 
     @Test
@@ -134,9 +134,9 @@ class AuroraAwakenerTest extends BaseCardTest {
 
         castAuroraAwakener();
 
-        PendingInteraction.LibraryRevealChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
-        assertThat(choice.allCards()).extracting(Card::getId).containsExactly(bears.getId());
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(bears.getId());
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getId)
                 .containsExactly(forest.getId());
@@ -169,9 +169,9 @@ class AuroraAwakenerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AirElemental());
         harness.passBothPriorities();
 
-        PendingInteraction.LibraryRevealChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
-        assertThat(choice.allCards()).extracting(Card::getId)
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.cards()).extracting(Card::getId)
                 .containsExactly(bears.getId(), forest.getId());
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), forest.getId()));
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();

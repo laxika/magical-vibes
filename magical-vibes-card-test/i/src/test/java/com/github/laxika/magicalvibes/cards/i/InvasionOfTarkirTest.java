@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.r.RavenousSailback;
 import com.github.laxika.magicalvibes.cards.z.ZurgoAndOjutai;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport;
@@ -34,9 +35,9 @@ class InvasionOfTarkirTest extends BaseCardTest {
         gs.playCard(gd, player1, 0, 0, null, null);
         resolveAllTriggers();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice reveal =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
-        assertThat(reveal.validCardIds()).containsExactly(dragon.getId());
+        PendingInteraction.MultiGraveyardChoice reveal =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(reveal.cards()).extracting(Card::getId).containsExactly(dragon.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(dragon.getId()));
 

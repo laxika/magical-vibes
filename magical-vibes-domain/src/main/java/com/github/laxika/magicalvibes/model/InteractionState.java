@@ -83,7 +83,7 @@ public class InteractionState {
                     reveal.playerId(), reveal.validCardIds(), reveal.cardName(), reveal.manaAbilityContext(),
                     reveal.activatedAbilityContext(), reveal.eachPlayerRevealContext(),
                     reveal.amplifyEntry() == null ? null : reveal.amplifyEntry().deepCopy(),
-                    reveal.duplicateManaValueRevealContext(), reveal.countedCardIds());
+                    reveal.duplicateManaValueRevealContext());
         }
         if (activeInteraction instanceof PendingInteraction.ColorChoice choice
                 && choice.context() instanceof ChoiceContext.CardNameChoice nameChoice

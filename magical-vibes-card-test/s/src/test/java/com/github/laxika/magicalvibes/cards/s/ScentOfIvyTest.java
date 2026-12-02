@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.AncientSilverback;
 import com.github.laxika.magicalvibes.cards.b.BraidwoodCup;
 import com.github.laxika.magicalvibes.cards.f.FlameJet;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -30,10 +31,10 @@ class ScentOfIvyTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, silverback.getId());
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(greenCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(greenCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(greenCard.getId()));
 
@@ -66,10 +67,10 @@ class ScentOfIvyTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, silverback.getId());
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(greenCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(greenCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of());
 
@@ -89,10 +90,10 @@ class ScentOfIvyTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, silverback.getId());
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(firstGreenCard.getId(), secondGreenCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(firstGreenCard.getId(), secondGreenCard.getId());
 
         harness.handleMultipleCardsChosen(player1,
                 List.of(firstGreenCard.getId(), secondGreenCard.getId()));

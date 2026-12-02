@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -9,6 +11,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -17,8 +20,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({CabalInterrogator.class, CabalConditioning.class})
 class CabalInterrogatorTest extends BaseCardTest {
 
-    private PendingInteraction.RevealCardsDiscardChoice activeChoice() {
-        return gd.interaction.activeInteraction(PendingInteraction.RevealCardsDiscardChoice.class);
+    private PendingInteraction.MultiGraveyardChoice activeChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+    }
+
+    private void chooseFromHand(Player chooser, int... handIndices) {
+        List<Card> hand = gd.playerHands.get(chooser.getId());
+        harness.handleMultipleCardsChosen(chooser,
+                Arrays.stream(handIndices).mapToObj(index -> hand.get(index).getId()).toList());
+    }
+
+    private void chooseRevealed(Player chooser, int index) {
+        harness.handleMultipleCardsChosen(chooser, List.of(activeChoice().cards().get(index).getId()));
     }
 
     private Permanent readyInterrogator() {
@@ -40,15 +53,13 @@ class CabalInterrogatorTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, player2.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.RevealCardsDiscardChoice reveal = activeChoice();
+        PendingInteraction.MultiGraveyardChoice reveal = activeChoice();
         assertThat(reveal).isNotNull();
-        assertThat(reveal.revealStage()).isTrue();
-        assertThat(reveal.decidingPlayerId()).isEqualTo(player2.getId());
-        assertThat(reveal.remainingCount()).isEqualTo(2);
+        assertThat(reveal.playerId()).isEqualTo(player2.getId());
+        assertThat(reveal.maxCount()).isEqualTo(2);
 
-        harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 1);
-        harness.handleCardChosen(player1, 1);
+        chooseFromHand(player2, 0, 1);
+        chooseRevealed(player1, 1);
 
         assertThat(interrogator.isTapped()).isTrue();
         harness.assertInGraveyard(player2, "Cabal Conditioning");
@@ -67,15 +78,6 @@ class CabalInterrogatorTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, player2.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.RevealCardsDiscardChoice choice = activeChoice();
-        assertThat(choice).isNotNull();
-        assertThat(choice.revealStage()).isFalse();
-        assertThat(choice.decidingPlayerId()).isEqualTo(player1.getId());
-        assertThat(choice.remainingCount()).isEqualTo(1);
-        assertThat(choice.validIndices()).containsExactly(0);
-
-        harness.handleCardChosen(player1, 0);
-
         assertThat(interrogator.isTapped()).isTrue();
         harness.assertInGraveyard(player2, "Cabal Conditioning");
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
@@ -92,14 +94,6 @@ class CabalInterrogatorTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, player1.getId());
         harness.passBothPriorities();
-
-        PendingInteraction.RevealCardsDiscardChoice choice = activeChoice();
-        assertThat(choice).isNotNull();
-        assertThat(choice.revealStage()).isFalse();
-        assertThat(choice.decidingPlayerId()).isEqualTo(player1.getId());
-        assertThat(choice.remainingCount()).isEqualTo(1);
-
-        harness.handleCardChosen(player1, 0);
 
         assertThat(interrogator.isTapped()).isTrue();
         harness.assertInGraveyard(player1, "Cabal Conditioning");
@@ -144,6 +138,7 @@ class CabalInterrogatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty target hand resolves without a choice")
     void emptyHandResolvesWithoutAChoice() {
         harness.setHand(player2, List.of());
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -159,6 +154,7 @@ class CabalInterrogatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The target chooses which cards to reveal and the controller chooses only among those")
     void targetChoosesSubsetAndControllerChoosesOnlyFromThatSubset() {
         CabalConditioning hidden = new CabalConditioning();
         CabalInterrogator revealed = new CabalInterrogator();
@@ -169,14 +165,9 @@ class CabalInterrogatorTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, player2.getId());
         harness.passBothPriorities();
-        harness.handleCardChosen(player2, 1);
-
-        assertThat(activeChoice().decidingPlayerId()).isEqualTo(player1.getId());
-        assertThat(activeChoice().revealedCardIds()).containsExactly(revealed.getId());
-        assertThat(activeChoice().validIndices()).containsExactly(0);
-        assertThatThrownBy(() -> harness.handleCardChosen(player1, 1))
-                .isInstanceOf(IllegalStateException.class);
-        harness.handleCardChosen(player1, 0);
+        assertThat(activeChoice().playerId()).isEqualTo(player2.getId());
+        assertThat(activeChoice().cards()).extracting(Card::getId).containsExactly(hidden.getId(), revealed.getId());
+        chooseFromHand(player2, 1);
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(hidden);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(revealed);
@@ -184,6 +175,7 @@ class CabalInterrogatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be activated outside a main phase")
     void cannotActivateOutsideMainPhase() {
         Permanent interrogator = readyInterrogator();
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -195,6 +187,7 @@ class CabalInterrogatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be activated while another ability is on the stack")
     void cannotActivateWhileAnotherAbilityIsOnTheStack() {
         readyInterrogator();
         Permanent second = addCreatureReady(player1, new CabalInterrogator());
@@ -207,6 +200,7 @@ class CabalInterrogatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A newly entered Interrogator cannot pay its tap cost")
     void newlyEnteredInterrogatorCannotPayTheTapCost() {
         harness.addToBattlefield(player1, new CabalInterrogator());
         harness.forceActivePlayer(player1);

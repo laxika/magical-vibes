@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.c.ChimeOfNight;
 import com.github.laxika.magicalvibes.cards.f.FlameJet;
 import com.github.laxika.magicalvibes.cards.t.TwistedExperiment;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -33,10 +34,10 @@ class ScentOfNightshadeTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, creature.getId());
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(blackCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(blackCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(blackCard.getId()));
 
@@ -67,10 +68,10 @@ class ScentOfNightshadeTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, creature.getId());
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(blackCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(blackCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of());
 
@@ -101,10 +102,10 @@ class ScentOfNightshadeTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, creature.getId());
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(firstBlackCard.getId(), secondBlackCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(firstBlackCard.getId(), secondBlackCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(firstBlackCard.getId(), secondBlackCard.getId()));
 

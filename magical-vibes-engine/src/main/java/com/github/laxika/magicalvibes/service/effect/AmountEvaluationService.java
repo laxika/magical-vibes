@@ -3433,30 +3433,15 @@ public class AmountEvaluationService {
     private int countColorManaSymbolsInRevealedCards(
             GameData gameData, ColorManaSymbolsInRevealedCards amount, AmountContext ctx) {
         if (ctx.stackEntry() == null) return 0;
-        List<MovedCard> revealedThisWay = ctx.stackEntry().getResolutionResults().outcome(StepKind.REVEAL).movedCards();
-        if (!revealedThisWay.isEmpty()) {
-            int symbols = 0;
-            for (MovedCard shown : revealedThisWay) {
-                Card card = gameQueryService.findCardById(gameData, shown.cardId());
-                ManaCost cost = card == null ? null : gameData.manaCostOf(card);
-                if (cost != null) {
-                    symbols += cost.countColorSymbols(amount.color());
-                }
-            }
-            return symbols;
-        }
-        List<Card> hand = gameData.playerHands.get(ctx.controllerId());
-        if (hand == null) return 0;
-        List<UUID> revealedIds = ctx.stackEntry().getEventCardIds();
-        int total = 0;
-        for (Card card : hand) {
-            if (!revealedIds.contains(card.getId())) continue;
-            ManaCost cost = gameData.manaCostOf(card);
+        int symbols = 0;
+        for (MovedCard shown : ctx.stackEntry().getResolutionResults().outcome(StepKind.REVEAL).movedCards()) {
+            Card card = gameQueryService.findCardById(gameData, shown.cardId());
+            ManaCost cost = card == null ? null : gameData.manaCostOf(card);
             if (cost != null) {
-                total += cost.countColorSymbols(amount.color());
+                symbols += cost.countColorSymbols(amount.color());
             }
         }
-        return total;
+        return symbols;
     }
 
     private int countHandCards(GameData gameData, CardsInHand count, AmountContext ctx) {

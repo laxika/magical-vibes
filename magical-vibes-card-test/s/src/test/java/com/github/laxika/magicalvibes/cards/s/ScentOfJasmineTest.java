@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.v.VoiceOfDuty;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -56,10 +57,10 @@ class ScentOfJasmineTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0);
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(firstWhiteCard.getId(), secondWhiteCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(firstWhiteCard.getId(), secondWhiteCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(firstWhiteCard.getId()));
 
@@ -77,10 +78,10 @@ class ScentOfJasmineTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0);
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(secondSpell.getId(), whiteCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(secondSpell.getId(), whiteCard.getId());
         harness.handleMultipleCardsChosen(player1, List.of(secondSpell.getId(), whiteCard.getId()));
 
         harness.assertLife(player1, 24);
@@ -106,10 +107,10 @@ class ScentOfJasmineTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0);
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(whiteCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(whiteCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of());
 

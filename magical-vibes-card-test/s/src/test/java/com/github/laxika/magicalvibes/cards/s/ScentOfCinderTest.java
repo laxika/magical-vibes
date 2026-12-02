@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.c.CinderSeer;
 import com.github.laxika.magicalvibes.cards.f.FlameJet;
 import com.github.laxika.magicalvibes.cards.g.GoblinBerserker;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -34,10 +35,10 @@ class ScentOfCinderTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                (PendingInteraction.RevealAnyNumberOfCardsFromHandChoice)
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice)
                         gd.interaction.activeInteraction();
-        assertThat(choice.validCardIds()).containsExactly(firstRedCard.getId(), secondRedCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(firstRedCard.getId(), secondRedCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(firstRedCard.getId(), secondRedCard.getId()));
 

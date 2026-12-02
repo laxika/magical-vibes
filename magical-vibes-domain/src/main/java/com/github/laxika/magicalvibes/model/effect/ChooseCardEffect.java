@@ -150,7 +150,15 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
 
     /** "[Count] [label]": when there are no more than that, those are the ones. */
     public static ChooseCardEffect exactly(CardSubject cards, int count, String label) {
-        return new ChooseCardEffect(cards, label, false, new Fixed(count), false, List.of());
+        return exactly(cards, new Fixed(count), label);
+    }
+
+    /**
+     * "Reveals X cards from their hand", "where X is the number of Faeries you control": {@link
+     * #exactly(CardSubject, int, String)} of a number worked out as the step resolves.
+     */
+    public static ChooseCardEffect exactly(CardSubject cards, DynamicAmount count, String label) {
+        return new ChooseCardEffect(cards, label, false, count, false, List.of());
     }
 
     /** "A creature card and a land card": one card for each quality, a lone one taken unasked. */

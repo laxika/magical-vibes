@@ -9,10 +9,14 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.RevealAnyNumberOfCardsFromHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 
 @CardRegistration(set = "MOM", collectorNumber = "149")
 public class InvasionOfTarkir extends Card {
@@ -21,8 +25,12 @@ public class InvasionOfTarkir extends Card {
         setBackFaceCard(new DefiantThundermaw());
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new RevealAnyNumberOfCardsFromHandEffect(new CardSubtypePredicate(CardSubtype.DRAGON)),
-                new QueueReflexiveAbilityEffect(DealDamageEffect.toAnyOtherTarget(new Sum(new Fixed(2), new EventValue()))));
+                ChooseCardEffect.upTo(Subjects.cardsInYourHand(new CardSubtypePredicate(CardSubtype.DRAGON)),
+                        Integer.MAX_VALUE, "Dragon cards to reveal from your hand"),
+                RevealCardsFromHandEffect.cards(Subjects.you(), Subjects.cardsThisWay(StepKind.CHOOSE)),
+                QueueReflexiveAbilityEffect.withEventValue(
+                        DealDamageEffect.toAnyOtherTarget(new Sum(new Fixed(2), new EventValue())),
+                        new AmountThisWay(StepKind.REVEAL)));
     }
 
     @Override

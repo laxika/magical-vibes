@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.s.ScentOfCinder;
 import com.github.laxika.magicalvibes.cards.s.SerraAdvocate;
 import com.github.laxika.magicalvibes.cards.v.VoiceOfDuty;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -99,10 +100,10 @@ class JasmineSeerTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(revealedCard.getId(), hiddenCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(revealedCard.getId(), hiddenCard.getId());
         harness.handleMultipleCardsChosen(player1, List.of(revealedCard.getId()));
 
         harness.assertLife(player1, 22);

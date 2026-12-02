@@ -4,13 +4,16 @@ import com.github.laxika.magicalvibes.cards.b.BlackKnight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,8 +22,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({DiscipleOfPhenax.class, BlackKnight.class, GrizzlyBears.class, HillGiant.class, DarkBetrayal.class})
 class DiscipleOfPhenaxTest extends BaseCardTest {
 
-    private PendingInteraction.RevealCardsDiscardChoice activeChoice() {
-        return gd.interaction.activeInteraction(PendingInteraction.RevealCardsDiscardChoice.class);
+    private PendingInteraction.MultiGraveyardChoice activeChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+    }
+
+    private void chooseFromHand(Player chooser, int... handIndices) {
+        List<Card> hand = gd.playerHands.get(chooser.getId());
+        harness.handleMultipleCardsChosen(chooser,
+                Arrays.stream(handIndices).mapToObj(index -> hand.get(index).getId()).toList());
+    }
+
+    private void chooseRevealed(Player chooser, int index) {
+        harness.handleMultipleCardsChosen(chooser, List.of(activeChoice().cards().get(index).getId()));
     }
 
     private void castDisciple() {
@@ -39,15 +52,14 @@ class DiscipleOfPhenaxTest extends BaseCardTest {
 
         castDisciple();
 
-        PendingInteraction.RevealCardsDiscardChoice reveal = activeChoice();
-        assertThat(reveal.revealStage()).isTrue();
-        assertThat(reveal.remainingCount()).isEqualTo(2);
+        PendingInteraction.MultiGraveyardChoice reveal = activeChoice();
+        assertThat(reveal.playerId()).isEqualTo(player2.getId());
+        assertThat(reveal.maxCount()).isEqualTo(2);
 
-        harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 1);
+        chooseFromHand(player2, 0, 1);
 
-        assertThat(activeChoice().revealStage()).isFalse();
-        harness.handleCardChosen(player1, 1);
+        assertThat(activeChoice().playerId()).isEqualTo(player1.getId());
+        chooseRevealed(player1, 1);
 
         harness.assertInGraveyard(player2, "Hill Giant");
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
@@ -62,12 +74,9 @@ class DiscipleOfPhenaxTest extends BaseCardTest {
 
         castDisciple();
 
-        assertThat(activeChoice().remainingCount()).isEqualTo(4);
-        harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 1);
-        harness.handleCardChosen(player2, 2);
-        harness.handleCardChosen(player2, 3);
-        harness.handleCardChosen(player1, 0);
+        assertThat(activeChoice().maxCount()).isEqualTo(4);
+        chooseFromHand(player2, 0, 1, 2, 3);
+        chooseRevealed(player1, 0);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(4);
     }
@@ -86,15 +95,12 @@ class DiscipleOfPhenaxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A hand no larger than the devotion is revealed in full and its lone card discarded")
     void revealsEntireSmallHandAndDiscardsOneCard() {
         DiscipleOfPhenax card = new DiscipleOfPhenax();
         harness.setHand(player2, List.of(card));
 
         castDisciple();
-
-        assertThat(activeChoice().revealStage()).isFalse();
-        assertThat(activeChoice().revealedCardIds()).containsExactly(card.getId());
-        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(card);
@@ -102,6 +108,7 @@ class DiscipleOfPhenaxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty target hand needs no choice")
     void emptyHandDoesNotRequireAChoice() {
         harness.setHand(player2, List.of());
 
@@ -113,6 +120,7 @@ class DiscipleOfPhenaxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability can target its controller")
     void canTargetItsController() {
         DiscipleOfPhenax card = new DiscipleOfPhenax();
         harness.setHand(player1, List.of(new DiscipleOfPhenax(), card));
@@ -122,14 +130,12 @@ class DiscipleOfPhenaxTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(activeChoice().revealStage()).isFalse();
-        harness.handleCardChosen(player1, 0);
-
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(card);
     }
 
     @Test
+    @DisplayName("Devotion is counted as the ability resolves, after the Disciple left")
     void sourceLeavingBeforeResolutionReducesDevotionToZero() {
         DiscipleOfPhenax card = new DiscipleOfPhenax();
         harness.setHand(player2, List.of(new DarkBetrayal(), card));
@@ -151,7 +157,8 @@ class DiscipleOfPhenaxTest extends BaseCardTest {
     }
 
     @Test
-    void discardChoiceUsesRevealedOrderAndIgnoresOpponentsDevotion() {
+    @DisplayName("The controller discards one of the revealed cards; an opponent's devotion doesn't count")
+    void discardChoiceIsAmongRevealedCardsAndIgnoresOpponentsDevotion() {
         DiscipleOfPhenax hidden = new DiscipleOfPhenax();
         DiscipleOfPhenax chosen = new DiscipleOfPhenax();
         DiscipleOfPhenax other = new DiscipleOfPhenax();
@@ -160,11 +167,10 @@ class DiscipleOfPhenaxTest extends BaseCardTest {
 
         castDisciple();
 
-        assertThat(activeChoice().remainingCount()).isEqualTo(2);
-        harness.handleCardChosen(player2, 2);
-        harness.handleCardChosen(player2, 1);
-        assertThat(activeChoice().revealedCardIds()).containsExactly(other.getId(), chosen.getId());
-        harness.handleCardChosen(player1, 1);
+        assertThat(activeChoice().maxCount()).isEqualTo(2);
+        chooseFromHand(player2, 2, 1);
+        assertThat(activeChoice().cards()).extracting(Card::getId).containsExactly(chosen.getId(), other.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(chosen);
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(hidden, other);

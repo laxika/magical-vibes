@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.x;
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -44,10 +45,11 @@ class XyruSpecterTest extends BaseCardTest {
         resolveCombatAndTrigger();
         harness.handleListChoice(player2, "Challenge");
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice revealChoice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.MultiGraveyardChoice revealChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(revealChoice.playerId()).isEqualTo(player1.getId());
-        assertThat(revealChoice.validCardIds()).containsExactly(firstBlackCard.getId(), secondBlackCard.getId());
+        assertThat(revealChoice.cards()).extracting(Card::getId)
+                .containsExactly(firstBlackCard.getId(), secondBlackCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(firstBlackCard.getId(), secondBlackCard.getId()));
 
@@ -132,8 +134,8 @@ class XyruSpecterTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A challenge permits revealing nonblack cards, but one black card is insufficient")
-    void mixedRevealWithOneBlackCardDoesNotDiscard() {
+    @DisplayName("Only black cards are offered to show, and one black card is insufficient")
+    void oneBlackCardAmongNonblackCardsDoesNotDiscard() {
         addAttackingSpecter();
         DarkRitual blackCard = new DarkRitual();
         Forest nonblackCard = new Forest();
@@ -143,10 +145,10 @@ class XyruSpecterTest extends BaseCardTest {
         resolveCombatAndTrigger();
         harness.handleListChoice(player2, "Challenge");
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
-        assertThat(choice.validCardIds()).containsExactly(blackCard.getId(), nonblackCard.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(blackCard.getId(), nonblackCard.getId()));
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(blackCard.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(blackCard.getId()));
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
@@ -155,26 +157,27 @@ class XyruSpecterTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Revealing two black cards alongside a nonblack card still wins the challenge")
-    void mixedRevealWithTwoBlackCardsDiscardsTwo() {
+    @DisplayName("Showing two of three black cards wins the challenge")
+    void showingTwoOfThreeBlackCardsDiscardsTwo() {
         addAttackingSpecter();
         DarkRitual firstBlackCard = new DarkRitual();
         DarkRitual secondBlackCard = new DarkRitual();
-        Forest nonblackCard = new Forest();
-        harness.setHand(player1, List.of(firstBlackCard, secondBlackCard, nonblackCard));
+        DarkRitual thirdBlackCard = new DarkRitual();
+        harness.setHand(player1, List.of(firstBlackCard, secondBlackCard, thirdBlackCard));
         harness.setHand(player2, List.of(new Forest(), new GrizzlyBears(), new Forest()));
 
         resolveCombatAndTrigger();
         harness.handleListChoice(player2, "Challenge");
-        harness.handleMultipleCardsChosen(player1,
-                List.of(firstBlackCard.getId(), secondBlackCard.getId(), nonblackCard.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).maxCount())
+                .isEqualTo(2);
+        harness.handleMultipleCardsChosen(player1, List.of(firstBlackCard.getId(), thirdBlackCard.getId()));
         harness.handleCardChosen(player2, 0);
         harness.handleCardChosen(player2, 0);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(2);
         assertThat(gd.playerHands.get(player1.getId()))
-                .containsExactly(firstBlackCard, secondBlackCard, nonblackCard);
+                .containsExactly(firstBlackCard, secondBlackCard, thirdBlackCard);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

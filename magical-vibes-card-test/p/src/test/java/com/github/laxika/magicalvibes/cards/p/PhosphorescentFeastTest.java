@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.t.Tarmogoyf;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -71,7 +72,7 @@ class PhosphorescentFeastTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
 
         harness.assertLife(player1, 20);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
     }
 
     @Test
@@ -81,7 +82,7 @@ class PhosphorescentFeastTest extends BaseCardTest {
         harness.setHand(player1, List.of(new PhosphorescentFeast(), new PhosphorescentFeast()));
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
         harness.handleMultipleCardsChosen(player1, List.of());
 
         harness.assertLife(player1, 20);
@@ -96,7 +97,7 @@ class PhosphorescentFeastTest extends BaseCardTest {
         harness.setHand(player1, List.of(new PhosphorescentFeast(), revealed, new Tarmogoyf()));
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
         harness.handleMultipleCardsChosen(player1, List.of(revealed.getId()));
 
         harness.assertLife(player1, 26);

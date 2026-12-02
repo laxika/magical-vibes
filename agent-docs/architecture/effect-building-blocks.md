@@ -226,6 +226,12 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   sacrificed by that controller, all as one event (CR 701.21a, 101.4) and one SACRIFICE step. A departure batch of several permanents is
   one sacrifice event per player (`DepartureService` keeps `simultaneousSacrificeDepth` up while it departs), so "whenever you sacrifice
   one or more permanents" fires once. `RegenerateEffect.each(subject)` (P7): a plain shield on each permanent of a set (CR 701.19a).
+- Hand reveals of a player's choice (entry 16 P8): "reveal any number of [filter] cards in your hand" is `ChooseCardEffect.upTo(
+  cardsInYourHand(filter), Integer.MAX_VALUE, ...)` + `RevealCardsFromHandEffect.cards(you(), cardsThisWay(CHOOSE))`, its count
+  `new AmountThisWay(StepKind.REVEAL)`; "target player reveals X cards from their hand. You choose one of them. That player discards that
+  card" is `ChooseCardEffect.exactly(cardsInHands(p, null), X, ...).by(p)` + the reveal + `ChooseCardEffect.oneOf(revealedThisWay(), ...)`
+  + `DiscardCardsEffect(cardsThisWay(CHOOSE))`. Only a mana ability keeps `RevealAnyNumberOfCardsFromHandEffect` (no stack, no steps).
+  `ChooseCardTypeAtResolutionEffect.oneOf(types)` offers only those card types ("choose creature or land").
 - `PutCardsOntoBattlefieldEffect` (run R2): "return this card / it to the battlefield" over `sourceObjectCard()` (a copy returns its
   copying card), "that card" over `triggeringCards()`; `withCounters(kind, DynamicAmount)` worked out once before any card moves (CR 608.2h);
   a later step names the returned permanent with `returnedThisResolution()`.
@@ -346,7 +352,7 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 
 **Steps, choices and readers:**
 
-- `ChooseCardEffect` (`oneOf`, `upTo`, `oneOfEach`, `atRandom`, `fromEachOwner()`, a chooser `.by(...)`) records CHOOSE over cards;
+- `ChooseCardEffect` (`oneOf`, `upTo`, `exactly` (a number or a `DynamicAmount`), `oneOfEach`, `atRandom`, `fromEachOwner()`, a chooser `.by(...)`) records CHOOSE over cards;
   `ChoosePermanentsEffect` (`exactly`, `upTo`, `anyNumber`, `atRandom`, `chosenBy(player)`, `oneForEach`, `eachChoosesOne`, `forEachVote`, `toSacrifice()`
   (only candidates the chooser could sacrifice, CR 608.2d, 701.21a; a `MayEffect` it leads isn't asked when none could be,
   `ChoosePermanentsEffectHandler.couldSacrificeAny`), `toBeSacrificedBy(player)` (another player chooses which of their

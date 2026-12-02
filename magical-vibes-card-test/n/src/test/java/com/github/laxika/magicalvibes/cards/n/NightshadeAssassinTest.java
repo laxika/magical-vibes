@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.f.FungalReaches;
 import com.github.laxika.magicalvibes.cards.h.HauntingHymn;
 import com.github.laxika.magicalvibes.cards.h.HavenwoodWurm;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -34,10 +35,10 @@ class NightshadeAssassinTest extends BaseCardTest {
         harness.castCreature(player1, 0, 0, wurm.getId());
         resolveAllTriggers();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                (PendingInteraction.RevealAnyNumberOfCardsFromHandChoice)
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice)
                         gd.interaction.activeInteraction();
-        assertThat(choice.validCardIds()).containsExactly(blackCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(blackCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(blackCard.getId()));
 
@@ -59,10 +60,10 @@ class NightshadeAssassinTest extends BaseCardTest {
         harness.castCreature(player1, 0, 0, wurm.getId());
         resolveAllTriggers();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                (PendingInteraction.RevealAnyNumberOfCardsFromHandChoice)
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice)
                         gd.interaction.activeInteraction();
-        assertThat(choice.validCardIds()).containsExactly(firstBlackCard.getId(), secondBlackCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(firstBlackCard.getId(), secondBlackCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(firstBlackCard.getId(), secondBlackCard.getId()));
 
@@ -131,10 +132,10 @@ class NightshadeAssassinTest extends BaseCardTest {
         harness.castCreature(player1, 0, 0, wurm.getId());
         resolveAllTriggers();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                (PendingInteraction.RevealAnyNumberOfCardsFromHandChoice)
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice)
                         gd.interaction.activeInteraction();
-        assertThat(choice.validCardIds()).containsExactly(blackCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(blackCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of());
 

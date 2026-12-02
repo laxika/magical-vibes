@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -11,6 +13,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,12 +28,11 @@ class KlawSonicSubjugatorTest extends BaseCardTest {
         harness.setHand(player2, List.of(new GrizzlyBears(), new HillGiant()));
         castKlaw(player2.getId());
 
-        PendingInteraction.RevealCardsDiscardChoice reveal = activeChoice();
-        assertThat(reveal.revealStage()).isTrue();
-        assertThat(reveal.remainingCount()).isEqualTo(1);
+        PendingInteraction.MultiGraveyardChoice reveal = activeChoice();
+        assertThat(reveal.playerId()).isEqualTo(player2.getId());
+        assertThat(reveal.maxCount()).isEqualTo(1);
 
-        harness.handleCardChosen(player2, 1);
-        harness.handleCardChosen(player1, 0);
+        chooseFromHand(player2, 1);
 
         harness.assertInGraveyard(player2, "Hill Giant");
         assertThat(gd.playerHands.get(player2.getId()))
@@ -47,14 +49,12 @@ class KlawSonicSubjugatorTest extends BaseCardTest {
                 new GrizzlyBears(), new HillGiant(), new GrizzlyBears(), new HillGiant()));
         castKlaw(player2.getId());
 
-        PendingInteraction.RevealCardsDiscardChoice reveal = activeChoice();
-        assertThat(reveal.revealStage()).isTrue();
-        assertThat(reveal.remainingCount()).isEqualTo(3);
+        PendingInteraction.MultiGraveyardChoice reveal = activeChoice();
+        assertThat(reveal.playerId()).isEqualTo(player2.getId());
+        assertThat(reveal.maxCount()).isEqualTo(3);
 
-        harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 1);
-        harness.handleCardChosen(player2, 2);
-        harness.handleCardChosen(player1, 2);
+        chooseFromHand(player2, 0, 1, 2);
+        chooseRevealed(player1, 2);
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
         assertThat(gd.playerHands.get(player2.getId())).hasSize(3);
@@ -80,10 +80,9 @@ class KlawSonicSubjugatorTest extends BaseCardTest {
         harness.setHand(player2, List.of(new GrizzlyBears(), new Shock()));
         castKlaw(player2.getId());
 
-        assertThat(activeChoice().revealStage()).isFalse();
-        assertThat(activeChoice().decidingPlayerId()).isEqualTo(player1.getId());
-        assertThat(activeChoice().revealedCardIds()).hasSize(2);
-        harness.handleCardChosen(player1, 1);
+        assertThat(activeChoice().playerId()).isEqualTo(player1.getId());
+        assertThat(activeChoice().cards()).hasSize(2);
+        chooseRevealed(player1, 1);
 
         harness.assertInGraveyard(player2, "Shock");
         harness.assertInHand(player2, "Grizzly Bears");
@@ -109,9 +108,8 @@ class KlawSonicSubjugatorTest extends BaseCardTest {
         harness.setHand(player2, List.of(new GrizzlyBears(), new Shock()));
         castKlaw(player2.getId());
 
-        assertThat(activeChoice().remainingCount()).isEqualTo(1);
-        harness.handleCardChosen(player2, 1);
-        harness.handleCardChosen(player1, 0);
+        assertThat(activeChoice().maxCount()).isEqualTo(1);
+        chooseFromHand(player2, 1);
 
         harness.assertInGraveyard(player2, "Shock");
         harness.assertInHand(player2, "Grizzly Bears");
@@ -127,9 +125,8 @@ class KlawSonicSubjugatorTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(activeChoice().remainingCount()).isEqualTo(1);
-        harness.handleCardChosen(player1, 1);
-        harness.handleCardChosen(player1, 0);
+        assertThat(activeChoice().maxCount()).isEqualTo(1);
+        chooseFromHand(player1, 1);
 
         harness.assertInGraveyard(player1, "Shock");
         harness.assertInHand(player1, "Grizzly Bears");
@@ -148,18 +145,27 @@ class KlawSonicSubjugatorTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
         harness.passBothPriorities();
 
-        assertThat(activeChoice().remainingCount()).isEqualTo(2);
-        harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 2);
-        harness.handleCardChosen(player1, 1);
+        assertThat(activeChoice().maxCount()).isEqualTo(2);
+        chooseFromHand(player2, 0, 2);
+        chooseRevealed(player1, 1);
 
         harness.assertInGraveyard(player2, "Shock");
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
         harness.assertInHand(player2, "Hill Giant");
     }
 
-    private PendingInteraction.RevealCardsDiscardChoice activeChoice() {
-        return gd.interaction.activeInteraction(PendingInteraction.RevealCardsDiscardChoice.class);
+    private PendingInteraction.MultiGraveyardChoice activeChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+    }
+
+    private void chooseFromHand(Player chooser, int... handIndices) {
+        List<Card> hand = gd.playerHands.get(chooser.getId());
+        harness.handleMultipleCardsChosen(chooser,
+                Arrays.stream(handIndices).mapToObj(index -> hand.get(index).getId()).toList());
+    }
+
+    private void chooseRevealed(Player chooser, int index) {
+        harness.handleMultipleCardsChosen(chooser, List.of(activeChoice().cards().get(index).getId()));
     }
 
     private void castKlaw(java.util.UUID targetPlayerId) {

@@ -24,7 +24,8 @@ public class ChooseCardTypeAtResolutionEffectHandler implements NormalEffectHand
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         if (gameData.chosenSpellCardType == null) {
             gameData.rerunCurrentEffectAfterInteraction = true;
-            playerInputService.beginSpellCardTypeChoice(gameData, entry.getControllerId());
+            playerInputService.beginSpellCardTypeChoice(gameData, entry.getControllerId(),
+                    ((ChooseCardTypeAtResolutionEffect) effect).allowedTypes());
             return;
         }
         gameData.rerunCurrentEffectAfterInteraction = false;

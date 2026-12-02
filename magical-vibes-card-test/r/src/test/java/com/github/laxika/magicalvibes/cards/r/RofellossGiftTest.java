@@ -33,10 +33,10 @@ class RofellossGiftTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice reveal =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.MultiGraveyardChoice reveal =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(reveal).isNotNull();
-        assertThat(reveal.validCardIds()).containsExactly(greenCard.getId());
+        assertThat(reveal.cards()).extracting(Card::getId).containsExactly(greenCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(greenCard.getId()));
 
@@ -100,10 +100,10 @@ class RofellossGiftTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice reveal =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.MultiGraveyardChoice reveal =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(reveal).isNotNull();
-        assertThat(reveal.validCardIds()).containsExactly(firstGreenCard.getId(), secondGreenCard.getId());
+        assertThat(reveal.cards()).extracting(Card::getId).containsExactly(firstGreenCard.getId(), secondGreenCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(firstGreenCard.getId()));
 
@@ -131,10 +131,10 @@ class RofellossGiftTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice reveal =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.MultiGraveyardChoice reveal =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(reveal).isNotNull();
-        assertThat(reveal.validCardIds()).containsExactly(greenCard.getId());
+        assertThat(reveal.cards()).extracting(Card::getId).containsExactly(greenCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of());
 

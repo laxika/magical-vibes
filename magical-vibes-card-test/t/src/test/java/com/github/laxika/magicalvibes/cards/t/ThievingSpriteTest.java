@@ -1,11 +1,10 @@
 package com.github.laxika.magicalvibes.cards.t;
 
-import com.github.laxika.magicalvibes.model.GameLogEntry;
-
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.s.SpellstutterSprite;
 import com.github.laxika.magicalvibes.cards.w.WoodlandChangeling;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -23,8 +22,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         Tarfire.class, WoodlandChangeling.class})
 class ThievingSpriteTest extends BaseCardTest {
 
-    private PendingInteraction.RevealCardsDiscardChoice activeChoice() {
-        return gd.interaction.activeInteraction(PendingInteraction.RevealCardsDiscardChoice.class);
+    private PendingInteraction.MultiGraveyardChoice activeChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
     }
 
     private void castThievingSprite(java.util.UUID targetPlayerId) {
@@ -32,98 +31,65 @@ class ThievingSpriteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.castCreature(player1, 0, 0, targetPlayerId);
-        harness.passBothPriorities(); // resolve creature spell -> ETB trigger on stack
-        harness.passBothPriorities(); // resolve ETB trigger
+        harness.passBothPriorities();
+        harness.passBothPriorities();
     }
-
-    // ===== X = 1 (only Thieving Sprite is a Faerie), hand larger than X =====
 
     @Test
     @DisplayName("Target reveals one card of their choice, then controller picks it to discard")
     void revealsOneThenControllerDiscards() {
-        harness.setHand(player2, new ArrayList<>(List.of(new GrizzlyBears(), new HillGiant())));
+        GrizzlyBears bears = new GrizzlyBears();
+        HillGiant giant = new HillGiant();
+        harness.setHand(player2, new ArrayList<>(List.of(bears, giant)));
 
         castThievingSprite(player2.getId());
 
-        // Phase 1: target chooses which single card to reveal (X = 1 Faerie — counts itself).
-        PendingInteraction.RevealCardsDiscardChoice reveal = activeChoice();
-        assertThat(reveal).isNotNull();
-        assertThat(reveal.revealStage()).isTrue();
-        assertThat(reveal.decidingPlayerId()).isEqualTo(player2.getId());
-        assertThat(reveal.remainingCount()).isEqualTo(1);
-
-        harness.handleCardChosen(player2, 1); // reveal Hill Giant
-
-        // Phase 2: controller chooses the revealed card for the target to discard.
-        PendingInteraction.RevealCardsDiscardChoice discard = activeChoice();
-        assertThat(discard).isNotNull();
-        assertThat(discard.revealStage()).isFalse();
-        assertThat(discard.decidingPlayerId()).isEqualTo(player1.getId());
-        assertThat(discard.revealedCardIds()).hasSize(1);
-
-        harness.handleCardChosen(player1, 0);
+        PendingInteraction.MultiGraveyardChoice reveal = activeChoice();
+        assertThat(reveal.playerId()).isEqualTo(player2.getId());
+        assertThat(reveal.maxCount()).isEqualTo(1);
+        assertThat(reveal.minCount()).isEqualTo(1);
+        harness.handleMultipleCardsChosen(player2, List.of(giant.getId()));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player2, "Hill Giant");
-        assertThat(gd.playerHands.get(player2.getId()))
-                .singleElement()
-                .matches(c -> c.getName().equals("Grizzly Bears"));
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(bears);
     }
 
-    // ===== Hand already <= X: whole hand revealed, no phase-1 choice =====
-
     @Test
-    @DisplayName("When the hand is not larger than X, every card is revealed and controller picks directly")
+    @DisplayName("When the hand is not larger than X, the whole hand is revealed without a choice")
     void wholeHandRevealedWhenSmall() {
         harness.setHand(player2, new ArrayList<>(List.of(new GrizzlyBears())));
 
         castThievingSprite(player2.getId());
 
-        // Only one card and X = 1 -> skip phase 1, go straight to the discard pick.
-        PendingInteraction.RevealCardsDiscardChoice discard = activeChoice();
-        assertThat(discard).isNotNull();
-        assertThat(discard.revealStage()).isFalse();
-        assertThat(discard.decidingPlayerId()).isEqualTo(player1.getId());
-
-        harness.handleCardChosen(player1, 0);
-
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         harness.assertInGraveyard(player2, "Grizzly Bears");
     }
 
-    // ===== X scales with the number of Faeries controlled =====
-
     @Test
     @DisplayName("With two Faeries, the target reveals two cards and only the chosen one is discarded")
     void twoFaeriesRevealTwo() {
-        harness.addToBattlefield(player1, new SpellstutterSprite()); // second Faerie -> X = 2
-        harness.setHand(player2, new ArrayList<>(List.of(new GrizzlyBears(), new HillGiant(), new GrizzlyBears())));
+        harness.addToBattlefield(player1, new SpellstutterSprite());
+        GrizzlyBears firstBears = new GrizzlyBears();
+        HillGiant giant = new HillGiant();
+        GrizzlyBears secondBears = new GrizzlyBears();
+        harness.setHand(player2, new ArrayList<>(List.of(firstBears, giant, secondBears)));
 
         castThievingSprite(player2.getId());
 
-        PendingInteraction.RevealCardsDiscardChoice reveal = activeChoice();
-        assertThat(reveal).isNotNull();
-        assertThat(reveal.revealStage()).isTrue();
-        assertThat(reveal.remainingCount()).isEqualTo(2);
+        assertThat(activeChoice().maxCount()).isEqualTo(2);
+        harness.handleMultipleCardsChosen(player2, List.of(firstBears.getId(), giant.getId()));
 
-        harness.handleCardChosen(player2, 0); // reveal first card
-        // Still revealing the second card.
-        assertThat(activeChoice().remainingCount()).isEqualTo(1);
-        harness.handleCardChosen(player2, 1); // reveal Hill Giant
-
-        PendingInteraction.RevealCardsDiscardChoice discard = activeChoice();
-        assertThat(discard.revealStage()).isFalse();
-        assertThat(discard.revealedCardIds()).hasSize(2);
-
-        harness.handleCardChosen(player1, 1); // discard the second revealed card (Hill Giant)
+        PendingInteraction.MultiGraveyardChoice discard = activeChoice();
+        assertThat(discard.playerId()).isEqualTo(player1.getId());
+        assertThat(discard.cards()).extracting(Card::getId).containsExactly(firstBears.getId(), giant.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(giant.getId()));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player2, "Hill Giant");
-        // Two cards remain: the other revealed card plus the never-revealed one.
-        assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(firstBears, secondBears);
     }
-
-    // ===== Empty hand =====
 
     @Test
     @DisplayName("Target with an empty hand reveals nothing and no choice is prompted")
@@ -133,55 +99,56 @@ class ThievingSpriteTest extends BaseCardTest {
         castThievingSprite(player2.getId());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("empty"));
+        assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
     }
 
-    // ===== Rejections =====
+    @Test
+    @DisplayName("The controller cannot choose which cards the target reveals")
+    void controllerCannotChooseTheReveal() {
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player2, new ArrayList<>(List.of(bears, new HillGiant())));
+
+        castThievingSprite(player2.getId());
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(bears.getId())))
+                .isInstanceOf(IllegalStateException.class);
+    }
 
     @Test
     @DisplayName("The target cannot make the controller's discard pick")
-    void wrongPlayerCannotDiscardChoose() {
-        harness.setHand(player2, new ArrayList<>(List.of(new GrizzlyBears())));
+    void targetCannotMakeTheDiscardPick() {
+        harness.addToBattlefield(player1, new SpellstutterSprite());
+        GrizzlyBears bears = new GrizzlyBears();
+        HillGiant giant = new HillGiant();
+        harness.setHand(player2, new ArrayList<>(List.of(bears, giant)));
 
         castThievingSprite(player2.getId());
 
-        assertThatThrownBy(() -> harness.handleCardChosen(player2, 0))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Not your turn to choose");
-    }
-
-    @Test
-    @DisplayName("An invalid reveal index is rejected")
-    void invalidRevealIndexRejected() {
-        harness.setHand(player2, new ArrayList<>(List.of(new GrizzlyBears(), new HillGiant())));
-
-        castThievingSprite(player2.getId());
-
-        assertThatThrownBy(() -> harness.handleCardChosen(player2, 5))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid card index");
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of(bears.getId())))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
     @DisplayName("The controller can target themselves and chooses both the reveal and discard")
     void canTargetSelf() {
-        harness.setHand(player1, List.of(new ThievingSprite(), new SpellstutterSprite(), new Tarfire()));
+        harness.addToBattlefield(player1, new SpellstutterSprite());
+        SpellstutterSprite keptSprite = new SpellstutterSprite();
+        Tarfire tarfire = new Tarfire();
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(new ThievingSprite(), keptSprite, tarfire, bears));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.castCreature(player1, 0, player1.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(activeChoice().revealStage()).isTrue();
-        assertThat(activeChoice().decidingPlayerId()).isEqualTo(player1.getId());
-        harness.handleCardChosen(player1, 1);
-        assertThat(activeChoice().revealStage()).isFalse();
-        assertThat(activeChoice().decidingPlayerId()).isEqualTo(player1.getId());
-        harness.handleCardChosen(player1, 0);
+        assertThat(activeChoice().playerId()).isEqualTo(player1.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(keptSprite.getId(), tarfire.getId()));
+        assertThat(activeChoice().playerId()).isEqualTo(player1.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(tarfire.getId()));
 
         harness.assertInGraveyard(player1, "Tarfire");
-        assertThat(gd.playerHands.get(player1.getId())).singleElement()
-                .isInstanceOf(SpellstutterSprite.class);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(keptSprite, bears);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -190,15 +157,16 @@ class ThievingSpriteTest extends BaseCardTest {
     void countsOnlyControlledFaeries() {
         harness.addToBattlefield(player2, new SpellstutterSprite());
         harness.addToBattlefield(player1, new GrizzlyBears());
-        harness.setHand(player2, List.of(new SpellstutterSprite(), new Tarfire()));
+        SpellstutterSprite sprite = new SpellstutterSprite();
+        Tarfire tarfire = new Tarfire();
+        harness.setHand(player2, List.of(sprite, tarfire));
 
         castThievingSprite(player2.getId());
 
-        assertThat(activeChoice().remainingCount()).isEqualTo(1);
-        harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player1, 0);
+        assertThat(activeChoice().maxCount()).isEqualTo(1);
+        harness.handleMultipleCardsChosen(player2, List.of(sprite.getId()));
         harness.assertInGraveyard(player2, "Spellstutter Sprite");
-        assertThat(gd.playerHands.get(player2.getId())).singleElement().isInstanceOf(Tarfire.class);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(tarfire);
     }
 
     @Test
@@ -206,31 +174,34 @@ class ThievingSpriteTest extends BaseCardTest {
     void revealCountLargerThanHand() {
         harness.addToBattlefield(player1, new SpellstutterSprite());
         harness.addToBattlefield(player1, new SpellstutterSprite());
-        harness.setHand(player2, List.of(new SpellstutterSprite(), new Tarfire()));
+        SpellstutterSprite sprite = new SpellstutterSprite();
+        Tarfire tarfire = new Tarfire();
+        harness.setHand(player2, List.of(sprite, tarfire));
 
         castThievingSprite(player2.getId());
 
-        assertThat(activeChoice().revealStage()).isFalse();
-        assertThat(activeChoice().revealedCardIds()).hasSize(2);
-        harness.handleCardChosen(player1, 1);
+        PendingInteraction.MultiGraveyardChoice discard = activeChoice();
+        assertThat(discard.playerId()).isEqualTo(player1.getId());
+        assertThat(discard.cards()).extracting(Card::getId).containsExactly(sprite.getId(), tarfire.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(tarfire.getId()));
         harness.assertInGraveyard(player2, "Tarfire");
-        assertThat(gd.playerHands.get(player2.getId())).singleElement()
-                .isInstanceOf(SpellstutterSprite.class);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(sprite);
     }
 
     @Test
     @DisplayName("Changeling contributes to the Faerie count")
     void countsChangelingAsFaerie() {
         harness.addToBattlefield(player1, new WoodlandChangeling());
-        harness.setHand(player2, List.of(new SpellstutterSprite(), new Tarfire(), new WoodlandChangeling()));
+        SpellstutterSprite sprite = new SpellstutterSprite();
+        WoodlandChangeling changeling = new WoodlandChangeling();
+        harness.setHand(player2, List.of(sprite, new Tarfire(), changeling));
 
         castThievingSprite(player2.getId());
 
-        assertThat(activeChoice().remainingCount()).isEqualTo(2);
-        harness.handleCardChosen(player2, 2);
-        harness.handleCardChosen(player2, 0);
-        assertThat(activeChoice().revealedCardIds()).hasSize(2);
-        harness.handleCardChosen(player1, 0);
+        assertThat(activeChoice().maxCount()).isEqualTo(2);
+        harness.handleMultipleCardsChosen(player2, List.of(changeling.getId(), sprite.getId()));
+        assertThat(activeChoice().cards()).hasSize(2);
+        harness.handleMultipleCardsChosen(player1, List.of(changeling.getId()));
         harness.assertInGraveyard(player2, "Woodland Changeling");
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
     }

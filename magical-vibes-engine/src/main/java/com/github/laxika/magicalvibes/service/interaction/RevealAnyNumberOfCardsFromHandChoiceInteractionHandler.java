@@ -171,18 +171,7 @@ public class RevealAnyNumberOfCardsFromHandChoiceInteractionHandler
             return;
         }
 
-        StackEntry entry = gameData.pendingEffectResolutionEntry;
-        if (entry == null) {
-            throw new IllegalStateException("No effect resolution is waiting for this choice");
-        }
-        List<Card> countedCards = interaction.countedCardIds() == null
-                ? selectedCards
-                : selectedCards.stream()
-                        .filter(card -> interaction.countedCardIds().contains(card.getId()))
-                        .toList();
-        entry.setEventValue(countedCards.size());
-        entry.setEventCardIds(countedCards.stream().map(Card::getId).toList());
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        throw new IllegalStateException("No reveal context waits for this choice");
     }
 
     private void handleDuplicateManaValueReveal(

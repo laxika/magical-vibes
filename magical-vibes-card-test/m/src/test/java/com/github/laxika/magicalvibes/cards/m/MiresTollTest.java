@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.t.TamiyoCollectorOfTales;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -21,8 +22,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({MiresToll.class, GrizzlyBears.class, HillGiant.class, Swamp.class, TamiyoCollectorOfTales.class})
 class MiresTollTest extends BaseCardTest {
 
-    private PendingInteraction.RevealCardsDiscardChoice activeChoice() {
-        return gd.interaction.activeInteraction(PendingInteraction.RevealCardsDiscardChoice.class);
+    private PendingInteraction.MultiGraveyardChoice activeChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
     }
 
     private void castMiresToll() {
@@ -36,17 +37,18 @@ class MiresTollTest extends BaseCardTest {
     void revealsCardsEqualToSwampsAndDiscardsChosenCard() {
         harness.addToBattlefield(player1, new Swamp());
         harness.addToBattlefield(player1, new Swamp());
-        harness.setHand(player2, List.of(new GrizzlyBears(), new HillGiant(), new GrizzlyBears()));
+        GrizzlyBears bears = new GrizzlyBears();
+        HillGiant giant = new HillGiant();
+        harness.setHand(player2, List.of(bears, giant, new GrizzlyBears()));
 
         castMiresToll();
 
-        PendingInteraction.RevealCardsDiscardChoice reveal = activeChoice();
-        assertThat(reveal.revealStage()).isTrue();
-        assertThat(reveal.remainingCount()).isEqualTo(2);
+        PendingInteraction.MultiGraveyardChoice reveal = activeChoice();
+        assertThat(reveal.playerId()).isEqualTo(player2.getId());
+        assertThat(reveal.maxCount()).isEqualTo(2);
 
-        harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 1);
-        harness.handleCardChosen(player1, 1);
+        harness.handleMultipleCardsChosen(player2, List.of(bears.getId(), giant.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of(giant.getId()));
 
         harness.assertInGraveyard(player2, "Hill Giant");
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
@@ -88,10 +90,9 @@ class MiresTollTest extends BaseCardTest {
 
         castMiresToll();
 
-        assertThat(activeChoice().revealStage()).isFalse();
-        assertThat(activeChoice().decidingPlayerId()).isEqualTo(player1.getId());
-        assertThat(activeChoice().revealedCardIds()).containsExactly(first.getId(), second.getId());
-        harness.handleCardChosen(player1, 1);
+        assertThat(activeChoice().playerId()).isEqualTo(player1.getId());
+        assertThat(activeChoice().cards()).extracting(Card::getId).containsExactly(first.getId(), second.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(first);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(second);
@@ -123,11 +124,9 @@ class MiresTollTest extends BaseCardTest {
 
         castMiresToll();
 
-        assertThat(activeChoice().revealStage()).isTrue();
-        assertThat(activeChoice().remainingCount()).isEqualTo(1);
-        harness.handleCardChosen(player2, 1);
-        assertThat(activeChoice().revealedCardIds()).containsExactly(revealed.getId());
-        harness.handleCardChosen(player1, 0);
+        assertThat(activeChoice().playerId()).isEqualTo(player2.getId());
+        assertThat(activeChoice().maxCount()).isEqualTo(1);
+        harness.handleMultipleCardsChosen(player2, List.of(revealed.getId()));
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(hidden);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(revealed);
@@ -144,7 +143,6 @@ class MiresTollTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Swamp());
 
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(discarded);
@@ -160,8 +158,8 @@ class MiresTollTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.castAndResolveSorcery(player1, 0, player1.getId());
-        harness.handleCardChosen(player1, 1);
-        harness.handleCardChosen(player1, 0);
+        assertThat(activeChoice().playerId()).isEqualTo(player1.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(discarded.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(retained);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
@@ -178,9 +176,6 @@ class MiresTollTest extends BaseCardTest {
         harness.setHand(player2, List.of(protectedCard));
 
         castMiresToll();
-        if (activeChoice() != null) {
-            harness.handleCardChosen(player1, 0);
-        }
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(protectedCard);
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();

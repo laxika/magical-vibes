@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.f.FlameJet;
 import com.github.laxika.magicalvibes.cards.h.HulkingOgre;
 import com.github.laxika.magicalvibes.cards.t.ThranDynamo;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -37,10 +38,10 @@ class ScentOfBrineTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, spell.getId());
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                (PendingInteraction.RevealAnyNumberOfCardsFromHandChoice)
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice)
                         gd.interaction.activeInteraction();
-        assertThat(choice.validCardIds()).containsExactly(blueCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(blueCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(blueCard.getId()));
 

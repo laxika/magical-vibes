@@ -1103,7 +1103,7 @@ public class ChoiceHandlerService {
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.SpellCardTypeChoice) {
-            handleSpellCardTypeChoice(gameData, player, colorName);
+            handleSpellCardTypeChoice(gameData, player, colorName, colorChoice.options());
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.SpellColorChoice) {
@@ -1111,7 +1111,7 @@ public class ChoiceHandlerService {
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.SpellCardTypeChoice) {
-            handleSpellCardTypeChoice(gameData, player, colorName);
+            handleSpellCardTypeChoice(gameData, player, colorName, colorChoice.options());
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.SpellNumberChoice) {
@@ -5014,7 +5014,10 @@ public class ChoiceHandlerService {
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
-    private void handleSpellCardTypeChoice(GameData gameData, Player player, String typeName) {
+    private void handleSpellCardTypeChoice(GameData gameData, Player player, String typeName, List<String> options) {
+        if (!options.contains(typeName)) {
+            throw new IllegalArgumentException("Invalid card type: " + typeName);
+        }
         CardType cardType = CardType.valueOf(typeName);
 
         gameData.chosenSpellPermanentType = cardType;

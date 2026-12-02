@@ -3,15 +3,16 @@ package com.github.laxika.magicalvibes.cards.x;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
-import com.github.laxika.magicalvibes.model.effect.RevealAnyNumberOfCardsFromHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerChoosesOneEffect;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -26,9 +27,10 @@ public class XyruSpecter extends Card {
                         new ChooseOneEffect.ChooseOneOption("Discard a card",
                                 new DiscardEffect(1, Subjects.targetPlayer())),
                         new ChooseOneEffect.ChooseOneOption("Challenge", SequenceEffect.of(
-                                new RevealAnyNumberOfCardsFromHandEffect(
-                                        new CardTruePredicate(), new CardColorPredicate(CardColor.BLACK)),
-                                new ConditionalEffect(new EventValueAtLeast(2),
+                                ChooseCardEffect.upTo(Subjects.cardsInYourHand(new CardColorPredicate(CardColor.BLACK)),
+                                        2, "two black cards to show from your hand"),
+                                RevealCardsFromHandEffect.cards(Subjects.you(), Subjects.cardsThisWay(StepKind.CHOOSE)),
+                                new ConditionalEffect(HappenedThisWay.atLeast(StepKind.REVEAL, 2),
                                         new DiscardEffect(2, Subjects.targetPlayer())))))));
     }
 }

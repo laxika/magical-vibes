@@ -589,7 +589,6 @@ Planar source note: `PutCountersEffect.onSelf` updates only the live face-up `Pl
 effect's controller by artifact sources this turn; Reverse Polarity scales it with `Scaled(..., 2)`.
 - `OpponentsCantSearchLibrariesEffect` — `()`; spells and abilities controlled by this permanent's opponents can't cause their controller to search that controller's library (Ashiok, Dream Render). Passive rules-modifier checked at search initiation using the resolving spell or ability controller; searches of another player's library are not affected
 - `OppositionAgentEffect` — `()`; while an opponent searches their library, this permanent's controller controls the search and cards that opponent finds are exiled with a permission for the controller to play them using mana of any color. Shared library-search interaction records the separate decision player
-| `RevealTopCardsOfChosenTypeToHandRestEffect` | `(int count[, LookDestination restDestination][, List<CardType> allowedTypes])` | controller chooses an allowed card type, reveals the top `count` cards of their library, puts cards of the chosen type into hand, and sends the rest to the configured destination. The one-argument form allows every type and puts the rest on the library bottom; `GRAVEYARD` models Vigean Intuition (`DIS`), while a restricted list models Winding Way (`MH1`). |
 | `OpponentEffectsCantCauseDiscardEffect` | `()` | static effect: spells and abilities controlled by the controller's opponents can't cause the controller to discard cards. The controller's own effects and discard costs are unaffected. Used by Tamiyo, Collector of Tales |
 | `ExileTopCardsRepeatIfLastNonlandCreateTokensEffect` | `(int cardsPerIteration, CreateTokenEffect tokenTemplate)` | exile full groups from the controller's library, repeat if the last card in a full group is nonland, then create one token per nonland card exiled; a short final group does not repeat |
 | `ExileTopCardsUntilPermanentCountToBattlefieldEffect` | `(DynamicAmount permanentCount)` | exile cards from the top of the controller's library until the dynamic number of permanent cards is found, then put those found permanent cards onto the battlefield simultaneously; all other exiled cards remain in exile |
@@ -877,7 +876,7 @@ Thought Prison combines the hand-reveal imprint overload of `ChooseCardsFromTarg
 
 
 
-| `ChooseCardTypeAtResolutionEffect` | `()` | "choose a card type" as a step: the controller chooses as it resolves and the resolution keeps the type (`StackEntry.chosenCardType`), read by `CardHasCardTypeChosenThisResolutionPredicate` in later steps (Blood Oath, Fertile Imagination) |
+| `ChooseCardTypeAtResolutionEffect` | `()`; `oneOf(CardType...)` | "choose a card type" as a step: the controller chooses as it resolves and the resolution keeps the type (`StackEntry.chosenCardType`), read by `CardHasCardTypeChosenThisResolutionPredicate` in later steps (Blood Oath, Fertile Imagination). `oneOf` offers only those types ("choose creature or land", Winding Way); "then reveal the top N cards. Put all cards of the chosen type revealed this way into your hand and the rest into your graveyard" is this + `RevealTopCardOfLibraryEffect.topCards` + `PutCardsIntoHandEffect(revealedThisWay(chosen))` + `PutExiledCardsIntoOwnersGraveyardEffect(restRevealedThisWay(chosen))` (Vigean Intuition; Alrund's rest go on the bottom, `PutCardsIntoLibraryEffect.onBottom`) |
 
 
 Protective Sphere reuses `PreventDamageFromChosenSourceEffect` with a controller-only all-turn shield. The legal source colors come from the colored mana snapshotted on the activated-ability stack entry; colorless mana yields no legal source choice.
@@ -1575,8 +1574,7 @@ sealed interface `model/amount/DynamicAmount` has one small record per derivatio
   `Scaled(GraveyardsAtLeast(7), 2)`.
 - `CardsInHand(CountScope scope)` � cards in the hand(s) of the players in scope
 - `MatchingCardsInHand(CountScope scope, CardPredicate predicate)` � cards matching `predicate`
-  in the hand(s) in scope (filtered sibling of `CardsInHand`). Sacellum Godspeaker = "Add {G} for
-  each creature card with power 5+ revealed" (`CONTROLLER`, `CardAllOf(CREATURE, CardPowerAtLeast(5))`)
+  in the hand(s) in scope (filtered sibling of `CardsInHand`)
 - `CardsInLibrary(CountScope scope)` � cards in the library/libraries of the players in scope
   (`gameData.playerDecks`; Invincible Hymn = `CONTROLLER`)
 - `MatchingCardsInLibrary(CountScope scope, CardPredicate predicate)` � cards matching `predicate`
@@ -1712,11 +1710,11 @@ sealed interface `model/amount/DynamicAmount` has one small record per derivatio
   (hybrid/Phyrexian of that color count once each; generic/{X} never; via `ManaCost.countColorSymbols`).
   Umbra Stalker = `SetPowerToughnessToAmountEffect(a, a)` with
   `a = new ColorManaSymbolsInGraveyard(ManaColor.BLACK, CountScope.CONTROLLER)`
-- `ColorManaSymbolsInRevealedCards(ManaColor color)` � chroma-across-revealed-cards: total `color` mana
-  symbols in the mana costs of the cards the controller revealed earlier in the same resolution via
-  `RevealAnyNumberOfCardsFromHandEffect` (hybrid/Phyrexian of that color count once each; generic/{X}
-  never; via `ManaCost.countColorSymbols`). Phosphorescent Feast =
-  `RevealAnyNumberOfCardsFromHandEffect(new CardTruePredicate())` +
+- `ColorManaSymbolsInRevealedCards(ManaColor color)` - chroma across revealed cards: total `color` mana
+  symbols in the mana costs of the cards the last reveal step of the resolution showed (`StepKind.REVEAL`;
+  hybrid/Phyrexian of that color count once each; generic/{X} never; via `ManaCost.countColorSymbols`).
+  Phosphorescent Feast = `ChooseCardEffect.upTo(cardsInYourHand(null), Integer.MAX_VALUE, ...)` +
+  `RevealCardsFromHandEffect.cards(you(), cardsThisWay(CHOOSE))` +
   `GainLifeEffect(new Scaled(new ColorManaSymbolsInRevealedCards(ManaColor.GREEN), 2))`
 - `CreatureDeathsThisTurn(CountScope scope)` � creatures that died under a player's control,
   summed over the players in scope (tracked by `GameData.creatureDeathCountThisTurn`)
@@ -2841,13 +2839,14 @@ Add it **UNBOUND**, right after the `ReturnCardFromGraveyardEffect`. `EffectReso
 
 
 
-`RevealAnyNumberOfCardsFromHandEffect(CardPredicate filter[, CardPredicate countedFilter])` makes the controller choose any
-number of matching cards from their hand to reveal publicly. The selected count is stored on the
-resolving stack entry for a following `EventValue`-based effect; Brine Seer chains it into
-`UnlessPaysEffect.counterUnlessPays(new EventValue())`. The optional `countedFilter` restricts which revealed
-cards are counted (and stored as event card IDs) while `filter` still decides which cards may be
-revealed: "show any cards, and if you show two black cards" = `RevealAnyNumberOfCardsFromHandEffect(new CardTruePredicate(), new CardColorPredicate(CardColor.BLACK))`
-+ `ConditionalEffect(new EventValueAtLeast(2), ...)` (Xyru Specter).
+"Reveal any number of [filter] cards in your hand" on the stack is `ChooseCardEffect.upTo(Subjects.cardsInYourHand(filter),
+Integer.MAX_VALUE, label)` + `RevealCardsFromHandEffect.cards(you(), cardsThisWay(CHOOSE))`; "for each card revealed this way" is
+`new AmountThisWay(StepKind.REVEAL)` (Brine Seer: `UnlessPaysEffect.counterUnlessPays(new AmountThisWay(StepKind.REVEAL))`; a
+reflexive ability fixes it with `QueueReflexiveAbilityEffect.withEventValue`, Invasion of Tarkir). "If you show two black cards" is
+`ChooseCardEffect.upTo(cardsInYourHand(black), 2, ...)` + the reveal + `ConditionalEffect(HappenedThisWay.atLeast(REVEAL, 2), ...)`
+(Xyru Specter). A mana ability's reveal (Metalworker, Sacellum Godspeaker) is `RevealAnyNumberOfCardsFromHandEffect(CardPredicate filter)`
+followed by an `AwardManaEffect` over `EventValue`: a mana ability resolves at once, so `ActivatedAbilityExecutionService` asks for
+the cards itself; the record has no handler.
 
 `EachPlayerRevealsAnyNumberOfCardsFromHandThenCreatesTokensEffect(CardPredicate filter,
 CreateTokenEffect token)` lets each player reveal any number of matching cards from their hand in
@@ -2922,7 +2921,6 @@ resolution can resume between players. Sadistic Augermage (RAV) uses it.
 | `ChooseCardFromTargetHandToBattlefieldEffect` | `.forDefendingPlayerHand(CardPredicate predicate, String label)` | look at the defending player's hand and optionally put one matching card onto the battlefield tapped and attacking, returned to its owner's hand at the next end step (Zara, Renegade Recruiter). A card put there without attacking is `RevealCardsFromHandEffect.hand(targetPlayer()) + ChooseCardEffect.upTo(revealedThisWay(creature), 1, label) + PutCardsOntoBattlefieldEffect(cardsThisWay(CHOOSE)).underControlOf(you()).enteringWith(GrantKeywordEffect(HASTE, target(), PERMANENT)) + RegisterDelayedStepTriggerEffect.aboutPutOntoBattlefield(endStep(ANY), SacrificeSelfEffect.ofTriggeringPermanent())` (Treacherous Urge) |
 | `ChooseCardsFromTargetHandEffect` | `(int count, List<CardType> excludedTypes, HandChoiceDestination destination)` / `(int count, List<CardType> excludedTypes, CardPredicate filter, HandChoiceDestination destination)` / `(�, List<CardType> includedTypes, HandChoiceDestination destination)` / `(�, includedTypes, destination, boolean returnOnSourceLeave)` / `(DynamicAmount count, List<CardType> excludedTypes, HandChoiceDestination destination)` | reveal target's hand, caster chooses N card(s), each goes to `destination` (`DISCARD` / `EXILE` / `TOP_OF_LIBRARY`). `count` is a `DynamicAmount`, so it takes a fixed int (convenience ctors) or an `XValue` (Mind Warp � "choose X cards"); the choice is capped to the hand and an evaluated count ? 0 does nothing. `includedTypes` (non-empty) restricts choices to those types, else `excludedTypes` can't be chosen. The optional `CardPredicate filter` (non-null) narrows choosable cards further � e.g. "nonlegendary" via `CardNotPredicate(CardSupertypePredicate(LEGENDARY))` (Lay Bare the Heart, layered on `excludedTypes=[LAND]`); applies to `DISCARD`/`EXILE` only. `DISCARD` fires discard triggers + sets `discardCausedByOpponent` (Duress, Distress, Divest, Despise, Entomber Exarch, Gruesome Discovery, Thrull Surgeon, Mind Warp). `EXILE` with `returnOnSourceLeave=true` returns exiled cards to hand when the source permanent leaves (Kitesail Freebooter; Night Terrors exiles permanently). `TOP_OF_LIBRARY` ignores the type filters, first chosen ends up on top (Agonizing Memories). The trailing `int declineFallbackDiscardCount` (DISCARD only, ctor `(int count, List<CardType> excludedTypes, HandChoiceDestination destination, int declineFallbackDiscardCount)`) makes the pick optional and has the target discard that many cards of their own choice when the caster declines **or the hand offers no legal choice** (Nightsnare, 2). |
 | `ChooseCardsFromTargetHandEffect` | `(int count, List<CardType> excludedTypes, HandChoiceDestination destination)` / `(int count, List<CardType> excludedTypes, CardPredicate filter, HandChoiceDestination destination)` / `(�, List<CardType> includedTypes, HandChoiceDestination destination)` / `(�, includedTypes, destination, boolean returnOnSourceLeave)` / `(DynamicAmount count, List<CardType> excludedTypes, HandChoiceDestination destination)` | reveal target's hand, caster chooses N card(s), each goes to `destination` (`DISCARD` / `EXILE` / `TOP_OF_LIBRARY`). `count` is a `DynamicAmount`, so it takes a fixed int (convenience ctors) or an `XValue` (Mind Warp � "choose X cards"); the choice is capped to the hand and an evaluated count ? 0 does nothing. `includedTypes` (non-empty) restricts choices to those types, else `excludedTypes` can't be chosen. The optional `CardPredicate filter` (non-null) narrows choosable cards further � e.g. "nonlegendary" via `CardNotPredicate(CardSupertypePredicate(LEGENDARY))` (Lay Bare the Heart, layered on `excludedTypes=[LAND]`); applies to `DISCARD`/`EXILE` only. `DISCARD` fires discard triggers + sets `discardCausedByOpponent` (Duress, Distress, Divest, Despise, Entomber Exarch, Gruesome Discovery, Thrull Surgeon, Mind Warp). `EXILE` with `returnOnSourceLeave=true` returns exiled cards to hand when the source permanent leaves (Kitesail Freebooter; Night Terrors exiles permanently). `TOP_OF_LIBRARY` ignores the type filters, first chosen ends up on top (Agonizing Memories). The full canonical ctor also takes `boolean upTo` (every pick declinable — answer `cardIndex == -1` — for "choose up to X cards"; the already-chosen picks are still applied); exiling the same-named cards is `ExileCardsWithSameNameEffect` after it.choosableFilter()` so it also restricts follow-up picks. |
-| `RevealCardsChooseOneToDiscardEffect` | `(DynamicAmount count)`; `PermanentPredicate` sugar | target player reveals X cards **they choose** from their hand (X = evaluated `count`), then the caster picks one revealed card for the target to discard (opponent-caused; fires discard triggers). The predicate constructor wraps `PermanentCount(predicate, CONTROLLER)` for Thieving Sprite; dynamic amounts support other counts such as Disciple of Phenax's black devotion. Uses the shared `RevealCardsDiscardChoice` interaction (same path as Blackmail / Noggin Whack; phase 1 skipped when hand ? X). Contrast `ChooseCardsFromTargetHandEffect`, which reveals the whole hand. |
 | `LookAtHandEffect` | `()` / `(PlayerSubject player)` | look at the hand of the player `player` names (default `Subjects.targetPlayer()`, the player-targeting benign spec; `controllerOf(targetSpell())` is "look at its controller's hand" after "counter target spell", Lay Bare). A `Triggers.dealsCombatDamageToPlayer()` trigger with no `target(...)` acts on the player dealt damage (Walker of Secret Ways) |
 | `LookAtFaceDownCreatureEffect` | `()` (target), `(PermanentSubject creatures)` | the controller privately looks at the card each face-down creature the subject names represents (CR 701.20e; the log names no card); only `target()` declares a benign face-down creature target. Sets: Revealing Wind `controlledBy(eachPlayer(), allOf(faceDown, creature, anyOf(attacking, blocking)))`, Spy Network `controlledBy(targetPlayerDeclaredElsewhere(), …)` |
 | `LookAtFaceDownCreaturesEffect` | `()` | static permission for the controller to look at each face-down creature they don't control any time; the projection reveals current opposing face-down creature cards while the source remains active (Keeper of the Lens) |

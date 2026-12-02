@@ -1735,18 +1735,11 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                                 ActivatedAbilityRevealContext activatedAbilityContext,
                                                 EachPlayerRevealContext eachPlayerRevealContext,
                                                 BattlefieldEntryRequest amplifyEntry,
-                                                DuplicateManaValueRevealContext duplicateManaValueRevealContext,
-                                                java.util.List<UUID> countedCardIds)
+                                                DuplicateManaValueRevealContext duplicateManaValueRevealContext)
             implements PendingInteraction {
 
         public RevealAnyNumberOfCardsFromHandChoice {
             validCardIds = java.util.List.copyOf(validCardIds);
-            countedCardIds = countedCardIds == null ? null : java.util.List.copyOf(countedCardIds);
-        }
-
-        public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                   String cardName, java.util.List<UUID> countedCardIds) {
-            this(playerId, validCardIds, cardName, null, null, null, null, null, countedCardIds);
         }
 
         public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
@@ -1754,7 +1747,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                                    ActivatedAbilityRevealContext activatedAbilityContext,
                                                    EachPlayerRevealContext eachPlayerRevealContext) {
             this(playerId, validCardIds, cardName, manaAbilityContext, activatedAbilityContext,
-                    eachPlayerRevealContext, null, null, null);
+                    eachPlayerRevealContext, null, null);
         }
 
         public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
@@ -1763,14 +1756,14 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                                    EachPlayerRevealContext eachPlayerRevealContext,
                                                    BattlefieldEntryRequest amplifyEntry) {
             this(playerId, validCardIds, cardName, manaAbilityContext, activatedAbilityContext,
-                    eachPlayerRevealContext, amplifyEntry, null, null);
+                    eachPlayerRevealContext, amplifyEntry, null);
         }
 
         public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
                                                    String cardName,
                                                    DuplicateManaValueRevealContext duplicateManaValueRevealContext) {
             this(playerId, validCardIds, cardName, null, null, null, null,
-                    duplicateManaValueRevealContext, null);
+                    duplicateManaValueRevealContext);
         }
 
         public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,

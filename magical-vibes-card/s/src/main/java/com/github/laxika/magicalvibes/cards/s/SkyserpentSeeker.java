@@ -7,21 +7,26 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.RevealUntilCountMatchingCardsToBattlefieldRestOnBottomRandomEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
 
 @CardRegistration(set = "DFT", collectorNumber = "224")
 public class SkyserpentSeeker extends Card {
 
     public SkyserpentSeeker() {
+        CardTypePredicate landCard = new CardTypePredicate(CardType.LAND);
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{4}",
                 List.of(
-                        RevealUntilCountMatchingCardsToBattlefieldRestOnBottomRandomEffect
-                                .allMatchingOntoBattlefieldTapped(new Fixed(2), new CardTypePredicate(CardType.LAND)),
+                        new RevealCardsFromTopUntilEffect(Subjects.you(), landCard, new Fixed(2)),
+                        new PutCardsOntoBattlefieldEffect(Subjects.revealedThisWay(landCard)).enteringTapped(),
+                        PutCardsIntoLibraryEffect.onBottomInRandomOrder(Subjects.restRevealedThisWay(landCard)),
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)
                 ),
                 "Exhaust — {4}: Reveal cards from the top of your library until you reveal two land cards. "

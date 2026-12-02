@@ -2,13 +2,16 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,24 +37,19 @@ class HollowSpecterTest extends BaseCardTest {
 
         harness.handleXValueChosen(player1, 2);
 
-        PendingInteraction.RevealCardsDiscardChoice reveal =
-                gd.interaction.activeInteraction(PendingInteraction.RevealCardsDiscardChoice.class);
+        PendingInteraction.MultiGraveyardChoice reveal = activeChoice();
         assertThat(reveal).isNotNull();
-        assertThat(reveal.revealStage()).isTrue();
-        assertThat(reveal.decidingPlayerId()).isEqualTo(player2.getId());
-        assertThat(reveal.remainingCount()).isEqualTo(2);
+        assertThat(reveal.playerId()).isEqualTo(player2.getId());
+        assertThat(reveal.maxCount()).isEqualTo(2);
 
-        harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 1);
+        chooseFromHand(player2, 0, 1);
 
-        PendingInteraction.RevealCardsDiscardChoice discard =
-                gd.interaction.activeInteraction(PendingInteraction.RevealCardsDiscardChoice.class);
+        PendingInteraction.MultiGraveyardChoice discard = activeChoice();
         assertThat(discard).isNotNull();
-        assertThat(discard.revealStage()).isFalse();
-        assertThat(discard.decidingPlayerId()).isEqualTo(player1.getId());
-        assertThat(discard.revealedCardIds()).hasSize(2);
+        assertThat(discard.playerId()).isEqualTo(player1.getId());
+        assertThat(discard.cards()).hasSize(2);
 
-        harness.handleCardChosen(player1, 0);
+        chooseRevealed(player1, 0);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player2, "Grizzly Bears");
@@ -69,15 +67,6 @@ class HollowSpecterTest extends BaseCardTest {
         harness.resolveCombatDamage();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 2);
-
-        PendingInteraction.RevealCardsDiscardChoice discard =
-                gd.interaction.activeInteraction(PendingInteraction.RevealCardsDiscardChoice.class);
-        assertThat(discard).isNotNull();
-        assertThat(discard.revealStage()).isFalse();
-        assertThat(discard.targetPlayerId()).isEqualTo(player2.getId());
-        assertThat(discard.revealedCardIds()).hasSize(1);
-
-        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(0);
@@ -153,8 +142,8 @@ class HollowSpecterTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("The controller's choice uses reveal order and leaves unrevealed cards in hand")
-    void discardChoiceUsesRevealOrder() {
+    @DisplayName("The controller chooses among the revealed cards and unrevealed cards stay in hand")
+    void discardChoiceIsAmongRevealedCards() {
         HollowSpecter first = new HollowSpecter();
         HollowSpecter hidden = new HollowSpecter();
         HollowSpecter last = new HollowSpecter();
@@ -166,19 +155,31 @@ class HollowSpecterTest extends BaseCardTest {
         harness.resolveCombatDamage();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 2);
-        harness.handleCardChosen(player2, 2);
-        harness.handleCardChosen(player2, 0);
+        chooseFromHand(player2, 2, 0);
 
-        PendingInteraction.RevealCardsDiscardChoice discard =
-                gd.interaction.activeInteraction(PendingInteraction.RevealCardsDiscardChoice.class);
+        PendingInteraction.MultiGraveyardChoice discard = activeChoice();
         assertThat(discard).isNotNull();
-        assertThat(discard.revealedCardIds()).containsExactly(last.getId(), first.getId());
+        assertThat(discard.cards()).extracting(Card::getId).containsExactly(first.getId(), last.getId());
 
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(last.getId()));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(first, hidden);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(last);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+    }
+
+    private PendingInteraction.MultiGraveyardChoice activeChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+    }
+
+    private void chooseFromHand(Player chooser, int... handIndices) {
+        List<Card> hand = gd.playerHands.get(chooser.getId());
+        harness.handleMultipleCardsChosen(chooser,
+                Arrays.stream(handIndices).mapToObj(index -> hand.get(index).getId()).toList());
+    }
+
+    private void chooseRevealed(Player chooser, int index) {
+        harness.handleMultipleCardsChosen(chooser, List.of(activeChoice().cards().get(index).getId()));
     }
 }

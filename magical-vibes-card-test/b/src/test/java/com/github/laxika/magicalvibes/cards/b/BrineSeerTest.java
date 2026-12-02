@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.d.Donate;
 import com.github.laxika.magicalvibes.cards.f.Flicker;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -32,10 +33,10 @@ class BrineSeerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, spell.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                (PendingInteraction.RevealAnyNumberOfCardsFromHandChoice)
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice)
                         gd.interaction.activeInteraction();
-        assertThat(choice.validCardIds()).containsExactly(blueCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(blueCard.getId());
         assertThat(choice.legalOptions()).isEqualTo(
                 new com.github.laxika.magicalvibes.model.InteractionOptions.MultiCardPick(
                         List.of(blueCard.getId()), 0, 1));
