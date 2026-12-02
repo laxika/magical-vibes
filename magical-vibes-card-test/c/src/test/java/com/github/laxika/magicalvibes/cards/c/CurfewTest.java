@@ -29,20 +29,20 @@ class CurfewTest extends BaseCardTest {
         castCurfew();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
-        assertThat(firstChoice.validIds()).containsExactly(player1Merfolk.getId(), player1Dromosaur.getId());
+        assertThat(firstChoice.validPermanentIds()).containsExactly(player1Merfolk.getId(), player1Dromosaur.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1Merfolk.getId()));
+        harness.handlePermanentChosen(player1, player1Merfolk.getId());
 
-        PendingInteraction.MultiPermanentChoice secondChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice secondChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(secondChoice.playerId()).isEqualTo(player2.getId());
-        assertThat(secondChoice.validIds()).containsExactly(player2Merfolk.getId(), player2Dromosaur.getId());
+        assertThat(secondChoice.validPermanentIds()).containsExactly(player2Merfolk.getId(), player2Dromosaur.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(player1Merfolk, player1Dromosaur);
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(player2Merfolk.getId()));
+        harness.handlePermanentChosen(player2, player2Merfolk.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(player1Dromosaur);
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(player2Dromosaur);
@@ -116,16 +116,16 @@ class CurfewTest extends BaseCardTest {
         castCurfew();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(firstChoice.playerId()).isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(player2Merfolk.getId()));
+        harness.handlePermanentChosen(player2, player2Merfolk.getId());
 
-        PendingInteraction.MultiPermanentChoice secondChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice secondChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(secondChoice.playerId()).isEqualTo(player1.getId());
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(player2Merfolk);
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1Merfolk.getId()));
+        harness.handlePermanentChosen(player1, player1Merfolk.getId());
 
         assertThat(gd.playerHands.get(player1.getId())).contains(player1Merfolk.getCard());
         assertThat(gd.playerHands.get(player2.getId())).contains(player2Merfolk.getCard());

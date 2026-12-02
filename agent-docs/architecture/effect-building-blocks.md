@@ -103,8 +103,9 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 - A card that left a zone and came back is a new object (CR 400.7): returns, delayed returns and "that card" check the card's stay
   (CR 603.7c). Card subjects do this; a handler with its own lookup must too.
 - Permanents one instruction moves leave or enter as one event (CR 603.10a, 608.2e); several players choose in APNAP order, then act:
-  collect the choices in the choice context, then act once (leave batch or departure batch); reference handlers Sothera, Ol Rin's
-  Searing Light; composed, `ChoosePermanentsEffect.eachChoosesOne` (each picks one they control, one CHOOSE step) then the verb over
+  collect the choices in the choice context, then act once (leave batch or departure batch); reference handler Ol Rin's
+  Searing Light; composed, `ChoosePermanentsEffect.eachChoosesOne` (each picks one they control, one CHOOSE step) or `.eachChoosesOneOf`
+  (each among all the candidates; `.startingWith(...)` for "starting with you / the next opponent", `.eachMayChooseNone()`) then the verb over
   `thisWay(CHOOSE)`, and `EachPlayerMayEffect` (each says yes or no, then X once over `acceptedPlayers()`). A cost sacrificing several permanents leaves as one batch (`SpellCastingService.paySacrificeCostTogether`); a
   handler's own loop of single removals runs inside `PermanentRemovalService.removeTogether`, which also judges each as all were
   before any left (CR 608.2h).
@@ -368,7 +369,7 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 **Steps, choices and readers:**
 
 - `ChooseCardEffect` (`oneOf`, `upTo`, `exactly` (a number or a `DynamicAmount`), `oneOfEach`, `atRandom`, `fromEachOwner()`, a chooser `.by(...)`) records CHOOSE over cards;
-  `ChoosePermanentsEffect` (`exactly`, `upTo`, `anyNumber`, `atRandom`, `chosenBy(player)`, `oneForEach`, `eachChoosesOne`, `forEachVote`, `toSacrifice()`
+  `ChoosePermanentsEffect` (`exactly`, `upTo`, `anyNumber`, `atRandom`, `chosenBy(player)`, `oneForEach`, `eachChoosesOne`, `eachChoosesOneOf` (`startingWith`, `eachMayChooseNone`), `forEachVote`, `toSacrifice()`
   (only candidates the chooser could sacrifice, CR 608.2d, 701.21a; a `MayEffect` it leads isn't asked when none could be,
   `ChoosePermanentsEffectHandler.couldSacrificeAny`), `toBeSacrificedBy(player)` (another player chooses which of their
   permanents `player` sacrifices, "a land of an opponent's choice"), `thatCanBeAttachedTo` / `thatCanHost`,

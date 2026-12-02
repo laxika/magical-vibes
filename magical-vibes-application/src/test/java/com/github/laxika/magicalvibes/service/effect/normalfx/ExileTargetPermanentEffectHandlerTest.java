@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import org.mockito.InOrder;
@@ -413,10 +414,26 @@ class ExileTargetPermanentEffectHandlerTest {
         }
 
         @Test
-        @DisplayName("Rejects a source link on a subject that is neither a target nor the triggering permanent")
-        void rejectsLinkOnOtherSubject() {
+        @DisplayName("Exiles what an earlier step chose with the source permanent")
+        void exilesChosenPermanentsWithSource() {
+            Permanent source = addPermanent(player1Id, createCard("Sothera, the Supervoid"));
+            stubExileWithSource(source.getId());
+            var effect = new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)).withSource();
+            StackEntry entry = entry(source.getCard(), effect, source.getId());
+            when(subjectResolutionService.permanents(gd, entry, effect, effect.subject())).thenReturn(List.of(target));
+
+            exileTargetPermanentHandler.resolve(gd, entry, effect);
+
+            assertThat(gd.getCardsExiledByPermanent(source.getId())).containsExactly(targetCard);
+            assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds())
+                    .containsExactly(target.getId());
+        }
+
+        @Test
+        @DisplayName("Rejects a source link on a permanent removed from the game rather than exiled")
+        void rejectsLinkOutsideGame() {
             org.assertj.core.api.Assertions.assertThatThrownBy(() -> new ExileTargetPermanentEffect(
-                            null, null, Subjects.source(), false, new ExileTargetPermanentEffect.SourceLink(null, false)))
+                            null, null, Subjects.source(), true, new ExileTargetPermanentEffect.SourceLink(null, false)))
                     .isInstanceOf(IllegalArgumentException.class);
         }
     }

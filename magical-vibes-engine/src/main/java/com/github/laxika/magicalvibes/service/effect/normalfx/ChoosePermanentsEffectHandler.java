@@ -36,6 +36,8 @@ import java.util.UUID;
  * and records {@link StepKind#CHOOSE} as it is answered. The log names no face-down permanent's card (CR 708.2).
  * The choosing player is the effect's {@link ChoosePermanentsEffect#choosingPlayer()}, the controller unless the text
  * names another ("target opponent chooses a creature they control"); with none left to choose, nothing is chosen.
+ * Each of several players choosing ({@link ChoosePermanentsEffect#eachChoice()}) is asked in turn, in the order it
+ * names, each knowing the earlier choices (CR 101.4b), and all they chose is recorded together.
  */
 @Component
 @RequiredArgsConstructor
@@ -103,17 +105,21 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         }
         if (choose.oneForEach() != null) {
             String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+            boolean amongAll = choose.chosenByEach() && choose.eachChoice().amongAll();
+            String verb = choose.minimum().equals(new Fixed(0)) ? " — you may choose " : " — choose ";
             List<Offer> choices = new ArrayList<>();
-            for (UUID playerId : subjectResolutionService.players(gameData, entry, effect, choose.oneForEach())) {
-                List<UUID> theirs = candidates.stream()
+            for (UUID playerId : chooserOrder(gameData, entry, choose,
+                    subjectResolutionService.players(gameData, entry, effect, choose.oneForEach()))) {
+                List<UUID> offered = candidates.stream()
                         .map(Permanent::getId)
-                        .filter(id -> playerId.equals(gameQueryService.findPermanentController(gameData, id)))
+                        .filter(id -> amongAll
+                                || playerId.equals(gameQueryService.findPermanentController(gameData, id)))
                         .toList();
-                if (!theirs.isEmpty()) {
+                if (!offered.isEmpty()) {
                     choices.add(choose.chosenByEach()
-                            ? new Offer(playerId, theirs, sourceName + " — choose " + choose.label()
-                            + " you control.")
-                            : new Offer(entry.getControllerId(), theirs, sourceName + " — choose " + choose.label()
+                            ? new Offer(playerId, offered, sourceName + verb + choose.label()
+                            + (amongAll ? "." : " you control."))
+                            : new Offer(entry.getControllerId(), offered, sourceName + " — choose " + choose.label()
                             + " " + gameData.playerIdToName.get(playerId) + " controls."));
                 }
             }
@@ -211,23 +217,57 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * One choice after another, a lone candidate taken unasked; returns whether a player is asked. What is chosen is
-     * recorded once the last choice is made.
+     * The players {@code players} names in the order {@link ChoosePermanentsEffect#eachChoice()} gives them: APNAP
+     * order as named (CR 101.4), else turn order from "you" or from the next opponent in turn order.
+     */
+    private List<UUID> chooserOrder(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose,
+                                    List<UUID> players) {
+        if (!choose.chosenByEach() || choose.eachChoice().first() == ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER) {
+            return players;
+        }
+        List<UUID> turnOrder = gameData.orderedPlayerIds;
+        int controllerIndex = turnOrder.indexOf(entry.getControllerId());
+        if (controllerIndex < 0) {
+            return players;
+        }
+        int start = choose.eachChoice().first() == ChoosePermanentsEffect.FirstChooser.YOU
+                ? controllerIndex : (controllerIndex + 1) % turnOrder.size();
+        List<UUID> ordered = new ArrayList<>();
+        for (int i = 0; i < turnOrder.size(); i++) {
+            UUID playerId = turnOrder.get((start + i) % turnOrder.size());
+            if (players.contains(playerId)) {
+                ordered.add(playerId);
+            }
+        }
+        return ordered;
+    }
+
+    /**
+     * One choice after another, a lone candidate of a required choice taken unasked; returns whether a player is
+     * asked. A player who may choose none is asked even about one. What is chosen is recorded once the last choice is
+     * made.
      */
     private boolean askForEach(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose,
                                List<UUID> chosenBefore, List<Offer> choices) {
+        boolean mayChooseNone = choose.minimum().equals(new Fixed(0));
         List<UUID> chosen = new ArrayList<>(chosenBefore);
         for (int i = 0; i < choices.size(); i++) {
             Offer offer = choices.get(i);
             List<UUID> offered = offer.permanentIds().stream()
                     .filter(id -> gameQueryService.findPermanentById(gameData, id) != null)
                     .toList();
-            if (offered.size() <= 1) {
+            if (offered.isEmpty() || offered.size() == 1 && !mayChooseNone) {
                 chosen.addAll(offered);
                 continue;
             }
-            var next = new PermanentChoiceContext.RecordChosenPermanents(
-                    choose, List.copyOf(chosen), List.copyOf(choices.subList(i + 1, choices.size())));
+            List<Offer> later = List.copyOf(choices.subList(i + 1, choices.size()));
+            if (mayChooseNone) {
+                playerInputService.beginMultiPermanentChoice(gameData, offer.chooserId(), offered, 1,
+                        new MultiPermanentChoiceContext.ChoosePermanents(choose, 0, List.copyOf(chosen), later),
+                        offer.prompt());
+                return true;
+            }
+            var next = new PermanentChoiceContext.RecordChosenPermanents(choose, List.copyOf(chosen), later);
             gameData.interaction.setPermanentChoiceContext(next);
             playerInputService.beginPermanentChoice(gameData, offer.chooserId(), offered, next, offer.prompt());
             return true;
@@ -245,6 +285,22 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         }
         List<UUID> chosen = new ArrayList<>(context.chosenBefore());
         chosen.add(chosenId);
+        return askForEach(gameData, gameData.pendingEffectResolutionEntry, context.effect(), chosen,
+                context.laterChoices());
+    }
+
+    /**
+     * The answer to a choice of several, or of one by a player who may choose none; returns whether the choice for
+     * the next player follows.
+     */
+    public boolean completeMultiChoice(GameData gameData, List<UUID> chosenIds,
+                                       MultiPermanentChoiceContext.ChoosePermanents context) {
+        if (context.effect().oneForEach() == null) {
+            completeChoice(gameData, chosenIds, context.effect());
+            return false;
+        }
+        List<UUID> chosen = new ArrayList<>(context.chosenBefore());
+        chosen.addAll(chosenIds);
         return askForEach(gameData, gameData.pendingEffectResolutionEntry, context.effect(), chosen,
                 context.laterChoices());
     }

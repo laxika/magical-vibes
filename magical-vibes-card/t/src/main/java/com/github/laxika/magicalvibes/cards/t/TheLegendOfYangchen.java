@@ -4,7 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.a.AvatarYangchen;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerChoosesOpponentPermanentToExileEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfAndReturnTransformedEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -21,8 +23,15 @@ public class TheLegendOfYangchen extends Card {
     public TheLegendOfYangchen() {
         setBackFaceCard(new AvatarYangchen());
 
+        // I — Starting with you, each player chooses up to one permanent with mana value 3 or greater from among
+        // permanents your opponents control. Exile those permanents.
         addTrigger(Triggers.chapter(1),
-                new EachPlayerChoosesOpponentPermanentToExileEffect(new PermanentMinManaValuePredicate(3)));
+                ChoosePermanentsEffect.eachChoosesOneOf(Subjects.eachPlayer(),
+                                Subjects.controlledBy(Subjects.eachOpponent(), new PermanentMinManaValuePredicate(3)),
+                                "a permanent with mana value 3 or greater")
+                        .startingWith(ChoosePermanentsEffect.FirstChooser.YOU)
+                        .eachMayChooseNone(),
+                new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)));
 
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),

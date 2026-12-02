@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -12,6 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -21,6 +23,7 @@ import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -33,7 +36,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -163,7 +168,146 @@ class ChoosePermanentsEffectHandlerTest {
         assertThat(plain.chosenBy(CHOSEN_PLAYER).toSacrifice().sacrificingPlayer()).isEqualTo(CHOSEN_PLAYER);
         assertThatThrownBy(() -> new ChoosePermanentsEffect(
                         plain.candidates(), plain.minimum(), plain.maximum(), null, "a creature", null, false, null,
-                        null, null, null, false, false, Subjects.you(), null))
+                        null, null, null, false, false, Subjects.you(), null, null))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Nested
+    @DisplayName("Each player choosing")
+    class EachPlayerChoosing {
+
+        private ChoosePermanentsEffect choose;
+        private StackEntry entry;
+        private Permanent yours;
+        private Permanent theirs;
+
+        @BeforeEach
+        void setUpPlayers() {
+            gd.orderedPlayerIds.add(controllerId);
+            gd.orderedPlayerIds.add(opponentId);
+            yours = land("Grizzly Bears");
+            theirs = land("Hill Giant");
+        }
+
+        private void resolve(ChoosePermanentsEffect effect, List<UUID> playersInApnapOrder) {
+            choose = effect;
+            entry = entry(choose);
+            gd.pendingEffectResolutionEntry = entry;
+            when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates()))
+                    .thenReturn(List.of(yours, theirs));
+            when(subjectResolutionService.players(gd, entry, choose, Subjects.eachPlayer()))
+                    .thenReturn(playersInApnapOrder);
+            when(gameQueryService.findPermanentById(eq(gd), any())).thenAnswer(invocation -> {
+                UUID id = invocation.getArgument(1);
+                return yours.getId().equals(id) ? yours : theirs.getId().equals(id) ? theirs : null;
+            });
+            lenient(yours, controllerId);
+            lenient(theirs, opponentId);
+            when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(1);
+            handler.resolve(gd, entry, choose);
+        }
+
+        private void lenient(Permanent permanent, UUID controller) {
+            org.mockito.Mockito.lenient().when(gameQueryService.findPermanentController(gd, permanent.getId()))
+                    .thenReturn(controller);
+        }
+
+        private ChoosePermanentsEffect anyCreature() {
+            return ChoosePermanentsEffect.eachChoosesOneOf(Subjects.eachPlayer(),
+                    Subjects.controlledBy(Subjects.eachPlayer(), new PermanentIsCreaturePredicate()), "a creature");
+        }
+
+        @Test
+        @DisplayName("Each chooses among all the candidates, not only their own")
+        void eachChoosesAmongAll() {
+            resolve(anyCreature(), List.of(controllerId, opponentId));
+
+            verify(playerInputService).beginPermanentChoice(eq(gd), eq(controllerId),
+                    eq(List.of(yours.getId(), theirs.getId())), any(PermanentChoiceContext.class), anyString());
+        }
+
+        @Test
+        @DisplayName("Starting with the next opponent, the opponent chooses first even on your turn")
+        void startingWithTheNextOpponent() {
+            resolve(anyCreature().startingWith(ChoosePermanentsEffect.FirstChooser.NEXT_OPPONENT),
+                    List.of(controllerId, opponentId));
+
+            verify(playerInputService).beginPermanentChoice(eq(gd), eq(opponentId), any(),
+                    any(PermanentChoiceContext.class), anyString());
+        }
+
+        @Test
+        @DisplayName("Starting with you, you choose first even on an opponent's turn")
+        void startingWithYou() {
+            resolve(anyCreature().startingWith(ChoosePermanentsEffect.FirstChooser.YOU),
+                    List.of(opponentId, controllerId));
+
+            verify(playerInputService).beginPermanentChoice(eq(gd), eq(controllerId), any(),
+                    any(PermanentChoiceContext.class), anyString());
+        }
+
+        @Test
+        @DisplayName("Each player's answer asks the next, and all the choices are recorded together after the last")
+        void answersAccumulateIntoOneStep() {
+            resolve(anyCreature(), List.of(controllerId, opponentId));
+            var first = (PermanentChoiceContext.RecordChosenPermanents) gd.interaction.permanentChoiceContext();
+
+            assertThat(handler.completeSingleChoice(gd, theirs.getId(), first)).isTrue();
+            var second = (PermanentChoiceContext.RecordChosenPermanents) gd.interaction.permanentChoiceContext();
+            assertThat(handler.completeSingleChoice(gd, yours.getId(), second)).isFalse();
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(theirs.getId(), yours.getId());
+        }
+
+        @Test
+        @DisplayName("A player who may choose none is asked even about one candidate, and may choose none")
+        void mayChooseNone() {
+            ChoosePermanentsEffect theirsOnly = ChoosePermanentsEffect.eachChoosesOneOf(Subjects.eachPlayer(),
+                            Subjects.controlledBy(Subjects.eachOpponent(), new PermanentIsCreaturePredicate()),
+                            "a creature")
+                    .eachMayChooseNone();
+            choose = theirsOnly;
+            entry = entry(choose);
+            gd.pendingEffectResolutionEntry = entry;
+            when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates()))
+                    .thenReturn(List.of(theirs));
+            when(subjectResolutionService.players(gd, entry, choose, Subjects.eachPlayer()))
+                    .thenReturn(List.of(controllerId, opponentId));
+            when(gameQueryService.findPermanentById(gd, theirs.getId())).thenReturn(theirs);
+            when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(1);
+
+            handler.resolve(gd, entry, choose);
+
+            var asked = inOrder(playerInputService);
+            asked.verify(playerInputService).beginMultiPermanentChoice(eq(gd), eq(controllerId),
+                    eq(List.of(theirs.getId())), eq(1),
+                    argThat(context -> context instanceof MultiPermanentChoiceContext.ChoosePermanents choice
+                            && choice.minimum() == 0 && choice.laterChoices().size() == 1),
+                    anyString());
+            var context = new MultiPermanentChoiceContext.ChoosePermanents(choose, 0, List.of(),
+                    List.of(new PermanentChoiceContext.RecordChosenPermanents.Offer(opponentId,
+                            List.of(theirs.getId()), "choose")));
+            assertThat(handler.completeMultiChoice(gd, List.of(), context)).isTrue();
+            asked.verify(playerInputService).beginMultiPermanentChoice(eq(gd), eq(opponentId),
+                    eq(List.of(theirs.getId())), eq(1), any(MultiPermanentChoiceContext.ChoosePermanents.class),
+                    anyString());
+
+            var last = new MultiPermanentChoiceContext.ChoosePermanents(choose, 0, List.of(), List.of());
+            assertThat(handler.completeMultiChoice(gd, List.of(theirs.getId()), last)).isFalse();
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(theirs.getId());
+        }
+
+        @Test
+        @DisplayName("Only a choice each player makes takes a first chooser or a choice of none")
+        void orderNeedsAnEachChoice() {
+            ChoosePermanentsEffect plain = ChoosePermanentsEffect.exactly(1, Subjects.creaturesYouControl(),
+                    "a creature");
+
+            assertThatThrownBy(() -> plain.startingWith(ChoosePermanentsEffect.FirstChooser.YOU))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(plain::eachMayChooseNone).isInstanceOf(IllegalStateException.class);
+        }
     }
 }

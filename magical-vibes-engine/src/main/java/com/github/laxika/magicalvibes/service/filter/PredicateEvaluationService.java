@@ -3419,8 +3419,8 @@ public class PredicateEvaluationService {
                     gameQueryService.hasGreatestManaValueAmongAllArtifacts(gameData, permanent);
             case PermanentHasGreatestManaValueAmongControllerCreaturesOrPlaneswalkersPredicate ignored ->
                     gameQueryService.hasGreatestManaValueAmongControllerCreaturesOrPlaneswalkers(gameData, permanent);
-            case PermanentHasGreatestManaValueAmongControllerPermanentsPredicate ignored ->
-                    hasGreatestManaValueAmongControllerPermanents(gameData, permanent);
+            case PermanentHasGreatestManaValueAmongControllerPermanentsPredicate greatest ->
+                    hasGreatestManaValueAmongControllerPermanents(gameData, permanent, greatest.among());
             case PermanentHasGreatestPowerAmongAllCreaturesPredicate ignored ->
                     gameQueryService.hasGreatestPowerAmongAllCreatures(gameData, permanent);
             case PermanentHasLowestManaValueAmongAllNonlandPermanentsPredicate ignored ->
@@ -3843,9 +3843,9 @@ public class PredicateEvaluationService {
                     hasGreatestManaValueAmongAllArtifactsStatic(permanent, context);
             case PermanentHasGreatestManaValueAmongControllerCreaturesOrPlaneswalkersPredicate ignored ->
                     hasGreatestManaValueAmongControllerCreaturesOrPlaneswalkersStatic(permanent, context);
-            case PermanentHasGreatestManaValueAmongControllerPermanentsPredicate ignored ->
+            case PermanentHasGreatestManaValueAmongControllerPermanentsPredicate greatest ->
                     hasGreatestManaValueAmongControllerPermanents(context == null ? null : context.gameData(),
-                            permanent);
+                            permanent, greatest.among());
             case PermanentInCombatWithSourcePredicate ignored -> inCombatWithSourceStatic(permanent, context);
             case PermanentDealtCombatDamageToPlayerThisCombatPredicate ignored -> {
                 GameData gameData = context == null ? null : context.gameData();
@@ -4689,7 +4689,8 @@ public class PredicateEvaluationService {
     }
 
     /** Whether {@code permanent} has the greatest mana value among every permanent its controller controls. */
-    private boolean hasGreatestManaValueAmongControllerPermanents(GameData gameData, Permanent permanent) {
+    private boolean hasGreatestManaValueAmongControllerPermanents(GameData gameData, Permanent permanent,
+                                                                  PermanentPredicate among) {
         if (gameData == null || permanent == null) {
             return false;
         }
@@ -4698,7 +4699,9 @@ public class PredicateEvaluationService {
         if (battlefield == null) {
             return false;
         }
-        int greatest = battlefield.stream().mapToInt(p -> gameQueryService.getPermanentManaValue(gameData, p)).max().orElse(-1);
+        int greatest = battlefield.stream()
+                .filter(p -> among == null || matchesPermanentPredicate(gameData, p, among))
+                .mapToInt(p -> gameQueryService.getPermanentManaValue(gameData, p)).max().orElse(-1);
         return gameQueryService.getPermanentManaValue(gameData, permanent) == greatest;
     }
 

@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.DawnbreakReclaimer
 import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfChosenCreatureEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EachOpponentChoosesCreatureCreateTokenCopyWithTotalPowerToughnessEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EachOpponentChoosesGreatestPowerCreatureToExileThenDealsPowerDamageEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.EachOpponentChoosesCreatureToTapAndGoadEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EarthbendTargetLandThenFightEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseCounterTypeOnControlledCreatureThenPutOnOtherCreaturesEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseCounterTypeOnControlledPermanentThenPutOnTargetPermanentEffectHandler;
@@ -132,7 +131,6 @@ public class PermanentChoiceHandlerService {
             benthicAnomalyEffectHandler;
     private final EachOpponentChoosesGreatestPowerCreatureToExileThenDealsPowerDamageEffectHandler
             olorinSearingLightEffectHandler;
-    private final EachOpponentChoosesCreatureToTapAndGoadEffectHandler fellBeastsShriekEffectHandler;
     private final org.springframework.beans.factory.ObjectProvider<MultiPermanentChoiceHandlerService>
             multiPermanentChoiceHandlerServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<ChoiceHandlerService> choiceHandlerServiceProvider;
@@ -400,8 +398,6 @@ public class PermanentChoiceHandlerService {
                         && !casualty.controllerId().equals(permanentId)
                 || context instanceof PermanentChoiceContext.DestroyChosenCreature destroy
                         && !destroy.exile()
-                || context instanceof PermanentChoiceContext.EachOpponentChoosesGreatestPowerCreatureToDestroy
-                || context instanceof PermanentChoiceContext.EachPlayerChoosesCreatureToDestroy
                 || context instanceof PermanentChoiceContext.SacrificePermanentAndReturnTargetCards
                 || context instanceof PermanentChoiceContext.SacrificeCreatureCreateSizedTokenEqualToPower
                 || context instanceof PermanentChoiceContext.SacrificeArtifactForDividedDamage
@@ -447,11 +443,6 @@ public class PermanentChoiceHandlerService {
                     battlefieldHandler.handleLandEquilibriumSacrifice(gameData, permanentId, landEquilibrium);
             case PermanentChoiceContext.DestroyChosenCreature destroyChosenCreature ->
                     battlefieldHandler.handleDestroyChosenCreature(gameData, permanentId, destroyChosenCreature);
-            case PermanentChoiceContext.EachOpponentChoosesGreatestPowerCreatureToDestroy destroy ->
-                    battlefieldHandler.handleEachOpponentChoosesGreatestPowerCreatureToDestroy(
-                            gameData, permanentId, destroy);
-            case PermanentChoiceContext.EachPlayerChoosesCreatureToDestroy destroy ->
-                    battlefieldHandler.handleEachPlayerChoosesCreatureToDestroy(gameData, permanentId, destroy);
             case PermanentChoiceContext.SacrificePermanentAndReturnTargetCards spar ->
                     battlefieldHandler.handleSacrificePermanentAndReturnTargetCards(gameData, permanentId, spar);
             case PermanentChoiceContext.SacrificeCreatureCreateSizedTokenEqualToPower scsp ->
@@ -581,22 +572,15 @@ public class PermanentChoiceHandlerService {
             battlefieldHandler.handleMeldPartnerChoice(gameData, permanentId, meldChoice);
         } else if (context instanceof PermanentChoiceContext.BalduvianWarlordChoosesAttacker chooseAttacker) {
             battlefieldHandler.handleBalduvianWarlordChoosesAttacker(gameData, permanentId, chooseAttacker);
-        } else if (context instanceof PermanentChoiceContext.OpponentChoosesCreatureYouGainControl richesChoice) {
-            battlefieldHandler.handleOpponentChoosesCreatureYouGainControl(gameData, permanentId, richesChoice);
         } else if (context instanceof PermanentChoiceContext.SeizeTheSpotlightCreatureChoice seizeChoice) {
             battlefieldHandler.handleSeizeTheSpotlightCreatureChoice(gameData, permanentId, seizeChoice);
         } else if (context instanceof PermanentChoiceContext.OrderOfSuccession orderOfSuccession) {
             battlefieldHandler.handleOrderOfSuccessionChoice(gameData, permanentId, orderOfSuccession);
         } else if (context instanceof PermanentChoiceContext.CaughtInAParallelUniverseCreatureChoice parallelChoice) {
             battlefieldHandler.handleCaughtInAParallelUniverseCreatureChoice(gameData, permanentId, parallelChoice);
-        } else if (context instanceof PermanentChoiceContext.EachOpponentChoosesCreatureToExileWithSource exileChoice) {
-            battlefieldHandler.handleEachOpponentChoosesCreatureToExileWithSource(gameData, permanentId, exileChoice);
         } else if (context instanceof PermanentChoiceContext.EachOpponentChoosesGreatestPowerCreatureToExileThenDealsPowerDamage searingLightChoice) {
             battlefieldHandler.handleEachOpponentChoosesGreatestPowerCreatureToExileThenDealsPowerDamage(
                     gameData, permanentId, searingLightChoice);
-        } else if (context instanceof PermanentChoiceContext.EachOpponentChoosesCreatureToTapAndGoad fellBeastsShriekChoice) {
-            battlefieldHandler.handleEachOpponentChoosesCreatureToTapAndGoad(gameData, permanentId,
-                    fellBeastsShriekChoice);
         } else if (context instanceof PermanentChoiceContext.EachOpponentChoosesCreatureForTokenCopy benthicChoice) {
             battlefieldHandler.handleEachOpponentChoosesCreatureForTokenCopy(gameData, permanentId, benthicChoice);
         } else if (context instanceof PermanentChoiceContext.ChooseBenthicAnomalyCopy benthicCopyChoice) {
@@ -856,13 +840,6 @@ public class PermanentChoiceHandlerService {
             battlefieldHandler.handleResolutionCostPayment(gameData, permanentId, payment);
         } else if (context instanceof PermanentChoiceContext.EachOpponentBlightsCreature blight) {
             battlefieldHandler.handleEachOpponentBlightsCreature(gameData, permanentId, blight);
-        } else if (context instanceof PermanentChoiceContext.EachOpponentChoosesGreatestPowerCreatureToDestroy destroy) {
-            battlefieldHandler.handleEachOpponentChoosesGreatestPowerCreatureToDestroy(gameData, permanentId, destroy);
-        } else if (context instanceof PermanentChoiceContext.EachOpponentChoosesGreatestManaValueCreatureToReturnToHand returnToHand) {
-            battlefieldHandler.handleEachOpponentChoosesGreatestManaValueCreatureToReturnToHand(gameData,
-                    permanentId, returnToHand);
-        } else if (context instanceof PermanentChoiceContext.EachPlayerChoosesCreatureToDestroy destroy) {
-            battlefieldHandler.handleEachPlayerChoosesCreatureToDestroy(gameData, permanentId, destroy);
         } else if (context instanceof PermanentChoiceContext.ManaAbilityAddToChosenPlayer manaChosen) {
             battlefieldHandler.handleManaAbilityAddToChosenPlayer(gameData, permanentId, manaChosen);
         } else if (context instanceof PermanentChoiceContext.BendOrBreakOpponentChoice) {

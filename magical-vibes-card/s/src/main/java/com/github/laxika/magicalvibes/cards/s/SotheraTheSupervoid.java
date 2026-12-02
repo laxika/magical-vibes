@@ -4,7 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsNoPermanent;
-import com.github.laxika.magicalvibes.model.effect.EachOpponentChoosesCreatureToExileWithSourceEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardExiledWithSourceToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -20,7 +23,10 @@ public class SotheraTheSupervoid extends Card {
 
     public SotheraTheSupervoid() {
         addTrigger(Triggers.creatureDies(ObjectRelation.YOU_CONTROL),
-                new EachOpponentChoosesCreatureToExileWithSourceEffect());
+                ChoosePermanentsEffect.eachChoosesOne(Subjects.eachOpponent(),
+                        Subjects.controlledBy(Subjects.eachOpponent(), new PermanentIsCreaturePredicate()),
+                        "a creature"),
+                new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)).withSource());
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AnyPlayerControlsNoPermanent(new PermanentIsCreaturePredicate())),

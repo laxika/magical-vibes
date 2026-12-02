@@ -390,15 +390,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
     }
 
-    /** Highcliff Felidar: the controller chooses a greatest-power creature for one opponent. */
-    record EachOpponentChoosesGreatestPowerCreatureToDestroy(
-            UUID controllerId,
-            Card sourceCard,
-            UUID opponentId,
-            List<UUID> remainingOpponentIds,
-            List<UUID> chosenPermanentIds
-    ) implements PermanentChoiceContext {}
-
     /**
      * Olórin's Searing Light: each opponent chooses a greatest-power creature to exile; the creatures chosen so far
      * ({@code chosenCreatureIds}, by opponent) are exiled together after the last choice.
@@ -415,24 +406,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             chosenCreatureIds = Map.copyOf(chosenCreatureIds);
         }
     }
-
-    /** Summon: Valefor: each opponent chooses among their greatest-mana-value creatures. */
-    record EachOpponentChoosesGreatestManaValueCreatureToReturnToHand(
-            UUID controllerId,
-            Card sourceCard,
-            UUID opponentId,
-            List<UUID> remainingOpponentIds,
-            List<UUID> chosenPermanentIds
-    ) implements PermanentChoiceContext {}
-
-    /** The Horus Heresy: starting with the Saga's controller, each player chooses a creature to destroy. */
-    record EachPlayerChoosesCreatureToDestroy(
-            UUID controllerId,
-            Card sourceCard,
-            UUID choosingPlayerId,
-            List<UUID> remainingChooserIds,
-            List<UUID> chosenPermanentIds
-    ) implements PermanentChoiceContext {}
 
     /** The controller chooses the opponent who will choose a permanent to exile until the source leaves. */
     record ChooseOpponentForPermanentExile(Card sourceCard, UUID sourcePermanentId,
@@ -476,18 +449,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** Balduvian Warlord's controller chooses an attacking creature for the removed blocker to block. */
     record BalduvianWarlordChoosesAttacker(UUID blockerId, String sourceCardName)
             implements PermanentChoiceContext {}
-
-    /**
-     * Riches: {@code choosingPlayerId} picks one creature they control; remaining opponents choose
-     * next, then {@code gainingControllerId} seizes all {@code accumulatedChosenIds} simultaneously.
-     */
-    record OpponentChoosesCreatureYouGainControl(
-            UUID choosingPlayerId,
-            UUID gainingControllerId,
-            String sourceCardName,
-            List<UUID> remainingOpponentIds,
-            List<UUID> accumulatedChosenIds
-    ) implements PermanentChoiceContext {}
 
     /** Seize the Spotlight: the controller chooses one creature for each opponent who chose fame. */
     record SeizeTheSpotlightCreatureChoice(
@@ -545,38 +506,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     }
 
     record CaughtInAParallelUniverseCreatureCopy(UUID permanentId, UUID tokenControllerId) {
-    }
-
-    /**
-     * Sothera: each opponent chooses a creature they control to exile with the source; the creatures chosen so far
-     * ({@code chosenPermanentIds}) are exiled together after the last choice.
-     */
-    record EachOpponentChoosesCreatureToExileWithSource(
-            Card sourceCard,
-            UUID sourcePermanentId,
-            UUID controllerId,
-            UUID choosingPlayerId,
-            List<UUID> remainingOpponentIds,
-            List<UUID> chosenPermanentIds
-    ) implements PermanentChoiceContext {
-        public EachOpponentChoosesCreatureToExileWithSource {
-            remainingOpponentIds = List.copyOf(remainingOpponentIds);
-            chosenPermanentIds = List.copyOf(chosenPermanentIds);
-        }
-    }
-
-    /** Fell Beast's Shriek: each opponent chooses a creature to tap and goad. */
-    record EachOpponentChoosesCreatureToTapAndGoad(
-            Card sourceCard,
-            UUID controllerId,
-            UUID choosingPlayerId,
-            List<UUID> remainingOpponentIds,
-            List<UUID> chosenPermanentIds
-    ) implements PermanentChoiceContext {
-        public EachOpponentChoosesCreatureToTapAndGoad {
-            remainingOpponentIds = List.copyOf(remainingOpponentIds);
-            chosenPermanentIds = List.copyOf(chosenPermanentIds);
-        }
     }
 
     /** Benthic Anomaly: the controller chooses one creature controlled by each opponent. */

@@ -204,7 +204,7 @@ class TheHorusHeresyTest extends BaseCardTest {
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.prompt()).doesNotContain("you control").contains("choose a creature to destroy");
+        assertThat(choice.prompt()).doesNotContain("you control").contains("choose a creature");
     }
 
     private void triggerChapter() {

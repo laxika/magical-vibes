@@ -182,7 +182,8 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
 
     /**
      * Exiles what a non-target subject names. Several permanents ("exile this creature and target creature") and a set
-     * ("exile all creatures") leave as one event ({@link #exileTogether}). The target part of such a subject keeps its
+     * ("exile all creatures") leave as one event ({@link #exileTogether}); with a source link, each is exiled with the
+     * source ("each opponent chooses a creature they control and exiles it", read later as "exiled with it"). The target part of such a subject keeps its
      * controller and last-known card and power for later steps, as the target path does.
      */
     private void exileSubject(GameData gameData, StackEntry entry, ExileTargetPermanentEffect exile) {
@@ -232,6 +233,7 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
     private void exileNamed(GameData gameData, StackEntry entry, ExileTargetPermanentEffect exile,
                             List<Permanent> named, java.util.Set<UUID> targeted, List<UUID> exiled,
                             List<UUID> exiledControllers, List<MovedCard> moved) {
+        UUID linkedSourceId = exile.sourceLink() == null ? null : sourcePermanentId(gameData, entry);
         for (Permanent permanent : named) {
             UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
             if (targeted.contains(permanent.getId())) {
@@ -251,8 +253,13 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
                 gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " is removed from the game."));
             } else {
                 List<Card> cards = leavingCards(permanent);
-                if (!permanentRemovalService.removePermanentToExile(gameData, permanent)) {
+                if (linkedSourceId == null
+                        ? !permanentRemovalService.removePermanentToExile(gameData, permanent)
+                        : !permanentRemovalService.removePermanentToExile(gameData, permanent, linkedSourceId)) {
                     continue;
+                }
+                if (linkedSourceId != null) {
+                    linkToSource(gameData, entry, exile.sourceLink(), linkedSourceId, permanent, cards);
                 }
                 gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " is exiled."));
                 exiled.add(permanent.getId());

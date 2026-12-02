@@ -19,7 +19,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  *                           remove the pieces from the game", Blacker Lotus); non-target subject only
  * @param sourceLink         how the exiled cards are linked to the source permanent for its abilities that read "the
  *                           exiled card" or cards "exiled with [this]" (CR 607.2a); {@code null} when they are not.
- *                           Target and "that creature" subjects only
+ *                           Never with {@code outsideGame}
  */
 public record ExileTargetPermanentEffect(CreateTokenEffect tokenForController,
                                          PermanentPredicate targetFilter,
@@ -53,8 +53,8 @@ public record ExileTargetPermanentEffect(CreateTokenEffect tokenForController,
                 throw new IllegalArgumentException("A token for the target's controller and a target filter need a "
                         + "target subject: " + subject);
             }
-            if (sourceLink != null && !(subject instanceof PermanentSubject.Triggering)) {
-                throw new IllegalArgumentException("A source link needs a target or triggering subject: " + subject);
+            if (sourceLink != null && outsideGame) {
+                throw new IllegalArgumentException("A card removed from the game is not exiled with the source");
             }
         } else if (outsideGame) {
             throw new IllegalArgumentException("Removing from the game needs a subject that is not a target");

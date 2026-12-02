@@ -14,7 +14,9 @@ import java.util.Objects;
  * of those players in turn, among the candidates that player controls. "Each opponent chooses a nonland permanent they
  * control" is {@link #eachChoosesOne}: each of those players, in APNAP order and knowing the earlier choices, chooses
  * one of the candidates they control, and what all of them chose is the one CHOOSE step, so the following step acts on
- * all of it at once (CR 101.4). "One of them chosen at random" is
+ * all of it at once (CR 101.4); "each player chooses a creature" is {@link #eachChoosesOneOf}, each among all the
+ * candidates, and {@link #startingWith} and {@link #eachMayChooseNone} give such a choice its first chooser and its
+ * "may" / "up to one". "One of them chosen at random" is
  * {@link #atRandom}: nobody is asked. "Target opponent chooses a creature they control" is {@link #chosenBy}: that player
  * makes the one choice, and this effect declares the player target the chooser names. "Choose three target permanents.
  * Destroy one of them at random" is {@link #atRandom} among {@code Subjects.allTargets()}: the targets are declared by
@@ -56,14 +58,41 @@ import java.util.Objects;
  *                   {@code sacrificing}
  * @param keptAs     the source permanent's linked choice the one chosen permanent is kept as, for the source's
  *                   ability linked to this one (CR 607.2d); {@code null} when the source keeps nothing
+ * @param eachChoice how each of the {@code oneForEach} players makes their own choice; {@code null} unless each does
  */
 public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount minimum, DynamicAmount maximum,
                                      Different different, String label, PlayerSubject oneForEach,
                                      boolean random, PlayerSubject chooser, ForEachVote forEachVote,
                                      PermanentSubject attachableTo, PermanentSubject hostFor,
                                      boolean triggeringSpellCouldTarget, boolean sacrificing,
-                                     PlayerSubject sacrificer, LinkedChoice keptAs)
+                                     PlayerSubject sacrificer, LinkedChoice keptAs, EachChoice eachChoice)
         implements CardEffect {
+
+    /**
+     * How each of several players makes their own choice ({@link #eachChoosesOne}, {@link #eachChoosesOneOf}): among
+     * the candidates they control or among all of them, and who chooses first. Each knows the earlier choices
+     * (CR 101.4b); a player may choose a permanent another already chose.
+     *
+     * @param amongAll whether each chooses among all the candidates ("each player chooses a creature"), not only those
+     *                 they control
+     * @param first    who chooses first; the others follow in turn order
+     */
+    public record EachChoice(boolean amongAll, FirstChooser first) {
+
+        public EachChoice {
+            Objects.requireNonNull(first, "first");
+        }
+    }
+
+    /**
+     * Who of several players chooses first, the rest following in turn order: the active player (APNAP order,
+     * CR 101.4), "starting with you", "starting with the next opponent in turn order".
+     */
+    public enum FirstChooser {
+        ACTIVE_PLAYER,
+        YOU,
+        NEXT_OPPONENT
+    }
 
     /**
      * One choice of one candidate for each vote for {@code option} in the most recent vote of the same resolution
@@ -116,7 +145,8 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         if (different != null && !minimum.equals(new Fixed(0))) {
             throw new IllegalArgumentException("Permanents with different qualities are any number: " + minimum);
         }
-        if (oneForEach != null && (different != null || random || !minimum.equals(new Fixed(1))
+        if (oneForEach != null && (different != null || random
+                || !(minimum.equals(new Fixed(1)) || eachChoice != null && minimum.equals(new Fixed(0)))
                 || !new Fixed(1).equals(maximum) || oneForEach.declaresTarget())) {
             throw new IllegalArgumentException("One is chosen for each of players who are no target: " + oneForEach);
         }
@@ -138,6 +168,9 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
             throw new IllegalArgumentException("One choice to sacrifice names its sacrificer, no target: "
                     + sacrificer);
         }
+        if (eachChoice != null && (oneForEach == null || !oneForEach.equals(chooser))) {
+            throw new IllegalArgumentException("Each of the players chooses their own: " + eachChoice);
+        }
         if (keptAs != null && (oneForEach != null || forEachVote != null || !new Fixed(1).equals(maximum))) {
             throw new IllegalArgumentException("Only one choice of one permanent is kept by the source: " + keptAs);
         }
@@ -147,7 +180,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
                                   Different different, String label, PlayerSubject oneForEach,
                                   boolean random, PlayerSubject chooser) {
         this(candidates, minimum, maximum, different, label, oneForEach, random, chooser, null, null, null, false, false,
-                null, null);
+                null, null, null);
     }
 
     /** "Target opponent chooses …" declares that player target; the candidates never declare one. */
@@ -177,14 +210,58 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
      */
     public static ChoosePermanentsEffect eachChoosesOne(PlayerSubject players, PermanentSubject candidates,
                                                         String label) {
+        return eachChooses(players, candidates, label, false);
+    }
+
+    /**
+     * "Each [of players] chooses [one of candidates]" ("each player chooses a creature", "each player chooses a creature
+     * you don't control"): as {@link #eachChoosesOne}, each among all the candidates, whoever controls them. The same
+     * permanent may be chosen by two players, and is chosen once.
+     */
+    public static ChoosePermanentsEffect eachChoosesOneOf(PlayerSubject players, PermanentSubject candidates,
+                                                          String label) {
+        return eachChooses(players, candidates, label, true);
+    }
+
+    private static ChoosePermanentsEffect eachChooses(PlayerSubject players, PermanentSubject candidates,
+                                                      String label, boolean amongAll) {
         Objects.requireNonNull(players, "players");
         return new ChoosePermanentsEffect(candidates, new Fixed(1), new Fixed(1), null, label, players, false,
-                players);
+                players, null, null, null, false, false, null, null,
+                new EachChoice(amongAll, FirstChooser.ACTIVE_PLAYER));
+    }
+
+    /**
+     * The same choice by each player, the first being {@code first} ("starting with you", "starting with the next
+     * opponent in turn order") and the others following in turn order.
+     */
+    public ChoosePermanentsEffect startingWith(FirstChooser first) {
+        requireEachChoice();
+        return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
+                forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
+                new EachChoice(eachChoice.amongAll(), first));
+    }
+
+    /**
+     * The same choice by each player, each of whom may choose none ("each player may choose", "up to one"): each is
+     * asked even with one candidate.
+     */
+    public ChoosePermanentsEffect eachMayChooseNone() {
+        requireEachChoice();
+        return new ChoosePermanentsEffect(candidates, new Fixed(0), maximum, different, label, oneForEach, random,
+                chooser, forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
+                eachChoice);
+    }
+
+    private void requireEachChoice() {
+        if (eachChoice == null) {
+            throw new IllegalStateException("Only a choice each player makes has an order of choosers: " + this);
+        }
     }
 
     /** Whether each player {@link #oneForEach} names makes their own choice ({@link #eachChoosesOne}). */
     public boolean chosenByEach() {
-        return oneForEach != null && oneForEach.equals(chooser);
+        return eachChoice != null;
     }
 
     /**
@@ -194,7 +271,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     public static ChoosePermanentsEffect forEachVote(String option, PermanentSubject candidates, VoterRelation relation,
                                                      boolean byVoter, String label) {
         return new ChoosePermanentsEffect(candidates, new Fixed(1), new Fixed(1), null, label, null, false, null,
-                new ForEachVote(option, relation, byVoter), null, null, false, false, null, null);
+                new ForEachVote(option, relation, byVoter), null, null, false, false, null, null, null);
     }
 
     /** "[Count] of [candidates] chosen at random." */
@@ -222,14 +299,14 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     public ChoosePermanentsEffect withDifferent(Different quality) {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, quality,
                 label + " with different " + quality.plural(), oneForEach, random, chooser, forEachVote,
-                attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs);
+                attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs, eachChoice);
     }
 
     /** The same choice made by {@code player} ("target opponent chooses a creature they control"). */
     public ChoosePermanentsEffect chosenBy(PlayerSubject player) {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random,
                 Objects.requireNonNull(player, "player"), forEachVote, attachableTo, hostFor,
-                triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs);
+                triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs, eachChoice);
     }
 
     /**
@@ -240,7 +317,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     public ChoosePermanentsEffect thatCanBeAttachedTo(PermanentSubject host) {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, Objects.requireNonNull(host, "host"), hostFor, triggeringSpellCouldTarget, sacrificing,
-                sacrificer, keptAs);
+                sacrificer, keptAs, eachChoice);
     }
 
     /**
@@ -251,7 +328,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     public ChoosePermanentsEffect thatCanHost(PermanentSubject attachments) {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, Objects.requireNonNull(attachments, "attachments"),
-                triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs);
+                triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs, eachChoice);
     }
 
     /**
@@ -261,7 +338,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
      */
     public ChoosePermanentsEffect thatTheTriggeringSpellCouldTarget() {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
-                forEachVote, attachableTo, hostFor, true, sacrificing, sacrificer, keptAs);
+                forEachVote, attachableTo, hostFor, true, sacrificing, sacrificer, keptAs, eachChoice);
     }
 
     /**
@@ -273,7 +350,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
      */
     public ChoosePermanentsEffect toSacrifice() {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
-                forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, true, sacrificer, keptAs);
+                forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, true, sacrificer, keptAs, eachChoice);
     }
 
     /**
@@ -285,7 +362,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     public ChoosePermanentsEffect toBeSacrificedBy(PlayerSubject player) {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, true,
-                Objects.requireNonNull(player, "player"), keptAs);
+                Objects.requireNonNull(player, "player"), keptAs, eachChoice);
     }
 
     /**
@@ -296,7 +373,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     public ChoosePermanentsEffect keptAs(LinkedChoice link) {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer,
-                Objects.requireNonNull(link, "link"));
+                Objects.requireNonNull(link, "link"), eachChoice);
     }
 
     /** Who makes the choice. */

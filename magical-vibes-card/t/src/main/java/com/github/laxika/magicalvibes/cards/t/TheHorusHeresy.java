@@ -9,7 +9,10 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerChoosesCreatureToDestroyEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -50,6 +53,12 @@ public class TheHorusHeresy extends Card {
                         new PermanentNotPredicate(new PermanentOwnedBySourceControllerPredicate())
                 )), CountScope.CONTROLLER)));
 
-        addTrigger(Triggers.chapter(3), new EachPlayerChoosesCreatureToDestroyEffect());
+        // III — Starting with you, each player chooses a creature. Destroy each creature chosen this way.
+        addTrigger(Triggers.chapter(3),
+                ChoosePermanentsEffect.eachChoosesOneOf(Subjects.eachPlayer(),
+                                Subjects.controlledBy(Subjects.eachPlayer(), new PermanentIsCreaturePredicate()),
+                                "a creature")
+                        .startingWith(ChoosePermanentsEffect.FirstChooser.YOU),
+                new DestroyTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)));
     }
 }

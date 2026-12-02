@@ -41,7 +41,7 @@ final class ChosenPermanentsAiChoice {
     static List<UUID> choose(AiInteractionContext ctx, ChoosePermanentsEffect choice, List<UUID> validIds,
                              int minimum, int maximum) {
         GameData gameData = ctx.gameData();
-        boolean favorsChosen = favorsChosen(gameData.pendingEffectResolutionEntry);
+        boolean favorsChosen = favorsChosen(gameData.pendingEffectResolutionEntry, ctx.aiPlayerId());
         List<Permanent> own = new ArrayList<>();
         List<Permanent> others = new ArrayList<>();
         gameData.forEachBattlefield((playerId, battlefield) -> {
@@ -75,7 +75,7 @@ final class ChosenPermanentsAiChoice {
         return chosen;
     }
 
-    private static boolean favorsChosen(StackEntry resolving) {
+    private static boolean favorsChosen(StackEntry resolving, UUID aiPlayerId) {
         if (resolving == null) {
             return false;
         }
@@ -95,7 +95,9 @@ final class ChosenPermanentsAiChoice {
                 case BoostEffect boost -> chosen.equals(boost.subject())
                         && !(boost.powerBoost() instanceof Fixed fixed && fixed.value() < 0);
                 // "Tap any number of untapped creatures you control. [Something] for each creature tapped this way."
-                case TapPermanentsEffect tap -> chosen.equals(tap.subject());
+                // Tapping what an opponent's spell had you choose ("tap and goad the chosen creatures") is no reward.
+                case TapPermanentsEffect tap -> chosen.equals(tap.subject())
+                        && aiPlayerId.equals(resolving.getControllerId());
                 // "Remove a lore counter from each of any number of Sagas you control": the chapters come again.
                 case RemoveCountersEffect remove -> chosen.equals(remove.subject())
                         && remove.counterType() == CounterType.LORE;

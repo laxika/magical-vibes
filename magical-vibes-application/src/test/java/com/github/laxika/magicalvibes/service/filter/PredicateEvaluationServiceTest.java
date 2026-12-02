@@ -111,6 +111,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasTapActivatedAbili
 import com.github.laxika.magicalvibes.model.filter.PermanentHasGreatestManaValueAmongAllCreaturesPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasGreatestManaValueAmongAllArtifactsPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasGreatestManaValueAmongControllerCreaturesOrPlaneswalkersPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasGreatestManaValueAmongControllerPermanentsPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasLowestManaValueAmongAllNonlandPermanentsPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasManaAbilityPredicate;
 import com.github.laxika.magicalvibes.model.ManaValueParity;
@@ -3248,6 +3249,28 @@ class PredicateEvaluationServiceTest {
             assertThat(evaluator.matchesPermanentPredicate(gd, smallCreature, greatest)).isFalse();
             assertThat(evaluator.matchesStaticFilter(planeswalker, greatest, ctx())).isTrue();
             assertThat(evaluator.matchesStaticFilter(smallCreature, greatest, ctx())).isFalse();
+        }
+
+        @Test
+        @DisplayName("greatest mana value among a controller's permanents compares only those the among filter matches")
+        void greatestManaValueAmongControllerPermanentsOfAFilter() {
+            Card bearCard = createCreature("Grizzly Bears", 2, 2, CardColor.GREEN);
+            bearCard.setManaCost("{1}{G}");
+            Permanent bear = addPermanent(player2Id, bearCard);
+            Permanent token = addPermanent(player2Id, createCreature("Squirrel", 1, 1, CardColor.GREEN));
+            Card relicCard = createArtifact("Big Relic");
+            relicCard.setManaCost("{5}");
+            Permanent relic = addPermanent(player2Id, relicCard);
+
+            PermanentHasGreatestManaValueAmongControllerPermanentsPredicate amongAll =
+                    new PermanentHasGreatestManaValueAmongControllerPermanentsPredicate();
+            PermanentHasGreatestManaValueAmongControllerPermanentsPredicate amongCreatures =
+                    new PermanentHasGreatestManaValueAmongControllerPermanentsPredicate(
+                            new PermanentIsCreaturePredicate());
+            assertThat(evaluator.matchesPermanentPredicate(gd, relic, amongAll)).isTrue();
+            assertThat(evaluator.matchesPermanentPredicate(gd, bear, amongAll)).isFalse();
+            assertThat(evaluator.matchesPermanentPredicate(gd, bear, amongCreatures)).isTrue();
+            assertThat(evaluator.matchesPermanentPredicate(gd, token, amongCreatures)).isFalse();
         }
 
         @Test

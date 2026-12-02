@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -337,6 +338,23 @@ class PermanentChoiceAiStrategyTest {
             when(gameQueryService.getEffectivePower(gameData, weak)).thenReturn(1);
             when(gameQueryService.getEffectivePower(gameData, strong)).thenReturn(5);
             resolving(new DestroyTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)));
+
+            strategy.answer(permanentChoice(aiPlayerId, List.of(weak.getId(), strong.getId()),
+                    new PermanentChoiceContext.RecordChosenPermanents(choice)), context());
+
+            assertChosen(weak.getId());
+        }
+
+        @Test
+        @DisplayName("Gives up its weakest creature to be tapped and goaded by an opponent's spell (Fell Beast's Shriek)")
+        void losesWeakestToOpponentsTap() throws Exception {
+            Permanent weak = creature("Weak", "{1}", 1);
+            Permanent strong = creature("Strong", "{3}", 5);
+            gameData.playerBattlefields.get(aiPlayerId).add(weak);
+            gameData.playerBattlefields.get(aiPlayerId).add(strong);
+            when(gameQueryService.getEffectivePower(gameData, weak)).thenReturn(1);
+            when(gameQueryService.getEffectivePower(gameData, strong)).thenReturn(5);
+            resolving(new TapPermanentsEffect(Subjects.thisWay(StepKind.CHOOSE)));
 
             strategy.answer(permanentChoice(aiPlayerId, List.of(weak.getId(), strong.getId()),
                     new PermanentChoiceContext.RecordChosenPermanents(choice)), context());

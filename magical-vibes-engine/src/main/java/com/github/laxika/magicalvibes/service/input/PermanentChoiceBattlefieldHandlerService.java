@@ -261,15 +261,11 @@ public class PermanentChoiceBattlefieldHandlerService {
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.EachOpponentBlightsEffectHandler eachOpponentBlightsEffectHandler;
 
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.EachOpponentChoosesGreatestPowerCreatureToDestroyEffectHandler eachOpponentChoosesGreatestPowerCreatureToDestroyEffectHandler;
-
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.EachOpponentChoosesGreatestManaValueCreatureToReturnToHandEffectHandler eachOpponentChoosesGreatestManaValueCreatureToReturnToHandEffectHandler;
-
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerChoosesCreatureToDestroyEffectHandler eachPlayerChoosesCreatureToDestroyEffectHandler;
 
 
 
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.EachOpponentChoosesCreatureYouGainControlEffectHandler eachOpponentChoosesCreatureYouGainControlEffectHandler;
+
+
 
     private final GainControlOfDefendingPlayerCreatureAndAttackEffectHandler gainControlOfDefendingPlayerCreatureAndAttackEffectHandler;
 
@@ -279,11 +275,9 @@ public class PermanentChoiceBattlefieldHandlerService {
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerChoosesCreatureToLeftThenCreatesMenaceCopyEffectHandler eachPlayerChoosesCreatureToLeftThenCreatesMenaceCopyEffectHandler;
 
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.EachOpponentChoosesCreatureToExileWithSourceEffectHandler eachOpponentChoosesCreatureToExileWithSourceEffectHandler;
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.EachOpponentChoosesGreatestPowerCreatureToExileThenDealsPowerDamageEffectHandler olorinSearingLightEffectHandler;
 
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.EachOpponentChoosesCreatureToTapAndGoadEffectHandler fellBeastsShriekEffectHandler;
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.EachOpponentChoosesCreatureCreateTokenCopyWithTotalPowerToughnessEffectHandler benthicAnomalyEffectHandler;
 
@@ -754,43 +748,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         }
     }
 
-    public void handleEachOpponentChoosesGreatestPowerCreatureToDestroy(GameData gameData, UUID permanentId,
-            PermanentChoiceContext.EachOpponentChoosesGreatestPowerCreatureToDestroy context) {
-        eachOpponentChoosesGreatestPowerCreatureToDestroyEffectHandler.completeChoice(gameData, permanentId, context);
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
-    }
-
-    public void handleEachOpponentChoosesGreatestManaValueCreatureToReturnToHand(GameData gameData,
-            UUID permanentId,
-            PermanentChoiceContext.EachOpponentChoosesGreatestManaValueCreatureToReturnToHand context) {
-        eachOpponentChoosesGreatestManaValueCreatureToReturnToHandEffectHandler.completeChoice(
-                gameData, permanentId, context);
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
-    }
-
-    public void handleEachPlayerChoosesCreatureToDestroy(GameData gameData, UUID permanentId,
-            PermanentChoiceContext.EachPlayerChoosesCreatureToDestroy context) {
-        eachPlayerChoosesCreatureToDestroyEffectHandler.completeChoice(gameData, permanentId, context);
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
-    }
-    public void handleOpponentChoosesCreatureYouGainControl(GameData gameData, UUID permanentId,
-            PermanentChoiceContext.OpponentChoosesCreatureYouGainControl context) {
-        eachOpponentChoosesCreatureYouGainControlEffectHandler.completeChoice(gameData, permanentId, context);
-
-        // More opponents may still need to choose — leave the parked resolution until all are done.
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
     public void handleSeizeTheSpotlightCreatureChoice(GameData gameData, UUID permanentId,
             PermanentChoiceContext.SeizeTheSpotlightCreatureChoice context) {
         seizeTheSpotlightEffectHandler.completeCreatureChoice(gameData, permanentId, context);
@@ -823,28 +780,10 @@ public class PermanentChoiceBattlefieldHandlerService {
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
-    public void handleEachOpponentChoosesCreatureToExileWithSource(GameData gameData, UUID permanentId,
-            PermanentChoiceContext.EachOpponentChoosesCreatureToExileWithSource context) {
-        eachOpponentChoosesCreatureToExileWithSourceEffectHandler.completeChoice(gameData, permanentId, context);
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
     public void handleEachOpponentChoosesGreatestPowerCreatureToExileThenDealsPowerDamage(
             GameData gameData, UUID permanentId,
             PermanentChoiceContext.EachOpponentChoosesGreatestPowerCreatureToExileThenDealsPowerDamage context) {
         olorinSearingLightEffectHandler.completeChoice(gameData, permanentId, context);
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleEachOpponentChoosesCreatureToTapAndGoad(GameData gameData, UUID permanentId,
-            PermanentChoiceContext.EachOpponentChoosesCreatureToTapAndGoad context) {
-        fellBeastsShriekEffectHandler.completeChoice(gameData, permanentId, context);
         if (gameData.interaction.isAwaitingInput()) {
             return;
         }

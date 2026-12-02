@@ -511,46 +511,6 @@ public sealed interface MultiPermanentChoiceContext {
     record ForcedReturnToHand(UUID returningPlayerId) implements MultiPermanentChoiceContext {
     }
 
-    /** Each player chooses one creature to return to its owner's hand in active-player order. */
-    record EachPlayerReturnsCreature(List<UUID> remainingPlayerIds, List<UUID> chosenIds,
-                                     String sourceName) implements MultiPermanentChoiceContext {
-
-        public EachPlayerReturnsCreature {
-            remainingPlayerIds = List.copyOf(remainingPlayerIds);
-            chosenIds = List.copyOf(chosenIds);
-        }
-    }
-
-    /** Each player chooses up to one qualifying permanent controlled by an opponent. */
-    record EachPlayerChoosesOpponentPermanentToExile(List<UUID> remainingPlayerIds,
-                                                     List<UUID> chosenIds,
-                                                     PermanentPredicate filter,
-                                                     UUID sourceCardId,
-                                                     UUID sourceControllerId,
-                                                     String sourceName) implements MultiPermanentChoiceContext {
-
-        public EachPlayerChoosesOpponentPermanentToExile {
-            remainingPlayerIds = List.copyOf(remainingPlayerIds);
-            chosenIds = List.copyOf(chosenIds);
-        }
-    }
-
-    /** Each player chooses up to one (or, when {@code mandatory}, exactly one) qualifying permanent controlled by an opponent. */
-    record EachPlayerChoosesOpponentPermanentToDestroy(List<UUID> remainingPlayerIds,
-                                                       List<UUID> chosenIds,
-                                                       PermanentPredicate filter,
-                                                       UUID sourceCardId,
-                                                       UUID sourceControllerId,
-                                                       String sourceName,
-                                                       boolean opponentsOfSourceController,
-                                                       boolean mandatory) implements MultiPermanentChoiceContext {
-
-        public EachPlayerChoosesOpponentPermanentToDestroy {
-            remainingPlayerIds = List.copyOf(remainingPlayerIds);
-            chosenIds = List.copyOf(chosenIds);
-        }
-    }
-
     /** Each player chooses a different qualifying permanent controlled by an opponent to keep. */
     record EachPlayerChoosesDifferentOpponentPermanentThenDestroyRest(
             List<UUID> remainingPlayerIds,
@@ -657,9 +617,23 @@ public sealed interface MultiPermanentChoiceContext {
             implements MultiPermanentChoiceContext {
     }
 
-    /** The controller's choice of a {@code ChoosePermanentsEffect}: at least {@code minimum} of the offered. */
-    record ChoosePermanents(com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect effect, int minimum)
+    /**
+     * The choice of a {@code ChoosePermanentsEffect}: at least {@code minimum} of the offered. Of one by each of several
+     * players that may choose none, {@code chosenBefore} is what the choices before this one chose and
+     * {@code laterChoices} who makes each choice after it and what it offers.
+     */
+    record ChoosePermanents(com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect effect, int minimum,
+                            List<UUID> chosenBefore, List<PermanentChoiceContext.RecordChosenPermanents.Offer> laterChoices)
             implements MultiPermanentChoiceContext {
+
+        public ChoosePermanents {
+            chosenBefore = List.copyOf(chosenBefore);
+            laterChoices = List.copyOf(laterChoices);
+        }
+
+        public ChoosePermanents(com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect effect, int minimum) {
+            this(effect, minimum, List.of(), List.of());
+        }
     }
 
     /** The controller chooses equal numbers of creatures from two players for Cultural Exchange. */
