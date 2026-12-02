@@ -81,7 +81,7 @@ import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PhaseOutEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -261,7 +261,7 @@ public class SpellEvaluator {
                     creatures = List.of(permanent);
                 }
                 cost += boardEvaluator.bestSacrificeCost(gameData, creatures, aiPlayerId, opponentId);
-            } else if (effect instanceof ExileNCardsFromGraveyardCost graveyardCost) {
+            } else if (effect instanceof ExileCardsFromGraveyardCost graveyardCost && graveyardCost.exactFromYourGraveyard()) {
                 cost += matchingGraveyardCards(gameData, aiPlayerId, graveyardCost).stream()
                         .sorted(Comparator.comparingDouble(card -> graveyardExileCost(gameData, card)))
                         .limit(graveyardCost.count())
@@ -303,7 +303,9 @@ public class SpellEvaluator {
             case DiscardRandomCardCost discard -> discard.count() * 2.0;
             case DiscardHandCost ignored -> gameData.playerHands.getOrDefault(payerId, List.of()).size() * 2.0;
             case SourceControllerDrawsCost draw -> draw.count() * 2.0;
-            case ExileNCardsFromGraveyardCost exile -> exile.count() * 0.5;
+            case ExileCardsFromGraveyardCost exile when exile.allForm() ->
+                    gameData.playerGraveyards.getOrDefault(payerId, List.of()).size() * 0.5;
+            case ExileCardsFromGraveyardCost exile -> exile.count() * 0.5;
             case ReturnPermanentToHandCost toHand -> cheapestReturn(gameData, payerId, toHand);
             case PutCardFromHandOnTopOfLibraryCost ignored -> 1.5;
             case LandDropCost ignored -> 1.0;
@@ -607,8 +609,9 @@ public class SpellEvaluator {
     private List<Card> estimatedGraveyardCardsExiledForCost(
             GameData gameData, ActivatedAbility ability, UUID playerId) {
         return ability.getEffects().stream()
-                .filter(ExileNCardsFromGraveyardCost.class::isInstance)
-                .map(ExileNCardsFromGraveyardCost.class::cast)
+                .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                .map(ExileCardsFromGraveyardCost.class::cast)
+                .filter(ExileCardsFromGraveyardCost::exactFromYourGraveyard)
                 .findFirst()
                 .map(cost -> matchingGraveyardCards(gameData, playerId, cost).stream()
                         .sorted(Comparator.comparingDouble(card -> graveyardExileCost(gameData, card)))
@@ -618,7 +621,7 @@ public class SpellEvaluator {
     }
 
     private List<Card> matchingGraveyardCards(
-            GameData gameData, UUID playerId, ExileNCardsFromGraveyardCost cost) {
+            GameData gameData, UUID playerId, ExileCardsFromGraveyardCost cost) {
         return gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
                 .filter(card -> cost.requiredType() == null || card.hasType(cost.requiredType()))
                 .filter(card -> cost.predicate() == null

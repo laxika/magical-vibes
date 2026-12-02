@@ -1314,7 +1314,7 @@ class AiDecisionEngineTest {
         assertThat(gd.stack.getFirst().getXValue()).isEqualTo(1);
     }
 
-    // ===== Graveyard exile cost (ExileNCardsFromGraveyardCost / ExileCardFromGraveyardCost) =====
+    // ===== Graveyard exile cost (ExileCardsFromGraveyardCost / ExileCardFromGraveyardCost) =====
 
     /**
      * Adds the given number of untapped Islands to the AI's battlefield.
@@ -1488,7 +1488,7 @@ class AiDecisionEngineTest {
         gd.playerGraveyards.get(aiPlayer.getId()).add(new GrizzlyBears());
         gd.playerGraveyards.get(aiPlayer.getId()).add(new GrizzlyBears());
 
-        var cost = new com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost(3, CardType.CREATURE);
+        var cost = new com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost(3, CardType.CREATURE);
         List<Integer> result = ai.selectNGraveyardIndicesToExile(gd, cost);
 
         assertThat(result).containsExactly(0, 1, 2);
@@ -1503,7 +1503,7 @@ class AiDecisionEngineTest {
         gd.playerGraveyards.get(aiPlayer.getId()).add(new GrizzlyBears());  // index 3: creature
         gd.playerGraveyards.get(aiPlayer.getId()).add(new GrizzlyBears());  // index 4: creature
 
-        var cost = new com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost(3, CardType.CREATURE);
+        var cost = new com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost(3, CardType.CREATURE);
         List<Integer> result = ai.selectNGraveyardIndicesToExile(gd, cost);
 
         assertThat(result).containsExactly(1, 3, 4);
@@ -1515,7 +1515,7 @@ class AiDecisionEngineTest {
         gd.playerGraveyards.get(aiPlayer.getId()).add(new GrizzlyBears());
         gd.playerGraveyards.get(aiPlayer.getId()).add(new HolyDay());
 
-        var cost = new com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost(3, CardType.CREATURE);
+        var cost = new com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost(3, CardType.CREATURE);
         List<Integer> result = ai.selectNGraveyardIndicesToExile(gd, cost);
 
         assertThat(result).isNull();
@@ -1527,7 +1527,7 @@ class AiDecisionEngineTest {
         gd.playerGraveyards.get(aiPlayer.getId()).add(new HolyDay());
         gd.playerGraveyards.get(aiPlayer.getId()).add(new GrizzlyBears());
 
-        var cost = new com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost(2, null);
+        var cost = new com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost(2, null);
         List<Integer> result = ai.selectNGraveyardIndicesToExile(gd, cost);
 
         assertThat(result).containsExactly(0, 1);

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class SkeletalScrying extends Card {
 
     public SkeletalScrying() {
-        addCastingCost(new ExileXCardsFromGraveyardCost());
+        addCastingCost(ExileCardsFromGraveyardCost.x());
         addSpellEffect(new DrawCardEffect(new XValue()));
         addSpellEffect(new LoseLifeEffect(new XValue(), Subjects.you()));
     }

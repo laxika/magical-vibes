@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -44,7 +44,7 @@ public class IshkanahBroodmother extends Card {
                 false,
                 "{1}{B/G}",
                 List.of(
-                        new ExileNCardsFromGraveyardCost(2, null),
+                        new ExileCardsFromGraveyardCost(2, null),
                         new DraftCardFromSpellbookEffect(SPELLBOOK)),
                 "{1}{B/G}, Exile two cards from your graveyard: Draft a card from Ishkanah, "
                         + "Broodmother's spellbook."));

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
@@ -24,7 +24,7 @@ public class ZombieAssassin extends Card {
                 true,
                 null,
                 List.of(
-                        new ExileNCardsFromGraveyardCost(2, null),
+                        new ExileCardsFromGraveyardCost(2, null),
                         new ExileSelfCost(),
                         new DestroyTargetPermanentEffect(true)
                 ),

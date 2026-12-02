@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -22,7 +22,7 @@ public class CabalInquisitor extends Card {
                 true,
                 "{1}{B}",
                 List.of(
-                        new ExileNCardsFromGraveyardCost(2, null),
+                        new ExileCardsFromGraveyardCost(2, null),
                         new DiscardEffect(1, Subjects.targetPlayer())
                 ),
                 "Threshold — {1}{B}, {T}, Exile two cards from your graveyard: Target player discards a card. "

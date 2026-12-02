@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardFo
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
@@ -45,7 +45,7 @@ public class SayItsName extends Card {
                 null,
                 List.of(
                         new ExileSelfFromGraveyardCost(),
-                        new ExileNCardsFromGraveyardCost(2, null, new CardAllOfPredicate(List.of(
+                        new ExileCardsFromGraveyardCost(2, null, new CardAllOfPredicate(List.of(
                                 new CardNamedPredicate("Say Its Name"),
                                 new CardNotPredicate(new CardIsSelfPredicate())))),
                         SearchLibraryAndOrGraveyardForCardToBattlefieldEffect.inZones(

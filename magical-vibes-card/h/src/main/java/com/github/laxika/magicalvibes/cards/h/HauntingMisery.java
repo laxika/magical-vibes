@@ -5,14 +5,14 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 @CardRegistration(set = "WTH", collectorNumber = "71")
 public class HauntingMisery extends Card {
 
     public HauntingMisery() {
         // The exile cost snapshots the number of creature cards exiled into the entry's xValue.
-        addCastingCost(new ExileXCardsFromGraveyardCost(CardType.CREATURE));
+        addCastingCost(ExileCardsFromGraveyardCost.x(CardType.CREATURE));
         addSpellEffect(DealDamageEffect.toTargetPlayerOrPlaneswalker(new XValue()));
     }
 }

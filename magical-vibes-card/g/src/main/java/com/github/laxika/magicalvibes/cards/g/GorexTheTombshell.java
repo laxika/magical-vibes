@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.ExileAnyNumberOfCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PutRandomCardExiledWithSourceIntoOwnersHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class GorexTheTombshell extends Card {
 
     public GorexTheTombshell() {
-        addCastingCost(new ExileAnyNumberOfCardsFromGraveyardCost(new CardTypePredicate(CardType.CREATURE), 2));
+        addCastingCost(ExileCardsFromGraveyardCost.anyNumber(new CardTypePredicate(CardType.CREATURE), 2));
         PutRandomCardExiledWithSourceIntoOwnersHandEffect returnExiledCard =
                 new PutRandomCardExiledWithSourceIntoOwnersHandEffect();
         addTrigger(Triggers.attacks(), returnExiledCard);

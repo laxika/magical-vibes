@@ -2905,7 +2905,7 @@ class MediumAiDecisionEngineTest {
         assertThat(attackingCount).isLessThanOrEqualTo(1);
     }
 
-    // ===== ExileNCardsFromGraveyardCost (e.g. Skaab Ruinator) =====
+    // ===== ExileCardsFromGraveyardCost (e.g. Skaab Ruinator) =====
 
     @Test
     @DisplayName("Medium AI casts Skaab Ruinator when graveyard has 3 creature cards")
@@ -2961,7 +2961,7 @@ class MediumAiDecisionEngineTest {
         spell.setName("Mixed Graveyard Spell");
         spell.setType(CardType.SORCERY);
         spell.setManaCost("{B}");
-        spell.addCastingCost(new com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost(CardType.CREATURE));
+        spell.addCastingCost(com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost.x(CardType.CREATURE));
         spell.addSpellEffect(new com.github.laxika.magicalvibes.model.effect.DrawCardEffect(1));
 
         harness.setGraveyard(aiPlayer, List.of(new com.github.laxika.magicalvibes.cards.h.HolyDay(),

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 import java.util.List;
 
@@ -23,7 +23,7 @@ public class Psychatog extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 null,
-                List.of(new ExileNCardsFromGraveyardCost(2, null), BoostEffect.self(1, 1)),
+                List.of(new ExileCardsFromGraveyardCost(2, null), BoostEffect.self(1, 1)),
                 "Exile two cards from your graveyard: This creature gets +1/+1 until end of turn."
         ));
     }

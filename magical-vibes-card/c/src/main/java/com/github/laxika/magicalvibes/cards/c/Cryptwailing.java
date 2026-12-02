@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -22,7 +22,7 @@ public class Cryptwailing extends Card {
                 false,
                 "{1}",
                 List.of(
-                        new ExileNCardsFromGraveyardCost(2, CardType.CREATURE),
+                        new ExileCardsFromGraveyardCost(2, CardType.CREATURE),
                         new DiscardEffect(1, Subjects.targetPlayer())
                 ),
                 "{1}, Exile two creature cards from your graveyard: Target player discards a card. "

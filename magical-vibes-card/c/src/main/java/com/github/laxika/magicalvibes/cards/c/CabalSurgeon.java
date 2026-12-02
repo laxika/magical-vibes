@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -18,7 +18,7 @@ public class CabalSurgeon extends Card {
                 true,
                 "{2}{B}{B}",
                 List.of(
-                        new ExileNCardsFromGraveyardCost(2, null),
+                        new ExileCardsFromGraveyardCost(2, null),
                         ReturnTargetCardsFromGraveyardToHandEffect.exactlyOne(
                                 new CardTypePredicate(CardType.CREATURE))),
                 "{2}{B}{B}, {T}, Exile two cards from your graveyard: Return target creature card "

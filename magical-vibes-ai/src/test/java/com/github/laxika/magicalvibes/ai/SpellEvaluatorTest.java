@@ -54,7 +54,7 @@ import com.github.laxika.magicalvibes.model.effect.AllowPlayMatchingCardsFromGra
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -1659,7 +1659,7 @@ class SpellEvaluatorTest {
                 false,
                 null,
                 List.of(
-                        new ExileNCardsFromGraveyardCost(2, null, legendary),
+                        new ExileCardsFromGraveyardCost(2, null, legendary),
                         new AllowPlayMatchingCardsFromGraveyardThisTurnEffect(legendary)),
                 "Kethis ability");
         Permanent source = new Permanent(new Card());

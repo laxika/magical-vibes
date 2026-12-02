@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 import java.util.List;
 import java.util.Set;
@@ -20,7 +20,7 @@ public class KessigWolfrider extends Card {
                 true,
                 "{2}{R}",
                 List.of(
-                        new ExileNCardsFromGraveyardCost(3, null),
+                        new ExileCardsFromGraveyardCost(3, null),
                         new CreateTokenEffect("Wolf", 3, 2, CardColor.RED,
                                 List.of(CardSubtype.WOLF), Set.of(), Set.of())
                 ),

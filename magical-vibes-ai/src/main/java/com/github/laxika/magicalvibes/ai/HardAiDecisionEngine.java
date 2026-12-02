@@ -38,7 +38,7 @@ import com.github.laxika.magicalvibes.model.effect.ControlStealingEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreatureBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageDealingEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.RegenerationEffect;
 import com.github.laxika.magicalvibes.model.effect.RemovalEffect;
 import com.github.laxika.magicalvibes.model.effect.RemovalKind;
@@ -1101,7 +1101,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         // 6. Graveyard exile cost
         List<Integer> exileGraveyardCardIndices = null;
-        ExileXCardsFromGraveyardCost exileXCost = findExileXGraveyardCost(card);
+        ExileCardsFromGraveyardCost exileXCost = findExileXGraveyardCost(card);
         if (exileXCost != null) {
             exileGraveyardCardIndices = selectExileXGraveyardIndices(gameData, exileXCost);
         } else if (findExileNGraveyardCost(card) != null) {

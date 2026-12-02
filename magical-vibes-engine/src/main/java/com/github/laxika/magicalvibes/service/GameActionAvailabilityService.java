@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.service;
 
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
@@ -787,8 +787,10 @@ public class GameActionAvailabilityService {
         }
 
         // MTG rule 601.2b: can't cast if additional cost requiring N graveyard cards can't be paid
-        ExileNCardsFromGraveyardCost exileCost = (ExileNCardsFromGraveyardCost) card.getCastingCosts().stream()
-                .filter(ExileNCardsFromGraveyardCost.class::isInstance)
+        ExileCardsFromGraveyardCost exileCost = card.getCastingCosts().stream()
+                .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                .map(ExileCardsFromGraveyardCost.class::cast)
+                .filter(ExileCardsFromGraveyardCost::exactFromYourGraveyard)
                 .findFirst().orElse(null);
         if (exileCost != null && !exileCost.onlyFromGraveyard()) {
             List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
@@ -805,13 +807,15 @@ public class GameActionAvailabilityService {
         // "Exile N cards from your graveyard or pay {m}": the mana alternative is checked against this pool.
         AnyOfCost exileOrPayCost = card.getCastingCosts().stream()
                 .filter(AnyOfCost.class::isInstance).map(AnyOfCost.class::cast)
-                .filter(cost -> cost.alternatives().stream().anyMatch(ExileNCardsFromGraveyardCost.class::isInstance)
+                .filter(cost -> cost.alternatives().stream().anyMatch(alternative ->
+                        alternative instanceof ExileCardsFromGraveyardCost exile && exile.exactFromYourGraveyard())
                         && cost.alternatives().stream().anyMatch(PayManaCost.class::isInstance))
                 .findFirst().orElse(null);
         if (exileOrPayCost != null) {
-            ExileNCardsFromGraveyardCost exileAlternative = exileOrPayCost.alternatives().stream()
-                    .filter(ExileNCardsFromGraveyardCost.class::isInstance)
-                    .map(ExileNCardsFromGraveyardCost.class::cast).findFirst().orElseThrow();
+            ExileCardsFromGraveyardCost exileAlternative = exileOrPayCost.alternatives().stream()
+                    .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                    .map(ExileCardsFromGraveyardCost.class::cast)
+                    .filter(ExileCardsFromGraveyardCost::exactFromYourGraveyard).findFirst().orElseThrow();
             PayManaCost manaAlternative = exileOrPayCost.alternatives().stream()
                     .filter(PayManaCost.class::isInstance).map(PayManaCost.class::cast).findFirst().orElseThrow();
             List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
@@ -2063,12 +2067,13 @@ public class GameActionAvailabilityService {
                 continue;
             }
 
-            // For GraveyardCast with ExileNCardsFromGraveyardCost, check that enough
+            // For GraveyardCast with ExileCardsFromGraveyardCost, check that enough
             // qualifying cards exist in the graveyard (excluding the card being cast)
             if (isGraveyardCast) {
-                ExileNCardsFromGraveyardCost exileNCost = card.getCastingCosts().stream()
-                        .filter(ExileNCardsFromGraveyardCost.class::isInstance)
-                        .map(ExileNCardsFromGraveyardCost.class::cast)
+                ExileCardsFromGraveyardCost exileNCost = card.getCastingCosts().stream()
+                        .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                        .map(ExileCardsFromGraveyardCost.class::cast)
+                        .filter(ExileCardsFromGraveyardCost::exactFromYourGraveyard)
                         .findFirst().orElse(null);
                 if (exileNCost != null) {
                     long availableCards = graveyard.stream()

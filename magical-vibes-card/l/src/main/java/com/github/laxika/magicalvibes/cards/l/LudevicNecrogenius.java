@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
-import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
@@ -27,7 +27,7 @@ public class LudevicNecrogenius extends Card {
                 false,
                 "{X}{U}{U}{B}{B}",
                 List.of(
-                        new ExileXCardsFromGraveyardCost(CardType.CREATURE, true),
+                        ExileCardsFromGraveyardCost.xAtLeastOne(CardType.CREATURE),
                         new TransformSelfEffect()),
                 "{X}{U}{U}{B}{B}, Exile X creature cards from your graveyard: Transform Ludevic. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED));

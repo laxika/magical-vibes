@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayMatchingCardsFromGraveyardThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSupertypePredicate;
 
@@ -24,7 +24,7 @@ public class KethisTheHiddenHand extends Card {
                 false,
                 null,
                 List.of(
-                        new ExileNCardsFromGraveyardCost(2, null, legendary),
+                        new ExileCardsFromGraveyardCost(2, null, legendary),
                         new AllowPlayMatchingCardsFromGraveyardThisTurnEffect(legendary)),
                 "Exile two legendary cards from your graveyard: Until end of turn, each legendary card in your graveyard gains \"You may play this card from your graveyard.\""
         ));

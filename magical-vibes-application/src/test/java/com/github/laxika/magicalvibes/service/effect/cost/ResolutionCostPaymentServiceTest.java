@@ -55,7 +55,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -183,7 +183,7 @@ class ResolutionCostPaymentServiceTest {
     @Test
     @DisplayName("Exiling a graveyard and discarding a hand can be paid with nothing in them")
     void emptyZoneCostsArePayable() {
-        assertThat(service.canPay(gd, payerId, new ExileGraveyardCost(), null)).isTrue();
+        assertThat(service.canPay(gd, payerId, ExileCardsFromGraveyardCost.all(), null)).isTrue();
         assertThat(service.canPay(gd, payerId, new DiscardHandCost(), null)).isTrue();
     }
 

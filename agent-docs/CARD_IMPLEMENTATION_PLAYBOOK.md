@@ -203,7 +203,7 @@ public class ExampleCard extends Card {
   - `addCastingOption(new GraveyardCast())` — uses the card’s normal mana cost, no exile after resolution (unlike flashback)
   - `addCastingOption(new GraveyardCast(new Condition()))` — same permission, but only while the supplied condition is met (e.g. max speed)
   - Card goes to graveyard normally if it dies, allowing repeated graveyard casts
-  - Can be combined with additional costs like `ExileNCardsFromGraveyardCost`
+  - Can be combined with additional costs like `ExileCardsFromGraveyardCost`
   - Example: `magical-vibes-card/s/src/main/java/com/github/laxika/magicalvibes/cards/s/SkaabRuinator.java`
   - `new GraveyardCast("{cost}")` overrides the normal mana cost with an alternate one paid *rather than* the card's mana cost when cast from the graveyard ("by paying {W}{U}{B}{R}{G} rather than paying its mana cost"). Paid like a normal mana cost (no flashback mana restriction) in `SpellCastingService.payFlashbackOrGraveyardCastCost`; advertised via the same alternate string in `GameActionAvailabilityService`.
   - For "If you do, it enters with … counters" (i.e. only when cast from the graveyard), add `STATIC ConditionalEffect(new CastFromZone(Zone.GRAVEYARD), new EnterWithCountersEffect(...))`. The entering permanent carries its cast-from zone (`Permanent.castFromZone`, stamped in `StackResolutionService.resolveCreatureSpell`) so the as-enters replacement `applyEnterWithCounters` can gate on it.

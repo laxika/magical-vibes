@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 import java.util.List;
 import java.util.Set;
@@ -22,7 +22,7 @@ public class Bearscape extends Card {
                 false,
                 "{1}{G}",
                 List.of(
-                        new ExileNCardsFromGraveyardCost(2, null),
+                        new ExileCardsFromGraveyardCost(2, null),
                         new CreateTokenEffect("Bear", 2, 2, CardColor.GREEN,
                                 List.of(CardSubtype.BEAR), Set.of(), Set.of())
                 ),

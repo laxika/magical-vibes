@@ -56,8 +56,7 @@ import com.github.laxika.magicalvibes.model.effect.ReduceTargetedCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingGraveyardCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingEnchantedPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -2073,9 +2072,9 @@ class CastingCostServiceTest {
         }
 
         @Test
-        @DisplayName("ExileNCardsFromGraveyardCost — needs N cards of the required type")
+        @DisplayName("ExileCardsFromGraveyardCost — needs N cards of the required type")
         void exileNCardsFromGraveyardCost() {
-            Card spell = spellWith(new ExileNCardsFromGraveyardCost(2, CardType.CREATURE));
+            Card spell = spellWith(new ExileCardsFromGraveyardCost(2, CardType.CREATURE));
             gd.playerGraveyards.get(player1Id).add(graveyardCard("Bear", CardType.CREATURE));
             gd.playerGraveyards.get(player1Id).add(graveyardCard("Bolt", CardType.INSTANT));
             // Only one creature card — not enough
@@ -2097,12 +2096,21 @@ class CastingCostServiceTest {
         }
 
         @Test
-        @DisplayName("ExileXCardsFromGraveyardCost — needs a non-empty graveyard")
+        @DisplayName("An X graveyard exile cost needs a non-empty graveyard")
         void exileXCardsFromGraveyardCost() {
-            Card spell = spellWith(new ExileXCardsFromGraveyardCost());
+            Card spell = spellWith(ExileCardsFromGraveyardCost.x());
             assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
 
             gd.playerGraveyards.get(player1Id).add(graveyardCard("Bolt", CardType.INSTANT));
+            assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+        }
+
+        @Test
+        @DisplayName("An any-number graveyard exile cost is payable with an empty graveyard")
+        void exileAnyNumberOfCardsFromGraveyardCost() {
+            Card spell = spellWith(ExileCardsFromGraveyardCost.anyNumber(
+                    new com.github.laxika.magicalvibes.model.filter.CardTypePredicate(CardType.CREATURE), 2));
+
             assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
         }
 
@@ -2191,7 +2199,7 @@ class CastingCostServiceTest {
         @Test
         @DisplayName("Every additional cost must be satisfiable — one unmet fails the whole check")
         void allCostsMustBeMet() {
-            Card spell = spellWith(SacrificePermanentCost.creature(), new ExileXCardsFromGraveyardCost());
+            Card spell = spellWith(SacrificePermanentCost.creature(), ExileCardsFromGraveyardCost.x());
             Permanent creature = new Permanent(graveyardCard("Bear", CardType.CREATURE));
             gd.playerBattlefields.get(player1Id).add(creature);
             when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(creature), any())).thenReturn(true);

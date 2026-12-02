@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.networking.message.DeclareAttackersRequest
 import com.github.laxika.magicalvibes.networking.message.DeclareBlockersRequest;
 import com.github.laxika.magicalvibes.networking.message.PassPriorityRequest;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
-import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
@@ -210,7 +210,7 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
 
         // Select graveyard cards to exile if the spell has a graveyard exile cost
         List<Integer> exileGraveyardCardIndices = null;
-        ExileXCardsFromGraveyardCost exileXCost = findExileXGraveyardCost(card);
+        ExileCardsFromGraveyardCost exileXCost = findExileXGraveyardCost(card);
         if (exileXCost != null) {
             exileGraveyardCardIndices = selectExileXGraveyardIndices(gameData, exileXCost);
         } else if (findExileNGraveyardCost(card) != null) {
@@ -487,7 +487,7 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
         UUID sacrificePermanentId = selectSacrificeTarget(gameData, card);
 
         List<Integer> exileGraveyardCardIndices = null;
-        ExileXCardsFromGraveyardCost exileXCost = findExileXGraveyardCost(card);
+        ExileCardsFromGraveyardCost exileXCost = findExileXGraveyardCost(card);
         if (exileXCost != null) {
             exileGraveyardCardIndices = selectExileXGraveyardIndices(gameData, exileXCost);
         } else if (findExileNGraveyardCost(card) != null) {

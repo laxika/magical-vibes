@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -37,7 +37,7 @@ public class WinterCursedRider extends Card {
                 true,
                 "{2}{U}{B}",
                 List.of(
-                        new ExileXCardsFromGraveyardCost(CardType.ARTIFACT),
+                        ExileCardsFromGraveyardCost.x(CardType.ARTIFACT),
                         BoostEffect.allCreatures(
                                 new Scaled(new XValue(), -1),
                                 new Scaled(new XValue(), -1),

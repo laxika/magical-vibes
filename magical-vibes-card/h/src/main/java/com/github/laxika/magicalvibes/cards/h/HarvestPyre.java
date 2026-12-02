@@ -4,14 +4,14 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 @CardRegistration(set = "ISD", collectorNumber = "146")
 public class HarvestPyre extends Card {
 
     public HarvestPyre() {
         // The exile cost snapshots the number of cards exiled into the entry's xValue.
-        addCastingCost(new ExileXCardsFromGraveyardCost());
+        addCastingCost(ExileCardsFromGraveyardCost.x());
         addSpellEffect(DealDamageEffect.toTargetCreature(new XValue()));
     }
 }

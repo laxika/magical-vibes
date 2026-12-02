@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -20,7 +20,7 @@ public class Painbringer extends Card {
                 true,
                 null,
                 List.of(
-                        new ExileXCardsFromGraveyardCost(),
+                        ExileCardsFromGraveyardCost.x(),
                         BoostEffect.target(new Scaled(new XValue(), -1), new Scaled(new XValue(), -1))
                 ),
                 "{T}, Exile any number of cards from your graveyard: Target creature gets -X/-X until end of turn.",

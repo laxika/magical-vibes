@@ -73,15 +73,13 @@ import com.github.laxika.magicalvibes.model.effect.ExileArtifactsWithTotalManaVa
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileInstantOrSorcerySpellCost;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromSingleGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileSourceEquipmentCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantLandwalkOfSacrificedLandToTargetEffect;
@@ -1473,9 +1471,10 @@ public class AbilityActivationService {
         // Exile-N-cards-from-graveyard cost (Salvage Titan: "Exile three artifact cards from your
         // graveyard"). Validate up front that enough matching cards exist; the source card itself may
         // be exiled to pay the cost, in which case the ability finds nothing to return.
-        ExileNCardsFromGraveyardCost exileNGraveyardCost = ability.getEffects().stream()
-                .filter(ExileNCardsFromGraveyardCost.class::isInstance)
-                .map(ExileNCardsFromGraveyardCost.class::cast)
+        ExileCardsFromGraveyardCost exileNGraveyardCost = ability.getEffects().stream()
+                .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                .map(ExileCardsFromGraveyardCost.class::cast)
+                .filter(ExileCardsFromGraveyardCost::exactFromYourGraveyard)
                 .findFirst()
                 .orElse(null);
         if (exileNGraveyardCost != null) {
@@ -1509,9 +1508,10 @@ public class AbilityActivationService {
             }
         }
 
-        ExileXCardsFromGraveyardCost exileXGraveyardCost = ability.getEffects().stream()
-                .filter(ExileXCardsFromGraveyardCost.class::isInstance)
-                .map(ExileXCardsFromGraveyardCost.class::cast)
+        ExileCardsFromGraveyardCost exileXGraveyardCost = ability.getEffects().stream()
+                .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                .map(ExileCardsFromGraveyardCost.class::cast)
+                .filter(ExileCardsFromGraveyardCost::xForm)
                 .findFirst()
                 .orElse(null);
         if (exileXGraveyardCost != null
@@ -3442,9 +3442,10 @@ public class AbilityActivationService {
             if (pending == null || !player.getId().equals(pending.playerId())) {
                 throw new IllegalStateException("No pending graveyard ability activation");
             }
-            ExileNCardsFromGraveyardCost cost = pending.ability().getEffects().stream()
-                    .filter(ExileNCardsFromGraveyardCost.class::isInstance)
-                    .map(ExileNCardsFromGraveyardCost.class::cast)
+            ExileCardsFromGraveyardCost cost = pending.ability().getEffects().stream()
+                    .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                    .map(ExileCardsFromGraveyardCost.class::cast)
+                    .filter(ExileCardsFromGraveyardCost::exactFromYourGraveyard)
                     .findFirst()
                     .orElseThrow(() -> new IllegalStateException(
                             "Graveyard ability no longer has the graveyard exile cost"));
@@ -3508,14 +3509,15 @@ public class AbilityActivationService {
             );
             return;
         }
-        ExileNCardsFromGraveyardCost controllerGraveyardCost = ability.getEffects().stream()
-                .filter(ExileNCardsFromGraveyardCost.class::isInstance)
-                .map(ExileNCardsFromGraveyardCost.class::cast)
+        ExileCardsFromGraveyardCost controllerGraveyardCost = ability.getEffects().stream()
+                .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                .map(ExileCardsFromGraveyardCost.class::cast)
+                .filter(ExileCardsFromGraveyardCost::exactFromYourGraveyard)
                 .findFirst()
                 .orElse(null);
         if (controllerGraveyardCost == null && ability.getEffects().stream()
                 .anyMatch(ForageCost.class::isInstance)) {
-            controllerGraveyardCost = new ExileNCardsFromGraveyardCost(3, null);
+            controllerGraveyardCost = new ExileCardsFromGraveyardCost(3, null);
         }
         if (controllerGraveyardCost != null) {
             PendingAbilityActivation pending = gameData.pendingAbilityActivation;
@@ -3547,9 +3549,10 @@ public class AbilityActivationService {
             );
             return;
         }
-        ExileNCardsFromSingleGraveyardCost exactCost = ability.getEffects().stream()
-                .filter(ExileNCardsFromSingleGraveyardCost.class::isInstance)
-                .map(ExileNCardsFromSingleGraveyardCost.class::cast)
+        ExileCardsFromGraveyardCost exactCost = ability.getEffects().stream()
+                .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                .map(ExileCardsFromGraveyardCost.class::cast)
+                .filter(ExileCardsFromGraveyardCost::fromSingleGraveyard)
                 .findFirst()
                 .orElse(null);
         if (exactCost != null) {
@@ -3576,9 +3579,10 @@ public class AbilityActivationService {
             return;
         }
 
-        ExileXCardsFromGraveyardCost cost = ability.getEffects().stream()
-                .filter(ExileXCardsFromGraveyardCost.class::isInstance)
-                .map(ExileXCardsFromGraveyardCost.class::cast)
+        ExileCardsFromGraveyardCost cost = ability.getEffects().stream()
+                .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                .map(ExileCardsFromGraveyardCost.class::cast)
+                .filter(ExileCardsFromGraveyardCost::xForm)
                 .findFirst()
                 .orElse(null);
 
@@ -4370,7 +4374,7 @@ public class AbilityActivationService {
             if (sacrificeFood && !hasFood || !sacrificeFood && !hasGraveyardCards) {
                 throw new IllegalStateException("The chosen forage payment cannot be paid");
             }
-            CardEffect selectedForageCost = sacrificeFood ? forageCost : new ExileNCardsFromGraveyardCost(3, null);
+            CardEffect selectedForageCost = sacrificeFood ? forageCost : new ExileCardsFromGraveyardCost(3, null);
             List<CardEffect> chosenAbilityEffects = new ArrayList<>(abilityEffects);
             chosenAbilityEffects.set(chosenAbilityEffects.indexOf(forageCost), selectedForageCost);
             abilityEffects = List.copyOf(chosenAbilityEffects);
@@ -4559,9 +4563,10 @@ public class AbilityActivationService {
                     gameData, playerId, ability, activationEffects, targetId, targetZone, permanent.getCard(), targetValidationXValue);
         }
 
-        ExileNCardsFromGraveyardCost exileNFromControllerGraveyardCost = abilityEffects.stream()
-                .filter(ExileNCardsFromGraveyardCost.class::isInstance)
-                .map(ExileNCardsFromGraveyardCost.class::cast)
+        ExileCardsFromGraveyardCost exileNFromControllerGraveyardCost = abilityEffects.stream()
+                .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                .map(ExileCardsFromGraveyardCost.class::cast)
+                .filter(ExileCardsFromGraveyardCost::exactFromYourGraveyard)
                 .findFirst()
                 .orElse(null);
         if (exileNFromControllerGraveyardCost != null) {
@@ -4597,9 +4602,10 @@ public class AbilityActivationService {
             }
         }
 
-        ExileNCardsFromSingleGraveyardCost exileNFromSingleGraveyardCost = abilityEffects.stream()
-                .filter(ExileNCardsFromSingleGraveyardCost.class::isInstance)
-                .map(ExileNCardsFromSingleGraveyardCost.class::cast)
+        ExileCardsFromGraveyardCost exileNFromSingleGraveyardCost = abilityEffects.stream()
+                .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                .map(ExileCardsFromGraveyardCost.class::cast)
+                .filter(ExileCardsFromGraveyardCost::fromSingleGraveyard)
                 .findFirst()
                 .orElse(null);
         if (exileNFromSingleGraveyardCost != null) {
@@ -4655,13 +4661,20 @@ public class AbilityActivationService {
                     putBottomLibraryCardIds);
         }
 
+        if (abilityEffects.stream().anyMatch(effect -> effect instanceof ExileCardsFromGraveyardCost exile
+                && (exile.anyNumberForm() || exile.allForm()))) {
+            throw new IllegalStateException(
+                    "Exiling any number of graveyard cards or a whole graveyard is not an activation cost");
+        }
+
         if (ability.isExhaustAbility()) {
             gameData.playersWhoActivatedExhaustAbilityThisTurn.add(playerId);
         }
 
-        ExileXCardsFromGraveyardCost exileXGraveyardCost = abilityEffects.stream()
-                .filter(ExileXCardsFromGraveyardCost.class::isInstance)
-                .map(ExileXCardsFromGraveyardCost.class::cast)
+        ExileCardsFromGraveyardCost exileXGraveyardCost = abilityEffects.stream()
+                .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                .map(ExileCardsFromGraveyardCost.class::cast)
+                .filter(ExileCardsFromGraveyardCost::xForm)
                 .findFirst()
                 .orElse(null);
         if (exileXGraveyardCost != null) {
@@ -5133,9 +5146,10 @@ public class AbilityActivationService {
                     exileInstantOrSorcerySpellCost.anySpell());
         }
 
-        ExileNCardsFromSingleGraveyardCost exileNFromSingleGraveyardCostToPay = abilityEffects.stream()
-                .filter(ExileNCardsFromSingleGraveyardCost.class::isInstance)
-                .map(ExileNCardsFromSingleGraveyardCost.class::cast)
+        ExileCardsFromGraveyardCost exileNFromSingleGraveyardCostToPay = abilityEffects.stream()
+                .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                .map(ExileCardsFromGraveyardCost.class::cast)
+                .filter(ExileCardsFromGraveyardCost::fromSingleGraveyard)
                 .findFirst()
                 .orElse(null);
         if (exileNFromSingleGraveyardCostToPay != null) {
@@ -5155,9 +5169,10 @@ public class AbilityActivationService {
 
         // Pay exile-N-cards-from-graveyard cost by exiling the front N matching cards (Immortal Coil,
         // Drudge Spell's "Exile two creature cards from your graveyard").
-        ExileNCardsFromGraveyardCost exileNGraveyardCostToPay = abilityEffects.stream()
-                .filter(ExileNCardsFromGraveyardCost.class::isInstance)
-                .map(ExileNCardsFromGraveyardCost.class::cast)
+        ExileCardsFromGraveyardCost exileNGraveyardCostToPay = abilityEffects.stream()
+                .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                .map(ExileCardsFromGraveyardCost.class::cast)
+                .filter(ExileCardsFromGraveyardCost::exactFromYourGraveyard)
                 .findFirst()
                 .orElse(null);
         List<UUID> activatedAbilityExiledCardIds = List.of();
@@ -5186,9 +5201,10 @@ public class AbilityActivationService {
             deferActivatedAbilityCostTriggers(gameData, stackSizeBeforeForage);
         }
 
-        ExileXCardsFromGraveyardCost exileXGraveyardCostToPay = abilityEffects.stream()
-                .filter(ExileXCardsFromGraveyardCost.class::isInstance)
-                .map(ExileXCardsFromGraveyardCost.class::cast)
+        ExileCardsFromGraveyardCost exileXGraveyardCostToPay = abilityEffects.stream()
+                .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                .map(ExileCardsFromGraveyardCost.class::cast)
+                .filter(ExileCardsFromGraveyardCost::xForm)
                 .findFirst()
                 .orElse(null);
         if (exileXGraveyardCostToPay != null) {
@@ -7408,9 +7424,10 @@ public class AbilityActivationService {
 
         // Exile-N-cards-from-graveyard cost (e.g. Immortal Coil "Exile two cards from your graveyard")
         // needs at least N cards in the graveyard.
-        ExileNCardsFromGraveyardCost exileNGraveyardCost = abilityEffects.stream()
-                .filter(ExileNCardsFromGraveyardCost.class::isInstance)
-                .map(ExileNCardsFromGraveyardCost.class::cast)
+        ExileCardsFromGraveyardCost exileNGraveyardCost = abilityEffects.stream()
+                .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                .map(ExileCardsFromGraveyardCost.class::cast)
+                .filter(ExileCardsFromGraveyardCost::exactFromYourGraveyard)
                 .findFirst()
                 .orElse(null);
         if (exileNGraveyardCost != null) {
@@ -7435,9 +7452,10 @@ public class AbilityActivationService {
                     + putBottomLibraryCost.count() + ")");
         }
 
-        ExileNCardsFromSingleGraveyardCost exileSingleGraveyardCost = abilityEffects.stream()
-                .filter(ExileNCardsFromSingleGraveyardCost.class::isInstance)
-                .map(ExileNCardsFromSingleGraveyardCost.class::cast)
+        ExileCardsFromGraveyardCost exileSingleGraveyardCost = abilityEffects.stream()
+                .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                .map(ExileCardsFromGraveyardCost.class::cast)
+                .filter(ExileCardsFromGraveyardCost::fromSingleGraveyard)
                 .findFirst()
                 .orElse(null);
         if (exileSingleGraveyardCost != null
@@ -7445,9 +7463,10 @@ public class AbilityActivationService {
             throw new IllegalStateException("Not enough matching cards in a single graveyard to exile");
         }
 
-        ExileXCardsFromGraveyardCost exileXGraveyardCost = abilityEffects.stream()
-                .filter(ExileXCardsFromGraveyardCost.class::isInstance)
-                .map(ExileXCardsFromGraveyardCost.class::cast)
+        ExileCardsFromGraveyardCost exileXGraveyardCost = abilityEffects.stream()
+                .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                .map(ExileCardsFromGraveyardCost.class::cast)
+                .filter(ExileCardsFromGraveyardCost::xForm)
                 .findFirst()
                 .orElse(null);
         if (exileXGraveyardCost != null) {
@@ -9932,14 +9951,15 @@ public class AbilityActivationService {
     }
 
     /**
-     * Collects the cards in {@code graveyard} that can pay an {@link ExileNCardsFromGraveyardCost} of
+     * Collects the cards in {@code graveyard} that can pay an {@link ExileCardsFromGraveyardCost} of
      * {@code requiredType} (null = any type) and the cost's predicate. Uses {@code hasType} so an
      * artifact creature counts as an artifact card. {@code sourceCard} is passed to the predicate only:
      * the source is eligible unless the cost's predicate excludes it (e.g. Despoiler of Souls' "other"
-     * via {@code CardNotPredicate(CardIsSelfPredicate)}), since a card may exile itself to pay its own cost.
+     * via {@code CardNotPredicate(CardIsSelfPredicate)}), since a card may exile itself to pay its own cost; an X
+     * cost's cards never include the source.
      */
     private List<Card> matchingGraveyardExileCandidates(GameData gameData, List<Card> graveyard,
-                                                        ExileNCardsFromGraveyardCost cost,
+                                                        ExileCardsFromGraveyardCost cost,
                                                         Card sourceCard) {
         List<Card> candidates = new ArrayList<>();
         if (graveyard == null) {
@@ -9947,6 +9967,9 @@ public class AbilityActivationService {
         }
         UUID sourceCardId = sourceCard == null ? null : sourceCard.getId();
         for (Card card : graveyard) {
+            if (cost.xForm() && card == sourceCard) {
+                continue;
+            }
             if ((cost.requiredType() == null || card.hasType(cost.requiredType()))
                     && (cost.predicate() == null
                     || predicateEvaluationService.matchesCardPredicate(card, cost.predicate(), sourceCardId, gameData))) {
@@ -9956,23 +9979,8 @@ public class AbilityActivationService {
         return candidates;
     }
 
-    private List<Card> matchingGraveyardExileCandidates(GameData gameData, List<Card> graveyard,
-                                                        ExileXCardsFromGraveyardCost cost,
-                                                        Card sourceCard) {
-        List<Card> candidates = new ArrayList<>();
-        if (graveyard == null) {
-            return candidates;
-        }
-        for (Card card : graveyard) {
-            if (card != sourceCard && (cost.requiredType() == null || card.hasType(cost.requiredType()))) {
-                candidates.add(card);
-            }
-        }
-        return candidates;
-    }
-
     private List<Card> collectAnySingleGraveyardExileCandidates(
-            GameData gameData, ExileNCardsFromSingleGraveyardCost cost) {
+            GameData gameData, ExileCardsFromGraveyardCost cost) {
         boolean canPayFromOneGraveyard = gameData.playerGraveyards.values().stream()
                 .anyMatch(graveyard -> matchingSingleGraveyardExileCandidates(gameData, graveyard, cost).size() >= cost.count());
         if (!canPayFromOneGraveyard) {
@@ -10030,7 +10038,7 @@ public class AbilityActivationService {
     }
 
     private List<Card> matchingSingleGraveyardExileCandidates(GameData gameData, 
-            List<Card> graveyard, ExileNCardsFromSingleGraveyardCost cost) {
+            List<Card> graveyard, ExileCardsFromGraveyardCost cost) {
         List<Card> candidates = new ArrayList<>();
         if (graveyard == null) {
             return candidates;
@@ -10071,7 +10079,7 @@ public class AbilityActivationService {
     }
 
     private void validateAnySingleGraveyardExileSelection(
-            GameData gameData, ExileNCardsFromSingleGraveyardCost cost, List<UUID> cardIds) {
+            GameData gameData, ExileCardsFromGraveyardCost cost, List<UUID> cardIds) {
         if (cardIds == null || cardIds.size() != cost.count()
                 || new HashSet<>(cardIds).size() != cardIds.size()
                 || !cardsAreFromSingleGraveyard(gameData, cardIds)) {
@@ -10102,7 +10110,7 @@ public class AbilityActivationService {
     }
 
     private void payAnySingleGraveyardExileCost(
-            GameData gameData, Player player, ExileNCardsFromSingleGraveyardCost cost, List<UUID> cardIds) {
+            GameData gameData, Player player, ExileCardsFromGraveyardCost cost, List<UUID> cardIds) {
         validateAnySingleGraveyardExileSelection(gameData, cost, cardIds);
 
         UUID graveyardOwnerId = findGraveyardOwner(gameData, cardIds.get(0));
@@ -10144,7 +10152,7 @@ public class AbilityActivationService {
     }
 
     private List<UUID> payGraveyardExileNCost(
-            GameData gameData, Player player, ExileNCardsFromGraveyardCost cost, Card sourceCard) {
+            GameData gameData, Player player, ExileCardsFromGraveyardCost cost, Card sourceCard) {
         UUID playerId = player.getId();
         List<Card> graveyard = gameData.playerGraveyards.get(playerId);
         List<Card> candidates = matchingGraveyardExileCandidates(gameData, graveyard, cost, sourceCard);
@@ -10156,7 +10164,7 @@ public class AbilityActivationService {
     }
 
     private List<UUID> payChosenGraveyardExileNCost(
-            GameData gameData, Player player, ExileNCardsFromGraveyardCost cost,
+            GameData gameData, Player player, ExileCardsFromGraveyardCost cost,
             List<UUID> cardIds, Card sourceCard) {
         UUID playerId = player.getId();
         validateControllerGraveyardExileSelection(gameData, playerId, cost, cardIds, sourceCard);
@@ -10172,7 +10180,7 @@ public class AbilityActivationService {
     }
 
     private void validateControllerGraveyardExileSelection(
-            GameData gameData, UUID playerId, ExileNCardsFromGraveyardCost cost,
+            GameData gameData, UUID playerId, ExileCardsFromGraveyardCost cost,
             List<UUID> cardIds, Card sourceCard) {
         if (cardIds == null || cardIds.size() != cost.count()
                 || new HashSet<>(cardIds).size() != cardIds.size()) {
@@ -10188,7 +10196,7 @@ public class AbilityActivationService {
     }
 
     private List<UUID> exileGraveyardCardsAsActivationCost(
-            GameData gameData, Player player, ExileNCardsFromGraveyardCost cost, List<Card> toExile) {
+            GameData gameData, Player player, ExileCardsFromGraveyardCost cost, List<Card> toExile) {
         UUID playerId = player.getId();
         List<Card> graveyard = gameData.playerGraveyards.get(playerId);
         graveyard.removeAll(toExile);
@@ -10205,12 +10213,12 @@ public class AbilityActivationService {
         return toExile.stream().map(Card::getId).toList();
     }
 
-    private void payGraveyardExileXCost(GameData gameData, Player player, ExileXCardsFromGraveyardCost cost,
+    private void payGraveyardExileXCost(GameData gameData, Player player, ExileCardsFromGraveyardCost cost,
                                         int count, Card sourceCard) {
         payGraveyardExileXCost(gameData, player, cost, count, sourceCard, null);
     }
 
-    private void payGraveyardExileXCost(GameData gameData, Player player, ExileXCardsFromGraveyardCost cost,
+    private void payGraveyardExileXCost(GameData gameData, Player player, ExileCardsFromGraveyardCost cost,
                                         int count, Card sourceCard, UUID sourcePermanentId) {
         if (count < 0) {
             throw new IllegalStateException("X value cannot be negative");
@@ -10244,13 +10252,13 @@ public class AbilityActivationService {
     }
 
     private void payChosenGraveyardExileXCost(GameData gameData, Player player,
-                                               ExileXCardsFromGraveyardCost cost,
+                                               ExileCardsFromGraveyardCost cost,
                                                List<Integer> selectedIndices) {
         payChosenGraveyardExileXCost(gameData, player, cost, selectedIndices, null);
     }
 
     private void payChosenGraveyardExileXCost(GameData gameData, Player player,
-                                               ExileXCardsFromGraveyardCost cost,
+                                               ExileCardsFromGraveyardCost cost,
                                                List<Integer> selectedIndices,
                                                UUID sourcePermanentId) {
         UUID playerId = player.getId();

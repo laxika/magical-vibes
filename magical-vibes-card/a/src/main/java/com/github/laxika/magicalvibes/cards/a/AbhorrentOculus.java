@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ManifestDreadEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class AbhorrentOculus extends Card {
 
     public AbhorrentOculus() {
-        addCastingCost(new ExileNCardsFromGraveyardCost(6, null));
+        addCastingCost(new ExileCardsFromGraveyardCost(6, null));
         addTrigger(Triggers.upkeep(ActivePlayer.OPPONENT), ManifestDreadEffect.forController());
     }
 }

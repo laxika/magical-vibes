@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.o;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
@@ -18,7 +18,7 @@ public class OrganGrinder extends Card {
                 true,
                 null,
                 List.of(
-                        new ExileNCardsFromGraveyardCost(3, null),
+                        new ExileCardsFromGraveyardCost(3, null),
                         new LoseLifeEffect(3, Subjects.targetPlayer())
                 ),
                 "{T}, Exile three cards from your graveyard: Target player loses 3 life."

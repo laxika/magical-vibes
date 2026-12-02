@@ -4,13 +4,13 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 @CardRegistration(set = "DKA", collectorNumber = "40")
 public class HeadlessSkaab extends Card {
 
     public HeadlessSkaab() {
-        addCastingCost(new ExileNCardsFromGraveyardCost(1, CardType.CREATURE));
+        addCastingCost(new ExileCardsFromGraveyardCost(1, CardType.CREATURE));
         addStaticEffect(new EntersTappedEffect());
     }
 }

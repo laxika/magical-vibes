@@ -19,7 +19,7 @@ import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockAloneEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
@@ -568,7 +568,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
 
             // Determine exile graveyard card indices if needed (X cards exile, e.g. Harvest Pyre)
             List<Integer> exileGraveyardCardIndices = null;
-            ExileXCardsFromGraveyardCost exileXCost = findExileXGraveyardCost(card);
+            ExileCardsFromGraveyardCost exileXCost = findExileXGraveyardCost(card);
             if (exileXCost != null) {
                 List<Integer> allIndices = selectExileXGraveyardIndices(gameData, exileXCost);
                 if (allIndices.isEmpty()) {

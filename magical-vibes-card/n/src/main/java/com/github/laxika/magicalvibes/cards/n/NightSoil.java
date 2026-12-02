@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromSingleGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 import java.util.List;
 import java.util.Set;
@@ -26,7 +26,7 @@ public class NightSoil extends Card {
                 false,
                 "{1}",
                 List.of(
-                        new ExileNCardsFromSingleGraveyardCost(2, CardType.CREATURE),
+                        ExileCardsFromGraveyardCost.fromSingleGraveyard(2, CardType.CREATURE),
                         new CreateTokenEffect("Saproling", 1, 1, CardColor.GREEN,
                                 List.of(CardSubtype.SAPROLING), Set.of(), Set.of())
                 ),

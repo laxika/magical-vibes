@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 import java.util.List;
 import java.util.Set;
@@ -31,7 +31,7 @@ public class Corpseweft extends Card {
                 false,
                 "{1}{B}",
                 List.of(
-                        new ExileXCardsFromGraveyardCost(CardType.CREATURE, true),
+                        ExileCardsFromGraveyardCost.xAtLeastOne(CardType.CREATURE),
                         zombieHorror
                 ),
                 "{1}{B}, Exile one or more creature cards from your graveyard: Create a tapped X/X black Zombie Horror creature token, where X is twice the number of cards exiled this way."

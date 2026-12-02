@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.BecomeMonarchEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePlayerEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
@@ -28,7 +28,7 @@ public class CoinOfFate extends Card {
                 true,
                 "{3}{W}",
                 List.of(
-                        new ExileNCardsFromGraveyardCost(2, CardType.CREATURE, null, false, true),
+                        new ExileCardsFromGraveyardCost(2, CardType.CREATURE, null, false, true),
                         new SacrificeSelfCost(),
                         ChoosePlayerEffect.opponent(),
                         ChooseCardEffect.oneOf(Subjects.exiledAsCost(), "one of the exiled cards")

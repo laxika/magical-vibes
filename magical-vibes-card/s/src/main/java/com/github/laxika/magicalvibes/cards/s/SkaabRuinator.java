@@ -4,14 +4,14 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 @CardRegistration(set = "ISD", collectorNumber = "77")
 @CardRegistration(set = "DSC", collectorNumber = "128")
 public class SkaabRuinator extends Card {
 
     public SkaabRuinator() {
-        addCastingCost(new ExileNCardsFromGraveyardCost(3, CardType.CREATURE));
+        addCastingCost(new ExileCardsFromGraveyardCost(3, CardType.CREATURE));
         addCastingOption(new GraveyardCast());
     }
 }

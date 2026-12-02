@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.RegenerateEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -32,7 +32,7 @@ public class DrudgeSpell extends Card {
                 false, false, false, 0, Set.<Keyword>of());
 
         addActivatedAbility(new ActivatedAbility(false, "{B}",
-                List.of(new ExileNCardsFromGraveyardCost(2, CardType.CREATURE), skeletonToken),
+                List.of(new ExileCardsFromGraveyardCost(2, CardType.CREATURE), skeletonToken),
                 "{B}, Exile two creature cards from your graveyard: Create a 1/1 black Skeleton creature token. "
                         + "It has \"{B}: Regenerate this token.\""));
 

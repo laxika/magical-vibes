@@ -44,7 +44,7 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.AllOfCost;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsCost;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.UnlessAnswer;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -69,7 +69,6 @@ import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.GetPoisonCountersCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
@@ -155,7 +154,7 @@ import org.springframework.stereotype.Component;
  *   on the resolving entry.</li>
  *   <li>{@link CollectEvidenceCost} (plain "collect evidence N"): the graveyard choice with its minimum mana value and
  *   the evidence-collected event (CR 701.59a, 701.59b).</li>
- *   <li>{@link ExileGraveyardCost}: every card of the payer's graveyard exiled, its exile events included; payable with
+ *   <li>{@link ExileCardsFromGraveyardCost#all()}: every card of the payer's graveyard exiled, its exile events included; payable with
  *   an empty graveyard.</li>
  *   <li>{@link GetPoisonCountersCost}: the poison-counter action, payable only while the payer can get poison
  *   counters.</li>
@@ -165,7 +164,7 @@ import org.springframework.stereotype.Component;
  *   creatures to tap (CR 701.67a); the mana part is a tax like any other mana.</li>
  *   <li>{@link SacrificeSelfCost}: the resolving entry's source permanent, while it is still that object (CR 400.7)
  *   under the payer's control, through the sacrifice action with its death replacements asked first (CR 616.1).</li>
- *   <li>{@link ExileNCardsFromGraveyardCost}: exactly that many matching cards of the payer's graveyard, chosen one at
+ *   <li>{@link ExileCardsFromGraveyardCost}: exactly that many matching cards of the payer's graveyard, chosen one at
  *   a time when more are there, unasked when only that many are; the exile events and the {@code EXILE} step.</li>
  *   <li>{@link TapMultiplePermanentsCost} with a fixed count: untapped matching permanents that can become tapped, the
  *   source left out when the cost says so (CR 118.3), picked one at a time, all of them unasked when only that many
@@ -386,12 +385,12 @@ public class ResolutionCostPaymentService {
             case DiscardHandCost ignored -> canDiscardFor(gameData, payerId, entry);
             case PutCounterOnControlledCreatureCost ignored -> !blightCandidates(gameData, payerId).isEmpty();
             case CollectEvidenceCost evidence -> graveyardManaValue(gameData, payerId) >= evidence.minimumManaValue();
-            case ExileGraveyardCost ignored -> true;
+            case ExileCardsFromGraveyardCost exile when exile.allForm() -> true;
             case GetPoisonCountersCost ignored -> gameQueryService.canPlayerGetPoisonCounters(gameData, payerId);
             case DamageFromSourceCost ignored -> true;
             case WaterbendCost waterbend -> waterbendPaymentService.canPay(gameData, payerId, waterbend.amount());
             case SacrificeSelfCost ignored -> sourceToSacrifice(gameData, payerId, entry) != null;
-            case ExileNCardsFromGraveyardCost exile ->
+            case ExileCardsFromGraveyardCost exile ->
                     graveyardExileCandidates(gameData, payerId, exile, entry).size() >= exile.count();
             case TapMultiplePermanentsCost tap -> choosableTapIds(gameData, tapHandler(gameData, tap, entry), payerId)
                     .size() >= tapCount(gameData, tap, entry);
@@ -684,7 +683,7 @@ public class ResolutionCostPaymentService {
                         "Choose cards from your graveyard to collect evidence " + evidence.minimumManaValue() + ".");
                 yield Outcome.ASKING;
             }
-            case ExileGraveyardCost ignored -> {
+            case ExileCardsFromGraveyardCost exile when exile.allForm() -> {
                 List<Card> graveyard = gameData.playerGraveyards.get(payerId);
                 if (graveyard != null && !graveyard.isEmpty()) {
                     List<Card> exiled = new ArrayList<>(graveyard);
@@ -745,7 +744,7 @@ public class ResolutionCostPaymentService {
                 permanentRemovalService.removeOrphanedAuras(gameData);
                 yield afterImmediatePayment(gameData);
             }
-            case ExileNCardsFromGraveyardCost exile -> {
+            case ExileCardsFromGraveyardCost exile -> {
                 List<Card> candidates = graveyardExileCandidates(gameData, payerId, exile, payment.entry());
                 if (candidates.size() < exile.count()) {
                     yield Outcome.NOT_PAID;
@@ -2169,7 +2168,7 @@ public class ResolutionCostPaymentService {
     }
 
     /** The cards of {@code payerId}'s graveyard that may be exiled for {@code exile}. */
-    private List<Card> graveyardExileCandidates(GameData gameData, UUID payerId, ExileNCardsFromGraveyardCost exile,
+    private List<Card> graveyardExileCandidates(GameData gameData, UUID payerId, ExileCardsFromGraveyardCost exile,
                                                 StackEntry entry) {
         List<Card> graveyard = gameData.playerGraveyards.get(payerId);
         if (graveyard == null) {

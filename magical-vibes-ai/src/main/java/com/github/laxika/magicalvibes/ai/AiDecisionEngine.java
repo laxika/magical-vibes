@@ -58,8 +58,7 @@ import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
 import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.GraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
@@ -3018,7 +3017,7 @@ public abstract class AiDecisionEngine {
 
     /**
      * Returns the maximum X value allowed by graveyard card requirements.
-     * For cards with {@link ExileXCardsFromGraveyardCost}, X cannot exceed the number of matching cards; for cards with
+     * For cards with {@link ExileCardsFromGraveyardCost#x()}, X cannot exceed the number of matching cards; for cards with
      * {@link ReturnTargetCardsFromGraveyardToBattlefieldEffect} (Return to the Ranks), it cannot
      * exceed the number of graveyard cards matching that effect's filter. The same cap applies to
      * X-scaled return-to-hand effects and exact X-card graveyard choices ("exile X target creature cards from your
@@ -3037,9 +3036,10 @@ public abstract class AiDecisionEngine {
                 .map(ReturnTargetCardsFromGraveyardToHandEffect.class::cast)
                 .filter(ReturnTargetCardsFromGraveyardToHandEffect::xScaled)
                 .findFirst().orElse(null);
-        ExileXCardsFromGraveyardCost exileXCost = spellEffects.stream()
-                .filter(ExileXCardsFromGraveyardCost.class::isInstance)
-                .map(ExileXCardsFromGraveyardCost.class::cast)
+        ExileCardsFromGraveyardCost exileXCost = spellEffects.stream()
+                .filter(ExileCardsFromGraveyardCost.class::isInstance)
+                .map(ExileCardsFromGraveyardCost.class::cast)
+                .filter(ExileCardsFromGraveyardCost::xForm)
                 .findFirst().orElse(null);
         GraveyardCardChoosingEffect exactXGraveyardChoice = spellEffects.stream()
                 .filter(GraveyardCardChoosingEffect.class::isInstance)
@@ -3504,11 +3504,11 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Finds an ExileXCardsFromGraveyardCost in the card's SPELL effects, if any.
+     * Finds an X graveyard exile cost ({@link ExileCardsFromGraveyardCost#x()}) in the card's SPELL effects, if any.
      */
-    protected ExileXCardsFromGraveyardCost findExileXGraveyardCost(Card card) {
+    protected ExileCardsFromGraveyardCost findExileXGraveyardCost(Card card) {
         for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
-            if (effect instanceof ExileXCardsFromGraveyardCost cost) {
+            if (effect instanceof ExileCardsFromGraveyardCost cost && cost.xForm()) {
                 return cost;
             }
         }
@@ -3516,19 +3516,19 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Finds an {@link ExileNCardsFromGraveyardCost} among the card's casting costs and spell effects, if any,
+     * Finds an {@link ExileCardsFromGraveyardCost} among the card's casting costs and spell effects, if any,
      * including one offered as an alternative of an "[A] or [B]" additional cost ("exile two cards from your
      * graveyard or pay {1}{W}", Soaring Stoneglider). The cast request names that alternative by carrying the
      * exiled cards' indices (CR 601.2b); without them the engine charges the other alternative.
      */
-    protected ExileNCardsFromGraveyardCost findExileNGraveyardCost(Card card) {
+    protected ExileCardsFromGraveyardCost findExileNGraveyardCost(Card card) {
         for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
-            if (effect instanceof ExileNCardsFromGraveyardCost cost) {
+            if (effect instanceof ExileCardsFromGraveyardCost cost && cost.exactFromYourGraveyard()) {
                 return cost;
             }
             if (effect instanceof AnyOfCost anyOf) {
                 for (CostEffect alternative : anyOf.alternatives()) {
-                    if (alternative instanceof ExileNCardsFromGraveyardCost cost) {
+                    if (alternative instanceof ExileCardsFromGraveyardCost cost && cost.exactFromYourGraveyard()) {
                         return cost;
                     }
                 }
@@ -3543,15 +3543,15 @@ public abstract class AiDecisionEngine {
      */
     protected boolean isExileNGraveyardCostAlternative(Card card) {
         return card.getCastingCosts().stream().anyMatch(effect -> effect instanceof AnyOfCost anyOf
-                && anyOf.alternatives().stream().anyMatch(ExileNCardsFromGraveyardCost.class::isInstance));
+                && anyOf.alternatives().stream().anyMatch(ExileCardsFromGraveyardCost.class::isInstance));
     }
 
     /**
      * Returns indices for cards in the player's graveyard that satisfy an
-     * {@link ExileXCardsFromGraveyardCost}. Returns an empty list when no card can pay the cost.
+     * {@link ExileCardsFromGraveyardCost#x()}. Returns an empty list when no card can pay the cost.
      */
     protected List<Integer> selectExileXGraveyardIndices(
-            GameData gameData, ExileXCardsFromGraveyardCost cost) {
+            GameData gameData, ExileCardsFromGraveyardCost cost) {
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(aiPlayer.getId(), List.of());
         List<Integer> indices = new ArrayList<>();
         for (int i = 0; i < graveyard.size(); i++) {
@@ -3568,7 +3568,7 @@ public abstract class AiDecisionEngine {
      * Returns null when the graveyard does not contain enough matching cards.
      */
     protected List<Integer> selectExileXGraveyardIndices(
-            GameData gameData, ExileXCardsFromGraveyardCost cost, int count) {
+            GameData gameData, ExileCardsFromGraveyardCost cost, int count) {
         List<Integer> indices = selectExileXGraveyardIndices(gameData, cost);
         if (count < 0 || indices.size() < count) {
             return null;
@@ -3578,10 +3578,10 @@ public abstract class AiDecisionEngine {
 
     /**
      * Selects exactly N graveyard card indices matching the required type for
-     * {@link ExileNCardsFromGraveyardCost} (e.g. Skaab Ruinator's "exile 3 creature cards").
+     * {@link ExileCardsFromGraveyardCost} (e.g. Skaab Ruinator's "exile 3 creature cards").
      * Returns null if the graveyard doesn't have enough matching cards.
      */
-    protected List<Integer> selectNGraveyardIndicesToExile(GameData gameData, ExileNCardsFromGraveyardCost cost) {
+    protected List<Integer> selectNGraveyardIndicesToExile(GameData gameData, ExileCardsFromGraveyardCost cost) {
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(aiPlayer.getId(), List.of());
         List<Integer> matchingIndices = new ArrayList<>();
         for (int i = 0; i < graveyard.size(); i++) {

@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.u;
 
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.AllOfCost;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
@@ -26,7 +26,7 @@ public class UltimeciaTimeSorceress extends Card {
         addTrigger(Triggers.attacks(), new SurveilEffect(2));
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 UnlessPaysEffect.youMayPay(AllOfCost.of(new PayManaCost("{4}{U}{U}{B}{B}"),
-                                new ExileNCardsFromGraveyardCost(8, null)), new TransformSelfEffect())
+                                new ExileCardsFromGraveyardCost(8, null)), new TransformSelfEffect())
                         .withPrompt("Pay {4}{U}{U}{B}{B} and exile eight cards from your graveyard?"));
     }
 

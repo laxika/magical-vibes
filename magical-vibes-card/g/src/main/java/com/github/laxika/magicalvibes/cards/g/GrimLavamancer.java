@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 import java.util.List;
 
@@ -19,7 +19,7 @@ public class GrimLavamancer extends Card {
     public GrimLavamancer() {
         // "{R}, {T}, Exile two cards from your graveyard: This creature deals 2 damage to any target."
         addActivatedAbility(new ActivatedAbility(true, "{R}",
-                List.of(new ExileNCardsFromGraveyardCost(2, null), DealDamageEffect.toAnyTarget(2)),
+                List.of(new ExileCardsFromGraveyardCost(2, null), DealDamageEffect.toAnyTarget(2)),
                 "{R}, {T}, Exile two cards from your graveyard: Grim Lavamancer deals 2 damage to any target."));
     }
 }

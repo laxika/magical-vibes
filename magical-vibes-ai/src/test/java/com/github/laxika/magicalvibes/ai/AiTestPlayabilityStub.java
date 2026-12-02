@@ -12,8 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
@@ -163,7 +162,11 @@ final class AiTestPlayabilityStub {
                     if (cost.filter() instanceof PermanentIsArtifactPredicate
                             && battlefield.stream().noneMatch(p -> p.getCard().hasType(CardType.ARTIFACT))) return false;
                 }
-                case ExileNCardsFromGraveyardCost cost -> {
+                case ExileCardsFromGraveyardCost cost when cost.xForm() -> {
+                    if (graveyard.stream().noneMatch(c ->
+                            cost.requiredType() == null || c.hasType(cost.requiredType()))) return false;
+                }
+                case ExileCardsFromGraveyardCost cost when cost.exactCount() -> {
                     long matchingCount = graveyard.stream()
                             .filter(c -> cost.requiredType() == null || c.hasType(cost.requiredType()))
                             .count();
@@ -173,10 +176,6 @@ final class AiTestPlayabilityStub {
                     if (graveyard.stream().noneMatch(c ->
                             (cost.requiredType() == null || c.hasType(cost.requiredType()))
                                     && (cost.requiredSubtype() == null || c.getSubtypes().contains(cost.requiredSubtype())))) return false;
-                }
-                case ExileXCardsFromGraveyardCost cost -> {
-                    if (graveyard.stream().noneMatch(c ->
-                            cost.requiredType() == null || c.hasType(cost.requiredType()))) return false;
                 }
                 case DiscardCardTypeCost ignored -> {
                     // Predicate treated as satisfiable (like permanent-predicate sacrifice costs);

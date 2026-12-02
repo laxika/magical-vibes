@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ManaCopyRiderEffect;
 
 import java.util.List;
@@ -30,7 +30,7 @@ public class SunkenPalace extends Card {
                 true,
                 "{1}{U}",
                 List.of(
-                        new ExileNCardsFromGraveyardCost(7, null),
+                        new ExileCardsFromGraveyardCost(7, null),
                         new AwardManaEffect(ManaColor.BLUE),
                         new ManaCopyRiderEffect(ManaCopyRider.SPELL_OR_ABILITY)
                 ),

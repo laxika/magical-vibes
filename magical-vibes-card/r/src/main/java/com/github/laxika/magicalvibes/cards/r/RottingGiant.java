@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -15,7 +15,7 @@ public class RottingGiant extends Card {
 
     public RottingGiant() {
         UnlessPaysEffect sacrificeUnlessExile = UnlessPaysEffect.unlessYouPay(
-                new ExileNCardsFromGraveyardCost(1, null),
+                new ExileCardsFromGraveyardCost(1, null),
                 new SacrificeSelfEffect());
         addTrigger(List.of(Triggers.attacks(), Triggers.blocks()), TriggerOptions.ONE_OR_MORE, sacrificeUnlessExile);
     }

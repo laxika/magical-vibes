@@ -43,8 +43,7 @@ import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsCost;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.GetPoisonCountersCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
@@ -755,7 +754,8 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             case CollectEvidenceCost evidence -> new Ransom(cost, "Collect evidence " + evidence.minimumManaValue(),
                     "collects evidence " + evidence.minimumManaValue(),
                     "collect evidence " + evidence.minimumManaValue());
-            case ExileGraveyardCost ignored -> new Ransom(cost, "Exile all cards from your graveyard",
+            case ExileCardsFromGraveyardCost exile when exile.allForm() -> new Ransom(cost,
+                    "Exile all cards from your graveyard",
                     "exiles all cards from their graveyard", "exile all cards from their graveyard");
             case GetPoisonCountersCost poison -> {
                 String counters = poison.count() + " poison counter" + (poison.count() == 1 ? "" : "s");
@@ -777,7 +777,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                 String source = FaceDownVisibility.sourceName(gameData, entry);
                 yield new Ransom(cost, "Sacrifice " + source, "sacrifices " + source, "sacrifice " + source);
             }
-            case ExileNCardsFromGraveyardCost exile -> {
+            case ExileCardsFromGraveyardCost exile -> {
                 String cards = exile.count() == 1 ? "a card" : exile.count() + " cards";
                 yield new Ransom(cost, "Exile " + cards + " from your graveyard",
                         "exiles " + cards + " from their graveyard", "exile " + cards + " from their graveyard");

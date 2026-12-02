@@ -319,7 +319,7 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   a death replacement question, `PermanentRemovalService.hasDeathReplacementQuestion`, and recorded on the entry,
   `DestructionSupport.recordSacrificedOn`), `SacrificePermanentCost.of(n, …)` (exactly N,
   death replacements first, CR 616.1), `SacrificeSelfCost`, blight (`PutCounterOnControlledCreatureCost.blight`, CR 701.68), plain
-  `CollectEvidenceCost` (CR 701.59), `ExileGraveyardCost`, `ExileNCardsFromGraveyardCost`, `ExileCardsCost`, `GetPoisonCountersCost`,
+  `CollectEvidenceCost` (CR 701.59), `ExileCardsFromGraveyardCost` (exact count or `all()`), `ExileCardsCost`, `GetPoisonCountersCost`,
   `DamageFromSourceCost` (dealt by `Payment.entry`, CR 608.2h), fixed `WaterbendCost` (CR 701.67a; its mana is a tax),
   `TapMultiplePermanentsCost` (`MultiplePermanentTapCostHandler`; `withDescription` names the kind in its text), `SourceControllerDrawsCost`, `AnyOfCost`, `AllOfCost`. A sacrifice
   offers only what the payer could sacrifice for that entry (U3c): none while an opponent's effect can't make them sacrifice (Sigarda,
@@ -342,7 +342,7 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   run U7b: a `PayManaCost` alternative is `ExtractedCosts.additionalManaCost`, paid as part of the total cost (CR 601.2f) and
   chosen when no other alternative's field is filled; `chosenFrom` keeps the any-of; exile casts take a sacrifice through
   `additionalCostSacrificePermanentIds`; run U7c: `ForageCost()` (CR 701.61a), "forage or pay {B}" an any-of); `AllOfCost(List<CostEffect> parts)` / `AllOfCost.of(...)` (all or none, CR 601.2h, 118.3; at most one
-  mana part, no nesting); `ExileGraveyardCost()` (always payable); `GetPoisonCountersCost(int)`; `DamageFromSourceCost(DynamicAmount)`
+  mana part, no nesting); `ExileCardsFromGraveyardCost.all()` (always payable); `GetPoisonCountersCost(int)`; `DamageFromSourceCost(DynamicAmount)`
   (paid even if prevented, CR 118.12; every "unless [P] has [this] deal N damage to them" since U5, `new DamageFromSourceCost(new SourcePower())` for "equal to his power"; `DamageFromSourceCost.of(int)`); `ExileCardsCost(CardSubject)` (the entry's EXILE
   step); `SourceControllerDrawsCost(int)` (U3c: "has you draw a card", the payer chooses and the source's controller draws; paid together
   it draws once for the round, Development's rulings); `DiscardCardTypeCost(null, null, n)` of several cards (Phantasmagorian).

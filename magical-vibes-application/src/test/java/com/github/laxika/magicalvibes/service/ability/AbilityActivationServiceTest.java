@@ -44,7 +44,7 @@ import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentCantActivat
 import org.mockito.ArgumentMatchers;
 import java.util.function.Predicate;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.MillControllerCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
@@ -403,7 +403,7 @@ class AbilityActivationServiceTest {
             card.addActivatedAbility(new ActivatedAbility(
                     false,
                     "{X}",
-                    List.of(new ExileXCardsFromGraveyardCost(), new DrawCardEffect()),
+                    List.of(ExileCardsFromGraveyardCost.x(), new DrawCardEffect()),
                     "{X}, Exile X cards from your graveyard: Draw a card."
             ));
             Permanent perm = addReadyPermanent(player1Id, card);
@@ -416,6 +416,25 @@ class AbilityActivationServiceTest {
                     .hasMessageContaining("graveyard");
 
             assertThat(gameData.playerManaPools.get(player1Id).getTotal()).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("Exiling a whole graveyard is refused as an activation cost")
+        void exileWholeGraveyardIsNoActivationCost() {
+            Card card = createCreatureCard("Test Fiend", 4, 5);
+            card.addActivatedAbility(new ActivatedAbility(
+                    false,
+                    null,
+                    List.of(ExileCardsFromGraveyardCost.all(), new DrawCardEffect()),
+                    "Exile all cards from your graveyard: Draw a card."
+            ));
+            Permanent perm = addReadyPermanent(player1Id, card);
+
+            when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
+
+            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("not an activation cost");
         }
 
         @Test

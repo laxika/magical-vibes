@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ControllerLosesGameEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToControllerAndExileFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -17,7 +17,7 @@ public class ImmortalCoil extends Card {
     public ImmortalCoil() {
         // "{T}, Exile two cards from your graveyard: Draw a card."
         addActivatedAbility(new ActivatedAbility(true, null,
-                List.of(new ExileNCardsFromGraveyardCost(2, null), new DrawCardEffect(1)),
+                List.of(new ExileCardsFromGraveyardCost(2, null), new DrawCardEffect(1)),
                 "{T}, Exile two cards from your graveyard: Draw a card."));
 
         // "If damage would be dealt to you, prevent that damage. Exile a card from your graveyard

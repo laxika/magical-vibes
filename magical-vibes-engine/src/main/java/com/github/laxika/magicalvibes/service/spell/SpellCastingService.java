@@ -103,15 +103,13 @@ import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
 import com.github.laxika.magicalvibes.model.effect.DivisionMode;
 import com.github.laxika.magicalvibes.model.effect.EscalateCost;
-import com.github.laxika.magicalvibes.model.effect.ExileAnyNumberOfCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileAnyNumberOfCardsFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetGraveyardCardsAndSeparateIntoPilesEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
@@ -811,7 +809,7 @@ public class SpellCastingService {
 
     /** Pays the optional additional cost that exiles selected matching cards from graveyard. */
     private void payExileAnyNumberOfCardsFromGraveyardCost(
-            GameData gameData, Player player, Card card, ExileAnyNumberOfCardsFromGraveyardCost cost,
+            GameData gameData, Player player, Card card, ExileCardsFromGraveyardCost cost,
             List<Integer> exileGraveyardCardIndices) {
         if (cost == null) return;
         List<Integer> effectiveIndices = new ArrayList<>(
@@ -4155,7 +4153,7 @@ public class SpellCastingService {
             boolean suppliedExileFromGraveyardAdditionalCost = exileGraveyardCardIndices != null
                     && !exileGraveyardCardIndices.isEmpty()
                     && cardCheck.getCastingCosts().stream()
-                    .anyMatch(ExileAnyNumberOfCardsFromGraveyardCost.class::isInstance);
+                    .anyMatch(effect -> effect instanceof ExileCardsFromGraveyardCost exile && exile.anyNumberForm());
             boolean suppliedTapCreaturesForManaCost = additionalCostSacrificePermanentIds != null
                     && !additionalCostSacrificePermanentIds.isEmpty()
                     && cardCheck.getCastingCosts().stream()
@@ -4400,7 +4398,7 @@ public class SpellCastingService {
         String perTargetManaCost = repeatAdditionalTargetManaCost(card, extraTargetCount);
         List<CardEffect> filteredSpellEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
         if (!fromGraveyard) {
-            filteredSpellEffects.removeIf(effect -> effect instanceof ExileNCardsFromGraveyardCost cost
+            filteredSpellEffects.removeIf(effect -> effect instanceof ExileCardsFromGraveyardCost cost
                     && cost.onlyFromGraveyard());
             filteredSpellEffects.removeIf(effect -> effect instanceof BeholdCost cost
                     && !cost.optional() && !cost.chosenCreatureType());
@@ -9549,7 +9547,7 @@ public class SpellCastingService {
         List<Integer> graveyardIndices = selection.exileGraveyardCardIndices();
         if (graveyardIndices != null && !graveyardIndices.isEmpty()) {
             payExileNCardsFromGraveyardCost(gameData, player, card,
-                    new ExileNCardsFromGraveyardCost(cost.consumedGraveyardCardCount(), null),
+                    new ExileCardsFromGraveyardCost(cost.consumedGraveyardCardCount(), null),
                     graveyardIndices);
             ActionEvents.foraged(gameData, player.getId());
             return;
@@ -9683,7 +9681,7 @@ public class SpellCastingService {
     }
 
     private int payExileXCardsFromGraveyardCost(GameData gameData, Player player, Card card,
-                                                 ExileXCardsFromGraveyardCost cost, List<Integer> exileGraveyardCardIndices, int resolvedXValue) {
+                                                 ExileCardsFromGraveyardCost cost, List<Integer> exileGraveyardCardIndices, int resolvedXValue) {
         if (cost == null) return resolvedXValue;
         additionalSpellCostService.validateExileXCardsFromGraveyardCost(gameData, player, card, cost, exileGraveyardCardIndices);
         UUID playerId = player.getId();
@@ -9770,7 +9768,7 @@ public class SpellCastingService {
     }
 
     private void payExileNCardsFromGraveyardCost(GameData gameData, Player player, Card card,
-                                                  ExileNCardsFromGraveyardCost cost, List<Integer> exileGraveyardCardIndices) {
+                                                  ExileCardsFromGraveyardCost cost, List<Integer> exileGraveyardCardIndices) {
         if (cost == null) return;
         additionalSpellCostService.validateExileNCardsFromGraveyardCost(gameData, player, card, cost, exileGraveyardCardIndices, -1);
         UUID playerId = player.getId();
@@ -9807,7 +9805,7 @@ public class SpellCastingService {
                 || repeatedAdditionalCosts == null || repeatedAdditionalCosts.isEmpty()) {
             return;
         }
-        ExileNCardsFromGraveyardCost expandedCost = new ExileNCardsFromGraveyardCost(
+        ExileCardsFromGraveyardCost expandedCost = new ExileCardsFromGraveyardCost(
                 Math.multiplyExact(repeatableCost.repeatedGraveyardCardCount(), repeatedAdditionalCosts.size()), null);
         payExileNCardsFromGraveyardCost(gameData, player, card, expandedCost, exileGraveyardCardIndices);
     }
@@ -9829,7 +9827,7 @@ public class SpellCastingService {
 
     private List<Integer> validateEscapeExileCost(GameData gameData, Player player, Card card,
                                                    List<Card> sourceGraveyard, int sourceGraveyardIndex,
-                                                   int escapeExileCount, ExileNCardsFromGraveyardCost additionalCost,
+                                                   int escapeExileCount, ExileCardsFromGraveyardCost additionalCost,
                                                    List<Integer> exileGraveyardCardIndices) {
         List<Integer> indices = exileGraveyardCardIndices == null ? List.of() : exileGraveyardCardIndices;
         int additionalCostCount = additionalCost == null ? 0 : additionalCost.count();
@@ -10772,7 +10770,7 @@ public class SpellCastingService {
             validateDividedDamageAssignments(gameData, card, playerId, effectiveXValue, targetId,
                     damageAssignments, dividedDamageEffect);
         }
-        ExileNCardsFromGraveyardCost exileNCost = additionalCosts.exileNCardsCost();
+        ExileCardsFromGraveyardCost exileNCost = additionalCosts.exileNCardsCost();
         List<Integer> escapeExileIndices = null;
         if (isGrantedCyclingGraveyardCast || grantedGraveyardCardCastPermission != null) {
             int escapeExileCount = isGrantedCyclingGraveyardCast
@@ -11167,7 +11165,7 @@ public class SpellCastingService {
         // the graveyard now, so the caller's indices apply directly)
         if (escapeExileIndices != null) {
             payExileNCardsFromGraveyardCost(gameData, player, card,
-                    new ExileNCardsFromGraveyardCost(escapeExileIndices.size(), null), escapeExileIndices);
+                    new ExileCardsFromGraveyardCost(escapeExileIndices.size(), null), escapeExileIndices);
         } else {
             payExileNCardsFromGraveyardCost(gameData, player, card, exileNCost, exileGraveyardCardIndices);
         }

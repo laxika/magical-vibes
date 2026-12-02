@@ -33,9 +33,10 @@ import java.util.Objects;
  * {@code lifeAmount} for "{2} and 2 life"), {@link PayLifeCost}, a discard
  * ({@link DiscardCardTypeCost} of one or more cards, {@link DiscardRandomCardCost}, {@link DiscardHandCost}), a sacrifice
  * ({@link SacrificePermanentCost} of one or more permanents), a blight
- * ({@link PutCounterOnControlledCreatureCost#blight}), {@link CollectEvidenceCost}, {@link ExileGraveyardCost},
+ * ({@link PutCounterOnControlledCreatureCost#blight}), {@link CollectEvidenceCost},
  * {@link GetPoisonCountersCost}, {@link DamageFromSourceCost}, {@link WaterbendCost}, {@link SacrificeSelfCost},
- * {@link ExileNCardsFromGraveyardCost}, {@link TapMultiplePermanentsCost} with a fixed count, {@link ExileCardsCost},
+ * {@link ExileCardsFromGraveyardCost} with an exact count or {@link ExileCardsFromGraveyardCost#all()},
+ * {@link TapMultiplePermanentsCost} with a fixed count, {@link ExileCardsCost},
  * {@link SourceControllerDrawsCost}, {@link ReturnPermanentToHandCost}, {@link PutCardFromHandOnTopOfLibraryCost},
  * {@link LandDropCost}, {@link SacrificeCreaturesWithTotalPowerCost}, {@link PayEnergyCost} (an amount read as it
  * resolves, CR 608.2h), {@link ExileTopCardOfGraveyardCost}, {@link RemoveCounterFromSourceCost} of one kind,
@@ -178,12 +179,12 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
                             && counters.amount() instanceof Fixed && !counters.optional();
             case CollectEvidenceCost evidence -> evidence.triggersCollectEvidence() && evidence.cardFilter() == null
                     && evidence.manaSymbolColor() == null && !evidence.usesTargetManaValue() && !evidence.optional();
-            case ExileGraveyardCost ignored -> true;
             case GetPoisonCountersCost ignored -> true;
             case DamageFromSourceCost ignored -> true;
             case WaterbendCost waterbend -> !waterbend.scalesWithX() && !waterbend.optional();
             case SacrificeSelfCost sacrifice -> !sacrifice.trackPower() && !sacrifice.recordSacrificedPermanentSnapshot();
-            case ExileNCardsFromGraveyardCost exile -> !exile.onlyFromGraveyard() && !exile.trackExiledCards();
+            case ExileCardsFromGraveyardCost exile -> exile.allForm()
+                    || exile.exactFromYourGraveyard() && !exile.onlyFromGraveyard() && !exile.trackExiledCards();
             case TapMultiplePermanentsCost tap -> tap.count() instanceof Fixed && !tap.tracksChosenPermanents();
             case ExileCardsCost ignored -> true;
             case SourceControllerDrawsCost ignored -> true;
@@ -318,7 +319,7 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
 
     /** "… unless its controller exiles all cards from their graveyard" (Grip of Amnesia). */
     public static UnlessPaysEffect counterUnlessExilesGraveyard() {
-        return counter(new ExileGraveyardCost());
+        return counter(ExileCardsFromGraveyardCost.all());
     }
 
     /** "Ward—Get {@code count} poison counters". */

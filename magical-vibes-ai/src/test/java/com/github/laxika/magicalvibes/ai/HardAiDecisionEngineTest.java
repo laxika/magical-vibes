@@ -3932,7 +3932,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         spell.setName("Mixed Graveyard Spell");
         spell.setType(CardType.SORCERY);
         spell.setManaCost("{B}");
-        spell.addCastingCost(new com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost(CardType.CREATURE));
+        spell.addCastingCost(com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost.x(CardType.CREATURE));
         spell.addSpellEffect(new com.github.laxika.magicalvibes.model.effect.DrawCardEffect(1));
 
         harness.setGraveyard(player1, List.of(new HolyDay(), new GrizzlyBears(), new HolyDay()));

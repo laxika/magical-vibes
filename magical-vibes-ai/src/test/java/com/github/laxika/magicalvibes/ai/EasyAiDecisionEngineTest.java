@@ -3178,10 +3178,10 @@ class EasyAiDecisionEngineTest {
         assertThat(captor.getAllValues().get(2).attackerIndices()).containsExactly(0, 1);
     }
 
-    // ===== ExileNCardsFromGraveyardCost (e.g. Skaab Ruinator) =====
+    // ===== ExileCardsFromGraveyardCost (e.g. Skaab Ruinator) =====
 
     @Test
-    @DisplayName("Easy AI passes exileGraveyardCardIndices in PlayCardRequest for ExileNCardsFromGraveyardCost")
+    @DisplayName("Easy AI passes exileGraveyardCardIndices in PlayCardRequest for ExileCardsFromGraveyardCost")
     void passesExileGraveyardCardIndicesForExileNCost() throws Exception {
         Card skaab = new Card();
         skaab.setName("Skaab Ruinator");
@@ -3189,7 +3189,7 @@ class EasyAiDecisionEngineTest {
         skaab.setManaCost("{1}{U}{U}");
         skaab.setPower(5);
         skaab.setToughness(6);
-        skaab.addCastingCost(new com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost(3, CardType.CREATURE));
+        skaab.addCastingCost(new com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost(3, CardType.CREATURE));
 
         gd.playerHands.get(aiPlayer.getId()).add(skaab);
 
@@ -3217,7 +3217,7 @@ class EasyAiDecisionEngineTest {
     }
 
     @Test
-    @DisplayName("Easy AI selects only creature indices for ExileNCardsFromGraveyardCost in mixed graveyard")
+    @DisplayName("Easy AI selects only creature indices for ExileCardsFromGraveyardCost in mixed graveyard")
     void selectsOnlyCreatureIndicesForExileNCostInMixedGraveyard() throws Exception {
         Card skaab = new Card();
         skaab.setName("Skaab Ruinator");
@@ -3225,7 +3225,7 @@ class EasyAiDecisionEngineTest {
         skaab.setManaCost("{1}{U}{U}");
         skaab.setPower(5);
         skaab.setToughness(6);
-        skaab.addCastingCost(new com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost(3, CardType.CREATURE));
+        skaab.addCastingCost(new com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost(3, CardType.CREATURE));
 
         gd.playerHands.get(aiPlayer.getId()).add(skaab);
 
@@ -3524,7 +3524,7 @@ class EasyAiDecisionEngineTest {
             spell.setName("Mixed Graveyard Spell");
             spell.setType(CardType.SORCERY);
             spell.setManaCost("{B}");
-            spell.addCastingCost(new com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost(CardType.CREATURE));
+            spell.addCastingCost(com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost.x(CardType.CREATURE));
 
             testHarness.setGraveyard(aiTestPlayer, List.of(
                     new HolyDay(), new GrizzlyBears(), new HolyDay()));

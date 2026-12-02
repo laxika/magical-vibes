@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.FlickerEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 
@@ -21,7 +21,7 @@ public class FleetingSpirit extends Card {
                 false,
                 "{W}",
                 List.of(
-                        new ExileNCardsFromGraveyardCost(3, null),
+                        new ExileCardsFromGraveyardCost(3, null),
                         new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.source())
                 ),
                 "{W}, Exile three cards from your graveyard: This creature gains first strike until end of turn."

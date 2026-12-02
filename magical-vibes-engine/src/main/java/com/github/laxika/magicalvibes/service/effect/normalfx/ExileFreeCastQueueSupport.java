@@ -18,7 +18,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
-import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -1124,7 +1124,7 @@ public class ExileFreeCastQueueSupport {
      */
     private List<CostEffect> freeCastPayableAlternatives(GameData gameData, UUID playerId, Card card, AnyOfCost anyOf) {
         return anyOf.alternatives().stream()
-                .filter(alternative -> !(alternative instanceof ExileNCardsFromGraveyardCost)
+                .filter(alternative -> !(alternative instanceof ExileCardsFromGraveyardCost)
                         && !(alternative instanceof ForageCost))
                 .filter(alternative -> additionalSpellCostService.alternativeSatisfiable(
                         gameData, playerId, card, alternative, true))
