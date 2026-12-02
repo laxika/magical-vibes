@@ -6,16 +6,18 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CombatAttackTargetScope;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerSacrificesDownToCountEffect;
 import com.github.laxika.magicalvibes.model.effect.FlickerEffect;
 import com.github.laxika.magicalvibes.model.effect.MaximumCombatCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
-
 import java.util.List;
 import java.util.Set;
 
@@ -58,8 +60,9 @@ public class TheEternalWanderer extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -4,
-                List.of(new EachPlayerSacrificesDownToCountEffect(
-                        1, new PermanentIsCreaturePredicate(), true)),
+                List.of(ChoosePermanentsEffect.oneForEach(Subjects.eachPlayer(), Subjects.allCreatures(), "a creature"),
+                        new SacrificeSelfEffect(Subjects.except(Subjects.allCreatures(),
+                                Subjects.thisWay(StepKind.CHOOSE)), Subjects.eachPlayer())),
                 "−4: For each player, choose a creature that player controls. Each player sacrifices all creatures they control not chosen this way."));
     }
 }

@@ -2,9 +2,14 @@ package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerDiscardsFractionOfHandRoundedUpEffect;
+import com.github.laxika.magicalvibes.model.amount.CardsInHand;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.Divided;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerLosesFractionOfLifeRoundedUpEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerSacrificesFractionRoundedUpEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
@@ -15,11 +20,15 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 public class Pox extends Card {
 
     public Pox() {
-        // Each player, in order, loses / discards / sacrifices a third of the relevant quantity,
-        // rounded up each time. Each step is recomputed per player against their own totals.
+        // Each part is counted for each player against their own totals as it begins, rounded up (its rulings).
         addSpellEffect(new EachPlayerLosesFractionOfLifeRoundedUpEffect(3));
-        addSpellEffect(new EachPlayerDiscardsFractionOfHandRoundedUpEffect(3));
-        addSpellEffect(new EachPlayerSacrificesFractionRoundedUpEffect(3, new PermanentIsCreaturePredicate()));
-        addSpellEffect(new EachPlayerSacrificesFractionRoundedUpEffect(3, new PermanentIsLandPredicate()));
+        addSpellEffect(DiscardEffect.eachEvaluatedFor(
+                Divided.roundedUp(new CardsInHand(CountScope.CONTROLLER), 3), Subjects.eachPlayer()));
+        addSpellEffect(new SacrificePermanentsEffect(
+                Divided.roundedUp(new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER), 3),
+                new PermanentIsCreaturePredicate(), Subjects.eachPlayer(), true));
+        addSpellEffect(new SacrificePermanentsEffect(
+                Divided.roundedUp(new PermanentCount(new PermanentIsLandPredicate(), CountScope.CONTROLLER), 3),
+                new PermanentIsLandPredicate(), Subjects.eachPlayer(), true));
     }
 }

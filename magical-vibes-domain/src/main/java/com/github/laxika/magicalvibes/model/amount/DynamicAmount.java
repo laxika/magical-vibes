@@ -178,6 +178,7 @@ public sealed interface DynamicAmount permits
         LifeGainedThisTurn,
         LifeLostThisTurn,
         LowestLifeTotalAmongPlayers,
+        LeastAmongPlayers,
         ManaSpentToCast,
         TreasureManaSpentToCast,
         TreasureManaSpentToActivate,

@@ -42,8 +42,8 @@ class RestoreBalanceTest extends BaseCardTest {
         harness.setHand(player1, List.of(card, new AshcoatBear(), new AshcoatBear()));
         harness.setHand(player2, List.of(new Forest()));
         harness.addMana(player1, ManaColor.WHITE, 1);
-        Permanent sacrificedCreature = harness.addToBattlefieldAndReturn(player1, new AshcoatBear());
         harness.addToBattlefield(player1, new AshcoatBear());
+        Permanent keptCreature = harness.addToBattlefieldAndReturn(player1, new AshcoatBear());
         harness.addToBattlefield(player2, new AshcoatBear());
 
         harness.activateHandAbility(player1, 0, null);
@@ -57,15 +57,15 @@ class RestoreBalanceTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice creatureChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice creatureChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(creatureChoice).isNotNull();
-        assertThat(creatureChoice.maxCount()).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrificedCreature.getId()));
+        harness.handlePermanentChosen(player1, keptCreature.getId());
 
         assertThat(countCreatures(player1)).isEqualTo(1);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(keptCreature);
         assertThat(countCreatures(player2)).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
         harness.handleCardChosen(player1, 0);
@@ -98,12 +98,11 @@ class RestoreBalanceTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice landChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice landChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(landChoice).isNotNull();
-        assertThat(landChoice.maxCount()).isEqualTo(2);
-        harness.handleMultiplePermanentsChosen(player1, player1Lands.subList(0, 2).stream()
-                .map(Permanent::getId).toList());
+        harness.handlePermanentChosen(player1, player1Lands.get(2).getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(player1Lands.get(2));
 
         assertThat(countCreatures(player1)).isZero();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);

@@ -51,7 +51,7 @@ class LimitedResourcesTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Each player keeps up to five lands, choosing which excess lands to sacrifice")
+    @DisplayName("Each player chooses five lands to keep and sacrifices the rest")
     void sacrificesExcessLandsDuringResolution() {
         addLands(player1, 7);
         addLands(player2, 8);
@@ -65,16 +65,16 @@ class LimitedResourcesTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(2);
+        assertThat(choice.maxCount()).isEqualTo(5);
 
-        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 2));
+        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 5));
 
         choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(3);
+        assertThat(choice.maxCount()).isEqualTo(5);
 
-        harness.handleMultiplePermanentsChosen(player2, landIds(player2, 3));
+        harness.handleMultiplePermanentsChosen(player2, landIds(player2, 5));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(landCount(player1)).isEqualTo(5);
@@ -128,21 +128,21 @@ class LimitedResourcesTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Sacrifices wait until both players have chosen their excess lands")
+    @DisplayName("Sacrifices wait until both players have chosen the lands they keep")
     void waitsForAllPlayersBeforeSacrificing() {
         addLands(player1, 6);
         addLands(player2, 6);
         castLimitedResources();
         resolveAllTriggers();
 
-        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 1));
+        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 5));
 
         assertThat(landCount(player1)).isEqualTo(6);
         assertThat(landCount(player2)).isEqualTo(6);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
 
-        harness.handleMultiplePermanentsChosen(player2, landIds(player2, 1));
+        harness.handleMultiplePermanentsChosen(player2, landIds(player2, 5));
 
         assertThat(landCount(player1)).isEqualTo(5);
         assertThat(landCount(player2)).isEqualTo(5);

@@ -238,7 +238,18 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
      */
     public static ChoosePermanentsEffect eachChooses(PlayerSubject players, int count, PermanentSubject candidates,
                                                      String label) {
-        return eachChooses(players, candidates, label, false, new Fixed(count), new Fixed(count));
+        return eachChooses(players, new Fixed(count), candidates, label);
+    }
+
+    /**
+     * "Each player chooses a number of lands they control equal to the number of lands controlled by the player who
+     * controls the fewest" (Balance): as {@link #eachChooses(PlayerSubject, int, PermanentSubject, String)}, the count
+     * read as the effect resolves, before anyone chooses (a {@code LeastAmongPlayers} amount).
+     */
+    public static ChoosePermanentsEffect eachChooses(PlayerSubject players, DynamicAmount count,
+                                                     PermanentSubject candidates, String label) {
+        Objects.requireNonNull(count, "count");
+        return eachChooses(players, candidates, label, false, count, count);
     }
 
     /**

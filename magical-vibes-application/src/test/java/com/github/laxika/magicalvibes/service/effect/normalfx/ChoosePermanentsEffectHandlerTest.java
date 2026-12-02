@@ -9,6 +9,9 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.LeastAmongPlayers;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
@@ -327,6 +330,30 @@ class ChoosePermanentsEffectHandlerTest {
                     any(), any());
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
                     .containsExactly(yours.getId(), yoursToo.getId(), theirs.getId());
+        }
+
+        @Test
+        @DisplayName("Each keeps a count read as the step resolves; with a count of 0 nothing is chosen")
+        void eachChoosesADynamicCountOfZeroChoosesNothing() {
+            Permanent yoursToo = land("Forest");
+            choose = ChoosePermanentsEffect.eachChooses(Subjects.eachPlayer(),
+                    new LeastAmongPlayers(new PermanentCount(new PermanentIsLandPredicate(), CountScope.CONTROLLER)),
+                    Subjects.allLands(), "lands");
+            entry = entry(choose);
+            gd.pendingEffectResolutionEntry = entry;
+            when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates()))
+                    .thenReturn(List.of(yours, yoursToo, theirs));
+            when(subjectResolutionService.players(gd, entry, choose, Subjects.eachPlayer()))
+                    .thenReturn(List.of(controllerId, opponentId));
+            when(amountEvaluationService.evaluate(eq(gd), eq(choose.maximum()), any())).thenReturn(0);
+
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService, never()).beginMultiPermanentChoice(any(), any(), any(), anyInt(),
+                    any(), any());
+            verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(),
+                    any(PermanentChoiceContext.class), anyString());
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds()).isEmpty();
         }
 
         @Test

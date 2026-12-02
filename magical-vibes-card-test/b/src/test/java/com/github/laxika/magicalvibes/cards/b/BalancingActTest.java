@@ -42,12 +42,14 @@ class BalancingActTest extends BaseCardTest {
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.maxCount()).isEqualTo(1);
+        assertThat(choice.maxCount()).isEqualTo(3);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1PermanentIds.get(0)));
+        harness.handleMultiplePermanentsChosen(player1, player1PermanentIds.subList(1, 4));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(3);
+        assertThat(gd.playerBattlefields.get(player1.getId())).extracting(Permanent::getId)
+                .containsExactlyElementsOf(player1PermanentIds.subList(1, 4));
+        harness.assertInGraveyard(player1, "Forest");
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(3);
     }
 
@@ -70,7 +72,7 @@ class BalancingActTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Lets the nonactive player choose excess permanents and discard excess cards")
+    @DisplayName("Lets the nonactive player choose the permanents to keep and the cards to discard")
     void letsNonactivePlayerChooseExcessPermanentsAndCards() {
         harness.setHand(player1, new ArrayList<>(List.of(new BalancingAct(), new Peek())));
         harness.setHand(player2, new ArrayList<>(List.of(new Peek(), new DwarvenGrunt())));
@@ -93,8 +95,8 @@ class BalancingActTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(permanentChoice).isNotNull();
         assertThat(permanentChoice.playerId()).isEqualTo(player2.getId());
-        assertThat(permanentChoice.maxCount()).isEqualTo(1);
-        harness.handleMultiplePermanentsChosen(player2, List.of(player2PermanentIds.get(0)));
+        assertThat(permanentChoice.maxCount()).isEqualTo(2);
+        harness.handleMultiplePermanentsChosen(player2, player2PermanentIds.subList(1, 3));
 
         PendingInteraction.DiscardChoice discardChoice =
                 gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class);

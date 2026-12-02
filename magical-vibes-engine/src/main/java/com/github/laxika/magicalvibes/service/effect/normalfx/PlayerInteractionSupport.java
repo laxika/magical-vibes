@@ -1097,13 +1097,9 @@ public class PlayerInteractionSupport {
     public DiscardFollowUp startNextEachPlayerDiscard(GameData gameData, DiscardFollowUp followUp) {
 
         List<UUID> remaining = new ArrayList<>(followUp.remainingEachPlayerDiscards());
-        // When present, eachPlayerAmounts holds a per-chooser amount parallel to the remaining
-        // choosers (Pox); otherwise every chooser discards the shared eachPlayerAmount.
-        List<Integer> amounts = new ArrayList<>(followUp.eachPlayerAmounts());
-        boolean variableAmounts = !amounts.isEmpty();
         while (!remaining.isEmpty()) {
             UUID nextPlayerId = remaining.remove(0);
-            int amount = variableAmounts ? amounts.remove(0) : followUp.eachPlayerAmount();
+            int amount = followUp.eachPlayerAmount();
             if (amount <= 0) {
                 continue;
             }
@@ -1118,7 +1114,7 @@ public class PlayerInteractionSupport {
                 gameLogService.append(gameData, GameLog.text(logEntry));
                 continue;
             }
-            DiscardFollowUp nextFollowUp = followUp.withRemainingEachPlayer(remaining, amounts);
+            DiscardFollowUp nextFollowUp = followUp.withRemainingEachPlayer(remaining);
             playerInputService.beginDiscardChoice(gameData, nextPlayerId, amount, nextFollowUp);
             return nextFollowUp;
         }

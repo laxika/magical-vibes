@@ -35,22 +35,23 @@ class RaziasPurificationTest extends BaseCardTest {
         PendingInteraction.MultiPermanentChoice player1Choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(player1Choice.playerId()).isEqualTo(player1.getId());
-        assertThat(player1Choice.maxCount()).isEqualTo(2);
+        assertThat(player1Choice.maxCount()).isEqualTo(3);
         assertThat(player1Choice.validIds()).containsExactly(
                 player1Recruit.getId(), player1Forest.getId(), player1Signet.getId(),
                 player1SecondRecruit.getId(), player1SecondForest.getId());
 
         harness.handleMultiplePermanentsChosen(player1,
-                List.of(player1Forest.getId(), player1Recruit.getId()));
+                List.of(player1Signet.getId(), player1SecondRecruit.getId(), player1SecondForest.getId()));
 
         PendingInteraction.MultiPermanentChoice player2Choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(player2Choice.playerId()).isEqualTo(player2.getId());
-        assertThat(player2Choice.maxCount()).isEqualTo(1);
+        assertThat(player2Choice.maxCount()).isEqualTo(3);
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(
                 player1Recruit, player1Forest, player1Signet, player1SecondRecruit, player1SecondForest);
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(player2Signet.getId()));
+        harness.handleMultiplePermanentsChosen(player2,
+                List.of(player2Recruit.getId(), player2Forest.getId(), player2SecondRecruit.getId()));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(
@@ -79,7 +80,7 @@ class RaziasPurificationTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("An opponent sacrifices excess permanents even when the caster controls none")
+    @DisplayName("An opponent keeps three and sacrifices the rest even when the caster controls none")
     void onlyOpponentHasExcessPermanents() {
         Permanent recruit = harness.addToBattlefieldAndReturn(player2, new BorosRecruit());
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
@@ -92,11 +93,11 @@ class RaziasPurificationTest extends BaseCardTest {
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(2);
+        assertThat(choice.maxCount()).isEqualTo(3);
         assertThat(choice.validIds()).containsExactly(
                 recruit.getId(), forest.getId(), signet.getId(), secondRecruit.getId(), secondForest.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(recruit.getId(), secondRecruit.getId()));
+        harness.handleMultiplePermanentsChosen(player2, List.of(forest.getId(), signet.getId(), secondForest.getId()));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();

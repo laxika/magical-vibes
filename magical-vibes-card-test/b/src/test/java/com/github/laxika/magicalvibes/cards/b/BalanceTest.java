@@ -33,24 +33,23 @@ class BalanceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Balance()));
         harness.setHand(player2, List.of());
         harness.addMana(player1, ManaColor.WHITE, 2);
-        Permanent swamp = harness.addToBattlefieldAndReturn(player1, new Swamp());
-        harness.addToBattlefield(player1, new Plains());
+        harness.addToBattlefield(player1, new Swamp());
+        Permanent plains = harness.addToBattlefieldAndReturn(player1, new Plains());
         harness.addToBattlefield(player2, new Plains());
         harness.addToBattlefield(player1, new Nightmare());
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleMultiplePermanentsChosen(player1, List.of(swamp.getId()));
+        harness.handlePermanentChosen(player1, plains.getId());
 
         // Nightmare still counts during resolution, even though it now has zero toughness.
         harness.assertOnBattlefield(player1, "Nightmare");
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
-        harness.handleMultiplePermanentsChosen(player2, creatureIds(player2, 1));
+        harness.handlePermanentChosen(player2, creatureIds(player2, 1).getFirst());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(creatureCount(player2)).isEqualTo(1);
@@ -118,17 +117,18 @@ class BalanceTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        // fewest = 2, so player1 sacrifices 5 - 2 = 3 lands of their choice.
+        // fewest = 2, so player1 keeps 2 lands of their choice and sacrifices the other 3.
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(3);
+        assertThat(choice.maxCount()).isEqualTo(2);
+        List<UUID> kept = landIds(player1, 2);
 
-        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 3));
+        harness.handleMultiplePermanentsChosen(player1, kept);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(landCount(player1)).isEqualTo(2);
+        assertThat(landIds(player1, 5)).containsExactlyElementsOf(kept);
         assertThat(landCount(player2)).isEqualTo(2);
     }
 
@@ -185,17 +185,17 @@ class BalanceTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        // fewest = 1, so player1 sacrifices 3 - 1 = 2 creatures of their choice.
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        // fewest = 1, so player1 keeps 1 creature of their choice and sacrifices the other 2.
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(2);
+        UUID kept = creatureIds(player1, 3).get(2);
 
-        harness.handleMultiplePermanentsChosen(player1, creatureIds(player1, 2));
+        harness.handlePermanentChosen(player1, kept);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(creatureCount(player1)).isEqualTo(1);
+        assertThat(creatureIds(player1, 3)).containsExactly(kept);
         assertThat(creatureCount(player2)).isEqualTo(1);
     }
 
@@ -216,9 +216,9 @@ class BalanceTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        // 1) Lands: fewest 1 -> sacrifice 2 (choice).
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 2));
+        // 1) Lands: fewest 1 -> keep 1 (choice), sacrifice 2.
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, landIds(player1, 1).getFirst());
 
         // 2) Discard one card (fewest hand 1, caster holds 2).
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
@@ -232,7 +232,7 @@ class BalanceTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Lets the nonactive player choose excess lands, cards, and creatures")
+    @DisplayName("Lets the nonactive player choose the lands and creatures to keep and the cards to discard")
     void letsNonactivePlayerChooseEachExcessCategory() {
         harness.setHand(player1, List.of(new Balance(), new Forest()));
         harness.setHand(player2, List.of(new Forest(), new GrizzlyBears(), new Forest()));
@@ -248,12 +248,11 @@ class BalanceTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        PendingInteraction.MultiPermanentChoice landChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice landChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(landChoice).isNotNull();
         assertThat(landChoice.playerId()).isEqualTo(player2.getId());
-        assertThat(landChoice.maxCount()).isEqualTo(2);
-        harness.handleMultiplePermanentsChosen(player2, landIds(player2, 2));
+        harness.handlePermanentChosen(player2, landIds(player2, 1).getFirst());
 
         PendingInteraction.DiscardChoice discardChoice =
                 gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class);
@@ -263,12 +262,11 @@ class BalanceTest extends BaseCardTest {
         harness.handleCardChosen(player2, 0);
         harness.handleCardChosen(player2, 1);
 
-        PendingInteraction.MultiPermanentChoice creatureChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice creatureChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(creatureChoice).isNotNull();
         assertThat(creatureChoice.playerId()).isEqualTo(player2.getId());
-        assertThat(creatureChoice.maxCount()).isEqualTo(2);
-        harness.handleMultiplePermanentsChosen(player2, creatureIds(player2, 2));
+        harness.handlePermanentChosen(player2, creatureIds(player2, 1).getFirst());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(landCount(player1)).isEqualTo(1);
@@ -293,13 +291,12 @@ class BalanceTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
 
-        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 1));
+        harness.handlePermanentChosen(player1, landIds(player1, 1).getFirst());
         harness.passBothPriorities();
 
         assertThat(bloodbriar.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);

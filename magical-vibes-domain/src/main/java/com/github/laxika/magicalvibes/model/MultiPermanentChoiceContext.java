@@ -311,21 +311,6 @@ public sealed interface MultiPermanentChoiceContext {
     record ReturnTargetPermanentsToHand() implements MultiPermanentChoiceContext {
     }
 
-    /**
-     * "Each player chooses N permanents to keep, then sacrifices the rest" (CR 101.4): {@code current} is the
-     * player being prompted, whose {@link PendingForcedSacrifice#count()} is how many permanents to keep.
-     * Sacrifices accumulate across prompts and happen simultaneously once every player has chosen.
-     */
-    record KeepForEachPlayerThenSacrificeRest(PendingForcedSacrifice current,
-                                              List<PendingForcedSacrifice> remainingChoosers,
-                                              List<UUID> accumulatedSacrificeIds)
-            implements MultiPermanentChoiceContext {
-        public KeepForEachPlayerThenSacrificeRest {
-            remainingChoosers = List.copyOf(remainingChoosers);
-            accumulatedSacrificeIds = List.copyOf(accumulatedSacrificeIds);
-        }
-    }
-
     /** The controller's choice of a {@code ReturnChosenPermanentsToHandEffect}: at least {@code minimum} of the offered. */
     record ReturnChosenPermanentsToHand(
             com.github.laxika.magicalvibes.model.effect.ReturnChosenPermanentsToHandEffect effect, int minimum)

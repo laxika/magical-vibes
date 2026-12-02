@@ -19,9 +19,6 @@ import java.util.UUID;
  *                                          player finishes
  * @param eachPlayerControllerId            the controller of that flow; non-null marks the follow-up as part of it
  * @param eachPlayerAmount                  how many cards each chooser of that flow discards
- * @param eachPlayerAmounts                 when non-empty, overrides {@code eachPlayerAmount} with a per-chooser
- *                                          amount parallel to {@code remainingEachPlayerDiscards} ("each player
- *                                          discards a third of their hand", Pox)
  * @param targetOpponentsDiscardThenDraw    the queue is the target opponents of a "discard, then draw" spell
  * @param thenEffectSourceCard              the card whose reflexive effect follows the discard
  * @param thenEffect                        pushed as a reflexive triggered ability afterwards ("discard a
@@ -46,7 +43,7 @@ import java.util.UUID;
  */
 public record DiscardFollowUp(int rummageDrawCount,
                               List<UUID> remainingEachPlayerDiscards, UUID eachPlayerControllerId,
-                              int eachPlayerAmount, List<Integer> eachPlayerAmounts,
+                              int eachPlayerAmount,
                               boolean targetOpponentsDiscardThenDraw,
                               Card thenEffectSourceCard, CardEffect thenEffect, CardPredicate thenEffectCondition,
                               UUID thenEffectTargetId, boolean thenEffectUsesDiscardedManaValue,
@@ -61,7 +58,6 @@ public record DiscardFollowUp(int rummageDrawCount,
 
     public DiscardFollowUp {
         remainingEachPlayerDiscards = List.copyOf(remainingEachPlayerDiscards);
-        eachPlayerAmounts = List.copyOf(eachPlayerAmounts);
         discardedCardIds = List.copyOf(discardedCardIds);
     }
 
@@ -83,20 +79,6 @@ public record DiscardFollowUp(int rummageDrawCount,
         Builder b = new Builder();
         b.remainingEachPlayerDiscards = remainingChoosers;
         b.targetOpponentsDiscardThenDraw = true;
-        return b.build();
-    }
-
-    /**
-     * Each-player discard where each chooser discards their own amount ({@code amounts} parallel to
-     * {@code remainingChoosers}). Used when the count is computed per player (Pox: a third of each
-     * player's own hand, rounded up).
-     */
-    public static DiscardFollowUp eachPlayerVariableAmounts(List<UUID> remainingChoosers, UUID controllerId,
-            List<Integer> amounts) {
-        Builder b = new Builder();
-        b.remainingEachPlayerDiscards = remainingChoosers;
-        b.eachPlayerControllerId = controllerId;
-        b.eachPlayerAmounts = amounts;
         return b.build();
     }
 
@@ -195,14 +177,10 @@ public record DiscardFollowUp(int rummageDrawCount,
         return b.build();
     }
 
-    /**
-     * The same follow-up with the each-player remainder (both choosers and their per-player amounts)
-     * advanced past the current chooser.
-     */
-    public DiscardFollowUp withRemainingEachPlayer(List<UUID> remaining, List<Integer> remainingAmounts) {
+    /** The same follow-up with the each-player remainder advanced past the current chooser. */
+    public DiscardFollowUp withRemainingEachPlayer(List<UUID> remaining) {
         Builder b = toBuilder();
         b.remainingEachPlayerDiscards = remaining;
-        b.eachPlayerAmounts = remainingAmounts;
         return b.build();
     }
 
@@ -229,7 +207,6 @@ public record DiscardFollowUp(int rummageDrawCount,
         b.remainingEachPlayerDiscards = remainingEachPlayerDiscards;
         b.eachPlayerControllerId = eachPlayerControllerId;
         b.eachPlayerAmount = eachPlayerAmount;
-        b.eachPlayerAmounts = eachPlayerAmounts;
         b.targetOpponentsDiscardThenDraw = targetOpponentsDiscardThenDraw;
         b.thenEffectSourceCard = thenEffectSourceCard;
         b.thenEffect = thenEffect;
@@ -258,7 +235,6 @@ public record DiscardFollowUp(int rummageDrawCount,
         private List<UUID> remainingEachPlayerDiscards = List.of();
         private UUID eachPlayerControllerId;
         private int eachPlayerAmount;
-        private List<Integer> eachPlayerAmounts = List.of();
         private boolean targetOpponentsDiscardThenDraw;
         private Card thenEffectSourceCard;
         private CardEffect thenEffect;
@@ -279,7 +255,7 @@ public record DiscardFollowUp(int rummageDrawCount,
         private DiscardFollowUp build() {
             return new DiscardFollowUp(rummageDrawCount,
                     remainingEachPlayerDiscards, eachPlayerControllerId,
-                    eachPlayerAmount, eachPlayerAmounts,
+                    eachPlayerAmount,
                     targetOpponentsDiscardThenDraw,
                     thenEffectSourceCard, thenEffect, thenEffectCondition,
                     thenEffectTargetId, thenEffectUsesDiscardedManaValue,

@@ -1239,9 +1239,6 @@ public class GameData {
     public final List<EachPlayerRummageState.SelectedDiscard> eachPlayerDiscardSelections = new ArrayList<>();
     /** Progress state for placing the cards revealed by a clash (CR 701.30c). */
     public final ClashPlacementState clashPlacement = new ClashPlacementState();
-    /** Progress state for each-player discard effects restricted to nonland cards. */
-    public final EachPlayerDiscardsNonlandCardState eachPlayerDiscardsNonlandCard =
-            new EachPlayerDiscardsNonlandCardState();
     /**
      * Player whose next discard choice is only recorded in {@link #deferredDiscardSelections} instead
      * of discarding the card. Each-player discard effects set it for the current chooser so that every
@@ -10267,10 +10264,6 @@ public class GameData {
         copy.clashPlacement.currentPlayerId = this.clashPlacement.currentPlayerId;
         copy.clashPlacement.remaining.addAll(this.clashPlacement.remaining);
         copy.clashPlacement.placements.addAll(this.clashPlacement.placements);
-        copy.eachPlayerDiscardsNonlandCard.active = this.eachPlayerDiscardsNonlandCard.active;
-        copy.eachPlayerDiscardsNonlandCard.controllerId = this.eachPlayerDiscardsNonlandCard.controllerId;
-        copy.eachPlayerDiscardsNonlandCard.currentPlayerId = this.eachPlayerDiscardsNonlandCard.currentPlayerId;
-        copy.eachPlayerDiscardsNonlandCard.remaining.addAll(this.eachPlayerDiscardsNonlandCard.remaining);
         copy.deferredDiscardChooserId = this.deferredDiscardChooserId;
         copy.deferredDiscardSelections.addAll(this.deferredDiscardSelections);
         copy.stagedDiscards.addAll(this.stagedDiscards);

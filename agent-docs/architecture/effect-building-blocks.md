@@ -106,8 +106,12 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   collect the choices in the choice context, then act once (leave batch or departure batch); reference handler Ol Rin's
   Searing Light; composed, `ChoosePermanentsEffect.eachChoosesOne` (each picks one they control, one CHOOSE step) or `.eachChoosesOneOf`
   (each among all the candidates; `.startingWith(...)` for "starting with you / the next opponent", `.eachMayChooseNone()`), or several of
-  their own each (`.eachChooses(players, n, ...)`, `.eachChoosesUpTo`, `.eachChoosesAnyNumber`, `.withTotalPowerAtMost(n)`), then the verb over
-  `thisWay(CHOOSE)`, or "the rest" over `except(set, thisWay(CHOOSE))` (`SacrificeSelfEffect` sacrifices such a set, each by its controller), and `EachPlayerMayEffect` (each says yes or no, then X once over `acceptedPlayers()`). A cost sacrificing several permanents leaves as one batch (`SpellCastingService.paySacrificeCostTogether`); a
+  their own each (`.eachChooses(players, n, ...)`, `n` a `DynamicAmount` such as `LeastAmongPlayers(...)` for Balance's "as many as the
+  player with the fewest", `.eachChoosesUpTo`, `.eachChoosesAnyNumber`, `.withTotalPowerAtMost(n)`), then the verb over
+  `thisWay(CHOOSE)`, or "the rest" over `except(set, thisWay(CHOOSE))` (`SacrificeSelfEffect` sacrifices such a set, each by its controller), and `EachPlayerMayEffect` (each says yes or no, then X once over `acceptedPlayers()`).
+  An amount per player ("a third of the cards in their hand, round up", "their excess over the fewest") is the verb's per-player
+  amount: `DiscardEffect.eachEvaluatedFor`, `SacrificePermanentsEffect`'s `countPerSacrificingPlayer`, with `Divided.roundedUp` /
+  `LeastAmongPlayers.aboveLeast` over a `CountScope.CONTROLLER` count, every amount read before anyone chooses. A cost sacrificing several permanents leaves as one batch (`SpellCastingService.paySacrificeCostTogether`); a
   handler's own loop of single removals runs inside `PermanentRemovalService.removeTogether`, which also judges each as all were
   before any left (CR 608.2h).
 - A choice with one possible answer is made unasked; a permanent that can't be chosen is neither offered, counted nor drawn at random

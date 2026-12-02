@@ -42,17 +42,17 @@ class SingleCombatTest extends BaseCardTest {
 
         cast();
 
-        PendingInteraction.MultiPermanentChoice player1Choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice player1Choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(player1Choice).isNotNull();
         assertThat(player1Choice.playerId()).isEqualTo(player1.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrificedCreature.getId()));
+        harness.handlePermanentChosen(player1, keptCreature.getId());
 
-        PendingInteraction.MultiPermanentChoice player2Choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice player2Choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(player2Choice).isNotNull();
         assertThat(player2Choice.playerId()).isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(sacrificedCreatureOpponent.getId()));
+        harness.handlePermanentChosen(player2, keptPlaneswalker.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .contains(keptCreature)
@@ -125,6 +125,7 @@ class SingleCombatTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nothing is sacrificed until both players have chosen, and the casting restriction still applies")
     void sacrificesWaitUntilBothPlayersHaveChosenAndRestrictionResumesAfterward() {
         Permanent keptCreature = addCreature(player1, new Snarespinner());
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player1, new NarsetParterOfVeils());
@@ -134,12 +135,12 @@ class SingleCombatTest extends BaseCardTest {
         Permanent opponentSacrifice = addCreature(player2, new TurretOgre());
 
         cast();
-        harness.handleMultiplePermanentsChosen(player1, List.of(planeswalker.getId(), ogre.getId()));
+        harness.handlePermanentChosen(player1, keptCreature.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(keptCreature, planeswalker, ogre);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opponentKept, opponentSacrifice);
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(opponentSacrifice.getId()));
+        harness.handlePermanentChosen(player2, opponentKept.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(keptCreature);
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(opponentKept);
@@ -152,6 +153,7 @@ class SingleCombatTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With nothing to choose the casting restriction still applies")
     void emptyBattlefieldsStillCreateCastingRestriction() {
         cast();
 
@@ -167,6 +169,7 @@ class SingleCombatTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent protected from sacrifice keeps everything, and the casting restriction still applies")
     void sacrificePreventionPreservesOpponentsPermanentsButDoesNotPreventCastingRestriction() {
         Permanent tamiyo = harness.addToBattlefieldAndReturn(player2, new TamiyoCollectorOfTales());
         tamiyo.setCounterCount(CounterType.LOYALTY, 5);
@@ -176,7 +179,8 @@ class SingleCombatTest extends BaseCardTest {
         Permanent ownCreature = addCreature(player1, new Snarespinner());
 
         cast();
-        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId()));
+        harness.handlePermanentChosen(player1, ownTamiyo.getId());
+        harness.handlePermanentChosen(player2, tamiyo.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(ownTamiyo);
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(tamiyo, opponentCreature);
@@ -189,6 +193,7 @@ class SingleCombatTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature planeswalker is one candidate, and indestructible doesn't stop its sacrifice")
     void creaturePlaneswalkerCountsOnceAndIndestructibleDoesNotPreventSacrifice() {
         harness.forceActivePlayer(player1);
         Permanent gideon = harness.addToBattlefieldAndReturn(player1, new GideonBlackblade());
@@ -196,7 +201,7 @@ class SingleCombatTest extends BaseCardTest {
         Permanent creature = addCreature(player1, new Snarespinner());
 
         cast();
-        harness.handleMultiplePermanentsChosen(player1, List.of(gideon.getId()));
+        harness.handlePermanentChosen(player1, creature.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(creature);
         harness.assertInGraveyard(player1, "Gideon Blackblade");

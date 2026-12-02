@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.p.PropheticPrism;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -86,9 +87,15 @@ class TheEternalWandererTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isNotNull();
-        harness.handleMultiplePermanentsChosen(player1, List.of(p1Bears.getId()));
-        harness.handleMultiplePermanentsChosen(player2, List.of(p2Elves.getId()));
+        PendingInteraction.PermanentChoice ownChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(ownChoice.playerId()).isEqualTo(player1.getId());
+        harness.handlePermanentChosen(player1, p1Bears.getId());
+        PendingInteraction.PermanentChoice opponentsChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(opponentsChoice.playerId()).isEqualTo(player1.getId());
+        assertThat(opponentsChoice.validPermanentIds()).containsExactlyInAnyOrder(p2Bears.getId(), p2Elves.getId());
+        harness.handlePermanentChosen(player1, p2Elves.getId());
 
         assertThat(wanderer.getCounterCount(CounterType.LOYALTY)).isEqualTo(1);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(p1Bears);
@@ -199,8 +206,8 @@ class TheEternalWandererTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("-4 lets the opponent choose which of its three creatures to keep")
-    void minusFourOpponentChoosesOwnSurvivor() {
+    @DisplayName("-4 has its controller, not the opponent, choose which of the opponent's creatures survives")
+    void minusFourControllerChoosesOpponentsSurvivor() {
         addReadyWanderer(player1, 5);
         Permanent survivor = addCreatureReady(player2, new LlanowarElves());
         Permanent firstBears = addCreatureReady(player2, new GrizzlyBears());
@@ -208,7 +215,10 @@ class TheEternalWandererTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(survivor.getId()));
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        harness.handlePermanentChosen(player1, survivor.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(survivor);
         assertThat(gd.playerGraveyards.get(player2.getId()))

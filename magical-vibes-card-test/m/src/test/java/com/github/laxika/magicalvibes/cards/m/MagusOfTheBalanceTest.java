@@ -38,19 +38,19 @@ class MagusOfTheBalanceTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice landChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice landChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(landChoice).isNotNull();
-        harness.handleMultiplePermanentsChosen(player1, matchingPermanentIds(player1, CardType.LAND, 2));
+        harness.handlePermanentChosen(player1, matchingPermanentIds(player1, CardType.LAND, 1).getFirst());
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 1);
 
-        PendingInteraction.MultiPermanentChoice creatureChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice creatureChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(creatureChoice).isNotNull();
-        harness.handleMultiplePermanentsChosen(player1, matchingPermanentIds(player1, CardType.CREATURE, 2));
+        harness.handlePermanentChosen(player1, matchingPermanentIds(player1, CardType.CREATURE, 1).getFirst());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);

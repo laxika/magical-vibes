@@ -136,8 +136,6 @@ public class MultiPermanentChoiceHandlerService {
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .CreateTokenCopiesOfChosenDistinctControlledTokensEffectHandler distinctTokenCopyHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .EachPlayerSacrificesDownToCountEffectHandler eachPlayerSacrificesDownToCountEffectHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
             .ExileAnyNumberOfPermanentsUntilSourceLeavesEffectHandler exileUntilSourceLeavesHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .AttachAnyNumberOfControlledEquipmentToTargetCreatureEffectHandler
@@ -256,10 +254,6 @@ public class MultiPermanentChoiceHandlerService {
         if (permanentIds.isEmpty()
                 && multiPermanentChoice.context() instanceof MultiPermanentChoiceContext.UntapChosenPermanent) {
             throw new IllegalStateException("Must choose a permanent to untap");
-        }
-        if (multiPermanentChoice.context() instanceof MultiPermanentChoiceContext.KeepForEachPlayerThenSacrificeRest
-                && permanentIds.size() != maxCount) {
-            throw new IllegalStateException("Must choose exactly " + maxCount + " permanents to keep");
         }
         if (multiPermanentChoice.context() instanceof MultiPermanentChoiceContext.FadeAwayKeep keep) {
             var pool = new com.github.laxika.magicalvibes.model.ManaPool(gameData.playerManaPools.get(playerId));
@@ -1375,7 +1369,6 @@ public class MultiPermanentChoiceHandlerService {
                 || context instanceof MultiPermanentChoiceContext.TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosen
                 || context instanceof MultiPermanentChoiceContext.TargetPlayerSacrificesCreatureAndPlaneswalker
                 || context instanceof MultiPermanentChoiceContext.EachOpponentSacrificesArtifactAndNonartifactCreature
-                || context instanceof MultiPermanentChoiceContext.KeepForEachPlayerThenSacrificeRest
                 || context instanceof MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice
                 || context instanceof MultiPermanentChoiceContext.EachPlayerChoosesPartyThenSacrificesRestChoice
                 || context instanceof MultiPermanentChoiceContext.WinnowingChoice
@@ -1441,12 +1434,6 @@ public class MultiPermanentChoiceHandlerService {
             case MultiPermanentChoiceContext.EachOpponentSacrificesArtifactAndNonartifactCreature ctx -> {
                 eachOpponentSacrificesArtifactAndNonartifactCreatureHandler.completeChoice(
                         gameData, permanentIds, ctx);
-                if (!gameData.interaction.isAwaitingInput()) {
-                    permanentRemovalService.removeOrphanedAuras(gameData);
-                }
-            }
-            case MultiPermanentChoiceContext.KeepForEachPlayerThenSacrificeRest ctx -> {
-                eachPlayerSacrificesDownToCountEffectHandler.completeKeepChoice(gameData, permanentIds, ctx);
                 if (!gameData.interaction.isAwaitingInput()) {
                     permanentRemovalService.removeOrphanedAuras(gameData);
                 }
