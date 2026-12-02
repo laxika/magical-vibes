@@ -5,8 +5,10 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
-import com.github.laxika.magicalvibes.model.effect.BoostAllCreaturesOfChosenSubtypeEffect;
+import com.github.laxika.magicalvibes.model.effect.BoostEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasTypeChosenThisResolutionPredicate;
 
 import java.util.List;
 
@@ -16,6 +18,7 @@ public class Outbreak extends Card {
     public Outbreak() {
         addCastingOption(new AlternateHandCast(List.of(
                 new DiscardCardCastingCost(new CardSubtypePredicate(CardSubtype.SWAMP), "a Swamp card"))));
-        addSpellEffect(new BoostAllCreaturesOfChosenSubtypeEffect(-1, -1));
+        addSpellEffect(new ChooseCreatureTypeAtResolutionEffect());
+        addSpellEffect(BoostEffect.allCreatures(-1, -1, new PermanentHasTypeChosenThisResolutionPredicate()));
     }
 }

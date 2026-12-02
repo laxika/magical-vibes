@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.ai;
 import com.github.laxika.magicalvibes.model.amount.ChosenCreatureOrWarpedCardPower;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
+import com.github.laxika.magicalvibes.cards.c.CripplingFear;
+import com.github.laxika.magicalvibes.cards.d.DefensiveManeuvers;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.cards.a.ActOfTreason;
@@ -858,6 +860,14 @@ class SpellEvaluatorTest {
 
         // Board wipe should be worth more when under pressure (1.5x multiplier)
         assertThat(underPressure).isGreaterThan(noPressure);
+    }
+
+    @Test
+    @DisplayName("A -X/-X to every creature is a board wipe for the game phase; a pump to every creature is not")
+    void shrinkingEveryCreatureIsABoardWipeForTheGamePhase() {
+        // No lands: the early game, where a board wipe is worth less.
+        assertThat(spellEvaluator.gamePhaseMultiplier(gd, new CripplingFear(), player1.getId())).isEqualTo(0.7);
+        assertThat(spellEvaluator.gamePhaseMultiplier(gd, new DefensiveManeuvers(), player1.getId())).isEqualTo(1.0);
     }
 
     @Test

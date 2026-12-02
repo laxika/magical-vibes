@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -37,6 +38,9 @@ import java.util.stream.Collectors;
  *       a target subject boosts each of the effect's targets still there (CR 608.2b), any other subject the creatures
  *       it names, found once (CR 611.2c); a mass boost ({@link BoostEffect#isMassBoost()}) logs one summary line.</li>
  * </ul>
+ *
+ * <p>A boost "for as long as this remains tapped" does nothing if its source untapped before it resolved
+ * (CR 611.2b); once applied, it ends as the source untaps or leaves ({@code DurationClock}).
  */
 @Slf4j
 @Component
@@ -47,6 +51,7 @@ public class BoostEffectHandler implements NormalEffectHandlerBean {
     private final GameLogService gameLogService;
     private final AmountEvaluationService amountEvaluationService;
     private final SubjectResolutionService subjectResolutionService;
+    private final DurationClock durationClock;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -56,6 +61,9 @@ public class BoostEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var boost = (BoostEffect) effect;
+        if (!durationClock.begins(gameData, entry, boost.duration())) {
+            return;
+        }
         if (boost.amountsRead() == BoostEffect.AmountsRead.BOOSTED) {
             Permanent boosted = subjectResolutionService.permanent(gameData, entry, effect, boost.subject());
             if (boosted == null) {
@@ -161,6 +169,9 @@ public class BoostEffectHandler implements NormalEffectHandlerBean {
         }
         if (Duration.UNTIL_YOUR_NEXT_TURN.equals(duration)) {
             return "until your next turn";
+        }
+        if (duration.asLongAs() != null && duration.asLongAs().needsSourceTapped()) {
+            return "for as long as its source remains tapped";
         }
         return Duration.PERMANENT.equals(duration) ? "indefinitely" : "until end of turn";
     }

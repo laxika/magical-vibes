@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.condition.SourceRemainsTapped;
@@ -226,6 +227,23 @@ public class DurationClock {
                                                                UUID controllerId) {
         return end(gameData, effect -> source.getId().equals(effect.sourcePermanentId())
                 && needsCreatorToControlSource(effect) && !effect.controllerId().equals(controllerId));
+    }
+
+    /**
+     * Whether an effect lasting {@code duration} begins as {@code entry} resolves (CR 611.2b: a "for as long as"
+     * duration that already ended does nothing). A duration that holds while its source stays tapped begins only if the
+     * source is on the battlefield, tapped, and hasn't untapped since the ability was put on the stack ("for as long as
+     * this creature remains tapped", Tawnos's Weaponry); every other duration begins.
+     */
+    public boolean begins(GameData gameData, StackEntry entry, Duration duration) {
+        if (duration == null || duration.asLongAs() == null || !duration.asLongAs().needsSourceTapped()) {
+            return true;
+        }
+        Permanent source = entry.getSourcePermanentId() == null ? null
+                : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
+        Permanent snapshot = entry.getSourcePermanentSnapshot();
+        return source != null && source.isTapped()
+                && (snapshot == null || source.getUntapSequence() == snapshot.getUntapSequence());
     }
 
     /**

@@ -20,6 +20,8 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ResolvedCopyEffect;
@@ -241,6 +243,27 @@ class DurationClockTest extends BaseCardTest {
 
         assertThat(clock().sourceLeft(gd, source.getId())).containsExactly(remains, tapped, attached);
         assertThat(gd.floatingEffects).containsExactly(endOfTurn, othersEffect);
+    }
+
+    @Test
+    @DisplayName("A \"remains tapped\" duration begins only while its source is still tapped and hasn't untapped since activation (CR 611.2b)")
+    void whileTappedDurationBeginsOnlyIfSourceStayedTapped() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        source.tap();
+        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(), player1.getId(),
+                "Test", List.of(), null, source.getId());
+        entry.setSourcePermanentSnapshot(new Permanent(source));
+
+        assertThat(clock().begins(gd, entry, Duration.WHILE_SOURCE_REMAINS_TAPPED)).isTrue();
+        assertThat(clock().begins(gd, entry, Duration.UNTIL_END_OF_TURN)).isTrue();
+
+        source.untap();
+        assertThat(clock().begins(gd, entry, Duration.WHILE_SOURCE_REMAINS_TAPPED)).isFalse();
+        assertThat(clock().begins(gd, entry, Duration.UNTIL_END_OF_TURN)).isTrue();
+
+        source.tap();
+        assertThat(clock().begins(gd, entry, Duration.WHILE_SOURCE_REMAINS_TAPPED)).isFalse();
+        assertThat(clock().begins(gd, entry, Duration.WHILE_SOURCE_TAPPED)).isFalse();
     }
 
     @Test

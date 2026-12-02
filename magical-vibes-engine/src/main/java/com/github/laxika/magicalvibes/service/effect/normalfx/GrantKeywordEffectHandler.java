@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -47,6 +48,7 @@ public class GrantKeywordEffectHandler implements NormalEffectHandlerBean {
     private final GameLogService gameLogService;
     private final SubjectResolutionService subjectResolutionService;
     private final AmountEvaluationService amountEvaluationService;
+    private final DurationClock durationClock;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -56,6 +58,10 @@ public class GrantKeywordEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         GrantKeywordEffect linkedGrant = (GrantKeywordEffect) effect;
+        // "Has shroud for as long as this creature remains tapped" does nothing if it untapped first (CR 611.2b).
+        if (!durationClock.begins(gameData, entry, linkedGrant.duration())) {
+            return;
+        }
         if (Duration.WHILE_SOURCE_ON_BATTLEFIELD.equals(linkedGrant.duration())
                 && (entry.getSourcePermanentId() == null
                 || !entry.getControllerId().equals(gameQueryService.findPermanentController(
@@ -289,7 +295,8 @@ public class GrantKeywordEffectHandler implements NormalEffectHandlerBean {
 
     private boolean sourceLinked(Duration duration) {
         return Duration.WHILE_SOURCE_ON_BATTLEFIELD.equals(duration)
-                || Duration.WHILE_SOURCE_REMAINS.equals(duration);
+                || Duration.WHILE_SOURCE_REMAINS.equals(duration)
+                || Duration.WHILE_SOURCE_REMAINS_TAPPED.equals(duration);
     }
 
     private Set<Keyword> grantableKeywords(GameData gameData, Permanent permanent, Set<Keyword> keywords) {
@@ -309,6 +316,8 @@ public class GrantKeywordEffectHandler implements NormalEffectHandlerBean {
             return "for as long as you control its source";
         } else if (Duration.WHILE_SOURCE_REMAINS.equals(duration)) {
             return "for as long as its source remains on the battlefield";
+        } else if (Duration.WHILE_SOURCE_REMAINS_TAPPED.equals(duration)) {
+            return "for as long as its source remains tapped";
         } else if (Duration.PERMANENT.equals(duration)) {
             return "indefinitely";
         }

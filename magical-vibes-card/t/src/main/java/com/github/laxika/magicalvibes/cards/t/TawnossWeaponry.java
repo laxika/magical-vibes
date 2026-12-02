@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.BoostTargetCreatureWhileSourceTappedEffect;
+import com.github.laxika.magicalvibes.model.effect.BoostEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.MayNotUntapDuringUntapStepEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -23,7 +24,7 @@ public class TawnossWeaponry extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}",
-                List.of(new BoostTargetCreatureWhileSourceTappedEffect(1, 1)),
+                List.of(BoostEffect.target(1, 1, Duration.WHILE_SOURCE_REMAINS_TAPPED)),
                 "{2}, {T}: Target creature gets +1/+1 for as long as this artifact remains tapped.",
                 TargetFilters.creature()
         ));

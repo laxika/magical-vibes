@@ -698,14 +698,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record ExploreOrderChoice(StackEntry resolvingEntry, java.util.List<UUID> candidateIds)
             implements PermanentChoiceContext {}
 
-    /**
-     * Hand of Vecna: the controller chooses between the equipped creature and a creature they control
-     * with the matching name; the chosen creature gets the boost.
-     */
-    record BoostEquippedOrMatchingCreatureChoice(StackEntry resolvingEntry,
-                                                 com.github.laxika.magicalvibes.model.effect.BoostEquippedCreatureUntilEndOfTurnEffect effect)
-            implements PermanentChoiceContext {}
-
     /** Awaken the Maelstrom: choose a creature for the next counter allocation. */
     record AwakenTheMaelstromCounterCreatureChoice() implements PermanentChoiceContext {}
 

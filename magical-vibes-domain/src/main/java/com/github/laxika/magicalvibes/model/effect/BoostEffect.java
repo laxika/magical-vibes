@@ -45,7 +45,7 @@ public record BoostEffect(DynamicAmount powerBoost, DynamicAmount toughnessBoost
                           AmountsRead amountsRead, Duration duration, Set<Keyword> keywords,
                           PermanentPredicate filter, boolean targetsPermanent, int targetGroup,
                           DynamicAmount castTimeXValue)
-        implements CreatureBoostEffect, CastTimeXValueEffect {
+        implements CreatureBoostEffect, CastTimeXValueEffect, BoardWipeEffect {
 
     /** Which permanent a boost's amounts read as their source. */
     public enum AmountsRead {
@@ -276,6 +276,17 @@ public record BoostEffect(DynamicAmount powerBoost, DynamicAmount toughnessBoost
 
     private static boolean isMassBoost(PermanentSubject subject) {
         return subject instanceof PermanentSubject.ControlledBy || subject instanceof PermanentSubject.TriggeringAttackers;
+    }
+
+    /**
+     * "All creatures get -X/-X" (Infest, Crippling Fear's "creatures that aren't of the chosen type"): a set over every
+     * player's creatures whose toughness is lowered sweeps the board for the AI, as a mass damage sweep does.
+     */
+    @Override
+    public boolean sweepsBoard() {
+        return subject instanceof PermanentSubject.ControlledBy set
+                && set.players() instanceof PlayerSubject.Each each && each.relation() == PlayerSubject.Relation.ALL
+                && lowers(toughnessBoost);
     }
 
     @Override

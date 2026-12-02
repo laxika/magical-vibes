@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AndTheyShallKnowNoFearTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Creatures you control of the chosen type get +1/+0 and indestructible; other creatures do not")
     void boostsAndGrantsIndestructibleToMatchingCreaturesYouControl() {
         Permanent ownBear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent ownGoblin = harness.addToBattlefieldAndReturn(player1, new GoblinPiker());
@@ -40,6 +42,7 @@ class AndTheyShallKnowNoFearTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The boost and indestructible wear off at end of turn")
     void boostAndIndestructibleWearOffAtEndOfTurn() {
         Permanent ownBear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new AndTheyShallKnowNoFear()));
@@ -60,6 +63,7 @@ class AndTheyShallKnowNoFearTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Every matching creature is affected, but not one entering after resolution")
     void affectsEveryMatchingCreatureButNotCreaturesEnteringLater() {
         Permanent firstBear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent secondBear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -81,6 +85,7 @@ class AndTheyShallKnowNoFearTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature type absent from the battlefield can be chosen")
     void canChooseACreatureTypeNotPresentOnTheBattlefield() {
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new AndTheyShallKnowNoFear()));

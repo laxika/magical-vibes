@@ -5,11 +5,14 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
-import com.github.laxika.magicalvibes.model.effect.BoostEquippedCreatureUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BoostEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.EquipEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -25,7 +28,9 @@ public class HandOfVecna extends Card {
         PermanentNamedPredicate vecna = new PermanentNamedPredicate("Vecna");
 
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
-                new BoostEquippedCreatureUntilEndOfTurnEffect(hand, hand, vecna));
+                ChoosePermanentsEffect.exactly(1, Subjects.allOf(Subjects.attachedCreature(),
+                        Subjects.narrowed(Subjects.creaturesYouControl(), vecna)), "the creature that gets the boost"),
+                BoostEffect.of(Subjects.thisWay(StepKind.CHOOSE), hand, hand));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

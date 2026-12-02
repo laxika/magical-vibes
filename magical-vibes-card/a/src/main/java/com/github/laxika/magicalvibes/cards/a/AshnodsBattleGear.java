@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.BoostTargetCreatureWhileSourceTappedEffect;
+import com.github.laxika.magicalvibes.model.effect.BoostEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.MayNotUntapDuringUntapStepEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -24,7 +25,7 @@ public class AshnodsBattleGear extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}",
-                List.of(new BoostTargetCreatureWhileSourceTappedEffect(2, -2)),
+                List.of(BoostEffect.target(2, -2, Duration.WHILE_SOURCE_REMAINS_TAPPED)),
                 "{2}, {T}: Target creature you control gets +2/-2 for as long as this artifact remains tapped.",
                 new PermanentPredicateTargetFilter(
                         new PermanentAllOfPredicate(List.of(

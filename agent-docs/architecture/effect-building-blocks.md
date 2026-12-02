@@ -245,6 +245,11 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `allCreatures`, `creaturesTargetPlayerControls` (`[, filter]`, a `controlledBy` subject; `isMassBoost()`: one summary log line, left out of
   the AI's pump timing, the trigger label and text changes) and `each(triggeringAttackers(), …)`. The static self bonus is `self` in the
   `STATIC` slot. `CreatureBoostEffect.targetedBoost(effect)` is the AI's targeted shape (a `BoostEffect` only with a target subject).
+  "For as long as this remains tapped" is the `WHILE_SOURCE_REMAINS_TAPPED` duration on `target` / `allCreatures` (a keyword it "has"
+  is `GrantKeywordEffect` with the same duration); it does nothing if the source untapped before it resolved (`DurationClock.begins`,
+  CR 611.2b). "All creatures get -X/-X" (toughness lowered, every player's creatures) is a board wipe for the AI (`sweepsBoard`).
+  "Creatures of the creature type of your choice get" is `ChooseCreatureTypeAtResolutionEffect` + the set form filtered by
+  `PermanentHasTypeChosenThisResolutionPredicate` (entry 16 P9).
 - `UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffect ifNotPaid, CardEffect ifPaid)` (runs U1 to U3b'): "[X] unless [P]
   pays [cost]" (CR 118.12a) and "[P] may pay. If they do" (`ifNotPaid` null). Counter factories `counterUnlessPays(int | String |
   DynamicAmount)`, `counterUnlessPays(mana, life)`, `counterUnlessPaysX()`, `counterUnlessPaysLife(int | DynamicAmount)`,

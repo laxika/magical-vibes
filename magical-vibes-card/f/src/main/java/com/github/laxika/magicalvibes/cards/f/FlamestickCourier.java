@@ -5,15 +5,17 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.BoostTargetCreatureWhileSourceTappedEffect;
+import com.github.laxika.magicalvibes.model.effect.BoostEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.MayNotUntapDuringUntapStepEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONS", collectorNumber = "203")
 public class FlamestickCourier extends Card {
@@ -24,7 +26,8 @@ public class FlamestickCourier extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}{R}",
-                List.of(new BoostTargetCreatureWhileSourceTappedEffect(2, 2, Set.of(Keyword.HASTE))),
+                List.of(BoostEffect.target(2, 2, Duration.WHILE_SOURCE_REMAINS_TAPPED),
+                        new GrantKeywordEffect(Keyword.HASTE, Subjects.target(), Duration.WHILE_SOURCE_REMAINS_TAPPED)),
                 "{2}{R}, {T}: Target Goblin creature gets +2/+2 and has haste for as long as this creature remains tapped.",
                 new PermanentPredicateTargetFilter(
                         new PermanentAllOfPredicate(List.of(
