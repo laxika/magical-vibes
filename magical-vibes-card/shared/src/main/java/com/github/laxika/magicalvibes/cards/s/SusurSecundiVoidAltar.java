@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
@@ -44,7 +44,7 @@ public class SusurSecundiVoidAltar extends Card {
                 "{1}{B}",
                 List.of(
                         new PayLifeCost(2),
-                        new SacrificeCreatureCost(false, true),
+                        SacrificePermanentCost.creature().trackingPower(),
                         new DrawCardEffect(new XValue())
                 ),
                 "{1}{B}, {T}, Pay 2 life, Sacrifice a creature: Draw cards equal to the sacrificed creature's power. "

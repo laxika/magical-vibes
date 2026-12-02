@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 
@@ -22,7 +22,7 @@ public class BloodshotCyclops extends Card {
                 true,
                 null,
                 List.of(
-                        new SacrificeCreatureCost(false, true),
+                        SacrificePermanentCost.creature().trackingPower(),
                         DealDamageEffect.toAnyTarget(new XValue())
                 ),
                 "{T}, Sacrifice a creature: Bloodshot Cyclops deals damage equal to the "

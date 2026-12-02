@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
@@ -204,7 +203,6 @@ class SingleCardScenarioFuzzTest {
         }
         for (CardEffect e : card.getCastingCostsAndSpellEffects()) {
             if (e instanceof ChooseOneEffect
-                    || e instanceof SacrificeCreatureCost
                     || e instanceof SacrificePermanentCost
                     || e instanceof ExileCardFromGraveyardCost) {
                 return true;

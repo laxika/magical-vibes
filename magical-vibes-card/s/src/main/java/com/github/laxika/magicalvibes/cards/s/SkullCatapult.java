@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 
@@ -20,7 +20,7 @@ public class SkullCatapult extends Card {
                 true,
                 "{1}",
                 List.of(
-                        new SacrificeCreatureCost(),
+                        SacrificePermanentCost.creature(),
                         DealDamageEffect.toAnyTarget(2)
                 ),
                 "{1}, {T}, Sacrifice a creature: Skull Catapult deals 2 damage to any target."

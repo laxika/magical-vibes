@@ -51,7 +51,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersForCostReductionEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeAllMatchingPermanentsCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeFractionRoundedUpCost;
@@ -115,7 +114,6 @@ public class AdditionalSpellCostService {
      */
     public static final Set<Class<? extends CardEffect>> HANDLED_SPELL_COST_TYPES = Set.of(
             SacrificeAllMatchingPermanentsCost.class,
-            SacrificeCreatureCost.class,
             AnyOfCost.class,
             CasualtyCost.class,
             ForageCost.class,
@@ -240,7 +238,6 @@ public class AdditionalSpellCostService {
      */
     public record ExtractedCosts(
             SacrificeAllMatchingPermanentsCost sacrificeAllCost,
-            SacrificeCreatureCost sacrificeCreatureCost,
             CasualtyCost casualtyCost,
             SacrificePermanentCost sacrificePermanentCost,
             ExilePermanentCost exilePermanentCost,
@@ -298,7 +295,7 @@ public class AdditionalSpellCostService {
 
         /** True when the spell has an additional cost that is not charged per extra mode. */
         public boolean hasNonEscalateCost() {
-            return sacrificeAllCost != null || sacrificeCreatureCost != null
+            return sacrificeAllCost != null
                     || casualtyCost != null
                     || sacrificePermanentCost != null || exilePermanentCost != null
                     || sacrificeMultiplePermanentsCost != null
@@ -326,10 +323,6 @@ public class AdditionalSpellCostService {
                     || spreeAdditionalManaCost != null || waterbendCost != null
                     || forageCost != null || landDropCost || anyOfCost != null
                     || additionalManaCost != null;
-        }
-
-        public boolean sacrificeCreature() {
-            return sacrificeCreatureCost != null;
         }
 
         /** True when the spell has any per-extra-mode cost. */
@@ -473,7 +466,6 @@ public class AdditionalSpellCostService {
         List<CardEffect> before = new ArrayList<>(effects);
         boolean landDropCost = effects.removeIf(LandDropCost.class::isInstance);
         SacrificeAllMatchingPermanentsCost sacAllCost = removeFirst(effects, SacrificeAllMatchingPermanentsCost.class);
-        SacrificeCreatureCost sacCreature = removeFirst(effects, SacrificeCreatureCost.class);
         CasualtyCost casualtyCost = removeFirst(effects, CasualtyCost.class);
         SacrificePermanentCost permCost = removeFirst(effects, SacrificePermanentCost.class, cost -> !cost.multiple());
         ExilePermanentCost exilePermanentCost = removeFirst(effects, ExilePermanentCost.class);
@@ -546,7 +538,7 @@ public class AdditionalSpellCostService {
         Set<CardEffect> remaining = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
         remaining.addAll(effects);
         List<CardEffect> extracted = before.stream().filter(effect -> !remaining.contains(effect)).toList();
-        return new ExtractedCosts(sacAllCost, sacCreature,
+        return new ExtractedCosts(sacAllCost,
                 casualtyCost,
                 permCost, exilePermanentCost, multiPermCost,
                 fractionRoundedUpCost, escalateCost,
@@ -719,7 +711,6 @@ public class AdditionalSpellCostService {
     private static boolean selectsAlternative(CostEffect alternative, CostSelection selection) {
         return switch (alternative) {
             case SacrificePermanentCost ignored -> selection.sacrificePermanentId() != null;
-            case SacrificeCreatureCost ignored -> selection.sacrificePermanentId() != null;
             case PutCounterOnControlledCreatureCost ignored -> selection.sacrificePermanentId() != null;
             case DiscardCardTypeCost ignored -> selection.discardHandCardIndex() != null;
             case ExileNCardsFromGraveyardCost ignored -> selection.exileGraveyardCardIndices() != null
@@ -737,7 +728,6 @@ public class AdditionalSpellCostService {
     public static String alternativeWords(CostEffect alternative) {
         return switch (alternative) {
             case SacrificePermanentCost cost -> "sacrifice " + cost.description();
-            case SacrificeCreatureCost ignored -> "sacrifice a creature";
             case DiscardCardTypeCost ignored -> "discard a card";
             case PayLifeCost cost -> "pay " + cost.fixedAmount() + " life";
             case PayManaCost cost -> "pay " + cost.manaCost();
@@ -833,10 +823,6 @@ public class AdditionalSpellCostService {
             }
             case LandDropCost ignored -> {
                 if (!canPayLandDropCost(gameData, playerId)) return false;
-            }
-            case SacrificeCreatureCost ignored -> {
-                if (battlefield.stream().noneMatch(p -> gameQueryService.isCreature(gameData, p)
-                        && gameQueryService.canChooseToSacrificeForCosts(gameData, p))) return false;
             }
             // Casualty is optional, so it never makes a spell uncastable by itself.
             case CasualtyCost ignored -> { }
@@ -1193,11 +1179,6 @@ public class AdditionalSpellCostService {
             chooseLifeOrManaPayment(gameData, player.getId(), card, cost,
                     Boolean.TRUE.equals(selection.payLifeForAdditionalCost()),
                     gameData.playerManaPools.get(player.getId()));
-        }
-        if (costs.sacrificeCreature()) {
-            validateCanSacrificeCreatureForCost(gameData, card);
-            validateSingleSacrificeCost(gameData, player, card, selection.sacrificePermanentId(),
-                    "a creature", p -> gameQueryService.isCreature(gameData, p));
         }
         validateCasualtyCost(gameData, player, card, costs.casualtyCost(), selection.sacrificePermanentId(),
                 announcedXValue);

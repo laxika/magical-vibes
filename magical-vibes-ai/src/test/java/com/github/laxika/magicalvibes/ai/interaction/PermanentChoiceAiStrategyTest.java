@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -173,7 +172,7 @@ class PermanentChoiceAiStrategyTest {
             Permanent bears = creature("Grizzly Bears", "{1}{G}", 2);
             gameData.playerBattlefields.get(aiPlayerId).addAll(List.of(seer, ornithopter, bears));
 
-            var context = sacrificeCostChoice(seer.getId(), new SacrificeCreatureCost());
+            var context = sacrificeCostChoice(seer.getId(), SacrificePermanentCost.creature());
             strategy.answer(permanentChoice(aiPlayerId,
                     List.of(seer.getId(), ornithopter.getId(), bears.getId()), context), context());
 
@@ -203,7 +202,7 @@ class PermanentChoiceAiStrategyTest {
             Permanent seer = creature("Viscera Seer", "{B}", 1);
             gameData.playerBattlefields.get(aiPlayerId).add(seer);
 
-            var context = sacrificeCostChoice(seer.getId(), new SacrificeCreatureCost());
+            var context = sacrificeCostChoice(seer.getId(), SacrificePermanentCost.creature());
             strategy.answer(permanentChoice(aiPlayerId, List.of(seer.getId()), context), context());
 
             assertChosen(seer.getId());

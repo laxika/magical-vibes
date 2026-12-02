@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageFromChosenSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 
@@ -16,7 +16,7 @@ public class MartyrsCause extends Card {
                 false,
                 null,
                 List.of(
-                        new SacrificeCreatureCost(),
+                        SacrificePermanentCost.creature(),
                         PreventDamageFromChosenSourceEffect.nextDamageToTarget()
                 ),
                 "Sacrifice a creature: The next time a source of your choice would deal damage to any target this turn, prevent that damage."

@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import java.util.List;
@@ -26,7 +26,7 @@ public class JuneBountyHunter extends Card {
                 false,
                 "{1}",
                 List.of(
-                        new SacrificeCreatureCost(false, false, false, true),
+                        SacrificePermanentCost.anotherCreature(),
                         CreateTokenEffect.ofClueToken(1).withInvestigate(false)
                 ),
                 "{1}, Sacrifice another creature: Create a Clue token. Activate only during your turn.",

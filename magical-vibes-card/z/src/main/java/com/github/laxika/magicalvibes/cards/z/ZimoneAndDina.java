@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -47,7 +47,7 @@ public class ZimoneAndDina extends Card {
                 true,
                 null,
                 List.of(
-                        new SacrificeCreatureCost(false, false, false, true),
+                        SacrificePermanentCost.anotherCreature(),
                         process,
                         new ConditionalEffect(
                                 new ControlsPermanentCount(8, new PermanentIsLandPredicate()),

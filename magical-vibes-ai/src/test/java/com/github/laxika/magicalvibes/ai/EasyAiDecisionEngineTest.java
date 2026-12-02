@@ -146,7 +146,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatur
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 import com.github.laxika.magicalvibes.networking.message.DeclareAttackersRequest;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.networking.message.DeclareBlockersRequest;
@@ -1722,13 +1721,13 @@ class EasyAiDecisionEngineTest {
     }
 
     @Test
-    @DisplayName("Easy AI does not attempt to cast spell with SacrificeCreatureCost when no creature available")
-    void doesNotCastSacrificeCreatureCostWithNoCreature() throws Exception {
+    @DisplayName("Easy AI does not attempt to cast spell with a sacrifice-a-creature cost when no creature available")
+    void doesNotCastSacrificeACreatureSpellWithNoCreature() throws Exception {
         Card sacrificeSpell = new Card();
         sacrificeSpell.setName("Test Creature Sac");
         sacrificeSpell.setType(CardType.SORCERY);
         sacrificeSpell.setManaCost("{R}");
-        sacrificeSpell.addCastingCost(new SacrificeCreatureCost());
+        sacrificeSpell.addCastingCost(SacrificePermanentCost.creature());
         gd.playerHands.get(aiPlayer.getId()).add(sacrificeSpell);
 
         ManaPool pool = gd.playerManaPools.get(aiPlayer.getId());
@@ -1750,7 +1749,7 @@ class EasyAiDecisionEngineTest {
         sacrificeSpell.setName("Test Sac Spell");
         sacrificeSpell.setType(CardType.SORCERY);
         sacrificeSpell.setManaCost("{R}");
-        sacrificeSpell.addCastingCost(new SacrificeCreatureCost());
+        sacrificeSpell.addCastingCost(SacrificePermanentCost.creature());
         gd.playerHands.get(aiPlayer.getId()).add(sacrificeSpell);
 
         ManaPool pool = gd.playerManaPools.get(aiPlayer.getId());

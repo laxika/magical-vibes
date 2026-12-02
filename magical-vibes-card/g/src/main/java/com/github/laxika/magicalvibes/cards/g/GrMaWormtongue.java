@@ -19,7 +19,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayersCantGainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardSupertypePredicate;
@@ -69,7 +69,7 @@ public class GrMaWormtongue extends Card {
                 true,
                 null,
                 List.of(
-                        new SacrificeCreatureCost(false, false, false, true),
+                        SacrificePermanentCost.anotherCreature(),
                         new LoseLifeEffect(1, Subjects.targetPlayer()),
                         amassOrcs
                 ),

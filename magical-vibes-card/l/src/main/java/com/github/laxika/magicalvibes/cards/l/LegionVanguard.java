@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ExploreEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 
@@ -17,7 +17,7 @@ public class LegionVanguard extends Card {
                 false,
                 "{1}",
                 List.of(
-                        new SacrificeCreatureCost(false, false, false, true),
+                        SacrificePermanentCost.anotherCreature(),
                         new ExploreEffect()
                 ),
                 "{1}, Sacrifice another creature: This creature explores."

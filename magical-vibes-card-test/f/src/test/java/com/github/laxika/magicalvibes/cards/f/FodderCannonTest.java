@@ -96,7 +96,7 @@ class FodderCannonTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, victim.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must choose a creature to sacrifice");
+                .hasMessageContaining("No permanent to sacrifice matching: a creature");
 
         assertThat(cannon.isTapped()).isFalse();
         harness.assertOnBattlefield(player2, "Grizzly Bears");

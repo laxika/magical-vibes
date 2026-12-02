@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -142,7 +141,7 @@ final class AiTestPlayabilityStub {
      * mock-wired suites: reads the card's SPELL-slot cost effects against the player's
      * battlefield/graveyard using the permanents' own card types (which these tests set directly,
      * matching their {@code gameQueryService.isCreature/isArtifact} stubs). Of the permanent-predicate
-     * sacrifice costs only the artifact filter is exercised by the mock suites; the rest are treated
+     * sacrifice costs only the creature and artifact filters are exercised by the mock suites; the rest are treated
      * as satisfiable.
      */
     private static boolean isDiscardOrMana(AnyOfCost anyOf) {
@@ -155,13 +154,12 @@ final class AiTestPlayabilityStub {
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
         for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
             switch (effect) {
-                case SacrificeCreatureCost ignored -> {
-                    if (battlefield.stream().noneMatch(p -> p.getCard().hasType(CardType.CREATURE))) return false;
-                }
                 case AnyOfCost anyOf when anyOf.alternatives().stream().anyMatch(PayManaCost.class::isInstance) -> {
                     // Mana option always keeps this cost satisfiable for stub suites.
                 }
                 case SacrificePermanentCost cost -> {
+                    if (cost.sacrificesChosenCreature()
+                            && battlefield.stream().noneMatch(p -> p.getCard().hasType(CardType.CREATURE))) return false;
                     if (cost.filter() instanceof PermanentIsArtifactPredicate
                             && battlefield.stream().noneMatch(p -> p.getCard().hasType(CardType.ARTIFACT))) return false;
                 }

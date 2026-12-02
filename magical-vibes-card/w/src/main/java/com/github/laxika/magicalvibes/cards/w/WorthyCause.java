@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 @CardRegistration(set = "TMP", collectorNumber = "53")
 public class WorthyCause extends Card {
@@ -17,7 +17,7 @@ public class WorthyCause extends Card {
         // Buyback {2}.
         addStaticEffect(new BuybackEffect("{2}"));
         // Additional cost: sacrifice a creature; its toughness is snapshotted into xValue.
-        addCastingCost(new SacrificeCreatureCost(false, false, true));
+        addCastingCost(SacrificePermanentCost.creature().trackingToughness());
         // You gain life equal to the sacrificed creature's toughness.
         addSpellEffect(new GainLifeEffect(new XValue()));
         addSpellEffect(new ConditionalEffect(new BuybackPaid(), ReturnToHandEffect.selfSpell()));

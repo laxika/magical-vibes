@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -24,7 +24,7 @@ public class EllieVengefulHunter extends Card {
                 null,
                 List.of(
                         new PayLifeCost(2),
-                        new SacrificeCreatureCost(false, false, false, true),
+                        SacrificePermanentCost.anotherCreature(),
                         DealDamageEffect.toTargetPlayerOrPlaneswalker(2),
                         new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.source())
                 ),

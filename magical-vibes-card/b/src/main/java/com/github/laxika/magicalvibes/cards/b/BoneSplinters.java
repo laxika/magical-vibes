@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 @CardRegistration(set = "ALA", collectorNumber = "67")
@@ -19,7 +19,7 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 public class BoneSplinters extends Card {
 
     public BoneSplinters() {
-        addCastingCost(new SacrificeCreatureCost());
+        addCastingCost(SacrificePermanentCost.creature());
         target(TargetFilters.creature())
                 .addSpellEffect(new DestroyTargetPermanentEffect());
     }

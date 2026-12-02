@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaValueBound;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -30,7 +30,7 @@ public class FiendArtisan extends Card {
                 true,
                 "{X}{B/G}",
                 List.of(
-                        new SacrificeCreatureCost(false, false, false, true),
+                        SacrificePermanentCost.anotherCreature(),
                         new SearchLibraryEffect(
                                 new CardTypePredicate(CardType.CREATURE),
                                 LibrarySearchDestination.BATTLEFIELD,

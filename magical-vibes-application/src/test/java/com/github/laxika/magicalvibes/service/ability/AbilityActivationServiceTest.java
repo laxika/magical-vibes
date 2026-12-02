@@ -56,7 +56,7 @@ import com.github.laxika.magicalvibes.model.effect.RemoveOneOrMoreCountersFromCo
 import com.github.laxika.magicalvibes.model.effect.ReduceActivationCostEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromGrantingPermanentCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsColorlessPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -1247,7 +1247,7 @@ class AbilityActivationServiceTest {
         void arrestBlocksAllAbilities() {
             Card card = createCreatureCard("Nantuko Husk", 2, 2);
             card.addActivatedAbility(new ActivatedAbility(
-                    false, null, List.of(new SacrificeCreatureCost(false, false), BoostEffect.self(2, 2)), "Sacrifice a creature: +2/+2"
+                    false, null, List.of(SacrificePermanentCost.creature(), BoostEffect.self(2, 2)), "Sacrifice a creature: +2/+2"
             ));
             Permanent perm = addReadyPermanent(player1Id, card);
 
@@ -1487,15 +1487,15 @@ class AbilityActivationServiceTest {
         void sacrificeCreatureCostAutoPaysSingleCreature() {
             Card huskCard = createCreatureCard("Nantuko Husk", 2, 2);
             huskCard.addActivatedAbility(new ActivatedAbility(
-                    false, null, List.of(new SacrificeCreatureCost(false, false), BoostEffect.self(2, 2)),
+                    false, null, List.of(SacrificePermanentCost.creature(), BoostEffect.self(2, 2)),
                     "Sacrifice a creature: +2/+2"
             ));
             Permanent husk = addReadyPermanent(player1Id, huskCard);
 
             // Only husk on the battlefield — 1 creature = auto-pay
             when(gameQueryService.computeStaticBonus(gameData, husk)).thenReturn(EMPTY_BONUS);
-            when(gameQueryService.isCreature(gameData, husk)).thenReturn(true);
-            when(gameQueryService.canChooseToSacrificeForCosts(gameData, husk)).thenReturn(true);
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(husk), any(), any())).thenReturn(true);
+            when(gameQueryService.canChooseToSacrificeForCosts(eq(gameData), eq(husk), any())).thenReturn(true);
             when(gameQueryService.findPermanentById(gameData, husk.getId())).thenReturn(husk);
 
             service.activateAbility(gameData, player1, 0, null, null, null, null);
@@ -1510,7 +1510,7 @@ class AbilityActivationServiceTest {
         void sacrificeCreatureCostPromptsMultipleCreatures() {
             Card huskCard = createCreatureCard("Nantuko Husk", 2, 2);
             huskCard.addActivatedAbility(new ActivatedAbility(
-                    false, null, List.of(new SacrificeCreatureCost(false, false), BoostEffect.self(2, 2)),
+                    false, null, List.of(SacrificePermanentCost.creature(), BoostEffect.self(2, 2)),
                     "Sacrifice a creature: +2/+2"
             ));
             Permanent husk = addReadyPermanent(player1Id, huskCard);
@@ -1520,14 +1520,14 @@ class AbilityActivationServiceTest {
 
             // 2 creatures on battlefield — prompts for choice
             when(gameQueryService.computeStaticBonus(gameData, husk)).thenReturn(EMPTY_BONUS);
-            when(gameQueryService.isCreature(gameData, husk)).thenReturn(true);
-            when(gameQueryService.isCreature(gameData, bears)).thenReturn(true);
-            when(gameQueryService.canChooseToSacrificeForCosts(gameData, husk)).thenReturn(true);
-            when(gameQueryService.canChooseToSacrificeForCosts(gameData, bears)).thenReturn(true);
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(husk), any(), any())).thenReturn(true);
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(bears), any(), any())).thenReturn(true);
+            when(gameQueryService.canChooseToSacrificeForCosts(eq(gameData), eq(husk), any())).thenReturn(true);
+            when(gameQueryService.canChooseToSacrificeForCosts(eq(gameData), eq(bears), any())).thenReturn(true);
 
             service.activateAbility(gameData, player1, 0, null, null, null, null);
 
-            verify(playerInputService).beginPermanentChoice(eq(gameData), eq(player1Id), any(), eq("Choose a creature to sacrifice."));
+            verify(playerInputService).beginPermanentChoice(eq(gameData), eq(player1Id), any(), eq("Choose a permanent to sacrifice (a creature)."));
             verify(mutationCoordinator).invalidateAllPlayerViews(gameData);
         }
 
@@ -1536,18 +1536,17 @@ class AbilityActivationServiceTest {
         void validateCanPayThrowsWhenNoCreatures() {
             Card artifactCard = createGenericArtifact("Phyrexian Altar");
             artifactCard.addActivatedAbility(new ActivatedAbility(
-                    false, null, List.of(new SacrificeCreatureCost(false, false), BoostEffect.self(2, 2)),
+                    false, null, List.of(SacrificePermanentCost.creature(), BoostEffect.self(2, 2)),
                     "Sacrifice a creature: +2/+2"
             ));
             Permanent artifact = addReadyPermanent(player1Id, artifactCard);
 
             // No creatures on P1's battlefield — only a non-creature artifact
             when(gameQueryService.computeStaticBonus(gameData, artifact)).thenReturn(EMPTY_BONUS);
-            when(gameQueryService.isCreature(gameData, artifact)).thenReturn(false);
 
             assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Must choose a creature to sacrifice");
+                    .hasMessageContaining("No permanent to sacrifice matching: a creature");
         }
 
         @Test
@@ -1555,7 +1554,7 @@ class AbilityActivationServiceTest {
         void onlyConsidersControllerCreatures() {
             Card artifactCard = createGenericArtifact("Phyrexian Altar");
             artifactCard.addActivatedAbility(new ActivatedAbility(
-                    false, null, List.of(new SacrificeCreatureCost(false, false), BoostEffect.self(2, 2)),
+                    false, null, List.of(SacrificePermanentCost.creature(), BoostEffect.self(2, 2)),
                     "Sacrifice a creature: +2/+2"
             ));
             Permanent artifact = addReadyPermanent(player1Id, artifactCard);
@@ -1565,12 +1564,11 @@ class AbilityActivationServiceTest {
             addReadyPermanent(player2Id, bearsCard);
 
             when(gameQueryService.computeStaticBonus(gameData, artifact)).thenReturn(EMPTY_BONUS);
-            when(gameQueryService.isCreature(gameData, artifact)).thenReturn(false);
 
             // getValidChoiceIds only checks player1's battlefield, so opponent's creature is invisible
             assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Must choose a creature to sacrifice");
+                    .hasMessageContaining("No permanent to sacrifice matching: a creature");
         }
 
         @Test
@@ -1578,7 +1576,7 @@ class AbilityActivationServiceTest {
         void sacrificeCreatureCostRefusedWhenCreaturesCantBeSacrificed() {
             Card huskCard = createCreatureCard("Nantuko Husk", 2, 2);
             huskCard.addActivatedAbility(new ActivatedAbility(
-                    false, null, List.of(new SacrificeCreatureCost(false, false), BoostEffect.self(2, 2)),
+                    false, null, List.of(SacrificePermanentCost.creature(), BoostEffect.self(2, 2)),
                     "Sacrifice a creature: +2/+2"
             ));
             Permanent husk = addReadyPermanent(player1Id, huskCard);

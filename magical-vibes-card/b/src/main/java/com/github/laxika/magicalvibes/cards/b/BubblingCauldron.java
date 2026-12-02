@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -22,7 +21,7 @@ public class BubblingCauldron extends Card {
         // {1}, {T}, Sacrifice a creature: You gain 4 life.
         addActivatedAbility(new ActivatedAbility(
                 true, "{1}",
-                List.of(new SacrificeCreatureCost(), new GainLifeEffect(4)),
+                List.of(SacrificePermanentCost.creature(), new GainLifeEffect(4)),
                 "{1}, {T}, Sacrifice a creature: You gain 4 life."
         ));
 

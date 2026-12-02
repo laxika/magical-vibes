@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedReturnTargetAndSacrificedCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 
@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetF
 public class RescueFromTheUnderworld extends Card {
 
     public RescueFromTheUnderworld() {
-        addCastingCost(new SacrificeCreatureCost());
+        addCastingCost(SacrificePermanentCost.creature());
         target(new GraveyardCardPredicateTargetFilter(
                 new CardTypePredicate(CardType.CREATURE), GraveyardSearchScope.CONTROLLERS_GRAVEYARD));
         addSpellEffect(new RegisterDelayedReturnTargetAndSacrificedCardsEffect());

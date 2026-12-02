@@ -191,8 +191,8 @@ class AiDecisionEngineTest {
     }
 
     @Test
-    @DisplayName("AI skips spell with SacrificeCreatureCost when no creature on battlefield")
-    void skipsSpellWithSacrificeCreatureCostWhenNoCreature() {
+    @DisplayName("AI skips spell with a sacrifice-a-creature cost when no creature on battlefield")
+    void skipsSacrificeACreatureSpellWhenNoCreature() {
         giveAiPriority();
         giveAiMountains(1);
 
@@ -230,7 +230,7 @@ class AiDecisionEngineTest {
     // ===== selectSacrificeTarget =====
 
     @Test
-    @DisplayName("selectSacrificeTarget picks weakest creature for SacrificeCreatureCost")
+    @DisplayName("selectSacrificeTarget picks weakest creature for a sacrifice-a-creature cost")
     void selectSacrificeTargetPicksWeakestCreature() {
         Permanent elves = new Permanent(new LlanowarElves()); // 1/1
         Permanent bears = new Permanent(new GrizzlyBears()); // 2/2

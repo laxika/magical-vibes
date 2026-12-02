@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 import java.util.Set;
@@ -24,7 +24,7 @@ public class GhoulcallerGisa extends Card {
                 true,
                 "{B}",
                 List.of(
-                        new SacrificeCreatureCost(false, true, false, true),
+                        SacrificePermanentCost.anotherCreature().trackingPower(),
                         new CreateTokenEffect(
                                 new XValue(), "Zombie", 2, 2, CardColor.BLACK,
                                 List.of(CardSubtype.ZOMBIE), Set.of(), Set.of())

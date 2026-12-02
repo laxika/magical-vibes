@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -25,7 +25,7 @@ public class HidetsuguDevouringChaos extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{B}",
-                List.of(new SacrificeCreatureCost(), new ScryEffect(2)),
+                List.of(SacrificePermanentCost.creature(), new ScryEffect(2)),
                 "{B}, Sacrifice a creature: Scry 2."
         ));
         addActivatedAbility(new ActivatedAbility(

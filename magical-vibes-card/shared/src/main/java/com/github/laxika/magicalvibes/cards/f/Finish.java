@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 /**
@@ -17,7 +17,7 @@ public class Finish extends Card {
 
     public Finish() {
         // As an additional cost to cast this spell, sacrifice a creature.
-        addCastingCost(new SacrificeCreatureCost());
+        addCastingCost(SacrificePermanentCost.creature());
         // Destroy target creature.
         target(TargetFilters.creature())
                 .addSpellEffect(new DestroyTargetPermanentEffect());

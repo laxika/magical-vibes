@@ -23,7 +23,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.SplitCardCast;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
@@ -723,7 +723,8 @@ public class MayCastHandlerService {
     }
 
     private boolean canPayFreeCastCreatureSacrifice(GameData gameData, Player player, List<CardEffect> spellEffects) {
-        if (spellEffects.stream().noneMatch(SacrificeCreatureCost.class::isInstance)) {
+        if (spellEffects.stream().noneMatch(effect -> effect instanceof SacrificePermanentCost sacrifice
+                && sacrifice.sacrificesChosenCreature())) {
             return true;
         }
         return gameData.playerBattlefields.getOrDefault(player.getId(), List.of()).stream()

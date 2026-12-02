@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 
@@ -23,7 +23,7 @@ public class TempleOfAclazotz extends Card {
         // {T}, Sacrifice a creature: You gain life equal to the sacrificed creature's toughness.
         addActivatedAbility(new ActivatedAbility(
                 true, null,
-                List.of(new SacrificeCreatureCost(false, false, true), new GainLifeEffect(new XValue())),
+                List.of(SacrificePermanentCost.creature().trackingToughness(), new GainLifeEffect(new XValue())),
                 "{T}, Sacrifice a creature: You gain life equal to the sacrificed creature's toughness."
         ));
         // {T}: Add {B}.

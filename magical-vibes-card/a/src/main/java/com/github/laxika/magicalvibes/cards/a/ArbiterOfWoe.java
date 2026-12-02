@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class ArbiterOfWoe extends Card {
 
     public ArbiterOfWoe() {
-        addCastingCost(new SacrificeCreatureCost());
+        addCastingCost(SacrificePermanentCost.creature());
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
                 new DiscardEffect(1, Subjects.eachOpponent()),
                 new LoseLifeEffect(2, Subjects.eachOpponent()),

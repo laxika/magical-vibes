@@ -92,7 +92,7 @@ class GrimBackwoodsTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must choose a creature to sacrifice");
+                .hasMessageContaining("No permanent to sacrifice matching: a creature");
     }
 
     @Test
@@ -132,7 +132,7 @@ class GrimBackwoodsTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must choose a creature to sacrifice");
+                .hasMessageContaining("No permanent to sacrifice matching: a creature");
 
         harness.assertOnBattlefield(player2, "Russet Wolves");
         assertThat(backwoods.isTapped()).isFalse();

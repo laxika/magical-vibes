@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "ORI", collectorNumber = "122")
@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class TormentedThoughts extends Card {
 
     public TormentedThoughts() {
-        addCastingCost(new SacrificeCreatureCost(false, true));
+        addCastingCost(SacrificePermanentCost.creature().trackingPower());
         addSpellEffect(new DiscardEffect(new XValue(), Subjects.targetPlayer()));
     }
 }

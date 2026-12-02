@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -33,7 +33,7 @@ public class DinaEssenceBrewer extends Card {
                 true,
                 "{2}",
                 List.of(
-                        new SacrificeCreatureCost(false, true, false, true),
+                        SacrificePermanentCost.anotherCreature().trackingPower(),
                         new GainLifeEffect(new XValue()),
                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new XValue())
                 ),

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.condition.SacrificedCardMatches;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 
 import java.util.List;
@@ -22,7 +22,7 @@ public class LyzoldaTheBloodWitch extends Card {
                 false,
                 "{2}",
                 List.of(
-                        new SacrificeCreatureCost(),
+                        SacrificePermanentCost.creature(),
                         new ConditionalEffect(
                                 new SacrificedCardMatches(new CardColorPredicate(CardColor.RED), "red"),
                                 DealDamageEffect.toAnyTarget(2)),

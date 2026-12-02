@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 
 import java.util.List;
@@ -22,7 +22,7 @@ public class WitchsOven extends Card {
                 true,
                 null,
                 List.of(
-                        new SacrificeCreatureCost(false, false, true),
+                        SacrificePermanentCost.creature().trackingToughness(),
                         new ConditionalReplacementEffect(new SpellXAtLeast(4), foodToken(1), foodToken(2))
                 ),
                 "{T}, Sacrifice a creature: Create a Food token. If the sacrificed creature's toughness was 4 or greater, create two Food tokens instead."

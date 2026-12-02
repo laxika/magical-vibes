@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 
@@ -31,7 +31,7 @@ public class GrimBackwoods extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}{B}{G}",
-                List.of(new SacrificeCreatureCost(), new DrawCardEffect(1)),
+                List.of(SacrificePermanentCost.creature(), new DrawCardEffect(1)),
                 "{2}{B}{G}, {T}, Sacrifice a creature: Draw a card."
         ));
     }

@@ -46,7 +46,6 @@ import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingStackEntryEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
 import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
@@ -1378,7 +1377,7 @@ class SpellCastingServiceTest {
             Card modal = createInstant("Test Modal Sacrifice", "{2}{R}");
             modal.addSpellEffect(new ChooseOneEffect(List.of(
                     new ChooseOneEffect.ChooseOneOption("Sacrifice and draw", List.of(
-                            new SacrificeCreatureCost(false, true), new DrawCardEffect(1))),
+                            SacrificePermanentCost.creature().trackingPower(), new DrawCardEffect(1))),
                     new ChooseOneEffect.ChooseOneOption("Draw", new DrawCardEffect(1))
             )));
             Permanent creature = new Permanent(createCreature("Sacrifice Creature", "{1}"));
@@ -1389,7 +1388,7 @@ class SpellCastingServiceTest {
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
             when(gameQueryService.findPermanentById(gd, creature.getId())).thenReturn(creature);
             when(gameQueryService.findPermanentController(gd, creature.getId())).thenReturn(player1Id);
-            when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(creature), any())).thenReturn(true);
             when(gameQueryService.getEffectivePower(gd, creature)).thenReturn(2);
             when(permanentRemovalService.departToGraveyard(eq(gd), eq(creature), any(), any())).thenReturn(true);
 

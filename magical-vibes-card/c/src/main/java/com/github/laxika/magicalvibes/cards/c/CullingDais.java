@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 
 import java.util.List;
@@ -22,7 +22,7 @@ public class CullingDais extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new SacrificeCreatureCost(), PutCountersEffect.onSelf(CounterType.CHARGE)),
+                List.of(SacrificePermanentCost.creature(), PutCountersEffect.onSelf(CounterType.CHARGE)),
                 "{T}, Sacrifice a creature: Put a charge counter on Culling Dais."
         ));
 

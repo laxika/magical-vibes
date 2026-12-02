@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 
@@ -24,7 +24,7 @@ public class BrionStoutarm extends Card {
                 true,
                 "{R}",
                 List.of(
-                        new SacrificeCreatureCost(false, true, false, true),
+                        SacrificePermanentCost.anotherCreature().trackingPower(),
                         DealDamageEffect.toTargetPlayerOrPlaneswalker(new XValue())
                 ),
                 "{R}, {T}, Sacrifice another creature: Brion Stoutarm deals damage equal to the "

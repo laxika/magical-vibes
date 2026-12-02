@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate;
 
@@ -23,7 +23,7 @@ public class BrineShaman extends Card {
                 true,
                 null,
                 List.of(
-                        new SacrificeCreatureCost(),
+                        SacrificePermanentCost.creature(),
                         BoostEffect.target(2, 2)
                 ),
                 "{T}, Sacrifice a creature: Target creature gets +2/+2 until end of turn."
@@ -34,7 +34,7 @@ public class BrineShaman extends Card {
                 false,
                 "{1}{U}{U}",
                 List.of(
-                        new SacrificeCreatureCost(),
+                        SacrificePermanentCost.creature(),
                         new CounterSpellEffect()
                 ),
                 "{1}{U}{U}, Sacrifice a creature: Counter target creature spell.",

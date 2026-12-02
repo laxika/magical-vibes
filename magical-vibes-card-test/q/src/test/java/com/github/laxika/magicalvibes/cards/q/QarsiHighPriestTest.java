@@ -51,7 +51,7 @@ class QarsiHighPriestTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("creature to sacrifice");
+                .hasMessageContaining("No permanent to sacrifice matching: another creature");
     }
 
     @Test
@@ -171,7 +171,7 @@ class QarsiHighPriestTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("creature to sacrifice");
+                .hasMessageContaining("No permanent to sacrifice matching: another creature");
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(priest);
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(opponentCreature);
         assertThat(gd.stack).isEmpty();

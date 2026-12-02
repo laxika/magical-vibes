@@ -38,7 +38,7 @@ import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeOrPayManaCost;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.networking.model.ActivatedAbilityView;
 import com.github.laxika.magicalvibes.networking.model.AlternativeCostView;
 import com.github.laxika.magicalvibes.networking.model.CardView;
@@ -237,7 +237,7 @@ public class CardViewFactory {
         Card additionalCostCard = card.getCastingOption(AdventureCast.class).isPresent()
                 && card.getBackFaceCard() != null ? card.getBackFaceCard() : card;
         boolean additionalSacrificeCreature = additionalCostCard.getCastingCosts().stream()
-                .anyMatch(SacrificeCreatureCost.class::isInstance);
+                .anyMatch(cost -> cost instanceof SacrificePermanentCost sacrifice && sacrifice.sacrificesChosenCreature());
 
         // Prepare cards keep their front face on the battlefield and print the prepare spell inset,
         // so the spell is projected as a nested view rather than as a face the client flips to.

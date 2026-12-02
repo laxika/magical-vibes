@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 @CardRegistration(set = "EXO", collectorNumber = "55")
 @CardRegistration(set = "MB2", collectorNumber = "40")
@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 public class CullingTheWeak extends Card {
 
     public CullingTheWeak() {
-        addCastingCost(new SacrificeCreatureCost());
+        addCastingCost(SacrificePermanentCost.creature());
         addSpellEffect(new AwardManaEffect(ManaColor.BLACK, 4));
     }
 }

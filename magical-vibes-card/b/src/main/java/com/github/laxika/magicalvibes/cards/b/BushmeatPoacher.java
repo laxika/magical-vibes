@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 
@@ -19,7 +19,7 @@ public class BushmeatPoacher extends Card {
                 true,
                 "{1}",
                 List.of(
-                        new SacrificeCreatureCost(false, false, true, true),
+                        SacrificePermanentCost.anotherCreature().trackingToughness(),
                         new GainLifeEffect(new XValue()),
                         new DrawCardEffect()
                 ),

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 @CardRegistration(set = "INR", collectorNumber = "137")
 @CardRegistration(set = "INR", collectorNumber = "392")
@@ -18,7 +18,7 @@ public class VillageRites extends Card {
     public VillageRites() {
         // As an additional cost to cast this spell, sacrifice a creature.
         // Draw two cards.
-        addCastingCost(new SacrificeCreatureCost());
+        addCastingCost(SacrificePermanentCost.creature());
         addSpellEffect(new DrawCardEffect(2));
     }
 }

@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 
 @CardRegistration(set = "BRO", collectorNumber = "89")
@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 public class DiabolicIntent extends Card {
 
     public DiabolicIntent() {
-        addCastingCost(new SacrificeCreatureCost());
+        addCastingCost(SacrificePermanentCost.creature());
         addSpellEffect(new SearchLibraryEffect());
     }
 }

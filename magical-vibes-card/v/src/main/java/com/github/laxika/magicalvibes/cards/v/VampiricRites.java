@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 
@@ -19,7 +19,7 @@ public class VampiricRites extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{1}{B}",
-                List.of(new SacrificeCreatureCost(), new GainLifeEffect(1), new DrawCardEffect(1)),
+                List.of(SacrificePermanentCost.creature(), new GainLifeEffect(1), new DrawCardEffect(1)),
                 "{1}{B}, Sacrifice a creature: You gain 1 life and draw a card."
         ));
     }

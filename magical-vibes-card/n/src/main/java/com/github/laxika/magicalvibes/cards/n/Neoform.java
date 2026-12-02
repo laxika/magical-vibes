@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaValueBound;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 public class Neoform extends Card {
 
     public Neoform() {
-        addCastingCost(new SacrificeCreatureCost(true));
+        addCastingCost(SacrificePermanentCost.creature().trackingManaValue());
         addSpellEffect(new SearchLibraryEffect(
                 new CardTypePredicate(CardType.CREATURE),
                 LibrarySearchDestination.BATTLEFIELD,

@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.LeylineStartOnBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SerumPowderEffect;
 import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -46,7 +46,7 @@ class CardAbilitiesTest {
     private static final CardEffect GAIN_ONE = new GainLifeEffect(1);
     private static final CardEffect GAIN_TWO = new GainLifeEffect(2);
 
-    private static final CostEffect SACRIFICE_A_CREATURE = new SacrificeCreatureCost();
+    private static final CostEffect SACRIFICE_A_CREATURE = SacrificePermanentCost.creature();
     private static final CostEffect DELVE = new DelveCost();
 
     private final Card card = new Card();

@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsSequenceCost;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -42,7 +42,7 @@ public class JaradGolgariLichLord extends Card {
                 false,
                 "{1}{B}{G}",
                 List.of(
-                        new SacrificeCreatureCost(false, true, false, true),
+                        SacrificePermanentCost.anotherCreature().trackingPower(),
                         new LoseLifeEffect(new XValue(), Subjects.eachOpponent())
                 ),
                 "{1}{B}{G}, Sacrifice another creature: Each opponent loses life equal to the "

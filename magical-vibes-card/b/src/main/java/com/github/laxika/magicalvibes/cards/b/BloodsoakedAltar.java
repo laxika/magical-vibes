@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 import java.util.Set;
@@ -26,7 +26,7 @@ public class BloodsoakedAltar extends Card {
                 List.of(
                         new PayLifeCost(2),
                         new DiscardCardTypeCost(null, null),
-                        new SacrificeCreatureCost(),
+                        SacrificePermanentCost.creature(),
                         new CreateTokenEffect("Demon", 5, 5, CardColor.BLACK,
                                 List.of(CardSubtype.DEMON), Set.of(Keyword.FLYING), Set.of())
                 ),

@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.effect.AttachedBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
@@ -34,7 +34,7 @@ public class RakdosRiteknife extends Card {
                 new ActivatedAbility(
                         true,
                         null,
-                        List.of(new SacrificeCreatureCost(), new PutCountersEffect(Subjects.granter(), CounterType.BLOOD)),
+                        List.of(SacrificePermanentCost.creature(), new PutCountersEffect(Subjects.granter(), CounterType.BLOOD)),
                         "{T}, Sacrifice a creature: Put a blood counter on Rakdos Riteknife."
                 ),
                 Subjects.attachedCreature()

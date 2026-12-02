@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 @CardRegistration(set = "M11", collectorNumber = "139")
 @CardRegistration(set = "DKA", collectorNumber = "90")
@@ -21,7 +21,7 @@ public class Fling extends Card {
 
     public Fling() {
         // The sacrifice cost snapshots the sacrificed creature's power into the entry's xValue.
-        addCastingCost(new SacrificeCreatureCost(false, true));
+        addCastingCost(SacrificePermanentCost.creature().trackingPower());
         addSpellEffect(DealDamageEffect.toAnyTarget(new XValue()));
     }
 }

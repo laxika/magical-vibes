@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 
@@ -23,7 +23,7 @@ public class PhyrexianTower extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new SacrificeCreatureCost(), new AwardManaEffect(ManaColor.BLACK, 2)),
+                List.of(SacrificePermanentCost.creature(), new AwardManaEffect(ManaColor.BLACK, 2)),
                 "{T}, Sacrifice a creature: Add {B}{B}."
         ));
     }

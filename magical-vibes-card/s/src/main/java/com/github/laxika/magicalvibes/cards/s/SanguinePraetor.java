@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueEqualsXPredicate;
@@ -25,7 +25,7 @@ public class SanguinePraetor extends Card {
                 false,
                 "{B}",
                 List.of(
-                        new SacrificeCreatureCost(true),
+                        SacrificePermanentCost.creature().trackingManaValue(),
                         DestroyTargetPermanentEffect.all(CREATURE_WITH_SAME_MANA_VALUE)
                 ),
                 "{B}, Sacrifice a creature: Destroy each creature with the same mana value as the sacrificed creature."

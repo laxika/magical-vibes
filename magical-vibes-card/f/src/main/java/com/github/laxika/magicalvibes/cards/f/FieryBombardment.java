@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 
@@ -21,7 +21,7 @@ public class FieryBombardment extends Card {
                 false,
                 "{2}",
                 List.of(
-                        new SacrificeCreatureCost(ManaColor.RED),
+                        SacrificePermanentCost.creature().trackingColorSymbols(ManaColor.RED),
                         DealDamageEffect.toAnyTarget(new XValue())
                 ),
                 "Chroma — {2}, Sacrifice a creature: This enchantment deals damage to any target "

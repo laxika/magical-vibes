@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 
@@ -19,7 +19,7 @@ public class EyeOfYawgmoth extends Card {
                 true,
                 "{3}",
                 List.of(
-                        new SacrificeCreatureCost(false, true),
+                        SacrificePermanentCost.creature().trackingPower(),
                         new LookAtTopCardsEffect(
                                 new XValue(), new Fixed(1), null,
                                 LookDestination.EXILE, true)

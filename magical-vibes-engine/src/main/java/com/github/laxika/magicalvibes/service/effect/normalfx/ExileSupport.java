@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
@@ -368,7 +368,8 @@ public class ExileSupport {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
-        if (chosenCard.getCastingCosts().stream().anyMatch(e -> e instanceof SacrificeCreatureCost)) {
+        if (chosenCard.getCastingCosts().stream().anyMatch(e -> e instanceof SacrificePermanentCost sacrifice
+                && sacrifice.sacrificesChosenCreature())) {
             gameLogService.append(gameData, GameLog.cardThen(chosenCard,
                     " has a mandatory additional cost that can't be paid (Knowledge Pool) and stays exiled."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);

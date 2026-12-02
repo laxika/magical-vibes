@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryForCreatureWithOneMoreColorAndMayCastEffect;
 
 import java.util.List;
@@ -17,7 +17,7 @@ public class EvolvingDoor extends Card {
                 true,
                 "{1}",
                 List.of(
-                        SacrificeCreatureCost.withPermanentSnapshot(),
+                        SacrificePermanentCost.creature().snapshottingPermanent(),
                         new SearchLibraryForCreatureWithOneMoreColorAndMayCastEffect()),
                 "{1}, {T}, Sacrifice a creature: Count the colors of the sacrificed creature, then search your "
                         + "library for a creature card that's exactly that many colors plus one. Exile that card, "

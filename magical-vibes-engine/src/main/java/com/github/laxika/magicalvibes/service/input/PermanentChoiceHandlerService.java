@@ -427,8 +427,7 @@ public class PermanentChoiceHandlerService {
                 .filter(com.github.laxika.magicalvibes.model.effect.CostEffect.class::isInstance)
                 .toList();
         return !costs.isEmpty() && costs.stream().allMatch(cost ->
-                cost instanceof com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost
-                        || cost instanceof SacrificePermanentCost
+                cost instanceof SacrificePermanentCost
                         || cost instanceof com.github.laxika.magicalvibes.model.effect.SacrificeAllMatchingPermanentsCost);
     }
 

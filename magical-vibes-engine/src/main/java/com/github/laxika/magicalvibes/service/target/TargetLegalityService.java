@@ -63,7 +63,6 @@ import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetCreatureOf
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentAndReturnTargetCardsFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -1363,8 +1362,7 @@ public class TargetLegalityService {
 
     private boolean hasCostDerivedManaValueTarget(List<CardEffect> effects) {
         boolean tracksSacrificedManaValue = effects.stream().anyMatch(effect ->
-                effect instanceof SacrificeCreatureCost creatureCost && creatureCost.trackSacrificedManaValue()
-                        || effect instanceof SacrificePermanentCost permanentCost && permanentCost.trackSacrificedManaValue());
+                effect instanceof SacrificePermanentCost permanentCost && permanentCost.trackSacrificedManaValue());
         return tracksSacrificedManaValue && effects.stream().anyMatch(effect ->
                 effect instanceof ReturnCardFromGraveyardEffect returnEffect
                         && (returnEffect.requiresManaValueEqualsX() || returnEffect.requiresManaValueAtMostX()));

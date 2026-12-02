@@ -123,7 +123,6 @@ import com.github.laxika.magicalvibes.model.effect.RevealHandCost;
 import com.github.laxika.magicalvibes.model.effect.RevealTwoCardsSharingColorCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeAllMatchingPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeAnyNumberOfPermanentsCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeDistinctNamePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsSequenceCost;
@@ -162,7 +161,6 @@ import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.ability.cost.AllMatchingPermanentSacrificeCostHandler;
-import com.github.laxika.magicalvibes.service.ability.cost.CreatureSacrificeCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.CrewCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.DistinctNamePermanentSacrificeCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.MultiplePermanentExileCostHandler;
@@ -1841,10 +1839,29 @@ public class AbilityActivationService {
         return true;
     }
 
-    private Integer trackedSacrificedManaValue(GameData gameData, CardEffect costEffect, Permanent chosen) {
-        if (costEffect instanceof SacrificeCreatureCost cost && cost.trackSacrificedManaValue()) {
-            return gameQueryService.getPermanentManaValue(gameData, chosen);
+    /**
+     * The value a sacrifice cost that tracks the sacrificed permanent snapshots into the ability's xValue: its mana value,
+     * power, toughness or number of mana symbols of one color (when several are tracked, the last of those wins).
+     */
+    private int trackedSacrificeValue(GameData gameData, SacrificePermanentCost cost, Permanent sacrificed) {
+        int value = 0;
+        if (cost.trackSacrificedManaValue()) {
+            value = gameQueryService.getPermanentManaValue(gameData, sacrificed);
         }
+        if (cost.trackSacrificedPower()) {
+            value = gameQueryService.getEffectivePower(gameData, sacrificed);
+        }
+        if (cost.trackSacrificedToughness()) {
+            value = gameQueryService.getEffectiveToughness(gameData, sacrificed);
+        }
+        if (cost.trackSacrificedColorSymbols() != null) {
+            var manaCost = gameQueryService.getPermanentManaCost(gameData, sacrificed);
+            value = manaCost != null ? manaCost.countColorSymbols(cost.trackSacrificedColorSymbols()) : 0;
+        }
+        return value;
+    }
+
+    private Integer trackedSacrificedManaValue(GameData gameData, CardEffect costEffect, Permanent chosen) {
         if (costEffect instanceof SacrificePermanentCost cost && cost.trackSacrificedManaValue()) {
             return gameQueryService.getPermanentManaValue(gameData, chosen);
         }
@@ -5554,40 +5571,13 @@ public class AbilityActivationService {
         }
 
         for (PermanentChoiceCostHandler handler : permanentChoiceCosts) {
-            // Capture sacrificed creature's tracked values before auto-pay (e.g. Birthing Pod, Fling)
-            if (handler.costEffect() instanceof SacrificeCreatureCost sacCost
-                    && (sacCost.trackSacrificedManaValue() || sacCost.trackSacrificedPower() || sacCost.trackSacrificedToughness() || sacCost.trackSacrificedColorSymbols() != null)) {
+            // Capture the sacrificed permanent's tracked value before auto-pay (e.g. Birthing Pod, Fling)
+            if (handler.costEffect() instanceof SacrificePermanentCost sacPermCost && sacPermCost.tracksSacrificedValue()) {
                 List<UUID> autoPayIds = handler.getValidChoiceIds(gameData, playerId);
                 if (autoPayIds.size() <= handler.requiredCount() && !autoPayIds.isEmpty()) {
                     Permanent autoTarget = gameQueryService.findPermanentById(gameData, autoPayIds.getFirst());
                     if (autoTarget != null) {
-                        if (sacCost.trackSacrificedManaValue()) effectiveXValue = gameQueryService.getPermanentManaValue(gameData, autoTarget);
-                        if (sacCost.trackSacrificedPower()) effectiveXValue = gameQueryService.getEffectivePower(gameData, autoTarget);
-                        if (sacCost.trackSacrificedToughness()) effectiveXValue = gameQueryService.getEffectiveToughness(gameData, autoTarget);
-                        if (sacCost.trackSacrificedColorSymbols() != null) {
-                            var mc = gameQueryService.getPermanentManaCost(gameData, autoTarget);
-                            effectiveXValue = mc != null ? mc.countColorSymbols(sacCost.trackSacrificedColorSymbols()) : 0;
-                        }
-                    }
-                }
-            }
-            // Same for a predicate-based sacrifice cost that scales off the sacrificed permanent
-            if (handler.costEffect() instanceof SacrificePermanentCost sacPermCost
-                    && (sacPermCost.trackSacrificedPower() || sacPermCost.trackSacrificedManaValue()
-                            || sacPermCost.trackSacrificedToughness())) {
-                List<UUID> autoPayIds = handler.getValidChoiceIds(gameData, playerId);
-                if (autoPayIds.size() <= handler.requiredCount() && !autoPayIds.isEmpty()) {
-                    Permanent autoTarget = gameQueryService.findPermanentById(gameData, autoPayIds.getFirst());
-                    if (autoTarget != null) {
-                        if (sacPermCost.trackSacrificedPower()) {
-                            effectiveXValue = gameQueryService.getEffectivePower(gameData, autoTarget);
-                        }
-                        if (sacPermCost.trackSacrificedManaValue()) {
-                            effectiveXValue = gameQueryService.getPermanentManaValue(gameData, autoTarget);
-                        }
-                        if (sacPermCost.trackSacrificedToughness()) {
-                            effectiveXValue = gameQueryService.getEffectiveToughness(gameData, autoTarget);
-                        }
+                        effectiveXValue = trackedSacrificeValue(gameData, sacPermCost, autoTarget);
                     }
                 }
             }
@@ -5825,7 +5815,6 @@ public class AbilityActivationService {
             return new UnattachEquipmentFromSourceCostHandler(
                     cost, sourcePermanentId, gameQueryService, equipSupport, durationClock, gameLogService);
         }
-        if (effect instanceof SacrificeCreatureCost c) return new CreatureSacrificeCostHandler(c, gameQueryService, sacAction, sourcePermanentId);
         if (effect instanceof SacrificePermanentCost c) return new MultiplePermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction, sourcePermanentId);
         if (effect instanceof ExilePermanentCost c) return new MultiplePermanentExileCostHandler(c, predicateEvaluationService, gameQueryService, exileAction, sourcePermanentId);
         if (effect instanceof SacrificeDistinctNamePermanentsCost c) return new DistinctNamePermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction, chosenSoFar);
@@ -6213,34 +6202,10 @@ public class AbilityActivationService {
             return;
         }
 
-        // Capture sacrificed creature's tracked values before sacrifice (e.g. Birthing Pod, Fling)
+        // Capture the sacrificed permanent's tracked value before sacrifice (e.g. Birthing Pod, Fling)
         Integer updatedXValue = null;
-        if (context.costEffect() instanceof SacrificeCreatureCost sacCost) {
-            if (sacCost.trackSacrificedManaValue()) {
-                updatedXValue = gameQueryService.getPermanentManaValue(gameData, chosen);
-            }
-            if (sacCost.trackSacrificedPower()) {
-                updatedXValue = gameQueryService.getEffectivePower(gameData, chosen);
-            }
-            if (sacCost.trackSacrificedToughness()) {
-                updatedXValue = gameQueryService.getEffectiveToughness(gameData, chosen);
-            }
-            if (sacCost.trackSacrificedColorSymbols() != null) {
-                var mc = gameQueryService.getPermanentManaCost(gameData, chosen);
-                updatedXValue = mc != null ? mc.countColorSymbols(sacCost.trackSacrificedColorSymbols()) : 0;
-            }
-        }
-
-        if (context.costEffect() instanceof SacrificePermanentCost sacPermCost) {
-            if (sacPermCost.trackSacrificedPower()) {
-                updatedXValue = gameQueryService.getEffectivePower(gameData, chosen);
-            }
-            if (sacPermCost.trackSacrificedManaValue()) {
-                updatedXValue = gameQueryService.getPermanentManaValue(gameData, chosen);
-            }
-            if (sacPermCost.trackSacrificedToughness()) {
-                updatedXValue = gameQueryService.getEffectiveToughness(gameData, chosen);
-            }
+        if (context.costEffect() instanceof SacrificePermanentCost sacPermCost && sacPermCost.tracksSacrificedValue()) {
+            updatedXValue = trackedSacrificeValue(gameData, sacPermCost, chosen);
         }
 
         if (context.costEffect() instanceof ExilePermanentCost exilePermCost
@@ -7104,7 +7069,7 @@ public class AbilityActivationService {
                         && !gameQueryService.canPayLifeForCosts(gameData, manaAbility)) {
                     throw new IllegalStateException("Players can't pay life to activate abilities");
                 }
-                if (effect instanceof SacrificeCreatureCost
+                if (effect instanceof SacrificePermanentCost sacrifice && sacrifice.sacrificesChosenCreature()
                         && !gameQueryService.canSacrificeCreaturesForCosts(gameData)) {
                     throw new IllegalStateException("Players can't sacrifice creatures to activate abilities");
                 }

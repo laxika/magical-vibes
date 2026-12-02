@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 @CardRegistration(set = "SUM", collectorNumber = "126")
 @CardRegistration(set = "3ED", collectorNumber = "126")
@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 public class Sacrifice extends Card {
 
     public Sacrifice() {
-        addCastingCost(new SacrificeCreatureCost(true));
+        addCastingCost(SacrificePermanentCost.creature().trackingManaValue());
         addSpellEffect(new AwardManaEffect(ManaColor.BLACK, new XValue()));
     }
 }

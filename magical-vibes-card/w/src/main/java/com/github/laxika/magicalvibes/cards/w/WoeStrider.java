@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.condition.SourceWasCastWithEscape;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -35,7 +35,7 @@ public class WoeStrider extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 false, null,
-                List.of(new SacrificeCreatureCost(false, false, false, true), new ScryEffect(1)),
+                List.of(SacrificePermanentCost.anotherCreature(), new ScryEffect(1)),
                 "Sacrifice another creature: Scry 1."));
 
         addCastingOption(new GraveyardCast(null, "{3}{B}{B}", List.of(

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 
@@ -19,7 +19,7 @@ public class KeldonNecropolis extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{4}{R}",
-                List.of(new SacrificeCreatureCost(), DealDamageEffect.toAnyTarget(2)),
+                List.of(SacrificePermanentCost.creature(), DealDamageEffect.toAnyTarget(2)),
                 "{4}{R}, {T}, Sacrifice a creature: Keldon Necropolis deals 2 damage to any target."
         ));
     }

@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 
@@ -19,7 +19,7 @@ public class AgencyCoroner extends Card {
                 false,
                 "{2}{B}",
                 List.of(
-                        new SacrificeCreatureCost(false, false, false, true, null, true),
+                        SacrificePermanentCost.anotherCreature().snapshottingPermanent(),
                         new DrawCardEffect(1),
                         new ConditionalEffect(
                                 SacrificedCardMatches.permanent(new PermanentIsSuspectedPredicate(), "suspected"),

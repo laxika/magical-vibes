@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 import java.util.Set;
@@ -57,7 +57,7 @@ public class ObNixilisOfTheBlackOath extends Card {
                                 false,
                                 "{1}{B}",
                                 List.of(
-                                        new SacrificeCreatureCost(false, true),
+                                        SacrificePermanentCost.creature().trackingPower(),
                                         new GainLifeEffect(new XValue()),
                                         new DrawCardEffect(new XValue())
                                 ),

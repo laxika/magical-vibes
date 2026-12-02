@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 
@@ -18,7 +18,7 @@ public class DiamondValley extends Card {
                 true,
                 null,
                 List.of(
-                        new SacrificeCreatureCost(false, false, true),
+                        SacrificePermanentCost.creature().trackingToughness(),
                         new GainLifeEffect(new XValue())
                 ),
                 "{T}, Sacrifice a creature: You gain life equal to the sacrificed creature's toughness."

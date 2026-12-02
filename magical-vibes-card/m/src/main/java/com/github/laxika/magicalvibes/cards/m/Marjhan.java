@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DoesntUntapEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
@@ -38,7 +38,7 @@ public class Marjhan extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{U}{U}",
-                List.of(new SacrificeCreatureCost(), new UntapPermanentsEffect(Subjects.source())),
+                List.of(SacrificePermanentCost.creature(), new UntapPermanentsEffect(Subjects.source())),
                 "{U}{U}, Sacrifice a creature: Untap this creature. Activate only during your upkeep.",
                 ActivationTimingRestriction.ONLY_DURING_YOUR_UPKEEP));
 

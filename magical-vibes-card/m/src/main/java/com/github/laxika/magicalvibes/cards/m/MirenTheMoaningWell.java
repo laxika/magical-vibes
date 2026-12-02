@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 
@@ -24,7 +24,7 @@ public class MirenTheMoaningWell extends Card {
                 true,
                 "{3}",
                 List.of(
-                        new SacrificeCreatureCost(false, false, true),
+                        SacrificePermanentCost.creature().trackingToughness(),
                         new GainLifeEffect(new XValue())
                 ),
                 "{3}, {T}, Sacrifice a creature: You gain life equal to the sacrificed creature's toughness."

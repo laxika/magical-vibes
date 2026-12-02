@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 
@@ -20,7 +20,7 @@ public class CorpseHarvester extends Card {
                 true,
                 "{1}{B}",
                 List.of(
-                        new SacrificeCreatureCost(),
+                        SacrificePermanentCost.creature(),
                         new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.ZOMBIE), LibrarySearchDestination.HAND, null, false),
                         new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.SWAMP), LibrarySearchDestination.HAND)
                 ),

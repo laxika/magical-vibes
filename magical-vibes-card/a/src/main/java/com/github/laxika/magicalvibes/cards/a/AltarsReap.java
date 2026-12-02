@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 @CardRegistration(set = "ISD", collectorNumber = "86")
 @CardRegistration(set = "M14", collectorNumber = "84")
@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 public class AltarsReap extends Card {
 
     public AltarsReap() {
-        addCastingCost(new SacrificeCreatureCost());
+        addCastingCost(SacrificePermanentCost.creature());
         addSpellEffect(new DrawCardEffect(2));
     }
 }

@@ -56,7 +56,7 @@ class MirenTheMoaningWellTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must choose a creature to sacrifice");
+                .hasMessageContaining("No permanent to sacrifice matching: a creature");
     }
 
     @Test
@@ -68,7 +68,7 @@ class MirenTheMoaningWellTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must choose a creature to sacrifice");
+                .hasMessageContaining("No permanent to sacrifice matching: a creature");
 
         assertThat(miren.isTapped()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(3);

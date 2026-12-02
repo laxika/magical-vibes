@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.AssignCombatDamageWithToughne
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesCanAttackAsThoughNoDefenderEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.amount.SacrificedPermanentPower;
 import com.github.laxika.magicalvibes.model.amount.SacrificedPermanentToughness;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -30,7 +30,7 @@ public class FelotharTheSteadfast extends Card {
                 true,
                 "{3}",
                 List.of(
-                        new SacrificeCreatureCost(false, false, false, true, null, true),
+                        SacrificePermanentCost.anotherCreature().snapshottingPermanent(),
                         new DrawCardEffect(new SacrificedPermanentToughness()),
                         new DiscardEffect(new SacrificedPermanentPower(), Subjects.you())
                 ),

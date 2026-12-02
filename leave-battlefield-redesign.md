@@ -944,7 +944,7 @@ Steps add notes here for later steps, under their number.
   `consumeFreeCastFromBattlefield` and the cost-reduction sacrifice are interleaved with its validations, so it needs
   its own "validated, nothing paid" point), `playAdventureCardFromGraveyardInternal`, `playCardFromExileInternal`,
   `playCardFromLibraryTop` (`payTopLibraryAdditionalCosts`), the free casts (`payAdditionalCostsForFreeCast`,
-  `paySacrificeCreatureCostForFreeCast`, cast during a resolution) and morph (`payMorphSacrificeCost`). Plus, unchanged
+  `paySacrificeCostForFreeCast`, cast during a resolution) and morph (`payMorphSacrificeCost`). Plus, unchanged
   from the first part: `AbilityActivationService.sacrificePermanentAsCost` (graveyard abilities sacrifice as each
   permanent is chosen, so they need the "choose all, sacrifice together after" shape `pendingActivationCostSacrificeIds`
   gives permanents), `AttackSacrificeCostService.sacrificeMatching` (its auto path, one at a time) and

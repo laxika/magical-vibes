@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import org.junit.jupiter.api.Test;
@@ -54,7 +54,7 @@ class SpellAbilityTest {
 
     @Test
     void aCastingCostIsNotPartOfIt() {
-        EffectRegistration cost = new EffectRegistration(new SacrificeCreatureCost());
+        EffectRegistration cost = new EffectRegistration(SacrificePermanentCost.creature());
 
         assertThatThrownBy(() -> new SpellAbility(List.of(cost)))
                 .isInstanceOf(IllegalArgumentException.class)

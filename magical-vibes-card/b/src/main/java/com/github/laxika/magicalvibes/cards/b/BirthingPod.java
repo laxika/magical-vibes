@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaValueBound;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -23,7 +23,7 @@ public class BirthingPod extends Card {
                 true,
                 "{1}{G/P}",
                 List.of(
-                        new SacrificeCreatureCost(true),
+                        SacrificePermanentCost.creature().trackingManaValue(),
                         new SearchLibraryEffect(new CardTypePredicate(CardType.CREATURE),
                                 LibrarySearchDestination.BATTLEFIELD, new ManaValueBound(true, 1))
                 ),

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.effect.ManaValueBound;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SeekLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -22,7 +22,7 @@ public class SpawningPod extends Card {
                 true,
                 "{1}",
                 List.of(
-                        new SacrificeCreatureCost(true),
+                        SacrificePermanentCost.creature().trackingManaValue(),
                         new SeekLibraryEffect(
                                 1,
                                 new CardTypePredicate(CardType.CREATURE),

@@ -1523,7 +1523,7 @@ class ActivatedAbilityExecutionServiceTest {
 
     @Nested
     @DisplayName("sacrifice creature cost targeting flag")
-    class SacrificeCreatureCostTargetingFlag {
+    class SacrificeCreatureTargetingFlag {
 
         @Test
         @DisplayName("Sacrifice creature cost ability does not set nonTargeting on stack entry")

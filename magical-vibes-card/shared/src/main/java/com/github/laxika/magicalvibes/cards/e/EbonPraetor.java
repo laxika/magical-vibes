@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnSourceIfSacrificedCardHasSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
@@ -24,7 +24,7 @@ public class EbonPraetor extends Card {
                 false,
                 null,
                 List.of(
-                        new SacrificeCreatureCost(),
+                        SacrificePermanentCost.creature(),
                         RemoveCountersEffect.fromSelf(CounterType.MINUS_TWO_MINUS_TWO, 1),
                         new PutCounterOnSourceIfSacrificedCardHasSubtypeEffect(
                                 CardSubtype.THRULL, CounterType.PLUS_ONE_PLUS_ZERO, 1)

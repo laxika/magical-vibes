@@ -1349,7 +1349,7 @@ public class SpellEvaluator {
 
     /**
      * A creature with "whenever a creature dies" triggers is more valuable when the AI
-     * already controls sacrifice outlets (activated abilities with SacrificeCreatureCost).
+     * already controls sacrifice outlets (activated abilities with a "sacrifice a creature" cost).
      */
     private double deathTriggerWithSacOutletBonus(Card card, List<Permanent> aiBattlefield) {
         if (!hasCreatureDeathTrigger(card)) return 0;

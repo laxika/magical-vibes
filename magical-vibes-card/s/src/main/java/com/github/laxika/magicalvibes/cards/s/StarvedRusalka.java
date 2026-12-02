@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 
@@ -15,7 +15,7 @@ public class StarvedRusalka extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{G}",
-                List.of(new SacrificeCreatureCost(), new GainLifeEffect(1)),
+                List.of(SacrificePermanentCost.creature(), new GainLifeEffect(1)),
                 "{G}, Sacrifice a creature: You gain 1 life."
         ));
     }

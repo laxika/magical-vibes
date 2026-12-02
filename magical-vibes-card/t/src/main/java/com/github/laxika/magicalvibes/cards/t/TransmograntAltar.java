@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 import java.util.Set;
@@ -21,7 +21,7 @@ public class TransmograntAltar extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{B}",
-                List.of(new SacrificeCreatureCost(), new AwardManaEffect(ManaColor.COLORLESS, 3)),
+                List.of(SacrificePermanentCost.creature(), new AwardManaEffect(ManaColor.COLORLESS, 3)),
                 "{B}, {T}, Sacrifice a creature: Add {C}{C}{C}."
         ));
 
@@ -29,7 +29,7 @@ public class TransmograntAltar extends Card {
                 true,
                 "{2}",
                 List.of(
-                        new SacrificeCreatureCost(),
+                        SacrificePermanentCost.creature(),
                         new CreateTokenEffect("Zombie", 3, 3, null,
                                 List.of(CardSubtype.ZOMBIE), Set.of(), Set.of(CardType.ARTIFACT))
                 ),

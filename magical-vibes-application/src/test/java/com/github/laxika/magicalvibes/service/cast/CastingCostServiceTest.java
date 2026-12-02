@@ -58,7 +58,6 @@ import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingE
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileNCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileXCardsFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -1910,25 +1909,25 @@ class CastingCostServiceTest {
         }
 
         @Test
-        @DisplayName("SacrificeCreatureCost — false with no creature, true with one")
+        @DisplayName("Sacrifice-a-creature cost — false with no creature, true with one")
         void sacrificeCreatureCost() {
-            Card spell = spellWith(new SacrificeCreatureCost());
+            Card spell = spellWith(SacrificePermanentCost.creature());
             assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
 
             Permanent creature = new Permanent(graveyardCard("Bear", CardType.CREATURE));
             gd.playerBattlefields.get(player1Id).add(creature);
-            when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(creature), any())).thenReturn(true);
 
             assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
         }
 
         @Test
-        @DisplayName("SacrificeCreatureCost — false while players can't sacrifice creatures for costs")
+        @DisplayName("Sacrifice-a-creature cost — false while players can't sacrifice creatures for costs")
         void sacrificeCreatureCostBlockedByRestriction() {
-            Card spell = spellWith(new SacrificeCreatureCost());
+            Card spell = spellWith(SacrificePermanentCost.creature());
             Permanent creature = new Permanent(graveyardCard("Bear", CardType.CREATURE));
             gd.playerBattlefields.get(player1Id).add(creature);
-            when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(creature), any())).thenReturn(true);
             when(gameQueryService.canSacrificePermanentForCosts(gd, creature)).thenReturn(false);
 
             assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
@@ -2008,7 +2007,7 @@ class CastingCostServiceTest {
         @Test
         @DisplayName("Sacrifice a creature, discard a card, or pay 4 life — true for any of its three options")
         void sacrificeCreatureOrDiscardCardOrPayLifeCost() {
-            Card spell = spellWith(com.github.laxika.magicalvibes.model.effect.AnyOfCost.of(new SacrificeCreatureCost(),
+            Card spell = spellWith(com.github.laxika.magicalvibes.model.effect.AnyOfCost.of(SacrificePermanentCost.creature(),
                     new DiscardCardTypeCost(null, null), new PayLifeCost(4)));
             gd.playerHands.get(player1Id).add(spell);
             gd.playerLifeTotals.put(player1Id, 3);
@@ -2024,7 +2023,7 @@ class CastingCostServiceTest {
             gd.playerHands.get(player1Id).clear();
             Permanent creature = new Permanent(graveyardCard("Fodder", CardType.CREATURE));
             gd.playerBattlefields.get(player1Id).add(creature);
-            when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(creature), any())).thenReturn(true);
             assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
         }
 
@@ -2192,10 +2191,10 @@ class CastingCostServiceTest {
         @Test
         @DisplayName("Every additional cost must be satisfiable — one unmet fails the whole check")
         void allCostsMustBeMet() {
-            Card spell = spellWith(new SacrificeCreatureCost(), new ExileXCardsFromGraveyardCost());
+            Card spell = spellWith(SacrificePermanentCost.creature(), new ExileXCardsFromGraveyardCost());
             Permanent creature = new Permanent(graveyardCard("Bear", CardType.CREATURE));
             gd.playerBattlefields.get(player1Id).add(creature);
-            when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(creature), any())).thenReturn(true);
             // Sacrifice is payable but the graveyard is empty → overall false
             assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
 

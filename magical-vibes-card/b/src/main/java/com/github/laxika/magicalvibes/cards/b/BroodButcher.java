@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -53,7 +53,7 @@ public class BroodButcher extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{B}{G}",
-                List.of(new SacrificeCreatureCost(), BoostEffect.target(-2, -2)),
+                List.of(SacrificePermanentCost.creature(), BoostEffect.target(-2, -2)),
                 "{B}{G}, Sacrifice a creature: Target creature gets -2/-2 until end of turn.",
                 TargetFilters.creature()
         ));

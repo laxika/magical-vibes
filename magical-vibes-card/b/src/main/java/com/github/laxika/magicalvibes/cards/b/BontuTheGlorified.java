@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 
 import java.util.List;
@@ -29,7 +29,7 @@ public class BontuTheGlorified extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false, "{1}{B}",
                 List.of(
-                        new SacrificeCreatureCost(false, false, false, true),
+                        SacrificePermanentCost.anotherCreature(),
                         new ScryEffect(1),
                         new LoseLifeEffect(1, Subjects.eachOpponent()),
                         new GainLifeEffect(1)

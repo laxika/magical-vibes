@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -15,7 +15,7 @@ public class FinalStrike extends Card {
 
     public FinalStrike() {
         // As an additional cost, sacrifice a creature; snapshots its power into the entry's xValue.
-        addCastingCost(new SacrificeCreatureCost(false, true));
+        addCastingCost(SacrificePermanentCost.creature().trackingPower());
 
         // Deals damage equal to the sacrificed creature's power to target opponent or planeswalker.
         // AnyTargetPredicateTargetFilter enforces opponent-only players at the card level (using the

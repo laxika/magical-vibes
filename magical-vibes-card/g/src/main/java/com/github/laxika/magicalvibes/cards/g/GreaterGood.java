@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -31,7 +31,7 @@ public class GreaterGood extends Card {
                 false,
                 null,
                 List.of(
-                        new SacrificeCreatureCost(false, true),
+                        SacrificePermanentCost.creature().trackingPower(),
                         new DrawCardEffect(new XValue()),
                         new DiscardEffect(3, Subjects.you())
                 ),

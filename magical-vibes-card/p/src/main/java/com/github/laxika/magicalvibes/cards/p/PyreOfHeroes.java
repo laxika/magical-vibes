@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.effect.ManaValueBound;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -27,7 +27,7 @@ public class PyreOfHeroes extends Card {
                 true,
                 "{2}",
                 List.of(
-                        new SacrificeCreatureCost(true, false, false, false, null, true),
+                        SacrificePermanentCost.creature().trackingManaValue().snapshottingPermanent(),
                         new SearchLibraryEffect(new CardAllOfPredicate(List.of(
                                 new CardTypePredicate(CardType.CREATURE),
                                 new CardSharesCreatureTypeWithPermanentsPredicate(Subjects.paidAsCost()))),

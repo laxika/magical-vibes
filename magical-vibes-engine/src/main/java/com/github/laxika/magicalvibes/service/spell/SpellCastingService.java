@@ -146,7 +146,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFrom
 import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeAllMatchingPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeAnyNumberOfPermanentsCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesForCostReductionEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeFractionRoundedUpCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentAndReturnTargetCardsFromGraveyardEffect;
@@ -546,7 +545,6 @@ public class SpellCastingService {
     private static boolean logsManaAlternativePaidWithBase(AdditionalSpellCostService.ExtractedCosts costs) {
         return costs.chosenFrom() != null && costs.chosenFrom().alternatives().stream()
                 .noneMatch(alternative -> alternative instanceof SacrificePermanentCost
-                        || alternative instanceof SacrificeCreatureCost
                         || alternative instanceof TapMultiplePermanentsCost);
     }
 
@@ -8095,8 +8093,8 @@ public class SpellCastingService {
         }
     }
 
-    /** Pays a queued free cast's creature sacrifice using the same validation and snapshots as a hand cast. */
-    public void paySacrificeCreatureCostForFreeCast(GameData gameData, StackEntry entry, UUID sacrificePermanentId) {
+    /** Pays a queued free cast's sacrifice using the same validation and snapshots as a hand cast. */
+    public void paySacrificeCostForFreeCast(GameData gameData, StackEntry entry, UUID sacrificePermanentId) {
         payAdditionalCostsForFreeCast(gameData, entry, new AdditionalSpellCostService.CostSelection(
                 sacrificePermanentId, null, null, null, -1));
     }
@@ -8629,28 +8627,6 @@ public class SpellCastingService {
             sacrificedCardId = stats.cardId();
             sacrificedCardSnapshot = stats.card();
         }
-        if (costs.sacrificeCreature()) {
-            SacrificedCreatureStats stats = paySingleSacrificeCost(gameData, player, card, sacrificePermanentId,
-                    "a creature", p -> gameQueryService.isCreature(gameData, p));
-            sacrificedCardId = stats.cardId();
-            sacrificedCardSnapshot = stats.card();
-            SacrificeCreatureCost sacCreatureCost = costs.sacrificeCreatureCost();
-            if (sacCreatureCost.trackSacrificedManaValue()) {
-                resolvedXValue = stats.manaValue();
-            }
-            if (sacCreatureCost.trackSacrificedPower()) {
-                // CR 107.1b — a negative power can't make X negative
-                resolvedXValue = Math.max(0, stats.power());
-                sacrificedPower = stats.power();
-            }
-            if (sacCreatureCost.trackSacrificedToughness()) {
-                resolvedXValue = stats.toughness();
-                sacrificedToughness = stats.toughness();
-            }
-            if (sacCreatureCost.recordSacrificedPermanentSnapshot()) {
-                sacrificedPermanentSnapshot = stats.permanentSnapshot();
-            }
-        }
         if (costs.sacrificePermanentCost() != null
                 && (!costs.sacrificePermanentCost().optional() || sacrificePermanentId != null)) {
             SacrificePermanentCost sacPermCost = costs.sacrificePermanentCost();
@@ -8668,7 +8644,8 @@ public class SpellCastingService {
                 resolvedXValue = stats.manaValue();
             }
             if (sacPermCost.trackSacrificedPower()) {
-                resolvedXValue = stats.power();
+                // CR 107.1b — a negative power can't make X negative
+                resolvedXValue = Math.max(0, stats.power());
                 sacrificedPower = stats.power();
             }
             if (sacPermCost.trackSacrificedToughness()) {
@@ -9282,7 +9259,7 @@ public class SpellCastingService {
         if (chosenId != null && (chosenCosts.casualtyCost() != null || chosenCosts.forageCost() != null)) {
             ids.add(chosenId);
         }
-        if (chosenId != null && (chosenCosts.sacrificeCreature() || chosenCosts.sacrificePermanentCost() != null)) {
+        if (chosenId != null && chosenCosts.sacrificePermanentCost() != null) {
             ids.add(chosenId);
         }
         if (chosenCosts.sacrificeAllCost() != null) {
@@ -9363,7 +9340,7 @@ public class SpellCastingService {
             selected.add(sacrificePermanentId);
         }
         selected.addAll(additionalIds);
-        if (sacrificePermanentId != null && (costs.sacrificeCreature() || costs.sacrificePermanentCost() != null
+        if (sacrificePermanentId != null && (costs.sacrificePermanentCost() != null
                 || costs.casualtyCost() != null || forageCost != null)) {
             ids.add(sacrificePermanentId);
         }
@@ -10932,16 +10909,6 @@ public class SpellCastingService {
             additionalSpellCostService.validateBeholdCost(gameData, player, castHalf,
                     additionalCosts.beholdSelectionCost(), graveyardCostSelection);
         }
-        if (additionalCosts.sacrificeCreature()) {
-            AdditionalSpellCostService.ExtractedCosts sacrificeOnly =
-                    additionalSpellCostService.extractAndRemove(
-                            new ArrayList<>(List.of(new SacrificeCreatureCost())));
-            AdditionalSpellCostService.CostSelection sacrificeSelection =
-                    new AdditionalSpellCostService.CostSelection(
-                            sacrificePermanentId, null, null, null, null, 0, -1, null);
-            additionalSpellCostService.validateAll(
-                    gameData, player, castHalf, sacrificeOnly, sacrificeSelection, effectiveXValue);
-        }
         additionalSpellCostService.validateCasualtyCost(
                 gameData, player, castHalf, additionalCosts.casualtyCost(), sacrificePermanentId, effectiveXValue);
         if (additionalCosts.sacrificePermanentCost() != null
@@ -11230,7 +11197,7 @@ public class SpellCastingService {
         }
         // Pay sacrifice-a-creature additional cast cost (Finish / aftermath half). Use castHalf so
         // tracking flags on the back-face cost are found (parent split has no SPELL-slot costs).
-        if (additionalCosts.sacrificeCreature() || additionalCosts.sacrificePermanentCost() != null) {
+        if (additionalCosts.sacrificePermanentCost() != null) {
             payAllSacrificeCosts(gameData, player, castHalf, sacrificePermanentId, additionalCosts,
                     effectiveXValue, effectiveXValue);
         } else if (additionalCosts.casualtyCost() != null && sacrificePermanentId != null) {
@@ -12389,8 +12356,7 @@ public class SpellCastingService {
                 && additionalCosts.anyOfCost().alternatives().stream()
                 .allMatch(alternative -> alternative instanceof PayManaCost
                         || alternative instanceof DiscardCardTypeCost
-                        || alternative instanceof SacrificePermanentCost
-                        || alternative instanceof SacrificeCreatureCost)
+                        || alternative instanceof SacrificePermanentCost)
                 ? additionalCosts.anyOfCost() : null;
         if (exileAnyOfCost != null && !waterbendCast && waterbendPermanentIds.size() > 1) {
             throw new IllegalStateException("Choose only one permanent to sacrifice to cast " + card.getName());
@@ -12455,12 +12421,6 @@ public class SpellCastingService {
         if (supportedSacrificePermanentCost && !additionalSpellCostService.satisfiable(gameData, playerId, card)) {
             throw new IllegalStateException("No permanent can pay the sacrifice cost");
         }
-        boolean supportedSacrificeCreatureCost = additionalCosts.sacrificeCreatureCost() != null
-                && card.getCastingCosts().stream()
-                .allMatch(SacrificeCreatureCost.class::isInstance);
-        if (supportedSacrificeCreatureCost && !additionalSpellCostService.satisfiable(gameData, playerId, card)) {
-            throw new IllegalStateException("No creature can pay the sacrifice cost");
-        }
         boolean freeCastSkipsDelve = additionalCosts.delveCost() != null && playWithoutPaying;
         boolean delveWithoutExilingCards = additionalCosts.delveCost() != null && !playWithoutPaying
                 && card.getCastingCosts().stream()
@@ -12475,7 +12435,7 @@ public class SpellCastingService {
                 && exileAnyOfCost == null && !supportedAdditionalDiscardCost
                 && !supportedDeclinedExileFromHandCost
                 && !supportedOptionalTeamworkCost && !supportedBeholdCost && !supportedOptionalEvidenceCost
-                && !supportedSacrificePermanentCost && !supportedSacrificeCreatureCost
+                && !supportedSacrificePermanentCost
                 && !supportedDeclinedOptionalPutCounterCost && !supportedDeclinedSacrificeAnyNumberCost
                 && !supportedDeclinedRepeatableManaCost)
                 || (additionalCosts.delveCost() != null && !playWithoutPaying && !delveWithoutExilingCards)) {
@@ -12931,15 +12891,6 @@ public class SpellCastingService {
         if (supportedSacrificePermanentCost) {
             List<CardEffect> preparedEffects = new ArrayList<>(stackEntry.getEffectsToResolve());
             preparedEffects.add(additionalCosts.sacrificePermanentCost());
-            stackEntry.replaceEffectsToResolve(preparedEffects);
-            if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, stackEntry)) {
-                mutationCoordinator.invalidateAllPlayerViews(gameData);
-                return;
-            }
-        }
-        if (supportedSacrificeCreatureCost) {
-            List<CardEffect> preparedEffects = new ArrayList<>(stackEntry.getEffectsToResolve());
-            preparedEffects.add(additionalCosts.sacrificeCreatureCost());
             stackEntry.replaceEffectsToResolve(preparedEffects);
             if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, stackEntry)) {
                 mutationCoordinator.invalidateAllPlayerViews(gameData);
@@ -13521,7 +13472,7 @@ public class SpellCastingService {
      */
     private static boolean isLibraryTopAlternativeCost(CardEffect effect) {
         return effect instanceof AnyOfCost anyOf && anyOf.alternatives().stream().allMatch(alternative ->
-                alternative instanceof SacrificePermanentCost || alternative instanceof SacrificeCreatureCost
+                alternative instanceof SacrificePermanentCost
                         || alternative instanceof PayManaCost || alternative instanceof PayLifeCost
                         || alternative instanceof DiscardCardTypeCost discard && discard.count() == 1);
     }
@@ -13723,19 +13674,12 @@ public class SpellCastingService {
         AdditionalSpellCostService.ExtractedCosts additionalCosts =
                 additionalSpellCostService.peek(gameData, playerId, card);
         List<CardEffect> otherAdditionalEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
-        otherAdditionalEffects.removeIf(effect -> effect instanceof SacrificeCreatureCost
-                || effect instanceof SacrificePermanentCost sacrifice && !sacrifice.multiple()
+        otherAdditionalEffects.removeIf(effect -> effect instanceof SacrificePermanentCost sacrifice && !sacrifice.multiple()
                 || isLibraryTopAlternativeCost(effect));
         boolean hasOnlySupportedAdditionalCosts = !additionalSpellCostService
                 .extractAndRemove(gameData, playerId, card, otherAdditionalEffects).any();
-        boolean hasPlainSacrificeCreatureCost = new SacrificeCreatureCost().equals(additionalCosts.sacrificeCreatureCost())
-                && hasOnlySupportedAdditionalCosts;
         SacrificePermanentCost plainSacrificePermanentCost = additionalCosts.sacrificePermanentCost() != null
-                && !additionalCosts.sacrificePermanentCost().optional()
-                && !additionalCosts.sacrificePermanentCost().trackSacrificedPower()
-                && !additionalCosts.sacrificePermanentCost().trackSacrificedManaValue()
-                && !additionalCosts.sacrificePermanentCost().trackSacrificedToughness()
-                && !additionalCosts.sacrificePermanentCost().recordSacrificedPermanentSnapshot()
+                && additionalCosts.sacrificePermanentCost().plain()
                 && hasOnlySupportedAdditionalCosts
                 ? additionalCosts.sacrificePermanentCost() : null;
         boolean hasAlternativeCost = isLibraryTopAlternativeCost(additionalCosts.anyOfCost())
@@ -13752,7 +13696,7 @@ public class SpellCastingService {
                 && !additionalSpellCostService.extractAndRemove(gameData, playerId, card, effectsWithoutDelve).any();
         if (additionalCosts.any() && !onlyOptionalCasualtyCost && !onlyDelveCost
                 && additionalCosts.chooseXValueCost() == null
-                && !hasPlainSacrificeCreatureCost && !hasAlternativeCost
+                && !hasAlternativeCost
                 && plainSacrificePermanentCost == null) {
             throw new IllegalStateException("Cannot cast " + card.getName()
                     + " from the library — paying its additional cast cost is not supported from this zone");
@@ -13765,9 +13709,6 @@ public class SpellCastingService {
         List<CastingCost> topLibraryAdditionalCosts = new ArrayList<>(usesNormalTopLibraryPermission
                 ? castingPermissionService.findTopLibraryAdditionalCosts(gameData, playerId, card)
                 : List.of());
-        if (hasPlainSacrificeCreatureCost) {
-            topLibraryAdditionalCosts.add(new SacrificePermanentsCost(1, new PermanentIsCreaturePredicate()));
-        }
         if (plainSacrificePermanentCost != null) {
             topLibraryAdditionalCosts.add(new SacrificePermanentsCost(1, plainSacrificePermanentCost.filter()));
         }

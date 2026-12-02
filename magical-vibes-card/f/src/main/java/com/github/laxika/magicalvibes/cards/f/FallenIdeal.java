@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -31,7 +31,7 @@ public class FallenIdeal extends Card {
                         new ActivatedAbility(
                                 false,
                                 null,
-                                List.of(new SacrificeCreatureCost(), BoostEffect.self(2, 1)),
+                                List.of(SacrificePermanentCost.creature(), BoostEffect.self(2, 1)),
                                 "Sacrifice a creature: This creature gets +2/+1 until end of turn."
                         ),
                         Subjects.attachedCreature()

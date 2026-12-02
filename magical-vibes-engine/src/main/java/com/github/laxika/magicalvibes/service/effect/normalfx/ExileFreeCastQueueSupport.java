@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.EscalateCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeAllMatchingPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
@@ -436,13 +435,6 @@ public class ExileFreeCastQueueSupport {
             if (spellEffects.stream().filter(CostEffect.class::isInstance).count() == 1
                     && additionalCosts.sacrificePermanentCost() != null
                     && !additionalCosts.sacrificePermanentCost().optional()
-                    && additionalSpellCostService.satisfiable(gameData, playerId, cardToCast)) {
-                castPreparedSpell(gameData, playerId, card, cardToCast, spellEffects, spellType, asCopy, 0);
-                return;
-            }
-            if (additionalCosts.sacrificeCreature()
-                    && spellEffects.stream().filter(CostEffect.class::isInstance)
-                    .allMatch(com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost.class::isInstance)
                     && additionalSpellCostService.satisfiable(gameData, playerId, cardToCast)) {
                 castPreparedSpell(gameData, playerId, card, cardToCast, spellEffects, spellType, asCopy, 0);
                 return;
@@ -930,22 +922,7 @@ public class ExileFreeCastQueueSupport {
                     AdditionalSpellCostService.CostSelection.none());
             return false;
         }
-        boolean needsSacrifice = entry.getEffectsToResolve().stream()
-                .anyMatch(com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost.class::isInstance);
-        if (!needsSacrifice) return false;
-        List<UUID> candidates = gameData.playerBattlefields.getOrDefault(entry.getControllerId(), List.of()).stream()
-                .filter(permanent -> gameQueryService.isCreature(gameData, permanent)
-                        && !gameQueryService.cantBeChosenToSacrifice(gameData, permanent)
-                        && entry.getEffectsToResolve().stream()
-                        .filter(com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost.class::isInstance)
-                        .map(com.github.laxika.magicalvibes.model.effect.SacrificeCreatureCost.class::cast)
-                        .noneMatch(cost -> cost.excludeSelf() && permanent.getCard().getId().equals(entry.getCard().getId())))
-                .map(com.github.laxika.magicalvibes.model.Permanent::getId).toList();
-        if (candidates.isEmpty()) throw new IllegalStateException("No creature can pay the sacrifice cost");
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.FreeCastSacrificeCost(entry));
-        playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), candidates,
-                "Choose a creature to sacrifice to cast " + entry.getCard().getName() + ".");
-        return true;
+        return false;
     }
 
     /**
@@ -961,9 +938,6 @@ public class ExileFreeCastQueueSupport {
         }
         if (!additionalSpellCostService.satisfiableWithoutManaCost(gameData, playerId, card)) {
             return false;
-        }
-        if (costs.stream().allMatch(SacrificeCreatureCost.class::isInstance)) {
-            return true;
         }
         if (costs.size() != 1) {
             return false;
@@ -1164,7 +1138,6 @@ public class ExileFreeCastQueueSupport {
             case DiscardCardTypeCost ignored -> "Discard a card";
             case PayLifeCost cost -> "Pay " + cost.fixedAmount() + " life";
             case SacrificePermanentCost cost -> "Sacrifice " + cost.description();
-            case SacrificeCreatureCost ignored -> "Sacrifice a creature";
             case PayManaCost cost -> "Pay " + cost.manaCost();
             case PutCounterOnControlledCreatureCost ignored -> COUNTERS_OPTION;
             case TapMultiplePermanentsCost ignored -> "Tap an untapped permanent";
@@ -1240,7 +1213,7 @@ public class ExileFreeCastQueueSupport {
 
     public void completeSacrificeCost(GameData gameData, UUID permanentId,
                                       PermanentChoiceContext.FreeCastSacrificeCost context) {
-        spellCastingService.paySacrificeCreatureCostForFreeCast(gameData, context.entry(), permanentId);
+        spellCastingService.paySacrificeCostForFreeCast(gameData, context.entry(), permanentId);
         // The sacrifice was asked its death replacements first (CR 616.1); nothing after it is redone.
         gameData.deathReplacementsCanRerunEffect = false;
         completeCastAfterDiscard(gameData, context.entry());
