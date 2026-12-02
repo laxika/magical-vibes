@@ -523,8 +523,6 @@ public class PermanentChoiceHandlerService {
             battlefieldHandler.handleAttachEquipmentToSamuraiTarget(gameData, playerId, permanentId, attachEquip);
         } else if (context instanceof PermanentChoiceContext.AuraGraft auraGraft) {
             battlefieldHandler.handleAuraGraft(gameData, permanentId, auraGraft);
-        } else if (context instanceof PermanentChoiceContext.AttachAllAurasToAnotherPermanent attachAll) {
-            battlefieldHandler.handleAttachAllAurasToAnotherPermanent(gameData, permanentId, attachAll);
         } else if (context instanceof PermanentChoiceContext.ReattachSourceAuraAfterSacrifice reattach) {
             battlefieldHandler.handleReattachSourceAuraAfterSacrifice(gameData, permanentId, reattach);
         } else if (context instanceof PermanentChoiceContext.LyndeCurseChoice lyndeCurseChoice) {

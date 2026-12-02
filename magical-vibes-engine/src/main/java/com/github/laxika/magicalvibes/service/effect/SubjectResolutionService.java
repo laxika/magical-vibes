@@ -2007,6 +2007,9 @@ public class SubjectResolutionService {
         if (subject instanceof PermanentSubject.BlockersOf blockers) {
             return blockersOf(ctx, blockers);
         }
+        if (subject instanceof PermanentSubject.BlockedBy blocked) {
+            return blockedBy(ctx, blocked);
+        }
         List<Permanent> live = new ArrayList<>();
         for (UUID id : ids(ctx, subject)) {
             Permanent permanent = gameQueryService.findPermanentById(ctx.gameData(), id);
@@ -2062,6 +2065,8 @@ public class SubjectResolutionService {
             case PermanentSubject.BlockersOf blockers -> blockersOf(ctx, blockers).stream()
                     .map(Permanent::getId)
                     .toList();
+            case PermanentSubject.BlockedBy blocked -> blockedBy(ctx, blocked).stream().map(Permanent::getId).toList();
+            case PermanentSubject.AttachedTo attachedTo -> attachedToIds(ctx, attachedTo);
             case PermanentSubject.AllOf allOf -> {
                 Set<UUID> union = new LinkedHashSet<>();
                 for (PermanentSubject part : allOf.subjects()) {
@@ -2665,6 +2670,64 @@ public class SubjectResolutionService {
             }
         }
         return matching;
+    }
+
+    /** Every matching creature one of the named permanents on the battlefield is blocking (CR 509.1g). */
+    private List<Permanent> blockedBy(Context ctx, PermanentSubject.BlockedBy subject) {
+        Set<UUID> blockedIds = new LinkedHashSet<>();
+        for (Permanent blocker : livePermanents(ctx, subject.blockers())) {
+            if (blocker.isBlocking()) {
+                blockedIds.addAll(blocker.getBlockingTargetIds());
+            }
+        }
+        FilterContext filterContext = filterContext(ctx);
+        List<Permanent> matching = new ArrayList<>();
+        for (UUID blockedId : blockedIds) {
+            Permanent blocked = gameQueryService.findPermanentById(ctx.gameData(), blockedId);
+            if (blocked != null && gameQueryService.isCreature(ctx.gameData(), blocked)
+                    && predicateEvaluationService.matchesPermanentPredicate(blocked, subject.filter(), filterContext)) {
+                matching.add(blocked);
+            }
+        }
+        return matching;
+    }
+
+    /**
+     * {@link PermanentSubject.AttachedTo}: the permanent each named permanent is attached to, as it is on the
+     * battlefield, else as it last existed there (CR 608.2h), each once, while that host is on the battlefield and
+     * matches the filter now.
+     */
+    private List<UUID> attachedToIds(Context ctx, PermanentSubject.AttachedTo subject) {
+        GameData gameData = ctx.gameData();
+        FilterContext filterContext = filterContext(ctx);
+        List<UUID> hosts = new ArrayList<>();
+        for (UUID attachmentId : ids(ctx, subject.attachments())) {
+            if (attachmentId == null) {
+                continue;
+            }
+            Permanent attachment = gameQueryService.findPermanentById(gameData, attachmentId);
+            if (attachment == null) {
+                attachment = lastKnownAttachment(ctx, attachmentId);
+            }
+            UUID hostId = attachment == null ? null : attachment.getAttachedTo();
+            Permanent host = hostId == null ? null : gameQueryService.findPermanentById(gameData, hostId);
+            if (host != null && !hosts.contains(hostId)
+                    && predicateEvaluationService.matchesPermanentPredicate(host, subject.filter(), filterContext)) {
+                hosts.add(hostId);
+            }
+        }
+        return hosts;
+    }
+
+    /** The permanent {@code permanentId} as it last existed on the battlefield: the game's departure snapshot of it. */
+    private Permanent lastKnownAttachment(Context ctx, UUID permanentId) {
+        Permanent departed = ctx.gameData().departedPermanentSnapshots.values().stream()
+                .filter(snapshot -> permanentId.equals(snapshot.getId()))
+                .findFirst().orElse(null);
+        if (departed != null || ctx.entry() == null) {
+            return departed;
+        }
+        return lastKnownSnapshot(ctx.gameData(), ctx.entry(), permanentId);
     }
 
     private List<Permanent> attachedToPlayers(Context ctx, PermanentSubject.AttachedToPlayers subject) {

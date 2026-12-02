@@ -847,6 +847,8 @@ public final class Subjects {
                     new PermanentSubject.AttachedToPlayers(attached.players(), and(attached.filter(), filter));
             case PermanentSubject.BlockersOf blockers ->
                     new PermanentSubject.BlockersOf(blockers.blocked(), and(blockers.filter(), filter));
+            case PermanentSubject.BlockedBy blocked ->
+                    new PermanentSubject.BlockedBy(blocked.blockers(), and(blocked.filter(), filter));
             default -> throw new IllegalArgumentException("Only a set is narrowed by a filter: " + set);
         };
     }
@@ -875,6 +877,24 @@ public final class Subjects {
      */
     public static PermanentSubject blockersOf(PermanentSubject blocked, PermanentPredicate filter) {
         return new PermanentSubject.BlockersOf(blocked, filter);
+    }
+
+    /**
+     * Every creature matching {@code filter} that a permanent {@code blockers} names is blocking ("creatures blocking or
+     * blocked by target creature": {@code allOf(blockersOf(target(), creature), blockedBy(target(), creature))} beside
+     * the {@link DeclareTargetEffect} that declares the target).
+     */
+    public static PermanentSubject blockedBy(PermanentSubject blockers, PermanentPredicate filter) {
+        return new PermanentSubject.BlockedBy(blockers, filter);
+    }
+
+    /**
+     * The permanent matching {@code filter} that a permanent {@code attachments} names is attached to, as it is or last
+     * existed ("the creature it was attached to" after "destroy target Equipment": {@code attachedTo(target(),
+     * creature)}).
+     */
+    public static PermanentSubject attachedTo(PermanentSubject attachments, PermanentPredicate filter) {
+        return new PermanentSubject.AttachedTo(attachments, filter);
     }
 
     /** Every permanent matching {@code filter} attached to a player {@code players} names ("each Curse attached to enchanted player"). */

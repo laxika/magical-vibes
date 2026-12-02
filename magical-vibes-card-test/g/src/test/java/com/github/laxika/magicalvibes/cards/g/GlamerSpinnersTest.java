@@ -1,7 +1,5 @@
 package com.github.laxika.magicalvibes.cards.g;
 
-import com.github.laxika.magicalvibes.model.GameLogEntry;
-
 import com.github.laxika.magicalvibes.cards.c.ControlMagic;
 import com.github.laxika.magicalvibes.cards.e.EvilPresence;
 import com.github.laxika.magicalvibes.cards.d.DroveOfElves;
@@ -12,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -52,6 +49,7 @@ class GlamerSpinnersTest extends BaseCardTest {
         Permanent enchanted = addCreature(player2);
         addAura(player2, new HolyStrength(), enchanted);
         Permanent recipient = addCreature(player2);
+        Permanent otherRecipient = addCreature(player2);
 
         resolveSpinnersEtb(enchanted.getId());
 
@@ -59,9 +57,21 @@ class GlamerSpinnersTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.validIds()).contains(recipient.getId()).doesNotContain(enchanted.getId());
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttachAllAurasToAnotherPermanent.class);
+        assertThat(choice.validIds()).contains(recipient.getId(), otherRecipient.getId())
+                .doesNotContain(enchanted.getId());
+    }
+
+    @Test
+    @DisplayName("With one possible recipient, the Auras move to it without a choice")
+    void singleRecipientIsChosenUnasked() {
+        Permanent enchanted = addCreature(player2);
+        Permanent aura = addAura(player2, new HolyStrength(), enchanted);
+        Permanent recipient = addCreature(player2);
+
+        resolveSpinnersEtb(enchanted.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+        assertThat(aura.getAttachedTo()).isEqualTo(recipient.getId());
     }
 
 
@@ -72,6 +82,7 @@ class GlamerSpinnersTest extends BaseCardTest {
         Permanent holyStrength = addAura(player2, new HolyStrength(), enchanted);
         Permanent pacifism = addAura(player2, new Pacifism(), enchanted);
         Permanent recipient = addCreature(player2);
+        addCreature(player2);
 
         resolveSpinnersEtb(enchanted.getId());
         harness.handlePermanentChosen(player1, recipient.getId());
@@ -88,7 +99,6 @@ class GlamerSpinnersTest extends BaseCardTest {
         Permanent recipient = addCreature(player2); // Grizzly Bears 2/2
 
         resolveSpinnersEtb(enchanted.getId());
-        harness.handlePermanentChosen(player1, recipient.getId());
 
         assertThat(gqs.getEffectivePower(gd, recipient)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, recipient)).isEqualTo(4);
@@ -103,6 +113,7 @@ class GlamerSpinnersTest extends BaseCardTest {
         Permanent enchanted = addCreature(player2);
         addAura(player2, new HolyStrength(), enchanted);
         Permanent sameController = addCreature(player2);
+        addCreature(player2);
         Permanent otherController = addCreature(player1); // Glamer Spinners' controller
 
         resolveSpinnersEtb(enchanted.getId());
@@ -124,7 +135,7 @@ class GlamerSpinnersTest extends BaseCardTest {
         resolveSpinnersEtb(bare.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(l -> l.contains("no Auras to move"));
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
@@ -138,7 +149,6 @@ class GlamerSpinnersTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(aura.getAttachedTo()).isEqualTo(enchanted.getId());
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(l -> l.contains("stay attached"));
     }
 
 
@@ -148,6 +158,7 @@ class GlamerSpinnersTest extends BaseCardTest {
         Permanent enchantedLand = addLand(player2, new Island());
         addAura(player2, new EvilPresence(), enchantedLand);
         Permanent otherLand = addLand(player2, new Island());
+        addLand(player2, new Island());
         Permanent creature = addCreature(player2);
 
         resolveSpinnersEtb(enchantedLand.getId());
@@ -168,7 +179,6 @@ class GlamerSpinnersTest extends BaseCardTest {
         Permanent recipient = addCreature(player2);
 
         resolveSpinnersEtb(enchanted.getId());
-        harness.handlePermanentChosen(player1, recipient.getId());
 
         assertThat(friendlyAura.getAttachedTo()).isEqualTo(recipient.getId());
         assertThat(opposingAura.getAttachedTo()).isEqualTo(recipient.getId());
@@ -186,7 +196,6 @@ class GlamerSpinnersTest extends BaseCardTest {
         Permanent spinners = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(p -> p.getCard() instanceof GlamerSpinners)
                 .findFirst().orElseThrow();
-        harness.handlePermanentChosen(player1, spinners.getId());
 
         assertThat(aura.getAttachedTo()).isEqualTo(spinners.getId());
     }
@@ -200,7 +209,6 @@ class GlamerSpinnersTest extends BaseCardTest {
         Permanent recipient = harness.addToBattlefieldAndReturn(player2, new DroveOfElves());
 
         resolveSpinnersEtb(enchanted.getId());
-        harness.handlePermanentChosen(player1, recipient.getId());
 
         assertThat(aura.getAttachedTo()).isEqualTo(recipient.getId());
     }
@@ -215,7 +223,6 @@ class GlamerSpinnersTest extends BaseCardTest {
         Permanent aura = addAura(player2, new HolyStrength(), enchanted);
         Permanent recipient = addCreature(player2);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, recipient.getId());
 
         assertThat(aura.getAttachedTo()).isEqualTo(recipient.getId());
     }

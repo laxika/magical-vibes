@@ -21,7 +21,8 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
         PermanentSubject.Attached, PermanentSubject.AttachedOrSource, PermanentSubject.AttachedAtTrigger, PermanentSubject.Triggering, PermanentSubject.TriggeringAll, PermanentSubject.TriggeringOrSource, PermanentSubject.TriggeringCard,
         PermanentSubject.TargetSpell, PermanentSubject.TargetAbilitySource, PermanentSubject.TriggeringSpell, PermanentSubject.Returned,
         PermanentSubject.ReturnedThisResolution, PermanentSubject.ExiledThisResolution, PermanentSubject.Granter,
-        PermanentSubject.Named, PermanentSubject.ControlledBy, PermanentSubject.OwnedBy, PermanentSubject.AttachmentsOf, PermanentSubject.BlockersOf, PermanentSubject.AttachedToPlayers,
+        PermanentSubject.Named, PermanentSubject.ControlledBy, PermanentSubject.OwnedBy, PermanentSubject.AttachmentsOf, PermanentSubject.BlockersOf, PermanentSubject.BlockedBy, PermanentSubject.AttachedTo,
+        PermanentSubject.AttachedToPlayers,
         PermanentSubject.AllOf, PermanentSubject.Except, PermanentSubject.OneOf, PermanentSubject.TriggeringAttackers,
         PermanentSubject.TriggeringSpellTargets, PermanentSubject.CreatedThisResolution, PermanentSubject.BandmatesOf,
         PermanentSubject.WithCreaturesSharingAColor, PermanentSubject.OtherPermanentsSharing, PermanentSubject.AttachedAndSharingCreatureType,
@@ -385,7 +386,8 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
     /**
      * "All Auras attached to target permanent": every permanent matching {@code filter} attached to one of the
      * permanents {@code permanents} names, whoever controls it, found once when the effect is applied. The
-     * attachments are not targeted; a target in {@code permanents} is declared by the effect that reads it.
+     * attachments are not targeted; a target in {@code permanents} is declared by {@code ReturnToHandEffect} reading
+     * it, else by another effect of the ability (a {@link DeclareTargetEffect} when none acts on the target itself).
      */
     record AttachmentsOf(PermanentSubject permanents, PermanentPredicate filter) implements PermanentSubject {
 
@@ -408,7 +410,8 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
     /**
      * "Creatures you control blocking that creature": every creature matching {@code filter} that is blocking one of the
      * permanents {@code blocked} names, whoever controls it, found once when the effect is applied (CR 509.1g). The
-     * blockers are not targeted; a target in {@code blocked} is declared by the effect that reads it.
+     * blockers are not targeted; a target in {@code blocked} is declared by another effect of the ability (a
+     * {@link DeclareTargetEffect} when none acts on the target itself).
      */
     record BlockersOf(PermanentSubject blocked, PermanentPredicate filter) implements PermanentSubject {
 
@@ -425,6 +428,52 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
         @Override
         public boolean isSet() {
             return true;
+        }
+    }
+
+    /**
+     * "Creatures blocked by target creature", the "blocked by" half of "blocking or blocked by": every creature matching
+     * {@code filter} that one of the permanents {@code blockers} names, still on the battlefield, is blocking as the
+     * effect applies (CR 509.1g), whoever controls it. Nothing for a named permanent that is not blocking. The
+     * attackers are not targeted; a target in {@code blockers} is declared by another effect of the ability (a
+     * {@link DeclareTargetEffect} when none acts on the target itself).
+     */
+    record BlockedBy(PermanentSubject blockers, PermanentPredicate filter) implements PermanentSubject {
+
+        public BlockedBy {
+            Objects.requireNonNull(blockers, "blockers");
+            Objects.requireNonNull(filter, "filter (use PermanentTruePredicate for any blocked creature)");
+        }
+
+        @Override
+        public boolean needsStackEntry() {
+            return blockers.needsStackEntry();
+        }
+
+        @Override
+        public boolean isSet() {
+            return true;
+        }
+    }
+
+    /**
+     * "The permanent target Aura is attached to", "the creature it was attached to" (Unforge): the permanent each
+     * permanent {@code attachments} names is attached to, read as that permanent is on the battlefield, else as it last
+     * existed there (CR 608.2h: after "destroy target Equipment", what the Equipment was attached to as it was
+     * destroyed), narrowed to a host matching {@code filter} as the effect applies; nothing for one attached to a
+     * player or to nothing. The host is not targeted; a target in {@code attachments} is declared by another effect of
+     * the ability (a {@link DeclareTargetEffect} when none acts on the target itself).
+     */
+    record AttachedTo(PermanentSubject attachments, PermanentPredicate filter) implements PermanentSubject {
+
+        public AttachedTo {
+            Objects.requireNonNull(attachments, "attachments");
+            Objects.requireNonNull(filter, "filter (use PermanentTruePredicate for any host)");
+        }
+
+        @Override
+        public boolean needsStackEntry() {
+            return attachments.needsStackEntry();
         }
     }
 

@@ -345,6 +345,7 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
                     || subject instanceof PermanentSubject.Attached
                     || subject instanceof PermanentSubject.AttachedAtTrigger
                     || subject instanceof PermanentSubject.ThisWay
+                    || subject instanceof PermanentSubject.AttachedTo
                     || subject instanceof PermanentSubject.TargetDeclaredElsewhere)) {
                 throw new IllegalArgumentException("Unsupported damage subject: " + subject);
             }

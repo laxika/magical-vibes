@@ -32,6 +32,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEf
 import com.github.laxika.magicalvibes.model.effect.CreatureBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageDealingEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.DeclareTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
 import com.github.laxika.magicalvibes.model.effect.FlipCoinWinEffect;
@@ -273,6 +274,11 @@ public class TargetPolarityClassifier {
                 best = higherPriority(best, classify(gameData, step, aiPlayerId));
             }
             return best;
+        }
+        // A bare target declaration ("all creatures blocking or blocked by target creature"): the steps reading it decide
+        // what happens, so it aims at no board unless it says it harms the target.
+        if (effect instanceof DeclareTargetEffect declare) {
+            return declare.targetSpec().harmful() ? TargetPolarity.HARMFUL : TargetPolarity.NEUTRAL;
         }
         if (effect instanceof GrantStaticEffectToTargetEffect grant) {
             return classify(gameData, grant.staticEffect(), aiPlayerId);
@@ -910,7 +916,6 @@ public class TargetPolarityClassifier {
             entry("AdjustChosenCounterOnTargetEffect", TargetPolarity.NEUTRAL),
             // Quarry Hauler chooses add-or-remove per counter kind at resolution — no fixed direction.
             entry("AdjustEachCounterKindOnTargetEffect", TargetPolarity.NEUTRAL),
-            entry("AttachAllAurasToAnotherPermanentEffect", TargetPolarity.NEUTRAL),
             entry("AttachTargetAuraToAnotherPermanentOfSameTypeEffect", TargetPolarity.NEUTRAL),
             entry("BalduvianWarlordEffect", TargetPolarity.NEUTRAL),
             entry("ReselectAttackingCreatureAttackTargetEffect", TargetPolarity.NEUTRAL),

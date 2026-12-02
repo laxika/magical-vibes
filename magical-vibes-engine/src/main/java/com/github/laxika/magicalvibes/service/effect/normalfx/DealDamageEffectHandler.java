@@ -121,6 +121,7 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
             case PermanentSubject.Attached ignored -> damageAuraHost(gameData, entry, e);
             case PermanentSubject.AttachedAtTrigger ignored -> damageAuraHost(gameData, entry, e);
             case PermanentSubject.ThisWay ignored -> damageNamedThisWay(gameData, entry, e);
+            case PermanentSubject.AttachedTo ignored -> damageNamedThisWay(gameData, entry, e);
             default -> damageTargets(gameData, entry, e);
         }
     }
@@ -693,8 +694,9 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * "Deals 2 damage to [the creature chosen]": each permanent an earlier step of this resolution named, as it is now,
-     * if it is still a creature; protection from the source and "prevent all damage this would deal" apply as to a
+     * "Deals 2 damage to [the creature chosen]", "deals 2 damage to the creature it was attached to": each permanent an
+     * earlier step of this resolution named, or the host of the permanent an {@code attachedTo} subject names, as it is
+     * now, if it is still a creature; protection from the source and "prevent all damage this would deal" apply as to a
      * targeted creature.
      */
     private void damageNamedThisWay(GameData gameData, StackEntry entry, DealDamageEffect e) {

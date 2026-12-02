@@ -5,7 +5,11 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCreaturesBlockingOrBlockedByTargetEffect;
+import com.github.laxika.magicalvibes.model.effect.DeclareTargetEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryColorInPredicate;
@@ -25,7 +29,10 @@ public class TrialError extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Trial - Return all creatures blocking or blocked by target creature to their owner's hand",
-                        new ReturnCreaturesBlockingOrBlockedByTargetEffect(),
+                        List.of(DeclareTargetEffect.of(TargetPredicates.creature()),
+                                new ReturnToHandEffect(Subjects.allOf(
+                                        Subjects.blockersOf(Subjects.target(), new PermanentIsCreaturePredicate()),
+                                        Subjects.blockedBy(Subjects.target(), new PermanentIsCreaturePredicate())))),
                         TargetFilters.creature()).withManaCost("{W}{U}"),
                 new ChooseOneEffect.ChooseOneOption(
                         "Error - Counter target multicolored spell",

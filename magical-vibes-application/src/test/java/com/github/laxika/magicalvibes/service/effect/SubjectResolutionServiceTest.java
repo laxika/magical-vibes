@@ -226,6 +226,105 @@ class SubjectResolutionServiceTest extends BaseCardTest {
     }
 
     @Nested
+    @DisplayName("blockedBy(blockers, filter)")
+    class BlockedBy {
+
+        private Permanent attacker(Player controller) {
+            Permanent attacker = addCreatureReady(controller, new GrizzlyBears());
+            attacker.setAttacking(true);
+            return attacker;
+        }
+
+        @Test
+        @DisplayName("Names each matching creature a named permanent is blocking, and no other")
+        void creaturesTheNamedPermanentBlocks() {
+            Permanent blockedAttacker = attacker(player1);
+            Permanent otherAttacker = attacker(player1);
+            Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+            blocker.setBlocking(true);
+            blocker.addBlockingTargetId(blockedAttacker.getId());
+
+            assertThat(permanents(entry(player1, blocker.getId(), null),
+                    Subjects.blockedBy(target(), new PermanentIsCreaturePredicate())))
+                    .containsExactly(blockedAttacker)
+                    .doesNotContain(otherAttacker, blocker);
+        }
+
+        @Test
+        @DisplayName("Names nothing for a named permanent that is not blocking")
+        void nothingForANonBlocker() {
+            Permanent attacker = attacker(player1);
+            Permanent bystander = addCreatureReady(player2, new GrizzlyBears());
+
+            assertThat(permanents(entry(player1, bystander.getId(), null),
+                    Subjects.blockedBy(target(), new PermanentTruePredicate()))).isEmpty();
+            assertThat(permanents(entry(player1, attacker.getId(), null),
+                    Subjects.blockedBy(target(), new PermanentTruePredicate()))).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Joined with blockersOf, names both sides of the named creature's blocks once each")
+        void bothSidesOfTheBlock() {
+            Permanent attacker = attacker(player1);
+            Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+            blocker.setBlocking(true);
+            blocker.addBlockingTargetId(attacker.getId());
+
+            assertThat(permanents(entry(player1, attacker.getId(), null), Subjects.allOf(
+                    Subjects.blockersOf(target(), new PermanentIsCreaturePredicate()),
+                    Subjects.blockedBy(target(), new PermanentIsCreaturePredicate()))))
+                    .containsExactly(blocker);
+            assertThat(permanents(entry(player1, blocker.getId(), null), Subjects.allOf(
+                    Subjects.blockersOf(target(), new PermanentIsCreaturePredicate()),
+                    Subjects.blockedBy(target(), new PermanentIsCreaturePredicate()))))
+                    .containsExactly(attacker);
+        }
+    }
+
+    @Nested
+    @DisplayName("attachedTo(attachments, filter)")
+    class AttachedTo {
+
+        @Test
+        @DisplayName("Names the permanent a named Aura is attached to while it matches the filter")
+        void hostOfTheNamedAttachment() {
+            Permanent host = addCreatureReady(player2, new GrizzlyBears());
+            Permanent aura = attach(player1, new Pacifism(), host);
+            StackEntry entry = entry(player1, aura.getId(), null);
+
+            assertThat(permanents(entry, Subjects.attachedTo(target(), new PermanentIsCreaturePredicate())))
+                    .containsExactly(host);
+            assertThat(permanents(entry, Subjects.attachedTo(target(), new PermanentIsLandPredicate()))).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Names what a named attachment that left was attached to as it last existed")
+        void hostOfADepartedAttachment() {
+            Permanent host = addCreatureReady(player2, new GrizzlyBears());
+            Permanent equipment = attach(player2, new Bonesplitter(), host);
+            StackEntry entry = entry(player1, equipment.getId(), null);
+            leaveBattlefield(equipment);
+
+            assertThat(permanents(entry, Subjects.attachedTo(target(), new PermanentTruePredicate())))
+                    .containsExactly(host);
+        }
+
+        @Test
+        @DisplayName("Names nothing for an unattached permanent or a host that left")
+        void nothingWithoutAHostOnTheBattlefield() {
+            Permanent unattached = addCreatureReady(player2, new Bonesplitter());
+            Permanent host = addCreatureReady(player2, new GrizzlyBears());
+            Permanent equipment = attach(player2, new Bonesplitter(), host);
+            StackEntry hostLeft = entry(player1, equipment.getId(), null);
+            leaveBattlefield(host);
+
+            assertThat(permanents(entry(player1, unattached.getId(), null),
+                    Subjects.attachedTo(target(), new PermanentTruePredicate()))).isEmpty();
+            assertThat(permanents(hostLeft, Subjects.attachedTo(target(), new PermanentTruePredicate()))).isEmpty();
+        }
+    }
+
+    @Nested
     @DisplayName("attachedToPlayers(players, filter)")
     class AttachedToPlayers {
 

@@ -142,9 +142,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
     record AuraGraft(UUID auraPermanentId) implements PermanentChoiceContext {}
 
-    /** Glamer Spinners: move every Aura in {@code auraPermanentIds} onto the chosen permanent. */
-    record AttachAllAurasToAnotherPermanent(List<UUID> auraPermanentIds) implements PermanentChoiceContext {}
-
     /**
      * Stonehewer Giant and Quest for the Holy Relic: attach the just-placed Equipment
      * {@code equipmentPermanentId} to the chosen creature. When {@code shuffleLibraryAfterAttach} is set,

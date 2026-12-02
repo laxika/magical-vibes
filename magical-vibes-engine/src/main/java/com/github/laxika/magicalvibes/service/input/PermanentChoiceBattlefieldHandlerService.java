@@ -516,32 +516,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
-    public void handleAttachAllAurasToAnotherPermanent(GameData gameData, UUID permanentId,
-                                                       PermanentChoiceContext.AttachAllAurasToAnotherPermanent ctx) {
-        Permanent newTarget = gameQueryService.findPermanentById(gameData, permanentId);
-        if (newTarget == null) {
-            throw new IllegalStateException("Target permanent no longer exists");
-        }
-
-        for (UUID auraId : ctx.auraPermanentIds()) {
-            Permanent aura = gameQueryService.findPermanentById(gameData, auraId);
-            if (aura == null) {
-                continue;
-            }
-            durationClock.sourceUnattached(gameData, aura.getId());
-            aura.setAttachedTo(permanentId);
-            // CR 613.7e: an Aura receives a new timestamp each time it becomes attached.
-            aura.setTimestamp(gameData.nextTimestamp());
-            gameLogService.append(gameData, GameLog.cardTextCard(aura.getCard(), " is now attached to ", newTarget.getCard(), "."));
-            gameData.rulesEvents.occur(new AttachmentEvent.AuraAttached(aura, permanentId));
-        }
-
-        // A moved control Aura (e.g. Control Magic) grants control of its new host to the Aura's controller.
-        creatureControlService.recomputeControl(gameData, newTarget);
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
     public void handleReattachSourceAuraAfterSacrifice(GameData gameData, UUID permanentId,
                                                        PermanentChoiceContext.ReattachSourceAuraAfterSacrifice ctx) {
         Permanent aura = gameQueryService.findPermanentById(gameData, ctx.auraPermanentId());

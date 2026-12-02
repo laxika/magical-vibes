@@ -37,6 +37,8 @@ subject)`, which rejects a subject with `needsStackEntry()`. Its rules:
 1. **Only a target variant declares a target.** An effect derives `targetSpec()` from its subject, so declaration and resolution
    cannot disagree. Targets are chosen as the object goes on the stack (CR 115.1). As it resolves, an illegal target is not affected
    and a part that needs information about it does nothing (CR 608.2b). A subject that is not a target never makes anything fizzle.
+   A subject relative to a target (`blockersOf` / `blockedBy` / `attachmentsOf` / `attachedTo` / `controllerOf` over `target()`)
+   only reads it; when no step of the ability acts on the target itself, a `DeclareTargetEffect` step declares it (entry 16 C19).
 2. **A reference reads current information, else last-known information** (CR 608.2h). "Its controller" of a creature that died is
    the controller it last had.
 3. **Nothing is done to an object that left** (CR 608.2h, CR 609.3); a permanent that left and came back is a new object (CR 400.7).
@@ -428,7 +430,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 - Permanent subjects beyond Design's list: `allTargets()`, `targetDeclaredElsewhere()`, `departedThisWay(kind)` (duplicated as last
   known), `picked()`, `paidAsCost()` (spell tap costs too; copies carry them, CR 707.10), `convokedThisSpell()`, `lastAttachedCreature()`
   (only where a ruling says so; plain `attached()` names nothing once the source left, CR 608.2h, 704.5m), `attachmentsOf(...)`,
-  `blockersOf(blocked, filter)` ("creatures you control blocking that creature", entry 16 P14), `triggeringAll()`, `granter()`.
+  `blockersOf(blocked, filter)` ("creatures you control blocking that creature", entry 16 P14), `blockedBy(blockers, filter)`
+  ("creatures blocked by target creature"; with `blockersOf` under `allOf`, "blocking or blocked by"), `attachedTo(attachments,
+  filter)` ("the creature it was attached to", the attachment read as it last existed once it left; entry 16 C19),
+  `triggeringAll()`, `granter()`.
 - Player subjects: `ownersOf(CardSubject)`, `acceptedPlayers()`, `targetPlayerChosenAtRandom()`, `playersThisWay(kind, CardPredicate |
   PermanentPredicate)`, `matching(players, PlayerPredicate)`, `player(UUID)` (engine-built steps about a player an earlier part of
   the resolution fixed, entry 16 C2).

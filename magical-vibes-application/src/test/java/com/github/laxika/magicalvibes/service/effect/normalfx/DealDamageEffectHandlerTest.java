@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.rules.DamageDealtEvent;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import org.junit.jupiter.api.BeforeEach;
@@ -822,6 +823,32 @@ class DealDamageEffectHandlerTest extends AbstractDamageHandlerTest {
             assertThat(elves.getMarkedDamage()).isEqualTo(2);
             assertDamageToPermanent(bears, 2, player1Id, pyroCard, null);
             assertDamageToPermanent(elves, 2, player1Id, pyroCard, null);
+        }
+
+        @Test
+        @DisplayName("Damage to what the target is attached to hits the host the departed target last had")
+        void damagesTheHostOfADepartedAttachment() {
+            Card unforgeCard = createCard("Unforge");
+            Permanent host = addPermanent(player2Id, createCreature("Grizzly Bears", 2, 2));
+            Permanent equipment = new Permanent(createCard("Skullclamp"));
+            equipment.setAttachedTo(host.getId());
+            gd.departedPermanentSnapshots.put(equipment.getCard().getId(), equipment);
+            StackEntry entry = createEntry(unforgeCard, player1Id, equipment.getId());
+
+            stubDamagePreventable();
+            stubDamageFromSourceNotPrevented();
+            stubNoDamageMultiplier();
+            when(gameQueryService.isCreature(eq(gd), any(Permanent.class))).thenReturn(true);
+            when(gameQueryService.findPermanentController(eq(gd), eq(host.getId()))).thenReturn(player2Id);
+            when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
+            when(gameQueryService.findPermanentById(gd, equipment.getId())).thenReturn(null);
+            stubNoKeywordsOnSource(entry);
+
+            handler.resolve(gd, entry, DealDamageEffect.to(
+                    Subjects.attachedTo(Subjects.target(), new PermanentIsCreaturePredicate()), 2));
+
+            assertThat(host.getMarkedDamage()).isEqualTo(2);
+            assertDamageToPermanent(host, 2, player1Id, unforgeCard, null);
         }
 
         @Test
