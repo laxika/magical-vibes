@@ -103,7 +103,6 @@ class PendingInteractionContractTest {
             PendingTruthOrTaleCardChoice.class,
             PendingWhimsOfTheFates.class,
             PendingValkiHandExileChoice.class,
-            PendingInteraction.RevealedFreeCastGroup.class,
             PendingInteraction.RippleFreeCastGroup.class,
             PendingInteraction.LandManaDrainContinuation.class,
             com.github.laxika.magicalvibes.model.PendingLibraryRevealRemainder.class,

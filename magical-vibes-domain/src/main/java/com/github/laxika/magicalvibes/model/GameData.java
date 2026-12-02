@@ -1151,11 +1151,6 @@ public class GameData {
      */
     public StackEntry resolvedMayTargetingEntry;
     public Integer chosenXValue;
-    /**
-     * The player whose library shuffles once the free cast that is currently being set up has put its
-     * spell on the stack ("may cast that card without paying its mana cost. Then the player shuffles").
-     */
-    public UUID libraryToShuffleAfterFreeCast;
     /** Target awaiting a resolution-time damage-allocation answer for a divided damage effect. */
     public UUID pendingDividedDamageTargetId;
     public PendingAbilityCounterCostActivation pendingAbilityCounterCostActivation;
@@ -10234,7 +10229,6 @@ public class GameData {
                 ? copy.pendingEffectResolutionEntry
                 : (this.resolvedMayTargetingEntry != null ? new StackEntry(this.resolvedMayTargetingEntry) : null);
         copy.chosenXValue = this.chosenXValue;
-        copy.libraryToShuffleAfterFreeCast = this.libraryToShuffleAfterFreeCast;
         copy.pendingDividedDamageTargetId = this.pendingDividedDamageTargetId;
         copy.pendingAbilityCounterCostActivation = this.pendingAbilityCounterCostActivation;
         copy.chosenCostCounterType = this.chosenCostCounterType;

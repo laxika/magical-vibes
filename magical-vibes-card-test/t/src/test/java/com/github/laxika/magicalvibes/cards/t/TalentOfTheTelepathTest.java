@@ -59,7 +59,7 @@ class TalentOfTheTelepathTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 6); // {2}{U}{U} plus Thalia's {1}, then {1} for Counsel
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.stack).anyMatch(se -> se.getCard() == counsel);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
@@ -86,7 +86,7 @@ class TalentOfTheTelepathTest extends BaseCardTest {
         castTalentTargetingOpponent();
 
         int handBefore = gd.playerHands.get(player1.getId()).size();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
         harness.assertNotInGraveyard(player2, "Counsel of the Soratami");
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(6);
         harness.passBothPriorities(); // resolve Counsel of the Soratami
@@ -106,7 +106,7 @@ class TalentOfTheTelepathTest extends BaseCardTest {
 
         castTalentTargetingOpponent();
 
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
 
         harness.handlePermanentChosen(player1, bearsId);
@@ -122,7 +122,7 @@ class TalentOfTheTelepathTest extends BaseCardTest {
         harness.setLibrary(player2, topSeven(new CounselOfTheSoratami()));
 
         castTalentTargetingOpponent();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(7);
         assertThat(gd.playerGraveyards.get(player2.getId()))
@@ -137,7 +137,7 @@ class TalentOfTheTelepathTest extends BaseCardTest {
         castTalentTargetingOpponent();
 
         int handBefore = gd.playerHands.get(player1.getId()).size();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -154,8 +154,8 @@ class TalentOfTheTelepathTest extends BaseCardTest {
         castTalentTargetingOpponent();
 
         int handBefore = gd.playerHands.get(player1.getId()).size();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -174,16 +174,12 @@ class TalentOfTheTelepathTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A mandatory sacrifice cost cannot be waived by casting for free")
+    @DisplayName("A spell whose mandatory sacrifice cost can't be paid isn't offered")
     void cannotCastFieryConclusionWithoutCreatureToSacrifice() {
         harness.setLibrary(player2, topSeven(new FieryConclusion()));
         harness.addToBattlefield(player2, new GrizzlyBears());
 
         castTalentTargetingOpponent();
-
-        if (gd.interaction.isAwaitingInput()) {
-            harness.handleMayAbilityChosen(player1, true);
-        }
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -192,16 +188,17 @@ class TalentOfTheTelepathTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Attempting an uncastable spell does not spend the allowed cast")
+    @DisplayName("A spell with no legal target isn't offered, and another revealed spell still may be cast")
     void uncastableSpellDoesNotPreventCastingAnotherRevealedSpell() {
         harness.setLibrary(player2, topSeven(new ReaveSoul(), new CounselOfTheSoratami()));
 
         castTalentTargetingOpponent();
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        PendingInteraction.LibrarySearch offer =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(offer.params().cards()).extracting(Card::getName).containsExactly("Counsel of the Soratami");
         int handBefore = gd.playerHands.get(player1.getId()).size();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 2);
@@ -228,7 +225,7 @@ class TalentOfTheTelepathTest extends BaseCardTest {
 
         castTalentTargetingOpponent();
         int handBefore = gd.playerHands.get(player1.getId()).size();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.passBothPriorities();
 
@@ -243,8 +240,8 @@ class TalentOfTheTelepathTest extends BaseCardTest {
 
         castTalentTargetingOpponent();
         int handBefore = gd.playerHands.get(player1.getId()).size();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, -1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 2);
@@ -261,7 +258,7 @@ class TalentOfTheTelepathTest extends BaseCardTest {
         UUID fountainId = harness.getPermanentId(player2, "Fountain of Youth");
 
         castTalentTargetingOpponent();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
 
         // Fuse applies only from a hand (CR 702.102a), so only the halves are offered.
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
@@ -287,7 +284,7 @@ class TalentOfTheTelepathTest extends BaseCardTest {
         harness.setLibrary(player2, topSeven(wearTear));
 
         castTalentTargetingOpponent();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(wearTear.getId()));
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(wearTear).hasSize(7);
@@ -295,15 +292,15 @@ class TalentOfTheTelepathTest extends BaseCardTest {
 
     @Test
     @CardUsed({RuleOfLaw.class})
-    @DisplayName("Under Rule of Law the revealed spell can't be cast after Talent itself, and it goes to the graveyard")
+    @DisplayName("Under Rule of Law the revealed spell can't be cast after Talent itself, so it isn't offered and goes to the graveyard")
     void ruleOfLawStopsTheFreeCast() {
         harness.addToBattlefield(player1, new RuleOfLaw());
         harness.setLibrary(player2, topSeven(new CounselOfTheSoratami()));
 
         castTalentTargetingOpponent();
         int handBefore = gd.playerHands.get(player1.getId()).size();
-        harness.handleMayAbilityChosen(player1, true);
 
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player2, "Counsel of the Soratami");
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(7);
@@ -321,7 +318,7 @@ class TalentOfTheTelepathTest extends BaseCardTest {
         harness.setHand(player1, new ArrayList<>(List.of(new TalentOfTheTelepath())));
         harness.addMana(player1, ManaColor.BLUE, 5);
         harness.castAndResolveSorcery(player1, 0, player2.getId());
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, player2.getId());

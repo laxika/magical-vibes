@@ -110,6 +110,11 @@ package com.github.laxika.magicalvibes.model;
  *   <li>{@link #FLIP}: the number of flips the flipping player won, or of coins that came up heads where no player
  *       wins or loses the flips (CR 705.2) ({@code FlipUntilLoseEffect}), nothing, the flipping player: "put a +1/+1
  *       counter on this creature for each flip you won", "if you won five flips this way".</li>
+ *   <li>{@link #CAST}: the number of spells cast during the resolution (CR 608.2g), those spells' cards, their casters:
+ *       a {@code CastCardEffect} step records nothing as it begins, and every spell that becomes cast while the entry
+ *       resolves or is paused mid-resolution (CR 601.2i) adds to it, its offer answered (a library cast's choice, an
+ *       exile or graveyard offer, the targets and costs that follow) before the next step resolves: "if you don't
+ *       cast it" is {@code NotCondition(HappenedThisWay(CAST))}.</li>
  * </ul>
  *
  * <p>A later step may read a step only if that step finishes before the next one starts (CR 608.2c): its handler never
@@ -188,5 +193,6 @@ public enum StepKind {
     SEARCH,
     BID,
     ATTACH,
-    FLIP
+    FLIP,
+    CAST
 }

@@ -30,11 +30,11 @@ class ChaosWandTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        PendingInteraction.LibrarySearch search =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search).isNotNull();
-        assertThat(search.params().targetPlayerId()).isEqualTo(player2.getId());
-        assertThat(search.params().cards()).extracting(Card::getName).containsExactly("Divination");
+        PendingInteraction.MayAbilityChoice offer =
+                gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
+        assertThat(offer).isNotNull();
+        assertThat(offer.playerId()).isEqualTo(player1.getId());
+        assertThat(offer.description()).contains("Divination");
         assertThat(gd.playerDecks.get(player2.getId()))
                 .extracting(Card::getName).containsExactly("Colossal Dreadmaw");
     }
@@ -45,7 +45,7 @@ class ChaosWandTest extends BaseCardTest {
         activateWithLibrary(List.of(new Forest(), new Divination()));
 
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Divination")
                 && entry.getEntryType() == StackEntryType.SORCERY_SPELL
@@ -60,7 +60,7 @@ class ChaosWandTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Forest()));
 
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, "Target player discards a card");
@@ -87,7 +87,7 @@ class ChaosWandTest extends BaseCardTest {
         activateWithLibrary(List.of(new Forest(), new Divination()));
 
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, -1);
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Divination"));
         assertThat(gd.playerDecks.get(player2.getId()))
@@ -129,7 +129,7 @@ class ChaosWandTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
 
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
@@ -146,7 +146,7 @@ class ChaosWandTest extends BaseCardTest {
         harness.setHand(player1, List.of(payment));
 
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(spell.getId())
                 && gd.playerHands.get(player1.getId()).contains(payment));
@@ -193,7 +193,7 @@ class ChaosWandTest extends BaseCardTest {
         activateWithLibrary(List.of(skipped, spell, later));
 
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();

@@ -395,7 +395,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   SEARCH (`HappenedThisWay.searched()`, `toACard(SEARCH, filter)`, `AmountThisWay.searchedManaValue()`, `Subjects.foundThisWay()`), SEEK
   (`SeekLibraryEffect`), CONJURE (`ConjureCardsEffect`, the drafts), VOTE (`VoteEffect`, `VoteResult`, `VotesFor`, `VotesReceived`,
   `Subjects.mostVoted()` / `votedFor()` / `mostVotedCards()` / `playersWithNoVotes()`), BID (`BidLifeEffect`), ATTACH, FLIP
-  (`FlipUntilLoseEffect`), PAY_ENERGY, PAY_LIFE, and MANIFEST (manifest dread, `CloakTopCardOfControllerLibraryEffect`). `ProliferateEffect`
+  (`FlipUntilLoseEffect`), CAST (a `CastCardEffect` step records nothing as it begins and every spell cast while the entry resolves or
+  waits mid-resolution adds to it, `SpellEvents`; "if you don't cast it" is `NotCondition(HappenedThisWay.cast())`, entry 16 C17), PAY_ENERGY, PAY_LIFE, and MANIFEST (manifest dread, `CloakTopCardOfControllerLibraryEffect`). `ProliferateEffect`
   is a PUT_COUNTERS step; `HappenedThisWay.toAPlayer(kind, PlayerRelation)`; `AmountThisWay.milledManaValue()` (CR 701.17c),
   `chosenManaValue()`, `revealedCards(filter)`, `revealedManaValue()`.
 - MILL finds each milled card in the public zone it went to, exile under a replacement included (CR 701.17c): "for each creature
@@ -480,7 +481,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `PutCardsIntoLibraryEffect.onBottomInRandomOrder(revealedThisWay())`, entry 16 C9; `.castBy`; `.ifNotCast(X)`, entry 16 C10: "you may
   cast it. If you don't, X" over an exiled card, offered for its mana cost (CR 601.2h, 608.2g), X put next when nothing was cast, a
   land, a decline, no legal target or an unpaid cost: `ExileTopCardOfOwnLibraryEffect.of(p)` + `.of(cardsThisWay(EXILE)).ifNotCast(X)`,
-  Chandra, Torch of Defiance and Vaan, Street Thief; `ExileResolutionCastSupport` answers it), `CastCardWithoutPayingManaCostIfAbleEffect`,
+  Chandra, Torch of Defiance and Vaan, Street Thief; `ExileResolutionCastSupport` answers it; entry 16 C17: any cast records CAST,
+  so "if you don't cast it" after a library cast is `ConditionalEffect(NotCondition(HappenedThisWay.cast()), X)`, Yennett; "up to two
+  … from among them" is a second offer, in a `ConditionalEffect` for spell mastery, the caster choosing the order, CR 608.2g, Talent of the
+  Telepath, whose rest go to the graveyard by `PutExiledCardsIntoOwnersGraveyardEffect(revealedThisWay())`), `CastCardWithoutPayingManaCostIfAbleEffect`,
   `MayCastAnySpellFromHandWithoutPayingManaCostEffect` (`anyNumber`, `upTo`, `orElse`),
   `CopyImprintedCardAndMayCastCopyEffect.of(cards)` (`.castingUpTo`, `.castingAnyNumber`), `ExileTopCardsAndMayCastSpellsEffect`
   (`controllerMayPlayUpTo`, CR 305.2, 305.3). A producer of the free-cast queue offers each card through

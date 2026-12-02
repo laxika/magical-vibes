@@ -35,7 +35,7 @@ class GrMaSarumansFootmanTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Combat damage searches the damaged player's library")
+    @DisplayName("Combat damage exiles from the damaged player's library and offers the spell found")
     void combatDamageSearchesDamagedPlayersLibrary() {
         Card skipped = new ElvishMystic();
         Card spell = new NightsWhisper();
@@ -43,11 +43,11 @@ class GrMaSarumansFootmanTest extends BaseCardTest {
 
         attackWithGrima();
 
-        PendingInteraction.LibrarySearch search =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search).isNotNull();
-        assertThat(search.params().targetPlayerId()).isEqualTo(player2.getId());
-        assertThat(search.params().cards()).containsExactly(spell);
+        PendingInteraction.MayAbilityChoice offer =
+                gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
+        assertThat(offer).isNotNull();
+        assertThat(offer.playerId()).isEqualTo(player1.getId());
+        assertThat(offer.description()).contains(spell.getName());
     }
 
     @Test
@@ -58,7 +58,7 @@ class GrMaSarumansFootmanTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(skipped, spell));
 
         attackWithGrima();
-        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(spell.getId())
                 && entry.getEntryType() == StackEntryType.SORCERY_SPELL
@@ -88,7 +88,7 @@ class GrMaSarumansFootmanTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(skipped, spell, untouched));
 
         attackWithGrima();
-        harness.handleCardChosen(player1, -1);
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerDecks.get(player2.getId()).getFirst()).isSameAs(untouched);
         assertThat(gd.playerDecks.get(player2.getId()).subList(1, 3))
@@ -138,7 +138,7 @@ class GrMaSarumansFootmanTest extends BaseCardTest {
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
         attackWithGrima();
-        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(laterSpell, skipped);
         assertThat(gd.findExiledCard(spell.getId())).isNull();

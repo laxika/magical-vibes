@@ -29,19 +29,6 @@ public final class LibraryShuffleHelper {
     }
 
     /**
-     * Shuffles the library recorded in {@code libraryToShuffleAfterFreeCast}, if any. Called once the
-     * free-cast spell has been put on the stack, so shuffle triggers go on the stack above it.
-     */
-    public static void shuffleLibraryPendingAfterFreeCast(GameData gameData) {
-        UUID playerId = gameData.libraryToShuffleAfterFreeCast;
-        if (playerId == null) {
-            return;
-        }
-        gameData.libraryToShuffleAfterFreeCast = null;
-        shuffleLibrary(gameData, playerId);
-    }
-
-    /**
      * Emits the shuffle of {@code shufflingPlayerId}'s library as a rules event, with the controller of the spell or
      * ability resolving now as the one that caused it: the "whenever a player shuffles their library" abilities trigger
      * on it (CR 603.2), and the trigger pipeline hands them to the stack door

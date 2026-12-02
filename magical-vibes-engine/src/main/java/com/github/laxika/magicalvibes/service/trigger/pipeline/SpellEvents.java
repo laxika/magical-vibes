@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.EmpowerNextCreatureSpellThisTurnEffect;
 import com.github.laxika.magicalvibes.model.event.GameEventAudience;
@@ -89,6 +91,20 @@ public class SpellEvents {
     }
 
     /**
+     * A spell cast while a spell or ability resolves, or while its resolution waits on a choice, is cast during that
+     * resolution (CR 608.2g): it adds to the resolving entry's {@link StepKind#CAST} outcome, which a
+     * {@code CastCardEffect} step began as nothing, so "if you don't cast it" reads it.
+     */
+    private static void recordCastDuringResolution(GameData gameData, Card spellCard, UUID castingPlayerId) {
+        StackEntry resolving = gameData.resolvingEntry != null
+                ? gameData.resolvingEntry : gameData.pendingEffectResolutionEntry;
+        if (resolving != null) {
+            resolving.addToStep(StepKind.CAST,
+                    StepOutcome.ofObjects(List.of(spellCard.getId()), List.of(castingPlayerId)));
+        }
+    }
+
+    /**
      * {@code spellCard} became cast (CR 601.2i) by {@code castingPlayerId} from {@code castZone} ({@code
      * exiledFrom} its exile entry as it left exile, naming the permanent and copy effect it was exiled with, if any),
      * face down when {@code castFaceDown}. The cast
@@ -98,6 +114,7 @@ public class SpellEvents {
      */
     public void cast(GameData gameData, Card spellCard, UUID castingPlayerId, Zone castZone,
                      ExiledCardEntry exiledFrom, boolean castFaceDown) {
+        recordCastDuringResolution(gameData, spellCard, castingPlayerId);
         applyNextSpellRiders(gameData, spellCard, castingPlayerId, castFaceDown);
         if (!gameData.wasArtifactSpellWhenCastThisTurn(spellCard.getId())
                 && gameQueryService.cardHasType(spellCard, CardType.ARTIFACT, gameData, castingPlayerId)) {

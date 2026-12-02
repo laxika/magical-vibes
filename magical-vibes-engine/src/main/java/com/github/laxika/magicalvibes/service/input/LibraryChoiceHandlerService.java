@@ -492,12 +492,6 @@ public class LibraryChoiceHandlerService
                 return;
             }
 
-            if (destination == LibrarySearchDestination.CAST_WITHOUT_PAYING_AND_SHUFFLE_LIBRARY) {
-                handleCastWithoutPayingAndShuffleLibraryChoice(gameData, player, cardIndex,
-                        canFailToFind, searchCards, sourceCards, deck, deckOwnerId);
-                return;
-            }
-
             if (destination == LibrarySearchDestination.DISCOVER) {
                 handleDiscoverChoice(gameData, player, cardIndex, searchCards, sourceCards, deck,
                         librarySearch.discoverValue());
@@ -2067,8 +2061,6 @@ public class LibraryChoiceHandlerService
                 case GRAVEYARD -> "into their graveyard";
                 case SPHINX_AMBASSADOR -> throw new IllegalStateException("SPHINX_AMBASSADOR should be handled earlier");
                 case CAST_WITHOUT_PAYING -> throw new IllegalStateException("CAST_WITHOUT_PAYING should be handled earlier");
-                case CAST_WITHOUT_PAYING_AND_SHUFFLE_LIBRARY -> throw new IllegalStateException(
-                        "CAST_WITHOUT_PAYING_AND_SHUFFLE_LIBRARY should be handled earlier");
                 case DISCOVER -> throw new IllegalStateException("DISCOVER should be handled earlier");
                 case CAST_ONE_AND_PUT_OTHER_INTO_HAND -> throw new IllegalStateException(
                         "CAST_ONE_AND_PUT_OTHER_INTO_HAND should be handled earlier");
@@ -4863,44 +4855,6 @@ public class LibraryChoiceHandlerService
                 cast.ownerId(), Set.of(adventure ? SpellFace.ADVENTURE : SpellFace.CARD));
     }
 
-    private void handleCastWithoutPayingAndShuffleLibraryChoice(
-            GameData gameData, Player player, int cardIndex, boolean canFailToFind,
-            List<Card> searchCards, List<Card> sourceCards, List<Card> deck, UUID deckOwnerId) {
-        Card chosenCard = null;
-        if (cardIndex == -1) {
-            if (!canFailToFind) {
-                throw new IllegalStateException("Cannot fail to find with an unrestricted search");
-            }
-        } else {
-            if (cardIndex < 0 || cardIndex >= searchCards.size()) {
-                throw new IllegalStateException("Invalid card index: " + cardIndex);
-            }
-            Card picked = searchCards.get(cardIndex);
-            String refusal = freeCastRefusal(gameData, player.getId(), picked);
-            if (refusal == null) {
-                chosenCard = picked;
-                UUID chosenCardId = chosenCard.getId();
-                sourceCards.removeIf(card -> card.getId().equals(chosenCardId));
-            } else {
-                gameLogService.append(gameData, GameLog.cardThen(picked, refusal + " and stays in the library."));
-            }
-        }
-
-        if (!sourceCards.isEmpty()) {
-            deck.addAll(sourceCards);
-        }
-
-        if (chosenCard == null) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, deckOwnerId);
-            finishSearchAndResume(gameData);
-            return;
-        }
-        // The shuffle follows the cast: the spell and its targets are chosen first and the shuffle
-        // triggers then go on the stack above the spell.
-        gameData.libraryToShuffleAfterFreeCast = deckOwnerId;
-        castCardWithoutPaying(gameData, player, chosenCard, IfNotCast.LIBRARY_SHUFFLED_IN, deckOwnerId);
-    }
-
     private void handleExileAndMayCastWithoutPayingChoice(GameData gameData, Player player,
                                                            int cardIndex, boolean canFailToFind,
                                                            List<Card> searchCards,
@@ -5495,7 +5449,6 @@ public class LibraryChoiceHandlerService
 
         spellEvents.cast(gameData, card, ctx.controllerId(), ctx.sourceZone());
         checkDiscoverTriggers(gameData, ctx.controllerId(), ctx.discoverValue());
-        LibraryShuffleHelper.shuffleLibraryPendingAfterFreeCast(gameData);
         finishSearchAndResume(gameData);
     }
 
@@ -5828,7 +5781,6 @@ public class LibraryChoiceHandlerService
 
         spellEvents.cast(gameData, castCard, playerId, sourceZone);
         checkDiscoverTriggers(gameData, playerId, discoverValue);
-        LibraryShuffleHelper.shuffleLibraryPendingAfterFreeCast(gameData);
         // The free spell now sits on the stack, but the ability that cast it is still parked
         // mid-resolution. Only the shared tail drains that park; a bare view invalidation leaves it
         // dangling, which strands any later effect on the same ability and wedges
@@ -5929,7 +5881,6 @@ public class LibraryChoiceHandlerService
         gameLogService.append(gameData, GameLog.cardThen(card, " can't be cast: its cost increase isn't paid."
                 + destination));
         checkDiscoverTriggers(gameData, player.getId(), discoverValue);
-        LibraryShuffleHelper.shuffleLibraryPendingAfterFreeCast(gameData);
         finishSearchAndResume(gameData);
     }
 

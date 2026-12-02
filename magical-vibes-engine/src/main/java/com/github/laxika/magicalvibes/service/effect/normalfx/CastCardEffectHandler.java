@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
@@ -62,6 +64,8 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         CastCardEffect castEffect = (CastCardEffect) effect;
         UUID controllerId = entry.getControllerId();
+        // The cast step's result: each spell cast while this resolution waits on the offer adds to it (SpellEvents).
+        entry.recordStep(StepKind.CAST, StepOutcome.NONE);
 
         if (castEffect.cards() != null) {
             offerNamedCards(gameData, entry, castEffect);

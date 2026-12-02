@@ -30,13 +30,13 @@ class DazzlingSphinxTest extends BaseCardTest {
         sphinx.setAttacking(true);
         resolveCombat();
 
-        PendingInteraction.LibrarySearch search =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search).isNotNull();
-        assertThat(search.params().targetPlayerId()).isEqualTo(player2.getId());
-        assertThat(search.params().cards()).containsExactly(divination);
+        PendingInteraction.MayAbilityChoice offer =
+                gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
+        assertThat(offer).isNotNull();
+        assertThat(offer.playerId()).isEqualTo(player1.getId());
+        assertThat(offer.description()).contains(divination.getName());
 
-        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(divination.getId())
                 && entry.getEntryType() == StackEntryType.SORCERY_SPELL
@@ -44,6 +44,7 @@ class DazzlingSphinxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exiled cards stay in exile while the free cast is offered")
     void cardsAreInExileWhileTheFreeCastDecisionIsPending() {
         Card skipped = new DazzlingSphinx();
         Card instant = new Brainstorm();
@@ -60,6 +61,7 @@ class DazzlingSphinxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The instant is cast from exile and the skipped cards go to the bottom of the damaged player's library")
     void instantIsCastFromExileAndSkippedCardsReturnToTheDamagedPlayersLibrary() {
         Card skipped = new DazzlingSphinx();
         Card instant = new Brainstorm();
@@ -69,7 +71,7 @@ class DazzlingSphinxTest extends BaseCardTest {
         Permanent sphinx = addCreatureReady(player1, new DazzlingSphinx());
         sphinx.setAttacking(true);
         resolveCombat();
-        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(untouched, skipped);
         assertThat(gd.stack).anySatisfy(entry -> {
@@ -83,6 +85,7 @@ class DazzlingSphinxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining puts every exiled card below the untouched library")
     void decliningReturnsAllExiledCardsBelowTheUntouchedLibrary() {
         Card skipped = new DazzlingSphinx();
         Card instant = new Brainstorm();
@@ -92,7 +95,7 @@ class DazzlingSphinxTest extends BaseCardTest {
         Permanent sphinx = addCreatureReady(player1, new DazzlingSphinx());
         sphinx.setAttacking(true);
         resolveCombat();
-        harness.handleCardChosen(player1, -1);
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(3);
         assertThat(gd.playerDecks.get(player2.getId()).getFirst()).isSameAs(untouched);
@@ -103,6 +106,7 @@ class DazzlingSphinxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A library without an instant or sorcery is returned without a cast offer")
     void libraryWithoutAnInstantOrSorceryIsReturnedWithoutACastOffer() {
         Card first = new DazzlingSphinx();
         Card second = new DazzlingSphinx();
@@ -119,6 +123,7 @@ class DazzlingSphinxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty library offers no cast and causes no loss")
     void emptyLibraryDoesNotOfferACastOrCauseALoss() {
         harness.setLibrary(player2, List.of());
 

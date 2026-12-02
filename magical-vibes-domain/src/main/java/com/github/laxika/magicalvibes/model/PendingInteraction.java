@@ -120,7 +120,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.StrongholdGambitCardChoice,
         PendingInteraction.TargetedHandCardChoice,
         PendingInteraction.MasterOfPredicamentsCardChoice,
-        PendingInteraction.RevealedFreeCastGroup,
         PendingInteraction.RippleFreeCastGroup,
         PendingInteraction.PutCardsFromHandOnLibraryCardChoice,
         PendingInteraction.PutCardsFromHandOnLibraryDestinationChoice,
@@ -3954,30 +3953,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.CardIndexPick(validIndices, false);
-        }
-    }
-
-    /**
-     * Carry-over state for "reveal the top N cards of target player's library, you may cast up to
-     * {@code castsRemaining} instant or sorcery spells from among them without paying their mana
-     * costs, then that player puts the rest into their graveyard" (Talent of the Telepath).
-     *
-     * <p>The revealed cards are held outside every zone while the casting decisions are made, so
-     * they live here rather than in a library or graveyard; once the offers are exhausted the cards
-     * still held are put into {@code ownerId}'s graveyard. Like
-     * {@link PendingEachPlayerLibraryExile} this is a pure state carrier that never becomes the
-     * active interaction, so its {@code decidingPlayerId()} stays {@code null}.
-     *
-     * @param ownerId        owner of the revealed library; the rest end up in their graveyard
-     * @param casterId       the player who may cast the revealed instants/sorceries
-     * @param heldCards      the revealed cards not yet cast, currently in no zone
-     * @param castsRemaining how many more spells may still be cast from among them
-     */
-    record RevealedFreeCastGroup(UUID ownerId, UUID casterId, java.util.List<Card> heldCards,
-                                 int castsRemaining) implements PendingInteraction {
-
-        public RevealedFreeCastGroup {
-            heldCards = java.util.List.copyOf(heldCards);
         }
     }
 

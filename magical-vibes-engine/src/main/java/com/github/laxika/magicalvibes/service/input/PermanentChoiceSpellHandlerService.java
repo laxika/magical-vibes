@@ -329,8 +329,6 @@ public class PermanentChoiceSpellHandlerService {
         }
 
         checkDiscoverTriggers(gameData, lct);
-        com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper
-                .shuffleLibraryPendingAfterFreeCast(gameData);
 
         if (!gameData.interaction.isAwaitingInput()) {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);

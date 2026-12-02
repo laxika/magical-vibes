@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -24,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class SpellshiftTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Declining the free cast counters the target and shuffles the revealed cards back")
     void decliningTheFreeCastCountersTheTargetAndShufflesTheRevealedCards() {
         DawnCharm target = new DawnCharm();
         Calciderm nonmatching = new Calciderm();
@@ -35,7 +37,7 @@ class SpellshiftTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).extracting(Card::getName).containsExactly("Harmonize");
-        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonmatching, found);
 
         harness.handleCardChosen(player1, -1);
 
@@ -45,6 +47,7 @@ class SpellshiftTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Accepting casts the found spell for its controller and the rest stay in the shuffled library")
     void acceptingTheFreeCastCastsTheFoundSpellAndShufflesTheOtherRevealedCards() {
         DawnCharm target = new DawnCharm();
         Calciderm nonmatching = new Calciderm();
@@ -62,6 +65,7 @@ class SpellshiftTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no instant or sorcery revealed the target is still countered")
     void noInstantOrSorceryIsFoundAndTheTargetIsStillCountered() {
         DawnCharm target = new DawnCharm();
         Calciderm nonmatching = new Calciderm();
@@ -74,6 +78,7 @@ class SpellshiftTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty library still counters the target")
     void emptyLibraryStillCountersTheTarget() {
         DawnCharm target = new DawnCharm();
         castSpellshift(target, List.of());
@@ -85,6 +90,7 @@ class SpellshiftTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The reveal stops at the first instant; one that can't be cast isn't offered and is shuffled back")
     void revealStopsAtTheFirstInstantEvenWhenItCannotBeCast() {
         DawnCharm target = new DawnCharm();
         Calciderm nonmatching = new Calciderm();
@@ -93,16 +99,8 @@ class SpellshiftTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Calciderm());
         castSpellshift(target, List.of(nonmatching, found, unrevealed));
 
-        PendingInteraction.LibrarySearch search =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search).isNotNull();
-        assertThat(search.params().cards()).containsExactly(found);
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(unrevealed);
-
-        harness.handleCardChosen(player1, 0);
-
-        assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Dawn Charm");
         assertThat(gd.playerDecks.get(player1.getId()))
                 .containsExactlyInAnyOrder(nonmatching, found, unrevealed);
@@ -110,6 +108,7 @@ class SpellshiftTest extends BaseCardTest {
 
     @Test
     @CardUsed({Spellshift.class, DawnCharm.class, Pongify.class, CosisTrickster.class})
+    @DisplayName("The shuffle waits until the revealed spell has been cast")
     void shuffleWaitsUntilTheRevealedSpellHasBeenCast() {
         Permanent trickster = harness.addToBattlefieldAndReturn(player2, new CosisTrickster());
         Pongify found = new Pongify();
@@ -131,6 +130,7 @@ class SpellshiftTest extends BaseCardTest {
 
     @Test
     @CardUsed({Spellshift.class, DawnCharm.class, CosisTrickster.class})
+    @DisplayName("An empty library is still shuffled, triggering shuffle abilities")
     void emptyLibraryStillShufflesAndTriggersShuffleAbilities() {
         CosisTrickster trickster = new CosisTrickster();
         harness.addToBattlefield(player2, trickster);
@@ -143,6 +143,7 @@ class SpellshiftTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counters a sorcery and its controller casts from their own library")
     void canCounterASorceryAndCastFromItsControllersLibrary() {
         Harmonize target = new Harmonize();
         Harmonize found = new Harmonize();
@@ -166,6 +167,7 @@ class SpellshiftTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A revealed counterspell can target another spell still on the stack")
     void revealedCounterspellCanTargetAnotherSpellStillOnTheStack() {
         DawnCharm remaining = new DawnCharm();
         DawnCharm target = new DawnCharm();
@@ -196,6 +198,7 @@ class SpellshiftTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target a creature spell")
     void cannotTargetACreatureSpell() {
         Calciderm target = new Calciderm();
         harness.forceActivePlayer(player1);

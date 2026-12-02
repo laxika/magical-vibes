@@ -1,40 +1,22 @@
 package com.github.laxika.magicalvibes.model.effect;
 
-import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import java.util.List;
 
 /**
- * Target player exiles cards from the top of their library until a matching card is found. The
- * controller may cast that card without paying its mana cost. The exiled cards that were not cast
- * are then either put on the bottom of that library in a random order (Chaos Wand, Dazzling Sphinx,
- * Gr-Ma Sarumans' Footman) or, when {@code restStaysExiled} is true, left in exile (Strago and Relm).
+ * "Target opponent exiles cards from the top of their library until they exile an instant, sorcery, or creature card.
+ * You may cast that card without paying its mana cost. If you cast a creature spell this way, it gains haste and 'At
+ * the beginning of the end step, sacrifice this creature.'" (Strago and Relm): the cards not cast stay exiled.
  *
- * <p>The no-argument form is the Chaos Wand / Dazzling Sphinx effect and matches instants or
- * sorceries, bottoming the remainder. The predicate form is the Sketch and Lore shape used by Strago
- * and Relm, which also supports creature cards with optional haste and end-step sacrifice; its
- * three-argument constructor leaves the remainder in exile.
+ * <p>Without the creature riders this is {@code ExileCardsFromTopUntilEffect} + {@code CastCardEffect.of(cardsThisWay(
+ * EXILE, filter)).withoutPayingItsManaCost()} (+ {@code PutCardsIntoLibraryEffect.onBottomInRandomOrder(cardsThisWay(
+ * EXILE))} for "put the exiled cards that weren't cast this way on the bottom": Chaos Wand, Dazzling Sphinx, Gríma);
+ * {@code CastCardEffect} has no rider for the permanent a cast creature spell becomes.
  */
 public record RevealTopCardsOfTargetPlayerUntilInstantOrSorceryAndCastEffect(
         CardPredicate predicate,
         boolean grantHaste,
-        boolean sacrificeAtEndStep,
-        boolean restStaysExiled)
+        boolean sacrificeAtEndStep)
         implements CardEffect {
-
-    public RevealTopCardsOfTargetPlayerUntilInstantOrSorceryAndCastEffect() {
-        this(new CardAnyOfPredicate(List.of(
-                new CardTypePredicate(CardType.INSTANT),
-                new CardTypePredicate(CardType.SORCERY))), false, false, false);
-    }
-
-    public RevealTopCardsOfTargetPlayerUntilInstantOrSorceryAndCastEffect(CardPredicate predicate,
-                                                                           boolean grantHaste,
-                                                                           boolean sacrificeAtEndStep) {
-        this(predicate, grantHaste, sacrificeAtEndStep, true);
-    }
 
     @Override
     public TargetSpec targetSpec() {
