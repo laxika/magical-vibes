@@ -260,10 +260,11 @@ class DemilichTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly("Wear — Destroy target artifact");
         harness.handleListChoice(player1, "Wear — Destroy target artifact");
-        assertThat(gd.stack).isEmpty();
+        // Demilich's trigger is still resolving while the copy is cast (CR 608.2g, 608.2n).
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Demilich");
         harness.handlePermanentChosen(player1, fountainId);
 
-        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Wear");
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Wear");
         assertThat(gd.stack.getLast().isCopy()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         harness.passBothPriorities();

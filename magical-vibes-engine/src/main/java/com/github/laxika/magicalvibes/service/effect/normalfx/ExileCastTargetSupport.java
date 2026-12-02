@@ -73,13 +73,14 @@ public class ExileCastTargetSupport {
                 : scheme != null ? scheme : fallbackSourceCard;
         // "If you do" and "if you cast a spell this way" are part of the ability that let the spell be cast (CR
         // 608.2c), so the effect happens as that ability resolves, before anyone can respond to the spell. It
-        // reads what that ability's entry recorded.
+        // reads what that ability's entry recorded. A cast answered after that ability parked for the choice resolves
+        // inside the parked resolution, so the ability still leaves the stack once it finishes (CR 608.2n).
         StackEntry resolving = ReflexiveAbilitySupport.recordFor(gameData,
                 ReflexiveAbilitySupport.resolvingEntryOf(gameData, sourceCard, sourcePermanentId),
                 sourceCard, controllerId, List.of(afterCastEffect), sourceCard.getName() + "'s ability",
                 sourcePermanentId);
         resolving.setNonTargeting(true);
-        effectResolutionService.resolveEffects(gameData, resolving);
+        effectResolutionService.resolveNestedInCurrentResolution(gameData, resolving);
     }
 
     /**

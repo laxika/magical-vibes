@@ -330,9 +330,10 @@ public final class ActionEvents {
         if (completion == null) return;
         var progress = gameData.playerDungeonProgress.get(departedEntry.getControllerId());
         if (progress == null || progress.dungeon() != completion.dungeon() || !progress.isBottomRoom()) return;
-        boolean anotherRoomAbility = gameData.stack.stream().anyMatch(entry ->
-                entry.getControllerId().equals(departedEntry.getControllerId())
-                        && entry.getEffectsToResolve().stream().anyMatch(effect ->
+        // The resolving room ability is still on the stack until its resolution ends (CR 608.2n); it is not another one.
+        boolean anotherRoomAbility = gameData.stack.stream().anyMatch(entry -> entry != departedEntry
+                && entry.getControllerId().equals(departedEntry.getControllerId())
+                && entry.getEffectsToResolve().stream().anyMatch(effect ->
                         effect instanceof com.github.laxika.magicalvibes.model.effect.CompleteDungeonEffect other
                                 && other.dungeon() == completion.dungeon()));
         if (anotherRoomAbility) return;

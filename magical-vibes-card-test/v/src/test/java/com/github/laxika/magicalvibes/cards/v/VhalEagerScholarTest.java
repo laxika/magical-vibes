@@ -235,16 +235,20 @@ class VhalEagerScholarTest extends BaseCardTest {
         Permanent vhal = addCreatureReady(player1, new VhalEagerScholar());
         vhal.setCounterCount(CounterType.STUDY, 2);
         harness.setHand(player1, List.of(new Island()));
-        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+        GrizzlyBears looked = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(looked, new GrizzlyBears(), new GrizzlyBears()));
 
         activateSpecialization(2);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
         assertThat(vhal.getCounterCount(CounterType.STUDY)).isZero();
-        assertThat(gd.stack).isEmpty();
+        // Only the specializing ability itself, still resolving while the cards are looked at (CR 608.2n).
+        assertThat(gd.stack).hasSize(1);
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(com.github.laxika.magicalvibes.model.PendingInteraction.LibraryRevealChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(looked.getId()));
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test

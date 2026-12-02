@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.p.PrisonBreak;
 import com.github.laxika.magicalvibes.cards.t.TidalWarrior;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -14,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({DeadpoolTradingCard.class, TidalWarrior.class, GlimpseTheUnthinkablePlaytest.class})
+@CardUsed({DeadpoolTradingCard.class, TidalWarrior.class, GlimpseTheUnthinkablePlaytest.class, PrisonBreak.class})
 class DeadpoolTradingCardTest extends BaseCardTest {
 
     @Test
@@ -36,6 +37,29 @@ class DeadpoolTradingCardTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.handleMayAbilityChosen(player1, accept);
+    }
+
+    @Test
+    @DisplayName("Exchanging text boxes as Deadpool returns from the graveyard lets the returning spell finish")
+    void exchangeAsAReturningSpellResolvesLetsTheSpellFinish() {
+        DeadpoolTradingCard deadpool = new DeadpoolTradingCard();
+        PrisonBreak prisonBreak = new PrisonBreak();
+        Permanent tidalWarrior = harness.addToBattlefieldAndReturn(player2, new TidalWarrior());
+        harness.setGraveyard(player1, List.of(deadpool));
+        harness.setHand(player1, List.of(prisonBreak));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.castSorcery(player1, 0, deadpool.getId());
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, tidalWarrior.getId());
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertOnBattlefield(player1, "Deadpool, Trading Card");
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(prisonBreak);
     }
 
     @Test

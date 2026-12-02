@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -109,6 +110,7 @@ class ReverberationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Damage is not redirected again when the countered card is returned and cast anew")
     void doesNotRedirectDamageWhenTheSameCardIsReturnedAndRecast() {
         Pyrotechnics pyrotechnics = new Pyrotechnics();
         harness.setHand(player1, List.of(pyrotechnics, new Recall(), new Darkness()));
@@ -123,7 +125,8 @@ class ReverberationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.castAndResolveSorcery(player1, 0, 1);
         harness.handleCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        // Recall's returned cards are chosen together, as one choice.
+        harness.handleMultipleCardsChosen(player1, List.of(pyrotechnics.getId()));
         harness.addMana(player1, ManaColor.RED, 5);
         harness.castSorcery(player1, 0, Map.of(player2.getId(), 4));
         harness.passBothPriorities();

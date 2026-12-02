@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -25,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ArachnePsionicWeaverTest extends BaseCardTest {
 
     @Test
+    @DisplayName("A simulation copy's changes to the prepared reanimated permanent leave the live one untouched")
     void simulationCopyIsolatesPreparedReanimatedPermanent() {
         ArachnePsionicWeaver arachne = new ArachnePsionicWeaver();
         harness.setGraveyard(player1, List.of(arachne));
@@ -36,6 +38,8 @@ class ArachnePsionicWeaverTest extends BaseCardTest {
 
         PendingInteraction.ColorChoice liveChoice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         ChoiceContext.CardTypeOnEnterChoice liveContext = (ChoiceContext.CardTypeOnEnterChoice) liveChoice.context();
+        // The additional +1/+1 counter is put on as the permanent enters, with its other entry counters.
+        int liveCounters = liveContext.preparedPermanent().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE);
         GameData simulation = gd.simulationCopy();
         PendingInteraction.ColorChoice simulatedChoice = simulation.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         ChoiceContext.CardTypeOnEnterChoice simulatedContext = (ChoiceContext.CardTypeOnEnterChoice) simulatedChoice.context();
@@ -43,7 +47,8 @@ class ArachnePsionicWeaverTest extends BaseCardTest {
         simulatedContext.preparedPermanent().setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
         assertThat(liveContext.preparedPermanent().getChosenCardType()).isNull();
-        assertThat(liveContext.preparedPermanent().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(liveContext.preparedPermanent().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(liveCounters);
         harness.assertNotOnBattlefield(player1, "Arachne, Psionic Weaver");
         harness.handleListChoice(player1, CardType.INSTANT.name());
         Permanent entered = findPermanent(player1, "Arachne, Psionic Weaver");

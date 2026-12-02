@@ -127,7 +127,8 @@ class JeweledTorqueTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         harness.passBothPriorities();
 
-        assertThat(gd.stack).hasSize(1);
+        // The trigger is still resolving while the payment is offered (CR 608.2n), above the spell.
+        assertThat(gd.stack).hasSize(2);
         harness.assertNotOnBattlefield(player1, "Flailing Soldier");
         harness.handleMayAbilityChosen(player1, true);
 

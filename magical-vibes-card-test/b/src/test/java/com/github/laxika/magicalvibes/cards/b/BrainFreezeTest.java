@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -147,12 +148,16 @@ class BrainFreezeTest extends BaseCardTest {
 
         castBrainFreeze();
         harness.passBothPriorities();
-        assertThat(gd.stack).hasSize(1);
-        // The copies wait off the stack until their targets are decided (CR 707.10c).
+        // The storm trigger is still resolving while the copy's new targets are asked (CR 608.2n), and the copies
+        // wait off the stack until their targets are decided (CR 707.10c).
+        assertThat(gd.stack).extracting(entry -> entry.getEntryType())
+                .containsExactly(StackEntryType.INSTANT_SPELL, StackEntryType.TRIGGERED_ABILITY);
         assertThat(gd.stagedSpellCopies).hasSize(1);
         assertThat(gd.getTotalSpellsCastThisTurnCount()).isEqualTo(2);
 
         harness.handleMayAbilityChosen(player1, false);
+        assertThat(gd.stack).extracting(entry -> entry.getEntryType())
+                .containsExactly(StackEntryType.INSTANT_SPELL, StackEntryType.INSTANT_SPELL);
         harness.passBothPriorities();
         harness.passBothPriorities();
 

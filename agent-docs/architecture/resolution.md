@@ -59,6 +59,11 @@ Steps resolved inside another resolution without the stack (an "as this Equipmen
 Owner: `EffectResolutionService`, `GameData.parkedOuterResolutions`.
 Why: the outer resolution's park would replace the nested one's and drop its later steps.
 
+### A follow-up resolved from an answer goes inside the parked resolution (CR 608.2n)
+A completion handler that resolves a carrier entry of its own ("if you do", an after-cast effect, an as-enters exchange) while the spell or ability that asked is parked uses `resolveNestedInParkedResolution` (or `resolveNestedInCurrentResolution` when it may also run mid-resolution), never plain `resolveEffects`.
+Owner: `EffectResolutionService`; callers such as `ExileCastTargetSupport.resolveAfterSuccessfulCast`, `ExchangeTextBoxesAsEntersHandler`, `KinshipHandler`.
+Why: a plain resolution clears `GameData.pendingEffectResolutionEntry` as it ends, so the parked spell or ability never finishes and stays on the stack.
+
 ### A mana ability's prompt nests under the payment prompt (CR 605.3a)
 A mana ability activated inside a payment prompt runs within `InteractionState.openNestedPromptWindow()`; the payment prompt then returns under its decision id with no SBA, parked resolution or auto-pass in between.
 Owner: `GameService.activateDuringManaPayment`, `InteractionHandlerRegistry.resumeSuspended`.

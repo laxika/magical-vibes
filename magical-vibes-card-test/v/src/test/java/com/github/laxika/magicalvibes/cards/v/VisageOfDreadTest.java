@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -139,8 +140,9 @@ class VisageOfDreadTest extends BaseCardTest {
         Card first = new ArmoredKincaller();
         Card second = new ArmoredKincaller();
         Card libraryCard = new Forest();
+        Card secondLibraryCard = new Forest();
         harness.setGraveyard(player1, List.of(first, second));
-        harness.setLibrary(player1, List.of(libraryCard));
+        harness.setLibrary(player1, List.of(libraryCard, secondLibraryCard));
         addCraftMana();
 
         harness.activateAbility(player1, 0, null, null);
@@ -155,7 +157,7 @@ class VisageOfDreadTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         harness.assertOnBattlefield(player1, "Dread Osseosaur");
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard, secondLibraryCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }
 
@@ -230,9 +232,11 @@ class VisageOfDreadTest extends BaseCardTest {
         harness.addToBattlefield(player1, visage);
         harness.setGraveyard(player1, List.of(new ArmoredKincaller(), new ArmoredKincaller()));
         Card ownerLibraryCard = new Forest();
+        Card secondOwnerLibraryCard = new Forest();
         Card controllerLibraryCard = new Forest();
-        harness.setLibrary(player2, List.of(ownerLibraryCard));
-        harness.setLibrary(player1, List.of(controllerLibraryCard));
+        Card secondControllerLibraryCard = new Forest();
+        harness.setLibrary(player2, List.of(ownerLibraryCard, secondOwnerLibraryCard));
+        harness.setLibrary(player1, List.of(controllerLibraryCard, secondControllerLibraryCard));
         addCraftMana();
 
         harness.activateAbility(player1, 0, null, null);
@@ -241,36 +245,41 @@ class VisageOfDreadTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Dread Osseosaur");
         harness.assertNotOnBattlefield(player1, "Dread Osseosaur");
-        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(ownerLibraryCard);
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(controllerLibraryCard);
+        assertThat(gd.playerGraveyards.get(player2.getId()))
+                .containsExactlyInAnyOrder(ownerLibraryCard, secondOwnerLibraryCard);
+        assertThat(gd.playerDecks.get(player1.getId()))
+                .containsExactly(controllerLibraryCard, secondControllerLibraryCard);
     }
 
     @Test
+    @DisplayName("Attacking offers the mill and it can be declined")
     void attackingCanDeclineMill() {
         addCreatureReady(player1, new DreadOsseosaur());
         Card libraryCard = new Forest();
-        harness.setLibrary(player1, List.of(libraryCard));
+        Card secondLibraryCard = new Forest();
+        harness.setLibrary(player1, List.of(libraryCard, secondLibraryCard));
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard, secondLibraryCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }
 
     @Test
-    void attackingMillsTheRemainingCardOfAShortLibrary() {
+    @DisplayName("Attacking with a one-card library offers no mill, since two cards can't be milled (CR 701.17b)")
+    void attackingWithAOneCardLibraryOffersNoMill() {
         addCreatureReady(player1, new DreadOsseosaur());
         Card libraryCard = new Forest();
         harness.setLibrary(player1, List.of(libraryCard));
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(libraryCard);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }
 
     @Test

@@ -196,9 +196,14 @@ class PerplexingChimeraTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
-        assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Shock");
+        // The Chimera's trigger is still resolving while the new targets are asked (CR 608.2n).
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName())
+                .containsExactly("Shock", "Perplexing Chimera");
         assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player1.getId());
         harness.assertOnBattlefield(player2, "Perplexing Chimera");
+
+        harness.handleMayAbilityChosen(player1, false);
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Shock");
     }
 
     @Test

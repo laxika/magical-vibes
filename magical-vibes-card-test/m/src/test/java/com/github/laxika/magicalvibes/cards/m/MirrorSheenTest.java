@@ -103,8 +103,12 @@ class MirrorSheenTest extends BaseCardTest {
         harness.activateAbility(player2, 0, null, jab.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.SORCERY_SPELL);
+        // Mirror Sheen's ability is still resolving while the copy's new targets are asked (CR 608.2n).
+        assertThat(gd.stack).extracting(StackEntry::getEntryType)
+                .containsExactly(StackEntryType.SORCERY_SPELL, StackEntryType.ACTIVATED_ABILITY);
         harness.handleMayAbilityChosen(player2, false);
+        assertThat(gd.stack).extracting(StackEntry::getEntryType)
+                .containsExactly(StackEntryType.SORCERY_SPELL, StackEntryType.SORCERY_SPELL);
         harness.passBothPriorities();
         harness.passBothPriorities();
 

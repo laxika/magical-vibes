@@ -116,9 +116,11 @@ class FellGravshipTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNotNull();
-        assertThat(gd.stack).isEmpty();
+        // Only the enters trigger itself, still resolving while the card is chosen (CR 608.2n).
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Fell Gravship");
         harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(creature));
         harness.assertInHand(player1, "Gravpack Monoist");
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test

@@ -109,10 +109,11 @@ class WizardsSpellbookTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly("Wear — Destroy target artifact", "Tear — Destroy target enchantment");
         harness.handleListChoice(player1, "Tear — Destroy target enchantment");
-        assertThat(gd.stack).isEmpty();
+        // The Spellbook's ability is still resolving while the copy is cast (CR 608.2g, 608.2n).
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Wizard's Spellbook");
         harness.handlePermanentChosen(player1, chorusId);
 
-        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Tear");
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Tear");
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
         harness.passBothPriorities();
 

@@ -99,7 +99,7 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
     @Test
     @CardUsed({LilianaWakerOfTheDead.class, Shock.class})
     @FailOnLegacyDepartureFallback
-    @DisplayName("Liliana's loss after the controller's discard choice asks the Mastery before any life is lost")
+    @DisplayName("Liliana's loss after the discards asks the Mastery before any life is lost")
     void lossAfterADiscardChoiceAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent liliana = harness.addToBattlefieldAndReturn(player1, new LilianaWakerOfTheDead());
         liliana.setCounterCount(CounterType.LOYALTY, 3);
@@ -116,9 +116,11 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
+        // The chosen cards are discarded first, then the opponent who couldn't discard loses life (Liliana's ruling).
         assertMasteryAskedLibraryOrExile();
         harness.assertLife(player2, 20);
-        assertThat(gd.playerHands.get(player1.getId())).containsExactly(discarded);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
 
         harness.handleListChoice(player2, "Put it on the bottom of its owner's library");
 

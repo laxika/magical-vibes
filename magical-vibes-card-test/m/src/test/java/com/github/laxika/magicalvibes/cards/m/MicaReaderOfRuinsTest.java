@@ -152,9 +152,10 @@ class MicaReaderOfRuinsTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 
-        // CR 707.10c: the copy is put onto the stack only once its controller has decided its targets.
-        assertThat(gd.stack).hasSize(1)
-                .allMatch(entry -> entry.getCard().getName().equals("Lightning Bolt"));
+        // CR 707.10c: the copy is put onto the stack only once its controller has decided its targets; Mica's
+        // ability is still resolving while they are asked (CR 608.2n).
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName())
+                .containsExactly("Lightning Bolt", "Mica, Reader of Ruins");
         assertThat(gd.stagedSpellCopies).hasSize(1);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, false);
