@@ -19,7 +19,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 410 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 405 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
 ledger steps `entry 16 F1` to `entry 16 F5`); and 16 step-10 lines stay on their own records. The retired effect merge
 plan's sibling merges are all done (the last, `TapCreatureCost`, ledger step `entry 16 M16`). One line each: the class or
@@ -305,15 +305,16 @@ Folding would add a component only this card sets (the guard rail "never add a p
 - `SuspectChosenOtherCreatureEffect`: Frantic Scapegoat: 'if you do, this creature is no longer suspected' needs a verb that removes the suspected designation, which only this card has.
 - `TargetCreatureDealsPowerDamageToEachTargetEffect`: Spinning Wheel Kick; the bite would need every recipient of its group, and the AI scores this record as creature damage (canDamageCreatures, TargetPower) where the bite's group form is not; one card.
 
-#### Costs, "unless" and payments (35)
+#### Costs, "unless" and payments (30)
 
 C20 built a ransom read from the object a "for each [object] … unless" asks about (`PayManaCost.ofObjectAskedAbout()`, the
 object's mana cost as it is asked) and had `SacrificeSelfEffect` sacrifice a chosen set by each controller, folding Tariff. Left
 by missing piece: a payer choosing at once which of their objects to pay for, bounded by what they can pay and paid together (Fade
 Away, Killing Wave; Feather's choice bounded by a later payment is the same bound); non-mana attack and block costs through one
-cost path (Hollow Warrior, Floodtide Serpent); the target-dependent cost reader redesign (the six `targets-x` lines); May's cost
-combinators and the alternative-cost choices (Boulder Jockey, Mariposa Military Base, Channel, Rescuer Sphinx, Redirect
-Lightning, Dream Halls, Amazing Spider-Man); the rest are one card each.
+cost path (Hollow Warrior, Floodtide Serpent); the spell-self target reductions onto one own-spell record (No One Left
+Behind; C26 folded the battlefield `targets-x` modifiers onto `ModifyCostForTargetingEffect`); May's cost combinators and
+the alternative-cost choices (Boulder Jockey, Mariposa Military Base, Channel, Rescuer Sphinx, Redirect Lightning, Dream
+Halls, Amazing Spider-Man); the rest are one card each.
 
 - `AllowPlayExiledCostCardThisTurnEffect`: Primordial Mist moved to AllowPlayCardsFromExileEffect.thisTurn(exiledAsCost()) and the this-turn mode deleted; Chitinous Crawler's undurationed 'you may play it' (CR 608.2g, a land too) needs a normal-cost play-now offer over a card subject.
 - `AllureOfTheUnknownEffect`: 'That opponent may cast the exiled card without paying its mana cost' has its cast-now step (`CastCardEffect.of(cards).withoutPayingItsManaCost().castBy(player)`), but needs a subject for the player who made a card choice (`playersThisWay(CHOOSE)` names the cards' owners).
@@ -337,12 +338,7 @@ Lightning, Dream Halls, Amazing Spider-Man); the rest are one card each.
 - `PerpetuallyReduceCostForHandCardsSharingTargetSpellEffect`: Absorb Energy: 'that spell' is the target spell, read also when it can't be countered (CR 608.2h); CardSharesCardTypeWithCardsPredicate binds a CardSubject and cardsThisWay(COUNTER_SPELL) names nothing when the counter fails.
 - `ProtectionRacketEffect`: Protection Racket: repeat a process for each opponent in turn order (reveal the top card, that opponent may pay life equal to its mana value, exile it, else into your hand): no for-each-player repeat over a step sequence; one card.
 - `PutCardsFromGraveyardOnBottomOfLibraryCost` (3 cards; C10 re-check): the put-on-bottom verb's own cost (one cost per verb, P15–P20), with activation and forced-cost paths of its own; its sibling is the cumulative upkeep ransom `PutCardsFromSingleGraveyardOnBottomOfLibraryCost` (no card file), the merge P17's single-graveyard component shape, not done.
-- `ReduceAuraCastCostForTargetingAttachedPermanentEffect`: left with targets-x (Strong Back): read in computeTargetBasedCostReduction's attached branch; waits for the target-cost reader redesign (see ReduceOpponentCostForTargetingControlledPermanentEffect).
-- `ReduceEquipCostForTargetingAttachedPermanentEffect`: left with targets-x (Strong Back's equip half): an attached() option on ReduceActivatedAbilityCostForTargetingSourceEffect would have one user; with the spell-side targets-[X] record after the target-cost reader redesign.
-- `ReduceOpponentCostForTargetingControlledPermanentEffect`: left with targets-x: the target-dependent reductions are read by separate ad-hoc readers (CastingCostService.getTargetingSpellCostModifier, computeTargetBasedCostReduction with first-category-wins early returns, one GameActionAvailabilityService playability ….
-- `ReduceOwnCastCostIfTargetingEnchantedPlayerEffect`: left with targets-x (Infectious Curse): read in computeTargetBasedCostReduction's enchanted-player branch and its own instant/sorcery-only playability preview.
-- `ReduceOwnCastCostIfTargetingGraveyardCardEffect`: left with targets-x (No One Left Behind): a graveyard-card target kind on ReduceOwnCastCostIfTargetingPermanentEffect is read by a different branch of computeTargetBasedCostReduction; waits for the target-cost reader redesign.
-- `ReduceTargetedCostEffect`: left with targets-x (High Troller, spells and activated abilities): read by getTargetingSpellCostModifier and the activated-ability reducers; waits for the target-cost reader redesign (see ReduceOpponentCostForTargetingControlledPermanentEffect).
+- `ReduceOwnCastCostIfTargetingGraveyardCardEffect`: No One Left Behind: C26 built the battlefield side (`ModifyCostForTargetingEffect`, one reader) but this is a spell-self reduction; it folds with `ReduceOwnCastCostIfTargetingPermanentEffect`'s spell-self form and `ReduceOwnCastCostIfTargetingStackEntryEffect` onto one own-spell record taking a `TargetPredicate` (38 cards, the own-spell preview branches in `GameActionAvailabilityService`), its own run.
 - `ReturnTargetCreatureCardToHandAndPerpetuallyModifyEffect`: Veko's 'becomes a Spirit' replaces the creature types (CR 205.1a) through PerpetuallyGrantCardCharacteristicsEffect.becomingCreatureTypes; base P/T and the alternative cost go to the perpetual stores, the card is no longer exchanged (CR 707.2); one card.
 - `ReturnTargetSpellOrNonlandPermanentToHandAndPerpetuallyIncreaseCastCostEffect`: the cost step and cardsThisWay(RETURN) exist now; left: the spell-or-nonland-permanent return records no step and its sibling has another target form (Nightclub Bouncer, Talion).
 - `SacrificeGrantingPermanentAndControllerDrawsEffect`: a granted activated ability binds no granter() at activation, and controllerOf(granter()) has no last-known controller once it is sacrificed; Hold for Ransom.

@@ -96,6 +96,7 @@ import com.github.laxika.magicalvibes.model.filter.PlayerHasLeastLifePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerOtherThanSourceOwnerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerIsActiveOpponentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerChosenBySourcePredicate;
+import com.github.laxika.magicalvibes.model.filter.PlayerEnchantedBySourcePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerOtherThanTriggeringPlayerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerIdPredicate;
@@ -6417,6 +6418,13 @@ public class TargetLegalityService {
                             .findFirst().orElse(null);
                 }
                 yield source != null && source.getRememberedTargetPlayerIds().contains(targetPlayerId);
+            }
+            case PlayerEnchantedBySourcePredicate ignored -> {
+                if (sourcePermanentId == null || targetPlayerId == null) {
+                    yield false;
+                }
+                Permanent source = gameQueryService.findPermanentById(gameData, sourcePermanentId);
+                yield source != null && targetPlayerId.equals(source.getAttachedTo());
             }
             case PlayerOtherThanSourceOwnerPredicate ignored -> {
                 if (sourcePermanentId == null || targetPlayerId == null) {

@@ -378,7 +378,7 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   (CR 601.2f, 602.2b); `AmountEvaluationService.evaluateCost` / `isUnpayableCost` (CR 903.4f); `GameQueryService.canPayLifeForCosts`
   (CR 119.8); `PutCounterOnControlledCreatureCost.blight(n)` / `.blightX()` (CR 701.68a, 701.68b); `EscalateCost` (`escalate`, `entwine`;
   CR 702.120a, 702.42a); `SacrificePermanentCost`'s count forms (`anyNumber` / `upTo`, `x`, `all`, `halfRoundedUp`: CR 107.3a, 118.3); `ExileCardFromHandCost.anyNumber` (a spell's optional hand exile with a per-card generic reduction, CR 601.2f; exact counts are activation costs); `ActivatedAbility.withMaximumXValue`; the source's own costs (`SacrificeSelfCost`, `ExileSelfCost`, `ReturnSelfToHandCost`, `ExileSelfFromGraveyardCost`) and the granting Equipment's (`SacrificeSourceEquipmentCost`, `ExileSourceEquipmentCost`) name a fixed object and stay apart from the payer-chosen per-verb costs (entry 16 P20); `PayZeroRatherThanAbilityCostEffect`
-  (CR 118.9, 602.2b); `ModifyKeywordCostEffect`, `ModifyCastCostPerTargetEffect`, `ReduceActivatedAbilityCostEffect`
+  (CR 118.9, 602.2b); `ModifyKeywordCostEffect`, `ModifyCostForTargetingEffect` (the one target-dependent modifier: spells and abilities that target [X], read by one `CastingCostService` reader for casting, activation and the preview), `ReduceActivatedAbilityCostEffect`
   (`ActivatedAbilityKind`), `IncreaseSpellCostEffect(predicate, n, PlayerSubject)`, `ReduceCastCostForNextMatchingSpellEffect`,
   `ReduceActivationCostEffect` / `IncreaseActivationCostEffect` (any `DynamicAmount`), `CostModificationScope.names(controller, player)`.
 

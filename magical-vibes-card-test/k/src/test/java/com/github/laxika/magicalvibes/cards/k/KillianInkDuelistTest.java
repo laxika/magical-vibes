@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IntoTheVoid;
 import com.github.laxika.magicalvibes.cards.l.LullmagesDomination;
 import com.github.laxika.magicalvibes.cards.m.MindRot;
+import com.github.laxika.magicalvibes.cards.n.NyxbornShieldmate;
 import com.github.laxika.magicalvibes.cards.p.PillardropWarden;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -21,7 +22,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({KillianInkDuelist.class, GrizzlyBears.class, IntoTheVoid.class, MindRot.class,
+@CardUsed({KillianInkDuelist.class, NyxbornShieldmate.class, GrizzlyBears.class, IntoTheVoid.class, MindRot.class,
         LullmagesDomination.class, PillardropWarden.class, BeamingDefiance.class})
 class KillianInkDuelistTest extends BaseCardTest {
 
@@ -44,6 +45,30 @@ class KillianInkDuelistTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId()))
                 .filteredOn(card -> card.getName().equals("Grizzly Bears"))
                 .hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Reduces an alternative cost: a bestow cost of {2}{W} targeting a creature costs only {W}")
+    void reducesBestowCostOfCreatureTargetingSpell() {
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new NyxbornShieldmate()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, bear.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+
+        harness.addToBattlefield(player1, new KillianInkDuelist());
+        harness.castWithAlternateCost(player1, 0, bear.getId());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().getName().equals("Nyxborn Shieldmate"))
+                .singleElement()
+                .satisfies(aura -> assertThat(aura.getAttachedTo()).isEqualTo(bear.getId()));
     }
 
     @Test

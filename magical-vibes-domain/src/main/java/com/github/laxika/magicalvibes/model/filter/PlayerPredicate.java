@@ -34,6 +34,7 @@ public sealed interface PlayerPredicate permits
         PlayerIdPredicate,
         PlayerOtherThanTriggeringPlayerPredicate,
         PlayerChosenBySourcePredicate,
+        PlayerEnchantedBySourcePredicate,
         PlayerOtherThanSourceOwnerPredicate,
         PlayerIsActiveOpponentPredicate,
         PlayerCanSearchTheirLibraryPredicate,

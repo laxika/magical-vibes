@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.a.ArmguardFamiliar;
 import com.github.laxika.magicalvibes.cards.c.CrawlingChorus;
 import com.github.laxika.magicalvibes.cards.g.GoldwardensHelm;
 import com.github.laxika.magicalvibes.cards.h.HexgoldHalberd;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BladegraftAspirant.class, BarbedBatterfist.class, CrawlingChorus.class,
+@CardUsed({ArmguardFamiliar.class, BladegraftAspirant.class, BarbedBatterfist.class, CrawlingChorus.class,
         GoldwardensHelm.class, HexgoldHalberd.class})
 class BladegraftAspirantTest extends BaseCardTest {
 
@@ -40,6 +41,21 @@ class BladegraftAspirantTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(scimitar.getAttachedTo()).isEqualTo(aspirant.getId());
+    }
+
+    @Test
+    @DisplayName("Any activated ability of an Equipment targeting it is reduced, reconfigure included")
+    void reconfigureTargetingThisCreatureCostsOneLess() {
+        Permanent aspirant = harness.addToBattlefieldAndReturn(player1, new BladegraftAspirant());
+        Permanent familiar = harness.addToBattlefieldAndReturn(player1, new ArmguardFamiliar());
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(familiar), 0,
+                null, aspirant.getId());
+        harness.passBothPriorities();
+
+        assertThat(familiar.getAttachedTo()).isEqualTo(aspirant.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
     @Test

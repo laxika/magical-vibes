@@ -5928,7 +5928,8 @@ public class SpellCastingService {
                 ManaCost validationCost = castingCostService.applyColoredManaCostReductions(
                         gameData, playerId, card, new ManaCost(gameData.baseManaCostOf(card)));
                 ManaPool pool = gameData.playerManaPools.get(playerId);
-                int costModifier = castingCostService.getCastCostModifier(gameData, playerId, card, effectiveXValue);
+                int costModifier = castingCostService.getCastCostModifier(gameData, playerId, card, effectiveXValue)
+                        + targetingTax;
                 if (!validationCost.canPay(pool, costModifier)) {
                     throw new IllegalStateException("Not enough mana — target does not qualify for cost reduction");
                 }
@@ -6364,7 +6365,8 @@ public class SpellCastingService {
                         gameData, playerId, card, new ManaCost(gameData.baseManaCostOf(card)));
                 ManaPool pool = gameData.playerManaPools.get(playerId);
                 int costModifier = castingCostService.getCastCostModifier(
-                        gameData, playerId, card, effectiveXValue, null, kicked, collectEvidenceCostPaid);
+                        gameData, playerId, card, effectiveXValue, null, kicked, collectEvidenceCostPaid)
+                        + targetingTax;
                 if (!validationCost.canPay(pool, costModifier)) {
                     throw new IllegalStateException("Not enough mana — target does not qualify for cost reduction");
                 }

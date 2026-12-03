@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class HighTrollerTest extends BaseCardTest {
 
     @Test
+    @DisplayName("An opponent's targeted spell costs {2} less and keeps its only legal target")
     void reducesTargetedSpellAndChoosesItsOnlyLegalTargetWithoutATrigger() {
         harness.addToBattlefield(player1, new HighTroller());
         var target = harness.addToBattlefieldAndReturn(player1, new AirElemental());
@@ -44,6 +46,7 @@ class HighTrollerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A targeted activated ability of any player costs {2} less")
     void reducesTargetedActivatedAbilityForAnyPlayer() {
         harness.addToBattlefield(player1, new HighTroller());
         var enchanter = harness.addToBattlefieldAndReturn(player2, new ZuranEnchanter());
@@ -60,6 +63,21 @@ class HighTrollerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A targeted spell affordable only with the reduction shows as playable")
+    void targetedSpellAffordableOnlyWithReductionIsPlayable() {
+        harness.addToBattlefield(player1, new HighTroller());
+        harness.addToBattlefield(player2, new AirElemental());
+        harness.setHand(player1, List.of(new Plummet()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        assertThat(harness.getGameActionAvailabilityService()
+                .getPlayableCardIndices(gd, player1.getId())).contains(0);
+    }
+
+    @Test
+    @DisplayName("A spell without targets is not reduced")
     void doesNotReduceNonTargetedSpells() {
         harness.addToBattlefield(player1, new HighTroller());
         harness.setHand(player2, List.of(new GrizzlyBears()));
@@ -73,6 +91,7 @@ class HighTrollerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its controller's targeted spell costs {2} less too")
     void reducesItsControllersTargetedSpell() {
         harness.addToBattlefield(player1, new HighTroller());
         var target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
@@ -88,6 +107,7 @@ class HighTrollerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The reduction cannot pay the colored part of the cost")
     void cannotReduceTheColoredManaRequirement() {
         harness.addToBattlefield(player1, new HighTroller());
         var target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
@@ -101,6 +121,7 @@ class HighTrollerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A spell with several targets is reduced once and needs no randomizing trigger")
     void choosesMultipleTargetsWithoutCreatingARandomizationTrigger() {
         harness.addToBattlefield(player1, new HighTroller());
         harness.setHand(player1, List.of(new ChandrasPyrohelix()));
@@ -116,6 +137,7 @@ class HighTrollerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Losing all abilities removes the reduction")
     void doesNotReduceSpellCostsAfterLosingItsAbilities() {
         var troller = harness.addToBattlefieldAndReturn(player1, new HighTroller());
         PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, troller);
@@ -130,6 +152,7 @@ class HighTrollerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Losing all abilities stops the random target choice")
     void doesNotRandomizeTargetsAfterLosingItsAbilities() {
         var troller = harness.addToBattlefieldAndReturn(player1, new HighTroller());
         PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, troller);

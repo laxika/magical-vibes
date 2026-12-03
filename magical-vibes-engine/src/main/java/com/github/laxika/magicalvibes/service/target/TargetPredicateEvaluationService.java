@@ -56,10 +56,19 @@ public class TargetPredicateEvaluationService {
 
     /** Whether the player {@code playerId} is a legal target for a source controlled by {@code controllerId}. */
     public boolean matchesPlayer(TargetPredicate predicate, UUID playerId, UUID controllerId, GameData gameData) {
+        return matchesPlayer(predicate, playerId, controllerId, null, gameData);
+    }
+
+    /**
+     * Source-aware form: {@code sourcePermanentId} is the permanent the predicate is judged from, read by
+     * source-relative player predicates ("enchanted player"); {@code null} matches no player for those.
+     */
+    public boolean matchesPlayer(TargetPredicate predicate, UUID playerId, UUID controllerId, UUID sourcePermanentId,
+                                 GameData gameData) {
         Objects.requireNonNull(gameData, "gameData");
         return leaf(predicate, TargetPredicate.Kind.PLAYER, TargetPredicate.Players.class)
                 .map(players -> targetLegalityService.matchesPlayerPredicate(
-                        gameData, controllerId, playerId, players.inner()))
+                        gameData, controllerId, playerId, players.inner(), sourcePermanentId))
                 .orElse(false);
     }
 

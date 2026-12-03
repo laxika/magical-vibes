@@ -39,22 +39,19 @@ import com.github.laxika.magicalvibes.model.effect.IncreaseCostOfSpellsTargeting
 import com.github.laxika.magicalvibes.model.effect.IncreaseOpponentCostForTargetingControlledPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.IncreaseSpellCostEffect;
 import com.github.laxika.magicalvibes.model.effect.KeywordCost;
-import com.github.laxika.magicalvibes.model.effect.ModifyCastCostPerTargetEffect;
+import com.github.laxika.magicalvibes.model.effect.ModifyCostForTargetingEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
+import com.github.laxika.magicalvibes.model.effect.ActivatedAbilityKind;
+import com.github.laxika.magicalvibes.model.filter.PlayerEnchantedBySourcePredicate;
 import com.github.laxika.magicalvibes.model.effect.ModifyKeywordCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MinimumSpellCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceNonHandSpellCastCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceActivatedAbilityCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceEquipCostEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceActivatedAbilityCostForTargetingSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceEquipCostForTargetingAttachedPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceAuraCastCostForTargetingAttachedPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceOpponentCostForTargetingControlledPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceTargetedCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingGraveyardCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingEnchantedPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
@@ -99,6 +96,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
@@ -127,7 +125,9 @@ class CastingCostServiceTest {
                         gameQueryService, predicateEvaluationService),
                 new com.github.laxika.magicalvibes.service.effect.AmountEvaluationService(
                         predicateEvaluationService, gameQueryService),
-                targetLegalityService);
+                targetLegalityService,
+                new com.github.laxika.magicalvibes.service.target.TargetPredicateEvaluationService(
+                        predicateEvaluationService, targetLegalityService));
 
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
@@ -186,6 +186,7 @@ class CastingCostServiceTest {
     private static boolean matchesCardType(Card card, CardPredicate predicate) {
         return switch (predicate) {
             case CardTypePredicate p -> card.hasType(p.cardType());
+            case com.github.laxika.magicalvibes.model.filter.CardTruePredicate p -> true;
             case CardAnyOfPredicate p -> p.predicates().stream().anyMatch(inner -> matchesCardType(card, inner));
             case null, default -> false;
         };
@@ -1158,51 +1159,6 @@ class CastingCostServiceTest {
                     gd, player1Id, reducer, equipAbility)).isZero();
         }
 
-        @Test
-        @DisplayName("Targeted Equipment ability reduction applies only to the reducing permanent")
-        void targetedEquipmentAbilityCostReductionUsesChosenTarget() {
-            Card aspirant = new Card();
-            aspirant.addStaticEffect(new ReduceActivatedAbilityCostForTargetingSourceEffect(1));
-            Permanent reducer = new Permanent(aspirant);
-            gd.playerBattlefields.get(player1Id).add(reducer);
-
-            Permanent equipment = new Permanent(new Card());
-            ActivatedAbility ability = new EquipActivatedAbility("{1}");
-            when(predicateEvaluationService.matchesPermanentPredicate(
-                    any(Permanent.class), any(PermanentPredicate.class), any(FilterContext.class)))
-                    .thenReturn(true);
-
-            assertThat(svc.getActivatedAbilityCostReduction(
-                    gd, player1Id, equipment, ability, reducer.getId(), List.of()))
-                    .isEqualTo(1);
-            assertThat(svc.getActivatedAbilityCostReduction(
-                    gd, player1Id, equipment, ability, UUID.randomUUID(), List.of()))
-                    .isZero();
-        }
-
-        @Test
-        @DisplayName("Attached-target Equip reduction follows the source Aura's attachment")
-        void attachedTargetEquipReductionUsesSourceAttachment() {
-            Card strongBack = new Card();
-            strongBack.addStaticEffect(new ReduceEquipCostForTargetingAttachedPermanentEffect(3));
-            Permanent reducer = new Permanent(strongBack);
-            Permanent enchantedCreature = new Permanent(new Card());
-            reducer.setAttachedTo(enchantedCreature.getId());
-            gd.playerBattlefields.get(player1Id).add(reducer);
-
-            Permanent equipment = new Permanent(new Card());
-            ActivatedAbility equipAbility = new EquipActivatedAbility("{3}");
-            when(predicateEvaluationService.matchesPermanentPredicate(
-                    any(Permanent.class), any(PermanentPredicate.class), any(FilterContext.class)))
-                    .thenReturn(true);
-
-            assertThat(svc.getActivatedAbilityCostReduction(
-                    gd, player1Id, equipment, equipAbility, enchantedCreature.getId(), List.of()))
-                    .isEqualTo(3);
-            assertThat(svc.getActivatedAbilityCostReduction(
-                    gd, player1Id, equipment, equipAbility, UUID.randomUUID(), List.of()))
-                    .isZero();
-        }
     }
 
     @Nested
@@ -1361,66 +1317,6 @@ class CastingCostServiceTest {
         }
 
         @Test
-        @DisplayName("Battlefield permanent reduction applies to any spell targeting a matching permanent")
-        void battlefieldPermanentReductionApplies() {
-            var predicate = new PermanentIsCreaturePredicate();
-            Card killian = new Card();
-            killian.setName("Killian, Ink Duelist");
-            killian.setType(CardType.CREATURE);
-            killian.addStaticEffect(new com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect(
-                            predicate, 2));
-            gd.playerBattlefields.get(player1Id).add(new Permanent(killian));
-
-            Card spell = new Card();
-            spell.setName("Target Spell");
-            spell.setType(CardType.INSTANT);
-            Card bearCard = new Card();
-            bearCard.setName("Bear");
-            bearCard.setType(CardType.CREATURE);
-            Permanent bear = new Permanent(bearCard);
-            gd.playerBattlefields.get(player2Id).add(bear);
-
-            when(gameQueryService.findPermanentById(gd, bear.getId())).thenReturn(bear);
-            when(predicateEvaluationService.matchesPermanentPredicate(
-                    eq(bear), eq(predicate), any(FilterContext.class))).thenReturn(true);
-
-            assertThat(svc.computeTargetBasedCostReduction(gd, player1Id, spell, List.of(bear.getId())))
-                    .isEqualTo(2);
-        }
-
-        @Test
-        @DisplayName("Battlefield source-relative reduction applies only to the source permanent")
-        void battlefieldSourceRelativeReductionAppliesOnlyToSource() {
-            var predicate = new PermanentIsSourcePermanentPredicate();
-            Card sourceCard = new Card();
-            sourceCard.addStaticEffect(new com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect(
-                            predicate, 2, true));
-            Permanent source = new Permanent(sourceCard);
-            Permanent other = new Permanent(new Card());
-            gd.playerBattlefields.get(player1Id).add(source);
-            gd.playerBattlefields.get(player1Id).add(other);
-
-            Card spell = new Card();
-            when(gameQueryService.findPermanentById(gd, source.getId())).thenReturn(source);
-            when(gameQueryService.findPermanentById(gd, other.getId())).thenReturn(other);
-            when(gameQueryService.findPermanentController(gd, source.getId())).thenReturn(player1Id);
-            when(gameQueryService.findPermanentController(gd, other.getId())).thenReturn(player1Id);
-            when(predicateEvaluationService.matchesPermanentPredicate(
-                    any(Permanent.class), eq(predicate), any(FilterContext.class)))
-                    .thenAnswer(invocation -> {
-                        Permanent candidate = invocation.getArgument(0);
-                        FilterContext context = invocation.getArgument(2);
-                        return context.sourcePermanentSnapshot() != null
-                                && context.sourcePermanentSnapshot().getId().equals(candidate.getId());
-                    });
-
-            assertThat(svc.computeTargetBasedCostReduction(gd, player1Id, spell, List.of(source.getId())))
-                    .isEqualTo(2);
-            assertThat(svc.computeTargetBasedCostReduction(gd, player1Id, spell, List.of(other.getId())))
-                    .isZero();
-        }
-
-        @Test
         @DisplayName("Stack-entry reduction applies when first target is a matching spell on the stack")
         void stackEntryReductionApplies() {
             var predicate = new com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate(
@@ -1491,57 +1387,6 @@ class CastingCostServiceTest {
                             new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR), 2, true));
 
             assertThat(svc.computeTargetBasedCostReduction(gd, player1Id, stomp, List.of())).isZero();
-        }
-
-        @Test
-        @DisplayName("Per-target reduction counts each targeted creature once, even when targeted more than once")
-        void perTargetReductionCountsEachTargetedCreatureOnce() {
-            Card thaumaturge = new Card();
-            thaumaturge.setName("Battlefield Thaumaturge");
-            thaumaturge.setType(CardType.CREATURE);
-            thaumaturge.addStaticEffect(new ModifyCastCostPerTargetEffect(
-                    -1, CostModificationScope.SELF, new PermanentIsCreaturePredicate(), null));
-            gd.playerBattlefields.get(player1Id).add(new Permanent(thaumaturge));
-
-            Card spell = new Card();
-            spell.setName("Target Spell");
-            spell.setType(CardType.INSTANT);
-
-            Card bearCard = new Card();
-            bearCard.setName("Bear");
-            bearCard.setType(CardType.CREATURE);
-            Permanent bear = new Permanent(bearCard);
-            Permanent otherBear = new Permanent(bearCard);
-
-            when(gameQueryService.findPermanentById(gd, bear.getId())).thenReturn(bear);
-            when(gameQueryService.findPermanentById(gd, otherBear.getId())).thenReturn(otherBear);
-            when(predicateEvaluationService.matchesPermanentPredicate(
-                    gd, bear, new PermanentIsCreaturePredicate())).thenReturn(true);
-            when(predicateEvaluationService.matchesPermanentPredicate(
-                    gd, otherBear, new PermanentIsCreaturePredicate())).thenReturn(true);
-
-            assertThat(svc.computeTargetBasedCostReduction(
-                    gd, player1Id, spell, List.of(bear.getId(), bear.getId())))
-                    .isEqualTo(1);
-            assertThat(svc.computeTargetBasedCostReduction(
-                    gd, player1Id, spell, List.of(bear.getId(), otherBear.getId())))
-                    .isEqualTo(2);
-        }
-
-        @Test
-        @DisplayName("Target-count reduction counts each targeted object once, not each use of the word target")
-        void targetCountReductionCountsEachTargetedObjectOnce() {
-            Card hinata = new Card();
-            hinata.addStaticEffect(new ModifyCastCostPerTargetEffect(-1, CostModificationScope.SELF, null, null));
-            gd.playerBattlefields.get(player1Id).add(new Permanent(hinata));
-
-            Card spell = new Card();
-            UUID targetId = UUID.randomUUID();
-
-            assertThat(svc.computeTargetBasedCostReduction(
-                    gd, player1Id, spell, List.of(targetId, targetId))).isEqualTo(1);
-            assertThat(svc.computeTargetBasedCostReduction(
-                    gd, player1Id, spell, List.of(targetId, UUID.randomUUID()))).isEqualTo(2);
         }
 
         @Test
@@ -1669,67 +1514,6 @@ class CastingCostServiceTest {
     }
 
     @Test
-    @DisplayName("Spell targeting a source permanent can receive its opponent cost reduction")
-    void targetingSpellCostModifierIncludesOpponentReduction() {
-        var predicate = new PermanentIsSourcePermanentPredicate();
-        Card witch = new Card();
-        witch.addStaticEffect(new ReduceOpponentCostForTargetingControlledPermanentEffect(predicate, 1));
-        Permanent source = new Permanent(witch);
-        gd.playerBattlefields.get(player1Id).add(source);
-
-        when(gameQueryService.findPermanentById(gd, source.getId())).thenReturn(source);
-        when(gameQueryService.findPermanentController(gd, source.getId())).thenReturn(player1Id);
-        when(predicateEvaluationService.matchesPermanentPredicate(
-                eq(source), eq(predicate), any(FilterContext.class))).thenReturn(true);
-
-        assertThat(svc.getTargetingSpellCostModifier(gd, player2Id, source.getId(), null)).isEqualTo(-1);
-    }
-
-    @Test
-    @DisplayName("Opponent target-count tax applies once per target and not to the controller")
-    void targetingSpellCostModifierIncludesOpponentTargetCountTax() {
-        Card hinata = new Card();
-        hinata.addStaticEffect(new ModifyCastCostPerTargetEffect(1, CostModificationScope.OPPONENT, null, null));
-        gd.playerBattlefields.get(player1Id).add(new Permanent(hinata));
-        List<UUID> targetIds = List.of(UUID.randomUUID(), UUID.randomUUID());
-
-        assertThat(svc.getTargetingSpellCostModifier(gd, player2Id, null, null, targetIds)).isEqualTo(2);
-        assertThat(svc.getTargetingSpellCostModifier(gd, player1Id, null, null, targetIds)).isZero();
-    }
-
-    @Test
-    @DisplayName("Targeted cost reduction applies once to targeted spells")
-    void targetingSpellCostModifierIncludesTargetedReduction() {
-        Card highTroller = new Card();
-        highTroller.addStaticEffect(new ReduceTargetedCostEffect(2));
-        gd.playerBattlefields.get(player1Id).add(new Permanent(highTroller));
-        List<UUID> targetIds = List.of(UUID.randomUUID(), UUID.randomUUID());
-
-        assertThat(svc.getTargetingSpellCostModifier(gd, player2Id, null, null, targetIds)).isEqualTo(-2);
-        assertThat(svc.getTargetingSpellCostModifier(gd, player2Id, null, null, List.of())).isZero();
-    }
-
-    @Test
-    @DisplayName("Targeted cost reduction applies to targeted activated abilities")
-    void activationCostModifierIncludesTargetedReduction() {
-        Card highTroller = new Card();
-        highTroller.addStaticEffect(new ReduceTargetedCostEffect(2));
-        gd.playerBattlefields.get(player1Id).add(new Permanent(highTroller));
-
-        Permanent source = new Permanent(new Card());
-        ActivatedAbility ability = new ActivatedAbility(false, "{2}", List.of(), "Targeted ability");
-
-        when(predicateEvaluationService.matchesPermanentPredicate(
-                any(Permanent.class), any(PermanentPredicate.class), any(FilterContext.class)))
-                .thenReturn(true);
-
-        assertThat(svc.getActivatedAbilityActivationCostReduction(
-                gd, source, ability, player2Id, List.of())).isEqualTo(2);
-        assertThat(svc.getActivatedAbilityActivationCostReduction(
-                gd, source, ability, null, List.of())).isZero();
-    }
-
-    @Test
     @DisplayName("Spell-self targeting cost increase applies to a matching first target")
     void targetingSpellCostModifierIncludesSpellSelfIncrease() {
         var predicate = new PermanentHasSubtypePredicate(CardSubtype.DRAGON);
@@ -1743,41 +1527,209 @@ class CastingCostServiceTest {
         assertThat(svc.getTargetingSpellCostModifier(gd, player1Id, spell, dragon.getId(), null)).isEqualTo(2);
     }
 
-    @Test
-    @DisplayName("Spell targeting an enchanted player receives the Aura controller's reduction")
-    void enchantedPlayerTargetReductionApplies() {
-        gd.playerIds.add(player1Id);
-        gd.playerIds.add(player2Id);
-        Card curse = new Card();
-        curse.addStaticEffect(new ReduceOwnCastCostIfTargetingEnchantedPlayerEffect(1));
-        Permanent aura = new Permanent(curse);
-        aura.setAttachedTo(player2Id);
-        gd.playerBattlefields.get(player1Id).add(aura);
+    @Nested
+    @DisplayName("ModifyCostForTargetingEffect")
+    class TargetingCostModifiers {
 
-        assertThat(svc.computeTargetBasedCostReduction(
-                gd, player1Id, new Card(), List.of(player2Id))).isEqualTo(1);
-    }
+        @BeforeEach
+        void evaluateSpellFilters() {
+            evaluateCardTypePredicates();
+        }
 
-    @Test
-    @DisplayName("Aura spell reduction follows the source Aura's attachment")
-    void auraSpellTargetReductionUsesSourceAttachment() {
-        Card strongBack = new Card();
-        strongBack.addStaticEffect(new ReduceAuraCastCostForTargetingAttachedPermanentEffect(3));
-        Permanent reducer = new Permanent(strongBack);
-        Permanent enchantedCreature = new Permanent(new Card());
-        reducer.setAttachedTo(enchantedCreature.getId());
-        gd.playerBattlefields.get(player1Id).add(reducer);
+        private Permanent addModifier(UUID controllerId, ModifyCostForTargetingEffect modifier) {
+            Card card = new Card();
+            card.addStaticEffect(modifier);
+            Permanent source = new Permanent(card);
+            gd.playerBattlefields.get(controllerId).add(source);
+            return source;
+        }
 
-        Card aura = new Card();
-        aura.setSubtypes(List.of(CardSubtype.AURA));
-        Card nonAura = new Card();
+        private void permanentsAre(Permanent... permanents) {
+            for (Permanent permanent : permanents) {
+                lenient().when(gameQueryService.findPermanentById(gd, permanent.getId())).thenReturn(permanent);
+            }
+        }
 
-        assertThat(svc.computeTargetBasedCostReduction(
-                gd, player1Id, aura, List.of(enchantedCreature.getId()))).isEqualTo(3);
-        assertThat(svc.computeTargetBasedCostReduction(
-                gd, player1Id, aura, List.of(UUID.randomUUID()))).isZero();
-        assertThat(svc.computeTargetBasedCostReduction(
-                gd, player1Id, nonAura, List.of(enchantedCreature.getId()))).isZero();
+        private void sourcePredicateMatchesSource() {
+            lenient().when(predicateEvaluationService.matchesPermanentPredicate(
+                            any(Permanent.class), eq(new PermanentIsSourcePermanentPredicate()), any(FilterContext.class)))
+                    .thenAnswer(inv -> {
+                        Permanent candidate = inv.getArgument(0);
+                        FilterContext context = inv.getArgument(2);
+                        return candidate.getId().equals(context.sourcePermanentId());
+                    });
+        }
+
+        @Test
+        @DisplayName("A source-targeting reduction applies to the scope's spells that target its permanent")
+        void sourceTargetingReductionFollowsScope() {
+            Permanent witch = addModifier(player1Id, ModifyCostForTargetingEffect.spellsTargeting(
+                    TargetPredicates.permanents(new PermanentIsSourcePermanentPredicate()), -1,
+                    CostModificationScope.OPPONENT));
+            Permanent other = new Permanent(new Card());
+            permanentsAre(witch, other);
+            sourcePredicateMatchesSource();
+
+            assertThat(svc.getTargetingSpellCostModifier(gd, player2Id, new Card(), witch.getId(), null))
+                    .isEqualTo(-1);
+            assertThat(svc.getTargetingSpellCostModifier(gd, player2Id, new Card(), other.getId(), null)).isZero();
+            assertThat(svc.getTargetingSpellCostModifier(gd, player1Id, new Card(), witch.getId(), null)).isZero();
+        }
+
+        @Test
+        @DisplayName("A once-per-spell reduction applies once however many targets match")
+        void oncePerSpellReductionAppliesOnce() {
+            addModifier(player1Id, ModifyCostForTargetingEffect.spellsTargeting(null, -2, CostModificationScope.ALL));
+            List<UUID> targetIds = List.of(UUID.randomUUID(), UUID.randomUUID());
+
+            assertThat(svc.getTargetingSpellCostModifier(gd, player2Id, new Card(), null, targetIds)).isEqualTo(-2);
+            assertThat(svc.getTargetingSpellCostModifier(gd, player2Id, new Card(), null, List.of())).isZero();
+        }
+
+        @Test
+        @DisplayName("A per-target modifier counts each distinct target once; the preview reading leaves increases out")
+        void perTargetModifierCountsDistinctTargets() {
+            addModifier(player1Id, ModifyCostForTargetingEffect.spellsTargeting(null, -1, CostModificationScope.SELF)
+                    .forEachTarget());
+            UUID targetId = UUID.randomUUID();
+            List<UUID> twoTargets = List.of(targetId, UUID.randomUUID());
+
+            assertThat(svc.getTargetingSpellCostModifier(gd, player1Id, new Card(), null, List.of(targetId, targetId)))
+                    .isEqualTo(-1);
+            assertThat(svc.getTargetingSpellCostModifier(gd, player1Id, new Card(), null, twoTargets)).isEqualTo(-2);
+
+            addModifier(player2Id, ModifyCostForTargetingEffect.spellsTargeting(null, 1, CostModificationScope.OPPONENT)
+                    .forEachTarget());
+
+            assertThat(svc.getTargetingSpellCostModifier(gd, player1Id, new Card(), null, twoTargets)).isZero();
+            assertThat(svc.getTargetingSpellCostReduction(gd, player1Id, new Card(), twoTargets)).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("A per-target filter counts only the matching target permanents of matching spells")
+        void perTargetFilterCountsMatchingPermanentsOfMatchingSpells() {
+            evaluateCardTypePredicates();
+            addModifier(player1Id, ModifyCostForTargetingEffect.spellsTargeting(
+                            TargetPredicates.permanents(new PermanentIsCreaturePredicate()), -1,
+                            CostModificationScope.SELF)
+                    .forEachTarget()
+                    .ofSpells(new CardTypePredicate(CardType.INSTANT)));
+            Permanent bear = new Permanent(new Card());
+            Permanent otherBear = new Permanent(new Card());
+            Permanent land = new Permanent(new Card());
+            permanentsAre(bear, otherBear, land);
+            when(predicateEvaluationService.matchesPermanentPredicate(
+                    any(Permanent.class), eq(new PermanentIsCreaturePredicate()), any(FilterContext.class)))
+                    .thenAnswer(inv -> inv.getArgument(0) != land);
+            Card instant = new Card();
+            instant.setType(CardType.INSTANT);
+            Card sorcery = new Card();
+            sorcery.setType(CardType.SORCERY);
+
+            assertThat(svc.getTargetingSpellCostModifier(
+                    gd, player1Id, instant, null, List.of(bear.getId(), otherBear.getId(), land.getId())))
+                    .isEqualTo(-2);
+            assertThat(svc.getTargetingSpellCostModifier(gd, player1Id, sorcery, null, List.of(bear.getId())))
+                    .isZero();
+        }
+
+        @Test
+        @DisplayName("An enchanted-player reduction applies to spells that target the player the source enchants")
+        void enchantedPlayerReductionApplies() {
+            gd.playerIds.add(player1Id);
+            gd.playerIds.add(player2Id);
+            Permanent curse = addModifier(player1Id, ModifyCostForTargetingEffect.spellsTargeting(
+                    TargetPredicates.players(new PlayerEnchantedBySourcePredicate()), -1, CostModificationScope.SELF));
+            curse.setAttachedTo(player2Id);
+            when(targetLegalityService.matchesPlayerPredicate(eq(gd), eq(player1Id), any(UUID.class),
+                    eq(new PlayerEnchantedBySourcePredicate()), eq(curse.getId())))
+                    .thenAnswer(inv -> player2Id.equals(inv.getArgument(2)));
+
+            assertThat(svc.getTargetingSpellCostModifier(gd, player1Id, new Card(), player2Id, null)).isEqualTo(-1);
+            assertThat(svc.getTargetingSpellCostModifier(gd, player1Id, new Card(), player1Id, null)).isZero();
+        }
+
+        @Test
+        @DisplayName("Ability reductions read the ability's kind, source and target")
+        void abilityReductionReadsKindSourceAndTarget() {
+            Permanent creature = addModifier(player1Id, ModifyCostForTargetingEffect.abilitiesTargeting(
+                    TargetPredicates.permanents(new PermanentIsSourcePermanentPredicate()), ActivatedAbilityKind.EQUIP,
+                    -2, CostModificationScope.SELF));
+            Permanent other = new Permanent(new Card());
+            permanentsAre(creature, other);
+            sourcePredicateMatchesSource();
+            Permanent equipment = new Permanent(new Card());
+            ActivatedAbility equip = new EquipActivatedAbility("{3}");
+            ActivatedAbility otherAbility = new ActivatedAbility(false, "{3}", List.of(), "Targeted ability");
+
+            assertThat(svc.getTargetingAbilityCostReduction(
+                    gd, player1Id, equipment, equip, creature.getId(), List.of())).isEqualTo(2);
+            assertThat(svc.getTargetingAbilityCostReduction(
+                    gd, player1Id, equipment, equip, other.getId(), List.of())).isZero();
+            assertThat(svc.getTargetingAbilityCostReduction(
+                    gd, player1Id, equipment, otherAbility, creature.getId(), List.of())).isZero();
+            assertThat(svc.getTargetingAbilityCostReduction(
+                    gd, player2Id, equipment, equip, creature.getId(), List.of())).isZero();
+        }
+
+        @Test
+        @DisplayName("Spell and ability modifiers are read only by their own kind of payment")
+        void spellAndAbilityModifiersStaySeparate() {
+            addModifier(player1Id, ModifyCostForTargetingEffect.spellsTargeting(null, -2, CostModificationScope.ALL));
+            addModifier(player1Id, ModifyCostForTargetingEffect.abilitiesTargeting(
+                    null, ActivatedAbilityKind.ANY, -1, CostModificationScope.ALL));
+            List<UUID> targets = List.of(UUID.randomUUID());
+            ActivatedAbility ability = new ActivatedAbility(false, "{3}", List.of(), "Targeted ability");
+
+            assertThat(svc.getTargetingSpellCostModifier(gd, player2Id, new Card(), null, targets)).isEqualTo(-2);
+            assertThat(svc.getTargetingAbilityCostReduction(
+                    gd, player2Id, new Permanent(new Card()), ability, null, targets)).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Ability source filter limits the reduction to abilities of matching permanents")
+        void abilitySourceFilterLimitsReduction() {
+            var equipmentPredicate = new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT);
+            addModifier(player1Id, ModifyCostForTargetingEffect.abilitiesTargeting(
+                    null, ActivatedAbilityKind.ANY, -1, CostModificationScope.SELF).ofAbilitySources(equipmentPredicate));
+            Permanent equipment = new Permanent(new Card());
+            Permanent creature = new Permanent(new Card());
+            when(predicateEvaluationService.matchesPermanentPredicate(
+                    any(Permanent.class), eq(equipmentPredicate), any(FilterContext.class)))
+                    .thenAnswer(inv -> inv.getArgument(0) == equipment);
+            ActivatedAbility ability = new ActivatedAbility(false, "{2}", List.of(), "Targeted ability");
+            List<UUID> targets = List.of(UUID.randomUUID());
+
+            assertThat(svc.getTargetingAbilityCostReduction(gd, player1Id, equipment, ability, null, targets))
+                    .isEqualTo(1);
+            assertThat(svc.getTargetingAbilityCostReduction(gd, player1Id, creature, ability, null, targets))
+                    .isZero();
+        }
+
+        @Test
+        @DisplayName("Only reductions that name the player count as a targeting reduction")
+        void hasTargetingSpellCostReductionFollowsScope() {
+            addModifier(player1Id, ModifyCostForTargetingEffect.spellsTargeting(null, -1, CostModificationScope.SELF));
+            addModifier(player2Id, ModifyCostForTargetingEffect.spellsTargeting(null, 1, CostModificationScope.OPPONENT)
+                    .forEachTarget());
+
+            assertThat(svc.hasTargetingSpellCostReduction(gd, player1Id)).isTrue();
+            assertThat(svc.hasTargetingSpellCostReduction(gd, player2Id)).isFalse();
+            assertThat(svc.hasPerTargetCastCostIncrease(gd, player1Id)).isTrue();
+            assertThat(svc.getMinimumPerTargetCastCostIncrease(gd, player1Id, 1)).isEqualTo(1);
+            assertThat(svc.getMinimumPerTargetCastCostIncrease(gd, player1Id, 0)).isZero();
+        }
+
+        @Test
+        @DisplayName("An ability modifier must reduce, and a modifier must change spells or abilities")
+        void rejectsUnreadModifiers() {
+            assertThatThrownBy(() -> ModifyCostForTargetingEffect.abilitiesTargeting(
+                    null, ActivatedAbilityKind.ANY, 1, CostModificationScope.ALL))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new ModifyCostForTargetingEffect(
+                    -1, CostModificationScope.ALL, null, false, null, null, null))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
     }
 
     @Nested

@@ -1,16 +1,13 @@
 package com.github.laxika.magicalvibes.service;
 
-import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.PlayLandsFromTopOfLibraryEffect;
+
 import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ForetellCast;
-import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
+import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,34 +16,49 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.CardDiscardedThisTurn;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.IncreaseSpellCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ForetellCostReductionEffect;
+import com.github.laxika.magicalvibes.model.effect.IncreaseSpellCostEffect;
+import com.github.laxika.magicalvibes.model.effect.ModifyCostForTargetingEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayLandsFromTopOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
+import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
+import com.github.laxika.magicalvibes.model.filter.FilterContext;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
-import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.model.PermanentView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
-import com.github.laxika.magicalvibes.networking.service.PermanentViewFactory;
 import com.github.laxika.magicalvibes.networking.service.GameLogViewFactory;
+import com.github.laxika.magicalvibes.networking.service.PermanentViewFactory;
 import com.github.laxika.magicalvibes.networking.service.StackEntryViewFactory;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
-import com.github.laxika.magicalvibes.service.cast.CostModificationTestRegistry;
 import com.github.laxika.magicalvibes.service.cast.CostModificationSupport;
+import com.github.laxika.magicalvibes.service.cast.CostModificationTestRegistry;
 import com.github.laxika.magicalvibes.service.effect.GrantedAbilityViewFactory;
-import com.github.laxika.magicalvibes.service.target.ValidTargetService;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.target.ValidTargetService;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -55,13 +67,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -73,7 +78,6 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 
 @ExtendWith(MockitoExtension.class)
 class GameActionAvailabilityServiceTest {
@@ -122,7 +126,9 @@ class GameActionAvailabilityServiceTest {
                         gameQueryService, predicateEvaluationService),
                 new com.github.laxika.magicalvibes.service.effect.AmountEvaluationService(
                         predicateEvaluationService, gameQueryService),
-                targetLegalityService);
+                targetLegalityService,
+                new com.github.laxika.magicalvibes.service.target.TargetPredicateEvaluationService(
+                        predicateEvaluationService, targetLegalityService));
         CastingPermissionService castingPermissionService =
                 new CastingPermissionService(gameQueryService, predicateEvaluationService, conditionEvaluationService);
         svc = new GameActionAvailabilityService(
@@ -253,6 +259,44 @@ class GameActionAvailabilityServiceTest {
             assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isFalse();
 
             pool.add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 3);
+            assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isTrue();
+        }
+
+        @Test
+        @DisplayName("A battlefield targeting reduction makes the spell playable only when a legal target qualifies")
+        void targetingReductionNeedsQualifyingLegalTarget() {
+            Card ouphe = new Card();
+            ouphe.addStaticEffect(ModifyCostForTargetingEffect.spellsTargeting(
+                    TargetPredicates.permanents(new PermanentIsSourcePermanentPredicate()), -2, CostModificationScope.ALL));
+            Permanent source = new Permanent(ouphe);
+            gd.playerBattlefields.get(player2Id).add(source);
+            Permanent other = new Permanent(new Card());
+            gd.playerBattlefields.get(player2Id).add(other);
+            lenient().when(gameQueryService.findPermanentById(gd, source.getId())).thenReturn(source);
+            lenient().when(gameQueryService.findPermanentById(gd, other.getId())).thenReturn(other);
+            lenient().when(predicateEvaluationService.matchesPermanentPredicate(any(Permanent.class),
+                            eq(new PermanentIsSourcePermanentPredicate()), any(FilterContext.class)))
+                    .thenAnswer(inv -> ((Permanent) inv.getArgument(0)).getId().equals(
+                            ((FilterContext) inv.getArgument(2)).sourcePermanentId()));
+
+            lenient().when(predicateEvaluationService.matchesCardPredicate(
+                    any(), any(CardTruePredicate.class), any(), any(), any())).thenReturn(true);
+            Card spell = new Card();
+            spell.setName("Shock");
+            spell.setType(CardType.INSTANT);
+            spell.setManaCost("{2}{R}");
+            spell.target(TargetFilters.nonlandPermanent()).addSpellEffect(new ExileTargetPermanentEffect());
+            when(validTargetService.hasValidTargetsForSpell(gd, spell, player1Id, null)).thenReturn(true);
+            ManaPool pool = new ManaPool();
+            pool.add(com.github.laxika.magicalvibes.model.ManaColor.RED);
+
+            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+                    .thenReturn(new ValidTargetsResponse(List.of(other.getId()), List.of(), 1, 1, "target"));
+            assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isFalse();
+
+            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+                    .thenReturn(new ValidTargetsResponse(List.of(other.getId(), source.getId()), List.of(), 1, 1,
+                            "target"));
             assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isTrue();
         }
 

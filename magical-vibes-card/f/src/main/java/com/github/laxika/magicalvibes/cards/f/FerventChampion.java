@@ -3,8 +3,11 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.effect.ActivatedAbilityKind;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceActivatedAbilityCostForTargetingSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
+import com.github.laxika.magicalvibes.model.effect.ModifyCostForTargetingEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -34,6 +37,8 @@ public class FerventChampion extends Card {
                 "Target must be another attacking Knight you control"
         )).addTrigger(Triggers.attacks(), BoostEffect.target(1, 0, ANOTHER_ATTACKING_KNIGHT));
 
-        addStaticEffect(new ReduceActivatedAbilityCostForTargetingSourceEffect(3));
+        addStaticEffect(ModifyCostForTargetingEffect.abilitiesTargeting(
+                TargetPredicates.permanents(new PermanentIsSourcePermanentPredicate()), ActivatedAbilityKind.EQUIP, -3,
+                CostModificationScope.SELF));
     }
 }

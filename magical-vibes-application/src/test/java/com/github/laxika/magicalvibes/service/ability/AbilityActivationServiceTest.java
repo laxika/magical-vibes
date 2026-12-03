@@ -660,6 +660,23 @@ class AbilityActivationServiceTest {
         }
 
         @Test
+        @DisplayName("A targeting cost reduction lowers only the ability's generic mana, never below zero")
+        void targetingCostReductionIsCappedAtGenericMana() {
+            Card artifact = createGenericArtifact("Cheap Targeter");
+            artifact.addActivatedAbility(new ActivatedAbility(
+                    false, "{1}", List.of(PutCountersEffect.onSelf(CounterType.CHARGE)), "{1}: Add a counter"));
+            Permanent perm = addReadyPermanent(player1Id, artifact);
+            UUID targetId = UUID.randomUUID();
+
+            when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
+            when(castingCostService.getTargetingAbilityCostReduction(
+                    eq(gameData), eq(player1Id), eq(perm), any(), eq(targetId), any())).thenReturn(3);
+
+            assertThat(service.getActivatedAbilityAdditionalGenericCost(
+                    gameData, player1Id, perm, 0, targetId, List.of())).isEqualTo(-1);
+        }
+
+        @Test
         @DisplayName("No activated abilities on permanent throws")
         void noActivatedAbilitiesThrows() {
             Card card = createCreatureCard("Grizzly Bears", 2, 2);

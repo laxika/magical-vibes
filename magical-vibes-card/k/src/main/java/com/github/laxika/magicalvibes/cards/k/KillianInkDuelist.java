@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
+import com.github.laxika.magicalvibes.model.effect.ModifyCostForTargetingEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 @CardRegistration(set = "STX", collectorNumber = "197")
@@ -10,7 +12,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 public class KillianInkDuelist extends Card {
 
     public KillianInkDuelist() {
-        addStaticEffect(new ReduceOwnCastCostIfTargetingPermanentEffect(
-                new PermanentIsCreaturePredicate(), 2));
+        addStaticEffect(ModifyCostForTargetingEffect.spellsTargeting(
+                TargetPredicates.permanents(new PermanentIsCreaturePredicate()), -2, CostModificationScope.SELF));
     }
 }

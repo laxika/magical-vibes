@@ -67,7 +67,7 @@ class StrongBackTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Aura spells targeting the enchanted creature cost {3} less")
+    @DisplayName("Aura spells targeting the enchanted creature cost {3} less and show as playable for it")
     void reducesAuraSpellCostForEnchantedCreature() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent strongBack = harness.addToBattlefieldAndReturn(player1, new StrongBack());
@@ -75,6 +75,8 @@ class StrongBackTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Cagemail()));
         harness.addMana(player1, ManaColor.WHITE, 1);
 
+        assertThat(harness.getGameActionAvailabilityService()
+                .getPlayableCardIndices(gd, player1.getId())).contains(0);
         harness.castEnchantment(player1, 0, creature.getId());
 
         assertThat(gd.stack).hasSize(1);

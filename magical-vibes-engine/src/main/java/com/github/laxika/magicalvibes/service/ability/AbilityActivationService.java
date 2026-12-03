@@ -6660,6 +6660,8 @@ public class AbilityActivationService {
                     reduction += castingCostService.getActivatedAbilityCostReduction(
                             gameData, playerId, permanent, ability, targetId, targetIds, maximumForMinimumOneMana);
                 }
+                reduction += castingCostService.getTargetingAbilityCostReduction(
+                        gameData, playerId, permanent, ability, targetId, targetIds);
                 additionalGenericCost -= Math.min(reduction, additionalGenericCost);
             }
             return additionalGenericCost;
@@ -6676,6 +6678,11 @@ public class AbilityActivationService {
                         Math.max(0, totalManaCost + additionalGenericCost - 1)),
                 Math.max(0, genericCost + effectiveXValue * manaCost.getXSymbolCount() + additionalGenericCost));
         additionalGenericCost -= equipReduction;
+        int targetingReduction = Math.min(
+                castingCostService.getTargetingAbilityCostReduction(
+                        gameData, playerId, permanent, ability, targetId, targetIds),
+                Math.max(0, genericCost + effectiveXValue * manaCost.getXSymbolCount() + additionalGenericCost));
+        additionalGenericCost -= targetingReduction;
         int battlefieldReduction = castingCostService.getActivatedAbilityActivationCostReduction(
                 gameData, permanent, ability,
                 targetId, targetIds,

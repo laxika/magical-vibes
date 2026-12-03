@@ -1438,71 +1438,11 @@ public class GameActionAvailabilityService {
             }
         }
 
-        if (castingCostService.hasBattlefieldTargetBasedCastCostReduction(gameData, playerId)) {
-            ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForSpell(
-                    gameData, card, playerId, List.of());
-            for (UUID targetId : validTargets.validPermanentIds()) {
-                int reduction = castingCostService.computeTargetBasedCostReduction(
-                        gameData, playerId, card, List.of(targetId));
-                if (reduction > 0 && cost.canPay(paymentPool, additionalCost - reduction)) {
-                    return true;
-                }
-            }
-        }
-
-        if ((card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))
-                && castingCostService.hasPerTargetCastCostReduction(gameData, playerId, card)) {
-            ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForSpell(
-                    gameData, card, playerId, List.of());
-            int maximumTargetCount = Math.min(validTargets.maxTargets(), validTargets.validPermanentIds().size());
-            if (maximumTargetCount > 0) {
-                List<UUID> qualifyingTargets = validTargets.validPermanentIds().subList(0, maximumTargetCount);
-                int perTargetReduction = castingCostService.computeTargetBasedCostReduction(
-                        gameData, playerId, card, qualifyingTargets);
-                if (perTargetReduction > 0 && cost.canPay(paymentPool, additionalCost - perTargetReduction)) {
-                    return true;
-                }
-            }
-        }
-
-        if (castingCostService.hasTargetCountCastCostReduction(gameData, playerId, card)) {
-            ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForSpell(
-                    gameData, card, playerId, List.of());
-            if (validTargets != null) {
-                List<UUID> targetCandidates = new ArrayList<>(validTargets.validPermanentIds());
-                targetCandidates.addAll(validTargets.validPlayerIds());
-                targetCandidates.addAll(validTargets.validGraveyardCardIds());
-                targetCandidates.addAll(validTargets.validExiledCardIds());
-                int maximumTargetCount = targetCandidates.isEmpty() ? 0 : card.isAllowSharedTargets()
-                        ? validTargets.maxTargets()
-                        : Math.min(validTargets.maxTargets(), targetCandidates.size());
-                if (maximumTargetCount > 0) {
-                    List<UUID> reductionTargets = new ArrayList<>(maximumTargetCount);
-                    for (int i = 0; i < maximumTargetCount; i++) {
-                        reductionTargets.add(targetCandidates.get(card.isAllowSharedTargets()
-                                ? i % targetCandidates.size() : i));
-                    }
-                    int reduction = castingCostService.computeTargetBasedCostReduction(
-                            gameData, playerId, card, reductionTargets);
-                    if (reduction > 0 && cost.canPay(paymentPool, additionalCost - reduction)) {
-                        return true;
-                    }
-                }
-            }
-        }
-
-        // "Spells you cast that target enchanted player": any spell, a Curse Aura aimed at that player included.
-        if (castingCostService.hasEnchantedPlayerCastCostReduction(gameData, playerId)) {
-            ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForSpell(
-                    gameData, card, playerId, List.of());
-            for (UUID targetPlayerId : validTargets == null ? List.<UUID>of() : validTargets.validPlayerIds()) {
-                int reduction = castingCostService.computeTargetBasedCostReduction(
-                        gameData, playerId, card, List.of(targetPlayerId));
-                if (reduction > 0 && cost.canPayWithAdditionalGenericCost(
-                        paymentPool, 0, additionalCost - reduction)) {
-                    return true;
-                }
-            }
+        // "Spells that target [X] cost {N} less" (Spellwild Ouphe, Strong Back, Infectious Curse, Hinata): some legal
+        // target set may make the spell affordable, so the player may start casting it (CR 601.2f).
+        if (castingCostService.hasTargetingSpellCostReduction(gameData, playerId)
+                && canAffordWithTargetingReduction(gameData, playerId, card, cost, paymentPool, additionalCost)) {
+            return true;
         }
 
         // Check non-zero alternative cost from battlefield (e.g. Jodah)
@@ -1516,6 +1456,43 @@ public class GameActionAvailabilityService {
             return false;
         }
         return castingCostService.canPayAlternateHandCast(gameData, playerId, card);
+    }
+
+    /**
+     * Whether a legal target choice makes {@code card} affordable through the battlefield's
+     * {@code ModifyCostForTargetingEffect} reductions: each single legal target, and as many distinct legal targets as
+     * the spell may choose (repeating them when it may target one object more than once), whichever reduces most.
+     */
+    private boolean canAffordWithTargetingReduction(GameData gameData, UUID playerId, Card card, ManaCost cost,
+                                                    ManaPool paymentPool, int additionalCost) {
+        ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForSpell(
+                gameData, card, playerId, List.of());
+        if (validTargets == null) {
+            return false;
+        }
+        List<UUID> candidates = new ArrayList<>(validTargets.validPermanentIds());
+        candidates.addAll(validTargets.validPlayerIds());
+        candidates.addAll(validTargets.validGraveyardCardIds());
+        candidates.addAll(validTargets.validExiledCardIds());
+        if (candidates.isEmpty()) {
+            return false;
+        }
+        int best = 0;
+        for (UUID candidate : candidates) {
+            best = Math.max(best, castingCostService.getTargetingSpellCostReduction(
+                    gameData, playerId, card, List.of(candidate)));
+        }
+        int maximumTargetCount = card.isAllowSharedTargets()
+                ? validTargets.maxTargets() : Math.min(validTargets.maxTargets(), candidates.size());
+        if (maximumTargetCount > 1) {
+            List<UUID> targetSet = new ArrayList<>(maximumTargetCount);
+            for (int i = 0; i < maximumTargetCount; i++) {
+                targetSet.add(candidates.get(i % candidates.size()));
+            }
+            best = Math.max(best, castingCostService.getTargetingSpellCostReduction(
+                    gameData, playerId, card, targetSet));
+        }
+        return best > 0 && cost.canPayWithAdditionalGenericCost(paymentPool, 0, additionalCost - best);
     }
 
     private boolean isColoredSpellWithoutX(GameData gameData, Card card) {

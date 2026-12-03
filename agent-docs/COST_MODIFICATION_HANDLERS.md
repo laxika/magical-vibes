@@ -110,27 +110,29 @@ an alternative cost too (CR 118.9d).
 `ReduceOwnCastCostForEachSharedCardTypeWithExiledCardsEffect` (Cemetery Prowler) also keeps its own
 handler because it counts distinct card types across all cards exiled with its source permanent.
 
-**Exception — target-gated reductions.** `ReduceOwnCastCostIfTargetingPermanentEffect` (whose
-`controlledByCaster` flag covers both "targets a matching permanent" and "targets one you control"),
-`ReduceOwnCastCostIfTargetingStackEntryEffect`, and `ModifyCastCostPerTargetEffect` stay as
-their own records. Their reductions depend on the being-cast spell's chosen targets, which the
-generic cost-modifier path (and `ConditionContext.forCasting`) does not carry; they are resolved
-inline in `CastingCostService.computeTargetBasedCostReduction(gameData, player, card, targetIds)`,
-not through the handler registry. When `ReduceOwnCastCostIfTargetingPermanentEffect` is carried
-by a battlefield permanent, it reduces that controller's spells once per effect when any chosen
-permanent target matches; the spell-self form continues to inspect its first target.
+**Exception — target-gated reductions.** Their changes depend on the chosen targets, which the generic
+cost-modifier path (and `ConditionContext.forCasting`) does not carry, so they are read outside the handler registry,
+as the total cost is determined after targets are chosen (CR 601.2f, 602.2b).
 
-`ReduceOwnCastCostIfTargetingGraveyardCardEffect` is the corresponding target-gated record for a
-graveyard card. Its `CardPredicate` is evaluated against the chosen first graveyard target in the
-same `CastingCostService.computeTargetBasedCostReduction` path. The spell-self form checks the
-effect's zero-based `targetIndex` (defaulting to the first target), while a battlefield-carried
-effect continues to reduce once when any chosen permanent target matches.
+The spell's own "this spell costs {N} less to cast if it targets ..." is `ReduceOwnCastCostIfTargetingPermanentEffect`
+(whose `controlledByCaster` flag covers both "targets a matching permanent" and "targets one you control"; its
+`targetIndex` picks the target, the first by default), `ReduceOwnCastCostIfTargetingStackEntryEffect` and
+`ReduceOwnCastCostIfTargetingGraveyardCardEffect` (first target), read from the spell's own static effects by
+`CastingCostService.computeTargetBasedCostReduction(gameData, player, card, targetIds)`.
 
-`ModifyCastCostPerTargetEffect(int amount, CostModificationScope, PermanentPredicate targetFilter, CardPredicate
-spellFilter)` is the per-target form: a signed amount for each distinct target (Hinata: `(-1, SELF, null, null)` and
-`(1, OPPONENT, null, null)`), or for each distinct target permanent matching the filter (Battlefield Thaumaturge).
-Reductions are read by `computeTargetBasedCostReduction`, increases by `getTargetingSpellCostModifier`, both from the
-full chosen-target list because the ordinary cost-modifier context does not carry targets.
+What a battlefield permanent gives other spells and abilities that target something is one record,
+`ModifyCostForTargetingEffect(amount, scope, TargetPredicate targetFilter, eachTarget, CardPredicate spellFilter,
+ActivatedAbilityKind abilityKind, PermanentPredicate abilitySourceFilter)`: a signed amount, once or for each distinct
+counted target (Hinata's ruling), for the scope's spells matching `spellFilter` and/or activated abilities of
+`abilityKind` (reductions only) of permanents matching `abilitySourceFilter`. `targetFilter` is a cross-kind
+`TargetPredicate` judged with the modifier's permanent as the source (`TargetPredicateEvaluationService`): "this
+creature" (`PermanentIsSourcePermanentPredicate`), "enchanted creature" (`PermanentIsHostOfSourceAuraPredicate`),
+"enchanted player" (`PlayerEnchantedBySourcePredicate`), `null` for any target. One reader,
+`CastingCostService.targetingCostChange`, serves casting (`getTargetingSpellCostModifier`, so the change applies to
+alternative costs too: Killian's ruling), activation (`getTargetingAbilityCostReduction`, capped at the ability's
+generic mana by `AbilityActivationService`) and the playability preview (`hasTargetingSpellCostReduction` +
+`getTargetingSpellCostReduction`, tried by `GameActionAvailabilityService` over each legal target and the largest
+legal target set).
 
 Target-gated increases are `ReduceOwnCastCostIfTargetingPermanentEffect.increaseIfTargeting(predicate, N)` (the record's
 `increase` flag). Their surcharge is evaluated against the chosen first permanent target by

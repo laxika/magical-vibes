@@ -46,6 +46,7 @@ import com.github.laxika.magicalvibes.model.filter.PlayerControlsMoreCreaturesTh
 import com.github.laxika.magicalvibes.model.filter.PlayerCastSpellThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerChosenBySourcePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
+import com.github.laxika.magicalvibes.model.filter.PlayerEnchantedBySourcePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerOtherThanSourceOwnerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -3191,5 +3192,19 @@ class TargetLegalityServiceTest {
 
         assertThat(sut.matchesPlayerPredicate(gd, player2Id, player1Id, predicate, source.getId())).isFalse();
         assertThat(sut.matchesPlayerPredicate(gd, player2Id, player2Id, predicate, source.getId())).isTrue();
+    }
+
+    @Test
+    @DisplayName("Enchanted-by-source predicate matches only the player the source Aura enchants")
+    void enchantedBySourcePredicateMatchesEnchantedPlayer() {
+        Permanent source = new Permanent(new Card());
+        source.setAttachedTo(player2Id);
+        when(gameQueryService.findPermanentById(gd, source.getId())).thenReturn(source);
+
+        PlayerEnchantedBySourcePredicate predicate = new PlayerEnchantedBySourcePredicate();
+
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, predicate, source.getId())).isTrue();
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player1Id, predicate, source.getId())).isFalse();
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, predicate, null)).isFalse();
     }
 }
