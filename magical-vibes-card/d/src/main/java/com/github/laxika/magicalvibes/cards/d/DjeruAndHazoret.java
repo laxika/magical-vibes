@@ -5,9 +5,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.CardsInHandAtMost;
+import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsMayExileOneAndPlayThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -27,11 +30,10 @@ public class DjeruAndHazoret extends Card {
                 new CardsInHandAtMost(1),
                 new StaticBoostEffect(0, 0, Set.of(Keyword.VIGILANCE, Keyword.HASTE), Subjects.source())));
 
-        addTrigger(Triggers.attacks(), new LookAtTopCardsMayExileOneAndPlayThisTurnEffect(
-                6,
-                new CardAllOfPredicate(List.of(
+        addTrigger(Triggers.attacks(),
+                LookAtTopCardsEffect.mayExileOneRestOnBottomRandom(new Fixed(6), new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
-                        new CardSupertypePredicate(CardSupertype.LEGENDARY))),
-                true));
+                        new CardSupertypePredicate(CardSupertype.LEGENDARY)))),
+                AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE)).withoutPayingManaCost());
     }
 }

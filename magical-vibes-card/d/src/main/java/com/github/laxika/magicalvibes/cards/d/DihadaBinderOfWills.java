@@ -70,7 +70,6 @@ public class DihadaBinderOfWills extends Card {
                                 true,
                                 false,
                                 null,
-                                null,
                                 false).withRecordGraveyardCount(),
                         CreateTokenEffect.ofTreasureToken(new EventValue())),
                 "−3: Reveal the top four cards of your library. Put any number of legendary cards from among them into your hand and the rest into your graveyard. Create a Treasure token for each card put into your graveyard this way."));

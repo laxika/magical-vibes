@@ -9,7 +9,10 @@ import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
@@ -18,6 +21,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -62,6 +66,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
     private GraveyardService graveyardService;
     private final LifeSupport lifeSupport;
     private final SubjectResolutionService subjectResolutionService;
+    private final ExileService exileService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -71,6 +76,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         LookAtTopCardsEffect e = (LookAtTopCardsEffect) effect;
+        entry.recordStep(StepKind.CHOOSE, StepOutcome.NONE);
         entry.setRecordLibraryGraveyardCount(e.recordGraveyardCount());
         if (e.recordGraveyardCount()) {
             entry.setEventValue(0);
@@ -122,15 +128,13 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
         } else if (e.chosenDestination() == LibrarySearchDestination.GRAVEYARD
                 && e.restDestination() == LookDestination.TOP_OF_LIBRARY) {
             resolveOneToGraveyardRestOnTop(gameData, entry, lookCount);
-        } else if (e.chosenDestination() == LibrarySearchDestination.EXILE_PLAYABLE_REST_TO_BOTTOM_RANDOM) {
-            resolveOneToExilePlayableRestOnBottomRandom(gameData, entry, lookCount);
         } else if (e.chosenDestination()
                 == LibrarySearchDestination.EXILE_FACE_DOWN_AND_MAY_CAST_OR_PUT_INTO_HAND) {
             resolveOneToExileFaceDownRestToBottomRandomAndMayCast(
                     gameData, entry, lookCount, chooseManaValueAtMost);
         } else if (e.chosenDestination() == LibrarySearchDestination.EXILE
-                && e.restDestination() == LookDestination.HAND) {
-            resolveOneToExileRestToHand(gameData, entry, e, lookCount);
+                || e.chosenDestination() == LibrarySearchDestination.EXILE_FACE_DOWN) {
+            resolveOneToExile(gameData, entry, e, lookCount);
         } else if (e.optional()) {
             resolveMayRevealToHand(gameData, entry, e, lookCount, chooseCount, chooseManaValueAtMost);
         } else if (e.restDestination() == LookDestination.GRAVEYARD) {
@@ -295,7 +299,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 !restToGraveyard && !randomBottom && !remainingToExile && !shuffleIntoLibrary,
                 randomBottom, remainingToExile, 0, null,
                 maxCount, prompt, e.chosenDestination() == LibrarySearchDestination.BATTLEFIELD_TAPPED,
-                minCount, e.gainLifeEqualToChosenCardManaValue(), e.effectIfNoCardChosen(),
+                minCount, e.gainLifeEqualToChosenCardManaValue(), false,
                 e.recordChosenCount(), e.cloakChosenPermanents(), false,
                 e.battlefieldSelectionFollowUp(), false, remainingToHand || chooseCount > 1, false,
                 e.selectedCardMayGoToHandIfBattlefieldDeclined(), e.battlefieldEntryReplacement(), remainingToHand,
@@ -428,25 +432,6 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 false));
     }
 
-    private void resolveOneToExilePlayableRestOnBottomRandom(
-            GameData gameData, StackEntry entry, int lookCount) {
-        LibraryRevealSupport.TopCardsResult result =
-                libraryRevealSupport.takeTopCardsFromLibrary(gameData, entry, lookCount, false);
-        if (result == null) return;
-
-        String prompt = "Exile one card to play this turn. Put the rest on the bottom of your library in a random order.";
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(
-                LibrarySearchParams.builder(result.controllerId(), result.topCards())
-                        .sourceCards(new ArrayList<>(result.topCards()))
-                        .reorderRemainingToBottom(true)
-                        .shuffleAfterSelection(false)
-                        .prompt(prompt)
-                        .destination(LibrarySearchDestination.EXILE_PLAYABLE_REST_TO_BOTTOM_RANDOM)
-                        .build(),
-                prompt,
-                false));
-    }
-
     private void resolveOneToExileFaceDownRestToBottomRandomAndMayCast(
             GameData gameData, StackEntry entry, int lookCount, int maxManaValue) {
         LibraryRevealSupport.TopCardsResult result =
@@ -471,43 +456,70 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * One matching looked-at card exiled straight from among them, the rest into hand (Make Your Own Luck). The exile is
-     * recorded as the {@link com.github.laxika.magicalvibes.model.StepKind#EXILE} step, so a later step reads the card
-     * as {@code Subjects.cardsThisWay(StepKind.EXILE)}.
+     * One (matching) looked-at card exiled straight from among them, face up or face down ({@code EXILE_FACE_DOWN}: its
+     * exiler may go on looking at it, CR 406.3), the rest into the hand (Make Your Own Luck) or on the bottom of the
+     * library in a random order (Nahiri's Warcrafting, Florian, Voldaren Scion) or in any order (The Dragon-Kami
+     * Reborn). The exile is the {@link StepKind#EXILE} step, begun as nothing and recorded as the pick is answered, so a
+     * later step reads the card as {@code Subjects.cardsThisWay(StepKind.EXILE)} ("you may play the exiled card this
+     * turn", "it becomes plotted", "with a hatching counter on it"). With no card to exile, every looked-at card goes
+     * to the rest's destination; a face-down exile that must take the only looked-at card takes it unasked.
      */
-    private void resolveOneToExileRestToHand(GameData gameData, StackEntry entry, LookAtTopCardsEffect e,
-            int lookCount) {
+    private void resolveOneToExile(GameData gameData, StackEntry entry, LookAtTopCardsEffect e, int lookCount) {
+        entry.recordStep(StepKind.EXILE, StepOutcome.NONE);
+        boolean faceDown = e.chosenDestination() == LibrarySearchDestination.EXILE_FACE_DOWN;
         LibraryRevealSupport.TopCardsResult result =
-                libraryRevealSupport.takeTopCardsFromLibrary(gameData, entry, lookCount, false);
+                libraryRevealSupport.takeTopCardsFromLibrary(gameData, entry, lookCount, true);
         if (result == null) {
             return;
         }
         UUID controllerId = result.controllerId();
         List<Card> topCards = result.topCards();
-        gameLogService.append(gameData, GameLog.text(result.playerName() + " looks at the top "
-                + LibraryRevealSupport.pluralCards(topCards.size()) + " of their library."));
+        boolean restToHand = e.restDestination() == LookDestination.HAND;
+        boolean randomBottom = e.restDestination() == LookDestination.BOTTOM_OF_LIBRARY_RANDOM;
 
-        List<Card> matchingCards = filterEligibleCards(topCards, e.choosePredicate(), e, entry, gameData, controllerId);
+        List<Card> matchingCards = e.choosePredicate() == null ? topCards
+                : filterEligibleCards(topCards, e.choosePredicate(), e, entry, gameData, controllerId);
         if (matchingCards.isEmpty()) {
-            topCards.forEach(card -> gameData.addCardToHand(controllerId, card));
-            gameLogService.append(gameData, GameLog.text(result.playerName() + " puts the cards into their hand."));
+            if (restToHand) {
+                topCards.forEach(card -> gameData.addCardToHand(controllerId, card));
+                gameLogService.append(gameData, GameLog.text(result.playerName() + " puts the cards into their hand."));
+            } else if (randomBottom) {
+                bottomInRandomOrder(gameData, controllerId, result.playerName(), topCards);
+            } else {
+                libraryRevealSupport.reorderRemainingToBottom(gameData, controllerId, topCards);
+            }
+            return;
+        }
+        if (faceDown && !e.optional() && topCards.size() == 1) {
+            Card card = topCards.getFirst();
+            exileService.exileCardFaceDown(gameData, controllerId, card, null, controllerId);
+            gameData.grantExileLookPermission(card.getId(), controllerId);
+            entry.addToStep(StepKind.EXILE, StepOutcome.ofObjects(List.of(card.getId()), List.of(controllerId)));
+            gameLogService.append(gameData, GameLog.text(result.playerName() + " exiles a card face down."));
             return;
         }
 
-        String description = CardPredicateUtils.describeFilter(e.choosePredicate());
-        String prompt = (e.optional() ? "You may exile a " : "Exile a ") + description
-                + " from among them. Put the rest into your hand.";
+        String description = e.choosePredicate() == null ? "card"
+                : CardPredicateUtils.describeFilter(e.choosePredicate());
+        String prompt = (e.optional() ? "You may exile a " : "Exile a ") + description + " from among them"
+                + (faceDown ? " face down. " : ". ")
+                + (restToHand ? "Put the rest into your hand."
+                : randomBottom ? "Put the rest on the bottom of your library in a random order."
+                : "Put the rest on the bottom of your library in any order.");
+        LibrarySearchParams.Builder params = LibrarySearchParams.builder(controllerId, matchingCards)
+                .canFailToFind(e.optional())
+                .sourceCards(new ArrayList<>(topCards))
+                .restToHand(restToHand)
+                .reorderRemainingToBottom(!restToHand)
+                .shuffleAfterSelection(false)
+                .prompt(prompt)
+                .destination(e.chosenDestination());
+        if (randomBottom) {
+            params.followUp(LibrarySearchFollowUp.forBoundedPick(
+                    LibrarySearchFollowUp.SecondBoundedPick.terminal(true)));
+        }
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(
-                LibrarySearchParams.builder(controllerId, matchingCards)
-                        .canFailToFind(e.optional())
-                        .sourceCards(new ArrayList<>(topCards))
-                        .restToHand(true)
-                        .shuffleAfterSelection(false)
-                        .prompt(prompt)
-                        .destination(LibrarySearchDestination.EXILE)
-                        .build(),
-                prompt,
-                e.optional()));
+                params.build(), prompt, e.optional()));
     }
 
     /**
@@ -526,6 +538,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
 
         // A single looked-at card leaves nothing to put back on top.
         if (topCards.size() == 1) {
+            recordChosenIntoHand(entry, controllerId, topCards);
             gameData.addCardToHand(controllerId, topCards.getFirst());
             gameLogService.append(gameData, GameLog.text(
                     playerName + " looks at the top card of their library and puts it into their hand."));
@@ -541,6 +554,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                         .shuffleAfterSelection(false)
                         .prompt(prompt)
                         .destination(LibrarySearchDestination.HAND)
+                        .recordsChoice(true)
                         .build(),
                 prompt,
                 false));
@@ -571,7 +585,6 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
             if (e.recordChosenCount()) {
                 entry.setEventValue(0);
             }
-            insertEffectAfterCurrent(entry, e, e.effectIfNoCardChosen());
             return;
         }
         UUID controllerId = result.controllerId();
@@ -609,7 +622,6 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 gameLogService.append(gameData, restBuilder.build());
             } else if (randomBottom) {
                 bottomInRandomOrder(gameData, controllerId, playerName, topCards);
-                insertEffectAfterCurrent(entry, e, e.effectIfNoCardChosen());
             } else {
                 libraryRevealSupport.reorderRemainingToBottom(gameData, controllerId, topCards);
             }
@@ -625,7 +637,6 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
             } else {
                 libraryRevealSupport.reorderRemainingToBottom(gameData, controllerId, topCards);
             }
-            insertEffectAfterCurrent(entry, e, e.effectIfNoCardChosen());
             return;
         }
 
@@ -675,8 +686,8 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                     !toGraveyard && !randomBottom, randomBottom, false,
                     e.payLifePerSelectedCard() > 0
                             ? e.payLifePerSelectedCard() : e.loseLifePerSelectedCard(),
-                    null, max, revealPrompt, false, 0, false, e.effectIfNoCardChosen(), e.recordChosenCount(),
-                    false, e.payLifePerSelectedCard() > 0, null, false, false).withSelectedCardFollowUp(e.selectedCardPredicate(), e.effectIfSelectedCardMatches()));
+                    null, max, revealPrompt, false, 0, false, true, e.recordChosenCount(),
+                    false, e.payLifePerSelectedCard() > 0, null, false, false));
             return;
         }
 
@@ -692,6 +703,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                         .restToGraveyard(toGraveyard)
                         .shuffleAfterSelection(false)
                         .prompt(prompt)
+                        .recordsChoice(true)
                         .build(),
                 prompt,
                 true));
@@ -725,6 +737,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
 
         // Not enough cards to choose from: they simply go to hand, nothing exiled.
         if (topCards.size() <= chooseCount) {
+            recordChosenIntoHand(entry, controllerId, topCards);
             for (Card card : topCards) {
                 gameData.addCardToHand(controllerId, card);
             }
@@ -742,7 +755,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 false, true, false, false, true, 0, null, chooseCount,
                 "Look at the top " + topCards.size() + " cards of your library. Put " + handWord
                         + " into your hand and exile the rest.",
-                false, Math.min(chooseCount, topCards.size()), false));
+                false, Math.min(chooseCount, topCards.size()), false).recordingChoice());
     }
 
     // ===== rest on the bottom of the library (Stress Dream / Shrine / Jar of Eyeballs;
@@ -753,7 +766,6 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
         LibraryRevealSupport.TopCardsResult result =
                 libraryRevealSupport.takeTopCardsFromLibrary(gameData, entry, lookCount, true);
         if (result == null) {
-            insertEffectAfterCurrent(entry, e, e.effectIfNoCardChosen());
             return;
         }
 
@@ -776,6 +788,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
 
         // Not enough cards to choose from: they simply go to hand, nothing on bottom.
         if (topCards.size() <= chooseCount) {
+            recordChosenIntoHand(entry, controllerId, topCards);
             for (Card card : topCards) {
                 gameData.addCardToHand(controllerId, card);
             }
@@ -804,7 +817,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 "Look at the top " + topCards.size() + " cards of your library. Put " + handWord
                         + " into your hand and " + restPhrase,
                 false, e.optional() ? 0 : Math.min(chooseCount, topCards.size()), false)
-                .withRevealSelected(e.reveal()));
+                .withRevealSelected(e.reveal()).recordingChoice());
     }
 
     /**
@@ -828,7 +841,6 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
             } else {
                 libraryRevealSupport.reorderRemainingToBottom(gameData, controllerId, topCards);
             }
-            insertEffectAfterCurrent(entry, e, e.effectIfNoCardChosen());
             return;
         }
 
@@ -843,10 +855,12 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                     false, true, !randomRemaining, randomRemaining, false, 0, null, chooseCount,
                     "Put " + handWord + " " + CardPredicateUtils.describeFilter(e.choosePredicate())
                             + " into your hand and " + restPhrase,
-                    false, e.optional() ? 0 : Math.min(chooseCount, eligibleCards.size()), false));
+                    false, e.optional() ? 0 : Math.min(chooseCount, eligibleCards.size()), false)
+                    .recordingChoice());
             return;
         }
 
+        recordChosenIntoHand(entry, controllerId, eligibleCards);
         for (Card card : eligibleCards) {
             gameData.addCardToHand(controllerId, card);
         }
@@ -914,6 +928,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
         }
 
         if (eligibleCards.size() <= toHandCount) {
+            recordChosenIntoHand(entry, controllerId, eligibleCards);
             for (Card card : eligibleCards) {
                 gameData.addCardToHand(controllerId, card);
             }
@@ -950,7 +965,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                         : (e.gainLifeEqualToChosenCardManaValue()
                                 || e.gainLifeEqualToGreatestPowerOfCardsPutIntoGraveyard()) ? 1 : 0,
                 e.gainLifeEqualToChosenCardManaValue())
-                .withSelectedCardFollowUp(e.selectedCardPredicate(), e.effectIfSelectedCardMatches()));
+                .recordingChoice());
 
         if (!e.reveal()) {
             gameLogService.append(gameData, GameLog.text(playerName + " looks at the top " + LibraryRevealSupport.pluralCards(count) + " of their library."));
@@ -964,13 +979,13 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
             LookAtTopCardsEffect effect) {
         boolean upToSeveral = toHandCount > 1 && !effect.exactChooseCount();
         if (count <= toHandCount && !upToSeveral) {
+            recordChosenIntoHand(entry, controllerId, topCards);
             for (Card card : topCards) {
                 gameData.addCardToHand(controllerId, card);
             }
             if (effect.gainLifeEqualToChosenCardManaValue() && !topCards.isEmpty()) {
                 gainLifeForChosenCard(gameData, entry, topCards.getFirst());
             }
-            insertSelectedCardFollowUpIfApplicable(gameData, entry, controllerId, topCards, effect);
             String logMsg = count == 1
                     ? playerName + " looks at the top card of their library and puts it into their hand."
                     : playerName + " looks at the top " + LibraryRevealSupport.pluralCards(count)
@@ -989,8 +1004,8 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                         ? Math.min(toHandCount, topCards.size())
                         : effect.gainLifeEqualToChosenCardManaValue() ? 1 : 0,
                 effect.gainLifeEqualToChosenCardManaValue())
-                .withSelectedCardFollowUp(effect.selectedCardPredicate(), effect.effectIfSelectedCardMatches())
-                .withRevealSelected(effect.reveal()));
+                .withRevealSelected(effect.reveal())
+                .recordingChoice());
 
         gameLogService.append(gameData, GameLog.text(playerName + " looks at the top " + LibraryRevealSupport.pluralCards(count) + " of their library."));
         log.info("Game {} - {} resolving {} with {} cards", gameData.id, playerName, entry.getCard().getName(), count);
@@ -1006,31 +1021,17 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
         }
     }
 
-    private static void insertEffectAfterCurrent(StackEntry entry, CardEffect currentEffect,
-            CardEffect followUp) {
-        if (followUp == null) {
+    /**
+     * Adds {@code cards}, chosen from among the looked-at cards to go into {@code ownerId}'s hand without a prompt, to
+     * the step's {@link StepKind#CHOOSE} outcome; called before the cards move.
+     */
+    private static void recordChosenIntoHand(StackEntry entry, UUID ownerId, List<Card> cards) {
+        if (cards.isEmpty()) {
             return;
         }
-        List<CardEffect> effects = entry.getEffectsToResolve();
-        for (int i = 0; i < effects.size(); i++) {
-            if (effects.get(i) == currentEffect) {
-                entry.insertEffectsToResolve(i + 1, List.of(followUp));
-                return;
-            }
-        }
-        throw new IllegalStateException("Look-at-top effect is not present on its stack entry");
-    }
-
-    private void insertSelectedCardFollowUpIfApplicable(GameData gameData, StackEntry entry,
-            UUID controllerId, List<Card> selectedCards, LookAtTopCardsEffect effect) {
-        if (selectedCards.isEmpty() || effect.selectedCardPredicate() == null
-                || effect.effectIfSelectedCardMatches() == null) {
-            return;
-        }
-        if (!filterEligibleCards(List.of(selectedCards.getFirst()), effect.selectedCardPredicate(),
-                effect, entry, gameData, controllerId).isEmpty()) {
-            insertEffectAfterCurrent(entry, effect, effect.effectIfSelectedCardMatches());
-        }
+        entry.addToStep(StepKind.CHOOSE, StepOutcome.ofObjects(cards.stream().map(Card::getId).toList(),
+                List.of(ownerId), cards.stream()
+                        .map(card -> new MovedCard(card.getId(), card.getId(), Zone.HAND, ownerId)).toList()));
     }
 
     /**

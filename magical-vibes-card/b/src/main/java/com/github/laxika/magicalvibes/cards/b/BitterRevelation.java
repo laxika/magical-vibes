@@ -14,7 +14,7 @@ public class BitterRevelation extends Card {
     public BitterRevelation() {
         addSpellEffect(new LookAtTopCardsEffect(new Fixed(4), new Fixed(2), null,
                 LookDestination.GRAVEYARD, false, LibrarySearchDestination.HAND, false, false,
-                null, null, false, 0, true));
+                null, false, 0, true));
         addSpellEffect(new LoseLifeEffect(2));
     }
 }

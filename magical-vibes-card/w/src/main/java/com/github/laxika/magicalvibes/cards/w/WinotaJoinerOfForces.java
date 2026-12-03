@@ -57,7 +57,7 @@ public class WinotaJoinerOfForces extends Card {
                 new Fixed(6), new Fixed(1), HUMAN_CREATURE,
                 LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false,
                 LibrarySearchDestination.BATTLEFIELD_TAPPED, true,
-                false, null, null, false, 0,
+                false, null, false, 0,
                 false, false, false, false, 0, HUMAN_ATTACK_FOLLOW_UP);
         addTrigger(Triggers.creatureYouControlAttacks()
                         .withFilter(new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.HUMAN))),

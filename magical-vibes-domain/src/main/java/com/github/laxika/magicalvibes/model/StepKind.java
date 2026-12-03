@@ -45,7 +45,9 @@ package com.github.laxika.magicalvibes.model;
  *       "choose one of them" find it there (digital only);</li>
  *   <li>{@link #CHOOSE}: the number of cards chosen without moving them ({@code ChooseCardEffect}, a revealed-hand
  *       choice that keeps the card in the hand), those cards, their owners, each one's {@link StepOutcome#movedCards()}
- *       entry naming the zone and stay it was chosen in; or of a player chosen at random
+ *       entry naming the zone and stay it was chosen in; or of the cards a look-and-choose ({@code LookAtTopCardsEffect},
+ *       begun as nothing) put into a hand, unasked or as its pick is answered, each one's entry naming that hand ("if
+ *       you didn't put a card into your hand this way", "if it's legendary"); or of a player chosen at random
  *       ({@code ChoosePlayerAtRandomEffect}) or by the controller ({@code ChoosePlayerEffect}), that player; or of
  *       permanents ({@code ChoosePermanentsEffect}): the number chosen, those permanents, their controllers; or of the
  *       chosen piles of a pile separation ({@code SeparateIntoPilesEffect}): those permanents and their controllers, or

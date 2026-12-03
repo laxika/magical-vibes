@@ -34,7 +34,7 @@ public class MuxusGoblinGrandee extends Card {
                                 new CardMaxManaValuePredicate(5))),
                         LookDestination.BOTTOM_OF_LIBRARY_RANDOM,
                         true, LibrarySearchDestination.BATTLEFIELD, false,
-                        false, null, null, false, 0, true));
+                        false, null, false, 0, true));
 
         PermanentCount otherGoblins = new PermanentCount(
                 new PermanentHasSubtypePredicate(CardSubtype.GOBLIN), CountScope.CONTROLLER, true);

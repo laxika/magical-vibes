@@ -556,22 +556,20 @@ public class LibraryChoiceHandlerService
                     return;
                 }
                 boolean auraStayedInSourceCards = false;
-                if (destination == LibrarySearchDestination.EXILE_PLAYABLE_REST_TO_BOTTOM_RANDOM) {
-                    exileService.exileCard(gameData, deckOwnerId, chosenCard);
-                    gameData.grantExilePlayPermission(chosenCard.getId(), playerId, Duration.UNTIL_END_OF_TURN);
-                    if (librarySearch.withoutPayingManaCost()) {
-                        gameData.setExilePlayWithoutPayingManaCost(chosenCard.getId(), true);
-                    }
-                } else if (destination == LibrarySearchDestination.EXILE_ONE_FACE_DOWN_REST_TO_BOTTOM_RANDOM
+                if (destination == LibrarySearchDestination.EXILE_ONE_FACE_DOWN_REST_TO_BOTTOM_RANDOM
                         || destination == LibrarySearchDestination.EXILE_TWO_FACE_DOWN_REST_TO_BOTTOM_RANDOM
                         || destination == LibrarySearchDestination.EXILE_ONE_FACE_DOWN_REST_TO_BOTTOM
-                        || destination == LibrarySearchDestination.EXILE_ONE_FACE_DOWN_WITH_HATCHING_COUNTER_REST_TO_BOTTOM
+                        || destination == LibrarySearchDestination.EXILE_FACE_DOWN
                         || destination == LibrarySearchDestination.EXILE_ONE_FACE_DOWN_REST_TO_GRAVEYARD) {
                     exileService.exileCardFaceDown(gameData, deckOwnerId, chosenCard,
                             librarySearch.sourcePermanentId(), playerId);
-                    if (destination == LibrarySearchDestination.EXILE_ONE_FACE_DOWN_WITH_HATCHING_COUNTER_REST_TO_BOTTOM) {
-                        gameData.addExiledCardCounters(chosenCard.getId(), CounterType.HATCHING, 1);
+                    if (destination == LibrarySearchDestination.EXILE_FACE_DOWN) {
+                        // Looked at, then exiled face down: its exiler may go on looking at it (CR 406.3).
                         gameData.grantExileLookPermission(chosenCard.getId(), playerId);
+                        if (gameData.pendingEffectResolutionEntry != null) {
+                            gameData.pendingEffectResolutionEntry.addToStep(StepKind.EXILE,
+                                    StepOutcome.ofObjects(List.of(chosenCard.getId()), List.of(deckOwnerId)));
+                        }
                     }
                     if (followUp != null && followUp.imprintSourcePermanentId() != null) {
                         exileService.setImprintedCardOnPermanent(gameData,
@@ -703,6 +701,9 @@ public class LibraryChoiceHandlerService
                     // (Cream of the Crop). No shuffle — unlike the non-reorder TOP_OF_LIBRARY path.
                     addCardAtLibraryPosition(deck, chosenCard, topLibraryPosition);
                 } else if (!toBattlefield) {
+                    if (librarySearch.recordsChoice()) {
+                        recordChosenIntoHand(gameData, handOwnerId, List.of(chosenCard));
+                    }
                     addCardFromLibraryToHand(gameData, handOwnerId, chosenCard, deckOwnerId, sourceZone == deck);
                 }
                 for (int i = 0; i < sourceCards.size() && !auraStayedInSourceCards; i++) {
@@ -737,17 +738,11 @@ public class LibraryChoiceHandlerService
                 } else if (destination == LibrarySearchDestination.EXILE_ONE_FACE_DOWN_REST_TO_BOTTOM) {
                     logEntry = GameLog.text(player.getUsername()
                             + " exiles a card face down and puts the rest on the bottom of the library in any order.");
-                } else if (destination == LibrarySearchDestination.EXILE_ONE_FACE_DOWN_WITH_HATCHING_COUNTER_REST_TO_BOTTOM) {
-                    logEntry = GameLog.text(player.getUsername()
-                            + " exiles a card face down with a hatching counter and puts the rest on the bottom of the library in any order.");
+                } else if (destination == LibrarySearchDestination.EXILE_FACE_DOWN) {
+                    logEntry = GameLog.text(player.getUsername() + " exiles a card face down.");
                 } else if (destination == LibrarySearchDestination.EXILE_ONE_FACE_DOWN_REST_TO_GRAVEYARD) {
                     logEntry = GameLog.text(player.getUsername()
                             + " exiles a card face down and puts the rest into the graveyard.");
-                } else if (destination == LibrarySearchDestination.EXILE_PLAYABLE_REST_TO_BOTTOM_RANDOM) {
-                    logEntry = chosenCard == null
-                            ? GameLog.text(player.getUsername() + " does not exile a card.")
-                            : GameLog.textCardText(player.getUsername() + " exiles ", chosenCard,
-                                    " and may play it this turn; the rest are put on the bottom of the library in a random order.");
                 } else if (destination == LibrarySearchDestination.EXILE_IMPRINT) {
                     logEntry = chosenCard == null
                             ? GameLog.text(player.getUsername() + "'s imprint ability does nothing.")
@@ -848,8 +843,7 @@ public class LibraryChoiceHandlerService
             }
 
             if (destination == LibrarySearchDestination.EXILE_ONE_FACE_DOWN_REST_TO_BOTTOM_RANDOM
-                    || destination == LibrarySearchDestination.EXILE_TWO_FACE_DOWN_REST_TO_BOTTOM_RANDOM
-                    || destination == LibrarySearchDestination.EXILE_PLAYABLE_REST_TO_BOTTOM_RANDOM) {
+                    || destination == LibrarySearchDestination.EXILE_TWO_FACE_DOWN_REST_TO_BOTTOM_RANDOM) {
                 Collections.shuffle(sourceCards);
                 deck.addAll(sourceCards);
                 finishSearchAndResume(gameData);
@@ -2044,10 +2038,10 @@ public class LibraryChoiceHandlerService
             case EXILE_ONE_FACE_DOWN_REST_TO_BOTTOM_RANDOM, EXILE_TWO_FACE_DOWN_REST_TO_BOTTOM_RANDOM,
                         EXILE_ONE_FACE_DOWN_REST_TO_GRAVEYARD -> "into exile face down";
                 case EXILE, EXILE_PLAYABLE, EXILE_PLAYABLE_UNTIL_NEXT_UPKEEP, EXILE_PLAYABLE_UNTIL_END_OF_TURN, HEIST,
-                        EXILE_PLAYABLE_REST_TO_BOTTOM_RANDOM, EXILE_FOR_MAY_CAST,
+                        EXILE_FOR_MAY_CAST,
                         EXILE_FOR_MAY_CAST_WITH_NORMAL_COST -> "into exile";
                 case EXILE_ONE_FACE_DOWN_REST_TO_BOTTOM,
-                        EXILE_ONE_FACE_DOWN_WITH_HATCHING_COUNTER_REST_TO_BOTTOM -> "into exile face down";
+                        EXILE_FACE_DOWN -> "into exile face down";
                 case EXILE_WITH_SOURCE -> throw new IllegalStateException("EXILE_WITH_SOURCE should be handled earlier");
                 case EXILE_PLAYABLE_ANY_NUMBER -> throw new IllegalStateException(
                         "EXILE_PLAYABLE_ANY_NUMBER should be handled earlier");
@@ -3589,13 +3583,15 @@ public class LibraryChoiceHandlerService
         }
 
         if (libraryRevealChoice.selectedToHand()) {
-            insertSelectedCardFollowUpIfApplicable(gameData, selectedCards, libraryRevealChoice);
+            if (libraryRevealChoice.recordsChoice()) {
+                recordChosenIntoHand(gameData, controllerId, selectedCards);
+            }
             boolean controllerLifePayment = libraryRevealChoice.payLifePerSelection();
             resolveRevealChoiceToHand(gameData, controllerId, playerName, selectedCards, remainingCards,
                     libraryRevealChoice.reorderRemainingToBottom(), libraryRevealChoice.remainingToGraveyard(),
                     libraryRevealChoice.remainingToExile(), libraryRevealChoice.randomRemainingToBottom(),
                     libraryRevealChoice.gainLifeEqualToSelectedCardManaValue(),
-                    gameData.pendingEffectResolutionEntry, libraryRevealChoice.effectIfNoCardChosen(),
+                    gameData.pendingEffectResolutionEntry,
                     controllerLifePayment ? 0 : libraryRevealChoice.lifeCostPerSelection(),
                     controllerLifePayment ? libraryRevealChoice.lifeCostPerSelection() : 0,
                     libraryRevealChoice.revealSelected());
@@ -3932,21 +3928,19 @@ public class LibraryChoiceHandlerService
                 + " puts the unchosen cards on the bottom of their library in a random order."));
     }
 
-    private void insertSelectedCardFollowUpIfApplicable(GameData gameData, List<Card> selectedCards,
-                                                         PendingInteraction.LibraryRevealChoice choice) {
-        CardPredicate predicate = choice.selectedCardPredicate();
-        StackEntry sourceEntry = gameData.pendingEffectResolutionEntry;
-        if (selectedCards.isEmpty() || predicate == null || choice.effectIfSelectedCardMatches() == null
-                || sourceEntry == null) {
+    /**
+     * Adds {@code cards}, chosen from among looked-at cards to go into {@code ownerId}'s hand, to the parked entry's
+     * {@link StepKind#CHOOSE} step, which its {@code LookAtTopCardsEffect} began as nothing: "if you put a card into
+     * your hand this way", "if it's legendary". Called as the choice is answered, before the cards move.
+     */
+    private static void recordChosenIntoHand(GameData gameData, UUID ownerId, List<Card> cards) {
+        StackEntry entry = gameData.pendingEffectResolutionEntry;
+        if (entry == null || cards.isEmpty()) {
             return;
         }
-        Card sourceCard = sourceEntry.getCard();
-        UUID sourceCardId = sourceCard == null ? null : sourceCard.getId();
-        if (predicateEvaluationService.matchesCardPredicate(selectedCards.getFirst(), predicate,
-                sourceCardId, gameData, choice.playerId())) {
-            sourceEntry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex,
-                    List.of(choice.effectIfSelectedCardMatches()));
-        }
+        entry.addToStep(StepKind.CHOOSE, StepOutcome.ofObjects(cards.stream().map(Card::getId).toList(),
+                List.of(ownerId), cards.stream()
+                        .map(card -> new MovedCard(card.getId(), card.getId(), Zone.HAND, ownerId)).toList()));
     }
 
     private static List<Card> allCardsMatchingIds(List<Card> cards, List<UUID> ids) {
@@ -4173,7 +4167,7 @@ public class LibraryChoiceHandlerService
                 landCards.stream().map(Card::getId).toList(),
                 true, false, false, false, false, 0, null, landCards.size(),
                 "You may put any number of land cards from among them onto the battlefield tapped.",
-                true, 0, false, null, false, null, false, true));
+                true, 0, false, false, false, null, false, true));
     }
 
     private void resolveRevealChoiceToHand(GameData gameData, UUID controllerId, String playerName,
@@ -4197,7 +4191,7 @@ public class LibraryChoiceHandlerService
                                               boolean remainingToExile, boolean randomRemainingToBottom) {
         resolveRevealChoiceToHand(gameData, controllerId, playerName, selectedCards, remainingCards,
                 reorderRemainingToBottom, remainingToGraveyard, remainingToExile,
-                randomRemainingToBottom, false, null, null, 0, 0, true);
+                randomRemainingToBottom, false, null, 0, 0, true);
     }
 
     private void resolveRevealChoiceToHand(GameData gameData, UUID controllerId, String playerName,
@@ -4205,7 +4199,7 @@ public class LibraryChoiceHandlerService
                                               boolean reorderRemainingToBottom, boolean remainingToGraveyard,
                                               boolean remainingToExile, boolean randomRemainingToBottom,
                                               boolean gainLifeEqualToSelectedCardManaValue,
-                                              StackEntry sourceEntry, CardEffect effectIfNoCardChosen,
+                                              StackEntry sourceEntry,
                                               int lifeLossPerSelectedCard,
                                               int lifePaymentPerSelectedCard, boolean revealSelected) {
         // Put selected cards into hand
@@ -4298,10 +4292,6 @@ public class LibraryChoiceHandlerService
             if (!remainingCards.isEmpty()) {
                 Collections.shuffle(remainingCards);
                 gameData.playerDecks.get(controllerId).addAll(remainingCards);
-            }
-            if (selectedCards.isEmpty() && effectIfNoCardChosen != null && sourceEntry != null) {
-                sourceEntry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex,
-                        List.of(effectIfNoCardChosen));
             }
             log.info("Game {} - {} puts {} card(s) to hand, {} to bottom randomly",
                     gameData.id, playerName, selectedCards.size(), remainingCards.size());

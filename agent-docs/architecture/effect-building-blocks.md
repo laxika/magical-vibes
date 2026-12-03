@@ -407,7 +407,11 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   waits mid-resolution adds to it, `SpellEvents`; "if you don't cast it" is `NotCondition(HappenedThisWay.cast())`, entry 16 C17), BEHOLD / COLLECT_EVIDENCE / FORAGE (the
   keyword actions `BeholdEffect`, `CollectEvidenceEffect`, `ForageEffect` record as their choice is answered, nothing when the player
   can't act; "you may [act]. If you do / When you do" is `MayEffect(action)` then `ConditionalEffect(HappenedThisWay.beheld() /
-  collectedEvidence() / foraged(), rider)`, a "when you do" rider a `QueueReflexiveAbilityEffect`; evidence 0 counts; entry 16 C29), PAY_ENERGY, PAY_LIFE, and MANIFEST (manifest dread, `CloakTopCardOfControllerLibraryEffect`). `ProliferateEffect`
+  collectedEvidence() / foraged(), rider)`, a "when you do" rider a `QueueReflexiveAbilityEffect`; evidence 0 counts; entry 16 C29), the
+  look-and-choose `LookAtTopCardsEffect` (a CHOOSE step begun as nothing, the cards it puts into a hand recorded unasked or as its
+  pick is answered: "if you didn't put a card into your hand this way" is `NotCondition(new HappenedThisWay(StepKind.CHOOSE))`, "if
+  it's legendary" `HappenedThisWay.toACard(CHOOSE, filter)`; its exile forms an EXILE step for `AllowPlayCardsFromExileEffect` or
+  `PutCounterOnExiledCardsEffect` over `cardsThisWay(EXILE)`; entry 16 C30), PAY_ENERGY, PAY_LIFE, and MANIFEST (manifest dread, `CloakTopCardOfControllerLibraryEffect`). `ProliferateEffect`
   is a PUT_COUNTERS step; `HappenedThisWay.toAPlayer(kind, PlayerRelation)`; `AmountThisWay.milledManaValue()` (CR 701.17c),
   `chosenManaValue()`, `revealedCards(filter)`, `revealedManaValue()`.
 - MILL finds each milled card in the public zone it went to, exile under a replacement included (CR 701.17c): "for each creature

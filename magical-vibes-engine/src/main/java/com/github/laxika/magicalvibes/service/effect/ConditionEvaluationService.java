@@ -2265,7 +2265,7 @@ public class ConditionEvaluationService {
                     isTopCardOfLibraryColor(gameData, ctx.controllerId(), c);
             case TopCardOfLibraryMatchesPredicate c ->
                     isTopCardOfLibraryMatchesPredicate(
-                            gameData, resolveLibraryOwner(gameData, ctx, c.libraryOwner()), c);
+                            gameData, ctx, resolveLibraryOwner(gameData, ctx, c.libraryOwner()), c);
             case TopCardOfLibraryType c ->
                     isTopCardOfLibraryType(gameData, resolveLibraryOwner(gameData, ctx, c.libraryOwner()), c);
             case BlockedByMinCreatures c ->
@@ -5093,13 +5093,19 @@ public class ConditionEvaluationService {
         return deck.getFirst().hasType(c.cardType());
     }
 
+    /**
+     * The top card of {@code libraryOwnerId}'s library matches the condition's predicate, a source-relative one ("if it
+     * shares a creature type with this creature", kinship) judged against the source, or its last known information
+     * once it has left the battlefield (CR 608.2h).
+     */
     private boolean isTopCardOfLibraryMatchesPredicate(
-            GameData gameData, UUID controllerId, TopCardOfLibraryMatchesPredicate c) {
-        if (controllerId == null) return false;
-        List<Card> deck = gameData.playerDecks.get(controllerId);
+            GameData gameData, ConditionContext ctx, UUID libraryOwnerId, TopCardOfLibraryMatchesPredicate c) {
+        if (libraryOwnerId == null) return false;
+        List<Card> deck = gameData.playerDecks.get(libraryOwnerId);
         if (deck == null || deck.isEmpty()) return false;
-        return predicateEvaluationService.matchesCardPredicate(
-                deck.getFirst(), c.predicate(), null, gameData, controllerId);
+        return predicateEvaluationService.matchesCardPredicate(deck.getFirst(), c.predicate(),
+                ctx.sourceCard() == null ? null : ctx.sourceCard().getId(), gameData, libraryOwnerId,
+                ctx.sourcePermanentId(), null, ctx.xValue(), sourcePermanent(gameData, ctx));
     }
 
     private UUID resolveLibraryOwner(GameData gameData, ConditionContext ctx, LibraryOwner owner) {

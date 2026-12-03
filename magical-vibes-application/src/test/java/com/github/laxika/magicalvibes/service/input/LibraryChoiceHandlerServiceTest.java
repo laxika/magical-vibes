@@ -184,6 +184,103 @@ class LibraryChoiceHandlerServiceTest {
                         entry.plainText().contains("Private selection")));
     }
 
+    @Nested
+    @DisplayName("A look-and-choose pick that records its CHOOSE step")
+    class RecordsChooseStep {
+
+        @Test
+        @DisplayName("A recording reveal choice adds the cards it puts into the hand to the parked entry's CHOOSE step")
+        void revealChoiceRecordsChosenCards() {
+            Card selected = createCard("Selected", CardType.CREATURE);
+            Card remaining = createCard("Remaining", CardType.LAND);
+            StackEntry parked = TestStackDoor.triggered(createCard("Source", CardType.CREATURE), player1Id, "Look",
+                    List.of());
+            parked.recordStep(StepKind.CHOOSE, com.github.laxika.magicalvibes.model.StepOutcome.NONE);
+            gd.pendingEffectResolutionEntry = parked;
+            gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
+                    player1Id, List.of(selected, remaining), List.of(selected.getId(), remaining.getId()),
+                    false, true, false, true, false, 0, null, 1, "Choose.",
+                    false, 0, false).recordingChoice());
+
+            service.handleLibraryRevealChoice(gd, player1, List.of(selected.getId()));
+
+            assertThat(parked.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(selected.getId());
+            assertThat(parked.getResolutionResults().outcome(StepKind.CHOOSE).movedCards())
+                    .extracting(com.github.laxika.magicalvibes.model.MovedCard::zone)
+                    .containsExactly(com.github.laxika.magicalvibes.model.Zone.HAND);
+        }
+
+        @Test
+        @DisplayName("A reveal choice that does not record leaves the CHOOSE step alone")
+        void nonRecordingRevealChoiceLeavesChooseStepAlone() {
+            Card selected = createCard("Selected", CardType.CREATURE);
+            StackEntry parked = TestStackDoor.triggered(createCard("Source", CardType.CREATURE), player1Id, "Look",
+                    List.of());
+            gd.pendingEffectResolutionEntry = parked;
+            gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
+                    player1Id, List.of(selected), List.of(selected.getId()),
+                    false, true, false, true, false, 0, null, 1, "Choose.", false, 0, false));
+
+            service.handleLibraryRevealChoice(gd, player1, List.of(selected.getId()));
+
+            assertThat(parked.getResolutionResults().outcome(StepKind.CHOOSE).amount()).isZero();
+        }
+
+        @Test
+        @DisplayName("A recording single pick adds the card it puts into the hand to the parked entry's CHOOSE step")
+        void singlePickRecordsChosenCard() {
+            Card chosen = createCard("Chosen");
+            Card rest = createCard("Rest");
+            StackEntry parked = TestStackDoor.triggered(createCard("Source", CardType.CREATURE), player1Id, "Look",
+                    List.of());
+            gd.pendingEffectResolutionEntry = parked;
+            gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(
+                    LibrarySearchParams.builder(player1Id, List.of(chosen, rest))
+                            .sourceCards(new ArrayList<>(List.of(chosen, rest)))
+                            .reorderRemainingToTop(true)
+                            .shuffleAfterSelection(false)
+                            .destination(LibrarySearchDestination.HAND)
+                            .recordsChoice(true)
+                            .build(),
+                    "Choose one", false));
+
+            service.handleLibraryCardChosen(gd, player1, 0);
+
+            assertThat(gd.playerHands.get(player1Id)).containsExactly(chosen);
+            assertThat(parked.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(chosen.getId());
+        }
+    }
+
+    @Test
+    @DisplayName("A face-down exile of a looked-at card lets its exiler look at it and records the exile step")
+    void faceDownLookedAtExileRecordsExileStep() {
+        Card chosen = createCard("Chosen");
+        Card rest = createCard("Rest");
+        StackEntry parked = TestStackDoor.triggered(createCard("Source", CardType.CREATURE), player1Id, "Look",
+                List.of());
+        gd.pendingEffectResolutionEntry = parked;
+        doAnswer(inv -> {
+            gd.addToExile(player1Id, chosen);
+            return null;
+        }).when(exileService).exileCardFaceDown(gd, player1Id, chosen, null, player1Id);
+        gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(
+                LibrarySearchParams.builder(player1Id, List.of(chosen, rest))
+                        .sourceCards(new ArrayList<>(List.of(chosen, rest)))
+                        .reorderRemainingToBottom(true)
+                        .shuffleAfterSelection(false)
+                        .destination(LibrarySearchDestination.EXILE_FACE_DOWN)
+                        .build(),
+                "Choose one", false));
+
+        service.handleLibraryCardChosen(gd, player1, 0);
+
+        verify(exileService).exileCardFaceDown(gd, player1Id, chosen, null, player1Id);
+        assertThat(gd.mayLookAtExiledCard(chosen.getId(), player1Id)).isTrue();
+        assertThat(parked.getResolutionResults().outcome(StepKind.EXILE).objectIds()).containsExactly(chosen.getId());
+    }
+
     @Test
     void simultaneousCloakingUsesFaceDownEntryAndTriggers() {
         Card creature = createCard("Creature", CardType.CREATURE);
@@ -192,7 +289,7 @@ class LibraryChoiceHandlerServiceTest {
         List<UUID> ids = cards.stream().map(Card::getId).toList();
         gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
                 player1Id, cards, ids, false, false, false, true, false,
-                0, null, 2, "Choose.", false, 2, false, null, false,
+                0, null, 2, "Choose.", false, 2, false, false, false,
                 true, false, null, false, true));
 
         service.handleLibraryRevealChoice(gd, player1, ids);
@@ -215,7 +312,7 @@ class LibraryChoiceHandlerServiceTest {
         gd.pendingEffectResolutionEntry = TestStackDoor.triggered(createCard("Source", CardType.CREATURE), player1Id, "Search", List.of());
         gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
                 player1Id, List.of(equipment), ids, false, false, false, true, false,
-                0, null, 1, "Choose.", false, 0, false, null, false,
+                0, null, 1, "Choose.", false, 0, false, false, false,
                 false, false, new AttachOneOfEquipmentToSamuraiEffect(), false, true));
 
         service.handleLibraryRevealChoice(gd, player1, ids);

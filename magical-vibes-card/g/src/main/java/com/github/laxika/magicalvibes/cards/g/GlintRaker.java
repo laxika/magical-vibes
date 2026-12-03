@@ -31,7 +31,7 @@ public class GlintRaker extends Card {
                         new EventValue(),
                         new Fixed(1), new CardTypePredicate(CardType.ARTIFACT),
                         LookDestination.GRAVEYARD, true, LibrarySearchDestination.HAND, false,
-                        false, null, null, false, 0, true),
+                        false, null, false, 0, true),
                 "Reveal that many cards from the top of your library?"));
     }
 }

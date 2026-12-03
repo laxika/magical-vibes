@@ -4391,7 +4391,9 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * with that type go onto the battlefield and the other selected cards go into the hand.
      * legacy context did. {@code payLifePerSelection} marks a controller-paid hand selection
      * whose remaining cards go to the graveyard. {@code totalManaValueBound}, when present,
-     * limits the combined mana value of selected cards.
+     * limits the combined mana value of selected cards. {@code recordsChoice} marks the to-hand pick of a
+     * {@code LookAtTopCardsEffect} step: its answer adds the cards put into the hand to the parked entry's
+     * {@code StepKind.CHOOSE} step before the resolution goes on.
      */
     record LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
                                java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
@@ -4401,7 +4403,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                UUID beneficiaryPlayerId, int maxCount, String prompt,
                                boolean selectedToBattlefieldTapped, int minCount,
                                boolean gainLifeEqualToSelectedCardManaValue,
-                               CardEffect effectIfNoCardChosen,
+                               boolean recordsChoice,
                                boolean recordSelectedCount,
                                boolean selectedToBattlefieldCloaked,
                                boolean payLifePerSelection,
@@ -4412,7 +4414,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                boolean selectedCardMayGoToHandIfBattlefieldDeclined,
                                com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect battlefieldEntryReplacement,
                                boolean remainingToHand,
-                               Integer totalManaValueBound, CardPredicate selectedCardPredicate, CardEffect effectIfSelectedCardMatches, boolean requireDistinctPowers, CardType selectedCardsToBattlefieldType, boolean selectedToTop, boolean revealSelected)
+                               Integer totalManaValueBound, boolean requireDistinctPowers, CardType selectedCardsToBattlefieldType, boolean selectedToTop, boolean revealSelected)
             implements PendingInteraction {
         public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
                                java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
@@ -4422,7 +4424,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                UUID beneficiaryPlayerId, int maxCount, String prompt,
                                boolean selectedToBattlefieldTapped, int minCount,
                                boolean gainLifeEqualToSelectedCardManaValue,
-                               CardEffect effectIfNoCardChosen,
+                               boolean recordsChoice,
                                boolean recordSelectedCount,
                                boolean selectedToBattlefieldCloaked,
                                boolean payLifePerSelection,
@@ -4433,8 +4435,8 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                boolean selectedCardMayGoToHandIfBattlefieldDeclined,
                                com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect battlefieldEntryReplacement,
                                boolean remainingToHand,
-                               Integer totalManaValueBound, CardPredicate selectedCardPredicate, CardEffect effectIfSelectedCardMatches, boolean requireDistinctPowers, CardType selectedCardsToBattlefieldType, boolean selectedToTop) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, effectIfNoCardChosen, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, selectedCardPredicate, effectIfSelectedCardMatches, requireDistinctPowers, selectedCardsToBattlefieldType, selectedToTop, true);
+                               Integer totalManaValueBound, boolean requireDistinctPowers, CardType selectedCardsToBattlefieldType, boolean selectedToTop) {
+            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, requireDistinctPowers, selectedCardsToBattlefieldType, selectedToTop, true);
         }
 
         public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
@@ -4445,7 +4447,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                UUID beneficiaryPlayerId, int maxCount, String prompt,
                                boolean selectedToBattlefieldTapped, int minCount,
                                boolean gainLifeEqualToSelectedCardManaValue,
-                               CardEffect effectIfNoCardChosen,
+                               boolean recordsChoice,
                                boolean recordSelectedCount,
                                boolean selectedToBattlefieldCloaked,
                                boolean payLifePerSelection,
@@ -4456,16 +4458,21 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                boolean selectedCardMayGoToHandIfBattlefieldDeclined,
                                com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect battlefieldEntryReplacement,
                                boolean remainingToHand,
-                               Integer totalManaValueBound, CardPredicate selectedCardPredicate, CardEffect effectIfSelectedCardMatches, boolean requireDistinctPowers, CardType selectedCardsToBattlefieldType) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, effectIfNoCardChosen, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, selectedCardPredicate, effectIfSelectedCardMatches, requireDistinctPowers, selectedCardsToBattlefieldType, false);
+                               Integer totalManaValueBound, boolean requireDistinctPowers, CardType selectedCardsToBattlefieldType) {
+            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, requireDistinctPowers, selectedCardsToBattlefieldType, false);
         }
 
         public LibraryRevealChoice withRevealSelected(boolean revealSelected) {
-            return new LibraryRevealChoice(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, effectIfNoCardChosen, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, selectedCardPredicate, effectIfSelectedCardMatches, requireDistinctPowers, selectedCardsToBattlefieldType, selectedToTop, revealSelected);
+            return new LibraryRevealChoice(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, requireDistinctPowers, selectedCardsToBattlefieldType, selectedToTop, revealSelected);
+        }
+
+        /** This choice, recording the cards it puts into a hand as the parked entry's {@code CHOOSE} step. */
+        public LibraryRevealChoice recordingChoice() {
+            return new LibraryRevealChoice(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, true, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, requireDistinctPowers, selectedCardsToBattlefieldType, selectedToTop, revealSelected);
         }
 
         public LibraryRevealChoice withSelectedCardsToBattlefieldType(CardType selectedCardsToBattlefieldType) {
-            return new LibraryRevealChoice(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, effectIfNoCardChosen, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, selectedCardPredicate, effectIfSelectedCardMatches, requireDistinctPowers, selectedCardsToBattlefieldType, selectedToTop, revealSelected);
+            return new LibraryRevealChoice(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, requireDistinctPowers, selectedCardsToBattlefieldType, selectedToTop, revealSelected);
         }
 
         public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
@@ -4476,7 +4483,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                UUID beneficiaryPlayerId, int maxCount, String prompt,
                                boolean selectedToBattlefieldTapped, int minCount,
                                boolean gainLifeEqualToSelectedCardManaValue,
-                               CardEffect effectIfNoCardChosen,
+                               boolean recordsChoice,
                                boolean recordSelectedCount,
                                boolean selectedToBattlefieldCloaked,
                                boolean payLifePerSelection,
@@ -4487,8 +4494,8 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                boolean selectedCardMayGoToHandIfBattlefieldDeclined,
                                com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect battlefieldEntryReplacement,
                                boolean remainingToHand,
-                               Integer totalManaValueBound, CardPredicate selectedCardPredicate, CardEffect effectIfSelectedCardMatches, boolean requireDistinctPowers) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, effectIfNoCardChosen, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, selectedCardPredicate, effectIfSelectedCardMatches, requireDistinctPowers, null);
+                               Integer totalManaValueBound, boolean requireDistinctPowers) {
+            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, requireDistinctPowers, null);
         }
 
         public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
@@ -4499,34 +4506,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                UUID beneficiaryPlayerId, int maxCount, String prompt,
                                boolean selectedToBattlefieldTapped, int minCount,
                                boolean gainLifeEqualToSelectedCardManaValue,
-                               CardEffect effectIfNoCardChosen,
-                               boolean recordSelectedCount,
-                               boolean selectedToBattlefieldCloaked,
-                               boolean payLifePerSelection,
-                               LibrarySelectionFollowUp battlefieldSelectionFollowUp,
-                               boolean selectLandsAfterHand,
-                               boolean selectedToBattlefieldSimultaneously,
-                               boolean selectedToManifest,
-                               boolean selectedCardMayGoToHandIfBattlefieldDeclined,
-                               com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect battlefieldEntryReplacement,
-                               boolean remainingToHand,
-                               Integer totalManaValueBound, CardPredicate selectedCardPredicate, CardEffect effectIfSelectedCardMatches) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, effectIfNoCardChosen, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, selectedCardPredicate, effectIfSelectedCardMatches, false);
-        }
-
-        public LibraryRevealChoice withSelectedCardFollowUp(CardPredicate selectedCardPredicate, CardEffect effectIfSelectedCardMatches) {
-            return new LibraryRevealChoice(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, effectIfNoCardChosen, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, selectedCardPredicate, effectIfSelectedCardMatches, requireDistinctPowers, selectedCardsToBattlefieldType, selectedToTop, revealSelected);
-        }
-
-        public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
-                               java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
-                               boolean selectedToHand, boolean reorderRemainingToBottom,
-                               boolean randomRemainingToBottom, boolean remainingToExile,
-                               int lifeCostPerSelection,
-                               UUID beneficiaryPlayerId, int maxCount, String prompt,
-                               boolean selectedToBattlefieldTapped, int minCount,
-                               boolean gainLifeEqualToSelectedCardManaValue,
-                               CardEffect effectIfNoCardChosen,
+                               boolean recordsChoice,
                                boolean recordSelectedCount,
                                boolean selectedToBattlefieldCloaked,
                                boolean payLifePerSelection,
@@ -4538,8 +4518,9 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect battlefieldEntryReplacement,
                                boolean remainingToHand,
                                Integer totalManaValueBound) {
-            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, effectIfNoCardChosen, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, null, null);
+            this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue, recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, remainingToHand, totalManaValueBound, false);
         }
+
 
         public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
                                java.util.List<UUID> validCardIds, boolean remainingToGraveyard,
@@ -4549,7 +4530,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                UUID beneficiaryPlayerId, int maxCount, String prompt,
                                boolean selectedToBattlefieldTapped, int minCount,
                                boolean gainLifeEqualToSelectedCardManaValue,
-                               CardEffect effectIfNoCardChosen,
+                               boolean recordsChoice,
                                boolean recordSelectedCount,
                                boolean selectedToBattlefieldCloaked,
                                boolean payLifePerSelection,
@@ -4563,10 +4544,10 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand, reorderRemainingToBottom,
                     randomRemainingToBottom, remainingToExile, lifeCostPerSelection, beneficiaryPlayerId,
                     maxCount, prompt, selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    effectIfNoCardChosen, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection,
+                    recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked, payLifePerSelection,
                     battlefieldSelectionFollowUp, selectLandsAfterHand, selectedToBattlefieldSimultaneously,
                     selectedToManifest, selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement,
-                    remainingToHand, null, null, null);
+                    remainingToHand, null);
         }
 
         public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
@@ -4577,7 +4558,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                    UUID beneficiaryPlayerId, int maxCount, String prompt,
                                    boolean selectedToBattlefieldTapped, int minCount,
                                    boolean gainLifeEqualToSelectedCardManaValue,
-                                   CardEffect effectIfNoCardChosen,
+                                   boolean recordsChoice,
                                    boolean recordSelectedCount,
                                    boolean selectedToBattlefieldCloaked,
                                    boolean payLifePerSelection,
@@ -4590,7 +4571,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
                     reorderRemainingToBottom, randomRemainingToBottom, remainingToExile, lifeCostPerSelection,
                     beneficiaryPlayerId, maxCount, prompt, selectedToBattlefieldTapped, minCount,
-                    gainLifeEqualToSelectedCardManaValue, effectIfNoCardChosen, recordSelectedCount,
+                    gainLifeEqualToSelectedCardManaValue, recordsChoice, recordSelectedCount,
                     selectedToBattlefieldCloaked, payLifePerSelection, battlefieldSelectionFollowUp,
                     selectLandsAfterHand, selectedToBattlefieldSimultaneously, selectedToManifest,
                     selectedCardMayGoToHandIfBattlefieldDeclined, battlefieldEntryReplacement, false);
@@ -4603,7 +4584,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                    int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
                                    String prompt, boolean selectedToBattlefieldTapped, int minCount,
                                    boolean gainLifeEqualToSelectedCardManaValue,
-                                   CardEffect effectIfNoCardChosen, boolean recordSelectedCount,
+                                   boolean recordsChoice, boolean recordSelectedCount,
                                    boolean selectedToBattlefieldCloaked, boolean payLifePerSelection,
                                    LibrarySelectionFollowUp battlefieldSelectionFollowUp,
                                    boolean selectLandsAfterHand,
@@ -4614,7 +4595,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                     reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
                     lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
                     selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    effectIfNoCardChosen, recordSelectedCount, selectedToBattlefieldCloaked,
+                    recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked,
                     payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand,
                     selectedToBattlefieldSimultaneously, selectedToManifest,
                     selectedCardMayGoToHandIfBattlefieldDeclined, null);
@@ -4627,7 +4608,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                    int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
                                    String prompt, boolean selectedToBattlefieldTapped, int minCount,
                                    boolean gainLifeEqualToSelectedCardManaValue,
-                                   CardEffect effectIfNoCardChosen, boolean recordSelectedCount,
+                                   boolean recordsChoice, boolean recordSelectedCount,
                                    boolean selectedToBattlefieldCloaked, boolean payLifePerSelection,
                                    LibrarySelectionFollowUp battlefieldSelectionFollowUp,
                                    boolean selectLandsAfterHand,
@@ -4637,7 +4618,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                     reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
                     lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
                     selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    effectIfNoCardChosen, recordSelectedCount, selectedToBattlefieldCloaked,
+                    recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked,
                     payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand,
                     selectedToBattlefieldSimultaneously, false, false, battlefieldEntryReplacement);
         }
@@ -4649,7 +4630,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                    int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
                                    String prompt, boolean selectedToBattlefieldTapped, int minCount,
                                    boolean gainLifeEqualToSelectedCardManaValue,
-                                   CardEffect effectIfNoCardChosen, boolean recordSelectedCount,
+                                   boolean recordsChoice, boolean recordSelectedCount,
                                    boolean selectedToBattlefieldCloaked, boolean payLifePerSelection,
                                    LibrarySelectionFollowUp battlefieldSelectionFollowUp,
                                    boolean selectLandsAfterHand,
@@ -4659,7 +4640,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                     reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
                     lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
                     selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    effectIfNoCardChosen, recordSelectedCount, selectedToBattlefieldCloaked,
+                    recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked,
                     payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand,
                     selectedToBattlefieldSimultaneously, selectedToManifest, false);
         }
@@ -4671,7 +4652,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                    int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
                                    String prompt, boolean selectedToBattlefieldTapped, int minCount,
                                    boolean gainLifeEqualToSelectedCardManaValue,
-                                   CardEffect effectIfNoCardChosen, boolean recordSelectedCount,
+                                   boolean recordsChoice, boolean recordSelectedCount,
                                    boolean selectedToBattlefieldCloaked, boolean payLifePerSelection,
                                    LibrarySelectionFollowUp battlefieldSelectionFollowUp,
                                    boolean selectLandsAfterHand,
@@ -4681,9 +4662,9 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                     reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
                     lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
                     selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    effectIfNoCardChosen, recordSelectedCount, selectedToBattlefieldCloaked,
+                    recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked,
                     payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand,
-                    selectedToBattlefieldSimultaneously, selectedToManifest, false, null, false, totalManaValueBound, null, null);
+                    selectedToBattlefieldSimultaneously, selectedToManifest, false, null, false, totalManaValueBound);
         }
 
         public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
@@ -4693,7 +4674,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                    int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
                                    String prompt, boolean selectedToBattlefieldTapped, int minCount,
                                    boolean gainLifeEqualToSelectedCardManaValue,
-                                   CardEffect effectIfNoCardChosen, boolean recordSelectedCount,
+                                   boolean recordsChoice, boolean recordSelectedCount,
                                    boolean selectedToBattlefieldCloaked, boolean payLifePerSelection,
                                    LibrarySelectionFollowUp battlefieldSelectionFollowUp,
                                    boolean selectLandsAfterHand,
@@ -4703,7 +4684,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                     reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
                     lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
                     selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    effectIfNoCardChosen, recordSelectedCount, selectedToBattlefieldCloaked,
+                    recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked,
                     payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand,
                     selectedToBattlefieldSimultaneously, false, maxTotalManaValue);
         }
@@ -4715,7 +4696,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                    int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
                                    String prompt, boolean selectedToBattlefieldTapped, int minCount,
                                    boolean gainLifeEqualToSelectedCardManaValue,
-                                   CardEffect effectIfNoCardChosen, boolean recordSelectedCount,
+                                   boolean recordsChoice, boolean recordSelectedCount,
                                    boolean selectedToBattlefieldCloaked, boolean payLifePerSelection,
                                    LibrarySelectionFollowUp battlefieldSelectionFollowUp,
                                    boolean selectLandsAfterHand,
@@ -4724,7 +4705,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                     reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
                     lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
                     selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    effectIfNoCardChosen, recordSelectedCount, selectedToBattlefieldCloaked,
+                    recordsChoice, recordSelectedCount, selectedToBattlefieldCloaked,
                     payLifePerSelection, battlefieldSelectionFollowUp, selectLandsAfterHand,
                     selectedToBattlefieldSimultaneously, false, false);
         }
@@ -4733,8 +4714,8 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                    java.util.List<UUID> validCardIds, int maxCount, String prompt,
                                    boolean selectedToTop) {
             this(playerId, allCards, validCardIds, false, false, false, false, false,
-                    0, null, maxCount, prompt, false, 0, false, null, false, false,
-                    false, null, false, false, false, false, null, false, null, null, null, false, null, selectedToTop);
+                    0, null, maxCount, prompt, false, 0, false, false, false, false,
+                    false, null, false, false, false, false, null, false, null, false, null, selectedToTop);
         }
 
         public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
@@ -4744,12 +4725,12 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                    int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
                                    String prompt, boolean selectedToBattlefieldTapped, int minCount,
                                    boolean gainLifeEqualToSelectedCardManaValue,
-                                   CardEffect effectIfNoCardChosen, boolean recordSelectedCount) {
+                                   boolean recordsChoice, boolean recordSelectedCount) {
             this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
                     reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
                     lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
                     selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    effectIfNoCardChosen, recordSelectedCount, false, false, null, false, false, false);
+                    recordsChoice, recordSelectedCount, false, false, null, false, false, false);
         }
 
         public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
@@ -4759,13 +4740,13 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                    int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
                                    String prompt, boolean selectedToBattlefieldTapped, int minCount,
                                    boolean gainLifeEqualToSelectedCardManaValue,
-                                   CardEffect effectIfNoCardChosen, boolean recordSelectedCount,
+                                   boolean recordsChoice, boolean recordSelectedCount,
                                    boolean payLifePerSelection) {
             this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
                     reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
                     lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
                     selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    effectIfNoCardChosen, recordSelectedCount, false, payLifePerSelection,
+                    recordsChoice, recordSelectedCount, false, payLifePerSelection,
                     null, false, false, false);
         }
 
@@ -4776,7 +4757,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                    int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
                                    String prompt, boolean selectedToBattlefieldTapped, int minCount,
                                    boolean gainLifeEqualToSelectedCardManaValue,
-                                   CardEffect effectIfNoCardChosen, boolean recordSelectedCount,
+                                   boolean recordsChoice, boolean recordSelectedCount,
                                    LibrarySelectionFollowUp battlefieldSelectionFollowUp,
                                    boolean selectLandsAfterHand,
                                    boolean selectedToBattlefieldSimultaneously) {
@@ -4784,7 +4765,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                     reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
                     lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
                     selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    effectIfNoCardChosen, recordSelectedCount, false, false,
+                    recordsChoice, recordSelectedCount, false, false,
                     battlefieldSelectionFollowUp, selectLandsAfterHand,
                     selectedToBattlefieldSimultaneously, false, null);
         }
@@ -4800,7 +4781,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                     reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
                     lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
                     selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    null, false, false, false, null, false, false, false);
+                    false, false, false, false, null, false, false, false);
         }
 
         public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
@@ -4810,12 +4791,12 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                    int lifeCostPerSelection, UUID beneficiaryPlayerId, int maxCount,
                                    String prompt, boolean selectedToBattlefieldTapped, int minCount,
                                    boolean gainLifeEqualToSelectedCardManaValue,
-                                   CardEffect effectIfNoCardChosen) {
+                                   boolean recordsChoice) {
             this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
                     reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
                     lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
                     selectedToBattlefieldTapped, minCount, gainLifeEqualToSelectedCardManaValue,
-                    effectIfNoCardChosen, false, false, false, null, false, false, false);
+                    recordsChoice, false, false, false, null, false, false, false);
         }
 
         public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
@@ -4826,7 +4807,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                    String prompt) {
             this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
                      reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
-                     lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, false, 0, false, null);
+                     lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt, false, 0, false, false);
         }
 
         public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
@@ -4838,7 +4819,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
                      reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
                      lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
-                     selectedToBattlefieldTapped, 0, false, null);
+                     selectedToBattlefieldTapped, 0, false, false);
         }
 
         public LibraryRevealChoice(UUID playerId, java.util.List<Card> allCards,
@@ -4851,7 +4832,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
                     reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
                     lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
-                    selectedToBattlefieldTapped, 0, false, null, recordSelectedCount,
+                    selectedToBattlefieldTapped, 0, false, false, recordSelectedCount,
                     false, false, null, false, false, false);
         }
 
@@ -4866,7 +4847,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
                     reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
                     lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
-                    selectedToBattlefieldTapped, 0, false, null, recordSelectedCount,
+                    selectedToBattlefieldTapped, 0, false, false, recordSelectedCount,
                     false, false, battlefieldSelectionFollowUp, false, false, false);
         }
 
@@ -4879,7 +4860,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             this(playerId, allCards, validCardIds, remainingToGraveyard, selectedToHand,
                      reorderRemainingToBottom, randomRemainingToBottom, remainingToExile,
                      lifeCostPerSelection, beneficiaryPlayerId, maxCount, prompt,
-                     false, minCount, gainLifeEqualToSelectedCardManaValue, null);
+                     false, minCount, gainLifeEqualToSelectedCardManaValue, false);
         }
 
         @Override
@@ -4911,7 +4892,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                     false,
                     1,
                     false,
-                    null,
+                    false,
                     false,
                     false,
                     false,
@@ -4941,7 +4922,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                     false,
                     1,
                     false,
-                    null,
+                    false,
                     false,
                     false,
                     false,
@@ -4972,15 +4953,15 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                     false,
                     0,
                     false,
+                    false,
+                    false,
+                    false,
+                    false,
                     null,
                     false,
                     false,
                     false,
-                    null,
-                    false,
-                    false,
-                    false,
-                    false, null, false, null, null, null, true
+                    false, null, false, null, true
             );
         }
     }

@@ -21,6 +21,6 @@ public class AethermagesTouch extends Card {
         addSpellEffect(new LookAtTopCardsEffect(
                 new Fixed(4), new Fixed(1), new CardTypePredicate(CardType.CREATURE),
                 LookDestination.BOTTOM_OF_LIBRARY, true, LibrarySearchDestination.BATTLEFIELD,
-                true, false, null, null, false, 0, false, false, true));
+                true, false, null, false, 0, false, false, true));
     }
 }

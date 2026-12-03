@@ -21,8 +21,7 @@ public class KnickknackOuphe extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new LookAtTopCardsEffect(
                 new XValue(), new XValue(), new CardIsAuraPredicate(),
                 LookDestination.BOTTOM_OF_LIBRARY_RANDOM, true,
-                LibrarySearchDestination.BATTLEFIELD, true, false, new XValue(),
-                null, false, 0, false, false, false, false, 0,
+                LibrarySearchDestination.BATTLEFIELD, true, false, new XValue(), false, 0, false, false, false, false, 0,
                 null));
     }
 }

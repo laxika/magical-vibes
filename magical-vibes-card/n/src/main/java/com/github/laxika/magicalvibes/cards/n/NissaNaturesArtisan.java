@@ -32,7 +32,7 @@ public class NissaNaturesArtisan extends Card {
                 List.of(new LookAtTopCardsEffect(
                         new Fixed(2), new Fixed(2), new CardTypePredicate(CardType.LAND),
                         LookDestination.HAND, true, LibrarySearchDestination.BATTLEFIELD, false,
-                        false, null, null, false, 0, true, false, false, false, 0)),
+                        false, null, false, 0, true, false, false, false, 0)),
                 "\u22124: Reveal the top two cards of your library. Put all land cards from among them "
                         + "onto the battlefield and the rest into your hand."
         ));

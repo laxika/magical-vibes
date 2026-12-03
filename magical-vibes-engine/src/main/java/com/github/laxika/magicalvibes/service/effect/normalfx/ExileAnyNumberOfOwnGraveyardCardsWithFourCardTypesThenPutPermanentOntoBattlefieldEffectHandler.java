@@ -96,7 +96,7 @@ public class ExileAnyNumberOfOwnGraveyardCardsWithFourCardTypesThenPutPermanentO
                     controllerId, new ArrayList<>(permanentCards), validIds,
                     false, false, false, false, false, 0, null, 1,
                     "Choose a permanent card to put onto the battlefield.", false, 1,
-                    false, null, false));
+                    false, false, false));
             mutationCoordinator.invalidateAllPlayerViews(gameData);
             return;
         }

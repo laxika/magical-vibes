@@ -2,12 +2,18 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.condition.TopCardOfLibraryMatchesPredicate;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.KinshipEffect;
+import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardSharesCreatureTypeWithSourcePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "MOR", collectorNumber = "27")
 public class WanderingGraybeard extends Card {
@@ -15,7 +21,12 @@ public class WanderingGraybeard extends Card {
     public WanderingGraybeard() {
         // Kinship — At the beginning of your upkeep, you may look at the top card of your library.
         // If it shares a creature type with this creature, you may reveal it. If you do, you gain 4 life.
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU), new KinshipEffect(List.of(
-                new GainLifeEffect(4))));
+        addTrigger(Triggers.upkeep(ActivePlayer.YOU),
+                LookAtTopCardsOfTargetLibraryEffect.lookingAt(1, Subjects.you()),
+                new ConditionalEffect(
+                        new TopCardOfLibraryMatchesPredicate(new CardSharesCreatureTypeWithSourcePredicate()),
+                        new MayEffect(new RevealTopCardOfLibraryEffect(Subjects.you()),
+                                "Reveal the top card of your library?")),
+                new ConditionalEffect(new HappenedThisWay(StepKind.REVEAL), new GainLifeEffect(4)));
     }
 }

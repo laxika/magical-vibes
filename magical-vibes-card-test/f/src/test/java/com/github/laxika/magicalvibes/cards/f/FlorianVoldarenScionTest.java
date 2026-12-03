@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -32,8 +31,7 @@ class FlorianVoldarenScionTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search = resolveFlorianTrigger();
 
         assertThat(search.params().cards()).containsExactly(exiled, bottom);
-        assertThat(search.params().destination())
-                .isEqualTo(LibrarySearchDestination.EXILE_PLAYABLE_REST_TO_BOTTOM_RANDOM);
+        assertThat(search.params().canFailToFind()).isFalse();
 
         harness.handleCardChosen(player1, 0);
 

@@ -61,7 +61,7 @@ Why: the outer resolution's park would replace the nested one's and drop its lat
 
 ### A follow-up resolved from an answer goes inside the parked resolution (CR 608.2n)
 A completion handler that resolves a carrier entry of its own ("if you do", an after-cast effect, an as-enters exchange) while the spell or ability that asked is parked uses `resolveNestedInParkedResolution` (or `resolveNestedInCurrentResolution` when it may also run mid-resolution), never plain `resolveEffects`.
-Owner: `EffectResolutionService`; callers such as `ExileCastTargetSupport.resolveAfterSuccessfulCast`, `ExchangeTextBoxesAsEntersHandler`, `KinshipHandler`.
+Owner: `EffectResolutionService`; callers such as `ExileCastTargetSupport.resolveAfterSuccessfulCast`, `ExchangeTextBoxesAsEntersHandler`.
 Why: a plain resolution clears `GameData.pendingEffectResolutionEntry` as it ends, so the parked spell or ability never finishes and stays on the stack.
 
 ### A mana ability's prompt nests under the payment prompt (CR 605.3a)

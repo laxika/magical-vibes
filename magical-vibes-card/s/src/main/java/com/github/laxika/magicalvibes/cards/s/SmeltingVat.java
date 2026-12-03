@@ -37,8 +37,7 @@ public class SmeltingVat extends Card {
                         new LookAtTopCardsEffect(
                                 new Fixed(8), new Fixed(2), noncreatureArtifact,
                                 LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false,
-                                LibrarySearchDestination.BATTLEFIELD, true, false, null,
-                                null, false, 0, false, false, false, false, 0, null,
+                                LibrarySearchDestination.BATTLEFIELD, true, false, null, false, 0, false, false, false, false, 0, null,
                                 false, null, new XValue())
                 ),
                 "{1}, {T}, Sacrifice another artifact: Reveal the top eight cards of your library. "

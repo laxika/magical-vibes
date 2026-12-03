@@ -65,12 +65,12 @@ public record LibrarySearchParams(
         boolean grantExilePlayPermission,
         AnyManaSpending exileManaSpending,
         CardPredicate exilePlayPermissionFilter,
-        boolean withoutPayingManaCost,
         Integer mayCastManaValueAtMost,
         UUID returnToHandAtControllerEndStepId,
         boolean requireSharedLandType,
         Set<UUID> castOnlyCardIds,
-        java.util.Map<UUID, Set<SpellFace>> offeredFaces
+        java.util.Map<UUID, Set<SpellFace>> offeredFaces,
+        boolean recordsChoice
 ) {
     public LibrarySearchParams {
         if (followUp == null) {
@@ -102,8 +102,7 @@ public record LibrarySearchParams(
                 battlefieldIfChosenBeholdType,
                 battlefieldIfChosenTapped, battlefieldIfOpponentControlsMoreLands,
                 placeBattlefieldCardsSimultaneously, finalCardToHand, allowCastFromLibraryWhileSearching,
-                grantExilePlayPermission, exileManaSpending, exilePlayPermissionFilter, withoutPayingManaCost,
-                mayCastManaValueAtMost, returnToHandAtControllerEndStepId, requireSharedLandType, castOnlyCardIds, offeredFaces);
+                grantExilePlayPermission, exileManaSpending, exilePlayPermissionFilter, mayCastManaValueAtMost, returnToHandAtControllerEndStepId, requireSharedLandType, castOnlyCardIds, offeredFaces, recordsChoice);
     }
 
     /** Continues the same search with updated follow-up state and unchanged search permissions. */
@@ -120,8 +119,8 @@ public record LibrarySearchParams(
                 sourceSideboard, battlefieldIfChosenBeholdType,
                 battlefieldIfChosenTapped, battlefieldIfOpponentControlsMoreLands,
                 placeBattlefieldCardsSimultaneously, finalCardToHand, allowCastFromLibraryWhileSearching,
-                grantExilePlayPermission, exileManaSpending, exilePlayPermissionFilter, withoutPayingManaCost, mayCastManaValueAtMost,
-                returnToHandAtControllerEndStepId, requireSharedLandType, castOnlyCardIds, offeredFaces);
+                grantExilePlayPermission, exileManaSpending, exilePlayPermissionFilter, mayCastManaValueAtMost,
+                returnToHandAtControllerEndStepId, requireSharedLandType, castOnlyCardIds, offeredFaces, recordsChoice);
     }
 
     /** Marks cards offered only to be cast during the search; choosing one casts it instead of finding it. */
@@ -137,9 +136,8 @@ public record LibrarySearchParams(
                 battlefieldIfChosenBeholdType,
                 battlefieldIfChosenTapped, battlefieldIfOpponentControlsMoreLands,
                 placeBattlefieldCardsSimultaneously, finalCardToHand, allowCastFromLibraryWhileSearching,
-                grantExilePlayPermission, exileManaSpending, exilePlayPermissionFilter, withoutPayingManaCost,
-                mayCastManaValueAtMost, returnToHandAtControllerEndStepId, requireSharedLandType, ids,
-                offeredFaces);
+                grantExilePlayPermission, exileManaSpending, exilePlayPermissionFilter, mayCastManaValueAtMost, returnToHandAtControllerEndStepId, requireSharedLandType, ids,
+                offeredFaces, recordsChoice);
     }
 
     public LibrarySearchParams withAllowCastFromLibraryWhileSearching(boolean allow) {
@@ -154,8 +152,7 @@ public record LibrarySearchParams(
                 sourceSideboard, battlefieldIfChosenBeholdType,
                 battlefieldIfChosenTapped, battlefieldIfOpponentControlsMoreLands,
                 placeBattlefieldCardsSimultaneously, finalCardToHand, allow,
-                grantExilePlayPermission, exileManaSpending, exilePlayPermissionFilter, withoutPayingManaCost,
-                mayCastManaValueAtMost, returnToHandAtControllerEndStepId, requireSharedLandType, castOnlyCardIds, offeredFaces);
+                grantExilePlayPermission, exileManaSpending, exilePlayPermissionFilter, mayCastManaValueAtMost, returnToHandAtControllerEndStepId, requireSharedLandType, castOnlyCardIds, offeredFaces, recordsChoice);
     }
 
     public LibrarySearchParams withRemainingCount(int count) {
@@ -170,7 +167,7 @@ public record LibrarySearchParams(
                 battlefieldIfChosenTapped, battlefieldIfOpponentControlsMoreLands,
                 placeBattlefieldCardsSimultaneously,
                 finalCardToHand, allowCastFromLibraryWhileSearching, grantExilePlayPermission, exileManaSpending, exilePlayPermissionFilter,
-                withoutPayingManaCost, mayCastManaValueAtMost, returnToHandAtControllerEndStepId, requireSharedLandType, castOnlyCardIds, offeredFaces);
+                mayCastManaValueAtMost, returnToHandAtControllerEndStepId, requireSharedLandType, castOnlyCardIds, offeredFaces, recordsChoice);
     }
 
     public LibrarySearchParams withDecisionPlayerId(UUID decisionPlayerId) {
@@ -185,7 +182,7 @@ public record LibrarySearchParams(
                 battlefieldIfChosenTapped, battlefieldIfOpponentControlsMoreLands,
                 placeBattlefieldCardsSimultaneously,
                 finalCardToHand, allowCastFromLibraryWhileSearching, grantExilePlayPermission, exileManaSpending, exilePlayPermissionFilter,
-                withoutPayingManaCost, mayCastManaValueAtMost, returnToHandAtControllerEndStepId, requireSharedLandType, castOnlyCardIds, offeredFaces);
+                mayCastManaValueAtMost, returnToHandAtControllerEndStepId, requireSharedLandType, castOnlyCardIds, offeredFaces, recordsChoice);
     }
 
     public LibrarySearchParams withExcludedCardNames(List<String> names) {
@@ -200,7 +197,7 @@ public record LibrarySearchParams(
                 battlefieldIfChosenTapped, battlefieldIfOpponentControlsMoreLands,
                 placeBattlefieldCardsSimultaneously,
                 finalCardToHand, allowCastFromLibraryWhileSearching, grantExilePlayPermission, exileManaSpending, exilePlayPermissionFilter,
-                withoutPayingManaCost, mayCastManaValueAtMost, returnToHandAtControllerEndStepId, requireSharedLandType, castOnlyCardIds, offeredFaces);
+                mayCastManaValueAtMost, returnToHandAtControllerEndStepId, requireSharedLandType, castOnlyCardIds, offeredFaces, recordsChoice);
     }
 
     /** Returns a copy recording the cards already chosen in this search (used for total mana value bounds). */
@@ -216,7 +213,7 @@ public record LibrarySearchParams(
                 battlefieldIfChosenTapped, battlefieldIfOpponentControlsMoreLands,
                 placeBattlefieldCardsSimultaneously,
                 finalCardToHand, allowCastFromLibraryWhileSearching, grantExilePlayPermission, exileManaSpending, exilePlayPermissionFilter,
-                withoutPayingManaCost, mayCastManaValueAtMost, returnToHandAtControllerEndStepId, requireSharedLandType, castOnlyCardIds, offeredFaces);
+                mayCastManaValueAtMost, returnToHandAtControllerEndStepId, requireSharedLandType, castOnlyCardIds, offeredFaces, recordsChoice);
     }
 
     public static class Builder {
@@ -272,12 +269,12 @@ public record LibrarySearchParams(
         private boolean grantExilePlayPermission = true;
         private AnyManaSpending exileManaSpending = AnyManaSpending.ANY_TYPE;
         private CardPredicate exilePlayPermissionFilter;
-        private boolean withoutPayingManaCost;
         private Integer mayCastManaValueAtMost;
         private UUID returnToHandAtControllerEndStepId;
         private boolean requireSharedLandType;
         private Set<UUID> castOnlyCardIds = Set.of();
         private java.util.Map<UUID, Set<SpellFace>> offeredFaces = java.util.Map.of();
+        private boolean recordsChoice;
 
         private Builder(UUID playerId, List<Card> cards) {
             this.playerId = playerId;
@@ -539,11 +536,6 @@ public record LibrarySearchParams(
             return this;
         }
 
-        public Builder withoutPayingManaCost(boolean withoutPayingManaCost) {
-            this.withoutPayingManaCost = withoutPayingManaCost;
-            return this;
-        }
-
         public Builder mayCastManaValueAtMost(Integer mayCastManaValueAtMost) {
             this.mayCastManaValueAtMost = mayCastManaValueAtMost;
             return this;
@@ -578,6 +570,15 @@ public record LibrarySearchParams(
             return this;
         }
 
+        /**
+         * Marks the to-hand pick of a {@code LookAtTopCardsEffect} step: the card it puts into the hand is added to the
+         * parked entry's {@code StepKind.CHOOSE} step as the pick is answered.
+         */
+        public Builder recordsChoice(boolean recordsChoice) {
+            this.recordsChoice = recordsChoice;
+            return this;
+        }
+
         public LibrarySearchParams build() {
             return new LibrarySearchParams(playerId, decisionPlayerId, cards, reveals, canFailToFind, targetPlayerId,
                     remainingCount, sourceCards, reorderRemainingToBottom, reorderRemainingToTop,
@@ -590,8 +591,7 @@ public record LibrarySearchParams(
                     battlefieldIfChosenBeholdType,
                     battlefieldIfChosenTapped, battlefieldIfOpponentControlsMoreLands,
                     placeBattlefieldCardsSimultaneously, finalCardToHand, allowCastFromLibraryWhileSearching,
-                    grantExilePlayPermission, exileManaSpending, exilePlayPermissionFilter, withoutPayingManaCost,
-                    mayCastManaValueAtMost, returnToHandAtControllerEndStepId, requireSharedLandType, castOnlyCardIds, offeredFaces);
+                    grantExilePlayPermission, exileManaSpending, exilePlayPermissionFilter, mayCastManaValueAtMost, returnToHandAtControllerEndStepId, requireSharedLandType, castOnlyCardIds, offeredFaces, recordsChoice);
         }
     }
 }

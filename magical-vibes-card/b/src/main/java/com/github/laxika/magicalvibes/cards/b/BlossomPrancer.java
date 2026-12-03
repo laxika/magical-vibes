@@ -3,6 +3,10 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.condition.NotCondition;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -21,7 +25,7 @@ public class BlossomPrancer extends Card {
                         5,
                         new CardAnyOfPredicate(List.of(
                                 new CardTypePredicate(CardType.CREATURE),
-                                new CardTypePredicate(CardType.ENCHANTMENT))),
-                        new GainLifeEffect(4)));
+                                new CardTypePredicate(CardType.ENCHANTMENT)))),
+                new ConditionalEffect(new NotCondition(new HappenedThisWay(StepKind.CHOOSE)), new GainLifeEffect(4)));
     }
 }

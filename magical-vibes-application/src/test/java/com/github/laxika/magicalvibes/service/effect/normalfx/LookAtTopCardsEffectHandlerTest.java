@@ -26,6 +26,10 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
+import com.github.laxika.magicalvibes.service.exile.ExileService;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.MovedCard;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -62,6 +66,7 @@ class LookAtTopCardsEffectHandlerTest {
     @Mock private AmountEvaluationService amountEvaluationService;
     @Mock private GraveyardService graveyardService;
     @Mock private LifeSupport lifeSupport;
+    @Mock private ExileService exileService;
 
     private LibraryRevealSupport libraryRevealSupport;
     private LookAtTopCardsEffectHandler handler;
@@ -121,7 +126,7 @@ class LookAtTopCardsEffectHandlerTest {
                 .thenAnswer(inv -> inv.getArgument(3));
         handler = new LookAtTopCardsEffectHandler(gameLogService, libraryRevealSupport, gameQueryService,
                 predicateEvaluationService, amountEvaluationService, interactionHandlerRegistry, lifeSupport,
-                subjectResolutionService);
+                subjectResolutionService, exileService);
         ReflectionTestUtils.setField(handler, "graveyardService", graveyardService);
     }
 
@@ -829,6 +834,145 @@ class LookAtTopCardsEffectHandlerTest {
 
             assertThat(gd.interaction.activeInteraction()).isNull();
             assertThat(gd.playerHands.get(player1Id)).containsExactly(forest, island);
+        }
+    }
+
+    @Nested
+    @DisplayName("Records the cards it puts into the hand as its CHOOSE step")
+    class RecordsChooseStep {
+
+        @Test
+        @DisplayName("Begins the CHOOSE step as nothing, replacing an earlier choose step's outcome")
+        void beginsAsNothing() {
+            LookAtTopCardsEffect effect = LookAtTopCardsEffect.chooseOneToHandRestOnBottom(new Fixed(2));
+            StackEntry entry = entryFor("Stress Dream", effect);
+            entry.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(List.of(UUID.randomUUID()), List.of(player1Id)));
+
+            handler.resolve(gd, entry, effect);
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).amount()).isZero();
+        }
+
+        @Test
+        @DisplayName("A card put into the hand without a prompt is recorded with the hand it went to")
+        void unpromptedCardIsRecorded() {
+            Card single = createCard("Grizzly Bears");
+            gd.playerDecks.get(player1Id).add(single);
+            LookAtTopCardsEffect effect = LookAtTopCardsEffect.chooseOneToHandRestOnBottom(new Fixed(2));
+            StackEntry entry = entryFor("Stress Dream", effect);
+
+            handler.resolve(gd, entry, effect);
+
+            StepOutcome chosen = entry.getResolutionResults().outcome(StepKind.CHOOSE);
+            assertThat(chosen.objectIds()).containsExactly(single.getId());
+            assertThat(chosen.movedCards()).extracting(MovedCard::zone).containsExactly(Zone.HAND);
+        }
+
+        @Test
+        @DisplayName("A to-hand reveal choice is marked to record its answer")
+        void revealChoiceRecordsItsAnswer() {
+            stubCardViewFactory();
+            gd.playerDecks.get(player1Id).addAll(List.of(createCard("Grizzly Bears"), createCard("Forest")));
+            lenient().when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(),
+                    any(), any(), any())).thenReturn(true);
+            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayRevealOneToHandRestOnBottomRandom(
+                    5, new CardTypePredicate(CardType.CREATURE));
+
+            handler.resolve(gd, entryFor("Adventure Awaits", effect), effect);
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class).recordsChoice())
+                    .isTrue();
+        }
+
+        @Test
+        @DisplayName("A single to-hand pick is marked to record its answer")
+        void singlePickRecordsItsAnswer() {
+            stubCardViewFactory();
+            gd.playerDecks.get(player1Id).addAll(List.of(createCard("Grizzly Bears"), createCard("Forest")));
+            LookAtTopCardsEffect effect = LookAtTopCardsEffect.chooseOneToHandRestOnTop(2);
+
+            handler.resolve(gd, entryFor("Diabolic Vision", effect), effect);
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params()
+                    .recordsChoice()).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("Exile one looked-at card, the rest on the bottom")
+    class ExileOneRestOnBottom {
+
+        @Test
+        @DisplayName("An optional exile offers the matching cards and puts the rest on the bottom in a random order")
+        void optionalExileRandomBottom() {
+            stubCardViewFactory();
+            Card forest = createCard("Forest");
+            Card bears = createCard("Grizzly Bears");
+            gd.playerDecks.get(player1Id).addAll(List.of(forest, bears));
+            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
+                    .thenAnswer(inv -> inv.getArgument(0) == bears);
+            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayExileOneRestOnBottomRandom(
+                    new Fixed(5), new CardTypePredicate(CardType.CREATURE));
+            StackEntry entry = entryFor("Feral Encounter", effect);
+            entry.recordStep(StepKind.EXILE, StepOutcome.ofObjects(List.of(UUID.randomUUID()), List.of(player1Id)));
+
+            handler.resolve(gd, entry, effect);
+
+            LibrarySearchParams params = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params();
+            assertThat(params.cards()).containsExactly(bears);
+            assertThat(params.destination()).isEqualTo(LibrarySearchDestination.EXILE);
+            assertThat(params.canFailToFind()).isTrue();
+            assertThat(params.restToHand()).isFalse();
+            assertThat(params.followUp().secondBoundedPick().randomRest()).isTrue();
+            assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).amount()).isZero();
+        }
+
+        @Test
+        @DisplayName("With nothing to exile every looked-at card goes to the bottom without a prompt")
+        void noMatchBottomsEverything() {
+            Card forest = createCard("Forest");
+            Card island = createCard("Island");
+            gd.playerDecks.get(player1Id).addAll(List.of(forest, island));
+            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
+                    .thenReturn(false);
+            LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayExileOneRestOnBottomRandom(
+                    new Fixed(5), new CardTypePredicate(CardType.CREATURE));
+
+            handler.resolve(gd, entryFor("Feral Encounter", effect), effect);
+
+            assertThat(gd.interaction.activeInteraction()).isNull();
+            assertThat(gd.playerDecks.get(player1Id)).containsExactlyInAnyOrder(forest, island);
+        }
+
+        @Test
+        @DisplayName("A face-down exile of the only looked-at card takes it unasked, lets its exiler look at it, and records it")
+        void faceDownSingleCardExiledUnasked() {
+            Card only = createCard("Grizzly Bears");
+            gd.playerDecks.get(player1Id).add(only);
+            LookAtTopCardsEffect effect = LookAtTopCardsEffect.exileOneFaceDownRestOnBottom(3);
+            StackEntry entry = entryFor("The Dragon-Kami Reborn", effect);
+
+            handler.resolve(gd, entry, effect);
+
+            verify(exileService).exileCardFaceDown(gd, player1Id, only, null, player1Id);
+            assertThat(gd.interaction.activeInteraction()).isNull();
+            assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds()).containsExactly(only.getId());
+        }
+
+        @Test
+        @DisplayName("A face-down exile among several looked-at cards asks which, the rest in any order")
+        void faceDownExileAsks() {
+            stubCardViewFactory();
+            gd.playerDecks.get(player1Id).addAll(List.of(createCard("Grizzly Bears"), createCard("Forest")));
+            LookAtTopCardsEffect effect = LookAtTopCardsEffect.exileOneFaceDownRestOnBottom(3);
+
+            handler.resolve(gd, entryFor("The Dragon-Kami Reborn", effect), effect);
+
+            LibrarySearchParams params = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params();
+            assertThat(params.destination()).isEqualTo(LibrarySearchDestination.EXILE_FACE_DOWN);
+            assertThat(params.canFailToFind()).isFalse();
+            assertThat(params.reorderRemainingToBottom()).isTrue();
+            assertThat(params.followUp().secondBoundedPick()).isNull();
         }
     }
 }

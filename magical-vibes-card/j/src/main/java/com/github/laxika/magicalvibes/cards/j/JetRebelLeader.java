@@ -54,7 +54,6 @@ public class JetRebelLeader extends Card {
                 true,
                 false,
                 null,
-                null,
                 false,
                 0,
                 false,

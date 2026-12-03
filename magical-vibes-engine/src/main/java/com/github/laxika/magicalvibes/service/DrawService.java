@@ -2174,7 +2174,7 @@ public class DrawService {
                 restToGraveyard
                         ? "Put one of these cards into your hand and the rest into your graveyard."
                         : "Put one of these cards into your hand and the rest on the bottom of your library in any order.",
-                false, 1, false, null, false).withRevealSelected(false));
+                false, 1, false, false, false).withRevealSelected(false));
     }
 
     private Permanent findRevealTopCreatureToGraveyardElseDrawSource(GameData gameData, UUID playerId) {

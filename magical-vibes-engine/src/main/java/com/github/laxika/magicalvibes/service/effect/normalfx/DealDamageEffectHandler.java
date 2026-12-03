@@ -23,7 +23,7 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect.Recipient;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsMayExileOneAndPlayThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBoostCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
@@ -329,8 +329,8 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
             return conditional.condition() instanceof EventValueAtLeast
                     || readsExcessDamage(conditional.wrapped());
         }
-        if (effect instanceof LookAtTopCardsMayExileOneAndPlayThisTurnEffect look) {
-            return amountEvaluationService.referencesEventValue(look.count());
+        if (effect instanceof LookAtTopCardsEffect look) {
+            return amountEvaluationService.referencesEventValue(look.lookCount());
         }
         if (effect instanceof ExileTopCardMayPlayThisTurnEffect exile) {
             return amountEvaluationService.referencesEventValue(exile.count());

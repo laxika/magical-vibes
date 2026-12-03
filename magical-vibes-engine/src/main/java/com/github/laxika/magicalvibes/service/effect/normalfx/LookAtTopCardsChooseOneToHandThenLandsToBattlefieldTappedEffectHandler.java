@@ -52,6 +52,6 @@ public class LookAtTopCardsChooseOneToHandThenLandsToBattlefieldTappedEffectHand
                 controllerId, topCards, topCards.stream().map(Card::getId).toList(),
                 true, true, false, false, false, 0, null, 1,
                 "You may put one of them into your hand.", false, 0, false,
-                null, false, null, true, false));
+                false, false, null, true, false));
     }
 }

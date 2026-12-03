@@ -53,7 +53,6 @@ public class ArthurMarigoldKnight extends Card {
                 true,
                 false,
                 null,
-                null,
                 false,
                 0,
                 false,

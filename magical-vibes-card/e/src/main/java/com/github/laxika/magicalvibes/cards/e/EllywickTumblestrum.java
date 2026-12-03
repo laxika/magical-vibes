@@ -6,8 +6,11 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.CompletedDungeonsCount;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
 import com.github.laxika.magicalvibes.model.effect.DynamicStaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -36,10 +39,10 @@ public class EllywickTumblestrum extends Card {
         addActivatedAbility(new ActivatedAbility(
                 -2,
                 List.of(LookAtTopCardsEffect.mayRevealOneToHandRestOnBottomRandom(
-                        6,
-                        new CardTypePredicate(CardType.CREATURE),
-                        new CardSupertypePredicate(CardSupertype.LEGENDARY),
-                        new GainLifeEffect(3))),
+                                6, new CardTypePredicate(CardType.CREATURE)),
+                        // "If it's legendary": the card the look's CHOOSE step put into the hand.
+                        new ConditionalEffect(HappenedThisWay.toACard(StepKind.CHOOSE,
+                                new CardSupertypePredicate(CardSupertype.LEGENDARY)), new GainLifeEffect(3))),
                 "−2: Look at the top six cards of your library. You may reveal a creature card from among them and put it into your hand. If it's legendary, you gain 3 life. Put the rest on the bottom of your library in a random order."));
 
         CompletedDungeonsCount completedDungeons = new CompletedDungeonsCount();
