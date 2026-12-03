@@ -301,7 +301,7 @@
 | landfall perpetually grants a random library land a tap-draw trigger | `a/AmbassadorOfEvendo.java` | `Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL) SequenceEffect.of(ChooseCardEffect.atRandom(cardsInYourLibrary(land), label), PerpetuallyGrantAbilitiesEffect(cardsThisWay(CHOOSE), becomesTapped(), DrawCardEffect()))` |
 | conjure a named card into the top N cards of a library with a perpetual casting option | EFFECTS_QUICK_REFERENCE.md and EFFECTS_INDEX.md |
 | choose an opponent, then you and that player each create tokens | `ChoosePlayerEffect.opponent() + CreateTokenEffect.forController(allOf(you(), playersThisWay(CHOOSE)))` |
-| each opponent draws a card, then the controller draws for each opponent who drew | `EachOpponentDrawsThenControllerDrawsEffect()` |
+| each opponent draws a card, then the controller draws for each opponent who drew | `DrawCardEffect(1, eachOpponent())` + `DrawCardEffect(PlayerCount(playersThisWay(DRAW)), you())` |
 | on leaving, choose an opponent with more lands and fetch Plains equal to the land-count difference | `ChooseOpponentThenSearchLandDifferenceEffect(CardSubtype.PLAINS)` |
 | beginning-of-combat opponent choice remembered for a static menace grant to creatures attacking that player | `t/TriarchStalker.java` + `ChooseOpponentForTargetingRelayEffect` + `PermanentIsAttackingRememberedPlayerPredicate` |
 | upkeep creates tokens for each opponent meeting a hand-size threshold | `CreateTokenEffect(new PlayersWithCardsInHandAtLeast(CountScope.OPPONENTS, threshold), ...)` |

@@ -51,10 +51,10 @@ class CataclysmicGearhulkTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(ownMillstone.getId()));
-        harness.handleMultiplePermanentsChosen(player1, List.of(ownBears.getId()));
-        harness.handleMultiplePermanentsChosen(player2, List.of(opponentMillstone.getId()));
-        harness.handleMultiplePermanentsChosen(player2, List.of(opponentBears.getId()));
+        harness.handlePermanentChosen(player1, ownMillstone.getId());
+        harness.handlePermanentChosen(player1, ownBears.getId());
+        harness.handlePermanentChosen(player2, opponentMillstone.getId());
+        harness.handlePermanentChosen(player2, opponentBears.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .contains(ownMillstone, ownBears, ownCrusade, ownLiliana, ownPlains)
@@ -79,8 +79,8 @@ class CataclysmicGearhulkTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(previousGearhulk.getId()));
-        harness.handleMultiplePermanentsChosen(player1, List.of(previousGearhulk.getId()));
+        harness.handlePermanentChosen(player1, previousGearhulk.getId());
+        harness.handlePermanentChosen(player1, previousGearhulk.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(previousGearhulk);
         harness.assertInGraveyard(player1, "Cataclysmic Gearhulk");
@@ -100,9 +100,9 @@ class CataclysmicGearhulkTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(citadel.getId())))
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, citadel.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleMultiplePermanentsChosen(player1, List.of(millstone.getId()));
+        harness.handlePermanentChosen(player1, millstone.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(citadel, millstone);
         harness.assertOnBattlefield(player1, "Cataclysmic Gearhulk");
@@ -119,10 +119,10 @@ class CataclysmicGearhulkTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of()))
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, null))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleMultiplePermanentsChosen(player1, List.of(previousGearhulk.getId()));
-        harness.handleMultiplePermanentsChosen(player1, List.of(previousGearhulk.getId()));
+        harness.handlePermanentChosen(player1, previousGearhulk.getId());
+        harness.handlePermanentChosen(player1, previousGearhulk.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(previousGearhulk);
         harness.assertInGraveyard(player1, "Cataclysmic Gearhulk");

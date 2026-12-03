@@ -34,7 +34,6 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.OnlyMatchingCreaturesCanAttackThisCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipDrawStepEffect;
 import com.github.laxika.magicalvibes.model.effect.RenewExilePlayPermissionOnLoreCounterEffect;
-import com.github.laxika.magicalvibes.model.effect.LukkaExileCastPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileLookPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileAnyManaTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCastWithoutPayingManaCostEffect;
@@ -2723,8 +2722,6 @@ public class GameData {
     public final Map<UUID, Set<CardSubtype>> crewedPermanentSubtypesThisTurn = new ConcurrentHashMap<>();
     public final TargetOpponentsDiscardThenDrawState targetOpponentsDiscardThenDraw =
             new TargetOpponentsDiscardThenDrawState();
-    public final EachOpponentDrawsThenControllerDrawsState eachOpponentDrawsThenControllerDraws =
-            new EachOpponentDrawsThenControllerDrawsState();
     /** Full beginning phases queued after the current combat phase. */
     public int additionalBeginningPhasesAfterCombat;
     /** The normal step to resume after all queued beginning phases are complete. */
@@ -9753,19 +9750,6 @@ public class GameData {
         endFloatingEffectsOnCard(cardId, ExileLookPermissionEffect.class);
     }
 
-    /** Lets {@code playerId} cast the exiled creature card {@code cardId} for as long as it remains exiled (Lukka). */
-    public void grantLukkaExileCastPermission(UUID cardId, UUID playerId) {
-        endFloatingEffectsOnCard(cardId, LukkaExileCastPermissionEffect.class);
-        addFloatingEffect(FloatingContinuousEffect.onCard(exiledCardName(cardId), null, playerId,
-                new LukkaExileCastPermissionEffect(playerId), cardId, Zone.EXILE, Duration.PERMANENT));
-    }
-
-    /** The player who may cast the exiled card {@code cardId} through Lukka's permission, or {@code null}. */
-    public UUID lukkaExileCastPermissionHolder(UUID cardId) {
-        List<FloatingContinuousEffect> effects = floatingEffectsOnCard(cardId, LukkaExileCastPermissionEffect.class);
-        return effects.isEmpty() ? null : ((LukkaExileCastPermissionEffect) effects.getFirst().effect()).playerId();
-    }
-
     /**
      * Makes the exiled card {@code cardId} renew its play permission each time a lore counter is put on the Saga
      * {@code sagaPermanentId} (Summon: Brynhildr), for as long as it remains exiled.
@@ -11534,16 +11518,6 @@ public class GameData {
                 this.targetOpponentsDiscardThenDraw.noDiscardPlayers);
         copy.targetOpponentsDiscardThenDraw.selectedDiscards.addAll(
                 this.targetOpponentsDiscardThenDraw.selectedDiscards);
-        copy.eachOpponentDrawsThenControllerDraws.active = this.eachOpponentDrawsThenControllerDraws.active;
-        copy.eachOpponentDrawsThenControllerDraws.controllerId = this.eachOpponentDrawsThenControllerDraws.controllerId;
-        copy.eachOpponentDrawsThenControllerDraws.remainingOpponentIds.addAll(
-                this.eachOpponentDrawsThenControllerDraws.remainingOpponentIds);
-        copy.eachOpponentDrawsThenControllerDraws.pendingOpponentId =
-                this.eachOpponentDrawsThenControllerDraws.pendingOpponentId;
-        copy.eachOpponentDrawsThenControllerDraws.pendingDrawCount =
-                this.eachOpponentDrawsThenControllerDraws.pendingDrawCount;
-        copy.eachOpponentDrawsThenControllerDraws.successfulDrawCount =
-                this.eachOpponentDrawsThenControllerDraws.successfulDrawCount;
         copy.additionalBeginningPhasesAfterCombat = this.additionalBeginningPhasesAfterCombat;
         copy.additionalBeginningPhaseReturnStep = this.additionalBeginningPhaseReturnStep;
         copy.additionalBeginningPhaseUntapInProgress = this.additionalBeginningPhaseUntapInProgress;

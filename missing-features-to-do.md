@@ -495,7 +495,8 @@ N12's rest); moved here 2026-11-28 by the owner
 
 **Failing tests:**
 - None yet. Add: Ragavan's or Daxos's "you may cast that card" on an exiled land card with an Adventure (one of the FIN towns)
-  lets its Adventure be cast but not the land be played; Nathan Drake, Treasure Hunter's exile cast can cast an Adventure.
+  lets its Adventure be cast but not the land be played; Nathan Drake, Treasure Hunter's exile cast can cast an Adventure;
+  an adventurer creature card exiled by Lukka, Coppercoat Outcast's +1 can be cast as its Adventure (its ruling).
 
 **What the rules require.** CR 716.3: as a player plays an adventurer card, they choose whether to play it normally or as an
 Adventure, and CR 716.3a: only the Adventure's characteristics are evaluated to see if it can be cast. The FIN towns' rulings let

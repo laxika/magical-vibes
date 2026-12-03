@@ -832,16 +832,6 @@ public sealed interface MultiPermanentChoiceContext {
             implements MultiPermanentChoiceContext {
     }
 
-    /** Carries a keep-one-per-type choice until the next type pass or final sacrifice. */
-    record KeepOneOfEachTypeChoice(UUID controllerId, UUID subjectPlayerId, CardType typePhase,
-                                   java.util.List<UUID> affectedPlayerIds,
-                                   java.util.List<UUID> remainingPlayerIds,
-                                   java.util.List<UUID> keptIds, String sourceName,
-                                   java.util.List<CardType> types, boolean sacrificeAllPermanents,
-                                   boolean eachPlayerChooses)
-            implements MultiPermanentChoiceContext {
-    }
-
     /**
      * Winnowing: the spell's controller chose a creature for the player at {@code playerIndex}.
      * The choices are retained by player so every player's other non-sharing creatures can be

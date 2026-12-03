@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -44,9 +43,9 @@ class TragicArroganceTest extends BaseCardTest {
 
         cast();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(millstone.getId()));
-        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
-        harness.handleMultiplePermanentsChosen(player1, List.of(elves.getId()));
+        harness.handlePermanentChosen(player1, millstone.getId());
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handlePermanentChosen(player1, elves.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(millstone, bears, plains);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(ironStar, hillGiant);
@@ -79,8 +78,8 @@ class TragicArroganceTest extends BaseCardTest {
 
         cast();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(juggernaut.getId()));
-        harness.handleMultiplePermanentsChosen(player1, List.of(juggernaut.getId()));
+        harness.handlePermanentChosen(player1, juggernaut.getId());
+        harness.handlePermanentChosen(player1, juggernaut.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(juggernaut);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(millstone, bears);
@@ -99,7 +98,7 @@ class TragicArroganceTest extends BaseCardTest {
 
         cast();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(hillGiant.getId()));
+        harness.handlePermanentChosen(player1, hillGiant.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(crusade, liliana, hillGiant);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(bears);
@@ -114,9 +113,9 @@ class TragicArroganceTest extends BaseCardTest {
 
         cast();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(juggernaut.getId()));
+        harness.handlePermanentChosen(player1, juggernaut.getId());
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(juggernaut, millstone, bears);
-        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
+        harness.handlePermanentChosen(player1, bears.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactlyInAnyOrder(juggernaut, bears);
         harness.assertInGraveyard(player2, "Millstone");
@@ -129,7 +128,7 @@ class TragicArroganceTest extends BaseCardTest {
         Permanent sacrificed = harness.addToBattlefieldAndReturn(player2, new Crusade());
 
         cast();
-        harness.handleMultiplePermanentsChosen(player1, List.of(kept.getId()));
+        harness.handlePermanentChosen(player1, kept.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(kept);
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(sacrificed.getCard());
@@ -153,7 +152,7 @@ class TragicArroganceTest extends BaseCardTest {
         Permanent millstone = harness.addToBattlefieldAndReturn(player2, new Millstone());
 
         cast();
-        harness.handleMultiplePermanentsChosen(player1, List.of(millstone.getId()));
+        harness.handlePermanentChosen(player1, millstone.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactlyInAnyOrder(rope, millstone);
         harness.assertNotInGraveyard(player2, "Hithlain Rope");
@@ -167,12 +166,12 @@ class TragicArroganceTest extends BaseCardTest {
 
         cast();
 
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of()))
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.interaction.activeInteraction()).isNotNull();
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactlyInAnyOrder(bears, giant);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
+        harness.handlePermanentChosen(player1, bears.getId());
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(bears);
         harness.assertInGraveyard(player2, "Hill Giant");
     }

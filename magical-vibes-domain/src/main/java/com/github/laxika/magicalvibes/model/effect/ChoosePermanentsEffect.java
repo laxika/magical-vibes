@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasCardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
@@ -24,7 +26,9 @@ import java.util.Objects;
  * "may" / "up to one". "Each player chooses from the lands they control a land of each basic land type" is
  * {@link #eachChoosesOneOfEach}, "each player chooses a party from among creatures they control" (up to one each of
  * Cleric, Rogue, Warrior and Wizard) {@link #eachChoosesUpToOneOfEach}: each player in turn makes one choice of their
- * own for each quality before the next player starts. "One of them chosen at random" is
+ * own for each quality before the next player starts; "for each player, you choose from among the permanents that
+ * player controls an artifact, a creature, an enchantment, and a planeswalker" is {@link #oneOfEachForEach}, the
+ * controller making those choices for each player in turn. "One of them chosen at random" is
  * {@link #atRandom}: nobody is asked. "Target opponent chooses a creature they control" is {@link #chosenBy}: that player
  * makes the one choice, and this effect declares the player target the chooser names. "Choose three target permanents.
  * Destroy one of them at random" is {@link #atRandom} among {@code Subjects.allTargets()}: the targets are declared by
@@ -68,7 +72,9 @@ import java.util.Objects;
  *                   {@code sacrificing}
  * @param keptAs     the source permanent's linked choice the one chosen permanent is kept as, for the source's
  *                   ability linked to this one (CR 607.2d); {@code null} when the source keeps nothing
- * @param eachChoice how each of the {@code oneForEach} players makes their own choice; {@code null} unless each does
+ * @param eachChoice how each of the {@code oneForEach} players makes their own choice, or, with no {@code chooser}, the
+ *                   qualities the controller chooses one permanent for of each of those players'
+ *                   ({@link #oneOfEachForEach}); {@code null} otherwise
  * @param totalPowerAtMost "with total power 4 or less": the greatest total power of what one chooser chooses, a
  *                   negative power subtracting from it (Slaughter the Strong's ruling); {@code null} for no limit
  */
@@ -138,6 +144,20 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
                     .map(subtype -> new Each(new PermanentHasSubtypePredicate(subtype),
                             ("AEIOU".indexOf(subtype.getDisplayName().charAt(0)) >= 0 ? "an " : "a ")
                                     + subtype.getDisplayName()))
+                    .toArray(Each[]::new);
+        }
+
+        /**
+         * One quality for each of {@code types}, in that order ("an artifact, a creature, an enchantment, and a land",
+         * Cataclysm; "a permanent of each permanent type"), a permanent having it as it has the card type then.
+         */
+        public static Each[] ofCardTypes(List<CardType> types) {
+            return types.stream()
+                    .map(type -> {
+                        String name = type.name().toLowerCase();
+                        return new Each(new PermanentHasCardTypePredicate(type),
+                                ("aeiou".indexOf(name.charAt(0)) >= 0 ? "an " : "a ") + name);
+                    })
                     .toArray(Each[]::new);
         }
     }
@@ -226,8 +246,11 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
             throw new IllegalArgumentException("One choice to sacrifice names its sacrificer, no target: "
                     + sacrificer);
         }
-        if (eachChoice != null && (oneForEach == null || !oneForEach.equals(chooser))) {
-            throw new IllegalArgumentException("Each of the players chooses their own: " + eachChoice);
+        if (eachChoice != null && (oneForEach == null || chooser != null && !oneForEach.equals(chooser)
+                || chooser == null && (eachChoice.each().isEmpty() || eachChoice.offeredOnce()
+                || eachChoice.first() != FirstChooser.ACTIVE_PLAYER))) {
+            throw new IllegalArgumentException("Each of the players chooses their own, or you choose one of each"
+                    + " quality for each of them: " + eachChoice);
         }
         if (totalPowerAtMost != null && (random || forEachVote != null || different != null)) {
             throw new IllegalArgumentException("A total power limit is on one chooser's own choice: "
@@ -348,6 +371,23 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return eachChoosesOfEach(players, candidates, label, new Fixed(0), each);
     }
 
+    /**
+     * "For each player, you choose from among the permanents that player controls an artifact, a creature, an
+     * enchantment, and a planeswalker" (Tragic Arrogance): as {@link #eachChoosesOneOfEach}, the controller choosing
+     * one of each quality among each of {@code players}' permanents in turn, in APNAP order, a quality with one
+     * candidate taken unasked; a permanent with several of the qualities may be chosen for each of them.
+     */
+    public static ChoosePermanentsEffect oneOfEachForEach(PlayerSubject players, PermanentSubject candidates,
+                                                          String label, Each... each) {
+        Objects.requireNonNull(players, "players");
+        if (each.length == 0) {
+            throw new IllegalArgumentException("One of each of no quality is no choice");
+        }
+        return new ChoosePermanentsEffect(candidates, new Fixed(1), new Fixed(1), null, label, players, false,
+                null, null, null, null, false, false, null, null,
+                new EachChoice(false, FirstChooser.ACTIVE_PLAYER, List.of(each), false), null);
+    }
+
     private static ChoosePermanentsEffect eachChoosesOfEach(PlayerSubject players, PermanentSubject candidates,
                                                             String label, DynamicAmount minimum, Each... each) {
         Objects.requireNonNull(players, "players");
@@ -427,7 +467,15 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
 
     /** Whether each player {@link #oneForEach} names makes their own choice ({@link #eachChoosesOne}). */
     public boolean chosenByEach() {
-        return eachChoice != null;
+        return eachChoice != null && chooser != null;
+    }
+
+    /**
+     * The qualities one permanent is chosen for of each player's, by that player ({@link #eachChoosesOneOfEach}) or by
+     * the controller ({@link #oneOfEachForEach}); empty for none.
+     */
+    public List<Each> qualities() {
+        return eachChoice == null ? List.of() : eachChoice.each();
     }
 
     /**

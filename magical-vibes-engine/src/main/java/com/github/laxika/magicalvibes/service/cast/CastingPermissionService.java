@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastingCost;
@@ -2782,8 +2781,7 @@ public class CastingPermissionService {
             }
         }
         for (ExiledCardEntry entry : gameData.exiledCards) {
-            if (hasLukkaExilePermission(gameData, playerId, entry)
-                    || hasCollectionCounterPermission(gameData, playerId, entry.card().getId(), false)
+            if (hasCollectionCounterPermission(gameData, playerId, entry.card().getId(), false)
                     || hasFetchCounterPermission(gameData, playerId, entry.card().getId(), false)) {
                 castableIds.add(entry.card().getId());
             }
@@ -2910,7 +2908,6 @@ public class CastingPermissionService {
         if (entry == null) return false;
         if (findForetoldCardCastPermission(gameData, playerId, entry) != null) return true;
         if (hasPlanarExilePlayPermission(gameData, playerId, entry)) return true;
-        if (hasLukkaExilePermission(gameData, playerId, entry)) return true;
         if (findTemporaryExileCastPermission(gameData, playerId, entry, false) != null) return true;
         if (hasStashCounterPermission(gameData, playerId, cardId, false)) return true;
         if (hasPlayFromAmongExiledCardsPermission(gameData, playerId, cardId, false)) return true;
@@ -3550,21 +3547,5 @@ public class CastingPermissionService {
             case CONTROLLER_WITHOUT_CONTROL_CHANGE -> sourceControllerId.equals(playerId)
                     && source.getControlChangeSequence() == 0;
         };
-    }
-
-    /**
-     * Lukka's "you may cast this card from exile as long as you control a Lukka planeswalker": the permission holds
-     * while {@code playerId} controls a permanent that is a planeswalker with the Lukka planeswalker type now, by the
-     * layered pass. A face-down permanent has neither (CR 708.2a).
-     */
-    private boolean hasLukkaExilePermission(GameData gameData, UUID playerId,
-                                            ExiledCardEntry entry) {
-        if (!playerId.equals(gameData.lukkaExileCastPermissionHolder(entry.card().getId()))) {
-            return false;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        return battlefield != null && battlefield.stream().anyMatch(permanent -> !permanent.isFaceDown()
-                && gameQueryService.isPlaneswalker(gameData, permanent)
-                && gameQueryService.hasEffectiveSubtype(gameData, permanent, CardSubtype.LUKKA));
     }
 }

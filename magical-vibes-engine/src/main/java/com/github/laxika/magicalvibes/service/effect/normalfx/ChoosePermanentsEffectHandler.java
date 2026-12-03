@@ -41,7 +41,8 @@ import java.util.UUID;
  * Each of several players choosing ({@link ChoosePermanentsEffect#eachChoice()}) is asked in turn, in the order it
  * names, each knowing the earlier choices (CR 101.4b), and all they chose is recorded together; one choosing one of
  * each of several qualities ({@link ChoosePermanentsEffect.EachChoice#each()}) is asked for each quality in turn
- * before the next player.
+ * before the next player; the controller choosing one of each quality for each player
+ * ({@link ChoosePermanentsEffect#oneOfEachForEach}) is asked for each player's qualities in turn the same way.
  */
 @Component
 @RequiredArgsConstructor
@@ -121,8 +122,12 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                         .filter(id -> amongAll
                                 || playerId.equals(gameQueryService.findPermanentController(gameData, id)))
                         .toList();
-                if (choose.chosenByEach() && !choose.eachChoice().each().isEmpty()) {
-                    for (ChoosePermanentsEffect.Each quality : choose.eachChoice().each()) {
+                if (!choose.qualities().isEmpty()) {
+                    // Each player chooses their own one of each quality, or the controller chooses for that player.
+                    UUID qualityChooserId = choose.chosenByEach() ? playerId : entry.getControllerId();
+                    String whose = choose.chosenByEach() ? " you control"
+                            : " " + gameData.playerIdToName.get(playerId) + " controls";
+                    for (ChoosePermanentsEffect.Each quality : choose.qualities()) {
                         List<UUID> having = candidates.stream()
                                 .filter(permanent -> offered.contains(permanent.getId())
                                         && predicateEvaluationService.matchesPermanentPredicate(
@@ -130,8 +135,8 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                                 .map(Permanent::getId)
                                 .toList();
                         if (!having.isEmpty()) {
-                            choices.add(new Offer(playerId, having, sourceName + verb + quality.label()
-                                    + " you control (" + choose.label() + ")."));
+                            choices.add(new Offer(qualityChooserId, having, sourceName + verb + quality.label()
+                                    + whose + " (" + choose.label() + ")."));
                         }
                     }
                 } else if (!offered.isEmpty()) {
@@ -275,7 +280,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         for (int i = 0; i < choices.size(); i++) {
             Offer offer = choices.get(i);
             // A permanent chosen for one quality is no option for the next where each is chosen once (CR 700.8b).
-            boolean offeredOnce = choose.chosenByEach() && choose.eachChoice().offeredOnce();
+            boolean offeredOnce = choose.eachChoice() != null && choose.eachChoice().offeredOnce();
             List<UUID> offered = offer.permanentIds().stream()
                     .filter(id -> gameQueryService.findPermanentById(gameData, id) != null)
                     .filter(id -> !offeredOnce || chosen.stream().noneMatch(choice -> choice.objectId().equals(id)))

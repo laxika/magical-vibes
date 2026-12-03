@@ -37,6 +37,7 @@ class CutADealTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent whose draw is prevented does not give the controller a card")
     void preventedOpponentDrawDoesNotGiveControllerACard() {
         harness.setHand(player1, List.of(new CutADeal()));
         harness.setHand(player2, List.of());
@@ -56,6 +57,7 @@ class CutADealTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent who drew two cards through a replacement counts as one opponent")
     void opponentDrawingTwoStillCountsAsOnlyOneOpponent() {
         harness.setHand(player1, List.of(new CutADeal()));
         harness.setHand(player2, List.of());
@@ -74,6 +76,7 @@ class CutADealTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent who dredges instead of drawing does not give the controller a card")
     void dredgingOpponentDoesNotGiveControllerACard() {
         StinkweedImp imp = new StinkweedImp();
         harness.setHand(player1, List.of(new CutADeal()));
@@ -97,6 +100,7 @@ class CutADealTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining dredge draws the opponent's card before the controller draws")
     void decliningDredgeResumesOpponentDrawBeforeControllerDraw() {
         StinkweedImp imp = new StinkweedImp();
         CutADeal opponentTop = new CutADeal();

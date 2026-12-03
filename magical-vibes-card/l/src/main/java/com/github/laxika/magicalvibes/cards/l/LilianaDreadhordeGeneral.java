@@ -6,10 +6,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.ChooseKeptPermanentOfEachTypeThenSacrificeRestEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -48,10 +50,13 @@ public class LilianaDreadhordeGeneral extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -9,
-                List.of(new ChooseKeptPermanentOfEachTypeThenSacrificeRestEffect(
-                        List.of(CardType.ARTIFACT, CardType.BATTLE, CardType.CREATURE,
-                                CardType.ENCHANTMENT, CardType.LAND, CardType.PLANESWALKER),
-                        true, true, Subjects.eachOpponent())),
+                List.of(ChoosePermanentsEffect.eachChoosesOneOfEach(Subjects.eachOpponent(),
+                                Subjects.controlledBy(Subjects.eachOpponent()), "a permanent of each permanent type",
+                                ChoosePermanentsEffect.Each.ofCardTypes(List.of(CardType.ARTIFACT, CardType.BATTLE,
+                                        CardType.CREATURE, CardType.ENCHANTMENT, CardType.LAND,
+                                        CardType.PLANESWALKER))),
+                        new SacrificeSelfEffect(Subjects.except(Subjects.controlledBy(Subjects.eachOpponent()),
+                                Subjects.thisWay(StepKind.CHOOSE)), Subjects.eachOpponent())),
                 "−9: Each opponent chooses a permanent they control of each permanent type and sacrifices the rest."
         ));
     }

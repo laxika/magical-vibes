@@ -1671,12 +1671,13 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.castFromHand(player1, new TragicArrogance(), "{3}{W}{W}");
         harness.passBothPriorities();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
+        harness.handlePermanentChosen(player1, bears.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly("Put it into its owner's library", "Kalitas, Traitor of Ghet");
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(2);
-        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("keeps Grizzly Bears")).isEmpty();
+        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText()
+                .contains("chooses Kalitas, Traitor of Ghet, Grizzly Bears")).hasSize(1);
         assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("sacrifices")).isEmpty();
 
         harness.handleListChoice(player2, "Put it into its owner's library");
@@ -1684,7 +1685,8 @@ class GravebaneZombieTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(zombie.getCard(), filler);
         assertThat(gd.playerBattlefields.get(player2.getId())).extracting(Permanent::getId)
                 .containsExactly(bears.getId());
-        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("keeps Grizzly Bears")).hasSize(1);
+        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText()
+                .contains("chooses Kalitas, Traitor of Ghet, Grizzly Bears")).hasSize(1);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(permanent -> permanent.getCard().getName())
                 .containsExactly("Kalitas, Traitor of Ghet");

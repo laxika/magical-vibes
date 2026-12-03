@@ -92,9 +92,9 @@ class LilianaDreadhordeGeneralTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(keptArtifact.getId()));
-        harness.handleMultiplePermanentsChosen(player2, List.of(keptCreature.getId()));
-        harness.handleMultiplePermanentsChosen(player2, List.of(keptLand.getId()));
+        harness.handlePermanentChosen(player2, keptArtifact.getId());
+        harness.handlePermanentChosen(player2, keptCreature.getId());
+        harness.handlePermanentChosen(player2, keptLand.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ownPermanent);
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -175,8 +175,8 @@ class LilianaDreadhordeGeneralTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(kept.getId()));
-        harness.handleMultiplePermanentsChosen(player2, List.of(kept.getId()));
+        harness.handlePermanentChosen(player2, kept.getId());
+        harness.handlePermanentChosen(player2, kept.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .contains(kept).doesNotContain(otherArtifact, otherCreature);

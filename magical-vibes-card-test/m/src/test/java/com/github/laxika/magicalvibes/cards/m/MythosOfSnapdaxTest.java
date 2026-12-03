@@ -42,13 +42,13 @@ class MythosOfSnapdaxTest extends BaseCardTest {
 
         castWithMana(ManaColor.COLORLESS, ManaColor.COLORLESS);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player1.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(ownBears.getId()));
+        harness.handlePermanentChosen(player1, ownBears.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(opponentGiant.getId()));
+        harness.handlePermanentChosen(player2, opponentGiant.getId());
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Hill Giant");
@@ -70,13 +70,13 @@ class MythosOfSnapdaxTest extends BaseCardTest {
 
         castWithMana(ManaColor.BLACK, ManaColor.RED);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player1.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(ownBears.getId()));
+        harness.handlePermanentChosen(player1, ownBears.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player1.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(opponentGiant.getId()));
+        harness.handlePermanentChosen(player1, opponentGiant.getId());
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Hill Giant");
@@ -88,20 +88,22 @@ class MythosOfSnapdaxTest extends BaseCardTest {
 
     @ParameterizedTest
     @EnumSource(value = ManaColor.class, names = {"BLACK", "RED"})
+    @DisplayName("Spending only one of black and red leaves each player choosing their own")
     void spendingOnlyOneBonusColorDoesNotLetControllerChoose(ManaColor color) {
         Permanent dart = harness.addToBattlefieldAndReturn(player2, new SleeperDart());
         harness.addToBattlefield(player2, new SpringjawTrap());
 
         castWithMana(color, ManaColor.COLORLESS);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(dart.getId()));
+        harness.handlePermanentChosen(player2, dart.getId());
         harness.assertOnBattlefield(player2, "Sleeper Dart");
         harness.assertInGraveyard(player2, "Springjaw Trap");
     }
 
     @Test
+    @DisplayName("Each keeps one of each nonland type, and nothing is sacrificed until every choice is made")
     void keepsOneOfEveryNonlandTypeAndWaitsUntilAllChoicesToSacrifice() {
         Permanent dart = harness.addToBattlefieldAndReturn(player1, new SleeperDart());
         harness.addToBattlefield(player1, new SpringjawTrap());
@@ -116,13 +118,13 @@ class MythosOfSnapdaxTest extends BaseCardTest {
         harness.addToBattlefield(player2, new SpringjawTrap());
 
         castWithMana(ManaColor.COLORLESS, ManaColor.COLORLESS);
-        harness.handleMultiplePermanentsChosen(player1, List.of(dart.getId()));
-        harness.handleMultiplePermanentsChosen(player1, List.of(bastion.getId()));
-        harness.handleMultiplePermanentsChosen(player1, List.of(vivien.getId()));
+        harness.handlePermanentChosen(player1, dart.getId());
+        harness.handlePermanentChosen(player1, bastion.getId());
+        harness.handlePermanentChosen(player1, vivien.getId());
 
         harness.assertOnBattlefield(player1, "Springjaw Trap");
         harness.assertOnBattlefield(player1, "Lukka, Coppercoat Outcast");
-        harness.handleMultiplePermanentsChosen(player2, List.of(opponentDart.getId()));
+        harness.handlePermanentChosen(player2, opponentDart.getId());
 
         harness.assertOnBattlefield(player1, "Sleeper Dart");
         harness.assertOnBattlefield(player1, "Crystalline Giant");
@@ -135,14 +137,15 @@ class MythosOfSnapdaxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The same artifact creature can be kept as both the artifact and the creature")
     void sameArtifactCreatureCanBeKeptForBothTypes() {
         Permanent giant = harness.addToBattlefieldAndReturn(player2, new CrystallineGiant());
         harness.addToBattlefield(player2, new SpringjawTrap());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
         castWithMana(ManaColor.BLACK, ManaColor.RED);
-        harness.handleMultiplePermanentsChosen(player1, List.of(giant.getId()));
-        harness.handleMultiplePermanentsChosen(player1, List.of(giant.getId()));
+        harness.handlePermanentChosen(player1, giant.getId());
+        harness.handlePermanentChosen(player1, giant.getId());
 
         harness.assertOnBattlefield(player2, "Crystalline Giant");
         harness.assertInGraveyard(player2, "Springjaw Trap");
@@ -150,19 +153,21 @@ class MythosOfSnapdaxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An artifact land is neither chosen nor sacrificed, and a lone nonland artifact is kept unasked")
     void artifactLandCannotBeChosenAndOnlyNonlandArtifactIsAutomaticallyKept() {
         harness.addToBattlefield(player2, new SeatOfTheSynod());
         harness.addToBattlefield(player2, new SpringjawTrap());
 
         castWithMana(ManaColor.BLACK, ManaColor.RED);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertOnBattlefield(player2, "Seat of the Synod");
         harness.assertOnBattlefield(player2, "Springjaw Trap");
         harness.assertNotInGraveyard(player2, "Springjaw Trap");
     }
 
     @Test
+    @DisplayName("With no nonland permanents nothing is chosen and lands stay")
     void resolvesWithNoNonlandPermanents() {
         harness.addToBattlefield(player1, new Forest());
         harness.addToBattlefield(player2, new Forest());
@@ -172,7 +177,7 @@ class MythosOfSnapdaxTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Forest");
         harness.assertOnBattlefield(player2, "Forest");
         harness.assertInGraveyard(player1, "Mythos of Snapdax");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     private void castWithMana(ManaColor firstExtraColor, ManaColor secondExtraColor) {

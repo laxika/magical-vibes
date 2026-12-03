@@ -112,7 +112,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   (each among all the candidates; `.startingWith(...)` for "starting with you / the next opponent", `.eachMayChooseNone()`), or several of
   their own each (`.eachChooses(players, n, ...)`, `n` a `DynamicAmount` such as `LeastAmongPlayers(...)` for Balance's "as many as the
   player with the fewest", `.eachChoosesUpTo`, `.eachChoosesAnyNumber`, `.withTotalPowerAtMost(n)`), or one of their own for each quality (`.eachChoosesOneOfEach` /
-  `.eachChoosesUpToOneOfEach` with `Each.ofSubtypes(...)`, `.offeringEachOnce()`: Global Ruin, Planar Overlay, Stick Together), then the verb over
+  `.eachChoosesUpToOneOfEach` with `Each.ofSubtypes(...)` / `Each.ofCardTypes(...)`, `.offeringEachOnce()`: Global Ruin, Planar Overlay, Stick
+  Together, Cataclysm; "for each player, you choose ... that player controls" `.oneOfEachForEach`: Tragic Arrogance), then the verb over
   `thisWay(CHOOSE)` (the step keeps who chose what, `StepOutcome.choices`: a counter per choice, a permanent two chose
   getting two, is `AmountThisWay.timesChosen()`, Eye of Doom; "damage to each opponent equal to the power of the creature
   they exiled" `DealDamageEffect.eachEvaluatedFor(AmountThisWay.exiledPower().controlledByYou(), eachOpponent())` after

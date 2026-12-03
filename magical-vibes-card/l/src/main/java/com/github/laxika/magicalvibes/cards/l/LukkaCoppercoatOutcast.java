@@ -3,13 +3,17 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
+import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTopCardsWithLukkaPermissionEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealUntilCardPredicateRestOnBottomRandomEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -18,7 +22,9 @@ import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -29,7 +35,15 @@ public class LukkaCoppercoatOutcast extends Card {
     public LukkaCoppercoatOutcast() {
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new ExileTopCardsWithLukkaPermissionEffect(3)),
+                List.of(ExileTopCardOfOwnLibraryEffect.of(Subjects.you(), 3),
+                        // Any Lukka planeswalker keeps the permission, which refuses only land cards and doesn't
+                        // make the cast a creature spell (rulings).
+                        AllowPlayCardsFromExileEffect.whileExiled(Subjects.cardsThisWay(StepKind.EXILE,
+                                        new CardTypePredicate(CardType.CREATURE)))
+                                .mayOnlyCast()
+                                .playableOnlyIf(new ControlsPermanent(new PermanentAllOfPredicate(List.of(
+                                        new PermanentIsPlaneswalkerPredicate(),
+                                        new PermanentHasSubtypePredicate(CardSubtype.LUKKA)))))),
                 "+1: Exile the top three cards of your library. Creature cards exiled this way gain "
                         + "\u201cYou may cast this card from exile as long as you control a Lukka planeswalker.\u201d"
         ));

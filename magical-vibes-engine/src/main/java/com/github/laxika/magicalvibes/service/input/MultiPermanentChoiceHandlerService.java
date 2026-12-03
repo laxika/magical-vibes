@@ -160,8 +160,6 @@ public class MultiPermanentChoiceHandlerService {
             .EachCreatureControllerSacrificesPermanentUnlessPaysEffectHandler fadeAwayEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.EquipoiseSupport equipoiseSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .ChooseKeptPermanentOfEachTypeThenSacrificeRestEffectHandler keepOneOfEachTypeHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
             .ChooseCreatureForEachPlayerThenSacrificeNonsharingCreaturesEffectHandler winnowingHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .DestroyUpToOneNonbasicLandPerPlayerThenSearchEffectHandler
@@ -330,7 +328,6 @@ public class MultiPermanentChoiceHandlerService {
         }
         if ((context instanceof MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice
                 || context instanceof MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice
-                || context instanceof MultiPermanentChoiceContext.KeepOneOfEachTypeChoice
                 || context instanceof MultiPermanentChoiceContext.EachPlayerChoosesCreaturePutsVowCounterChoice
                 || context instanceof MultiPermanentChoiceContext.ObjectVoteChoice vote && !vote.upToOne()
                 || context instanceof MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice
@@ -1314,9 +1311,7 @@ public class MultiPermanentChoiceHandlerService {
      * sacrifice the rest" contexts only work out the rest before that sacrifice.
      * {@link MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice} also keeps its picks in
      * the immutable context. {@link MultiPermanentChoiceContext.WinnowingChoice} keeps its chosen creatures in
-     * the immutable context and only work out the rest before that sacrifice, as does
-     * {@link MultiPermanentChoiceContext.KeepOneOfEachTypeChoice}, which logs its "keeps" pick only
-     * after the batch's death replacements have been asked. The "keep the chosen, destroy the rest"
+     * the immutable context and only work out the rest before that sacrifice. The "keep the chosen, destroy the rest"
      * context {@link MultiPermanentChoiceContext.DestroyRestChoice} keeps its kept permanents in the immutable
      * context and ends in a {@link DestructionSupport#destroyBatch} batch, which asks the whole batch first.
      * {@link MultiPermanentChoiceContext.EachPlayerChoosesDifferentOpponentPermanentThenDestroyRest} only
@@ -1351,7 +1346,6 @@ public class MultiPermanentChoiceHandlerService {
                 || context instanceof MultiPermanentChoiceContext.EachOpponentSacrificesArtifactAndNonartifactCreature
                 || context instanceof MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice
                 || context instanceof MultiPermanentChoiceContext.WinnowingChoice
-                || context instanceof MultiPermanentChoiceContext.KeepOneOfEachTypeChoice
                 || context instanceof MultiPermanentChoiceContext.DestroyRestChoice
                 || context instanceof MultiPermanentChoiceContext.EachPlayerChoosesDifferentOpponentPermanentThenDestroyRest
                 || context instanceof MultiPermanentChoiceContext.KillingWaveKeep
@@ -1427,14 +1421,6 @@ public class MultiPermanentChoiceHandlerService {
             }
             case MultiPermanentChoiceContext.WinnowingChoice ctx -> {
                 winnowingHandler.completeChoice(gameData, permanentIds, ctx);
-                if (!gameData.interaction.isAwaitingInput()) {
-                    permanentRemovalService.removeOrphanedAuras(gameData);
-                    inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-                }
-                return;
-            }
-            case MultiPermanentChoiceContext.KeepOneOfEachTypeChoice ctx -> {
-                keepOneOfEachTypeHandler.completeKeepChoice(gameData, permanentIds, ctx);
                 if (!gameData.interaction.isAwaitingInput()) {
                     permanentRemovalService.removeOrphanedAuras(gameData);
                     inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
