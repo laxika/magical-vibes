@@ -178,8 +178,95 @@ class ChoosePermanentsEffectHandlerTest {
         assertThat(plain.chosenBy(CHOSEN_PLAYER).toSacrifice().sacrificingPlayer()).isEqualTo(CHOSEN_PLAYER);
         assertThatThrownBy(() -> new ChoosePermanentsEffect(
                         plain.candidates(), plain.minimum(), plain.maximum(), null, "a creature", null, false, null,
-                        null, null, null, false, false, Subjects.you(), null, null, null))
+                        null, null, null, false, false, Subjects.you(), null, null, null, false, false))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("A choice kept apart is also its CHOOSE_APART outcome, which a later CHOOSE step doesn't replace")
+    void keptApartChoiceSurvivesALaterChoice() {
+        Permanent creature = land("Grizzly Bears");
+        ChoosePermanentsEffect choose = ChoosePermanentsEffect.exactly(1, Subjects.creaturesYouControl(),
+                "a creature you control").keptApart();
+        StackEntry entry = entry(choose);
+        when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates()))
+                .thenReturn(List.of(creature));
+        when(gameQueryService.findPermanentController(gd, creature.getId())).thenReturn(controllerId);
+        when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(1);
+
+        handler.resolve(gd, entry, choose);
+        entry.recordStep(StepKind.CHOOSE, StepOutcome.ofAmount(1, List.of(opponentId)));
+
+        assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE_APART).objectIds())
+                .containsExactly(creature.getId());
+        assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).playerIds()).containsExactly(opponentId);
+    }
+
+    @Test
+    @DisplayName("A choice not kept apart leaves no CHOOSE_APART outcome")
+    void plainChoiceRecordsNoApartOutcome() {
+        Permanent creature = land("Grizzly Bears");
+        ChoosePermanentsEffect choose = ChoosePermanentsEffect.exactly(1, Subjects.creaturesYouControl(),
+                "a creature you control");
+        StackEntry entry = entry(choose);
+        when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates()))
+                .thenReturn(List.of(creature));
+        when(gameQueryService.findPermanentController(gd, creature.getId())).thenReturn(controllerId);
+        when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(1);
+
+        handler.resolve(gd, entry, choose);
+
+        assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                .containsExactly(creature.getId());
+        assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE_APART)).isEqualTo(StepOutcome.NONE);
+    }
+
+    @Test
+    @DisplayName("A host for one of several attachments is offered when any one of them could be attached to it")
+    void hostForOneOfOffersACandidateAnyAttachmentFits() {
+        Permanent fitsOne = land("Samurai A");
+        Permanent fitsNone = land("Samurai B");
+        Permanent firstEquipment = land("Sword");
+        Permanent secondEquipment = land("Axe");
+        ChoosePermanentsEffect choose = ChoosePermanentsEffect.exactly(1, Subjects.creaturesYouControl(),
+                "a Samurai you control").thatCanHostOneOf(Subjects.picked());
+        StackEntry entry = entry(choose);
+        when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates()))
+                .thenReturn(List.of(fitsOne, fitsNone));
+        when(subjectResolutionService.permanents(gd, entry, choose, Subjects.picked()))
+                .thenReturn(List.of(firstEquipment, secondEquipment));
+        when(equipSupport.canAttach(gd, firstEquipment, fitsOne)).thenReturn(false);
+        when(equipSupport.canAttach(gd, secondEquipment, fitsOne)).thenReturn(true);
+        when(equipSupport.canAttach(gd, firstEquipment, fitsNone)).thenReturn(false);
+        when(equipSupport.canAttach(gd, secondEquipment, fitsNone)).thenReturn(false);
+        when(gameQueryService.findPermanentController(gd, fitsOne.getId())).thenReturn(controllerId);
+        when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(1);
+
+        handler.resolve(gd, entry, choose);
+
+        assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                .containsExactly(fitsOne.getId());
+    }
+
+    @Test
+    @DisplayName("A host for every attachment needs each of them to fit")
+    void hostForEveryNeedsEachAttachmentToFit() {
+        Permanent fitsOne = land("Samurai A");
+        Permanent firstEquipment = land("Sword");
+        Permanent secondEquipment = land("Axe");
+        ChoosePermanentsEffect choose = ChoosePermanentsEffect.exactly(1, Subjects.creaturesYouControl(),
+                "a creature you control").thatCanHost(Subjects.picked());
+        StackEntry entry = entry(choose);
+        when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates()))
+                .thenReturn(List.of(fitsOne));
+        when(subjectResolutionService.permanents(gd, entry, choose, Subjects.picked()))
+                .thenReturn(List.of(firstEquipment, secondEquipment));
+        when(equipSupport.canAttach(gd, firstEquipment, fitsOne)).thenReturn(false);
+        when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(1);
+
+        handler.resolve(gd, entry, choose);
+
+        assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE)).isEqualTo(StepOutcome.NONE);
     }
 
     @Nested

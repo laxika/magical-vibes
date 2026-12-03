@@ -243,7 +243,7 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
             case TRANSFORM -> "transformed";
             case PUT_INTO_GRAVEYARD -> "put into a graveyard";
             case SEEK -> "sought";
-            case CHOOSE -> "chosen";
+            case CHOOSE, CHOOSE_APART -> "chosen";
             case CHOOSE_OPTION -> "chosen as an option";
             case REVEAL -> "revealed";
             case PAY_MANA, PAY_ENERGY, PAY_LIFE -> "paid";

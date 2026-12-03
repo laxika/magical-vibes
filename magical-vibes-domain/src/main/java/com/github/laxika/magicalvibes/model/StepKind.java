@@ -59,6 +59,11 @@ package com.github.laxika.magicalvibes.model;
  *       player who chose fame" ({@code Subjects.playersWhoChose(option)}). Its own kind, so a {@link #CHOOSE} of
  *       permanents between it and its readers ("gain control of a creature that player controls") doesn't replace
  *       it;</li>
+ *   <li>{@link #CHOOSE_APART}: what a {@code ChoosePermanentsEffect} made {@code keptApart()} chose, recorded as its
+ *       {@link #CHOOSE} outcome too: the first of two choices of one resolution that a later step reads together ("choose
+ *       a creature you control and an opponent", "attach a Curse attached to you to one of your opponents"). Its own
+ *       kind, so the second choice's {@link #CHOOSE} doesn't replace it: {@code Subjects.thisWay(CHOOSE_APART)} is the
+ *       first choice and {@code thisWay(CHOOSE)} / {@code playersThisWay(CHOOSE)} the second;</li>
  *   <li>{@link #PUT_INTO_GRAVEYARD}: the number of exiled cards put into a graveyard ({@code
  *       PutExiledCardsIntoOwnersGraveyardEffect}; a card a replacement sent elsewhere is not counted), those cards,
  *       their owners;</li>
@@ -207,6 +212,7 @@ public enum StepKind {
     SEEK,
     CHOOSE,
     CHOOSE_OPTION,
+    CHOOSE_APART,
     REVEAL,
     PAY_MANA,
     PAY_ENERGY,

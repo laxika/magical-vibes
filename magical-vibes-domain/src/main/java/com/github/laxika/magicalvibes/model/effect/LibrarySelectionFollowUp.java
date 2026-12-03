@@ -54,4 +54,26 @@ public interface LibrarySelectionFollowUp {
             }
         };
     }
+
+    /**
+     * "When you put one or more Equipment onto the battlefield this way, you may attach one of them to a Samurai you
+     * control": {@code effect} is a reflexive ability of its own (CR 603.12), put on the stack once any permanent was put
+     * onto the battlefield, its "you may" ({@code prompt}) asked as it resolves; it reads the permanents as
+     * {@code Subjects.picked(...)}.
+     */
+    static LibrarySelectionFollowUp reflexive(CardEffect effect, String prompt) {
+        Objects.requireNonNull(effect, "effect");
+        Objects.requireNonNull(prompt, "prompt");
+        return new LibrarySelectionFollowUp() {
+            @Override
+            public CardEffect effect() {
+                return effect;
+            }
+
+            @Override
+            public String prompt() {
+                return prompt;
+            }
+        };
+    }
 }

@@ -163,20 +163,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
-    record AttachEquipmentToSamurai(List<UUID> equipmentPermanentIds)
-            implements PermanentChoiceContext {
-        public AttachEquipmentToSamurai {
-            equipmentPermanentIds = List.copyOf(equipmentPermanentIds);
-        }
-    }
-
-    record AttachEquipmentToSamuraiTarget(UUID samuraiPermanentId, List<UUID> equipmentPermanentIds)
-            implements PermanentChoiceContext {
-        public AttachEquipmentToSamuraiTarget {
-            equipmentPermanentIds = List.copyOf(equipmentPermanentIds);
-        }
-    }
-
     /** Chooses one of the permanents created by a resolving effect as the Equipment's host. */
     record AttachMatchingEquipmentToCreatedPermanent(List<UUID> equipmentPermanentIds)
             implements PermanentChoiceContext {
@@ -510,14 +496,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** Demonstrate: the controller chooses the opponent who gets the second spell copy. */
     record DemonstrateOpponentChoice(StackEntry spellSnapshot, UUID controllerId)
             implements PermanentChoiceContext {}
-
-    /** Risky Move: its controller chooses the creature to risk after gaining control of the enchantment. */
-    record RiskyMoveCreatureChoice(Card sourceCard, UUID sourcePermanentId, UUID controllerId)
-            implements PermanentChoiceContext {}
-
-    /** Risky Move: its controller chooses the opponent who may gain the chosen creature. */
-    record RiskyMoveOpponentChoice(Card sourceCard, UUID sourcePermanentId, UUID controllerId,
-                                   UUID creatureId) implements PermanentChoiceContext {}
 
     /** Rohgahh of Kher Keep: the ability controller chooses which opponent gains the tapped permanents. */
     record ChooseOpponentGainsControlOfSourceAndMatchingPermanents(
@@ -2499,12 +2477,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record EarthbendThenFightTarget(Card sourceCard, UUID controllerId, UUID sourcePermanentId,
                                     UUID firstTargetId, boolean choosingOpponentTarget, StackEntry ability)
             implements PermanentChoiceContext {}
-
-    /** Lynde: choose one Curse attached to the controller before choosing its opponent host. */
-    record LyndeCurseChoice(UUID controllerId, UUID fixedOpponentId) implements PermanentChoiceContext {}
-
-    /** Lynde: choose the opponent to which the selected Curse will be attached. */
-    record LyndeOpponentChoice(UUID controllerId, UUID curseId) implements PermanentChoiceContext {}
 
     /**
      * Several permanents are instructed to connive at the same time (Change of Plans, Lethal Scheme): the player

@@ -32,6 +32,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Resolves {@link ChoosePermanentsEffect}: asks for a single permanent or for several, pauses at its end on the choice
@@ -72,7 +73,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         // step's own outcome replaces that one only once it is made (record), or here when nothing is chosen.
         UUID chooserId = chooserId(gameData, entry, choose);
         if (chooserId == null) {
-            entry.recordStep(StepKind.CHOOSE, StepOutcome.NONE);
+            recordStep(entry, choose, StepOutcome.NONE);
             return;
         }
         if (choose.sacrificing() && choose.chosenByEach()) {
@@ -99,7 +100,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         int maximum = choose.maximum() == null ? candidates.size() : Math.min(candidates.size(),
                 amountEvaluationService.evaluate(gameData, choose.maximum(), context));
         if (maximum <= 0) {
-            entry.recordStep(StepKind.CHOOSE, StepOutcome.NONE);
+            recordStep(entry, choose, StepOutcome.NONE);
             gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), ": there is nothing to choose."));
             return;
         }
@@ -225,10 +226,14 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
             List<Permanent> attachments = subjectResolutionService.permanents(gameData, entry, choose,
                     choose.hostFor());
             fits = attachments.isEmpty() ? List.of() : fits.stream()
-                    .filter(candidate -> attachments.stream().allMatch(attachment ->
-                            !attachment.getId().equals(candidate.getId())
-                                    && !candidate.getId().equals(attachment.getAttachedTo())
-                                    && equipSupport.canAttach(gameData, attachment, candidate)))
+                    .filter(candidate -> {
+                        Predicate<Permanent> canHost = attachment ->
+                                !attachment.getId().equals(candidate.getId())
+                                        && !candidate.getId().equals(attachment.getAttachedTo())
+                                        && equipSupport.canAttach(gameData, attachment, candidate);
+                        return choose.hostForAny() ? attachments.stream().anyMatch(canHost)
+                                : attachments.stream().allMatch(canHost);
+                    })
                     .toList();
         }
         if (choose.triggeringSpellCouldTarget()) {
@@ -454,7 +459,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         UUID chooserId = chooserId(gameData, entry, choose);
         String chooser = gameData.playerIdToName.get(chooserId != null ? chooserId : entry.getControllerId());
         if (chosen.isEmpty()) {
-            entry.recordStep(StepKind.CHOOSE, StepOutcome.NONE);
+            recordStep(entry, choose, StepOutcome.NONE);
             gameLogService.append(gameData, GameLog.text(chooser + " chooses nothing."));
             return;
         }
@@ -480,7 +485,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
             }
         }
         gameLogService.append(gameData, log.text(".").build());
-        entry.recordStep(StepKind.CHOOSE, choices.isEmpty()
+        recordStep(entry, choose, choices.isEmpty()
                 ? StepOutcome.ofObjects(chosen.stream().map(Permanent::getId).toList(), controllers)
                 : StepOutcome.ofChoices(choices, controllers));
         if (choose.keptAs() != null) {
@@ -488,6 +493,17 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
             if (source != null) {
                 source.setLinkedChoice(choose.keptAs(), chosen.getFirst().getId());
             }
+        }
+    }
+
+    /**
+     * Records {@code outcome} as the CHOOSE step and, for a choice {@link ChoosePermanentsEffect#keptApart() kept apart},
+     * as its {@link StepKind#CHOOSE_APART} step, which a later CHOOSE step doesn't replace.
+     */
+    private static void recordStep(StackEntry entry, ChoosePermanentsEffect choose, StepOutcome outcome) {
+        entry.recordStep(StepKind.CHOOSE, outcome);
+        if (choose.recordedApart()) {
+            entry.recordStep(StepKind.CHOOSE_APART, outcome);
         }
     }
 }

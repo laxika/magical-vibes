@@ -72,7 +72,6 @@ import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.entryfx.UpgradeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AnimationSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachOneOfEquipmentToCreatureSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.AttachOneOfEquipmentToSamuraiSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachTargetAuraToAnotherPermanentWithSameControllerEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AuspiciousStarrixSupport;
@@ -150,7 +149,6 @@ public class PermanentChoiceBattlefieldHandlerService {
 
     private final AttachOneOfEquipmentToCreatureSupport attachOneOfEquipmentToCreatureSupport;
 
-    private final AttachOneOfEquipmentToSamuraiSupport attachOneOfEquipmentToSamuraiSupport;
 
     private final BattlefieldEntryService battlefieldEntryService;
 
@@ -429,51 +427,10 @@ public class PermanentChoiceBattlefieldHandlerService {
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
-    public void handleAttachEquipmentToSamurai(GameData gameData, UUID controllerId,
-                                               UUID samuraiId,
-                                               PermanentChoiceContext.AttachEquipmentToSamurai context) {
-        Permanent samurai = gameQueryService.findPermanentById(gameData, samuraiId);
-        if (samurai == null
-                || !attachOneOfEquipmentToSamuraiSupport.legalSamuraiIds(
-                gameData, controllerId, context.equipmentPermanentIds()).contains(samuraiId)) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        List<UUID> legalEquipmentIds = gameQueryService.choosablePermanentIds(gameData,
-                attachOneOfEquipmentToSamuraiSupport.legalEquipmentIds(gameData, samurai,
-                        context.equipmentPermanentIds()));
-        if (legalEquipmentIds.isEmpty()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        } else if (legalEquipmentIds.size() == 1) {
-            attachOneOfEquipmentToSamuraiSupport.attach(gameData, legalEquipmentIds.getFirst(), samuraiId);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        } else {
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.AttachEquipmentToSamuraiTarget(
-                            samuraiId, legalEquipmentIds));
-            playerInputService.beginPermanentChoice(gameData, controllerId, legalEquipmentIds,
-                    "Choose an Equipment to attach.");
-        }
-    }
-
     public void handleAttachMatchingEquipmentToCreatedPermanent(GameData gameData, UUID creatureId,
             PermanentChoiceContext.AttachMatchingEquipmentToCreatedPermanent context) {
         for (UUID equipmentId : context.equipmentPermanentIds()) {
             attachOneOfEquipmentToCreatureSupport.attach(gameData, equipmentId, creatureId);
-        }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleAttachEquipmentToSamuraiTarget(
-            GameData gameData, UUID controllerId, UUID equipmentId,
-            PermanentChoiceContext.AttachEquipmentToSamuraiTarget context) {
-        Permanent samurai = gameQueryService.findPermanentById(gameData, context.samuraiPermanentId());
-        if (samurai != null
-                && context.equipmentPermanentIds().contains(equipmentId)
-                && attachOneOfEquipmentToSamuraiSupport.legalEquipmentIds(
-                gameData, samurai, context.equipmentPermanentIds()).contains(equipmentId)) {
-            attachOneOfEquipmentToSamuraiSupport.attach(gameData, equipmentId, samurai.getId());
         }
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }

@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.a.AkkiRonin;
 import com.github.laxika.magicalvibes.cards.b.BusterSword;
+import com.github.laxika.magicalvibes.cards.e.ElvishWarrior;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.StriderHarness;
@@ -18,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({GilgameshMasterAtArms.class, LeoninScimitar.class, StriderHarness.class, Shock.class,
-        BusterSword.class})
+        BusterSword.class, AkkiRonin.class, ElvishWarrior.class})
 class GilgameshMasterAtArmsTest extends BaseCardTest {
 
     @Test
@@ -71,6 +73,7 @@ class GilgameshMasterAtArmsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Putting no Equipment onto the battlefield makes no attach ability")
     void mayDeclineAllEquipmentWithoutCreatingAttachmentAbility() {
         Card equipment = new BusterSword();
         Card other = new GilgameshMasterAtArms();
@@ -87,6 +90,7 @@ class GilgameshMasterAtArmsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Looks at only the top six cards and leaves the rest on top")
     void looksOnlyAtTopSixAndLeavesUnlookedCardsOnTop() {
         Card first = new BusterSword();
         Card second = new BusterSword();
@@ -114,6 +118,7 @@ class GilgameshMasterAtArmsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attaches only the chosen one of the new Equipment and leaves Equipment already there alone")
     void attachesOnlyChosenNewEquipmentAndLeavesExistingEquipmentAlone() {
         Permanent oldEquipment = harness.addToBattlefieldAndReturn(player1, new BusterSword());
         Card first = new BusterSword();
@@ -137,6 +142,7 @@ class GilgameshMasterAtArmsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no Equipment among the cards, puts them on the bottom without a choice")
     void noEquipmentPutsLookedCardsBelowUnlookedCardsWithoutChoices() {
         List<Card> lookedCards = List.of(new GilgameshMasterAtArms(), new GilgameshMasterAtArms(),
                 new GilgameshMasterAtArms(), new GilgameshMasterAtArms(),
@@ -157,6 +163,7 @@ class GilgameshMasterAtArmsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty library makes no choice and no attach ability")
     void emptyLibraryCreatesNoChoicesOrAttachmentAbility() {
         harness.setLibrary(player1, List.of());
         harness.enterBattlefieldAndReturn(player1, new GilgameshMasterAtArms());
@@ -164,5 +171,26 @@ class GilgameshMasterAtArmsTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Offers only the Samurai you control and attaches the Equipment to the one chosen")
+    void attachesToTheChosenSamurai() {
+        Permanent gilgamesh = harness.enterBattlefieldAndReturn(player1, new GilgameshMasterAtArms());
+        Permanent ronin = harness.addToBattlefieldAndReturn(player1, new AkkiRonin());
+        harness.addToBattlefield(player1, new ElvishWarrior());
+        Card scimitar = new LeoninScimitar();
+        harness.setLibrary(player1, List.of(scimitar));
+        resolveAllTriggers();
+        harness.handleMultipleCardsChosen(player1, List.of(scimitar.getId()));
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(gilgamesh.getId(), ronin.getId());
+        harness.handlePermanentChosen(player1, ronin.getId());
+
+        assertThat(findPermanent(player1, "Leonin Scimitar").getAttachedTo()).isEqualTo(ronin.getId());
     }
 }

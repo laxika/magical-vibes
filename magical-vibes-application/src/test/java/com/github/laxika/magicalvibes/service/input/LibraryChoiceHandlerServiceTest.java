@@ -26,7 +26,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.BecomeForetoldEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.AttachOneOfEquipmentToSamuraiEffect;
+import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
@@ -304,7 +304,9 @@ class LibraryChoiceHandlerServiceTest {
     }
 
     @Test
+    @DisplayName("An optional follow-up is a reflexive may ability that reads the entered permanents as its picks")
     void simultaneousSelectionPassesEnteredPermanentsToFollowUp() {
+        CardEffect attach = new DrawCardEffect(1);
         var stackDoor = mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService.class);
         org.springframework.test.util.ReflectionTestUtils.setField(service, "triggeredAbilityStackService", stackDoor);
         Card equipment = createCard("Equipment", CardType.ARTIFACT);
@@ -313,7 +315,7 @@ class LibraryChoiceHandlerServiceTest {
         gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
                 player1Id, List.of(equipment), ids, false, false, false, true, false,
                 0, null, 1, "Choose.", false, 0, false, false, false,
-                false, false, new AttachOneOfEquipmentToSamuraiEffect(), false, true));
+                false, false, LibrarySelectionFollowUp.reflexive(attach, "Attach one of them?"), false, true));
 
         service.handleLibraryRevealChoice(gd, player1, ids);
 
@@ -324,8 +326,7 @@ class LibraryChoiceHandlerServiceTest {
         ArgumentCaptor<StackEntry> followUp = ArgumentCaptor.forClass(StackEntry.class);
         verify(stackDoor).putMade(eq(gd), followUp.capture());
         assertThat(followUp.getValue().getEffectsToResolve()).containsExactly(new MayEffect(
-                new AttachOneOfEquipmentToSamuraiEffect(),
-                "Attach one of those Equipment to a Samurai you control?"));
+                attach, "Attach one of them?"));
         assertThat(followUp.getValue().getResolutionResults().pickedIds())
                 .containsExactly(entered.getValue().getId());
     }
