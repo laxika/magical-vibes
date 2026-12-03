@@ -9,10 +9,10 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
+import com.github.laxika.magicalvibes.model.effect.ChooseOptionEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerChoosesTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -30,6 +30,9 @@ import java.util.Set;
 @CardRegistration(set = "MOC", collectorNumber = "63")
 public class ThePit extends Card {
 
+    static final String ANGEL = "Angel";
+    static final String DEMON = "Demon";
+
     public ThePit() {
         CreateTokenEffect angel = new CreateTokenEffect(
                 "Angel", 3, 3, CardColor.WHITE, List.of(CardSubtype.ANGEL),
@@ -46,9 +49,10 @@ public class ThePit extends Card {
                 1, "Demon", 6, 6, CardColor.BLACK, List.of(CardSubtype.DEMON),
                 Set.of(Keyword.FLYING, Keyword.TRAMPLE), Set.of(), demonEffects);
 
-        addTrigger(Triggers.planeswalkToThis(), new EachPlayerChoosesTokenEffect(List.of(
-                new EachPlayerChoosesTokenEffect.TokenOption("Create a 3/3 white Angel token", angel),
-                new EachPlayerChoosesTokenEffect.TokenOption("Create a 6/6 black Demon token", demon))));
+        addTrigger(Triggers.planeswalkToThis(),
+                ChooseOptionEffect.each(Subjects.eachPlayer(), ANGEL, DEMON).startingWithYou(),
+                angel.forController(Subjects.playersWhoChose(ANGEL)),
+                demon.forController(Subjects.playersWhoChose(DEMON)));
         addTrigger(Triggers.chaosEnsues(),
                 new SacrificePermanentsEffect(1, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),

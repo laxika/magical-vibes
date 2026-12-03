@@ -35,21 +35,38 @@ import java.util.UUID;
  *                       empty for every other step
  * @param manaByColor    for a mana payment step, how much of the mana paid was of each type ("for each {B} or {R}
  *                       spent this way"); empty for every other step
- * @param choices        for a choice step several players made ("each player chooses a nonland permanent"), who chose
- *                       what, one per choice in the order they were made, so a permanent two players chose is in it
- *                       twice while {@code objectIds} holds it once; empty for every other step
+ * @param choices        for a choice step several players made ("each player chooses a nonland permanent", "each
+ *                       opponent chooses fame or fortune"), who chose what, one per choice in the order they were made,
+ *                       so a permanent two players chose is in it twice while {@code objectIds} holds it once; empty for
+ *                       every other step
  */
 public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds, List<MovedCard> movedCards,
                           List<LastKnownCardStats> lastKnownCards, List<LastKnownCardStats> lastKnownPermanents,
                           int fromHand, Map<UUID, Integer> amountByPlayer, List<Vote> votes,
                           Map<ManaColor, Integer> manaByColor, List<Choice> choices) {
 
-    /** One player's choice of one object in a choice step several players made. */
-    public record Choice(UUID chooserId, UUID objectId) {
+    /**
+     * One player's choice in a choice step several players made: of one object ({@code objectId}), or of one of the
+     * options the step offered ({@code option}, "money, friends, or secrets"), never both.
+     */
+    public record Choice(UUID chooserId, UUID objectId, String option) {
 
         public Choice {
             Objects.requireNonNull(chooserId, "chooserId");
-            Objects.requireNonNull(objectId, "objectId");
+            if ((objectId == null) == (option == null)) {
+                throw new IllegalArgumentException("A choice is of an object or of an option: " + objectId + " "
+                        + option);
+            }
+        }
+
+        /** A choice of one object. */
+        public Choice(UUID chooserId, UUID objectId) {
+            this(chooserId, Objects.requireNonNull(objectId, "objectId"), null);
+        }
+
+        /** A choice of one of the options the step offered. */
+        public static Choice ofOption(UUID chooserId, String option) {
+            return new Choice(chooserId, null, Objects.requireNonNull(option, "option"));
         }
     }
 
@@ -223,6 +240,21 @@ public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds
     }
 
     /**
+     * A choice step in which each of several players chose one of the options it offered: one per choice, the choosers
+     * in the order they chose, and who chose what ({@code choices}).
+     */
+    public static StepOutcome ofOptionChoices(List<Choice> choices) {
+        List<UUID> choosers = choices.stream().map(Choice::chooserId).toList();
+        return new StepOutcome(choices.size(), List.of(), choosers, List.of(), List.of(), List.of(), 0, Map.of(),
+                List.of(), Map.of(), choices);
+    }
+
+    /** The players who chose {@code option} in this choice step, in the order they chose. */
+    public List<UUID> choosersOf(String option) {
+        return choices.stream().filter(choice -> option.equals(choice.option())).map(Choice::chooserId).toList();
+    }
+
+    /**
      * How many times {@code objectId} was chosen in this choice step ("each player ... puts a doom counter on it": a
      * permanent two players chose gets two): its choices when several players chose, else 1 when the step chose it.
      */
@@ -233,7 +265,7 @@ public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds
         if (choices.isEmpty()) {
             return objectIds.contains(objectId) ? 1 : 0;
         }
-        return (int) choices.stream().filter(choice -> choice.objectId().equals(objectId)).count();
+        return (int) choices.stream().filter(choice -> objectId.equals(choice.objectId())).count();
     }
 
     /** How many of this vote step's votes are for {@code choice} ("for each [option] vote"). */

@@ -53,6 +53,12 @@ package com.github.laxika.magicalvibes.model;
  *       for several choices made one after another who chose what ({@link StepOutcome#choices()}); or of the
  *       chosen piles of a pile separation ({@code SeparateIntoPilesEffect}): those permanents and their controllers, or
  *       those cards, their owners and each one's {@link StepOutcome#movedCards()} entry;</li>
+ *   <li>{@link #CHOOSE_OPTION}: the number of choices made of one of the options a step offered, each of several
+ *       players choosing one ({@code ChooseOptionEffect}: "each opponent chooses money, friends, or secrets"), nothing,
+ *       the choosers in the order they chose, and who chose which option ({@link StepOutcome#choices()}): "for each
+ *       player who chose fame" ({@code Subjects.playersWhoChose(option)}). Its own kind, so a {@link #CHOOSE} of
+ *       permanents between it and its readers ("gain control of a creature that player controls") doesn't replace
+ *       it;</li>
  *   <li>{@link #PUT_INTO_GRAVEYARD}: the number of exiled cards put into a graveyard ({@code
  *       PutExiledCardsIntoOwnersGraveyardEffect}; a card a replacement sent elsewhere is not counted), those cards,
  *       their owners;</li>
@@ -165,7 +171,7 @@ package com.github.laxika.magicalvibes.model;
  * ({@code SurveilEffect}: it records as its choice is answered), the goad
  * ({@code GoadTargetCreatureUntilNextTurnEffect}, never prompting), the shuffle of each player's zones into their library
  * ({@code EachPlayerShufflesZonesIntoLibraryEffect}, never prompting), the vote ({@code VoteEffect}: it records as its last
- * vote is cast), the life bid ({@code BidLifeEffect}: it resolves again for each bid and records as the high bid stands), the library search ({@code SearchLibraryEffect}, {@code SearchTargetLibraryEffect}: nothing as it begins,
+ * vote is cast), the option choice ({@code ChooseOptionEffect}: it records as its last choice is made), the life bid ({@code BidLifeEffect}: it resolves again for each bid and records as the high bid stands), the library search ({@code SearchLibraryEffect}, {@code SearchTargetLibraryEffect}: nothing as it begins,
  * each card as its pick is answered; {@code IntuitionEffect}: as its answer ends it), the put onto the battlefield
  * ({@code PutCardsOntoBattlefieldEffect}: its entry choices come before
  * anything moves and it records as its batch enters), the keyword actions behold, collect evidence and forage
@@ -197,6 +203,7 @@ public enum StepKind {
     PUT_INTO_GRAVEYARD,
     SEEK,
     CHOOSE,
+    CHOOSE_OPTION,
     REVEAL,
     PAY_MANA,
     PAY_ENERGY,

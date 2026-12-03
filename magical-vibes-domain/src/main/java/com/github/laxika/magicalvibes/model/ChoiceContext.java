@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -2399,23 +2397,6 @@ public sealed interface ChoiceContext {
         }
     }
 
-    /** Master of Ceremonies: the current opponent chooses money, friends, or secrets. */
-    record MasterOfCeremoniesChoice(UUID effectControllerId, List<UUID> remainingOpponentIds,
-                                    List<UUID> moneyPlayerIds, List<UUID> friendsPlayerIds,
-                                    List<UUID> secretsPlayerIds, String sourceName) implements ChoiceContext {
-        public static final String MONEY = "Money";
-        public static final String FRIENDS = "Friends";
-        public static final String SECRETS = "Secrets";
-        public static final List<String> OPTIONS = List.of(MONEY, FRIENDS, SECRETS);
-
-        public MasterOfCeremoniesChoice {
-            remainingOpponentIds = List.copyOf(remainingOpponentIds);
-            moneyPlayerIds = List.copyOf(moneyPlayerIds);
-            friendsPlayerIds = List.copyOf(friendsPlayerIds);
-            secretsPlayerIds = List.copyOf(secretsPlayerIds);
-        }
-    }
-
     /** Prisoner's Dilemma: the current opponent secretly chooses silence or snitch. */
     record PrisonersDilemmaChoice(UUID currentPlayerId, List<UUID> remainingOpponentIds,
                                   Map<UUID, String> choices, String sourceName) implements ChoiceContext {
@@ -2457,6 +2438,25 @@ public sealed interface ChoiceContext {
     }
 
     /**
+     * A {@code ChooseOptionEffect}'s choice: the chooser answering chooses one of {@code options}; the choices made so
+     * far, {@code choices}, are kept here until the last one is made.
+     *
+     * @param remainingChooserIds the players still to choose after this answer, in choosing order
+     * @param choices             the choices made so far, in order
+     * @param options             the options offered
+     * @param sourceName          the choice's source as every player reads it
+     */
+    record OptionChoice(List<UUID> remainingChooserIds, List<StepOutcome.Choice> choices, List<String> options,
+                        String sourceName) implements ChoiceContext {
+
+        public OptionChoice {
+            remainingChooserIds = List.copyOf(remainingChooserIds);
+            choices = List.copyOf(choices);
+            options = List.copyOf(options);
+        }
+    }
+
+    /**
      * "While voting, you may vote an additional time": the voter who just answered {@code answeredVote}
      * with {@code answer} (a word vote) or {@code selectedIds} (a vote for objects or players) chooses
      * whether to vote again before that vote is counted.
@@ -2486,37 +2486,6 @@ public sealed interface ChoiceContext {
             chosenPlayerIds = List.copyOf(chosenPlayerIds);
             friendPlayerIds = List.copyOf(friendPlayerIds);
             foePlayerIds = List.copyOf(foePlayerIds);
-        }
-    }
-
-    /** Seize the Spotlight: the current opponent chooses fame or fortune. */
-    record SeizeTheSpotlightChoice(UUID effectControllerId, UUID choosingPlayerId,
-                                   List<UUID> remainingPlayerIds, List<UUID> famePlayerIds,
-                                   List<UUID> fortunePlayerIds, String sourceName) implements ChoiceContext {
-        public static final String FAME = "Fame";
-        public static final String FORTUNE = "Fortune";
-        public static final List<String> OPTIONS = List.of(FAME, FORTUNE);
-
-        public SeizeTheSpotlightChoice {
-            remainingPlayerIds = List.copyOf(remainingPlayerIds);
-            famePlayerIds = List.copyOf(famePlayerIds);
-            fortunePlayerIds = List.copyOf(fortunePlayerIds);
-        }
-    }
-
-    /**
-     * Each player chooses one token option from a resolving effect. The choices made so far are kept in
-     * APNAP order and their tokens are created only after the last player has chosen.
-     */
-    record EachPlayerChoosesTokenChoice(
-            com.github.laxika.magicalvibes.model.effect.EachPlayerChoosesTokenEffect effect,
-            List<UUID> remainingPlayerIds,
-            Map<UUID, com.github.laxika.magicalvibes.model.effect.EachPlayerChoosesTokenEffect.TokenOption> chosenOptions,
-            String sourceName) implements ChoiceContext {
-
-        public EachPlayerChoosesTokenChoice {
-            remainingPlayerIds = List.copyOf(remainingPlayerIds);
-            chosenOptions = Collections.unmodifiableMap(new LinkedHashMap<>(chosenOptions));
         }
     }
 

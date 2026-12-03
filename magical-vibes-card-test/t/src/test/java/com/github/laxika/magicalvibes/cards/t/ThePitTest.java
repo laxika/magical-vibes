@@ -24,8 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({ThePit.class, GrizzlyBears.class, Ornithopter.class, AssaultSuit.class})
 class ThePitTest extends BaseCardTest {
 
-    private static final String ANGEL = "Create a 3/3 white Angel token";
-    private static final String DEMON = "Create a 6/6 black Demon token";
+    private static final String ANGEL = ThePit.ANGEL;
+    private static final String DEMON = ThePit.DEMON;
 
     private PlanechaseService planar;
     private PlanarObject source;
@@ -109,20 +109,33 @@ class ThePitTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Arrival choices start with the active player even in the second seat")
-    void arrivalChoicesFollowActivePlayerOrder() {
+    @DisplayName("Arrival choices start with the planar controller, not the active player, then go in turn order")
+    void arrivalChoicesStartWithThePlanarController() {
         harness.forceActivePlayer(player2);
         triggerPlaneswalkTo();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
-                .isEqualTo(player2.getId());
-        harness.handleListChoice(player2, DEMON);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
                 .isEqualTo(player1.getId());
         harness.handleListChoice(player1, ANGEL);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.handleListChoice(player2, DEMON);
 
         assertThat(findPermanents(player1, "Angel")).hasSize(1);
         assertThat(findPermanents(player2, "Demon")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Players who choose the same token each create one")
+    void bothChoosingTheSameTokenEachCreateOne() {
+        triggerPlaneswalkTo();
+        harness.handleListChoice(player1, ANGEL);
+        harness.handleListChoice(player2, ANGEL);
+
+        assertThat(findPermanents(player1, "Angel")).hasSize(1);
+        assertThat(findPermanents(player2, "Angel")).hasSize(1);
+        assertThat(findPermanents(player1, "Demon")).isEmpty();
+        assertThat(findPermanents(player2, "Demon")).isEmpty();
     }
 
     @Test

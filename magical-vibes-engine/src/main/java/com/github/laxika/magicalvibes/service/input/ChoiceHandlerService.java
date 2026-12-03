@@ -103,7 +103,6 @@ import com.github.laxika.magicalvibes.service.effect.ManaSourceColorSupport;
 import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BecomeColorsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerChoosesTokenEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerChoosesPlanarModeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GrantBasicLandTypeToTargetEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibraryRevealSupport;
@@ -219,15 +218,12 @@ public class ChoiceHandlerService {
     private final MulliganService mulliganService;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.UnlockControlledRoomDoorEffectHandler
             unlockControlledRoomDoorEffectHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.EachOpponentChoosesMasterOfCeremoniesEffectHandler
-            eachOpponentChoosesMasterOfCeremoniesEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.PrisonersDilemmaEffectHandler
             prisonersDilemmaEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.ZndrsplatsJudgmentEffectHandler
             zndrsplatsJudgmentEffectHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.SeizeTheSpotlightEffectHandler
-            seizeTheSpotlightEffectHandler;
-    private final EachPlayerChoosesTokenEffectHandler eachPlayerChoosesTokenEffectHandler;
+    private final com.github.laxika.magicalvibes.service.effect.normalfx.ChooseOptionEffectHandler
+            chooseOptionEffectHandler;
     private final BecomeColorsEffectHandler becomeColorsEffectHandler;
     private final EachPlayerChoosesPlanarModeEffectHandler eachPlayerChoosesPlanarModeEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.VoteEffectHandler voteEffectHandler;
@@ -1247,13 +1243,12 @@ public class ChoiceHandlerService {
             }
             return;
         }
-        if (colorChoice.context() instanceof ChoiceContext.MasterOfCeremoniesChoice ctx) {
-            if (!ctx.OPTIONS.contains(colorName)) {
-                throw new IllegalArgumentException("Invalid Master of Ceremonies choice: " + colorName);
+        if (colorChoice.context() instanceof ChoiceContext.OptionChoice ctx) {
+            if (!ctx.options().contains(colorName)) {
+                throw new IllegalArgumentException("Invalid choice for " + ctx.sourceName() + ": " + colorName);
             }
             gameData.interaction.clearAwaitingInput();
-            eachOpponentChoosesMasterOfCeremoniesEffectHandler.completeChoice(
-                    gameData, colorName, player.getId(), ctx);
+            chooseOptionEffectHandler.completeChoice(gameData, player.getId(), colorName, ctx);
             if (!gameData.interaction.isAwaitingInput()) {
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             }
@@ -1276,28 +1271,6 @@ public class ChoiceHandlerService {
             }
             gameData.interaction.clearAwaitingInput();
             zndrsplatsJudgmentEffectHandler.completeModeChoice(gameData, colorName, ctx);
-            if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            }
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.SeizeTheSpotlightChoice ctx) {
-            if (!ctx.OPTIONS.contains(colorName)) {
-                throw new IllegalArgumentException("Invalid Seize the Spotlight choice: " + colorName);
-            }
-            gameData.interaction.clearAwaitingInput();
-            seizeTheSpotlightEffectHandler.completeModeChoice(gameData, colorName, ctx);
-            if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            }
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.EachPlayerChoosesTokenChoice ctx) {
-            if (!colorChoice.options().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid token choice: " + colorName);
-            }
-            gameData.interaction.clearAwaitingInput();
-            eachPlayerChoosesTokenEffectHandler.completeChoice(gameData, colorName, ctx, player.getId());
             if (!gameData.interaction.isAwaitingInput()) {
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             }

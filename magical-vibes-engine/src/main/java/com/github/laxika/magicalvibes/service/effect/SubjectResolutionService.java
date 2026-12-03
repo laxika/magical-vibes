@@ -2860,6 +2860,10 @@ public class SubjectResolutionService {
                                 .filter(gameData.playerIds::contains)
                                 .toList();
             }
+            case PlayerSubject.PlayersWhoChose whoChose -> ctx.entry().getResolutionResults()
+                    .outcome(StepKind.CHOOSE_OPTION).choosersOf(whoChose.option()).stream()
+                    .filter(gameData.playerIds::contains)
+                    .toList();
             case PlayerSubject.Matching matching -> players(ctx, matching.players()).stream()
                     .filter(playerId -> targetLegalityService.matchesPlayerPredicate(gameData, ctx.controllerId(),
                             playerId, matching.filter(), ctx.sourceId(),

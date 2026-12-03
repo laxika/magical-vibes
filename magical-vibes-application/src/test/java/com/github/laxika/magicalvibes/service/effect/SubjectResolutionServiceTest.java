@@ -1679,6 +1679,22 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("The players who chose an option are those the last option choice recorded choosing it, in APNAP order")
+        void playersWhoChoseVariant() {
+            StackEntry entry = entry(player1, null, null);
+            entry.recordStep(StepKind.CHOOSE_OPTION, StepOutcome.ofOptionChoices(List.of(
+                    StepOutcome.Choice.ofOption(player2.getId(), "Fame"),
+                    StepOutcome.Choice.ofOption(player1.getId(), "Fame"))));
+            entry.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(List.of(UUID.randomUUID()),
+                    List.of(player2.getId())));
+
+            assertThat(players(entry, Subjects.playersWhoChose("Fame")))
+                    .containsExactly(player1.getId(), player2.getId());
+            assertThat(players(entry, Subjects.playersWhoChose("Fortune"))).isEmpty();
+            assertThat(players(entry(player1, null, null), Subjects.playersWhoChose("Fame"))).isEmpty();
+        }
+
+        @Test
         @DisplayName("The mode chooser is the opponent the entry recorded as choosing its mode, else no one")
         void modeChooserVariant() {
             StackEntry entry = entry(player1, null, null);

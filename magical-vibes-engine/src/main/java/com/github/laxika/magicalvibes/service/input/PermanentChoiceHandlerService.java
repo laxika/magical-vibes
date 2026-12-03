@@ -567,8 +567,6 @@ public class PermanentChoiceHandlerService {
             battlefieldHandler.handleMeldPartnerChoice(gameData, permanentId, meldChoice);
         } else if (context instanceof PermanentChoiceContext.BalduvianWarlordChoosesAttacker chooseAttacker) {
             battlefieldHandler.handleBalduvianWarlordChoosesAttacker(gameData, permanentId, chooseAttacker);
-        } else if (context instanceof PermanentChoiceContext.SeizeTheSpotlightCreatureChoice seizeChoice) {
-            battlefieldHandler.handleSeizeTheSpotlightCreatureChoice(gameData, permanentId, seizeChoice);
         } else if (context instanceof PermanentChoiceContext.OrderOfSuccession orderOfSuccession) {
             battlefieldHandler.handleOrderOfSuccessionChoice(gameData, permanentId, orderOfSuccession);
         } else if (context instanceof PermanentChoiceContext.CaughtInAParallelUniverseCreatureChoice parallelChoice) {

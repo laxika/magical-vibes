@@ -125,7 +125,11 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `LeastAmongPlayers.aboveLeast` over a `CountScope.CONTROLLER` count, every amount read before anyone chooses. "Each player
   chooses a creature type / a color" is `ChooseCreatureTypeAtResolutionEffect.each(players)` / `ChooseColorAtResolutionEffect.each(players)`
   (answers kept on the entry by chooser), then the verb filtered by "a type chosen this way" (`PermanentHasTypeChosenThisResolutionPredicate`,
-  `CardHasTypeChosenThisResolutionPredicate`) or by the chooser's own answer (`PermanentHasChosenSpellColorPredicate.chosenByItsController()`). A cost sacrificing several permanents leaves as one batch (`SpellCastingService.paySacrificeCostTogether`); a
+  `CardHasTypeChosenThisResolutionPredicate`) or by the chooser's own answer (`PermanentHasChosenSpellColorPredicate.chosenByItsController()`). "Each opponent chooses money, friends, or secrets" / "fame
+  or fortune", "each player creates their choice of [token] or [token]" is `ChooseOptionEffect.each(players, options...)`
+  (`.startingWithYou()` for "starting with you"; its own CHOOSE_OPTION step), then each act over `playersWhoChose(option)`
+  ("that player") or `PlayerCount(playersWhoChose(option))` ("for each player who chose"): Master of Ceremonies, Seize the
+  Spotlight, The Pit. A cost sacrificing several permanents leaves as one batch (`SpellCastingService.paySacrificeCostTogether`); a
   handler's own loop of single removals runs inside `PermanentRemovalService.removeTogether`, which also judges each as all were
   before any left (CR 608.2h).
 - A choice with one possible answer is made unasked; a permanent that can't be chosen is neither offered, counted nor drawn at random
@@ -402,7 +406,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `ChoosePlayerAtRandomEffect` (`playersThisWay(CHOOSE)`); in a bespoke handler or completion, "an opponent" after an exile or reveal is
   `ChosenOpponentSupport.chooseThen` (a `ChosenOpponentFollowUp` record and its `ChosenOpponentContinuation`; CR 608.2d); `ChooseCardNameAtResolutionEffect` + `CardHasNameChosenThisResolutionPredicate`;
   `ChooseDamageSourceEffect.any()` / `.youControl()` (CR 609.7a candidates); `ChooseOneAtRandomEffect`; `ChooseOneEffect.anOpponentChooses`
-  (announced before priority, CR 700.2e; targets after the mode, CR 601.2c; `Subjects.modeChooser()`); `ChoosePermanentOnEnterEffect`.
+  (announced before priority, CR 700.2e; targets after the mode, CR 601.2c; `Subjects.modeChooser()`); `ChoosePermanentOnEnterEffect`;
+  `ChooseOptionEffect` (each of several players chooses one of some options, CHOOSE_OPTION, `Subjects.playersWhoChose(option)`).
 - Step kinds beyond Design's list, each with its readers: TAP (`TapPermanentsEffect`), GOAD (`GoadTargetCreatureUntilNextTurnEffect.of`),
   SEARCH (`HappenedThisWay.searched()`, `toACard(SEARCH, filter)`, `AmountThisWay.searchedManaValue()`, `Subjects.foundThisWay()`), SEEK
   (`SeekLibraryEffect`), CONJURE (`ConjureCardsEffect`, the drafts), VOTE (`VoteEffect`, `VoteResult`, `VotesFor`, `VotesReceived`,
@@ -451,7 +456,7 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   ("creatures blocked by target creature"; with `blockersOf` under `allOf`, "blocking or blocked by"), `attachedTo(attachments,
   filter)` ("the creature it was attached to", the attachment read as it last existed once it left; entry 16 C19),
   `triggeringAll()`, `granter()`.
-- Player subjects: `ownersOf(CardSubject)`, `acceptedPlayers()`, `targetPlayerChosenAtRandom()`, `playersThisWay(kind, CardPredicate |
+- Player subjects: `ownersOf(CardSubject)`, `acceptedPlayers()`, `playersWhoChose(option)`, `targetPlayerChosenAtRandom()`, `playersThisWay(kind, CardPredicate |
   PermanentPredicate)`, `matching(players, PlayerPredicate)`, `player(UUID)` (engine-built steps about a player an earlier part of
   the resolution fixed, entry 16 C2).
 - Card subjects: `cardsOf(PermanentSubject)` and `sourceObjectCard()` (perpetual verbs; the same object only, CR 400.7;

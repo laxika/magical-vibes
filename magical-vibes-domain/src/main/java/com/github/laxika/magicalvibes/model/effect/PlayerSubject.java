@@ -25,7 +25,7 @@ public sealed interface PlayerSubject permits PlayerSubject.You, PlayerSubject.T
         PlayerSubject.ActivePlayer, PlayerSubject.DefendingPlayer, PlayerSubject.EnchantedPlayer,
         PlayerSubject.ChosenPlayer, PlayerSubject.ChosenPlayers, PlayerSubject.AcceptedPlayers, PlayerSubject.ModeChooser,
         PlayerSubject.PlayersDealtDamage, PlayerSubject.SubgameWinners, PlayerSubject.Except, PlayerSubject.AllOf, PlayerSubject.Matching,
-        PlayerSubject.PlayersThisWay, PlayerSubject.Voted {
+        PlayerSubject.PlayersThisWay, PlayerSubject.Voted, PlayerSubject.PlayersWhoChose {
 
     /** Whether this subject is the effect's own player target, chosen as the spell or ability is put on the stack. */
     default boolean declaresTarget() {
@@ -385,6 +385,25 @@ public sealed interface PlayerSubject permits PlayerSubject.You, PlayerSubject.T
 
         public Voted {
             Objects.requireNonNull(tally, "tally");
+        }
+
+        @Override
+        public boolean needsStackEntry() {
+            return true;
+        }
+    }
+
+    /**
+     * "Each player who chose [option]", "for each player who chose fame, ... that player": the players in the game who
+     * chose {@code option} in the most recent option choice of the same resolution ({@code ChooseOptionEffect},
+     * {@link StepKind#CHOOSE_OPTION}), in APNAP order. A step result.
+     *
+     * @param option the option chosen, as the choice offered it
+     */
+    record PlayersWhoChose(String option) implements PlayerSubject {
+
+        public PlayersWhoChose {
+            Objects.requireNonNull(option, "option");
         }
 
         @Override

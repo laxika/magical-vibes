@@ -432,22 +432,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record BalduvianWarlordChoosesAttacker(UUID blockerId, String sourceCardName)
             implements PermanentChoiceContext {}
 
-    /** Seize the Spotlight: the controller chooses one creature for each opponent who chose fame. */
-    record SeizeTheSpotlightCreatureChoice(
-            UUID controllerId,
-            UUID opponentId,
-            List<UUID> remainingOpponentIds,
-            List<UUID> chosenPermanentIds,
-            List<UUID> fortunePlayerIds,
-            String sourceCardName
-    ) implements PermanentChoiceContext {
-        public SeizeTheSpotlightCreatureChoice {
-            remainingOpponentIds = List.copyOf(remainingOpponentIds);
-            chosenPermanentIds = List.copyOf(chosenPermanentIds);
-            fortunePlayerIds = List.copyOf(fortunePlayerIds);
-        }
-    }
-
     /** Order of Succession: each player chooses a creature controlled by the next player. */
     record OrderOfSuccessionCreatureChoice(UUID permanentId, UUID gainingPlayerId) {}
 

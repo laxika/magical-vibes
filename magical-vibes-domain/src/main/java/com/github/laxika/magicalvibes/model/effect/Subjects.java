@@ -1052,6 +1052,14 @@ public final class Subjects {
     }
 
     /**
+     * "Each player who chose [option]": the players who chose {@code option} in the resolution's last option choice
+     * ({@code ChooseOptionEffect}; see {@link PlayerSubject.PlayersWhoChose}). A step result.
+     */
+    public static PlayerSubject playersWhoChose(String option) {
+        return new PlayerSubject.PlayersWhoChose(option);
+    }
+
+    /**
      * "Each player who received no votes": the players in the game the resolution's last vote named none of (see
      * {@link PlayerSubject.Voted}). A step result.
      */
