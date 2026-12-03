@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.ModifyOwnCastCostForTargetingEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -23,8 +24,10 @@ import java.util.List;
 public class AnimistsMight extends Card {
 
     public AnimistsMight() {
-        addStaticEffect(new ReduceOwnCastCostIfTargetingPermanentEffect(
-                new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY), 2, true));
+        addStaticEffect(ModifyOwnCastCostForTargetingEffect.lessIfTargeting(
+                TargetPredicates.permanents(new PermanentAllOfPredicate(List.of(
+                        new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY),
+                        new PermanentControlledBySourceControllerPredicate()))), 2));
 
         target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentIsCreaturePredicate(),

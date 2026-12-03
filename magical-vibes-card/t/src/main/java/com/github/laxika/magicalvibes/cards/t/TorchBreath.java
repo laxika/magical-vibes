@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CantBeCounteredEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.ModifyOwnCastCostForTargetingEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 
 import java.util.Set;
@@ -15,8 +16,8 @@ import java.util.Set;
 public class TorchBreath extends Card {
 
     public TorchBreath() {
-        addStaticEffect(new ReduceOwnCastCostIfTargetingPermanentEffect(
-                new PermanentColorInPredicate(Set.of(CardColor.BLUE)), 2));
+        addStaticEffect(ModifyOwnCastCostForTargetingEffect.lessIfTargeting(
+                TargetPredicates.permanents(new PermanentColorInPredicate(Set.of(CardColor.BLUE))), 2));
         addStaticEffect(new CantBeCounteredEffect());
         addSpellEffect(DealDamageEffect.toTargetCreatureOrPlaneswalker(new XValue()));
     }

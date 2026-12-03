@@ -7,8 +7,9 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.ModifyOwnCastCostForTargetingEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -17,8 +18,8 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 public class MascotInterception extends Card {
 
     public MascotInterception() {
-        addStaticEffect(new ReduceOwnCastCostIfTargetingPermanentEffect(
-                new PermanentIsTokenPredicate(), 3));
+        addStaticEffect(ModifyOwnCastCostForTargetingEffect.lessIfTargeting(
+                TargetPredicates.permanents(new PermanentIsTokenPredicate()), 3));
 
         target(TargetFilters.creature())
                 .addSpellEffect(new GainControlOfTargetEffect(Duration.UNTIL_END_OF_TURN))

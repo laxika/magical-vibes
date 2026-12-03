@@ -66,11 +66,9 @@ import com.github.laxika.magicalvibes.model.effect.IncreaseOpponentCostForTarget
 import com.github.laxika.magicalvibes.model.effect.IncreaseSpellCostEffect;
 import com.github.laxika.magicalvibes.model.effect.IncreaseOpponentLifeCostForTargetingControlledPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.LoyaltyAbilityCostIncreasingEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
-import com.github.laxika.magicalvibes.model.effect.GraveyardCardTargetCostReductionEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingStackEntryEffect;
 import com.github.laxika.magicalvibes.model.effect.ModifyCostForTargetingEffect;
+import com.github.laxika.magicalvibes.model.effect.ModifyOwnCastCostForTargetingEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.RequirePaymentToAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.RequirePhyrexianPaymentToAttackEffect;
@@ -81,7 +79,6 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.StackEntryPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -704,15 +701,11 @@ public class CastingCostService {
                 effectiveCost = effectiveCost.increasedBy(increase);
             }
         }
+        ManaCost ownTargetingColoredReduction = getOwnTargetingColoredReduction(gameData, playerId, card, targetIds);
+        if (ownTargetingColoredReduction != null) {
+            effectiveCost = effectiveCost.reducedBy(ownTargetingColoredReduction);
+        }
         for (CardEffect effect : card.getStaticEffects()) {
-            if (effect instanceof ReduceOwnCastCostIfTargetingStackEntryEffect stackReduction
-                    && stackReduction.coloredManaReduction() != null && !targetIds.isEmpty()) {
-                StackEntry target = gameQueryService.findStackEntryByCardId(gameData, targetIds.getFirst());
-                if (target != null && targetLegalityService.matchesStackEntryPredicate(
-                        gameData, target, stackReduction.predicate(), playerId)) {
-                    effectiveCost = effectiveCost.reducedBy(new ManaCost(stackReduction.coloredManaReduction()));
-                }
-            }
             CostModificationHandlerBean handler = costModificationHandlerRegistry.getSpellSelfHandler(effect);
             if (handler != null) {
                 ManaCost reduction = handler.coloredManaCostReduction(
@@ -956,7 +949,7 @@ public class CastingCostService {
                                              List<UUID> targetIds) {
         return getTargetingSubtypeTax(gameData, casterId, targetId, targetIds, false)
                 + targetingCostChange(gameData, casterId, card, null, null, targetsOf(targetId, targetIds), false)
-                + getOwnTargetingCastCostIncrease(gameData, card, targetId, targetIds);
+                + ownTargetingCostChange(gameData, casterId, card, targetsOf(targetId, targetIds), 1);
     }
 
     /**
@@ -1081,29 +1074,6 @@ public class CastingCostService {
         }
         return targets;
     }
-    private int getOwnTargetingCastCostIncrease(GameData gameData, Card card, UUID targetId,
-                                                List<UUID> targetIds) {
-        if (card == null) {
-            return 0;
-        }
-        UUID firstTargetId = targetId != null
-                ? targetId
-                : targetIds != null && !targetIds.isEmpty() ? targetIds.getFirst() : null;
-        if (firstTargetId == null) {
-            return 0;
-        }
-        Permanent target = gameQueryService.findPermanentById(gameData, firstTargetId);
-        if (target == null) {
-            return 0;
-        }
-        return card.getStaticEffects().stream()
-                .flatMap(CastingCostService::targetingSurcharges)
-                .filter(effect -> predicateEvaluationService.matchesPermanentPredicate(
-                        gameData, target, effect.predicate()))
-                .mapToInt(ReduceOwnCastCostIfTargetingPermanentEffect::amount)
-                .sum();
-    }
-
     /**
      * Extra generic mana imposed by {@link IncreaseCostOfSpellsTargetingThisSpellEffect} on the
      * cards of the targeted stack entries (e.g. Kaervek's Torch taxes spells that target it {2}).
@@ -1128,57 +1098,105 @@ public class CastingCostService {
     }
 
     /**
-     * Extra generic mana imposed by a spell-self target-cost effect, such as Vanish into
-     * Eternity's creature-targeting surcharge.
+     * The surcharge the spell's own {@link ModifyOwnCastCostForTargetingEffect} increases add for these targets
+     * (Vanish into Eternity's creature surcharge).
      */
-    public int getTargetBasedCostIncrease(GameData gameData, Card card, UUID targetId, List<UUID> targetIds) {
-        UUID firstTargetId = targetIds != null && !targetIds.isEmpty()
-                ? targetIds.getFirst() : targetId;
-        if (firstTargetId == null) {
-            return 0;
-        }
-        Permanent firstTarget = gameQueryService.findPermanentById(gameData, firstTargetId);
-        if (firstTarget == null) {
-            return 0;
-        }
-        return card.getStaticEffects().stream()
-                .flatMap(CastingCostService::targetingSurcharges)
-                .filter(effect -> predicateEvaluationService.matchesPermanentPredicate(
-                        gameData, firstTarget, effect.predicate()))
-                .mapToInt(ReduceOwnCastCostIfTargetingPermanentEffect::amount)
-                .sum();
+    public int getTargetBasedCostIncrease(GameData gameData, UUID casterId, Card card, List<UUID> targetIds) {
+        return ownTargetingCostChange(gameData, casterId, card, targetsOf(null, targetIds), 1);
     }
 
     /**
-     * Minimum target-based surcharge among the supplied legal permanent targets. A spell may
-     * choose the cheapest legal target when its cost depends on that target.
+     * The least own-targeting surcharge among the single legal targets {@code candidateTargetIds}: a spell may choose
+     * its cheapest legal target when its cost depends on that target.
      */
-    public int getMinimumTargetBasedCostIncrease(GameData gameData, Card card, List<UUID> targetIds) {
-        if (targetIds == null || targetIds.isEmpty()) {
+    public int getMinimumTargetBasedCostIncrease(GameData gameData, UUID casterId, Card card,
+                                                 List<UUID> candidateTargetIds) {
+        if (candidateTargetIds == null || candidateTargetIds.isEmpty()) {
             return 0;
         }
-        return targetIds.stream()
-                .mapToInt(targetId -> getTargetBasedCostIncrease(gameData, card, targetId, null))
+        return candidateTargetIds.stream()
+                .mapToInt(targetId -> getTargetBasedCostIncrease(gameData, casterId, card, List.of(targetId)))
                 .min()
                 .orElse(0);
     }
 
+    /** Whether {@code card} costs more to cast if it targets something (a {@link ModifyOwnCastCostForTargetingEffect} increase). */
     public boolean hasTargetBasedCostIncrease(Card card) {
-        return card.getStaticEffects().stream().flatMap(CastingCostService::targetingSurcharges).findAny().isPresent();
+        return ownTargetingModifiers(card, 1).findAny().isPresent();
     }
 
-    /** {@code effect} as a "costs {N} more if it targets" surcharge, else nothing. */
-    private static java.util.stream.Stream<ReduceOwnCastCostIfTargetingPermanentEffect> targetingSurcharges(
-            CardEffect effect) {
-        return effect instanceof ReduceOwnCastCostIfTargetingPermanentEffect targeting && targeting.increase()
-                ? java.util.stream.Stream.of(targeting) : java.util.stream.Stream.empty();
+    /**
+     * The spell's own targeting modifiers of one sign: {@code sign > 0} the increases, {@code sign < 0} the reductions
+     * (a colored-only reduction included).
+     */
+    private static java.util.stream.Stream<ModifyOwnCastCostForTargetingEffect> ownTargetingModifiers(Card card,
+                                                                                                     int sign) {
+        if (card == null) {
+            return java.util.stream.Stream.empty();
+        }
+        return card.getStaticEffects().stream()
+                .filter(ModifyOwnCastCostForTargetingEffect.class::isInstance)
+                .map(ModifyOwnCastCostForTargetingEffect.class::cast)
+                .filter(modifier -> sign > 0 ? modifier.amount() > 0 : modifier.amount() <= 0);
     }
 
-    /** {@code effect} as a "costs {N} less if it targets" reduction, else nothing. */
-    private static java.util.stream.Stream<ReduceOwnCastCostIfTargetingPermanentEffect> targetingReductions(
-            CardEffect effect) {
-        return effect instanceof ReduceOwnCastCostIfTargetingPermanentEffect targeting && !targeting.increase()
-                ? java.util.stream.Stream.of(targeting) : java.util.stream.Stream.empty();
+    /**
+     * The one reader of {@link ModifyOwnCastCostForTargetingEffect}: the signed generic change {@code card}'s own
+     * modifiers of one sign ({@link #ownTargetingModifiers}) make when {@code casterId} casts it with {@code targets}
+     * chosen. Each modifier applies its amount once when any chosen target matches its filter, judged with the spell
+     * as the source and the caster as its controller (CR 601.2f).
+     */
+    private int ownTargetingCostChange(GameData gameData, UUID casterId, Card card, Set<UUID> targets, int sign) {
+        if (targets.isEmpty()) {
+            return 0;
+        }
+        return ownTargetingModifiers(card, sign)
+                .filter(modifier -> targets.stream()
+                        .anyMatch(targetId -> ownTargetCounts(gameData, casterId, card, modifier.targets(), targetId)))
+                .mapToInt(ModifyOwnCastCostForTargetingEffect::amount)
+                .sum();
+    }
+
+    /**
+     * The colored mana the spell's own targeting reductions take off with these targets ("costs {1}{U} less if it
+     * targets an instant or sorcery spell", Brush Off), {@code null} for none.
+     */
+    public ManaCost getOwnTargetingColoredReduction(GameData gameData, UUID casterId, Card card,
+                                                    List<UUID> targetIds) {
+        Set<UUID> targets = targetsOf(null, targetIds);
+        if (targets.isEmpty()) {
+            return null;
+        }
+        String colored = ownTargetingModifiers(card, -1)
+                .filter(modifier -> modifier.coloredReduction() != null)
+                .filter(modifier -> targets.stream()
+                        .anyMatch(targetId -> ownTargetCounts(gameData, casterId, card, modifier.targets(), targetId)))
+                .map(ModifyOwnCastCostForTargetingEffect::coloredReduction)
+                .reduce("", String::concat);
+        return colored.isEmpty() ? null : new ManaCost(colored);
+    }
+
+    /** Whether the chosen target {@code targetId} is one the spell's own modifier filter {@code filter} counts. */
+    private boolean ownTargetCounts(GameData gameData, UUID casterId, Card card, TargetPredicate filter,
+                                    UUID targetId) {
+        if (gameData.playerIds.contains(targetId) || gameData.orderedPlayerIds.contains(targetId)) {
+            return targetPredicateEvaluationService.matchesPlayer(filter, targetId, casterId, gameData);
+        }
+        FilterContext context = FilterContext.of(gameData)
+                .withSourceCardId(card.getId())
+                .withSourceControllerId(casterId);
+        Permanent permanent = gameQueryService.findPermanentById(gameData, targetId);
+        if (permanent != null) {
+            return targetPredicateEvaluationService.matchesPermanent(filter, permanent, context);
+        }
+        Card graveyardCard = gameQueryService.findCardInGraveyardById(gameData, targetId);
+        if (graveyardCard != null) {
+            return targetPredicateEvaluationService.matchesGraveyardCard(filter, graveyardCard,
+                    gameQueryService.findGraveyardOwnerById(gameData, targetId), casterId, context);
+        }
+        StackEntry spell = gameQueryService.findStackEntryByCardId(gameData, targetId);
+        return spell != null
+                && targetPredicateEvaluationService.matchesSpell(filter, spell, casterId, null, context);
     }
 
     /**
@@ -2446,78 +2464,19 @@ public class CastingCostService {
     }
 
     /**
-     * The spell's own target-gated reduction: "this spell costs {N} less to cast if it targets" a matching permanent
-     * (Ajani's Response; the target index configured by the effect, the default the first target; Savage Stomp's
-     * "a Dinosaur you control"), a matching graveyard card or a matching spell (first target). The
-     * {@link ModifyCostForTargetingEffect} modifiers other permanents give are read by
+     * The generic mana the spell's own {@link ModifyOwnCastCostForTargetingEffect} reductions take off with these
+     * targets ("this spell costs {N} less to cast if it targets [X]": Ajani's Response, Savage Stomp's "a Dinosaur you
+     * control", No One Left Behind's graveyard card, Brush Off's spell). The {@link ModifyCostForTargetingEffect}
+     * modifiers other permanents give are read by
      * {@link #getTargetingSpellCostModifier(GameData, UUID, Card, UUID, List)}.
      */
     public int computeTargetBasedCostReduction(GameData gameData, UUID playerId, Card card, List<UUID> targetIds) {
-        if (targetIds.isEmpty()) {
-            return 0;
-        }
-        int ownPermanentReduction = card.getStaticEffects().stream()
-                .flatMap(CastingCostService::targetingReductions)
-                .mapToInt(effect -> (effect.targetIndex() < 0 ? targetIds.stream()
-                        : targetIds.stream().skip(effect.targetIndex()).limit(1))
-                        .map(targetId -> gameQueryService.findPermanentById(gameData, targetId))
-                        .filter(java.util.Objects::nonNull)
-                        .filter(target -> !effect.controlledByCaster()
-                                || playerId.equals(gameQueryService.findPermanentController(gameData, target.getId())))
-                        .anyMatch(target -> predicateEvaluationService.matchesPermanentPredicate(
-                                target, effect.predicate(), FilterContext.of(gameData)
-                                        .withSourceCardId(card.getId())
-                                        .withSourceControllerId(playerId))) ? effect.amount() : 0)
-                .sum();
-        return ownPermanentReduction + firstTargetCardOrSpellReduction(gameData, playerId, card, targetIds.getFirst());
+        return -ownTargetingCostChange(gameData, playerId, card, targetsOf(null, targetIds), -1);
     }
 
-    /**
-     * The spell's own reduction for a first target that is a graveyard card or a spell ("costs {N} less if it targets
-     * a [card] in a graveyard / a [spell]").
-     */
-    private int firstTargetCardOrSpellReduction(GameData gameData, UUID playerId, Card card, UUID firstTargetId) {
-        Card firstTargetCard = gameQueryService.findCardInGraveyardById(gameData, firstTargetId);
-        if (firstTargetCard != null) {
-            GraveyardCardTargetCostReductionEffect graveyardEffect = card.getStaticEffects().stream()
-                    .filter(GraveyardCardTargetCostReductionEffect.class::isInstance)
-                    .map(GraveyardCardTargetCostReductionEffect.class::cast)
-                    .findFirst().orElse(null);
-            if (graveyardEffect != null
-                    && predicateEvaluationService.matchesCardPredicate(
-                    firstTargetCard, graveyardEffect.predicate(), card.getId(), gameData,
-                    gameQueryService.findGraveyardOwnerById(gameData, firstTargetId))) {
-                return graveyardEffect.amount();
-            }
-            return 0;
-        }
-
-        StackEntry firstTargetSpell = gameQueryService.findStackEntryByCardId(gameData, firstTargetId);
-        if (firstTargetSpell == null) {
-            return 0;
-        }
-
-        ReduceOwnCastCostIfTargetingStackEntryEffect stackEffect = card.getStaticEffects().stream()
-                .filter(ReduceOwnCastCostIfTargetingStackEntryEffect.class::isInstance)
-                .map(ReduceOwnCastCostIfTargetingStackEntryEffect.class::cast)
-                .findFirst().orElse(null);
-        if (stackEffect != null
-                && targetLegalityService.matchesStackEntryPredicate(
-                        gameData, firstTargetSpell, stackEffect.predicate(), playerId)) {
-            return stackEffect.amount();
-        }
-        return 0;
-    }
-
-    private UUID targetAt(List<UUID> targetIds, int targetIndex) {
-        return targetIndex >= 0 && targetIndex < targetIds.size() ? targetIds.get(targetIndex) : null;
-    }
-
+    /** Whether {@code card} costs less to cast if it targets something (a {@link ModifyOwnCastCostForTargetingEffect} reduction). */
     public boolean hasTargetBasedCastCostReduction(Card card) {
-        return card.getStaticEffects().stream()
-                .anyMatch(e -> e instanceof ReduceOwnCastCostIfTargetingPermanentEffect targeting && !targeting.increase()
-                        || e instanceof ReduceOwnCastCostIfTargetingStackEntryEffect
-                        || e instanceof GraveyardCardTargetCostReductionEffect);
+        return ownTargetingModifiers(card, -1).findAny().isPresent();
     }
 
     /** Whether some {@link ModifyCostForTargetingEffect} on the battlefield makes {@code playerId}'s spells cost more. */
@@ -2770,23 +2729,6 @@ public class CastingCostService {
             payments.add(active.effect().color());
         }
         return payments;
-    }
-
-    public boolean controlsPermanent(GameData gameData, UUID playerId, PermanentPredicate predicate) {
-        return support.controlsPermanent(gameData, playerId, predicate);
-    }
-
-    public boolean battlefieldHasPermanentMatching(GameData gameData, PermanentPredicate predicate) {
-        return support.battlefieldHasPermanentMatching(gameData, predicate);
-    }
-
-    public boolean stackHasMatchingSpell(GameData gameData, StackEntryPredicate predicate) {
-        return support.stackHasMatchingSpell(gameData, predicate);
-    }
-
-    public boolean stackHasMatchingSpell(GameData gameData, UUID controllerId, StackEntryPredicate predicate) {
-        return gameData.stack.stream().anyMatch(entry -> targetLegalityService.matchesStackEntryPredicate(
-                gameData, entry, predicate, controllerId));
     }
 
     /**

@@ -5,8 +5,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.FightTargetsEffect;
+import com.github.laxika.magicalvibes.model.effect.ModifyOwnCastCostForTargetingEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -23,8 +24,10 @@ public class SavageStomp extends Card {
 
     public SavageStomp() {
         // This spell costs {2} less to cast if it targets a Dinosaur you control.
-        addStaticEffect(new ReduceOwnCastCostIfTargetingPermanentEffect(
-                new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR), 2, true));
+        addStaticEffect(ModifyOwnCastCostForTargetingEffect.lessIfTargeting(
+                TargetPredicates.permanents(new PermanentAllOfPredicate(List.of(
+                        new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR),
+                        new PermanentControlledBySourceControllerPredicate()))), 2));
 
         // Put a +1/+1 counter on target creature you control.
         // Then that creature fights target creature you don't control.

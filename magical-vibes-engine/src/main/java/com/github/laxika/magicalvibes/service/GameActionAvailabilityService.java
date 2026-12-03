@@ -1164,7 +1164,7 @@ public class GameActionAvailabilityService {
                     gameData, card, playerId, List.of());
             if (validTargets != null) {
                 additionalCost += castingCostService.getMinimumTargetBasedCostIncrease(
-                        gameData, card, validTargets.validPermanentIds());
+                        gameData, playerId, card, targetCandidates(validTargets));
             }
         }
         if (castingCostService.hasPerTargetCastCostIncrease(gameData, playerId)) {
@@ -1405,42 +1405,11 @@ public class GameActionAvailabilityService {
             return true;
         }
 
-        // Check if castable with target-subtype cost reduction (e.g. Savage Stomp, Ajani's Response, Brush Off)
-        ReduceOwnCastCostIfTargetingPermanentEffect targetReduce = null;
-        GraveyardCardTargetCostReductionEffect graveyardTargetReduce = null;
-        ReduceOwnCastCostIfTargetingStackEntryEffect stackTargetReduce = null;
-        for (CardEffect e : card.getStaticEffects()) {
-            if (e instanceof ReduceOwnCastCostIfTargetingPermanentEffect r && !r.increase()) {
-                targetReduce = r;
-            } else if (e instanceof GraveyardCardTargetCostReductionEffect r) {
-                graveyardTargetReduce = r;
-            } else if (e instanceof ReduceOwnCastCostIfTargetingStackEntryEffect r) {
-                stackTargetReduce = r;
-            }
-        }
-        if (targetReduce != null && (targetReduce.controlledByCaster()
-                ? castingCostService.controlsPermanent(gameData, playerId, targetReduce.predicate())
-                : castingCostService.battlefieldHasPermanentMatching(gameData, targetReduce.predicate()))) {
-            if (cost.canPay(paymentPool, additionalCost - targetReduce.amount())) {
-                return true;
-            }
-        } else if (graveyardTargetReduce != null
-                && hasMatchingGraveyardTarget(gameData, card, playerId, graveyardTargetReduce.predicate())) {
-            if (cost.canPay(paymentPool, additionalCost - graveyardTargetReduce.amount())) {
-                return true;
-            }
-        } else if (stackTargetReduce != null
-                && castingCostService.stackHasMatchingSpell(gameData, playerId, stackTargetReduce.predicate())) {
-            ManaCost reducedCost = stackTargetReduce.coloredManaReduction() == null ? cost
-                    : cost.reducedBy(new ManaCost(stackTargetReduce.coloredManaReduction()));
-            if (reducedCost.canPay(paymentPool, additionalCost - stackTargetReduce.amount())) {
-                return true;
-            }
-        }
-
-        // "Spells that target [X] cost {N} less" (Spellwild Ouphe, Strong Back, Infectious Curse, Hinata): some legal
+        // "This spell costs {N} less to cast if it targets [X]" (Ajani's Response, No One Left Behind, Brush Off) and
+        // "spells that target [X] cost {N} less" (Spellwild Ouphe, Strong Back, Infectious Curse, Hinata): some legal
         // target set may make the spell affordable, so the player may start casting it (CR 601.2f).
-        if (castingCostService.hasTargetingSpellCostReduction(gameData, playerId)
+        if ((castingCostService.hasTargetBasedCastCostReduction(card)
+                || castingCostService.hasTargetingSpellCostReduction(gameData, playerId))
                 && canAffordWithTargetingReduction(gameData, playerId, card, cost, paymentPool, additionalCost)) {
             return true;
         }
@@ -1459,40 +1428,75 @@ public class GameActionAvailabilityService {
     }
 
     /**
-     * Whether a legal target choice makes {@code card} affordable through the battlefield's
-     * {@code ModifyCostForTargetingEffect} reductions: each single legal target, and as many distinct legal targets as
-     * the spell may choose (repeating them when it may target one object more than once), whichever reduces most.
+     * Whether a legal target choice makes {@code card} affordable through its own
+     * {@code ModifyOwnCastCostForTargetingEffect} reductions and the battlefield's {@code ModifyCostForTargetingEffect}
+     * reductions: each single legal target, and as many distinct legal targets as the spell may choose (repeating them
+     * when it may target one object more than once). The valid-target listing names only the first target group's
+     * candidates, so a spell with several targets whose own reduction may come from a later target (Hunter's Mark's
+     * "a blue permanent you don't control") also tries each permanent for that reduction; casting checks the chosen
+     * targets again.
      */
     private boolean canAffordWithTargetingReduction(GameData gameData, UUID playerId, Card card, ManaCost cost,
                                                     ManaPool paymentPool, int additionalCost) {
         ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForSpell(
                 gameData, card, playerId, List.of());
-        if (validTargets == null) {
+        List<UUID> candidates = validTargets == null ? List.of() : targetCandidates(validTargets);
+        for (UUID candidate : candidates) {
+            if (affordableWithTargets(gameData, playerId, card, cost, paymentPool, additionalCost, List.of(candidate),
+                    true)) {
+                return true;
+            }
+        }
+        if (card.getMaxTargets() > 1 && castingCostService.hasTargetBasedCastCostReduction(card)) {
+            List<UUID> permanentIds = new ArrayList<>();
+            gameData.forEachPermanent((controllerId, permanent) -> permanentIds.add(permanent.getId()));
+            for (UUID permanentId : permanentIds) {
+                if (affordableWithTargets(gameData, playerId, card, cost, paymentPool, additionalCost,
+                        List.of(permanentId), false)) {
+                    return true;
+                }
+            }
+        }
+        if (candidates.isEmpty()) {
             return false;
         }
+        int maximumTargetCount = card.isAllowSharedTargets()
+                ? validTargets.maxTargets() : Math.min(validTargets.maxTargets(), candidates.size());
+        if (maximumTargetCount <= 1) {
+            return false;
+        }
+        List<UUID> targetSet = new ArrayList<>(maximumTargetCount);
+        for (int i = 0; i < maximumTargetCount; i++) {
+            targetSet.add(candidates.get(i % candidates.size()));
+        }
+        return affordableWithTargets(gameData, playerId, card, cost, paymentPool, additionalCost, targetSet, true);
+    }
+
+    /**
+     * Whether {@code card} is affordable once its own targeting reductions for {@code targets} apply, and the
+     * battlefield's too when {@code withBattlefieldReductions}.
+     */
+    private boolean affordableWithTargets(GameData gameData, UUID playerId, Card card, ManaCost cost,
+                                          ManaPool paymentPool, int additionalCost, List<UUID> targets,
+                                          boolean withBattlefieldReductions) {
+        int reduction = castingCostService.computeTargetBasedCostReduction(gameData, playerId, card, targets)
+                + (withBattlefieldReductions
+                ? castingCostService.getTargetingSpellCostReduction(gameData, playerId, card, targets) : 0);
+        ManaCost colored = castingCostService.getOwnTargetingColoredReduction(gameData, playerId, card, targets);
+        if (reduction <= 0 && colored == null) {
+            return false;
+        }
+        ManaCost reducedCost = colored == null ? cost : cost.reducedBy(colored);
+        return reducedCost.canPayWithAdditionalGenericCost(paymentPool, 0, additionalCost - reduction);
+    }
+
+    /** Every listed legal target of a spell: permanents, players, graveyard cards and exiled cards. */
+    private static List<UUID> targetCandidates(ValidTargetsResponse validTargets) {
         List<UUID> candidates = new ArrayList<>(validTargets.validPermanentIds());
         candidates.addAll(validTargets.validPlayerIds());
         candidates.addAll(validTargets.validGraveyardCardIds());
         candidates.addAll(validTargets.validExiledCardIds());
-        if (candidates.isEmpty()) {
-            return false;
-        }
-        int best = 0;
-        for (UUID candidate : candidates) {
-            best = Math.max(best, castingCostService.getTargetingSpellCostReduction(
-                    gameData, playerId, card, List.of(candidate)));
-        }
-        int maximumTargetCount = card.isAllowSharedTargets()
-                ? validTargets.maxTargets() : Math.min(validTargets.maxTargets(), candidates.size());
-        if (maximumTargetCount > 1) {
-            List<UUID> targetSet = new ArrayList<>(maximumTargetCount);
-            for (int i = 0; i < maximumTargetCount; i++) {
-                targetSet.add(candidates.get(i % candidates.size()));
-            }
-            best = Math.max(best, castingCostService.getTargetingSpellCostReduction(
-                    gameData, playerId, card, targetSet));
-        }
-        return best > 0 && cost.canPayWithAdditionalGenericCost(paymentPool, 0, additionalCost - best);
+        return candidates;
     }
 
     private boolean isColoredSpellWithoutX(GameData gameData, Card card) {
@@ -1563,18 +1567,6 @@ public class GameActionAvailabilityService {
                 Math.min(amount, eligibleCount), null);
         return spellCost.canPayWithConvoke(pool,
                 additionalGenericCost + amount, contributions);
-    }
-
-    private boolean hasMatchingGraveyardTarget(GameData gameData, Card card, UUID playerId,
-                                               com.github.laxika.magicalvibes.model.filter.CardPredicate predicate) {
-        for (UUID targetId : validTargetService.computeValidTargetsForSpell(gameData, card, playerId, List.of())
-                .validGraveyardCardIds()) {
-            Card target = gameQueryService.findCardInGraveyardById(gameData, targetId);
-            if (target != null && predicateEvaluationService.matchesCardPredicate(target, predicate, null, gameData)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private boolean hasSpellCastingAbilityGrant(GameData gameData, UUID playerId, Card card, Keyword ability) {

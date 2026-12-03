@@ -50,8 +50,7 @@ import com.github.laxika.magicalvibes.model.effect.ReduceNonHandSpellCastCostEff
 import com.github.laxika.magicalvibes.model.effect.ReduceActivatedAbilityCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceEquipCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingGraveyardCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ModifyOwnCastCostForTargetingEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
@@ -117,7 +116,7 @@ class CastingCostServiceTest {
 
     @BeforeEach
     void setUp() {
-        CostModificationSupport support = new CostModificationSupport(gameQueryService, predicateEvaluationService);
+        CostModificationSupport support = new CostModificationSupport(gameQueryService);
         svc = new CastingCostService(
                 CostModificationTestRegistry.build(gameQueryService, predicateEvaluationService, support),
                 support, gameQueryService, predicateEvaluationService, conditionEvaluationService,
@@ -1200,213 +1199,183 @@ class CastingCostServiceTest {
     }
 
     @Nested
-    @DisplayName("computeTargetBasedCostReduction")
-    class TargetBasedCostReduction {
+    @DisplayName("ModifyOwnCastCostForTargetingEffect")
+    class OwnTargetingCostModifiers {
 
-        @Test
-        @DisplayName("Controlled-permanent reduction applies when first target is a matching controlled permanent")
-        void controlledPermanentReductionApplies() {
-            var predicate = new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR);
-            Card stomp = new Card();
-            stomp.setName("Savage Stomp");
-            stomp.setType(CardType.SORCERY);
-            stomp.setManaCost("{2}{G}");
-            stomp.addStaticEffect(new com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect(predicate, 2, true));
-
-            Card dinoCard = new Card();
-            dinoCard.setName("Dinosaur");
-            dinoCard.setType(CardType.CREATURE);
-            Permanent dinosaur = new Permanent(dinoCard);
-            gd.playerBattlefields.get(player1Id).add(dinosaur);
-
-            when(gameQueryService.findPermanentById(gd, dinosaur.getId())).thenReturn(dinosaur);
-            when(gameQueryService.findPermanentController(gd, dinosaur.getId())).thenReturn(player1Id);
-            when(predicateEvaluationService.matchesPermanentPredicate(
-                    eq(dinosaur), eq(predicate), any(FilterContext.class))).thenReturn(true);
-
-            assertThat(svc.computeTargetBasedCostReduction(gd, player1Id, stomp, List.of(dinosaur.getId())))
-                    .isEqualTo(2);
+        private Permanent permanentOf(UUID controllerId) {
+            Permanent permanent = new Permanent(new Card());
+            gd.playerBattlefields.get(controllerId).add(permanent);
+            lenient().when(gameQueryService.findPermanentById(gd, permanent.getId())).thenReturn(permanent);
+            return permanent;
         }
 
         @Test
-        @DisplayName("Target-based increase applies when the first target matches")
-        void targetBasedIncreaseApplies() {
-            var predicate = new PermanentIsCreaturePredicate();
-            Card spell = new Card();
-            spell.addStaticEffect(ReduceOwnCastCostIfTargetingPermanentEffect.increaseIfTargeting(predicate, 3));
-
-            Card creatureCard = new Card();
-            creatureCard.setType(CardType.CREATURE);
-            Permanent creature = new Permanent(creatureCard);
-            gd.playerBattlefields.get(player2Id).add(creature);
-
-            when(gameQueryService.findPermanentById(gd, creature.getId())).thenReturn(creature);
-            when(predicateEvaluationService.matchesPermanentPredicate(gd, creature, predicate)).thenReturn(true);
-
-            assertThat(svc.getTargetBasedCostIncrease(gd, spell, creature.getId(), null)).isEqualTo(3);
-        }
-
-        @Test
-        @DisplayName("Controlled-permanent reduction does not apply when first target is an opponent's permanent")
-        void controlledPermanentReductionDoesNotApplyToOpponentTarget() {
-            var predicate = new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR);
-            Card stomp = new Card();
-            stomp.setName("Savage Stomp");
-            stomp.setType(CardType.SORCERY);
-            stomp.setManaCost("{2}{G}");
-            stomp.addStaticEffect(new com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect(predicate, 2, true));
-
-            Card bearCard = new Card();
-            bearCard.setName("Bear");
-            bearCard.setType(CardType.CREATURE);
-            Permanent bear = new Permanent(bearCard);
-            gd.playerBattlefields.get(player2Id).add(bear);
-
-            when(gameQueryService.findPermanentById(gd, bear.getId())).thenReturn(bear);
-            when(gameQueryService.findPermanentController(gd, bear.getId())).thenReturn(player2Id);
-
-            assertThat(svc.computeTargetBasedCostReduction(gd, player1Id, stomp, List.of(bear.getId())))
-                    .isZero();
-        }
-
-        @Test
-        @DisplayName("Any-permanent reduction applies when first target matches the predicate")
-        void anyPermanentReductionApplies() {
-            var predicate = new com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate();
+        @DisplayName("A reduction applies once when a chosen permanent target matches")
+        void reductionAppliesForMatchingPermanent() {
+            var tappedCreature = new PermanentIsCreaturePredicate();
             Card response = new Card();
-            response.setName("Ajani's Response");
-            response.setType(CardType.INSTANT);
-            response.setManaCost("{4}{W}");
-            response.addStaticEffect(new com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect(predicate, 3));
-
-            Card bearCard = new Card();
-            bearCard.setName("Bear");
-            bearCard.setType(CardType.CREATURE);
-            Permanent tappedBear = new Permanent(bearCard);
-            tappedBear.tap();
-            gd.playerBattlefields.get(player2Id).add(tappedBear);
-
-            when(gameQueryService.findPermanentById(gd, tappedBear.getId())).thenReturn(tappedBear);
+            response.addStaticEffect(ModifyOwnCastCostForTargetingEffect.lessIfTargeting(
+                    TargetPredicates.permanents(tappedCreature), 3));
+            Permanent first = permanentOf(player2Id);
+            Permanent second = permanentOf(player2Id);
             when(predicateEvaluationService.matchesPermanentPredicate(
-                    eq(tappedBear), eq(predicate), any(FilterContext.class))).thenReturn(true);
+                    any(Permanent.class), eq(tappedCreature), any(FilterContext.class))).thenReturn(true);
 
-            assertThat(svc.computeTargetBasedCostReduction(gd, player1Id, response, List.of(tappedBear.getId())))
+            assertThat(svc.computeTargetBasedCostReduction(gd, player1Id, response, List.of(first.getId())))
                     .isEqualTo(3);
-        }
-
-        @Test
-        @DisplayName("Indexed reduction applies when a later target matches")
-        void indexedPermanentReductionApplies() {
-            var predicate = new PermanentColorInPredicate(Set.of(CardColor.BLUE));
-            Card mark = new Card();
-            mark.setName("Hunter's Mark");
-            mark.setType(CardType.INSTANT);
-            mark.addStaticEffect(new com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect(
-                            predicate, 3, false, 1));
-
-            Permanent source = new Permanent(new Card());
-            Permanent blueTarget = new Permanent(new Card());
-
-            when(gameQueryService.findPermanentById(gd, blueTarget.getId())).thenReturn(blueTarget);
-            when(predicateEvaluationService.matchesPermanentPredicate(
-                    eq(blueTarget), eq(predicate), any(FilterContext.class))).thenReturn(true);
-
             assertThat(svc.computeTargetBasedCostReduction(
-                    gd, player1Id, mark, List.of(source.getId(), blueTarget.getId())))
-                    .isEqualTo(3);
+                    gd, player1Id, response, List.of(first.getId(), second.getId()))).isEqualTo(3);
+            assertThat(svc.hasTargetBasedCastCostReduction(response)).isTrue();
+            assertThat(svc.hasTargetBasedCostIncrease(response)).isFalse();
         }
 
         @Test
-        @DisplayName("Stack-entry reduction applies when first target is a matching spell on the stack")
-        void stackEntryReductionApplies() {
-            var predicate = new com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate(
-                    Set.of(com.github.laxika.magicalvibes.model.StackEntryType.INSTANT_SPELL,
-                            com.github.laxika.magicalvibes.model.StackEntryType.SORCERY_SPELL));
-            Card brushOff = new Card();
-            brushOff.setName("Brush Off");
-            brushOff.setType(CardType.INSTANT);
-            brushOff.setManaCost("{2}{U}{U}");
-            brushOff.addStaticEffect(new com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingStackEntryEffect(predicate, 2));
-
-            Card targetInstant = new Card();
-            targetInstant.setName("Target Bolt");
-            targetInstant.setType(CardType.INSTANT);
-            var targetEntry = new com.github.laxika.magicalvibes.model.StackEntry(
-                    com.github.laxika.magicalvibes.model.StackEntryType.INSTANT_SPELL,
-                    targetInstant, player2Id, "Target Bolt", List.of(), 0, null, null);
-            gd.stack.add(targetEntry);
-
-            when(gameQueryService.findStackEntryByCardId(gd, targetInstant.getId())).thenReturn(targetEntry);
-            when(targetLegalityService.matchesStackEntryPredicate(gd, targetEntry, predicate, player1Id))
-                    .thenReturn(true);
-
-            assertThat(svc.computeTargetBasedCostReduction(gd, player1Id, brushOff, List.of(targetInstant.getId())))
-                    .isEqualTo(2);
-        }
-
-        @Test
-        @DisplayName("Stack-entry reduction evaluates predicates against the game state")
-        void stackEntryReductionUsesTargetAwarePredicateEvaluation() {
-            var predicate = new StackEntryTargetsPermanentPredicate(new PermanentAllOfPredicate(List.of(
-                    new PermanentIsCreaturePredicate(),
-                    new PermanentPowerAtLeastPredicate(7),
-                    new PermanentControlledBySourceControllerPredicate())));
-            Card notOfThisWorld = new Card();
-            notOfThisWorld.setName("Not of This World");
-            notOfThisWorld.setType(CardType.INSTANT);
-            notOfThisWorld.setManaCost("{7}");
-            notOfThisWorld.addStaticEffect(new com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingStackEntryEffect(
-                            predicate, 7));
-
-            Card targetSpell = new Card();
-            targetSpell.setName("Target Spell");
-            targetSpell.setType(CardType.INSTANT);
-            UUID targetId = UUID.randomUUID();
-            var targetEntry = new com.github.laxika.magicalvibes.model.StackEntry(
-                    com.github.laxika.magicalvibes.model.StackEntryType.INSTANT_SPELL,
-                    targetSpell, player2Id, "Target Spell", List.of(), 0, targetId, Map.of());
-            gd.stack.add(targetEntry);
-
-            when(gameQueryService.findStackEntryByCardId(gd, targetSpell.getId())).thenReturn(targetEntry);
-            when(targetLegalityService.matchesStackEntryPredicate(gd, targetEntry, predicate, player1Id))
-                    .thenReturn(true);
-
-            assertThat(svc.computeTargetBasedCostReduction(
-                    gd, player1Id, notOfThisWorld, List.of(targetSpell.getId())))
-                    .isEqualTo(7);
-        }
-
-        @Test
-        @DisplayName("No reduction with empty target list")
-        void noReductionWithoutTargets() {
+        @DisplayName("No reduction when no chosen target matches")
+        void noReductionForNonMatchingTarget() {
             Card stomp = new Card();
-            stomp.setName("Savage Stomp");
-            stomp.setType(CardType.SORCERY);
-            stomp.setManaCost("{2}{G}");
-            stomp.addStaticEffect(new com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect(
-                            new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR), 2, true));
+            stomp.addStaticEffect(ModifyOwnCastCostForTargetingEffect.lessIfTargeting(
+                    TargetPredicates.permanents(new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR)), 2));
+            Permanent bear = permanentOf(player2Id);
 
+            assertThat(svc.computeTargetBasedCostReduction(gd, player1Id, stomp, List.of(bear.getId()))).isZero();
             assertThat(svc.computeTargetBasedCostReduction(gd, player1Id, stomp, List.of())).isZero();
         }
 
         @Test
-        @DisplayName("Graveyard-card reduction applies when the first target matches")
-        void graveyardCardReductionApplies() {
-            var predicate = new CardTypePredicate(CardType.CREATURE);
+        @DisplayName("The filter is judged with the spell as source and its caster as the source's controller")
+        void filterJudgedFromTheSpellAndItsCaster() {
+            var yours = new PermanentControlledBySourceControllerPredicate();
+            Card stomp = new Card();
+            stomp.addStaticEffect(ModifyOwnCastCostForTargetingEffect.lessIfTargeting(
+                    TargetPredicates.permanents(yours), 2));
+            Permanent dinosaur = permanentOf(player1Id);
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(dinosaur), eq(yours), any(FilterContext.class)))
+                    .thenAnswer(invocation -> {
+                        FilterContext context = invocation.getArgument(2);
+                        return player1Id.equals(context.sourceControllerId())
+                                && stomp.getId().equals(context.sourceCardId());
+                    });
+
+            assertThat(svc.computeTargetBasedCostReduction(gd, player1Id, stomp, List.of(dinosaur.getId())))
+                    .isEqualTo(2);
+            assertThat(svc.computeTargetBasedCostReduction(gd, player2Id, stomp, List.of(dinosaur.getId())))
+                    .isZero();
+        }
+
+        @Test
+        @DisplayName("Any chosen target counts, not only the first (Hunter's Mark)")
+        void laterTargetCounts() {
+            var blue = new PermanentColorInPredicate(Set.of(CardColor.BLUE));
+            Card mark = new Card();
+            mark.addStaticEffect(ModifyOwnCastCostForTargetingEffect.lessIfTargeting(
+                    TargetPredicates.permanents(blue), 3));
+            Permanent yours = permanentOf(player1Id);
+            Permanent blueTarget = permanentOf(player2Id);
+            when(predicateEvaluationService.matchesPermanentPredicate(any(Permanent.class), eq(blue), any(FilterContext.class)))
+                    .thenAnswer(invocation -> blueTarget.equals(invocation.getArgument(0)));
+
+            assertThat(svc.computeTargetBasedCostReduction(
+                    gd, player1Id, mark, List.of(yours.getId(), blueTarget.getId()))).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("An increase adds to the targeting cost and is no reduction")
+        void increaseAppliesForMatchingTarget() {
+            var creature = new PermanentIsCreaturePredicate();
+            Card vanish = new Card();
+            vanish.addStaticEffect(ModifyOwnCastCostForTargetingEffect.moreIfTargeting(
+                    TargetPredicates.permanents(creature), 3));
+            Permanent target = permanentOf(player2Id);
+            Permanent other = permanentOf(player2Id);
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(target), eq(creature), any(FilterContext.class)))
+                    .thenReturn(true);
+
+            assertThat(svc.getTargetBasedCostIncrease(gd, player1Id, vanish, List.of(target.getId()))).isEqualTo(3);
+            assertThat(svc.getTargetingSpellCostModifier(gd, player1Id, vanish, target.getId(), null)).isEqualTo(3);
+            assertThat(svc.getMinimumTargetBasedCostIncrease(
+                    gd, player1Id, vanish, List.of(target.getId(), other.getId()))).isZero();
+            assertThat(svc.computeTargetBasedCostReduction(gd, player1Id, vanish, List.of(target.getId()))).isZero();
+            assertThat(svc.hasTargetBasedCostIncrease(vanish)).isTrue();
+            assertThat(svc.hasTargetBasedCastCostReduction(vanish)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A spell target counts, with its colored reduction (Brush Off)")
+        void spellTargetCountsWithColoredReduction() {
+            var instantOrSorcery = new com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate(
+                    Set.of(com.github.laxika.magicalvibes.model.StackEntryType.INSTANT_SPELL,
+                            com.github.laxika.magicalvibes.model.StackEntryType.SORCERY_SPELL));
+            Card brushOff = new Card();
+            brushOff.addStaticEffect(ModifyOwnCastCostForTargetingEffect.lessIfTargeting(
+                    TargetPredicates.spells(instantOrSorcery), 1).alsoLessColored("{U}"));
+            Card targetInstant = new Card();
+            var targetEntry = new com.github.laxika.magicalvibes.model.StackEntry(
+                    com.github.laxika.magicalvibes.model.StackEntryType.INSTANT_SPELL,
+                    targetInstant, player2Id, "Target Bolt", List.of(), 0, null, null);
+            gd.stack.add(targetEntry);
+            when(gameQueryService.findStackEntryByCardId(gd, targetInstant.getId())).thenReturn(targetEntry);
+            when(targetLegalityService.matchesStackEntryPredicate(
+                    gd, targetEntry, instantOrSorcery, player1Id, null, null)).thenReturn(true);
+
+            assertThat(svc.computeTargetBasedCostReduction(gd, player1Id, brushOff, List.of(targetInstant.getId())))
+                    .isEqualTo(1);
+            assertThat(svc.getOwnTargetingColoredReduction(gd, player1Id, brushOff, List.of(targetInstant.getId()))
+                    .toManaCostString()).isEqualTo("{U}");
+        }
+
+        @Test
+        @DisplayName("No colored reduction when the spell target does not match")
+        void noColoredReductionForNonMatchingSpell() {
+            Card brushOff = new Card();
+            brushOff.addStaticEffect(ModifyOwnCastCostForTargetingEffect.lessIfTargeting(
+                    TargetPredicates.spells(new com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate(
+                            Set.of(com.github.laxika.magicalvibes.model.StackEntryType.INSTANT_SPELL))), 1)
+                    .alsoLessColored("{U}"));
+            Card creatureSpell = new Card();
+            var entry = new com.github.laxika.magicalvibes.model.StackEntry(
+                    com.github.laxika.magicalvibes.model.StackEntryType.CREATURE_SPELL,
+                    creatureSpell, player2Id, "Bear", List.of(), 0, null, null);
+            gd.stack.add(entry);
+            when(gameQueryService.findStackEntryByCardId(gd, creatureSpell.getId())).thenReturn(entry);
+
+            assertThat(svc.getOwnTargetingColoredReduction(gd, player1Id, brushOff, List.of(creatureSpell.getId())))
+                    .isNull();
+            assertThat(svc.computeTargetBasedCostReduction(gd, player1Id, brushOff, List.of(creatureSpell.getId())))
+                    .isZero();
+        }
+
+        @Test
+        @DisplayName("A graveyard card target counts (No One Left Behind)")
+        void graveyardCardTargetCounts() {
+            var creatureCard = new CardTypePredicate(CardType.CREATURE);
             Card spell = new Card();
-            spell.addStaticEffect(new ReduceOwnCastCostIfTargetingGraveyardCardEffect(predicate, 3));
-
+            spell.addStaticEffect(ModifyOwnCastCostForTargetingEffect.lessIfTargeting(
+                    TargetPredicates.graveyardCards(creatureCard,
+                            com.github.laxika.magicalvibes.model.GraveyardSearchScope.ALL_GRAVEYARDS), 3));
             Card creature = new Card();
-            creature.setType(CardType.CREATURE);
             gd.playerGraveyards.get(player1Id).add(creature);
-
             when(gameQueryService.findCardInGraveyardById(gd, creature.getId())).thenReturn(creature);
             when(gameQueryService.findGraveyardOwnerById(gd, creature.getId())).thenReturn(player1Id);
-            when(predicateEvaluationService.matchesCardPredicate(
-                    creature, predicate, spell.getId(), gd, player1Id)).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicate(creature, creatureCard, spell.getId(), gd))
+                    .thenReturn(true);
 
             assertThat(svc.computeTargetBasedCostReduction(gd, player1Id, spell, List.of(creature.getId())))
                     .isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("A player target counts")
+        void playerTargetCounts() {
+            var opponent = new com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate(
+                    com.github.laxika.magicalvibes.model.filter.PlayerRelation.OPPONENT);
+            Card spell = new Card();
+            spell.addStaticEffect(ModifyOwnCastCostForTargetingEffect.lessIfTargeting(
+                    TargetPredicates.players(opponent), 2));
+            when(targetLegalityService.matchesPlayerPredicate(gd, player1Id, player2Id, opponent, null))
+                    .thenReturn(true);
+
+            assertThat(svc.computeTargetBasedCostReduction(gd, player1Id, spell, List.of(player2Id))).isEqualTo(2);
+            assertThat(svc.computeTargetBasedCostReduction(gd, player1Id, spell, List.of(player1Id))).isZero();
         }
     }
 
@@ -1511,20 +1480,6 @@ class CastingCostServiceTest {
             assertThat(svc.getTargetingSubtypeTax(gd, player2Id, other.getId(), null, false)).isZero();
             assertThat(svc.getTargetingSubtypeTax(gd, player2Id, source.getId(), null, true)).isZero();
         }
-    }
-
-    @Test
-    @DisplayName("Spell-self targeting cost increase applies to a matching first target")
-    void targetingSpellCostModifierIncludesSpellSelfIncrease() {
-        var predicate = new PermanentHasSubtypePredicate(CardSubtype.DRAGON);
-        Card spell = new Card();
-        spell.addStaticEffect(ReduceOwnCastCostIfTargetingPermanentEffect.increaseIfTargeting(predicate, 2));
-        Permanent dragon = new Permanent(new Card());
-
-        when(gameQueryService.findPermanentById(gd, dragon.getId())).thenReturn(dragon);
-        when(predicateEvaluationService.matchesPermanentPredicate(gd, dragon, predicate)).thenReturn(true);
-
-        assertThat(svc.getTargetingSpellCostModifier(gd, player1Id, spell, dragon.getId(), null)).isEqualTo(2);
     }
 
     @Nested

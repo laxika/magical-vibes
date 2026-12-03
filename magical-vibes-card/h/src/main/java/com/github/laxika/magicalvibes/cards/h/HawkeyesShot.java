@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.ModifyOwnCastCostForTargetingEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
@@ -16,11 +17,11 @@ import java.util.List;
 public class HawkeyesShot extends Card {
 
     public HawkeyesShot() {
-        addStaticEffect(new ReduceOwnCastCostIfTargetingPermanentEffect(
-                new PermanentAllOfPredicate(List.of(
+        addStaticEffect(ModifyOwnCastCostForTargetingEffect.lessIfTargeting(
+                TargetPredicates.permanents(new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentIsTappedPredicate()
-                )), 2));
+                ))), 2));
 
         target(TargetFilters.creature())
                 .addSpellEffect(new ExileTargetPermanentEffect());

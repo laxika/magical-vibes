@@ -43,8 +43,8 @@ import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTarget
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingStackEntryEffect;
+import com.github.laxika.magicalvibes.model.effect.ModifyOwnCastCostForTargetingEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
@@ -975,12 +975,13 @@ class SpellCastingServiceTest {
         }
 
         @Test
-        @DisplayName("Target-based predicate cost reduction applies to chosen controlled first target")
+        @DisplayName("Target-based predicate cost reduction applies to the chosen targets")
         void targetPredicateCostReductionAppliesToChosenControlledFirstTarget() {
             Card sorcery = createSorcery("Test Stomp", "{2}{G}");
             sorcery.target(2, 2);
             var predicate = new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR);
-            sorcery.addStaticEffect(new ReduceOwnCastCostIfTargetingPermanentEffect(predicate, 2, true));
+            sorcery.addStaticEffect(ModifyOwnCastCostForTargetingEffect.lessIfTargeting(
+                    TargetPredicates.permanents(predicate), 2));
             setHand(player1Id, List.of(sorcery));
             addMana(player1Id, ManaColor.GREEN, 1);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
@@ -1022,12 +1023,13 @@ class SpellCastingServiceTest {
         }
 
         @Test
-        @DisplayName("Target-based predicate cost reduction applies to any matching first target")
+        @DisplayName("Target-based predicate cost reduction applies to a matching target")
         void targetPredicateCostReductionAppliesToMatchingFirstTarget() {
             Card instant = createInstant("Test Response", "{4}{W}");
             instant.target(1, 1);
             var predicate = new PermanentIsTappedPredicate();
-            instant.addStaticEffect(new ReduceOwnCastCostIfTargetingPermanentEffect(predicate, 3));
+            instant.addStaticEffect(ModifyOwnCastCostForTargetingEffect.lessIfTargeting(
+                    TargetPredicates.permanents(predicate), 3));
             setHand(player1Id, List.of(instant));
             addMana(player1Id, ManaColor.WHITE, 2);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
@@ -1047,13 +1049,14 @@ class SpellCastingServiceTest {
         }
 
         @Test
-        @DisplayName("Target-based stack spell cost reduction applies to chosen first target")
+        @DisplayName("Target-based stack spell cost reduction applies to the chosen spell target")
         void targetStackEntryCostReductionAppliesToChosenFirstTarget() {
             Card instant = createInstant("Test Brush Off", "{2}{U}{U}");
             instant.target(1, 1);
             var predicate = new com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate(
                     java.util.Set.of(StackEntryType.INSTANT_SPELL, StackEntryType.SORCERY_SPELL));
-            instant.addStaticEffect(new ReduceOwnCastCostIfTargetingStackEntryEffect(predicate, 2));
+            instant.addStaticEffect(ModifyOwnCastCostForTargetingEffect.lessIfTargeting(
+                    TargetPredicates.spells(predicate), 2));
             setHand(player1Id, List.of(instant));
             addMana(player1Id, ManaColor.BLUE, 2);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));

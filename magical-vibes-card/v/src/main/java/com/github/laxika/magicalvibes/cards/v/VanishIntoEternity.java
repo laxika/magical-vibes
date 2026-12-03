@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.ModifyOwnCastCostForTargetingEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -11,8 +12,8 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 public class VanishIntoEternity extends Card {
 
     public VanishIntoEternity() {
-        addStaticEffect(ReduceOwnCastCostIfTargetingPermanentEffect.increaseIfTargeting(
-                new PermanentIsCreaturePredicate(), 3));
+        addStaticEffect(ModifyOwnCastCostForTargetingEffect.moreIfTargeting(
+                TargetPredicates.permanents(new PermanentIsCreaturePredicate()), 3));
 
         target(TargetFilters.nonlandPermanent()).addSpellEffect(new ExileTargetPermanentEffect());
     }

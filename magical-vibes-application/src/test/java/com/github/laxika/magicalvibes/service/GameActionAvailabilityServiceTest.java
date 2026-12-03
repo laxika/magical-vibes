@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.CardDiscardedThisTurn;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
@@ -23,7 +24,7 @@ import com.github.laxika.magicalvibes.model.effect.IncreaseSpellCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ModifyCostForTargetingEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayLandsFromTopOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostIfTargetingPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.ModifyOwnCastCostForTargetingEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
@@ -32,6 +33,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
+import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
@@ -118,7 +120,7 @@ class GameActionAvailabilityServiceTest {
 
         // Real casting services (with the real handler registry) over the mocked collaborators,
         // so the playable-index computation exercises the same cost/permission code paths as production.
-        CostModificationSupport support = new CostModificationSupport(gameQueryService, predicateEvaluationService);
+        CostModificationSupport support = new CostModificationSupport(gameQueryService);
         CastingCostService castingCostService = new CastingCostService(
                 CostModificationTestRegistry.build(gameQueryService, predicateEvaluationService, support),
                 support, gameQueryService, predicateEvaluationService, conditionEvaluationService,
@@ -236,7 +238,8 @@ class GameActionAvailabilityServiceTest {
             spell.setType(CardType.INSTANT);
             spell.setManaCost("{2}{W}");
             var creaturePredicate = new PermanentIsCreaturePredicate();
-            spell.addStaticEffect(ReduceOwnCastCostIfTargetingPermanentEffect.increaseIfTargeting(creaturePredicate, 3));
+            spell.addStaticEffect(ModifyOwnCastCostForTargetingEffect.moreIfTargeting(
+                    TargetPredicates.permanents(creaturePredicate), 3));
             spell.target(TargetFilters.nonlandPermanent())
                     .addSpellEffect(new ExileTargetPermanentEffect());
 
@@ -250,8 +253,8 @@ class GameActionAvailabilityServiceTest {
                             "Target must be a nonland permanent"));
             when(validTargetService.hasValidTargetsForSpell(gd, spell, player1Id, null)).thenReturn(true);
             when(gameQueryService.findPermanentById(gd, creature.getId())).thenReturn(creature);
-            when(predicateEvaluationService.matchesPermanentPredicate(gd, creature, creaturePredicate))
-                    .thenReturn(true);
+            when(predicateEvaluationService.matchesPermanentPredicate(
+                    eq(creature), eq(creaturePredicate), any(FilterContext.class))).thenReturn(true);
 
             ManaPool pool = new ManaPool();
             pool.add(com.github.laxika.magicalvibes.model.ManaColor.WHITE);
@@ -297,6 +300,132 @@ class GameActionAvailabilityServiceTest {
             when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
                     .thenReturn(new ValidTargetsResponse(List.of(other.getId(), source.getId()), List.of(), 1, 1,
                             "target"));
+            assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isTrue();
+        }
+
+        @Test
+        @DisplayName("An own targeting reduction makes the spell playable only when a legal target qualifies")
+        void ownTargetingReductionNeedsQualifyingLegalTarget() {
+            var tapped = new com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate();
+            Card spell = new Card();
+            spell.setName("Ajani's Response");
+            spell.setType(CardType.INSTANT);
+            spell.setManaCost("{4}{W}");
+            spell.addStaticEffect(ModifyOwnCastCostForTargetingEffect.lessIfTargeting(
+                    TargetPredicates.permanents(tapped), 3));
+            spell.target(TargetFilters.creature()).addSpellEffect(new ExileTargetPermanentEffect());
+            Permanent untappedCreature = new Permanent(new Card());
+            Permanent tappedCreature = new Permanent(new Card());
+            gd.playerBattlefields.get(player2Id).add(untappedCreature);
+            gd.playerBattlefields.get(player2Id).add(tappedCreature);
+            lenient().when(gameQueryService.findPermanentById(gd, untappedCreature.getId())).thenReturn(untappedCreature);
+            lenient().when(gameQueryService.findPermanentById(gd, tappedCreature.getId())).thenReturn(tappedCreature);
+            lenient().when(predicateEvaluationService.matchesPermanentPredicate(
+                    eq(tappedCreature), eq(tapped), any(FilterContext.class))).thenReturn(true);
+            when(validTargetService.hasValidTargetsForSpell(gd, spell, player1Id, null)).thenReturn(true);
+            ManaPool pool = new ManaPool();
+            pool.add(com.github.laxika.magicalvibes.model.ManaColor.WHITE);
+            pool.add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS);
+
+            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+                    .thenReturn(new ValidTargetsResponse(List.of(untappedCreature.getId()), List.of(), 1, 1, "target"));
+            assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isFalse();
+
+            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+                    .thenReturn(new ValidTargetsResponse(List.of(untappedCreature.getId(), tappedCreature.getId()),
+                            List.of(), 1, 1, "target"));
+            assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isTrue();
+        }
+
+        @Test
+        @DisplayName("An own targeting reduction counts a legal graveyard card target")
+        void ownTargetingReductionCountsGraveyardTarget() {
+            var creatureCard = new com.github.laxika.magicalvibes.model.filter.CardTypePredicate(CardType.CREATURE);
+            Card spell = new Card();
+            spell.setName("No One Left Behind");
+            spell.setType(CardType.SORCERY);
+            spell.setManaCost("{4}{B}");
+            spell.addStaticEffect(ModifyOwnCastCostForTargetingEffect.lessIfTargeting(
+                    TargetPredicates.graveyardCards(creatureCard,
+                            com.github.laxika.magicalvibes.model.GraveyardSearchScope.ALL_GRAVEYARDS), 3));
+            Card buried = new Card();
+            lenient().when(gameQueryService.findCardInGraveyardById(gd, buried.getId())).thenReturn(buried);
+            lenient().when(gameQueryService.findGraveyardOwnerById(gd, buried.getId())).thenReturn(player1Id);
+            lenient().when(predicateEvaluationService.matchesCardPredicate(buried, creatureCard, spell.getId(), gd))
+                    .thenReturn(true);
+            lenient().when(validTargetService.hasValidTargetsForSpell(gd, spell, player1Id, null)).thenReturn(true);
+            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+                    .thenReturn(new ValidTargetsResponse(List.of(), List.of(), List.of(buried.getId()), 1, 1,
+                            "target"));
+            gd.currentStep = TurnStep.PRECOMBAT_MAIN;
+            ManaPool pool = new ManaPool();
+            pool.add(com.github.laxika.magicalvibes.model.ManaColor.BLACK);
+            pool.add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS);
+
+            assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isTrue();
+        }
+
+        @Test
+        @DisplayName("An own colored targeting reduction counts a spell on the stack (Brush Off)")
+        void ownColoredTargetingReductionCountsStackSpell() {
+            var instant = new com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate(
+                    Set.of(com.github.laxika.magicalvibes.model.StackEntryType.INSTANT_SPELL));
+            Card spell = new Card();
+            spell.setName("Brush Off");
+            spell.setType(CardType.INSTANT);
+            spell.setManaCost("{2}{U}{U}");
+            spell.addStaticEffect(ModifyOwnCastCostForTargetingEffect.lessIfTargeting(
+                    TargetPredicates.spells(instant), 1).alsoLessColored("{U}"));
+            Card bolt = new Card();
+            var boltEntry = new com.github.laxika.magicalvibes.model.StackEntry(
+                    com.github.laxika.magicalvibes.model.StackEntryType.INSTANT_SPELL,
+                    bolt, player2Id, "Bolt", List.of(), 0, null, null);
+            lenient().when(gameQueryService.findStackEntryByCardId(gd, bolt.getId())).thenReturn(boltEntry);
+            lenient().when(targetLegalityService.matchesStackEntryPredicate(
+                    gd, boltEntry, instant, player1Id, null, null)).thenReturn(true);
+            lenient().when(validTargetService.hasValidTargetsForSpell(gd, spell, player1Id, null)).thenReturn(true);
+            ManaPool pool = new ManaPool();
+            pool.add(com.github.laxika.magicalvibes.model.ManaColor.BLUE);
+            pool.add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS);
+
+            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+                    .thenReturn(new ValidTargetsResponse(List.of(), List.of(), 1, 1, "target"));
+            assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isFalse();
+
+            gd.stack.add(boltEntry);
+            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+                    .thenReturn(new ValidTargetsResponse(List.of(bolt.getId()), List.of(), 1, 1, "target"));
+            assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isTrue();
+        }
+
+        @Test
+        @DisplayName("An own targeting reduction may come from a later target group the listing does not name")
+        void ownTargetingReductionFromLaterTargetGroup() {
+            var blue = new PermanentColorInPredicate(Set.of(CardColor.BLUE));
+            Card spell = new Card();
+            spell.setName("Hunter's Mark");
+            spell.setType(CardType.INSTANT);
+            spell.setManaCost("{3}{G}");
+            spell.addStaticEffect(ModifyOwnCastCostForTargetingEffect.lessIfTargeting(
+                    TargetPredicates.permanents(blue), 3));
+            spell.target(TargetFilters.creatureYouControl());
+            spell.target(TargetFilters.creature()).addSpellEffect(new ExileTargetPermanentEffect());
+            Permanent yours = new Permanent(new Card());
+            gd.playerBattlefields.get(player1Id).add(yours);
+            lenient().when(gameQueryService.findPermanentById(gd, yours.getId())).thenReturn(yours);
+            lenient().when(validTargetService.hasValidTargetsForSpell(gd, spell, player1Id, null)).thenReturn(true);
+            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+                    .thenReturn(new ValidTargetsResponse(List.of(yours.getId()), List.of(), 2, 2, "target"));
+            ManaPool pool = new ManaPool();
+            pool.add(com.github.laxika.magicalvibes.model.ManaColor.GREEN);
+
+            assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isFalse();
+
+            Permanent blueCreature = new Permanent(new Card());
+            gd.playerBattlefields.get(player2Id).add(blueCreature);
+            lenient().when(gameQueryService.findPermanentById(gd, blueCreature.getId())).thenReturn(blueCreature);
+            lenient().when(predicateEvaluationService.matchesPermanentPredicate(
+                    eq(blueCreature), eq(blue), any(FilterContext.class))).thenReturn(true);
             assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isTrue();
         }
 

@@ -114,11 +114,18 @@ handler because it counts distinct card types across all cards exiled with its s
 cost-modifier path (and `ConditionContext.forCasting`) does not carry, so they are read outside the handler registry,
 as the total cost is determined after targets are chosen (CR 601.2f, 602.2b).
 
-The spell's own "this spell costs {N} less to cast if it targets ..." is `ReduceOwnCastCostIfTargetingPermanentEffect`
-(whose `controlledByCaster` flag covers both "targets a matching permanent" and "targets one you control"; its
-`targetIndex` picks the target, the first by default), `ReduceOwnCastCostIfTargetingStackEntryEffect` and
-`ReduceOwnCastCostIfTargetingGraveyardCardEffect` (first target), read from the spell's own static effects by
-`CastingCostService.computeTargetBasedCostReduction(gameData, player, card, targetIds)`.
+The spell's own "this spell costs {N} less / more to cast if it targets [X]" is one record,
+`ModifyOwnCastCostForTargetingEffect(amount, TargetPredicate targets, coloredReduction)`: a signed generic change (and,
+for a reduction, optional colored mana: Brush Off's "{1}{U} less"), applied once when any chosen target matches the
+cross-kind `targets` (permanent, player, graveyard card or spell), judged with the spell as the source and its caster
+as the source's controller ("a Dinosaur you control" is `PermanentControlledBySourceControllerPredicate`). It functions
+on the stack (CR 113.6d). One reader, `CastingCostService.ownTargetingCostChange`, serves the reductions
+(`computeTargetBasedCostReduction`), the increases (`getTargetBasedCostIncrease`, added by
+`getTargetingSpellCostModifier`) and the colored part (`getOwnTargetingColoredReduction`, applied by
+`applyColoredManaCostReductions` with the targets). The playability preview (`GameActionAvailabilityService
+.canAffordWithTargetingReduction`) tries each legal target, each spell on the stack when the reduction counts a spell,
+and the largest legal target set, with this spell's own reductions and the battlefield's together; an increase adds
+the cheapest legal target's surcharge (`getMinimumTargetBasedCostIncrease`).
 
 What a battlefield permanent gives other spells and abilities that target something is one record,
 `ModifyCostForTargetingEffect(amount, scope, TargetPredicate targetFilter, eachTarget, CardPredicate spellFilter,
@@ -133,11 +140,6 @@ alternative costs too: Killian's ruling), activation (`getTargetingAbilityCostRe
 generic mana by `AbilityActivationService`) and the playability preview (`hasTargetingSpellCostReduction` +
 `getTargetingSpellCostReduction`, tried by `GameActionAvailabilityService` over each legal target and the largest
 legal target set).
-
-Target-gated increases are `ReduceOwnCastCostIfTargetingPermanentEffect.increaseIfTargeting(predicate, N)` (the record's
-`increase` flag). Their surcharge is evaluated against the chosen first permanent target by
-`CastingCostService.getTargetBasedCostIncrease`, rather than by a generic cost-modification handler; the reduction
-readers skip them.
 
 ## Buyback-cost reductions
 
@@ -241,8 +243,7 @@ another player's dash costs.
   with `SPELL_ITSELF` constant and `controlledBy(UUID)`.
 - `cast/CostModificationSupport.java` — `@Component`, shared queries (`sharesCardType`,
   `anyOpponentControlsAtLeastNMoreCreatures`, `countCreaturesControlled`,
-  `countCreaturesOnAllBattlefields`, `countCreatureCardsInGraveyard`, `controlsPermanent`,
-  `battlefieldHasPermanentMatching`, `stackHasMatchingSpell`).
+  `countCreaturesOnAllBattlefields`, `countCreatureCardsInGraveyard`).
 - `cast/CastingCostService.java` — `@Component`, the query facade. Builds a
   `CostModifierSnapshot` (a single pass over battlefield permanents' cost modifiers) and computes
   `getCastCostModifier`, `getBuybackCostModifier`, targeting taxes/reductions, alternative-cost

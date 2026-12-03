@@ -4,11 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.StackEntryPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -25,7 +21,6 @@ import java.util.UUID;
 public class CostModificationSupport {
 
     private final GameQueryService gameQueryService;
-    private final PredicateEvaluationService predicateEvaluationService;
 
     public boolean sharesCardType(Card spell, Card imprinted) {
         EnumSet<CardType> spellTypes = EnumSet.of(spell.getType());
@@ -88,39 +83,5 @@ public class CostModificationSupport {
             }
         }
         return count;
-    }
-
-    public boolean controlsPermanent(GameData gameData, UUID playerId, PermanentPredicate predicate) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) return false;
-        for (Permanent p : battlefield) {
-            if (predicateEvaluationService.matchesPermanentPredicate(gameData, p, predicate)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    public boolean battlefieldHasPermanentMatching(GameData gameData, PermanentPredicate predicate) {
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            if (battlefield == null) {
-                continue;
-            }
-            for (Permanent p : battlefield) {
-                if (predicateEvaluationService.matchesPermanentPredicate(gameData, p, predicate)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    public boolean stackHasMatchingSpell(GameData gameData, StackEntryPredicate predicate) {
-        for (StackEntry entry : gameData.stack) {
-            if (predicateEvaluationService.matchesStackEntryPredicate(entry, predicate, null)) {
-                return true;
-            }
-        }
-        return false;
     }
 }
