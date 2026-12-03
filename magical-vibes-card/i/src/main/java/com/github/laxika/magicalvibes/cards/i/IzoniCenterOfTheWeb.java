@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -33,11 +33,9 @@ public class IzoniCenterOfTheWeb extends Card {
                 2, "Spider", 2, 1, CardColor.BLACK,
                 Set.of(CardColor.BLACK, CardColor.GREEN), List.of(CardSubtype.SPIDER),
                 Set.of(Keyword.REACH, Keyword.MENACE), Set.of());
-        CardEffect collectEvidenceAndCreateSpiders = new MayEffect(
-                SequenceEffect.of(
-                        new CollectEvidenceEffect(4),
-                        new ConditionalEffect(new EventValueAtLeast(4), spiderTokens)),
-                "Collect evidence 4?");
+        CardEffect collectEvidenceAndCreateSpiders = SequenceEffect.of(
+                new MayEffect(new CollectEvidenceEffect(4), "Collect evidence 4?"),
+                new ConditionalEffect(HappenedThisWay.collectedEvidence(), spiderTokens));
         addTrigger(Triggers.enters(ObjectRelation.THIS), collectEvidenceAndCreateSpiders);
         addTrigger(Triggers.attacks(), collectEvidenceAndCreateSpiders);
 

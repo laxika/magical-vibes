@@ -36,7 +36,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileUpToOneOfEachCardTypeFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.CollectEvidenceEffect;
 import com.github.laxika.magicalvibes.model.effect.BattlefieldAndGraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.IndependentlyTargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
@@ -69,7 +68,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SpellweaverVoluteSupport;
 import com.github.laxika.magicalvibes.service.effect.DredgeSupport;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -125,7 +123,6 @@ public class GraveyardChoiceHandlerService {
             exileMatchingCardsSupport;
     private final DestructionSupport destructionSupport;
     private final ExileDragonApproachAndSearchSupport exileDragonApproachAndSearchSupport;
-    private final CollectEvidenceEffectHandler collectEvidenceEffectHandler;
     private final StateBasedActionService stateBasedActionService;
     private final DredgeSupport dredgeSupport;
     private final ObjectProvider<DrawService> drawServiceProvider;
@@ -710,17 +707,6 @@ public class GraveyardChoiceHandlerService {
         inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 
-    /** An empty answer to a resolution-time {@link CollectEvidenceEffect} prompt declines the optional action. */
-    private boolean decliningOptionalCollectEvidence(GameData gameData, List<UUID> cardIds) {
-        StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-        return cardIds.isEmpty()
-                && gameData.graveyardTargetOperation.resolutionTimeCollectEvidenceResume
-                && pendingEntry != null
-                && gameData.pendingEffectResolutionIndex < pendingEntry.getEffectsToResolve().size()
-                && pendingEntry.getEffectsToResolve().get(gameData.pendingEffectResolutionIndex)
-                instanceof CollectEvidenceEffect;
-    }
-
     public void handleMultipleCardsChosen(GameData gameData, Player player, List<UUID> cardIds) {
         if (gameData.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class) == null) {
             throw new IllegalStateException("Not awaiting multi-graveyard choice");
@@ -883,8 +869,7 @@ public class GraveyardChoiceHandlerService {
                 .mapToInt(gameData::manaValueOf)
                 .sum();
         if (multiGraveyardChoice.minimumTotalManaValue() != null
-                && selectedManaValue < multiGraveyardChoice.minimumTotalManaValue()
-                && !decliningOptionalCollectEvidence(gameData, cardIds)) {
+                && selectedManaValue < multiGraveyardChoice.minimumTotalManaValue()) {
             throw new IllegalStateException("Selected cards do not have enough total mana value");
         }
         if (multiGraveyardChoice.maxTotalManaValue() != null
@@ -909,36 +894,16 @@ public class GraveyardChoiceHandlerService {
         }
 
         if (gameData.graveyardTargetOperation.resolutionTimeCollectEvidenceResume) {
+            // A CollectEvidenceEffect step's answer (CR 701.59a): the cards are exiled and the step records them before
+            // the resolution goes on with its next step.
             gameData.graveyardTargetOperation.resolutionTimeCollectEvidenceResume = false;
             gameData.rerunCurrentEffectAfterInteraction = false;
             gameData.interaction.clearAwaitingInput();
-
-            StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-            CollectEvidenceEffect collectEvidence = null;
-            if (pendingEntry != null
-                    && gameData.pendingEffectResolutionIndex < pendingEntry.getEffectsToResolve().size()
-                    && pendingEntry.getEffectsToResolve().get(gameData.pendingEffectResolutionIndex)
-                    instanceof CollectEvidenceEffect effect) {
-                collectEvidence = effect;
-            }
-
-            if (collectEvidence != null && cardIds.isEmpty()) {
-                // "You may collect evidence N": choosing no cards declines the optional action.
-                gameLogService.append(gameData, GameLog.text(player.getUsername() + " does not collect evidence."));
-                gameData.pendingEffectResolutionIndex++;
-                inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-                return;
-            }
 
             List<Card> exiledCards = cardIds.stream()
                     .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
                     .filter(java.util.Objects::nonNull)
                     .toList();
-            if (gameData.pendingEffectResolutionEntry != null
-                    && (collectEvidence == null || !collectEvidence.chooseX())) {
-                gameData.pendingEffectResolutionEntry.setEventValue(
-                        exiledCards.stream().mapToInt(gameData::manaValueOf).sum());
-            }
             List<Card> graveyard = gameData.playerGraveyards.get(player.getId());
             if (graveyard != null) {
                 graveyard.removeAll(exiledCards);
@@ -946,16 +911,11 @@ public class GraveyardChoiceHandlerService {
                 for (Card card : exiledCards) {
                     exileService.exileCard(gameData, player.getId(), card);
                 }
-            }
-            if (graveyard != null) {
                 gameLogService.append(gameData, GameLog.text(player.getUsername() + " exiles "
                         + exiledCards.size() + " cards from their graveyard to collect evidence."));
             }
-            ActionEvents.evidenceCollected(gameData, player.getId());
-            if (collectEvidence != null && pendingEntry != null) {
-                collectEvidenceEffectHandler.queueReflexiveAbility(
-                        gameData, pendingEntry, collectEvidence.thenEffect());
-            }
+            CollectEvidenceEffectHandler.recordCollected(gameData, gameData.pendingEffectResolutionEntry,
+                    player.getId(), exiledCards.stream().map(Card::getId).toList());
             gameData.pendingEffectResolutionIndex++;
             inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
             return;

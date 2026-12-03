@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class LamplightPhoenixTest extends BaseCardTest {
 
     @Test
+    @DisplayName("May exile itself and collect evidence 4 from its other cards to return tapped")
     void mayExileItselfCollectEvidenceAndReturnTapped() {
         Card evidenceOne = new GrizzlyBears();
         Card evidenceTwo = new GrizzlyBears();
@@ -43,6 +45,7 @@ class LamplightPhoenixTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining leaves it in the graveyard")
     void decliningLeavesItInTheGraveyard() {
         Card evidenceOne = new GrizzlyBears();
         Card evidenceTwo = new GrizzlyBears();
@@ -61,6 +64,7 @@ class LamplightPhoenixTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot count itself as evidence, so with too little other evidence nothing happens")
     void cannotUseItselfWhenThereIsNotEnoughOtherEvidence() {
         Card evidence = new GrizzlyBears();
         Permanent phoenix = harness.addToBattlefieldAndReturn(player1, new LamplightPhoenix());
@@ -79,6 +83,7 @@ class LamplightPhoenixTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can collect more than 4 mana value and leaves unchosen cards; it is exiled only after the evidence")
     void canCollectMoreThanFourManaValueAndLeaveUnselectedEvidence() {
         Card evidenceOne = new LamplightPhoenix();
         Card evidenceTwo = new LamplightPhoenix();
@@ -90,7 +95,9 @@ class LamplightPhoenixTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.getPlayerExiledCards(player1.getId()))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactly(evidenceOne.getId(), evidenceTwo.getId(), unselected.getId());
+        assertThat(gd.playerGraveyards.get(player1.getId()))
                 .extracting(Card::getId).contains(phoenix.getCard().getId());
         harness.handleMultipleCardsChosen(player1, List.of(evidenceOne.getId(), evidenceTwo.getId()));
         harness.passBothPriorities();
@@ -105,6 +112,7 @@ class LamplightPhoenixTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The first death trigger does nothing once the card left the graveyard and died again")
     void originalDeathTriggerCannotReturnPhoenixAfterItLeavesAndDiesAgain() {
         Card evidenceOne = new LamplightPhoenix();
         Card evidenceTwo = new LamplightPhoenix();
@@ -122,8 +130,8 @@ class LamplightPhoenixTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         harness.assertNotOnBattlefield(player1, "Lamplight Phoenix");
         assertThat(gd.playerGraveyards.get(player1.getId()))

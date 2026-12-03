@@ -27,10 +27,10 @@ public class EuruAcornScrounger extends Card {
 
     public EuruAcornScrounger() {
         // "When you do" is a reflexive trigger (CR 603.12), so the conjure goes on the stack after forage.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                new ForageEffect(new QueueReflexiveAbilityEffect(
-                        ConjureCardsEffect.named("MH2", "153", ConjureDestination.ontoBattlefield()))),
-                "Forage?"));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                new MayEffect(new ForageEffect(), "Forage?"),
+                new ConditionalEffect(HappenedThisWay.foraged(), new QueueReflexiveAbilityEffect(
+                        ConjureCardsEffect.named("MH2", "153", ConjureDestination.ontoBattlefield()))));
 
         addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.SQUIRREL)),

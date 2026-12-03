@@ -189,6 +189,24 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
         return new HappenedThisWay(StepKind.CAST);
     }
 
+    /** "You may behold a [quality]. If you do" after a {@code BeholdEffect} step: the player beheld (CR 701.4a). */
+    public static HappenedThisWay beheld() {
+        return new HappenedThisWay(StepKind.BEHOLD);
+    }
+
+    /**
+     * "You may collect evidence N. If you do / When you do" after a {@code CollectEvidenceEffect} step: the player
+     * collected evidence, evidence 0 included (CR 701.59a).
+     */
+    public static HappenedThisWay collectedEvidence() {
+        return new HappenedThisWay(StepKind.COLLECT_EVIDENCE);
+    }
+
+    /** "You may forage. If you do / When you do" after a {@code ForageEffect} step: the player foraged (CR 701.61a). */
+    public static HappenedThisWay foraged() {
+        return new HappenedThisWay(StepKind.FORAGE);
+    }
+
     /** "Transform [convert] this. If you do / When you do" after a transform step: the source transformed. */
     public static HappenedThisWay transformed() {
         return new HappenedThisWay(StepKind.TRANSFORM);
@@ -241,6 +259,9 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
             case ATTACH -> "attached";
             case FLIP -> "won in a flip";
             case CAST -> "cast";
+            case BEHOLD -> "beheld";
+            case COLLECT_EVIDENCE -> "collected as evidence";
+            case FORAGE -> "foraged";
         };
     }
 }

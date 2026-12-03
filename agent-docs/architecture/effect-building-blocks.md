@@ -404,7 +404,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   (`SeekLibraryEffect`), CONJURE (`ConjureCardsEffect`, the drafts), VOTE (`VoteEffect`, `VoteResult`, `VotesFor`, `VotesReceived`,
   `Subjects.mostVoted()` / `votedFor()` / `mostVotedCards()` / `playersWithNoVotes()`), BID (`BidLifeEffect`), ATTACH, FLIP
   (`FlipUntilLoseEffect`), CAST (a `CastCardEffect` step records nothing as it begins and every spell cast while the entry resolves or
-  waits mid-resolution adds to it, `SpellEvents`; "if you don't cast it" is `NotCondition(HappenedThisWay.cast())`, entry 16 C17), PAY_ENERGY, PAY_LIFE, and MANIFEST (manifest dread, `CloakTopCardOfControllerLibraryEffect`). `ProliferateEffect`
+  waits mid-resolution adds to it, `SpellEvents`; "if you don't cast it" is `NotCondition(HappenedThisWay.cast())`, entry 16 C17), BEHOLD / COLLECT_EVIDENCE / FORAGE (the
+  keyword actions `BeholdEffect`, `CollectEvidenceEffect`, `ForageEffect` record as their choice is answered, nothing when the player
+  can't act; "you may [act]. If you do / When you do" is `MayEffect(action)` then `ConditionalEffect(HappenedThisWay.beheld() /
+  collectedEvidence() / foraged(), rider)`, a "when you do" rider a `QueueReflexiveAbilityEffect`; evidence 0 counts; entry 16 C29), PAY_ENERGY, PAY_LIFE, and MANIFEST (manifest dread, `CloakTopCardOfControllerLibraryEffect`). `ProliferateEffect`
   is a PUT_COUNTERS step; `HappenedThisWay.toAPlayer(kind, PlayerRelation)`; `AmountThisWay.milledManaValue()` (CR 701.17c),
   `chosenManaValue()`, `revealedCards(filter)`, `revealedManaValue()`.
 - MILL finds each milled card in the public zone it went to, exile under a replacement included (CR 701.17c): "for each creature

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.CanBeholdSubtype;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.BeholdEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -30,9 +31,8 @@ public class SarkhanDragonAscendant extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new ConditionalEffect(
                         new CanBeholdSubtype(CardSubtype.DRAGON),
-                        new MayEffect(
-                                new BeholdEffect(CardSubtype.DRAGON, CreateTokenEffect.ofTreasureToken(1)),
-                                "Behold a Dragon?")));
+                        new MayEffect(new BeholdEffect(CardSubtype.DRAGON), "Behold a Dragon?")),
+                new ConditionalEffect(HappenedThisWay.beheld(), CreateTokenEffect.ofTreasureToken(1)));
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.CREATURE,

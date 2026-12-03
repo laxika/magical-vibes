@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
@@ -21,6 +23,11 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+/**
+ * Forages (CR 701.61a) as a {@link StepKind#FORAGE} step: it records nothing as it begins, and the chosen half (three
+ * graveyard cards exiled, or a Food sacrificed) is followed by a {@link ForageTriggerEffect} that records the step and
+ * raises the "whenever you forage" event, before the next step resolves. A player who can do neither can't forage.
+ */
 @Component
 @RequiredArgsConstructor
 public class ForageEffectHandler implements NormalEffectHandlerBean {
@@ -38,7 +45,6 @@ public class ForageEffectHandler implements NormalEffectHandlerBean {
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        ForageEffect forage = (ForageEffect) effect;
         UUID controllerId = entry.getControllerId();
         boolean canExileGraveyardCards = gameData.playerGraveyards
                 .getOrDefault(controllerId, List.of()).size() >= 3;
@@ -48,14 +54,12 @@ public class ForageEffectHandler implements NormalEffectHandlerBean {
                 .anyMatch(permanent -> gameQueryService.hasEffectiveSubtype(
                         gameData, permanent, CardSubtype.FOOD));
 
+        entry.recordStep(StepKind.FORAGE, StepOutcome.NONE);
         if (!canExileGraveyardCards && !canSacrificeFood) {
             return;
         }
 
-        CardEffect followUp = forage.thenEffect();
-        CardEffect forageTrigger = followUp == null
-                ? new ForageTriggerEffect()
-                : SequenceEffect.of(new ForageTriggerEffect(), followUp);
+        CardEffect forageTrigger = new ForageTriggerEffect();
         CardEffect exileCards = SequenceEffect.of(
                 new ExileGraveyardCardsEffect(3, GraveyardExileScope.OWN), forageTrigger);
         CardEffect sacrificeFood = new SacrificePermanentThenEffect(

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -17,7 +18,8 @@ import java.util.Set;
 public class SurveillanceMonitor extends Card {
 
     public SurveillanceMonitor() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CollectEvidenceEffect(4));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                new MayEffect(new CollectEvidenceEffect(4), "Collect evidence 4?"));
         addTrigger(Triggers.youCollectEvidence(),
                 new CreateTokenEffect(1, "Thopter", 1, 1, null,
                         List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING),

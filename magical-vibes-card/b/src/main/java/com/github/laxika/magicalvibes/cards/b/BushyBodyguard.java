@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.b;
 
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ForageEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
@@ -21,8 +23,9 @@ public class BushyBodyguard extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
                 CreateTokenCopyOfTargetPermanentEffect.offspringCopy());
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                new ForageEffect(PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, 2)),
-                "Forage and put two +1/+1 counters on this creature?"));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                new MayEffect(new ForageEffect(), "Forage?"),
+                new ConditionalEffect(HappenedThisWay.foraged(),
+                        PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, 2)));
     }
 }

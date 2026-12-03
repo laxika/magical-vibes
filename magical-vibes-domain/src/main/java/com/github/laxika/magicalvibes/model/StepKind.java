@@ -117,6 +117,18 @@ package com.github.laxika.magicalvibes.model;
  *       resolves or is paused mid-resolution (CR 601.2i) adds to it, its offer answered (a library cast's choice, an
  *       exile or graveyard offer, the targets and costs that follow) before the next step resolves: "if you don't
  *       cast it" is {@code NotCondition(HappenedThisWay(CAST))}.</li>
+ *   <li>{@link #BEHOLD}: 1 when the player beheld (CR 701.4a: revealed a matching card from their hand or chose a
+ *       matching permanent they control; {@code BeholdEffect}, recording as its choice is answered), else 0, that card
+ *       or permanent's card, the beholder: "you may behold a Dragon. If you do", which counts the object as it was
+ *       beheld, whatever happens to it after (CR 701.4b).</li>
+ *   <li>{@link #COLLECT_EVIDENCE}: 1 when the player collected evidence (CR 701.59a; {@code CollectEvidenceEffect},
+ *       recording as its graveyard choice is answered, or unasked for evidence 0), else 0, the cards exiled, the
+ *       collector: "you may collect evidence N. If you do / When you do". Collect evidence 0 exiles nothing and is
+ *       still collected; a player who can't reach N can't collect at all (CR 701.59b).</li>
+ *   <li>{@link #FORAGE}: 1 when the player foraged (CR 701.61a: exiled three cards from their graveyard or sacrificed
+ *       a Food; {@code ForageEffect}, recording once the chosen half is done), else 0, nothing, the forager: "you may
+ *       forage. If you do / When you do". The exile or sacrifice it does is its own {@link #EXILE} or
+ *       {@link #SACRIFICE} step.</li>
  * </ul>
  *
  * <p>A later step may read a step only if that step finishes before the next one starts (CR 608.2c): its handler never
@@ -153,7 +165,9 @@ package com.github.laxika.magicalvibes.model;
  * vote is cast), the life bid ({@code BidLifeEffect}: it resolves again for each bid and records as the high bid stands), the library search ({@code SearchLibraryEffect}, {@code SearchTargetLibraryEffect}: nothing as it begins,
  * each card as its pick is answered; {@code IntuitionEffect}: as its answer ends it), the put onto the battlefield
  * ({@code PutCardsOntoBattlefieldEffect}: its entry choices come before
- * anything moves and it records as its batch enters); deal damage, return a card from a graveyard,
+ * anything moves and it records as its batch enters), the keyword actions behold, collect evidence and forage
+ * ({@code BeholdEffect}, {@code CollectEvidenceEffect}, {@code ForageEffect}: nothing as they begin, the result as
+ * the choice is answered or the chosen half is done); deal damage, return a card from a graveyard,
  * remove counters and return to hand only on the paths that
  * don't prompt mid-step. A handler that pauses mid-step by rerunning itself after changes, or by a continuation of its
  * own, is never an earlier step. A damage, discard or sacrifice step records {@link StepOutcome#NONE} as it begins and the
@@ -196,5 +210,8 @@ public enum StepKind {
     BID,
     ATTACH,
     FLIP,
-    CAST
+    CAST,
+    BEHOLD,
+    COLLECT_EVIDENCE,
+    FORAGE
 }

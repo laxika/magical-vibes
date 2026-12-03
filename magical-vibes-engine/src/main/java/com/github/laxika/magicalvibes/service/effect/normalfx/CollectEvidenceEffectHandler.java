@@ -1,30 +1,35 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
-import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceEffect;
-import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
-/** Resolves the optional graveyard selection that collects evidence. */
+/**
+ * Collects evidence (CR 701.59a) as a {@link StepKind#COLLECT_EVIDENCE} step: it records nothing as it begins, and the
+ * graveyard choice's answer records the exiled cards before the next step resolves; evidence 0 is collected unasked.
+ * A player who can't exile enough mana value can't collect evidence (CR 701.59b), so the step stays empty.
+ */
 @Component
 @RequiredArgsConstructor
 public class CollectEvidenceEffectHandler implements NormalEffectHandlerBean {
 
-    private final TriggeredAbilityStackService triggeredAbilityStackService;
     private final PlayerInputService playerInputService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
+    private final PredicateEvaluationService predicateEvaluationService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -34,13 +39,15 @@ public class CollectEvidenceEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         CollectEvidenceEffect collectEvidence = (CollectEvidenceEffect) effect;
-        List<Card> graveyard = gameData.playerGraveyards.get(entry.getControllerId());
+        UUID controllerId = entry.getControllerId();
+        entry.recordStep(StepKind.COLLECT_EVIDENCE, StepOutcome.NONE);
+        List<Card> evidence = evidencePool(gameData, entry, collectEvidence);
+        int available = evidence.stream().mapToInt(gameData::manaValueOf).sum();
         int minimumManaValue = collectEvidence.minimumManaValue();
         if (collectEvidence.chooseX()) {
-            int available = graveyard == null ? 0 : graveyard.stream().mapToInt(gameData::manaValueOf).sum();
             if (gameData.chosenXValue == null && available > 0) {
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
-                        entry.getControllerId(), available,
+                        controllerId, available,
                         entry.getCard().getName() + " — Choose X for collect evidence X.",
                         entry.getCard().getName()));
                 return;
@@ -48,40 +55,44 @@ public class CollectEvidenceEffectHandler implements NormalEffectHandlerBean {
             minimumManaValue = gameData.chosenXValue == null ? 0 : gameData.chosenXValue;
             gameData.chosenXValue = null;
             entry.setEventValue(minimumManaValue);
-            if (minimumManaValue == 0) {
-                ActionEvents.evidenceCollected(gameData, entry.getControllerId());
-                queueReflexiveAbility(gameData, entry, collectEvidence.thenEffect());
-                return;
-            }
         }
-        if (minimumManaValue > 0
-                && (graveyard == null || graveyard.isEmpty()
-                || graveyard.stream().mapToInt(gameData::manaValueOf).sum() < minimumManaValue)) {
+        if (available < minimumManaValue) {
             return;
         }
-
-        if (minimumManaValue == 0 && (graveyard == null || graveyard.isEmpty())) {
-            entry.setEventValue(0);
-            ActionEvents.evidenceCollected(gameData, entry.getControllerId());
-            queueReflexiveAbility(gameData, entry, collectEvidence.thenEffect());
+        if (minimumManaValue == 0) {
+            // Collect evidence 0 exiles nothing and is still collected (Incinerator of the Guilty's ruling).
+            recordCollected(gameData, entry, controllerId, List.of());
             return;
         }
 
         gameData.graveyardTargetOperation.resolutionTimeCollectEvidenceResume = true;
         gameData.rerunCurrentEffectAfterInteraction = true;
         playerInputService.beginMultiGraveyardChoiceWithMinimumManaValue(
-                gameData, entry.getControllerId(), new ArrayList<>(graveyard), graveyard.size(),
-                minimumManaValue,
-                entry.getCard().getName() + " — You may collect evidence "
-                        + minimumManaValue + ". Choose cards from your graveyard.");
+                gameData, controllerId, evidence, evidence.size(), minimumManaValue,
+                entry.getCard().getName() + " — Collect evidence " + minimumManaValue
+                        + ": choose cards from your graveyard.");
     }
 
-    public void queueReflexiveAbility(GameData gameData, StackEntry entry, CardEffect thenEffect) {
-        if (thenEffect == null) {
-            return;
+    /**
+     * The step's result once the evidence is exiled: the cards exiled as evidence and the collector, and the "whenever
+     * you collect evidence" event.
+     */
+    public static void recordCollected(GameData gameData, StackEntry entry, UUID collectorId, List<UUID> exiledCardIds) {
+        if (entry != null) {
+            entry.recordStep(StepKind.COLLECT_EVIDENCE,
+                    new StepOutcome(1, List.copyOf(exiledCardIds), List.of(collectorId)));
         }
-        // "When you do" is an ability of its own (CR 603.12): the stack door chooses its target as it goes on the stack.
-        triggeredAbilityStackService.putMade(gameData, ReflexiveAbilitySupport.record(gameData, entry, List.of(thenEffect)));
+        ActionEvents.evidenceCollected(gameData, collectorId);
     }
 
+    private List<Card> evidencePool(GameData gameData, StackEntry entry, CollectEvidenceEffect collectEvidence) {
+        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(entry.getControllerId(), List.of());
+        if (collectEvidence.evidenceFilter() == null) {
+            return List.copyOf(graveyard);
+        }
+        return graveyard.stream()
+                .filter(card -> predicateEvaluationService.matchesCardPredicate(card,
+                        collectEvidence.evidenceFilter(), entry.getCard().getId(), gameData))
+                .toList();
+    }
 }

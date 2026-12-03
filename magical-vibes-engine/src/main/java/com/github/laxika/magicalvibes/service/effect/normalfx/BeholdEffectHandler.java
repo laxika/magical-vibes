@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.BeholdEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -21,6 +23,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Beholds (CR 701.4a) as a {@link StepKind#BEHOLD} step: it records nothing as it begins, and the choice's answer
+ * records the beheld card or permanent before the next step resolves; with nothing to behold the step stays empty.
+ */
 @Component
 @RequiredArgsConstructor
 public class BeholdEffectHandler implements NormalEffectHandlerBean {
@@ -37,6 +43,7 @@ public class BeholdEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         BeholdEffect behold = (BeholdEffect) effect;
+        entry.recordStep(StepKind.BEHOLD, StepOutcome.NONE);
         List<UUID> validCardIds = matchingObjectIds(gameData, entry.getControllerId(), behold.subtype());
         if (validCardIds.isEmpty()) {
             return;
@@ -70,10 +77,11 @@ public class BeholdEffectHandler implements NormalEffectHandlerBean {
                     playerName + " reveals ", chosenHandCard, " from their hand to behold it."));
         }
 
+        // Beheld as it was chosen, whatever happens to it later (CR 701.4b).
         StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
         if (pendingEntry != null) {
-            pendingEntry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex,
-                    List.of(interaction.effect().thenEffect()));
+            pendingEntry.recordStep(StepKind.BEHOLD,
+                    new StepOutcome(1, List.of(chosenCardId), List.of(interaction.playerId())));
         }
     }
 
