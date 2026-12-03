@@ -2774,7 +2774,8 @@ public class SubjectResolutionService {
                     .withTriggeringPlayerId(entry.getTriggeringPlayerId())
                     .withTriggeringPermanentId(entry.getTriggeringPermanentId())
                     .withTriggeringPermanentSnapshot(entry.getTriggeringPermanentSnapshot())
-                    .withAttachedPermanentSnapshot(entry.getAttachedPermanentSnapshot());
+                    .withAttachedPermanentSnapshot(entry.getAttachedPermanentSnapshot())
+                    .withTriggeringSpellTargetIds(entry.getTriggeringSpellTargetIds());
         }
         return filterContext;
     }

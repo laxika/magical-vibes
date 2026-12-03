@@ -1,10 +1,11 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfAllPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
@@ -27,9 +28,9 @@ public class Insurrection extends Card {
         // Untap all creatures and gain control of them until end of turn.
         addSpellEffect(new UntapPermanentsEffect(Subjects.controlledBy(Subjects.eachPlayer(),
                 new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(), creature)))));
-        addSpellEffect(new GainControlOfAllPermanentsMatchingEffect(creature, Duration.UNTIL_END_OF_TURN));
+        addSpellEffect(GainControlOfTargetEffect.of(Subjects.allCreatures(), Duration.UNTIL_END_OF_TURN));
 
         // They gain haste until end of turn.
-        addSpellEffect(new GrantKeywordEffect(Keyword.HASTE, Subjects.otherCreaturesYouControl()));
+        addSpellEffect(new GrantKeywordEffect(Keyword.HASTE, Subjects.thisWay(StepKind.GAIN_CONTROL)));
     }
 }

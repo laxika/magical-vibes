@@ -76,8 +76,9 @@ package com.github.laxika.magicalvibes.model;
  *       {@code TemporaryGlobalTriggeredAbility.keepingNotedAmount}).</li>
  *   <li>{@link #GAIN_CONTROL}: the number of permanents whose controller the step changed
  *       ({@code GainControlOfTargetEffect}; one the gaining player already controlled is not counted;
- *       {@code ExchangeControlOfPermanentAndSpellEffect}: the exchanged permanent), those permanents, the gaining
- *       player.</li>
+ *       {@code ExchangeControlOfPermanentAndSpellEffect}: the exchanged permanent), the permanents the gaining player
+ *       now holds under it ({@code GainControlOfTargetEffect}: also one they already controlled, "untap those
+ *       creatures"), the gaining player.</li>
  *   <li>{@link #VOTE}: the number of votes cast ({@code VoteEffect}: an additional vote counts, CR 701.38d), nothing,
  *       the voters in the order they voted, and each vote, who cast it and for what
  *       ({@link StepOutcome#votes()}): "for each [option] vote" ({@code VotesFor}), "if [option] gets more votes"

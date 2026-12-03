@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -9,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.CreaturesCantAttackControllerUnlessPredicateEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfAllPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesCantBlockMatchingCreaturesEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -41,8 +41,7 @@ public class VarchildBetrayerOfKjeldor extends Card {
         addStaticEffect(new CreaturesCantAttackControllerUnlessPredicateEffect(
                 new PermanentNotPredicate(opposingSurvivors), true));
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
-                new GainControlOfAllPermanentsMatchingEffect(
-                        new PermanentHasSubtypePredicate(CardSubtype.SURVIVOR),
-                        Duration.PERMANENT));
+                GainControlOfTargetEffect.of(Subjects.narrowed(Subjects.allPermanents(),
+                        new PermanentHasSubtypePredicate(CardSubtype.SURVIVOR)), Duration.PERMANENT));
     }
 }

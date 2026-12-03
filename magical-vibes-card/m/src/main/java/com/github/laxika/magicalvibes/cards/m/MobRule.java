@@ -1,11 +1,12 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfAllPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
@@ -39,9 +40,10 @@ public class MobRule extends Card {
 
     private static ChooseOneEffect.ChooseOneOption mode(String label, PermanentPredicate filter) {
         return new ChooseOneEffect.ChooseOneOption(label, List.of(
-                new GainControlOfAllPermanentsMatchingEffect(filter, Duration.UNTIL_END_OF_TURN,
-                        new UntapPermanentsEffect(Subjects.target()),
-                        new GrantKeywordEffect(Keyword.HASTE, Subjects.target()))
+                GainControlOfTargetEffect.of(Subjects.narrowed(Subjects.allPermanents(), filter),
+                        Duration.UNTIL_END_OF_TURN),
+                new UntapPermanentsEffect(Subjects.thisWay(StepKind.GAIN_CONTROL)),
+                new GrantKeywordEffect(Keyword.HASTE, Subjects.thisWay(StepKind.GAIN_CONTROL))
         ));
     }
 }

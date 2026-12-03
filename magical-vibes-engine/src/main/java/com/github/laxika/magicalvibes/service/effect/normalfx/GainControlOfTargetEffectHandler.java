@@ -23,18 +23,22 @@ import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
  * Resolves {@link GainControlOfTargetEffect} for every {@code Duration}. Each
- * resolution creates a floating layer-2 control effect (CR 613.2/613.7) whose duration maps via
+ * resolution creates a floating layer-2 control effect per permanent (CR 613.7) whose duration maps via
  * {@code Duration}; expiry and fallback to the next most recent
  * still-active control effect are handled by {@code CreatureControlService}. Control goes to the effect's
- * {@link GainControlOfTargetEffect#gainingPlayer()}, found as it resolves (none: nothing changes), and the step records
- * {@link StepKind#GAIN_CONTROL}: the permanents whose controller became that player.
+ * {@link GainControlOfTargetEffect#gainingPlayer()}, found as it resolves (none: nothing changes), of every permanent
+ * the subject names at once ("gain control of all creatures" is one control change), and the step records
+ * {@link StepKind#GAIN_CONTROL}: as its amount the permanents whose controller became that player, as its objects every
+ * permanent that player now holds under the effect ("untap those creatures", also one they already controlled).
  */
 @Component
 @RequiredArgsConstructor
@@ -59,7 +63,7 @@ public class GainControlOfTargetEffectHandler implements NormalEffectHandlerBean
         if (gainers.isEmpty()) {
             return;
         }
-        Gain gain = new Gain(gainers.getFirst(), new ArrayList<>());
+        Gain gain = new Gain(gainers.getFirst());
         Duration duration = e.duration();
         if (Duration.PERMANENT.equals(duration)) {
             resolvePermanent(gameData, entry, e, gain);
@@ -77,31 +81,56 @@ public class GainControlOfTargetEffectHandler implements NormalEffectHandlerBean
         } else {
             throw new IllegalArgumentException("Unsupported control duration: " + duration);
         }
-        entry.recordStep(StepKind.GAIN_CONTROL, StepOutcome.ofObjects(List.copyOf(gain.changed()),
+        entry.recordStep(StepKind.GAIN_CONTROL, new StepOutcome(gain.changed().size(), List.copyOf(gain.held()),
                 List.of(gain.playerId())));
     }
 
-    /** Who gains control, and the permanents whose controller changed to that player so far. */
-    private record Gain(UUID playerId, List<UUID> changed) {
+    /**
+     * Who gains control, the permanents now held by that player under this effect ("untap those creatures", "they gain
+     * haste": also one that player already controlled) and, of those, the ones whose controller changed ("for each one
+     * they gained control of this way").
+     */
+    private record Gain(UUID playerId, List<UUID> held, List<UUID> changed) {
+
+        Gain(UUID playerId) {
+            this(playerId, new ArrayList<>(), new ArrayList<>());
+        }
     }
 
     /**
-     * Gives {@code gain}'s player control of {@code target}, noting it when its controller changed; returns whether the
-     * control effect was applied.
+     * Gives {@code gain}'s player control of {@code targets} as one simultaneous event ("gain control of all creatures":
+     * every control effect begins before any permanent moves), noting each it now holds and each whose controller
+     * changed; returns the permanents the control effect was applied to.
      */
-    private boolean apply(GameData gameData, StackEntry entry, GainControlOfTargetEffect e, Gain gain,
-                          Permanent target, UUID sourcePermanentId) {
-        // A "for as long as it [matches]" that no longer holds as the effect begins does nothing (CR 611.2b).
-        if (e.maintainTargetPredicate() && !creatureControlService.maintainedPredicateHolds(gameData, e, target,
-                entry.getSourcePermanentId(), entry.getControllerId())) {
-            return false;
+    private List<Permanent> apply(GameData gameData, StackEntry entry, GainControlOfTargetEffect e, Gain gain,
+                                  List<Permanent> targets, UUID sourcePermanentId) {
+        List<Permanent> eligible = new ArrayList<>();
+        Map<UUID, UUID> before = new HashMap<>();
+        for (Permanent target : targets) {
+            // A "for as long as it [matches]" that no longer holds as the effect begins does nothing (CR 611.2b).
+            if (e.maintainTargetPredicate() && !creatureControlService.maintainedPredicateHolds(gameData, e, target,
+                    entry.getSourcePermanentId(), entry.getControllerId())) {
+                continue;
+            }
+            if (eligible.stream().anyMatch(p -> p.getId().equals(target.getId()))) {
+                continue;
+            }
+            eligible.add(target);
+            before.put(target.getId(), gameQueryService.findPermanentController(gameData, target.getId()));
         }
-        UUID before = gameQueryService.findPermanentController(gameData, target.getId());
-        boolean applied = creatureControlService.applyControlEffect(gameData, gain.playerId(), target,
+        if (eligible.isEmpty()) {
+            return List.of();
+        }
+        List<Permanent> applied = creatureControlService.applyControlEffects(gameData, gain.playerId(), eligible,
                 e, e.duration(), sourcePermanentId, FaceDownVisibility.sourceName(gameData, entry));
-        if (applied && !gain.playerId().equals(before)
-                && gain.playerId().equals(gameQueryService.findPermanentController(gameData, target.getId()))) {
-            gain.changed().add(target.getId());
+        for (Permanent target : applied) {
+            if (!gain.playerId().equals(gameQueryService.findPermanentController(gameData, target.getId()))) {
+                continue;
+            }
+            gain.held().add(target.getId());
+            if (!gain.playerId().equals(before.get(target.getId()))) {
+                gain.changed().add(target.getId());
+            }
         }
         return applied;
     }
@@ -119,17 +148,12 @@ public class GainControlOfTargetEffectHandler implements NormalEffectHandlerBean
                     ? List.of(entry.getTargetId()) : entry.getTargetIds();
         }
 
-        for (UUID targetId : targetIds) {
-            Permanent target = gameQueryService.findPermanentById(gameData, targetId);
-            if (target == null) continue;
-
-            boolean controlApplied = apply(gameData, entry, e, gain, target, null);
-
-            if (controlApplied && e.grantedSubtype() != null) {
+        for (Permanent target : apply(gameData, entry, e, gain, live(gameData, targetIds), null)) {
+            if (e.grantedSubtype() != null) {
                 gameData.addFloatingEffect(new FloatingContinuousEffect(
                         UUID.randomUUID(), FaceDownVisibility.sourceName(gameData, entry), entry.getSourcePermanentId(),
                         entry.getControllerId(), new GrantSubtypeEffect(e.grantedSubtype(), Subjects.target()),
-                        targetId, null, null, Duration.PERMANENT, 0));
+                        target.getId(), null, null, Duration.PERMANENT, 0));
 
                 gameLogService.append(gameData, GameLog.builder().card(target.getCard()).text(" becomes a " + e.grantedSubtype().getDisplayName() + " in addition to its other types.").build());
             }
@@ -142,15 +166,10 @@ public class GainControlOfTargetEffectHandler implements NormalEffectHandlerBean
             targetIds = List.of(entry.getTargetId());
         }
 
-        for (UUID targetId : targetIds) {
-            Permanent target = gameQueryService.findPermanentById(gameData, targetId);
-            if (target == null) continue;
-
-            boolean controlApplied = apply(gameData, entry, e, gain, target, null);
-
+        for (Permanent target : apply(gameData, entry, e, gain, live(gameData, targetIds), null)) {
             // "When you lose control of the creature, tap it" (Ray of Command, Magus of the Unseen): a delayed
             // triggered ability about the stolen permanent, with no stated duration (CR 603.7b, 603.7c).
-            if (controlApplied && e.tapWhenControlLost()) {
+            if (e.tapWhenControlLost()) {
                 gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
                         entry.getControllerId(), entry.getCard(),
                         new TriggeredAbility(Triggers.youLoseControlOfThis(),
@@ -193,12 +212,19 @@ public class GainControlOfTargetEffectHandler implements NormalEffectHandlerBean
         if (targetIds.isEmpty() && entry.getTargetId() != null && isTargeted(e)) {
             targetIds = List.of(entry.getTargetId());
         }
-        for (UUID targetId : targetIds) {
-            Permanent target = gameQueryService.findPermanentById(gameData, targetId);
-            if (target == null) continue;
+        apply(gameData, entry, e, gain, live(gameData, targetIds), sourcePermanentId);
+    }
 
-            apply(gameData, entry, e, gain, target, sourcePermanentId);
+    /** The permanents of {@code ids} still on the battlefield. */
+    private List<Permanent> live(GameData gameData, List<UUID> ids) {
+        List<Permanent> permanents = new ArrayList<>();
+        for (UUID id : ids) {
+            Permanent permanent = gameQueryService.findPermanentById(gameData, id);
+            if (permanent != null) {
+                permanents.add(permanent);
+            }
         }
+        return permanents;
     }
 
     private static boolean isTargeted(GainControlOfTargetEffect e) {

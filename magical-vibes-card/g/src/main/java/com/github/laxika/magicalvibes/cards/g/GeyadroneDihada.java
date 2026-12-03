@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfAllPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -71,8 +70,8 @@ public class GeyadroneDihada extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -7,
-                List.of(new GainControlOfAllPermanentsMatchingEffect(
-                        new PermanentHasCountersPredicate(CounterType.CORRUPTION))),
+                List.of(GainControlOfTargetEffect.of(Subjects.narrowed(Subjects.allPermanents(),
+                        new PermanentHasCountersPredicate(CounterType.CORRUPTION)), Duration.PERMANENT)),
                 "-7: Gain control of each permanent with a corruption counter on it."
         ));
     }

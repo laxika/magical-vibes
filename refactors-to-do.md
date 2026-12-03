@@ -19,7 +19,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 421 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 419 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
 ledger steps `entry 16 F1` to `entry 16 F5`); and 16 step-10 lines stay on their own records. The retired effect merge
 plan's sibling merges are all done (the last, `TapCreatureCost`, ledger step `entry 16 M16`). One line each: the class or
@@ -413,16 +413,9 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `EachOtherPlayerDrawsCardEffect`: the 4 non-gift files moved (Words of Wisdom, Deadpool Trading Card, Master of the Feast to DrawCardEffect(1, eachOpponent()); Baleful Mastery to ChoosePlayerEffect.opponent() + DrawCardEffect(1, playersThisWay(CHOOSE)), its multiplayer ruling).
 - `TargetOpponentCreatesTokenEffect`: declares no target and derives the opponent (two players): the target or promised opponent must reach the entry before it can be a subject; also fires the gift-given event.
 
-#### Other (each note names the missing part) (181)
+#### Other (each note names the missing part) (179)
 
-Grouped by the missing part (entry 16 C22, 2026-12-03). C22 folded the 11 records whose part exists now: Oath of Scholars and Oath of Druids (`DeclareTargetEffect` + `activePlayer()` steps), Uro and Kroxa (`NotCondition(SourceWasCastWithEscape)`), Crazed Armodon and Rocket Launcher (`aboutSourceAtNext`), Cryptic Pursuit (`ExileGraveyardCardsEffect.cards(triggeringCards(filter))` + `untilEndOfYourNextTurn`), Screaming Nemesis (`playersDealtDamageThisResolution()`), Chaos Balor (a subject on the perpetual boost), Prowl (`withSource()` + `playableByOwner()`), Holographic Double (`ConjureCardsEffect.duplicateOf(cardsThisWay(CHOOSE))`), and deleted two dead flows (Echo Chamber's and Extract Brain's old records).
-
-##### Mass gain control: the `GAIN_CONTROL` step exists now (2)
-
-Next pick: 2 records, 24 cards, one rewrite pattern (see the first line).
-
-- `GainControlOfAllPermanentsMatchingEffect`: 20 cards. The `GAIN_CONTROL` step exists now (`GainControlOfTargetEffect` records the permanents whose controller changed), so the head is `GainControlOfTargetEffect.of(narrowed(allPermanents(), filter), duration)` and the riders read `thisWay(GAIN_CONTROL)`; left: that verb applies one permanent at a time where this one applies all at once (`applyControlEffectSimultaneously`), the riders today act on every matching permanent (also ones already controlled: 'untap all creatures and gain control of them'), so each card's rider wording decides between `thisWay(GAIN_CONTROL)` and the matching set, and the source-linked durations.
-- `GainControlOfAllPermanentsTargetPlayerControlsEffect`: 4 cards; as `GainControlOfAllPermanentsMatchingEffect` above, over `controlledBy(targetPlayer(), filter)` (a declared player target, no permanent target).
+Grouped by the missing part (entry 16 C22, 2026-12-03). C22 folded the 11 records whose part exists now: Oath of Scholars and Oath of Druids (`DeclareTargetEffect` + `activePlayer()` steps), Uro and Kroxa (`NotCondition(SourceWasCastWithEscape)`), Crazed Armodon and Rocket Launcher (`aboutSourceAtNext`), Cryptic Pursuit (`ExileGraveyardCardsEffect.cards(triggeringCards(filter))` + `untilEndOfYourNextTurn`), Screaming Nemesis (`playersDealtDamageThisResolution()`), Chaos Balor (a subject on the perpetual boost), Prowl (`withSource()` + `playableByOwner()`), Holographic Double (`ConjureCardsEffect.duplicateOf(cardsThisWay(CHOOSE))`), and deleted two dead flows (Echo Chamber's and Extract Brain's old records). C23 folded the two mass gain-control records onto `GainControlOfTargetEffect` over a set (one simultaneous control change; riders over `thisWay(GAIN_CONTROL)`).
 
 ##### A player recipient or host for a verb that takes permanents (9)
 

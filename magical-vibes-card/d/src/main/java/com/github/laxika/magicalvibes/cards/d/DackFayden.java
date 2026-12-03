@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTargetOfTriggeringSpellPredicate;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfAllPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
@@ -57,8 +56,8 @@ public class DackFayden extends Card {
                         new TriggeredAbility(
                                 Triggers.youCastSpell().withStackEntryFilter(
                                         new StackEntryTargetsPermanentPredicate(new PermanentTruePredicate())),
-                                new GainControlOfAllPermanentsMatchingEffect(
-                                        new PermanentIsTargetOfTriggeringSpellPredicate())),
+                                GainControlOfTargetEffect.of(Subjects.narrowed(Subjects.allPermanents(),
+                                        new PermanentIsTargetOfTriggeringSpellPredicate()), Duration.PERMANENT)),
                         "Whenever you cast a spell that targets one or more permanents, gain control of those permanents.")),
                 "−6: You get an emblem with \"Whenever you cast a spell that targets one or more permanents, "
                         + "gain control of those permanents.\""

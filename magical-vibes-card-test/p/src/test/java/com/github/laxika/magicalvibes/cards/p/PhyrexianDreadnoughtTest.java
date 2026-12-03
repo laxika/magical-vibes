@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ControllerCantSacrificeTargetThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -45,7 +46,7 @@ class PhyrexianDreadnoughtTest extends BaseCardTest {
         Permanent wurm = harness.addToBattlefieldAndReturn(player1, new JungleWurm());
         Permanent dragon = harness.addToBattlefieldAndReturn(player1, new TeekasDragon());
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Test", null, player1.getId(),
-                new ControllerCantSacrificeTargetThisTurnEffect(), wurm.getId(), Duration.UNTIL_END_OF_TURN));
+                new ControllerCantSacrificeTargetThisTurnEffect(Subjects.target()), wurm.getId(), Duration.UNTIL_END_OF_TURN));
         castDreadnought();
         harness.handleMayAbilityChosen(player1, true);
 

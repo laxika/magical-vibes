@@ -70,6 +70,9 @@ class GainControlOfTargetEffectHandlerTest {
         gd.playerBattlefields.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
         handler = new GainControlOfTargetEffectHandler(gameQueryService, gameLogService, creatureControlService,
                 subjectResolutionService);
+        // Every permanent handed to the control machinery takes the control effect.
+        org.mockito.Mockito.lenient().when(creatureControlService.applyControlEffects(any(), any(), any(), any(), any(),
+                any(), any())).thenAnswer(invocation -> invocation.getArgument(2));
     }
 
     // ===== Helper methods =====
@@ -124,7 +127,7 @@ class GainControlOfTargetEffectHandlerTest {
 
             handler.resolve(gd, entry, effect);
 
-            verify(creatureControlService).applyControlEffect(gd, player1Id, target,
+            verify(creatureControlService).applyControlEffects(gd, player1Id, List.of(target),
                     effect, Duration.PERMANENT, null, "Entrancing Melody");
         }
 
@@ -140,7 +143,7 @@ class GainControlOfTargetEffectHandlerTest {
 
             handler.resolve(gd, entry, effect);
 
-            verify(creatureControlService, never()).applyControlEffect(any(), any(), any(), any(), any(), any(), any());
+            verify(creatureControlService, never()).applyControlEffects(any(), any(), any(), any(), any(), any(), any());
         }
 
         @Test
@@ -154,13 +157,9 @@ class GainControlOfTargetEffectHandlerTest {
             StackEntry entry = entryWithTarget(card, player1Id, List.of(effect), target.getId());
 
             when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target);
-
-            when(creatureControlService.applyControlEffect(eq(gd), eq(player1Id), any(Permanent.class),
-                    eq(effect), eq(Duration.PERMANENT), eq(null), eq("Captivating Vampire")))
-                    .thenReturn(true);
             handler.resolve(gd, entry, effect);
 
-            verify(creatureControlService).applyControlEffect(gd, player1Id, target,
+            verify(creatureControlService).applyControlEffects(gd, player1Id, List.of(target),
                     effect, Duration.PERMANENT, null, "Captivating Vampire");
             assertThat(PermanentGrants.subtypesOf(gd, target)).contains(CardSubtype.VAMPIRE);
             verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Grizzly Bears becomes a Vampire in addition to its other types.")));
@@ -212,10 +211,8 @@ class GainControlOfTargetEffectHandlerTest {
 
             handler.resolve(gd, entry, effect);
 
-            verify(creatureControlService).applyControlEffect(gd, player1Id, stolen,
+            verify(creatureControlService).applyControlEffects(gd, player1Id, List.of(stolen),
                     effect, Duration.PERMANENT, null, "Two Group Spell");
-            verify(creatureControlService, never()).applyControlEffect(eq(gd), eq(player1Id), eq(otherGroupTarget),
-                    any(), any(), any(), any());
         }
 
         // ----- Multi-target (via getTargetIds()) -----
@@ -241,11 +238,7 @@ class GainControlOfTargetEffectHandlerTest {
 
             handler.resolve(gd, entry, effect);
 
-            verify(creatureControlService).applyControlEffect(gd, player1Id, target1,
-                    effect, Duration.PERMANENT, null, "Jace, Ingenious Mind-Mage");
-            verify(creatureControlService).applyControlEffect(gd, player1Id, target2,
-                    effect, Duration.PERMANENT, null, "Jace, Ingenious Mind-Mage");
-            verify(creatureControlService).applyControlEffect(gd, player1Id, target3,
+            verify(creatureControlService).applyControlEffects(gd, player1Id, List.of(target1, target2, target3),
                     effect, Duration.PERMANENT, null, "Jace, Ingenious Mind-Mage");
         }
 
@@ -269,10 +262,7 @@ class GainControlOfTargetEffectHandlerTest {
 
             handler.resolve(gd, entry, effect);
 
-            verify(creatureControlService, times(2)).applyControlEffect(any(), any(), any(), any(), any(), any(), any());
-            verify(creatureControlService).applyControlEffect(gd, player1Id, target1,
-                    effect, Duration.PERMANENT, null, "Jace, Ingenious Mind-Mage");
-            verify(creatureControlService).applyControlEffect(gd, player1Id, target2,
+            verify(creatureControlService).applyControlEffects(gd, player1Id, List.of(target1, target2),
                     effect, Duration.PERMANENT, null, "Jace, Ingenious Mind-Mage");
         }
 
@@ -285,7 +275,7 @@ class GainControlOfTargetEffectHandlerTest {
 
             handler.resolve(gd, entry, effect);
 
-            verify(creatureControlService, never()).applyControlEffect(any(), any(), any(), any(), any(), any(), any());
+            verify(creatureControlService, never()).applyControlEffects(any(), any(), any(), any(), any(), any(), any());
         }
 
         @Test
@@ -303,10 +293,6 @@ class GainControlOfTargetEffectHandlerTest {
 
             when(gameQueryService.findPermanentById(gd, target1.getId())).thenReturn(target1);
             when(gameQueryService.findPermanentById(gd, target2.getId())).thenReturn(target2);
-
-            when(creatureControlService.applyControlEffect(eq(gd), eq(player1Id), any(Permanent.class),
-                    eq(effect), eq(Duration.PERMANENT), eq(null), eq("Captivating Vampire")))
-                    .thenReturn(true);
             handler.resolve(gd, entry, effect);
 
             assertThat(PermanentGrants.subtypesOf(gd, target1)).contains(CardSubtype.VAMPIRE);
@@ -336,7 +322,7 @@ class GainControlOfTargetEffectHandlerTest {
 
             handler.resolve(gd, entry, effect);
 
-            verify(creatureControlService).applyControlEffect(gd, player1Id, target,
+            verify(creatureControlService).applyControlEffects(gd, player1Id, List.of(target),
                     effect, Duration.UNTIL_END_OF_TURN, null, "Threaten");
         }
 
@@ -352,7 +338,7 @@ class GainControlOfTargetEffectHandlerTest {
 
             handler.resolve(gd, entry, effect);
 
-            verify(creatureControlService, never()).applyControlEffect(any(), any(), any(), any(), any(), any(), any());
+            verify(creatureControlService, never()).applyControlEffects(any(), any(), any(), any(), any(), any(), any());
         }
     }
 
@@ -381,7 +367,7 @@ class GainControlOfTargetEffectHandlerTest {
 
             handler.resolve(gd, entry, effect);
 
-            verify(creatureControlService).applyControlEffect(gd, player1Id, target,
+            verify(creatureControlService).applyControlEffects(gd, player1Id, List.of(target),
                     effect, Duration.WHILE_SOURCE_ON_BATTLEFIELD, source.getId(), "Olivia Voldaren");
         }
 
@@ -400,7 +386,7 @@ class GainControlOfTargetEffectHandlerTest {
 
             handler.resolve(gd, entry, effect);
 
-            verify(creatureControlService, never()).applyControlEffect(any(), any(), any(), any(), any(), any(), any());
+            verify(creatureControlService, never()).applyControlEffects(any(), any(), any(), any(), any(), any(), any());
         }
 
         @Test
@@ -420,7 +406,7 @@ class GainControlOfTargetEffectHandlerTest {
 
             handler.resolve(gd, entry, effect);
 
-            verify(creatureControlService, never()).applyControlEffect(any(), any(), any(), any(), any(), any(), any());
+            verify(creatureControlService, never()).applyControlEffects(any(), any(), any(), any(), any(), any(), any());
         }
     }
 
@@ -441,12 +427,10 @@ class GainControlOfTargetEffectHandlerTest {
                     .thenReturn(List.of(player2Id));
             when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target);
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player1Id, player2Id);
-            when(creatureControlService.applyControlEffect(gd, player2Id, target, effect, Duration.UNTIL_END_OF_TURN,
-                    null, "Domineering Will")).thenReturn(true);
 
             handler.resolve(gd, entry, effect);
 
-            verify(creatureControlService).applyControlEffect(gd, player2Id, target, effect,
+            verify(creatureControlService).applyControlEffects(gd, player2Id, List.of(target), effect,
                     Duration.UNTIL_END_OF_TURN, null, "Domineering Will");
             StepOutcome outcome = entry.getResolutionResults().outcome(StepKind.GAIN_CONTROL);
             assertThat(outcome.objectIds()).containsExactly(target.getId());
@@ -471,20 +455,18 @@ class GainControlOfTargetEffectHandlerTest {
             when(gameQueryService.findPermanentById(gd, source.getId())).thenReturn(source);
             when(gameQueryService.findPermanentById(gd, chosen.getId())).thenReturn(chosen);
             when(gameQueryService.findPermanentController(gd, chosen.getId())).thenReturn(player1Id, player2Id);
-            when(creatureControlService.applyControlEffect(gd, player2Id, chosen, effect,
-                    Duration.WHILE_SOURCE_REMAINS, source.getId(), "Infernal Denizen")).thenReturn(true);
 
             handler.resolve(gd, entry, effect);
 
-            verify(creatureControlService).applyControlEffect(gd, player2Id, chosen, effect,
+            verify(creatureControlService).applyControlEffects(gd, player2Id, List.of(chosen), effect,
                     Duration.WHILE_SOURCE_REMAINS, source.getId(), "Infernal Denizen");
             assertThat(entry.getResolutionResults().outcome(StepKind.GAIN_CONTROL).objectIds())
                     .containsExactly(chosen.getId());
         }
 
         @Test
-        @DisplayName("Records only the permanents whose controller changed")
-        void recordsOnlyChangedPermanents() {
+        @DisplayName("Counts only the permanents whose controller changed, and records every permanent it now holds")
+        void countsOnlyChangedPermanents() {
             Card card = createCard("Steal");
             Permanent stolen = createCreature("Grizzly Bears");
             Permanent own = createCreature("Hill Giant");
@@ -495,13 +477,62 @@ class GainControlOfTargetEffectHandlerTest {
             when(gameQueryService.findPermanentById(gd, own.getId())).thenReturn(own);
             when(gameQueryService.findPermanentController(gd, stolen.getId())).thenReturn(player2Id, player1Id);
             when(gameQueryService.findPermanentController(gd, own.getId())).thenReturn(player1Id, player1Id);
-            when(creatureControlService.applyControlEffect(any(), any(), any(), any(), any(), any(), any()))
-                    .thenReturn(true);
 
             handler.resolve(gd, entry, effect);
 
+            StepOutcome outcome = entry.getResolutionResults().outcome(StepKind.GAIN_CONTROL);
+            assertThat(outcome.amount()).isEqualTo(1);
+            assertThat(outcome.objectIds()).containsExactly(stolen.getId(), own.getId());
+        }
+
+        @Test
+        @DisplayName("Gives control of every permanent a set subject names in one simultaneous change")
+        void setSubjectChangesControlAtOnce() {
+            Card card = createCard("Insurrection");
+            Permanent first = createCreature("Grizzly Bears");
+            Permanent second = createCreature("Hill Giant");
+            GainControlOfTargetEffect effect = GainControlOfTargetEffect.of(Subjects.allCreatures(),
+                    Duration.UNTIL_END_OF_TURN);
+            StackEntry entry = entryWithTarget(card, player1Id, List.of(effect), null);
+            when(subjectResolutionService.permanents(gd, entry, effect, Subjects.allCreatures()))
+                    .thenReturn(List.of(first, second));
+            when(gameQueryService.findPermanentById(gd, first.getId())).thenReturn(first);
+            when(gameQueryService.findPermanentById(gd, second.getId())).thenReturn(second);
+            when(gameQueryService.findPermanentController(gd, first.getId())).thenReturn(player2Id, player1Id);
+            when(gameQueryService.findPermanentController(gd, second.getId())).thenReturn(player2Id, player1Id);
+
+            handler.resolve(gd, entry, effect);
+
+            verify(creatureControlService).applyControlEffects(gd, player1Id, List.of(first, second), effect,
+                    Duration.UNTIL_END_OF_TURN, null, "Insurrection");
+            verify(creatureControlService, never()).applyControlEffect(any(), any(), any(), any(), any(), any(), any());
             assertThat(entry.getResolutionResults().outcome(StepKind.GAIN_CONTROL).objectIds())
-                    .containsExactly(stolen.getId());
+                    .containsExactly(first.getId(), second.getId());
+        }
+
+        @Test
+        @DisplayName("Leaves a permanent that can't change controllers out of the recorded permanents")
+        void skippedPermanentIsNotRecorded() {
+            Card card = createCard("Insurrection");
+            Permanent stolen = createCreature("Grizzly Bears");
+            Permanent guarded = createCreature("Guardian Beast");
+            GainControlOfTargetEffect effect = GainControlOfTargetEffect.of(Subjects.allCreatures(),
+                    Duration.UNTIL_END_OF_TURN);
+            StackEntry entry = entryWithTarget(card, player1Id, List.of(effect), null);
+            when(subjectResolutionService.permanents(gd, entry, effect, Subjects.allCreatures()))
+                    .thenReturn(List.of(stolen, guarded));
+            when(gameQueryService.findPermanentById(gd, stolen.getId())).thenReturn(stolen);
+            when(gameQueryService.findPermanentById(gd, guarded.getId())).thenReturn(guarded);
+            when(gameQueryService.findPermanentController(gd, stolen.getId())).thenReturn(player2Id, player1Id);
+            when(gameQueryService.findPermanentController(gd, guarded.getId())).thenReturn(player2Id);
+            when(creatureControlService.applyControlEffects(gd, player1Id, List.of(stolen, guarded), effect,
+                    Duration.UNTIL_END_OF_TURN, null, "Insurrection")).thenReturn(List.of(stolen));
+
+            handler.resolve(gd, entry, effect);
+
+            StepOutcome outcome = entry.getResolutionResults().outcome(StepKind.GAIN_CONTROL);
+            assertThat(outcome.objectIds()).containsExactly(stolen.getId());
+            assertThat(outcome.amount()).isEqualTo(1);
         }
 
         @Test
@@ -516,7 +547,7 @@ class GainControlOfTargetEffectHandlerTest {
 
             handler.resolve(gd, entry, effect);
 
-            verify(creatureControlService, never()).applyControlEffect(any(), any(), any(), any(), any(), any(), any());
+            verify(creatureControlService, never()).applyControlEffects(any(), any(), any(), any(), any(), any(), any());
             assertThat(entry.getResolutionResults().outcome(StepKind.GAIN_CONTROL).amount()).isZero();
         }
     }

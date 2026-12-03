@@ -120,6 +120,20 @@ class MyCrushingMasterstrokeTest extends BaseCardTest {
         assertThat(creature.isAttacking()).isFalse();
     }
 
+    @Test
+    @DisplayName("Each of several seized creatures must attack its own owner")
+    void eachSeizedCreatureAttacksItsOwnOwner() {
+        GrizzlyBears yours = new GrizzlyBears();
+        yours.setOwnerId(player1.getId());
+        Permanent ownedByYou = addCreatureReady(player2, yours);
+        Permanent ownedByOpponent = addCreatureReady(player2, new GrizzlyBears());
+
+        resolveScheme();
+
+        assertThat(gd.mustAttackDefender(ownedByYou.getId())).isEqualTo(player1.getId());
+        assertThat(gd.mustAttackDefender(ownedByOpponent.getId())).isEqualTo(player2.getId());
+    }
+
     private void resolveScheme() {
         MyCrushingMasterstroke scheme = new MyCrushingMasterstroke();
         gd.stack.add(TestStackDoor.triggered(scheme,

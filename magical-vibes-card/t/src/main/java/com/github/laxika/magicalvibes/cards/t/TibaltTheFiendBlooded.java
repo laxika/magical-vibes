@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -10,11 +12,9 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfAllPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
 
@@ -39,13 +39,11 @@ public class TibaltTheFiendBlooded extends Card {
         ));
 
         // −6: Gain control of all creatures until end of turn. Untap them. They gain haste until end of turn.
-        // The untap and haste riders run after the steal, so "all creatures" are creatures we now control.
         addActivatedAbility(new ActivatedAbility(
                 -6,
-                List.of(new GainControlOfAllPermanentsMatchingEffect(new PermanentIsCreaturePredicate(), Duration.UNTIL_END_OF_TURN),
-                        new UntapPermanentsEffect(Subjects.controlledBy(Subjects.you(),
-                                new PermanentIsCreaturePredicate())),
-                        new GrantKeywordEffect(Keyword.HASTE, Subjects.creaturesYouControl())),
+                List.of(GainControlOfTargetEffect.of(Subjects.allCreatures(), Duration.UNTIL_END_OF_TURN),
+                        new UntapPermanentsEffect(Subjects.thisWay(StepKind.GAIN_CONTROL)),
+                        new GrantKeywordEffect(Keyword.HASTE, Subjects.thisWay(StepKind.GAIN_CONTROL))),
                 "−6: Gain control of all creatures until end of turn. Untap them. They gain haste until end of turn."
         ));
     }

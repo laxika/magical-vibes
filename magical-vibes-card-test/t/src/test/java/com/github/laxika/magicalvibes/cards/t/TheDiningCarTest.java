@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.ControllerCantSacrificeTargetThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
 import com.github.laxika.magicalvibes.service.planar.PlanechaseService;
@@ -100,7 +101,7 @@ class TheDiningCarTest extends BaseCardTest {
         Permanent protectedBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent larger = harness.addToBattlefieldAndReturn(player1, new AirElemental());
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Test", null, player1.getId(),
-                new ControllerCantSacrificeTargetThisTurnEffect(), protectedBears.getId(), Duration.UNTIL_END_OF_TURN));
+                new ControllerCantSacrificeTargetThisTurnEffect(Subjects.target()), protectedBears.getId(), Duration.UNTIL_END_OF_TURN));
 
         harness.forceStep(TurnStep.UPKEEP);
         harness.inMutationScope(() -> GameTestEngineContext.get().getBean(StepTriggerService.class)

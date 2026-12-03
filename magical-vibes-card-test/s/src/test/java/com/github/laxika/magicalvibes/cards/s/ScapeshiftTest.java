@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import com.github.laxika.magicalvibes.model.effect.ControllerCantSacrificeTargetThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import org.junit.jupiter.api.DisplayName;
@@ -328,7 +329,7 @@ class ScapeshiftTest extends BaseCardTest {
     void landThatCantBeSacrificedIsNotOffered() {
         List<Permanent> lands = setupLands(2);
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Test", null, player1.getId(),
-                new ControllerCantSacrificeTargetThisTurnEffect(), lands.getFirst().getId(), Duration.UNTIL_END_OF_TURN));
+                new ControllerCantSacrificeTargetThisTurnEffect(Subjects.target()), lands.getFirst().getId(), Duration.UNTIL_END_OF_TURN));
         setupLibraryWithLands();
         castScapeshift();
 

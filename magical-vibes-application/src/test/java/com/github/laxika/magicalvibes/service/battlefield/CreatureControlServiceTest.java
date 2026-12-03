@@ -36,6 +36,7 @@ import org.mockito.quality.Strictness;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -261,6 +262,54 @@ class CreatureControlServiceTest {
             applySteal(player2Id, bear, Duration.UNTIL_END_OF_TURN, null);
 
             assertThat(gd.playerBattlefields.get(player2Id)).contains(bear);
+        }
+    }
+
+    @Nested
+    @DisplayName("applyControlEffects")
+    class ApplyControlEffects {
+
+        @Test
+        @DisplayName("Moves every given permanent to the new controller and returns them")
+        void movesEveryPermanent() {
+            Permanent bear = addCreature(player1Id, "Grizzly Bears");
+            Permanent giant = addCreature(player1Id, "Hill Giant");
+            GainControlOfTargetEffect effect = new GainControlOfTargetEffect(Duration.UNTIL_END_OF_TURN);
+
+            List<Permanent> applied = creatureControlService.applyControlEffects(gd, player2Id, List.of(bear, giant),
+                    effect, Duration.UNTIL_END_OF_TURN, null, "Insurrection");
+
+            assertThat(applied).containsExactly(bear, giant);
+            assertThat(gd.playerBattlefields.get(player2Id)).contains(bear, giant);
+            assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(bear, giant);
+        }
+
+        @Test
+        @DisplayName("Skips a permanent that can't be controlled by other players")
+        void skipsUncontrollablePermanent() {
+            Permanent bear = addCreature(player1Id, "Grizzly Bears");
+            Permanent beast = addCreature(player1Id, "Guardian Beast");
+            when(gameQueryService.cantBeControlledByOtherPlayers(gd, beast)).thenReturn(true);
+            GainControlOfTargetEffect effect = new GainControlOfTargetEffect(Duration.PERMANENT);
+
+            List<Permanent> applied = creatureControlService.applyControlEffects(gd, player2Id, List.of(bear, beast),
+                    effect, Duration.PERMANENT, null, "Insurrection");
+
+            assertThat(applied).containsExactly(bear);
+            assertThat(gd.playerBattlefields.get(player1Id)).contains(beast);
+        }
+
+        @Test
+        @DisplayName("Keys a source-scoped control effect to its source")
+        void keysSourceScopedEffect() {
+            Permanent source = addCreature(player2Id, "The Wretched");
+            Permanent bear = addCreature(player1Id, "Grizzly Bears");
+            GainControlOfTargetEffect effect = new GainControlOfTargetEffect(Duration.WHILE_SOURCE_ON_BATTLEFIELD);
+
+            creatureControlService.applyControlEffects(gd, player2Id, List.of(bear), effect,
+                    Duration.WHILE_SOURCE_ON_BATTLEFIELD, source.getId(), "The Wretched");
+
+            assertThat(gd.newestControlEffectFor(bear.getId()).sourcePermanentId()).isEqualTo(source.getId());
         }
     }
 

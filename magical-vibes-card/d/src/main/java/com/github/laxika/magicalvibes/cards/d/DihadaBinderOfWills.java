@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -11,7 +13,6 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfAllPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -78,9 +79,10 @@ public class DihadaBinderOfWills extends Card {
         addActivatedAbility(new ActivatedAbility(
                 -11,
                 List.of(
-                        new GainControlOfAllPermanentsMatchingEffect(nonlandPermanent, Duration.UNTIL_END_OF_TURN),
-                        new UntapPermanentsEffect(Subjects.controlledBy(Subjects.you(), nonlandPermanent)),
-                        new GrantKeywordEffect(Keyword.HASTE, Subjects.permanentsYouControl(), nonlandPermanent)),
+                        GainControlOfTargetEffect.of(Subjects.narrowed(Subjects.allPermanents(), nonlandPermanent),
+                                Duration.UNTIL_END_OF_TURN),
+                        new UntapPermanentsEffect(Subjects.thisWay(StepKind.GAIN_CONTROL)),
+                        new GrantKeywordEffect(Keyword.HASTE, Subjects.thisWay(StepKind.GAIN_CONTROL))),
                 "−11: Gain control of all nonland permanents until end of turn. Untap them. They gain haste until end of turn."));
     }
 }

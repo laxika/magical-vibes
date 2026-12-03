@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CombatRequirement;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.SetCombatRequirementThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -78,7 +79,11 @@ public class SetCombatRequirementThisTurnEffectHandler implements NormalEffectHa
                 }
                 // The creature must attack that player, not their planeswalkers (Alluring Siren's and Dulcet Sirens'
                 // rulings); with that player gone or an illegal target nothing is required.
-                UUID playerId = subjectResolutionService.player(gameData, entry, effect, effect.attacked());
+                // "Each of them attacks its owner": the owner of this one of the subject's permanents.
+                PlayerSubject attacked = effect.attacked() instanceof PlayerSubject.OwnerOf owner
+                        && owner.permanent().equals(effect.subject())
+                        ? Subjects.ownerOf(Subjects.named(target.getId())) : effect.attacked();
+                UUID playerId = subjectResolutionService.player(gameData, entry, effect, attacked);
                 if (playerId == null || !gameData.playerIds.contains(playerId)) {
                     return;
                 }

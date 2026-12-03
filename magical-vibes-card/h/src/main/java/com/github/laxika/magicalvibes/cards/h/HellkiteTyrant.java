@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfAllPermanentsTargetPlayerControlsEffect;
 import com.github.laxika.magicalvibes.model.effect.WinGameEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -20,7 +22,8 @@ public class HellkiteTyrant extends Card {
     public HellkiteTyrant() {
         // Whenever this creature deals combat damage to a player, gain control of all artifacts that player controls.
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                new GainControlOfAllPermanentsTargetPlayerControlsEffect(new PermanentIsArtifactPredicate()));
+                GainControlOfTargetEffect.of(Subjects.controlledBy(Subjects.targetPlayer(),
+                        new PermanentIsArtifactPredicate()), Duration.PERMANENT));
 
         // At the beginning of your upkeep, if you control twenty or more artifacts, you win the game.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),

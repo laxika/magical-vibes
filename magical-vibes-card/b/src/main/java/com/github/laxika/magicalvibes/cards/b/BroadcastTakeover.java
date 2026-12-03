@@ -1,10 +1,11 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfAllPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
@@ -25,12 +26,9 @@ public class BroadcastTakeover extends Card {
                 new PermanentIsArtifactPredicate(),
                 new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())
         ));
-        addSpellEffect(new GainControlOfAllPermanentsMatchingEffect(
-                opponentArtifact,
-                Duration.UNTIL_END_OF_TURN,
-                List.of(
-                        new UntapPermanentsEffect(Subjects.target()),
-                        new GrantKeywordEffect(Keyword.HASTE, Subjects.target())
-                )));
+        addSpellEffect(GainControlOfTargetEffect.of(Subjects.narrowed(Subjects.allPermanents(), opponentArtifact),
+                Duration.UNTIL_END_OF_TURN));
+        addSpellEffect(new UntapPermanentsEffect(Subjects.thisWay(StepKind.GAIN_CONTROL)));
+        addSpellEffect(new GrantKeywordEffect(Keyword.HASTE, Subjects.thisWay(StepKind.GAIN_CONTROL)));
     }
 }

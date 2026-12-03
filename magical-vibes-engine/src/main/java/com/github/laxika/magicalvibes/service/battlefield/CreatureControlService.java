@@ -122,14 +122,17 @@ public class CreatureControlService {
     }
 
     /**
-     * Gives {@code newControllerId} control of each of the given permanents as one simultaneous
-     * event: every control effect is stamped before any permanent moves, then control is recomputed
-     * for all of them together (see {@link #recomputeControls}). Permanents that cannot be controlled
-     * by other players are skipped.
+     * Gives {@code newControllerId} control of each of the given permanents as one simultaneous event ("gain control of
+     * all creatures"): every control effect is stamped before any permanent moves, then control is recomputed for all
+     * of them together (see {@link #recomputeControls}), so each control-change trigger sees the whole change.
+     * Permanents that cannot be controlled by other players are skipped.
+     *
+     * @param sourcePermanentId the source permanent for source-scoped durations, else {@code null}
+     * @return the permanents a control effect was applied to, in the given order
      */
-    public void applyControlEffectSimultaneously(GameData gameData, UUID newControllerId,
-                                                 List<Permanent> targets, CardEffect wrappedEffect,
-                                                 Duration duration, String sourceCardName) {
+    public List<Permanent> applyControlEffects(GameData gameData, UUID newControllerId, List<Permanent> targets,
+                                               CardEffect wrappedEffect, Duration duration,
+                                               UUID sourcePermanentId, String sourceCardName) {
         List<Permanent> stamped = new ArrayList<>();
         for (Permanent target : targets) {
             UUID currentControllerId = gameData.findControllerOf(target);
@@ -138,11 +141,12 @@ public class CreatureControlService {
                 continue;
             }
             gameData.addFloatingEffect(new FloatingContinuousEffect(
-                    UUID.randomUUID(), sourceCardName, null, newControllerId,
+                    UUID.randomUUID(), sourceCardName, sourcePermanentId, newControllerId,
                     wrappedEffect, target.getId(), null, null, duration, 0));
             stamped.add(target);
         }
         recomputeControls(gameData, stamped);
+        return stamped;
     }
 
     /**

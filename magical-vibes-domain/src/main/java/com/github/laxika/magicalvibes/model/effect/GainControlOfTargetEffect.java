@@ -13,8 +13,12 @@ import java.util.Objects;
  * Haste/untap riders (Act of Treason pattern) are composed as separate effects on the
  * card, not baked into this effect.
  *
- * <p>A {@link com.github.laxika.magicalvibes.model.StepKind#GAIN_CONTROL} step: it records the permanents whose
- * controller it changed ("draw a card for each one they gained control of this way", "when you do").
+ * <p>A {@link com.github.laxika.magicalvibes.model.StepKind#GAIN_CONTROL} step: its amount counts the permanents whose
+ * controller it changed ("draw a card for each one they gained control of this way", "when you do"), its objects are
+ * every permanent the gainer now holds under it ("untap those creatures", "they gain haste", one they already controlled
+ * too: Mob Rule's ruling). A subject naming several permanents ("gain control of all creatures",
+ * {@code narrowed(allPermanents(), filter)}, {@code controlledBy(targetPlayer(), filter)}) changes their control as one
+ * simultaneous event.
  *
  * @param duration           how long control is retained
  * @param grantedSubtype     if non-null, this subtype is permanently added to the stolen
@@ -32,7 +36,8 @@ import java.util.Objects;
  *                           counter, Kaya, Ghost Haunter's "for as long as it remains haunted")
  * @param subject            {@code target()}, the declared target, or permanents that are no target: {@code triggering()}
  *                           (Treasure Nabber's "gain control of that artifact"), the ones an earlier step chose
- *                           ("choose a creature at random. You gain control of that creature")
+ *                           ("choose a creature at random. You gain control of that creature"), a set ("all Dragons",
+ *                           "all creatures target opponent controls", whose player is then the effect's target)
  * @param gainer             who gains control: {@code null} for the effect's controller ("gain control of"), or the
  *                           player it names ("target player gains control of up to three target creatures until end
  *                           of turn", "target opponent gains control of all other permanents you control", "target
@@ -145,11 +150,17 @@ public record GainControlOfTargetEffect(Duration duration, CardSubtype grantedSu
         return gainingPlayer() instanceof PlayerSubject.You ? duration : null;
     }
 
-    /** The permanent target, else the player target the gainer declares ("target opponent gains control of …"). */
+    /**
+     * The permanent target, else the player whose permanents the subject names ("all lands target player controls"),
+     * else the player target the gainer declares ("target opponent gains control of …").
+     */
     @Override
     public TargetSpec targetSpec() {
         if (subject instanceof PermanentSubject.Target) {
             return TargetSpec.benign(TargetPredicates.permanent(), targetPredicate);
+        }
+        if (subject.declaresPlayerTarget()) {
+            return TargetSpec.benign(TargetPredicates.player());
         }
         if (gainer == null || !gainer.declaresTarget()) {
             return TargetSpec.NONE;

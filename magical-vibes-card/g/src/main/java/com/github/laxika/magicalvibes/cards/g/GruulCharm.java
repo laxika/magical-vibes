@@ -1,16 +1,17 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfAllPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentOwnedBySourceControllerPredicate;
 
 import java.util.List;
 
@@ -29,7 +30,8 @@ public class GruulCharm extends Card {
                 ),
                 new ChooseOneEffect.ChooseOneOption(
                         "Gain control of all permanents you own",
-                        new GainControlOfAllPermanentsMatchingEffect(new PermanentOwnedBySourceControllerPredicate())
+                        GainControlOfTargetEffect.of(Subjects.ownedBy(Subjects.you(), new PermanentTruePredicate()),
+                                Duration.PERMANENT)
                 ),
                 new ChooseOneEffect.ChooseOneOption(
                         "Gruul Charm deals 3 damage to each creature with flying",

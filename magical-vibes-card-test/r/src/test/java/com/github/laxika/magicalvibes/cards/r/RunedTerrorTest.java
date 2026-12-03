@@ -1612,12 +1612,12 @@ class RunedTerrorTest extends BaseCardTest {
         UUID ownEquipment = UUID.randomUUID();
         UUID otherEquipment = UUID.randomUUID();
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Test", null, player1.getId(),
-                new ControllerCantSacrificeTargetThisTurnEffect(), ownCreature, Duration.UNTIL_END_OF_TURN));
+                new ControllerCantSacrificeTargetThisTurnEffect(Subjects.target()), ownCreature, Duration.UNTIL_END_OF_TURN));
         gd.temporaryGlobalTriggeredAbilities.add(controlLossUnattach(player1, source, ownEquipment));
         gs.advanceStep(gd);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Test", null, player2.getId(),
-                new ControllerCantSacrificeTargetThisTurnEffect(), otherCreature, Duration.UNTIL_END_OF_TURN));
+                new ControllerCantSacrificeTargetThisTurnEffect(Subjects.target()), otherCreature, Duration.UNTIL_END_OF_TURN));
         var otherUnattach = controlLossUnattach(player2, source, otherEquipment);
         gd.temporaryGlobalTriggeredAbilities.add(otherUnattach);
         gs.advanceStep(gd);

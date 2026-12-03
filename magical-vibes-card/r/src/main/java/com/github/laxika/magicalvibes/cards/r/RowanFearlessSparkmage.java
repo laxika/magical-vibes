@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -9,11 +11,9 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfAllPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -56,13 +56,12 @@ public class RowanFearlessSparkmage extends Card {
                 2
         ));
 
-        PermanentIsCreaturePredicate creature = new PermanentIsCreaturePredicate();
         addActivatedAbility(new ActivatedAbility(
                 -9,
                 List.of(
-                        new GainControlOfAllPermanentsMatchingEffect(creature, Duration.UNTIL_END_OF_TURN),
-                        new UntapPermanentsEffect(Subjects.controlledBy(Subjects.you(), creature)),
-                        new GrantKeywordEffect(Keyword.HASTE, Subjects.otherCreaturesYouControl())
+                        GainControlOfTargetEffect.of(Subjects.allCreatures(), Duration.UNTIL_END_OF_TURN),
+                        new UntapPermanentsEffect(Subjects.thisWay(StepKind.GAIN_CONTROL)),
+                        new GrantKeywordEffect(Keyword.HASTE, Subjects.thisWay(StepKind.GAIN_CONTROL))
                 ),
                 "\u22129: Gain control of all creatures until end of turn. Untap them. They gain haste until end of turn."
         ));
