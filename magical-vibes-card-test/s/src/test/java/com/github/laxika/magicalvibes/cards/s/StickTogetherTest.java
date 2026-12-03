@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.MistformUltimus;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -61,6 +62,10 @@ class StickTogetherTest extends BaseCardTest {
 
         cast();
 
+        PendingInteraction.MultiPermanentChoice clericChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(clericChoice.validIds()).containsExactly(cleric.getId());
+        assertThat(clericChoice.prompt()).contains("you may choose a Cleric you control");
         harness.handleMultiplePermanentsChosen(player1, List.of());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -129,6 +134,8 @@ class StickTogetherTest extends BaseCardTest {
 
         cast();
         harness.handleMultiplePermanentsChosen(player1, List.of(allTypes.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .containsExactly(rogue.getId());
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(allTypes.getId())))
                 .isInstanceOf(IllegalStateException.class);
         harness.handleMultiplePermanentsChosen(player1, List.of(rogue.getId()));

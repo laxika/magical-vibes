@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import java.util.Collections;
@@ -38,7 +39,9 @@ import java.util.UUID;
  * The choosing player is the effect's {@link ChoosePermanentsEffect#choosingPlayer()}, the controller unless the text
  * names another ("target opponent chooses a creature they control"); with none left to choose, nothing is chosen.
  * Each of several players choosing ({@link ChoosePermanentsEffect#eachChoice()}) is asked in turn, in the order it
- * names, each knowing the earlier choices (CR 101.4b), and all they chose is recorded together.
+ * names, each knowing the earlier choices (CR 101.4b), and all they chose is recorded together; one choosing one of
+ * each of several qualities ({@link ChoosePermanentsEffect.EachChoice#each()}) is asked for each quality in turn
+ * before the next player.
  */
 @Component
 @RequiredArgsConstructor
@@ -51,6 +54,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
     private final GameLogService gameLogService;
     private final EquipSupport equipSupport;
     private final ValidTargetService validTargetService;
+    private final PredicateEvaluationService predicateEvaluationService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -117,7 +121,20 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                         .filter(id -> amongAll
                                 || playerId.equals(gameQueryService.findPermanentController(gameData, id)))
                         .toList();
-                if (!offered.isEmpty()) {
+                if (choose.chosenByEach() && !choose.eachChoice().each().isEmpty()) {
+                    for (ChoosePermanentsEffect.Each quality : choose.eachChoice().each()) {
+                        List<UUID> having = candidates.stream()
+                                .filter(permanent -> offered.contains(permanent.getId())
+                                        && predicateEvaluationService.matchesPermanentPredicate(
+                                        gameData, permanent, quality.filter()))
+                                .map(Permanent::getId)
+                                .toList();
+                        if (!having.isEmpty()) {
+                            choices.add(new Offer(playerId, having, sourceName + verb + quality.label()
+                                    + " you control (" + choose.label() + ")."));
+                        }
+                    }
+                } else if (!offered.isEmpty()) {
                     choices.add(choose.chosenByEach()
                             ? new Offer(playerId, offered, sourceName + verb + choose.label()
                             + (amongAll ? "." : " you control."))
@@ -257,8 +274,11 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         List<UUID> chosen = new ArrayList<>(chosenBefore);
         for (int i = 0; i < choices.size(); i++) {
             Offer offer = choices.get(i);
+            // A permanent chosen for one quality is no option for the next where each is chosen once (CR 700.8b).
+            boolean offeredOnce = choose.chosenByEach() && choose.eachChoice().offeredOnce();
             List<UUID> offered = offer.permanentIds().stream()
                     .filter(id -> gameQueryService.findPermanentById(gameData, id) != null)
+                    .filter(id -> !offeredOnce || !chosen.contains(id))
                     .toList();
             int most = maximum == null ? offered.size() : Math.min(maximum, offered.size());
             int least = Math.min(Math.max(0, minimum), most);

@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({GlobalRuin.class, Forest.class, Island.class, Mountain.class, CoastalTower.class,
@@ -36,25 +34,26 @@ class GlobalRuinTest extends BaseCardTest {
         harness.castFromHand(player1, globalRuin, "{4}{W}");
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(firstChoice).isNotNull();
         assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
-        assertThat(firstChoice.validIds()).containsExactly(p1KeptForest.getId(), p1SacrificedForest.getId());
+        assertThat(firstChoice.validPermanentIds()).containsExactly(p1KeptForest.getId(), p1SacrificedForest.getId());
+        assertThat(firstChoice.prompt()).contains("choose a Forest you control");
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(p1KeptForest.getId()));
+        harness.handlePermanentChosen(player1, p1KeptForest.getId());
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(Permanent::getId)
                 .containsExactly(
                         p1KeptForest.getId(), p1SacrificedForest.getId(), p1Island.getId(), p1NonBasicLand.getId());
 
-        PendingInteraction.MultiPermanentChoice secondChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice secondChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(secondChoice).isNotNull();
         assertThat(secondChoice.playerId()).isEqualTo(player2.getId());
-        assertThat(secondChoice.validIds()).containsExactly(p2KeptMountain.getId(), p2SacrificedMountain.getId());
+        assertThat(secondChoice.validPermanentIds()).containsExactly(p2KeptMountain.getId(), p2SacrificedMountain.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(p2KeptMountain.getId()));
+        harness.handlePermanentChosen(player2, p2KeptMountain.getId());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -86,13 +85,13 @@ class GlobalRuinTest extends BaseCardTest {
         harness.castFromHand(player1, globalRuin, "{4}{W}");
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice forestChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice forestChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(forestChoice).isNotNull();
-        assertThat(forestChoice.validIds())
+        assertThat(forestChoice.validPermanentIds())
                 .containsExactly(firstForest.getId(), secondForest.getId(), tropicalIsland.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(tropicalIsland.getId()));
+        harness.handlePermanentChosen(player1, tropicalIsland.getId());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -112,17 +111,17 @@ class GlobalRuinTest extends BaseCardTest {
         harness.castFromHand(player1, new GlobalRuin(), "{4}{W}");
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice islandChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice islandChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(islandChoice).isNotNull();
-        assertThat(islandChoice.validIds()).containsExactly(dual.getId(), otherDual.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(dual.getId()));
+        assertThat(islandChoice.validPermanentIds()).containsExactly(dual.getId(), otherDual.getId());
+        harness.handlePermanentChosen(player1, dual.getId());
 
-        PendingInteraction.MultiPermanentChoice forestChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice forestChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(forestChoice).isNotNull();
-        assertThat(forestChoice.validIds()).containsExactly(forest.getId(), dual.getId(), otherDual.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
+        assertThat(forestChoice.validPermanentIds()).containsExactly(forest.getId(), dual.getId(), otherDual.getId());
+        harness.handlePermanentChosen(player1, forest.getId());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -162,21 +161,21 @@ class GlobalRuinTest extends BaseCardTest {
         harness.castFromHand(player2, globalRuin, "{4}{W}");
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(firstChoice).isNotNull();
         assertThat(firstChoice.playerId()).isEqualTo(player2.getId());
-        assertThat(firstChoice.validIds()).containsExactly(player2Forest.getId(), player2OtherForest.getId());
+        assertThat(firstChoice.validPermanentIds()).containsExactly(player2Forest.getId(), player2OtherForest.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(player2Forest.getId()));
+        harness.handlePermanentChosen(player2, player2Forest.getId());
 
-        PendingInteraction.MultiPermanentChoice secondChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice secondChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(secondChoice).isNotNull();
         assertThat(secondChoice.playerId()).isEqualTo(player1.getId());
-        assertThat(secondChoice.validIds()).containsExactly(player1Mountain.getId(), player1OtherMountain.getId());
+        assertThat(secondChoice.validPermanentIds()).containsExactly(player1Mountain.getId(), player1OtherMountain.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1Mountain.getId()));
+        harness.handlePermanentChosen(player1, player1Mountain.getId());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId()))

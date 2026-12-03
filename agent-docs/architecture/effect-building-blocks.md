@@ -111,7 +111,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   Searing Light; composed, `ChoosePermanentsEffect.eachChoosesOne` (each picks one they control, one CHOOSE step) or `.eachChoosesOneOf`
   (each among all the candidates; `.startingWith(...)` for "starting with you / the next opponent", `.eachMayChooseNone()`), or several of
   their own each (`.eachChooses(players, n, ...)`, `n` a `DynamicAmount` such as `LeastAmongPlayers(...)` for Balance's "as many as the
-  player with the fewest", `.eachChoosesUpTo`, `.eachChoosesAnyNumber`, `.withTotalPowerAtMost(n)`), then the verb over
+  player with the fewest", `.eachChoosesUpTo`, `.eachChoosesAnyNumber`, `.withTotalPowerAtMost(n)`), or one of their own for each quality (`.eachChoosesOneOfEach` /
+  `.eachChoosesUpToOneOfEach` with `Each.ofSubtypes(...)`, `.offeringEachOnce()`: Global Ruin, Planar Overlay, Stick Together), then the verb over
   `thisWay(CHOOSE)`, or "the rest" over `except(set, thisWay(CHOOSE))` (`SacrificeSelfEffect` sacrifices such a set, each by its controller), and `EachPlayerMayEffect` (each says yes or no, then X once over `acceptedPlayers()`; "each who doesn't" a later step over
   `except(players, acceptedPlayers())`, "for each who did" `PlayerCount(acceptedPlayers())`; only those who could do X as deciders,
   `matching(eachPlayer(), new PlayerCanBeMadeToDiscardPredicate())`, CR 608.2d). An "X or Y" offer to each opponent whose "who didn't"
@@ -390,7 +391,7 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   "target player [verb]s a card from their graveyard" is `cardsInGraveyards(targetPlayer(), filter)` (it declares the target) with
   `.by(targetPlayerDeclaredElsewhere())`, "that player may ..." `upTo` 1, and "if they don't" `NotCondition(HappenedThisWay.exiled())`
   after the verb (Gravestorm, Web of Inertia; entry 16 C25);
-  `ChoosePermanentsEffect` (`exactly`, `upTo`, `anyNumber`, `atRandom`, `chosenBy(player)`, `oneForEach`, `eachChoosesOne`, `eachChoosesOneOf` (`startingWith`, `eachMayChooseNone`), `eachChooses` / `eachChoosesUpTo` / `eachChoosesAnyNumber`, `withTotalPowerAtMost`, `forEachVote`, `toSacrifice()`
+  `ChoosePermanentsEffect` (`exactly`, `upTo`, `anyNumber`, `atRandom`, `chosenBy(player)`, `oneForEach`, `eachChoosesOne`, `eachChoosesOneOf` (`startingWith`, `eachMayChooseNone`), `eachChooses` / `eachChoosesUpTo` / `eachChoosesAnyNumber`, `eachChoosesOneOfEach` / `eachChoosesUpToOneOfEach` (`offeringEachOnce`), `withTotalPowerAtMost`, `forEachVote`, `toSacrifice()`
   (only candidates the chooser could sacrifice, CR 608.2d, 701.21a; a `MayEffect` it leads isn't asked when none could be,
   `ChoosePermanentsEffectHandler.couldSacrificeAny`), `toBeSacrificedBy(player)` (another player chooses which of their
   permanents `player` sacrifices, "a land of an opponent's choice"), `thatCanBeAttachedTo` / `thatCanHost`,

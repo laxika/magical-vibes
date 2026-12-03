@@ -162,8 +162,6 @@ public class MultiPermanentChoiceHandlerService {
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .ChooseKeptPermanentOfEachTypeThenSacrificeRestEffectHandler keepOneOfEachTypeHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .EachPlayerChoosesPartyThenSacrificesRestEffectHandler eachPlayerChoosesPartyHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
             .ChooseCreatureForEachPlayerThenSacrificeNonsharingCreaturesEffectHandler winnowingHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .DestroyUpToOneNonbasicLandPerPlayerThenSearchEffectHandler
@@ -182,11 +180,6 @@ public class MultiPermanentChoiceHandlerService {
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentEffectHandler
             targetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .EachPlayerChoosesLandOfEachBasicTypeThenSacrificeRestEffectHandler eachPlayerChoosesLandOfEachBasicTypeHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .EachPlayerChoosesLandOfEachBasicTypeThenReturnToHandEffectHandler
-            eachPlayerChoosesLandOfEachBasicTypeThenReturnToHandHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .EachPlayerChoosesNonlandPermanentAndPutCounterEffectHandler
             eachPlayerChoosesNonlandPermanentAndPutCounterHandler;
@@ -342,8 +335,6 @@ public class MultiPermanentChoiceHandlerService {
                 || context instanceof MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice
                 || context instanceof MultiPermanentChoiceContext.KeepOneOfEachTypeChoice
                 || context instanceof MultiPermanentChoiceContext.EachPlayerChoosesCreaturePutsVowCounterChoice
-                || context instanceof MultiPermanentChoiceContext.EachPlayerChoosesLandOfEachBasicTypeChoice
-                || context instanceof MultiPermanentChoiceContext.EachPlayerChoosesLandOfEachBasicTypeThenReturnToHandChoice
                 || context instanceof MultiPermanentChoiceContext.EachPlayerChoosesNonlandPermanentAndPutCounterChoice
                 || context instanceof MultiPermanentChoiceContext.ObjectVoteChoice vote && !vote.upToOne()
                 || context instanceof MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice
@@ -772,10 +763,6 @@ public class MultiPermanentChoiceHandlerService {
             handleStaticOrbUntap(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.ExileTetraviteTokensPutCountersOnSource ctx) {
             handleExileTetraviteTokensPutCountersOnSource(gameData, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.EachPlayerChoosesLandOfEachBasicTypeChoice ctx) {
-            handleEachPlayerChoosesLandOfEachBasicTypeChoice(gameData, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.EachPlayerChoosesLandOfEachBasicTypeThenReturnToHandChoice ctx) {
-            handleEachPlayerChoosesLandOfEachBasicTypeThenReturnToHandChoice(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.EachPlayerChoosesNonlandPermanentAndPutCounterChoice ctx) {
             handleEachPlayerChoosesNonlandPermanentAndPutCounter(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.RaidingPartyTapChoice ctx) {
@@ -1332,8 +1319,7 @@ public class MultiPermanentChoiceHandlerService {
      * sacrifices one at a time, so only its first sacrifice can still ask). The "keep the chosen,
      * sacrifice the rest" contexts only work out the rest before that sacrifice.
      * {@link MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice} also keeps its picks in
-     * the immutable context. {@link MultiPermanentChoiceContext.EachPlayerChoosesPartyThenSacrificesRestChoice}
-     * and {@link MultiPermanentChoiceContext.WinnowingChoice} keep their kept or chosen creatures in
+     * the immutable context. {@link MultiPermanentChoiceContext.WinnowingChoice} keeps its chosen creatures in
      * the immutable context and only work out the rest before that sacrifice, as does
      * {@link MultiPermanentChoiceContext.KeepOneOfEachTypeChoice}, which logs its "keeps" pick only
      * after the batch's death replacements have been asked. The "keep the chosen, destroy the rest"
@@ -1370,7 +1356,6 @@ public class MultiPermanentChoiceHandlerService {
                 || context instanceof MultiPermanentChoiceContext.TargetPlayerSacrificesCreatureAndPlaneswalker
                 || context instanceof MultiPermanentChoiceContext.EachOpponentSacrificesArtifactAndNonartifactCreature
                 || context instanceof MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice
-                || context instanceof MultiPermanentChoiceContext.EachPlayerChoosesPartyThenSacrificesRestChoice
                 || context instanceof MultiPermanentChoiceContext.WinnowingChoice
                 || context instanceof MultiPermanentChoiceContext.KeepOneOfEachTypeChoice
                 || context instanceof MultiPermanentChoiceContext.DestroyRestChoice
@@ -1440,14 +1425,6 @@ public class MultiPermanentChoiceHandlerService {
             }
             case MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice ctx -> {
                 eachPlayerSacrificesOneOfEachTypeHandler.completeChoice(gameData, permanentIds, ctx);
-                if (!gameData.interaction.isAwaitingInput()) {
-                    permanentRemovalService.removeOrphanedAuras(gameData);
-                    inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-                }
-                return;
-            }
-            case MultiPermanentChoiceContext.EachPlayerChoosesPartyThenSacrificesRestChoice ctx -> {
-                eachPlayerChoosesPartyHandler.completeChoice(gameData, permanentIds, ctx);
                 if (!gameData.interaction.isAwaitingInput()) {
                     permanentRemovalService.removeOrphanedAuras(gameData);
                     inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
@@ -2262,32 +2239,6 @@ public class MultiPermanentChoiceHandlerService {
             return;
         }
 
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private void handleEachPlayerChoosesLandOfEachBasicTypeChoice(
-            GameData gameData, List<UUID> permanentIds,
-            MultiPermanentChoiceContext.EachPlayerChoosesLandOfEachBasicTypeChoice context) {
-        eachPlayerChoosesLandOfEachBasicTypeHandler.completeChoice(gameData, permanentIds, context);
-
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-
-        permanentRemovalService.removeOrphanedAuras(gameData);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleEachPlayerChoosesLandOfEachBasicTypeThenReturnToHandChoice(
-            GameData gameData, List<UUID> permanentIds,
-            MultiPermanentChoiceContext.EachPlayerChoosesLandOfEachBasicTypeThenReturnToHandChoice context) {
-        eachPlayerChoosesLandOfEachBasicTypeThenReturnToHandHandler.completeChoice(gameData, permanentIds, context);
-
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-
-        permanentRemovalService.removeOrphanedAuras(gameData);
         inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 

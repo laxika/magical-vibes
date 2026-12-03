@@ -841,17 +841,6 @@ public sealed interface MultiPermanentChoiceContext {
             implements MultiPermanentChoiceContext {
     }
 
-    /** Carries one player's optional party-role choice until the next role or final sacrifice. */
-    record EachPlayerChoosesPartyThenSacrificesRestChoice(
-            List<UUID> playerIds, int playerIndex, int roleIndex, List<UUID> keptIds,
-            String sourceName) implements MultiPermanentChoiceContext {
-
-        public EachPlayerChoosesPartyThenSacrificesRestChoice {
-            playerIds = List.copyOf(playerIds);
-            keptIds = List.copyOf(keptIds);
-        }
-    }
-
     /**
      * Winnowing: the spell's controller chose a creature for the player at {@code playerIndex}.
      * The choices are retained by player so every player's other non-sharing creatures can be
@@ -895,32 +884,6 @@ public sealed interface MultiPermanentChoiceContext {
             currentPlayerIds = java.util.List.copyOf(currentPlayerIds);
           }
       }
-
-    /**
-     * Global Ruin: the current player chose a land for the current basic land type. The kept
-     * permanent IDs accumulate across all players and type passes until the remaining lands are
-     * sacrificed.
-     */
-    record EachPlayerChoosesLandOfEachBasicTypeChoice(java.util.List<UUID> playerIds, int playerIndex,
-                                                      int typeIndex, java.util.List<UUID> keptIds,
-                                                      String sourceName)
-            implements MultiPermanentChoiceContext {
-        public EachPlayerChoosesLandOfEachBasicTypeChoice {
-            playerIds = java.util.List.copyOf(playerIds);
-            keptIds = java.util.List.copyOf(keptIds);
-        }
-    }
-
-    /** Planar Overlay: the current player chose a land for the current basic land type. */
-    record EachPlayerChoosesLandOfEachBasicTypeThenReturnToHandChoice(
-            java.util.List<UUID> playerIds, int playerIndex, int typeIndex,
-            java.util.List<UUID> selectedIds, String sourceName)
-            implements MultiPermanentChoiceContext {
-        public EachPlayerChoosesLandOfEachBasicTypeThenReturnToHandChoice {
-            playerIds = java.util.List.copyOf(playerIds);
-            selectedIds = java.util.List.copyOf(selectedIds);
-        }
-    }
 
     /** Each player chooses a nonland permanent they control to receive a counter. */
     record EachPlayerChoosesNonlandPermanentAndPutCounterChoice(

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,12 +17,14 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import org.junit.jupiter.api.BeforeEach;
@@ -59,6 +62,7 @@ class ChoosePermanentsEffectHandlerTest {
     @Mock private GameLogService gameLogService;
     @Mock private EquipSupport equipSupport;
     @Mock private ValidTargetService validTargetService;
+    @Mock private PredicateEvaluationService predicateEvaluationService;
 
     private ChoosePermanentsEffectHandler handler;
     private GameData gd;
@@ -68,7 +72,8 @@ class ChoosePermanentsEffectHandlerTest {
     @BeforeEach
     void setUp() {
         handler = new ChoosePermanentsEffectHandler(gameQueryService, subjectResolutionService,
-                amountEvaluationService, playerInputService, gameLogService, equipSupport, validTargetService);
+                amountEvaluationService, playerInputService, gameLogService, equipSupport, validTargetService,
+                predicateEvaluationService);
         controllerId = UUID.randomUUID();
         opponentId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", controllerId, "Player1");
@@ -407,6 +412,85 @@ class ChoosePermanentsEffectHandlerTest {
             assertThatThrownBy(() -> handler.validateChoice(gd, List.of(yours.getId(), theirs.getId()), context))
                     .isInstanceOf(IllegalStateException.class);
             handler.validateChoice(gd, List.of(yours.getId(), theirs.getId(), negative.getId()), context);
+        }
+
+        /** Two lands of player1's: {@code yours} a Plains and an Island, {@code yoursToo} only an Island. */
+        private Permanent setUpOneOfEach(ChoosePermanentsEffect effect, Permanent yoursToo) {
+            choose = effect;
+            entry = entry(choose);
+            gd.pendingEffectResolutionEntry = entry;
+            when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates()))
+                    .thenReturn(List.of(yours, yoursToo));
+            when(subjectResolutionService.players(gd, entry, choose, Subjects.eachPlayer()))
+                    .thenReturn(List.of(controllerId, opponentId));
+            when(gameQueryService.findPermanentById(eq(gd), any())).thenAnswer(invocation -> {
+                UUID id = invocation.getArgument(1);
+                return List.of(yours, yoursToo).stream().filter(p -> p.getId().equals(id)).findFirst().orElse(null);
+            });
+            lenient(yours, controllerId);
+            lenient(yoursToo, controllerId);
+            org.mockito.Mockito.lenient().when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), any(),
+                    any())).thenAnswer(invocation -> {
+                Permanent permanent = invocation.getArgument(1);
+                CardSubtype subtype = ((PermanentHasSubtypePredicate) invocation.getArgument(2)).subtype();
+                return subtype == CardSubtype.ISLAND || permanent == yours;
+            });
+            org.mockito.Mockito.lenient().when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(1);
+            return yoursToo;
+        }
+
+        @Test
+        @DisplayName("One of each quality: a quality with one candidate is taken unasked, and a permanent chosen for one"
+                + " quality is offered again for another")
+        void oneOfEachOffersAPermanentAgain() {
+            Permanent island = setUpOneOfEach(ChoosePermanentsEffect.eachChoosesOneOfEach(Subjects.eachPlayer(),
+                    Subjects.allLands(), "a land of each basic land type",
+                    ChoosePermanentsEffect.Each.ofSubtypes(List.of(CardSubtype.PLAINS, CardSubtype.ISLAND))),
+                    land("Island"));
+
+            handler.resolve(gd, entry, choose);
+
+            var islandChoice = (PermanentChoiceContext.RecordChosenPermanents) gd.interaction.permanentChoiceContext();
+            verify(playerInputService).beginPermanentChoice(eq(gd), eq(controllerId),
+                    eq(List.of(yours.getId(), island.getId())), any(PermanentChoiceContext.class),
+                    eq("Demonic Hordes — choose an Island you control (a land of each basic land type)."));
+            assertThat(islandChoice.chosenBefore()).containsExactly(yours.getId());
+            assertThat(handler.completeSingleChoice(gd, yours.getId(), islandChoice)).isFalse();
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(yours.getId());
+        }
+
+        @Test
+        @DisplayName("Up to one of each, each offered once: asked even about one, and what was chosen isn't offered"
+                + " again")
+        void upToOneOfEachOfferedOnce() {
+            Permanent island = setUpOneOfEach(ChoosePermanentsEffect.eachChoosesUpToOneOfEach(Subjects.eachPlayer(),
+                    Subjects.allLands(), "a party",
+                    ChoosePermanentsEffect.Each.ofSubtypes(List.of(CardSubtype.PLAINS, CardSubtype.ISLAND)))
+                    .offeringEachOnce(), land("Island"));
+
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService).beginMultiPermanentChoice(eq(gd), eq(controllerId),
+                    eq(List.of(yours.getId())), eq(1), any(MultiPermanentChoiceContext.ChoosePermanents.class),
+                    eq("Demonic Hordes — you may choose a Plains you control (a party)."));
+            var plainsChoice = new MultiPermanentChoiceContext.ChoosePermanents(choose, 0, List.of(),
+                    List.of(new PermanentChoiceContext.RecordChosenPermanents.Offer(controllerId,
+                            List.of(yours.getId(), island.getId()), "island")));
+            assertThat(handler.completeMultiChoice(gd, List.of(yours.getId()), plainsChoice)).isTrue();
+            verify(playerInputService).beginMultiPermanentChoice(eq(gd), eq(controllerId),
+                    eq(List.of(island.getId())), eq(1), any(MultiPermanentChoiceContext.ChoosePermanents.class),
+                    eq("island"));
+        }
+
+        @Test
+        @DisplayName("One of each quality needs a quality, among a player's own, and only it offers each once")
+        void oneOfEachShape() {
+            assertThatThrownBy(() -> ChoosePermanentsEffect.eachChoosesOneOfEach(Subjects.eachPlayer(),
+                    Subjects.allLands(), "lands")).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> anyCreature().offeringEachOnce()).isInstanceOf(IllegalArgumentException.class);
+            assertThat(ChoosePermanentsEffect.Each.ofSubtypes(List.of(CardSubtype.ISLAND, CardSubtype.CLERIC)))
+                    .extracting(ChoosePermanentsEffect.Each::label).containsExactly("an Island", "a Cleric");
         }
 
         @Test
