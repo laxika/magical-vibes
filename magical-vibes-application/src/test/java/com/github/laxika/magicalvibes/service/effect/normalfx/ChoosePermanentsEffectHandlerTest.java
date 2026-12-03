@@ -267,6 +267,26 @@ class ChoosePermanentsEffectHandlerTest {
 
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
                     .containsExactly(theirs.getId(), yours.getId());
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).choices()).containsExactly(
+                    new StepOutcome.Choice(controllerId, theirs.getId()),
+                    new StepOutcome.Choice(opponentId, yours.getId()));
+        }
+
+        @Test
+        @DisplayName("A permanent two players choose is chosen once, and kept as each player's choice")
+        void samePermanentChosenTwiceKeepsBothChoices() {
+            resolve(anyCreature(), List.of(controllerId, opponentId));
+            var first = (PermanentChoiceContext.RecordChosenPermanents) gd.interaction.permanentChoiceContext();
+
+            assertThat(handler.completeSingleChoice(gd, theirs.getId(), first)).isTrue();
+            var second = (PermanentChoiceContext.RecordChosenPermanents) gd.interaction.permanentChoiceContext();
+            assertThat(second.chooserId()).isEqualTo(opponentId);
+            assertThat(handler.completeSingleChoice(gd, theirs.getId(), second)).isFalse();
+
+            var outcome = entry.getResolutionResults().outcome(StepKind.CHOOSE);
+            assertThat(outcome.objectIds()).containsExactly(theirs.getId());
+            assertThat(outcome.timesChosen(theirs.getId())).isEqualTo(2);
+            assertThat(outcome.timesChosen(yours.getId())).isZero();
         }
 
         @Test
@@ -294,7 +314,7 @@ class ChoosePermanentsEffectHandlerTest {
                     argThat(context -> context instanceof MultiPermanentChoiceContext.ChoosePermanents choice
                             && choice.minimum() == 0 && choice.laterChoices().size() == 1),
                     anyString());
-            var context = new MultiPermanentChoiceContext.ChoosePermanents(choose, 0, List.of(),
+            var context = new MultiPermanentChoiceContext.ChoosePermanents(choose, 0, controllerId, List.of(),
                     List.of(new PermanentChoiceContext.RecordChosenPermanents.Offer(opponentId,
                             List.of(theirs.getId()), "choose")));
             assertThat(handler.completeMultiChoice(gd, List.of(), context)).isTrue();
@@ -302,7 +322,7 @@ class ChoosePermanentsEffectHandlerTest {
                     eq(List.of(theirs.getId())), eq(1), any(MultiPermanentChoiceContext.ChoosePermanents.class),
                     anyString());
 
-            var last = new MultiPermanentChoiceContext.ChoosePermanents(choose, 0, List.of(), List.of());
+            var last = new MultiPermanentChoiceContext.ChoosePermanents(choose, 0, opponentId, List.of(), List.of());
             assertThat(handler.completeMultiChoice(gd, List.of(theirs.getId()), last)).isFalse();
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
                     .containsExactly(theirs.getId());
@@ -454,7 +474,7 @@ class ChoosePermanentsEffectHandlerTest {
             verify(playerInputService).beginPermanentChoice(eq(gd), eq(controllerId),
                     eq(List.of(yours.getId(), island.getId())), any(PermanentChoiceContext.class),
                     eq("Demonic Hordes — choose an Island you control (a land of each basic land type)."));
-            assertThat(islandChoice.chosenBefore()).containsExactly(yours.getId());
+            assertThat(islandChoice.chosenBefore()).containsExactly(new StepOutcome.Choice(controllerId, yours.getId()));
             assertThat(handler.completeSingleChoice(gd, yours.getId(), islandChoice)).isFalse();
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
                     .containsExactly(yours.getId());
@@ -474,7 +494,7 @@ class ChoosePermanentsEffectHandlerTest {
             verify(playerInputService).beginMultiPermanentChoice(eq(gd), eq(controllerId),
                     eq(List.of(yours.getId())), eq(1), any(MultiPermanentChoiceContext.ChoosePermanents.class),
                     eq("Demonic Hordes — you may choose a Plains you control (a party)."));
-            var plainsChoice = new MultiPermanentChoiceContext.ChoosePermanents(choose, 0, List.of(),
+            var plainsChoice = new MultiPermanentChoiceContext.ChoosePermanents(choose, 0, controllerId, List.of(),
                     List.of(new PermanentChoiceContext.RecordChosenPermanents.Offer(controllerId,
                             List.of(yours.getId(), island.getId()), "island")));
             assertThat(handler.completeMultiChoice(gd, List.of(yours.getId()), plainsChoice)).isTrue();

@@ -273,7 +273,6 @@ public class PermanentChoiceBattlefieldHandlerService {
     private final com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerChoosesCreatureToLeftThenCreatesMenaceCopyEffectHandler eachPlayerChoosesCreatureToLeftThenCreatesMenaceCopyEffectHandler;
 
 
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.EachOpponentChoosesGreatestPowerCreatureToExileThenDealsPowerDamageEffectHandler olorinSearingLightEffectHandler;
 
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.EachOpponentChoosesCreatureCreateTokenCopyWithTotalPowerToughnessEffectHandler benthicAnomalyEffectHandler;
@@ -749,15 +748,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
-    public void handleEachOpponentChoosesGreatestPowerCreatureToExileThenDealsPowerDamage(
-            GameData gameData, UUID permanentId,
-            PermanentChoiceContext.EachOpponentChoosesGreatestPowerCreatureToExileThenDealsPowerDamage context) {
-        olorinSearingLightEffectHandler.completeChoice(gameData, permanentId, context);
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
 
     public void handleEachOpponentChoosesCreatureForTokenCopy(GameData gameData, UUID permanentId,
             PermanentChoiceContext.EachOpponentChoosesCreatureForTokenCopy context) {

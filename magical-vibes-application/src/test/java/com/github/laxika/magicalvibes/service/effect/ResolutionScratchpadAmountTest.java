@@ -266,6 +266,62 @@ class ResolutionScratchpadAmountTest {
     }
 
     @Test
+    @DisplayName("Times chosen counts each player's choice of the permanent the amount is evaluated against")
+    void timesChosenCountsEachChoiceOfThePermanent() {
+        com.github.laxika.magicalvibes.model.Permanent twice =
+                new com.github.laxika.magicalvibes.model.Permanent(new Card());
+        com.github.laxika.magicalvibes.model.Permanent once =
+                new com.github.laxika.magicalvibes.model.Permanent(new Card());
+        com.github.laxika.magicalvibes.model.Permanent unchosen =
+                new com.github.laxika.magicalvibes.model.Permanent(new Card());
+        UUID opponentId = UUID.randomUUID();
+        entry.recordStep(StepKind.CHOOSE, StepOutcome.ofChoices(List.of(
+                new StepOutcome.Choice(controllerId, twice.getId()),
+                new StepOutcome.Choice(opponentId, twice.getId()),
+                new StepOutcome.Choice(opponentId, once.getId())), List.of(controllerId)));
+
+        assertThat(timesChosen(twice)).isEqualTo(2);
+        assertThat(timesChosen(once)).isEqualTo(1);
+        assertThat(timesChosen(unchosen)).isZero();
+        assertThat(evaluate(AmountThisWay.timesChosen())).isZero();
+    }
+
+    @Test
+    @DisplayName("A permanent one player chose is chosen once")
+    void timesChosenOfOneChooserIsOne() {
+        com.github.laxika.magicalvibes.model.Permanent chosen =
+                new com.github.laxika.magicalvibes.model.Permanent(new Card());
+        entry.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(List.of(chosen.getId()), List.of(controllerId)));
+
+        assertThat(timesChosen(chosen)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Two choice outcomes added together keep every choice")
+    void choicesAddUp() {
+        UUID permanentId = UUID.randomUUID();
+        UUID opponentId = UUID.randomUUID();
+        StepOutcome added = StepOutcome.ofChoices(List.of(new StepOutcome.Choice(controllerId, permanentId)),
+                List.of()).plus(StepOutcome.ofChoices(List.of(new StepOutcome.Choice(opponentId, permanentId)),
+                List.of()));
+
+        assertThat(added.choices()).extracting(StepOutcome.Choice::chooserId).containsExactly(controllerId, opponentId);
+        assertThat(added.timesChosen(permanentId)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Only a choice step counts how many times a permanent was chosen")
+    void timesChosenOfAnotherKindIsRefused() {
+        assertThatThrownBy(() -> new AmountThisWay(StepKind.EXILE, AmountThisWay.Stat.TIMES_CHOSEN))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private int timesChosen(com.github.laxika.magicalvibes.model.Permanent permanent) {
+        return amountEvaluationService.evaluate(gd, AmountThisWay.timesChosen(),
+                AmountContext.forStackEntry(entry, permanent));
+    }
+
+    @Test
     @DisplayName("A discard step counts the discarded cards matching a filter and totals their power")
     void discardStepIsReadAsCards() {
         Card land = new Card();

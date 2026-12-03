@@ -9,9 +9,8 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -19,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class EyeOfDoomTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Each player in turn chooses any player's nonland permanent, then the doom counters are put together")
     void eachPlayerCanChooseAnyPlayersNonlandPermanentForDoomCounter() {
         Permanent player1Chosen = harness.addToBattlefieldAndReturn(player1, new FogBank());
         Permanent player1Other = harness.addToBattlefieldAndReturn(player1, new FogBank());
@@ -27,26 +27,25 @@ class EyeOfDoomTest extends BaseCardTest {
         Permanent player2Other = harness.addToBattlefieldAndReturn(player2, new FogBank());
         harness.addToBattlefield(player2, new Forest());
 
-        harness.castFromHand(player1, new EyeOfDoom(), "{4}");
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        castEye();
 
         Permanent eye = findPermanent(player1, "Eye of Doom");
-        PendingInteraction.MultiPermanentChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
         assertThat(firstChoice.validIds()).containsExactlyInAnyOrder(
                 eye.getId(), player1Chosen.getId(), player1Other.getId(), player2Chosen.getId(), player2Other.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(player2Chosen.getId()));
+        harness.handlePermanentChosen(player1, player2Chosen.getId());
         assertThat(player2Chosen.getCounterCount(CounterType.DOOM)).isZero();
 
-        PendingInteraction.MultiPermanentChoice secondChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice secondChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(secondChoice.playerId()).isEqualTo(player2.getId());
-        assertThat(secondChoice.validIds()).containsExactlyInAnyOrder(eye.getId(), player1Chosen.getId(), player1Other.getId(), player2Chosen.getId(), player2Other.getId());
+        assertThat(secondChoice.validIds()).containsExactlyInAnyOrder(
+                eye.getId(), player1Chosen.getId(), player1Other.getId(), player2Chosen.getId(), player2Other.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(player1Chosen.getId()));
+        harness.handlePermanentChosen(player2, player1Chosen.getId());
 
         assertThat(player1Chosen.getCounterCount(CounterType.DOOM)).isEqualTo(1);
         assertThat(player2Chosen.getCounterCount(CounterType.DOOM)).isEqualTo(1);
@@ -55,6 +54,7 @@ class EyeOfDoomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Sacrificing it destroys every permanent with a doom counter")
     void sacrificeAbilityDestroysEveryPermanentWithDoomCounter() {
         Permanent eye = harness.addToBattlefieldAndReturn(player1, new EyeOfDoom());
         eye.setSummoningSick(false);
@@ -75,31 +75,32 @@ class EyeOfDoomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A permanent both players choose gets a doom counter from each (ruling)")
     void bothPlayersCanChooseTheSamePermanent() {
         Permanent chosen = harness.addToBattlefieldAndReturn(player1, new FogBank());
-        harness.addToBattlefield(player2, new FogBank());
-        harness.castFromHand(player1, new EyeOfDoom(), "{4}");
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        Permanent other = harness.addToBattlefieldAndReturn(player2, new FogBank());
+        castEye();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player1, chosen.getId());
         assertThat(chosen.getCounterCount(CounterType.DOOM)).isZero();
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player2, chosen.getId());
 
         assertThat(chosen.getCounterCount(CounterType.DOOM)).isEqualTo(2);
+        assertThat(other.getCounterCount(CounterType.DOOM)).isZero();
+        assertThat(findPermanent(player1, "Eye of Doom").getCounterCount(CounterType.DOOM)).isZero();
     }
 
     @Test
+    @DisplayName("With the Eye the only nonland permanent, each player chooses it unasked and it gets two counters")
     void loneEyeReceivesBothCountersWithoutAnInteractiveChoice() {
-        harness.castFromHand(player1, new EyeOfDoom(), "{4}");
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        castEye();
 
         assertThat(findPermanent(player1, "Eye of Doom").getCounterCount(CounterType.DOOM)).isEqualTo(2);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test
+    @DisplayName("A land with a doom counter is destroyed after the sacrifice cost is paid")
     void sacrificeIsPaidBeforeDestructionAndMarkedLandsAreDestroyed() {
         harness.addToBattlefield(player1, new EyeOfDoom());
         Permanent markedLand = harness.addToBattlefieldAndReturn(player2, new Forest());
@@ -115,6 +116,7 @@ class EyeOfDoomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An indestructible permanent survives and keeps its doom counter (ruling)")
     void indestructiblePermanentSurvivesWithItsDoomCounter() {
         harness.addToBattlefield(player1, new EyeOfDoom());
         Permanent ingot = harness.addToBattlefieldAndReturn(player2, new DarksteelIngot());
@@ -127,5 +129,11 @@ class EyeOfDoomTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Eye of Doom");
         harness.assertOnBattlefield(player2, "Darksteel Ingot");
         assertThat(ingot.getCounterCount(CounterType.DOOM)).isEqualTo(1);
+    }
+
+    private void castEye() {
+        harness.castFromHand(player1, new EyeOfDoom(), "{4}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
     }
 }

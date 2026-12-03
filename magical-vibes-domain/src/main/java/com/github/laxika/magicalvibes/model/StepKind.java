@@ -49,7 +49,8 @@ package com.github.laxika.magicalvibes.model;
  *       begun as nothing) put into a hand, unasked or as its pick is answered, each one's entry naming that hand ("if
  *       you didn't put a card into your hand this way", "if it's legendary"); or of a player chosen at random
  *       ({@code ChoosePlayerAtRandomEffect}) or by the controller ({@code ChoosePlayerEffect}), that player; or of
- *       permanents ({@code ChoosePermanentsEffect}): the number chosen, those permanents, their controllers; or of the
+ *       permanents ({@code ChoosePermanentsEffect}): the number chosen, those permanents, their controllers, and
+ *       for several choices made one after another who chose what ({@link StepOutcome#choices()}); or of the
  *       chosen piles of a pile separation ({@code SeparateIntoPilesEffect}): those permanents and their controllers, or
  *       those cards, their owners and each one's {@link StepOutcome#movedCards()} entry;</li>
  *   <li>{@link #PUT_INTO_GRAVEYARD}: the number of exiled cards put into a graveyard ({@code

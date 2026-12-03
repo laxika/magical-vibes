@@ -70,11 +70,13 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
     /**
      * {@code ChoosePermanentsEffect} of exactly one: the chosen permanent becomes the resolving entry's CHOOSE step.
-     * Of one for each of several players or votes, {@code chosenBefore} is what the choices before this one chose and
-     * {@code laterChoices} who makes each choice after it and what it offers.
+     * Of one for each of several players or votes, {@code chooserId} makes this choice, {@code chosenBefore} is who
+     * chose what in the choices before this one and {@code laterChoices} who makes each choice after it and what it
+     * offers.
      */
     record RecordChosenPermanents(com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect effect,
-                                  java.util.List<UUID> chosenBefore,
+                                  UUID chooserId,
+                                  java.util.List<StepOutcome.Choice> chosenBefore,
                                   java.util.List<Offer> laterChoices)
             implements PermanentChoiceContext {
 
@@ -94,7 +96,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
 
         public RecordChosenPermanents(com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect effect) {
-            this(effect, java.util.List.of(), java.util.List.of());
+            this(effect, null, java.util.List.of(), java.util.List.of());
         }
     }
 
@@ -385,23 +387,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             this(choosingPlayerId, sourceCardName, exile, false, sourcePermanentId, sourceCard);
         }
 
-    }
-
-    /**
-     * Olórin's Searing Light: each opponent chooses a greatest-power creature to exile; the creatures chosen so far
-     * ({@code chosenCreatureIds}, by opponent) are exiled together after the last choice.
-     */
-    record EachOpponentChoosesGreatestPowerCreatureToExileThenDealsPowerDamage(
-            StackEntry resolvingEntry,
-            UUID opponentId,
-            List<UUID> remainingOpponentIds,
-            com.github.laxika.magicalvibes.model.condition.Condition damageCondition,
-            Map<UUID, UUID> chosenCreatureIds
-    ) implements PermanentChoiceContext {
-        public EachOpponentChoosesGreatestPowerCreatureToExileThenDealsPowerDamage {
-            remainingOpponentIds = List.copyOf(remainingOpponentIds);
-            chosenCreatureIds = Map.copyOf(chosenCreatureIds);
-        }
     }
 
     /** The controller chooses the opponent who will choose a permanent to exile until the source leaves. */

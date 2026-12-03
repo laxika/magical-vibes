@@ -19,7 +19,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 379 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 377 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
 ledger steps `entry 16 F1` to `entry 16 F5`); and 16 step-10 lines stay on their own records. The retired effect merge
 plan's sibling merges are all done (the last, `TapCreatureCost`, ledger step `entry 16 M16`). One line each: the class or
@@ -81,7 +81,7 @@ The fused record's first half pauses mid-step for a prompt, so it can't be an ea
 - `RevealTopCardMayCastForManaOrPutLandOntoBattlefieldEffect` (Jadzi): "you may cast it by paying {1} rather than paying its mana cost": `CastCardEffect` casts a library card only for free (C9); no alternative-cost form of the library cast.
 - `RevealTopCardMayPlayFreeEffect` (Djinn of Wishes, Leaf-Crowned Elder, Quicksilver Sea; engine-built by the reveal-and-counter record): "play" includes a land, and no step plays a land from a library during a resolution (`CastCardEffect` and `LookAtTopCardsAndMayCastEffect` cast only); playing it is the land play, only on its player's turn with a land play left (CR 305.2, 305.3; Djinn of Wishes' ruling), and Djinn's "if you don't, exile it" would need that play recorded beside CAST. Descendants' Path (a cast) moved to `CastCardEffect` in C9; Yennett's engine-built use (and the `drawIfDeclined` component) went in C17.
 
-#### Each player chooses, then all act (blocked-player-loop) (32)
+#### Each player chooses, then all act (blocked-player-loop) (30)
 
 Each player chooses in its own continuation; unblocked by a generic "each player chooses, then all act" loop (CR 101.4, 608.2e).
 Built so far: `ChoosePermanentsEffect.eachChoosesOne` ("each [player] chooses a [permanent] they control") and, entry 16 C11,
@@ -108,11 +108,16 @@ Selective Obliteration); entry 16 C24, "each player may discard a card" as `Choo
 `playersThisWay(DISCARD)` / `except(eachPlayer(), playersThisWay(DISCARD))` (Mog, Moogle Warrior; Borderland Explorer; The Death of Gwen
 Stacy; Tomb of Annihilation's "unless they discard" onto `eachUnless` + `DiscardCardTypeCost`); entry 16 C33, one of their own for each
 quality as `ChoosePermanentsEffect.eachChoosesOneOfEach` / `.eachChoosesUpToOneOfEach` with `Each.ofSubtypes(...)` (a permanent with
-several qualities offered again for each, or not with `.offeringEachOnce()`: Global Ruin, Planar Overlay, Stick Together). What the rest still need, by shape (each line names its card):
-(a) each chooses one permanent, then a verb the CHOOSE step can't carry yet: a counter per choice, not per permanent (Eye of Doom),
-damage to each player by the power of what they exiled (Ol Rin's Searing Light), a coin flip per player choosing who sacrifices
+several qualities offered again for each, or not with `.offeringEachOnce()`: Global Ruin, Planar Overlay, Stick Together); entry 16 C34,
+the CHOOSE step keeps who chose what (`StepOutcome.choices`; `thisWay(CHOOSE)` still each once), a counter per choice as
+`AmountThisWay.timesChosen()` (Eye of Doom), and damage to each opponent by the power of the creature they exiled as
+`DealDamageEffect.eachEvaluatedFor(AmountThisWay.exiledPower().controlledByYou(), eachOpponent())` after the exile (Ol Rin's Searing
+Light). What the rest still need, by shape (each line names its card):
+(a) each chooses one permanent, then a verb the CHOOSE step can't carry yet: a coin flip per player choosing who sacrifices
 (Goblin Assassin), a candidate set relative to the chooser ("the player to their left", Order of Succession, Caught in a Parallel
-Universe), a copy or reward counted over the choices (Benthic Anomaly, Master of Ceremonies, Human-Time Lord Meta-Crisis);
+Universe), a copy over the choices: the controller's own choice for each opponent copied with the chosen set's total power and
+toughness as a colorless Eldrazi (Benthic Anomaly: two CHOOSE steps, a total over a set, a copy verb), an ordered first-and-second
+choice copied by each chooser with counters on the token they created (Human-Time Lord Meta-Crisis);
 (b) each keeps some of their own, then the rest [verb], where the keep or the verb is still missing: a lasting grant over the chosen
 whose "you" is the spell's controller (Promise of Loyalty), each choosing a different one among those they don't control (Fortunate
 Few), piles separated by
@@ -124,7 +129,8 @@ one-of-each choice that may choose a card again for another quality (Noxious Vap
 entry 16 C25);
 (e) each chooses a quality, then a further choice of their own before the next player starts (Grave Sifter: type, then cards), or a
 quality the C16 type and color choices don't cover, then an act per answer: one of two token options per player
-(The Pit: no per-player mode choice, and each creates the token they chose), a card name per player with a per-player reveal whose hit
+(The Pit: no per-player mode choice, and each creates the token they chose), money, friends or secrets per opponent with rewards
+for that player and you per answer (Master of Ceremonies), a card name per player with a per-player reveal whose hit
 or miss depends on that player's own name (Conundrum Sphinx), and fame or fortune per opponent with acts counted per answer and a
 control change of a creature each fame player controls (Seize the Spotlight);
 (f) an offer per player of a "may" whose answers are acted on together, where a part is still missing: a sacrifice cost filtered
@@ -135,18 +141,16 @@ card drawn this way (Explosion of Riches), and an ante (Rebirth).
 - `DisorientingChoiceEffect`: controllers now decide in APNAP order and the chosen permanents are exiled together after the last answer (ruling, CR 101.4); the handler keeps its own loop.
 - `EachOpponentBlightsEffect`: each opponent chooses and puts its counters before the next chooses (High Perfect Morcant); BlightEffect now takes one player, not each(...).
 - `EachOpponentChoosesCreatureCardFromControllerGraveyardToBattlefieldEffect`: each opponent in turn chooses from the controller's graveyard into one held batch (Rejoin the Fight).
-- `EachOpponentChoosesCreatureCreateTokenCopyWithTotalPowerToughnessEffect`: a choice per opponent, then one of the chosen is copied with their totals (Benthic Anomaly).
-- `EachOpponentChoosesGreatestPowerCreatureToExileThenDealsPowerDamageEffect`: Ol Rin's Searing Light: `eachChoosesOne` + an exile fit; "deals damage to each opponent equal to the power of the creature they exiled" needs a damage step per player reading the last-known power of their own exiled creature.
-- `EachOpponentChoosesMasterOfCeremoniesEffect`: each opponent chooses, then the rewards are counted over the choices (Master of Ceremonies).
+- `EachOpponentChoosesCreatureCreateTokenCopyWithTotalPowerToughnessEffect`: Benthic Anomaly: the controller makes each choice (`oneForEach(eachOpponent(), ...)` fits); left: a second CHOOSE among the first's in one resolution, a total power / toughness amount over the chosen set, and a copy verb over `thisWay(CHOOSE)` that makes it a colorless Eldrazi creature (step 10 copy verb).
+- `EachOpponentChoosesMasterOfCeremoniesEffect`: Master of Ceremonies: each opponent chooses a word (money, friends, secrets), not a permanent and not a vote; needs a per-player word choice read by chooser, then rewards for that player and you per answer (shape (e)).
 - `EachOpponentMaySacrificeMatchingPermanentOrLoseLifeAndControllerDrawsEffect`: Braids: `eachUnless(eachOpponent(), SacrificePermanentCost(shares a card type with it), p -> lose 2 + DrawCardEffect(PlayerCount(p))).payingTogether()` after the may-sacrifice fits once a sacrifice cost can filter by the permanent sacrificed this way: the resolution-time cost reads `PermanentSharesCardTypeWithSourcePermanentPredicate` against the entry's source snapshot (Braids), not its sacrificed one.
 - `EachOpponentMaySearchLibraryForCreatureToBattlefieldEffect`: each opponent is asked before seeing the library and may search and find nothing, then the next; the search queue only knows a searcher by a card taken (CR 701.23a; Boldwyr Heavyweights).
 - `EachOpponentRevealsHandAndExilesCreatureCardEffect`: inserts one revealed-hand choice per opponent (Valki).
 - `EachPlayerChoosesCreaturePutsVowCounterThenSacrificesRestEffect`: Promise of Loyalty: `eachChoosesOne(eachPlayer(), creatures)` + `PutCountersEffect(VOW, thisWay(CHOOSE))` + `SacrificeSelfEffect(except(allCreatures(), thisWay(CHOOSE)), eachPlayer())` fit (C12); "each of those creatures can't attack you or planeswalkers you control for as long as it has a vow counter on it" needs a lasting grant over `thisWay(CHOOSE)` bound to that counter whose "you" is the spell's controller (`GrantStaticEffectToTargetEffect` is target-only, and a granted static reads the creature's controller).
 - `EachPlayerChoosesCreatureToLeftThenCreatesMenaceCopyEffect`: each player chooses from the player to their left, then the copies (Caught in a Parallel Universe).
 - `EachPlayerChoosesDifferentOpponentPermanentThenDestroyRestEffect`: each player keeps a different one, then the rest are destroyed (Fortunate Few).
-- `EachPlayerChoosesNonlandPermanentAndPutCounterEffect`: Eye of Doom: `eachChoosesOneOf` fits the choice, but each player puts a counter on what they chose, so a permanent chosen twice gets two; the CHOOSE step holds each permanent once and `PutCountersEffect` over it puts one.
 - `EachPlayerChoosesOneCardOfEachColorThenDiscardsRestEffect`: Noxious Vapors: `RevealCardsFromHandEffect.hand(eachPlayer())` + `ChooseCardEffect.oneOfEach(...).eachChooses(eachPlayer())` + a discard over the rest fit, but a card of several colors may be chosen for each of its colors (Cataclysm's ruling, by analogy) while every color present must be chosen: the required `oneOfEach` never offers a chosen card again and `upToOneOfEach` lets a color go unchosen.
-- `EachPlayerChoosesOneOrTwoCreaturesCreatesTokenCopyEffect`: each player chooses one or two, then each copies and counts (Human-Time Lord Meta-Crisis).
+- `EachPlayerChoosesOneOrTwoCreaturesCreatesTokenCopyEffect`: Human-Time Lord Meta-Crisis: `StepOutcome.choices` keeps who chose what (C34) but not first from second; left: an ordered one-or-two choice, a token copy created by each chooser of their own first choice, and counters on "the token they created" by their second's power.
 - `EachPlayerChoosesTokenEffect`: each player chooses a token, then all are created (The Pit).
 - `EachPlayerExilesPermanentsOrCardsFromHandEffect`: each player picks among their permanents and hand, then all exiled (Nicol Bolas, Dragon-God; Descent into Madness).
 - `EachPlayerFlipsCoinAndTailsSacrificesCreatureEffect`: Goblin Assassin: each player flips, then each tails player chooses and all sacrifice together; `eachChoosesOne(...).toSacrifice()` fits the second half once a coin flip per player records the tails players as a player subject.

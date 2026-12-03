@@ -597,11 +597,12 @@ public sealed interface MultiPermanentChoiceContext {
 
     /**
      * The choice of a {@code ChoosePermanentsEffect}: at least {@code minimum} of the offered. Of one by each of several
-     * players that may choose none, {@code chosenBefore} is what the choices before this one chose and
-     * {@code laterChoices} who makes each choice after it and what it offers.
+     * players that may choose none, {@code chooserId} makes this choice, {@code chosenBefore} is who chose what in the
+     * choices before this one and {@code laterChoices} who makes each choice after it and what it offers.
      */
     record ChoosePermanents(com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect effect, int minimum,
-                            List<UUID> chosenBefore, List<PermanentChoiceContext.RecordChosenPermanents.Offer> laterChoices)
+                            UUID chooserId, List<StepOutcome.Choice> chosenBefore,
+                            List<PermanentChoiceContext.RecordChosenPermanents.Offer> laterChoices)
             implements MultiPermanentChoiceContext {
 
         public ChoosePermanents {
@@ -610,7 +611,7 @@ public sealed interface MultiPermanentChoiceContext {
         }
 
         public ChoosePermanents(com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect effect, int minimum) {
-            this(effect, minimum, List.of(), List.of());
+            this(effect, minimum, null, List.of(), List.of());
         }
     }
 
@@ -884,17 +885,6 @@ public sealed interface MultiPermanentChoiceContext {
             currentPlayerIds = java.util.List.copyOf(currentPlayerIds);
           }
       }
-
-    /** Each player chooses a nonland permanent they control to receive a counter. */
-    record EachPlayerChoosesNonlandPermanentAndPutCounterChoice(
-            java.util.List<UUID> playerIds, int playerIndex, java.util.List<UUID> chosenIds,
-            CounterType counterType, String sourceName)
-            implements MultiPermanentChoiceContext {
-        public EachPlayerChoosesNonlandPermanentAndPutCounterChoice {
-            playerIds = java.util.List.copyOf(playerIds);
-            chosenIds = java.util.List.copyOf(chosenIds);
-        }
-    }
 
     /** Human—Time Lord Meta-Crisis: each player chooses one or two creatures for an ordered copy. */
     record EachPlayerChoosesOneOrTwoCreaturesCreatesTokenCopyChoice(

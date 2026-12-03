@@ -265,20 +265,20 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
      * One choice after another, each of as many of the offered permanents as the effect's minimum and maximum allow;
      * returns whether a player is asked. A player with no more candidates than they must choose chooses them all
      * unasked; one who may choose fewer is asked even about one. What is chosen is recorded once the last choice is
-     * made.
+     * made, with who chose what ({@link StepOutcome#choices()}).
      */
     private boolean askForEach(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose,
-                               List<UUID> chosenBefore, List<Offer> choices) {
+                               List<StepOutcome.Choice> chosenBefore, List<Offer> choices) {
         int minimum = bound(gameData, entry, choose.minimum());
         Integer maximum = choose.maximum() == null ? null : bound(gameData, entry, choose.maximum());
-        List<UUID> chosen = new ArrayList<>(chosenBefore);
+        List<StepOutcome.Choice> chosen = new ArrayList<>(chosenBefore);
         for (int i = 0; i < choices.size(); i++) {
             Offer offer = choices.get(i);
             // A permanent chosen for one quality is no option for the next where each is chosen once (CR 700.8b).
             boolean offeredOnce = choose.chosenByEach() && choose.eachChoice().offeredOnce();
             List<UUID> offered = offer.permanentIds().stream()
                     .filter(id -> gameQueryService.findPermanentById(gameData, id) != null)
-                    .filter(id -> !offeredOnce || !chosen.contains(id))
+                    .filter(id -> !offeredOnce || chosen.stream().noneMatch(choice -> choice.objectId().equals(id)))
                     .toList();
             int most = maximum == null ? offered.size() : Math.min(maximum, offered.size());
             int least = Math.min(Math.max(0, minimum), most);
@@ -286,22 +286,28 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                 continue;
             }
             if (least == offered.size()) {
-                chosen.addAll(offered);
+                offered.forEach(id -> chosen.add(new StepOutcome.Choice(offer.chooserId(), id)));
                 continue;
             }
             List<Offer> later = List.copyOf(choices.subList(i + 1, choices.size()));
             if (least != 1 || most != 1 || choose.totalPowerAtMost() != null) {
                 playerInputService.beginMultiPermanentChoice(gameData, offer.chooserId(), offered, most,
-                        new MultiPermanentChoiceContext.ChoosePermanents(choose, least, List.copyOf(chosen), later),
+                        new MultiPermanentChoiceContext.ChoosePermanents(choose, least, offer.chooserId(),
+                                List.copyOf(chosen), later),
                         offer.prompt());
                 return true;
             }
-            var next = new PermanentChoiceContext.RecordChosenPermanents(choose, List.copyOf(chosen), later);
+            var next = new PermanentChoiceContext.RecordChosenPermanents(choose, offer.chooserId(),
+                    List.copyOf(chosen), later);
             gameData.interaction.setPermanentChoiceContext(next);
             playerInputService.beginPermanentChoice(gameData, offer.chooserId(), offered, next, offer.prompt());
             return true;
         }
-        record(gameData, entry, choose, present(gameData, chosen));
+        List<StepOutcome.Choice> made = chosen.stream()
+                .filter(choice -> gameQueryService.findPermanentById(gameData, choice.objectId()) != null)
+                .toList();
+        record(gameData, entry, choose, present(gameData, made.stream().map(StepOutcome.Choice::objectId).toList()),
+                made);
         return false;
     }
 
@@ -318,8 +324,8 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
             completeChoice(gameData, List.of(chosenId), context.effect());
             return false;
         }
-        List<UUID> chosen = new ArrayList<>(context.chosenBefore());
-        chosen.add(chosenId);
+        List<StepOutcome.Choice> chosen = new ArrayList<>(context.chosenBefore());
+        chosen.add(new StepOutcome.Choice(context.chooserId(), chosenId));
         return askForEach(gameData, gameData.pendingEffectResolutionEntry, context.effect(), chosen,
                 context.laterChoices());
     }
@@ -334,8 +340,8 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
             completeChoice(gameData, chosenIds, context.effect());
             return false;
         }
-        List<UUID> chosen = new ArrayList<>(context.chosenBefore());
-        chosen.addAll(chosenIds);
+        List<StepOutcome.Choice> chosen = new ArrayList<>(context.chosenBefore());
+        chosenIds.forEach(id -> chosen.add(new StepOutcome.Choice(context.chooserId(), id)));
         return askForEach(gameData, gameData.pendingEffectResolutionEntry, context.effect(), chosen,
                 context.laterChoices());
     }
@@ -431,6 +437,15 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
     }
 
     private void record(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose, List<Permanent> chosen) {
+        record(gameData, entry, choose, chosen, List.of());
+    }
+
+    /**
+     * Records {@code chosen} as the CHOOSE step; {@code choices}, who chose what when several choices were made one
+     * after another (a permanent two players chose in it twice), empty for one choice.
+     */
+    private void record(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose, List<Permanent> chosen,
+                        List<StepOutcome.Choice> choices) {
         UUID chooserId = chooserId(gameData, entry, choose);
         String chooser = gameData.playerIdToName.get(chooserId != null ? chooserId : entry.getControllerId());
         if (chosen.isEmpty()) {
@@ -460,8 +475,9 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
             }
         }
         gameLogService.append(gameData, log.text(".").build());
-        entry.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(
-                chosen.stream().map(Permanent::getId).toList(), controllers));
+        entry.recordStep(StepKind.CHOOSE, choices.isEmpty()
+                ? StepOutcome.ofObjects(chosen.stream().map(Permanent::getId).toList(), controllers)
+                : StepOutcome.ofChoices(choices, controllers));
         if (choose.keptAs() != null) {
             Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
             if (source != null) {

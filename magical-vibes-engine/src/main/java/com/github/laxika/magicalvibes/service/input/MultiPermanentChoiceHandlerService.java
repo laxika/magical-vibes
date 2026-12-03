@@ -181,9 +181,6 @@ public class MultiPermanentChoiceHandlerService {
             .TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentEffectHandler
             targetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .EachPlayerChoosesNonlandPermanentAndPutCounterEffectHandler
-            eachPlayerChoosesNonlandPermanentAndPutCounterHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
             .ChooseLandOfEachBasicTypeThenDestroyEffectHandler chooseLandOfEachBasicTypeThenDestroyHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .EachPlayerChoosesDifferentOpponentPermanentThenDestroyRestEffectHandler
@@ -335,7 +332,6 @@ public class MultiPermanentChoiceHandlerService {
                 || context instanceof MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice
                 || context instanceof MultiPermanentChoiceContext.KeepOneOfEachTypeChoice
                 || context instanceof MultiPermanentChoiceContext.EachPlayerChoosesCreaturePutsVowCounterChoice
-                || context instanceof MultiPermanentChoiceContext.EachPlayerChoosesNonlandPermanentAndPutCounterChoice
                 || context instanceof MultiPermanentChoiceContext.ObjectVoteChoice vote && !vote.upToOne()
                 || context instanceof MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice
                 || context instanceof MultiPermanentChoiceContext.EachPlayerChoosesDifferentOpponentPermanentThenDestroyRest)
@@ -763,8 +759,6 @@ public class MultiPermanentChoiceHandlerService {
             handleStaticOrbUntap(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.ExileTetraviteTokensPutCountersOnSource ctx) {
             handleExileTetraviteTokensPutCountersOnSource(gameData, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.EachPlayerChoosesNonlandPermanentAndPutCounterChoice ctx) {
-            handleEachPlayerChoosesNonlandPermanentAndPutCounter(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.RaidingPartyTapChoice ctx) {
             handleRaidingPartyTapChoice(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.RaidingPartyPlainsChoice ctx) {
@@ -2234,18 +2228,6 @@ public class MultiPermanentChoiceHandlerService {
             List<UUID> permanentIds,
             MultiPermanentChoiceContext.DestroyUpToOneNonbasicLandPerPlayerChoice context) {
         destroyUpToOneNonbasicLandPerPlayerThenSearchHandler.completeChoice(gameData, permanentIds, context);
-
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private void handleEachPlayerChoosesNonlandPermanentAndPutCounter(
-            GameData gameData, List<UUID> permanentIds,
-            MultiPermanentChoiceContext.EachPlayerChoosesNonlandPermanentAndPutCounterChoice context) {
-        eachPlayerChoosesNonlandPermanentAndPutCounterHandler.completeChoice(gameData, permanentIds, context);
 
         if (gameData.interaction.isAwaitingInput()) {
             return;

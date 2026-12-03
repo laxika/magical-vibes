@@ -35,11 +35,23 @@ import java.util.UUID;
  *                       empty for every other step
  * @param manaByColor    for a mana payment step, how much of the mana paid was of each type ("for each {B} or {R}
  *                       spent this way"); empty for every other step
+ * @param choices        for a choice step several players made ("each player chooses a nonland permanent"), who chose
+ *                       what, one per choice in the order they were made, so a permanent two players chose is in it
+ *                       twice while {@code objectIds} holds it once; empty for every other step
  */
 public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds, List<MovedCard> movedCards,
                           List<LastKnownCardStats> lastKnownCards, List<LastKnownCardStats> lastKnownPermanents,
                           int fromHand, Map<UUID, Integer> amountByPlayer, List<Vote> votes,
-                          Map<ManaColor, Integer> manaByColor) {
+                          Map<ManaColor, Integer> manaByColor, List<Choice> choices) {
+
+    /** One player's choice of one object in a choice step several players made. */
+    public record Choice(UUID chooserId, UUID objectId) {
+
+        public Choice {
+            Objects.requireNonNull(chooserId, "chooserId");
+            Objects.requireNonNull(objectId, "objectId");
+        }
+    }
 
     /**
      * One vote of a vote step: {@code voterId} chose {@code choice}, one of the options the vote listed (CR 701.38b). A
@@ -83,6 +95,16 @@ public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds
         amountByPlayer = amountByPlayer == null ? Map.of() : Map.copyOf(amountByPlayer);
         votes = votes == null ? List.of() : List.copyOf(votes);
         manaByColor = manaByColor == null ? Map.of() : Map.copyOf(manaByColor);
+        choices = choices == null ? List.of() : List.copyOf(choices);
+    }
+
+    /** An outcome that recorded no choice by chooser. */
+    public StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds, List<MovedCard> movedCards,
+                       List<LastKnownCardStats> lastKnownCards, List<LastKnownCardStats> lastKnownPermanents,
+                       int fromHand, Map<UUID, Integer> amountByPlayer, List<Vote> votes,
+                       Map<ManaColor, Integer> manaByColor) {
+        this(amount, objectIds, playerIds, movedCards, lastKnownCards, lastKnownPermanents, fromHand, amountByPlayer,
+                votes, manaByColor, List.of());
     }
 
     /** An outcome that recorded no mana by type. */
@@ -190,6 +212,30 @@ public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds
         return new StepOutcome(votes.size(), List.of(), voters, List.of(), List.of(), List.of(), 0, Map.of(), votes);
     }
 
+    /**
+     * A choice step several players made: the objects chosen, each once in the order first chosen, the players who
+     * controlled them, and who chose what ({@code choices}).
+     */
+    public static StepOutcome ofChoices(List<Choice> choices, List<UUID> controllerIds) {
+        List<UUID> objects = List.copyOf(new LinkedHashSet<>(choices.stream().map(Choice::objectId).toList()));
+        return new StepOutcome(objects.size(), objects, controllerIds, List.of(), List.of(), List.of(), 0, Map.of(),
+                List.of(), Map.of(), choices);
+    }
+
+    /**
+     * How many times {@code objectId} was chosen in this choice step ("each player ... puts a doom counter on it": a
+     * permanent two players chose gets two): its choices when several players chose, else 1 when the step chose it.
+     */
+    public int timesChosen(UUID objectId) {
+        if (objectId == null) {
+            return 0;
+        }
+        if (choices.isEmpty()) {
+            return objectIds.contains(objectId) ? 1 : 0;
+        }
+        return (int) choices.stream().filter(choice -> choice.objectId().equals(objectId)).count();
+    }
+
     /** How many of this vote step's votes are for {@code choice} ("for each [option] vote"). */
     public int votesFor(String choice) {
         return (int) votes.stream().filter(vote -> vote.choice().equals(choice)).count();
@@ -204,19 +250,19 @@ public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds
     /** This outcome with {@code cards}, the cards it exiled from a graveyard as each last existed there. */
     public StepOutcome withLastKnownCards(List<LastKnownCardStats> cards) {
         return new StepOutcome(amount, objectIds, playerIds, movedCards, cards, lastKnownPermanents, fromHand,
-                amountByPlayer, votes, manaByColor);
+                amountByPlayer, votes, manaByColor, choices);
     }
 
     /** This outcome with {@code permanents}, the permanents it exiled as each last existed on the battlefield. */
     public StepOutcome withLastKnownPermanents(List<LastKnownCardStats> permanents) {
         return new StepOutcome(amount, objectIds, playerIds, movedCards, lastKnownCards, permanents, fromHand,
-                amountByPlayer, votes, manaByColor);
+                amountByPlayer, votes, manaByColor, choices);
     }
 
     /** This outcome with {@code count} of its cards exiled from a hand. */
     public StepOutcome withFromHand(int count) {
         return new StepOutcome(amount, objectIds, playerIds, movedCards, lastKnownCards, lastKnownPermanents, count,
-                amountByPlayer, votes, manaByColor);
+                amountByPlayer, votes, manaByColor, choices);
     }
 
     /** {@code permanentId} as it last existed on the battlefield this step exiled it from, if the step recorded it. */
@@ -235,8 +281,8 @@ public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds
     }
 
     /**
-     * This outcome with {@code more} added: amounts summed, objects, players, moved cards, last-known cards and votes
-     * appended, mana by type summed.
+     * This outcome with {@code more} added: amounts summed, objects, players, moved cards, last-known cards, votes and
+     * choices appended, mana by type summed.
      */
     public StepOutcome plus(StepOutcome more) {
         List<UUID> objects = new ArrayList<>(objectIds);
@@ -255,7 +301,10 @@ public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds
         allVotes.addAll(more.votes);
         Map<ManaColor, Integer> byColor = new HashMap<>(manaByColor);
         more.manaByColor.forEach((color, part) -> byColor.merge(color, part, SaturatingMath::add));
+        List<Choice> allChoices = new ArrayList<>(choices);
+        allChoices.addAll(more.choices);
         return new StepOutcome(SaturatingMath.add(amount, more.amount), objects, players, moved, known,
-                knownPermanents, SaturatingMath.add(fromHand, more.fromHand), byPlayer, allVotes, byColor);
+                knownPermanents, SaturatingMath.add(fromHand, more.fromHand), byPlayer, allVotes, byColor,
+                allChoices);
     }
 }

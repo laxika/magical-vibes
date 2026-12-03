@@ -739,6 +739,32 @@ it), then fix. Run only the touched test classes by FQCN. Don't commit.
 
 ---
 
+## 94. Eye of Doom's doom counters are put by its controller, not by each chooser
+
+**Status:** open · **Found:** 2026-12-03, refactors entry 16 C34 (per-chooser CHOOSE step)
+
+**Failing tests:** none yet.
+
+**What the rules require.** Eye of Doom: "each player chooses a nonland permanent and puts a doom counter on it." Each
+player puts the counter on what they chose, so a replacement that reads who puts counters (Doubling Season, Hardened
+Scales and the like: "if you would put one or more counters…") applies to a counter only when its controller is the
+player who chose that permanent. Since C34 the card is `ChoosePermanentsEffect.eachChoosesOneOf` + `PutCountersEffect(
+thisWay(CHOOSE), DOOM, AmountThisWay.timesChosen())`, which puts every counter as the ability's controller. The CHOOSE
+step now keeps who chose what (`StepOutcome.choices`), so the information is there.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 94: let PutCountersEffect put counters per chooser over a CHOOSE step's
+StepOutcome.choices (each chooser puts one counter on what they chose), so Eye of Doom's counter replacements are
+judged by the player who puts each counter. Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Check Eye of Doom's
+rulings with get_rulings and verify any CR number with get_rule. Write a failing card test first (an opponent's
+Doubling Season doubles only the counter that opponent puts), then fix. Run only the touched test classes by FQCN.
+Don't commit.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

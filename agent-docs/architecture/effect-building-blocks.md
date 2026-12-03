@@ -107,13 +107,16 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 - A card that left a zone and came back is a new object (CR 400.7): returns, delayed returns and "that card" check the card's stay
   (CR 603.7c). Card subjects do this; a handler with its own lookup must too.
 - Permanents one instruction moves leave or enter as one event (CR 603.10a, 608.2e); several players choose in APNAP order, then act:
-  collect the choices in the choice context, then act once (leave batch or departure batch); reference handler Ol Rin's
-  Searing Light; composed, `ChoosePermanentsEffect.eachChoosesOne` (each picks one they control, one CHOOSE step) or `.eachChoosesOneOf`
+  collect the choices in the choice context, then act once (leave batch or departure batch); composed,
+  `ChoosePermanentsEffect.eachChoosesOne` (each picks one they control, one CHOOSE step) or `.eachChoosesOneOf`
   (each among all the candidates; `.startingWith(...)` for "starting with you / the next opponent", `.eachMayChooseNone()`), or several of
   their own each (`.eachChooses(players, n, ...)`, `n` a `DynamicAmount` such as `LeastAmongPlayers(...)` for Balance's "as many as the
   player with the fewest", `.eachChoosesUpTo`, `.eachChoosesAnyNumber`, `.withTotalPowerAtMost(n)`), or one of their own for each quality (`.eachChoosesOneOfEach` /
   `.eachChoosesUpToOneOfEach` with `Each.ofSubtypes(...)`, `.offeringEachOnce()`: Global Ruin, Planar Overlay, Stick Together), then the verb over
-  `thisWay(CHOOSE)`, or "the rest" over `except(set, thisWay(CHOOSE))` (`SacrificeSelfEffect` sacrifices such a set, each by its controller), and `EachPlayerMayEffect` (each says yes or no, then X once over `acceptedPlayers()`; "each who doesn't" a later step over
+  `thisWay(CHOOSE)` (the step keeps who chose what, `StepOutcome.choices`: a counter per choice, a permanent two chose
+  getting two, is `AmountThisWay.timesChosen()`, Eye of Doom; "damage to each opponent equal to the power of the creature
+  they exiled" `DealDamageEffect.eachEvaluatedFor(AmountThisWay.exiledPower().controlledByYou(), eachOpponent())` after
+  the exile, Ol Rin's Searing Light), or "the rest" over `except(set, thisWay(CHOOSE))` (`SacrificeSelfEffect` sacrifices such a set, each by its controller), and `EachPlayerMayEffect` (each says yes or no, then X once over `acceptedPlayers()`; "each who doesn't" a later step over
   `except(players, acceptedPlayers())`, "for each who did" `PlayerCount(acceptedPlayers())`; only those who could do X as deciders,
   `matching(eachPlayer(), new PlayerCanBeMadeToDiscardPredicate())`, CR 608.2d). An "X or Y" offer to each opponent whose "who didn't"
   get the rest is `UnlessPaysEffect.eachUnless` with the offer as the ransom (`AnyOfCost` for "discard a card or sacrifice a permanent").

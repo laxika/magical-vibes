@@ -119,7 +119,12 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
          * The greatest part of the step's amount any one player has ({@code StepOutcome.amountByPlayer()}): "the
          * greatest number of cards a player discarded this way".
          */
-        MOST_BY_A_PLAYER
+        MOST_BY_A_PLAYER,
+        /**
+         * How many times a choice step chose the permanent the amount is evaluated against
+         * ({@code StepOutcome.timesChosen}): each player who chose it once.
+         */
+        TIMES_CHOSEN
     }
 
     public AmountThisWay {
@@ -174,6 +179,10 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
         }
         if (stat == Stat.FROM_HAND && kind != StepKind.EXILE) {
             throw new IllegalArgumentException("Only an exile step counts the cards from a hand: " + kind);
+        }
+        if (stat == Stat.TIMES_CHOSEN && (kind != StepKind.CHOOSE || yours || cardFilter != null)) {
+            throw new IllegalArgumentException("Only a choice step counts how many times a permanent was chosen: "
+                    + kind);
         }
         if (negativeKept && stat != Stat.POWER && stat != Stat.TOUGHNESS) {
             throw new IllegalArgumentException("Only a power or toughness can be negative: " + stat);
@@ -427,6 +436,15 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
      */
     public static AmountThisWay noted() {
         return new AmountThisWay(StepKind.NOTE);
+    }
+
+    /**
+     * "Each player chooses a nonland permanent and puts a doom counter on it": how many times the most recent choice
+     * step chose the permanent the amount is evaluated against, once for each player who chose it (Eye of Doom: a
+     * permanent two players chose gets two). Read by a verb that evaluates its amount for each permanent it names.
+     */
+    public static AmountThisWay timesChosen() {
+        return new AmountThisWay(StepKind.CHOOSE, Stat.TIMES_CHOSEN);
     }
 
     /** "The exiled creature card's power" after an exile step. */

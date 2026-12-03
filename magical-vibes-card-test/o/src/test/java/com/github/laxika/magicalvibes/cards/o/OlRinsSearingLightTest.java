@@ -89,6 +89,33 @@ class OlRinsSearingLightTest extends BaseCardTest {
         assertThat(gd.playerLifeTotals.get(player3.getId())).isEqualTo(16);
     }
 
+    @Test
+    @DisplayName("With spell mastery, each opponent is dealt damage equal to the power of the creature they exiled")
+    void eachOpponentIsDealtThePowerOfTheirOwnExiledCreature() {
+        Player player3 = harness.addOpponent("Charlie");
+        Permanent angel = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
+        Permanent bears = harness.addToBattlefieldAndReturn(player3, new GrizzlyBears());
+        harness.setGraveyard(player1, List.of(new Shock(), new Shock()));
+        castSearingLight();
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(angel.getCard());
+        assertThat(gd.getPlayerExiledCards(player3.getId())).containsExactly(bears.getCard());
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
+        assertThat(gd.playerLifeTotals.get(player3.getId())).isEqualTo(18);
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
+    }
+
+    @Test
+    @DisplayName("An opponent with no creature exiles nothing and is dealt no damage")
+    void opponentWithoutCreaturesIsDealtNoDamage() {
+        harness.addToBattlefield(player1, new SerraAngel());
+        harness.setGraveyard(player1, List.of(new Shock(), new Shock()));
+        castSearingLight();
+
+        harness.assertOnBattlefield(player1, "Serra Angel");
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
+    }
+
     private void castSearingLight() {
         harness.setHand(player1, List.of(new OlRinsSearingLight()));
         harness.addMana(player1, ManaColor.RED, 1);
