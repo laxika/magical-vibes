@@ -2,10 +2,15 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.MayChoicePlayer;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.condition.NotCondition;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerExilesCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -21,7 +26,10 @@ public class Gravestorm extends Card {
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
         )).addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                new MayEffect(new TargetPlayerExilesCardFromGraveyardEffect(0), "Exile a card from your graveyard?",
-                        new MayEffect(new DrawCardEffect(), "Draw a card?"), MayChoicePlayer.TARGET_PLAYER));
+                ChooseCardEffect.upTo(Subjects.cardsInGraveyards(Subjects.targetPlayer(), null), 1, "a card to exile")
+                        .by(Subjects.targetPlayerDeclaredElsewhere()),
+                ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)),
+                new ConditionalEffect(new NotCondition(HappenedThisWay.exiled()),
+                        new MayEffect(new DrawCardEffect(), "Draw a card?")));
     }
 }

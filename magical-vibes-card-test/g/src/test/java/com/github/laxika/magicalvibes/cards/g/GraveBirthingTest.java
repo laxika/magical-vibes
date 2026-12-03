@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class GraveBirthingTest extends BaseCardTest {
 
     @Test
+    @DisplayName("The target opponent chooses the card to exile, then you create a Scion and draw")
     void targetOpponentChoosesCardCreatesScionAndDraws() {
         Card bears = new GiantMantis();
         Card giant = new StoneHavenMedic();
@@ -29,11 +31,11 @@ class GraveBirthingTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn));
         castGraveBirthing(player2.getId());
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        harness.handleGraveyardCardChosen(player2, 1);
+        harness.handleMultipleCardsChosen(player2, List.of(giant.getId()));
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(bears);
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(giant);
@@ -42,6 +44,7 @@ class GraveBirthingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With an empty graveyard you still create a Scion and draw")
     void emptyGraveyardStillCreatesScionAndDraws() {
         Card drawn = new GiantMantis();
         harness.setLibrary(player1, List.of(drawn));
@@ -53,6 +56,7 @@ class GraveBirthingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Scion can be sacrificed for colorless mana")
     void scionCanBeSacrificedForColorlessMana() {
         harness.setGraveyard(player2, List.of(new StoneHavenMedic()));
         castGraveBirthing(player2.getId());
@@ -66,6 +70,7 @@ class GraveBirthingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The opponent may choose a noncreature card and the later effects wait for that choice")
     void opponentCanChooseANoncreatureAndLaterEffectsWaitForThatChoice() {
         Card creature = new GiantMantis();
         Card instant = new SmiteTheMonstrous();
@@ -74,12 +79,12 @@ class GraveBirthingTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn));
         castGraveBirthing(player2.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
         assertThat(findPermanents(player1, "Eldrazi Scion")).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(drawn);
 
-        harness.handleGraveyardCardChosen(player2, 1);
+        harness.handleMultipleCardsChosen(player2, List.of(instant.getId()));
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(creature);
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(instant);
@@ -89,6 +94,7 @@ class GraveBirthingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A lone graveyard card is exiled and only the caster gets the token and card")
     void singleGraveyardCardIsExiledAndOnlyTheCasterGetsTheTokenAndCard() {
         Card exiled = new SmiteTheMonstrous();
         Card drawn = new GiantMantis();
@@ -107,6 +113,7 @@ class GraveBirthingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target its controller")
     void cannotTargetItsController() {
         harness.setHand(player1, List.of(new GraveBirthing()));
         harness.addMana(player1, ManaColor.BLACK, 1);

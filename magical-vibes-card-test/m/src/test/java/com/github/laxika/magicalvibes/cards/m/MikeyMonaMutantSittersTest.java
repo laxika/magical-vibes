@@ -6,9 +6,11 @@ import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -25,6 +27,7 @@ class MikeyMonaMutantSittersTest extends BaseCardTest {
             "Target player returns a creature or land card from their graveyard to their hand.";
 
     @Test
+    @DisplayName("Both modes target different players and resolve")
     void bothModesTargetDifferentPlayersAndResolve() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Card returnedLand = new Forest();
@@ -38,7 +41,9 @@ class MikeyMonaMutantSittersTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
-        harness.handleGraveyardCardChosen(player2, 0);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.handleMultipleCardsChosen(player2, List.of(returnedLand.getId()));
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gd.playerHands.get(player2.getId())).contains(returnedLand);
@@ -46,6 +51,7 @@ class MikeyMonaMutantSittersTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target the same player for both modes")
     void cannotTargetTheSamePlayerForBothModes() {
         castMikeyAndMona();
         harness.handleListChoice(player1, COUNTER_MODE);
@@ -57,6 +63,7 @@ class MikeyMonaMutantSittersTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counter mode alone lets opponent choose their creature")
     void counterModeAloneLetsOpponentChooseTheirCreature() {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -76,6 +83,7 @@ class MikeyMonaMutantSittersTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Return mode alone returns creature without placing counters")
     void returnModeAloneReturnsCreatureWithoutPlacingCounters() {
         Card creature = new MikeyMonaMutantSitters();
         harness.setGraveyard(player1, List.of(creature));
@@ -93,6 +101,7 @@ class MikeyMonaMutantSittersTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counter mode can target player without creatures")
     void counterModeCanTargetPlayerWithoutCreatures() {
         castMikeyAndMona();
         harness.handleListChoice(player1, COUNTER_MODE);
@@ -106,6 +115,7 @@ class MikeyMonaMutantSittersTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Return mode can target player with empty graveyard")
     void returnModeCanTargetPlayerWithEmptyGraveyard() {
         castMikeyAndMona();
         harness.handleListChoice(player1, RETURN_MODE);
@@ -119,6 +129,7 @@ class MikeyMonaMutantSittersTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Return mode ignores noncreature nonland cards")
     void returnModeIgnoresNoncreatureNonlandCards() {
         Card artifact = new SolRing();
         Card creature = new MikeyMonaMutantSitters();
@@ -136,6 +147,7 @@ class MikeyMonaMutantSittersTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Both modes resolve when first player has no creatures")
     void bothModesResolveWhenFirstPlayerHasNoCreatures() {
         Card creature = new MikeyMonaMutantSitters();
         harness.setGraveyard(player1, List.of(creature));
@@ -153,6 +165,7 @@ class MikeyMonaMutantSittersTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Both modes resolve in printed order even when selected in reverse")
     void bothModesResolveInPrintedOrderEvenWhenSelectedInReverse() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Card returnedCard = new MikeyMonaMutantSitters();

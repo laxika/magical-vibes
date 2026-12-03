@@ -4,9 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerExilesCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -21,7 +23,10 @@ public class MerrowBonegnawer extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "",
-                List.of(new TargetPlayerExilesCardFromGraveyardEffect(0)),
+                List.of(
+                        ChooseCardEffect.oneOf(Subjects.cardsInGraveyards(Subjects.targetPlayer(), null),
+                                "a card to exile").by(Subjects.targetPlayerDeclaredElsewhere()),
+                        ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE))),
                 "{T}: Target player exiles a card from their graveyard."
         ));
 

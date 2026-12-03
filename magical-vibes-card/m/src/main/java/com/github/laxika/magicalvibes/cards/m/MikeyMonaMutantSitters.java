@@ -5,10 +5,14 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerPutsCounterOnCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerReturnsCardFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -37,7 +41,11 @@ public class MikeyMonaMutantSitters extends Card {
                         playerTarget),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target player returns a creature or land card from their graveyard to their hand.",
-                        new TargetPlayerReturnsCardFromGraveyardToHandEffect(creatureOrLand),
+                        SequenceEffect.of(
+                                ChooseCardEffect.oneOf(Subjects.cardsInGraveyards(Subjects.targetPlayer(), creatureOrLand),
+                                        "a creature or land card to return to your hand")
+                                        .by(Subjects.targetPlayerDeclaredElsewhere()),
+                                new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.CHOOSE))),
                         playerTarget)
         ));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ChooseOneAtTriggerTimeEffect(modes));

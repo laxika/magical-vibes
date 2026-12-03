@@ -30,20 +30,19 @@ class GravestormTest extends BaseCardTest {
     @DisplayName("The opponent can exile a card instead of allowing the controller to draw")
     void opponentExilesCard() {
         harness.addToBattlefield(player1, new Gravestorm());
-        harness.setGraveyard(player2, List.of(new DuskImp(), new DuskImp()));
+        DuskImp exiled = new DuskImp();
+        harness.setGraveyard(player2, List.of(exiled, new DuskImp()));
         int controllerHandSize = gd.playerHands.get(player1.getId()).size();
 
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
-                .isEqualTo(player2.getId());
-        harness.handleMayAbilityChosen(player2, true);
-        harness.passBothPriorities();
-
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player2, 0);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+        assertThat(choice.maxCount()).isEqualTo(1);
+        harness.handleMultipleCardsChosen(player2, List.of(exiled.getId()));
 
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(1);
         assertThat(gd.getPlayerExiledCards(player2.getId())).extracting(card -> card.getName())
@@ -52,17 +51,17 @@ class GravestormTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A single card is automatically exiled when the opponent accepts")
+    @DisplayName("The opponent may exile their only graveyard card, and then no draw is offered")
     void opponentExilesOnlyCardWithoutAnotherChoice() {
         harness.addToBattlefield(player1, new Gravestorm());
-        harness.setGraveyard(player2, List.of(new DuskImp()));
+        DuskImp only = new DuskImp();
+        harness.setGraveyard(player2, List.of(only));
         int controllerHandSize = gd.playerHands.get(player1.getId()).size();
 
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player2, true);
-        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player2, List.of(only.getId()));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
@@ -81,8 +80,7 @@ class GravestormTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player2, false);
-        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player2, List.of());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
@@ -102,8 +100,7 @@ class GravestormTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player2, false);
-        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player2, List.of());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
@@ -122,7 +119,6 @@ class GravestormTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
-        harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
@@ -132,19 +128,20 @@ class GravestormTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Accepting the exile continues resolution without another priority round")
+    @DisplayName("The opponent's graveyard choice is asked as the trigger resolves")
     void acceptingExileImmediatelyOffersGraveyardChoice() {
         harness.addToBattlefield(player1, new Gravestorm());
-        harness.setGraveyard(player2, List.of(new DuskImp(), new DuskImp()));
+        DuskImp exiled = new DuskImp();
+        harness.setGraveyard(player2, List.of(new DuskImp(), exiled));
 
         harness.withAutoStop(TurnStep.UPKEEP, () -> {
             advanceToUpkeep(player1);
             harness.handlePermanentChosen(player1, player2.getId());
             harness.passBothPriorities();
-            harness.handleMayAbilityChosen(player2, true);
 
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-            harness.handleGraveyardCardChosen(player2, 1);
+            assertThat(gd.interaction.activeInteraction())
+                    .isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+            harness.handleMultipleCardsChosen(player2, List.of(exiled.getId()));
             assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(1);
             assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(1);
         });

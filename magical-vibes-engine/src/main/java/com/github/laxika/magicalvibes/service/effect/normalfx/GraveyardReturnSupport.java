@@ -3145,13 +3145,6 @@ public class GraveyardReturnSupport {
      */
 
     /**
-     * Resolves a {@link TargetPlayerExilesCardFromGraveyardEffect} by forcing the target player
-     * to exile a card from their graveyard. If the graveyard has only one card, it is auto-exiled.
-     * If the exiled card is a creature and {@code lifeGainIfCreature > 0}, the ability's controller
-     * gains that much life.
-     */
-
-    /**
      * Sets up a graveyard choice interaction for the player to choose a card to exile.
      * If multiple exiles are needed, the remaining count is tracked so subsequent choices
      * are presented after each exile.

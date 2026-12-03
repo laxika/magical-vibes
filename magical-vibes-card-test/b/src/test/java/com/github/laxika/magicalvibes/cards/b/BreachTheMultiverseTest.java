@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -26,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class BreachTheMultiverseTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Mills each player and returns one card from each graveyard under its controller")
     void millsEachPlayerAndReturnsOneCardFromEachGraveyardUnderItsController() {
         Card ownCreature = new GrizzlyBears();
         Card opposingCreature = new GrizzlyBears();
@@ -52,6 +54,7 @@ class BreachTheMultiverseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not return non creature or planeswalker cards")
     void doesNotReturnNonCreatureOrPlaneswalkerCards() {
         harness.setLibrary(player1, tenIslands());
         harness.setLibrary(player2, tenIslands());
@@ -71,7 +74,8 @@ class BreachTheMultiverseTest extends BaseCardTest {
     }
 
     @Test
-    void canChooseNewlyMilledCardsAndWaitsForBothChoicesBeforeReturningThem() {
+    @DisplayName("Can choose newly milled cards from each graveyard")
+    void canChooseNewlyMilledCardsFromEachGraveyard() {
         Card ownCreature = new PortentTracker();
         Card opposingCreature = new PortentTracker();
         harness.setLibrary(player1, List.of(ownCreature));
@@ -81,8 +85,6 @@ class BreachTheMultiverseTest extends BaseCardTest {
         harness.castFromHand(player1, new BreachTheMultiverse(), "{5}{B}{B}");
         harness.passBothPriorities();
 
-        chooseOnlyCardFromCurrentGraveyard();
-        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         chooseOnlyCardFromCurrentGraveyard();
 
         assertThat(findPermanentByCardId(ownCreature.getId()).isTapped()).isFalse();
@@ -95,6 +97,7 @@ class BreachTheMultiverseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returns an opponent's planeswalker without making it Phyrexian")
     void returnsAnOpponentsPlaneswalkerWithoutMakingItPhyrexian() {
         Card planeswalker = new WrennAndRealmbreaker();
         harness.setLibrary(player1, List.of());
@@ -114,6 +117,7 @@ class BreachTheMultiverseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Adds Phyrexian to existing creatures but not opposing or later creatures")
     void addsPhyrexianToExistingCreaturesButNotOpposingOrLaterCreatures() {
         Permanent existing = harness.addToBattlefieldAndReturn(player1, new PortentTracker());
         Permanent opposing = harness.addToBattlefieldAndReturn(player2, new PortentTracker());
@@ -141,6 +145,7 @@ class BreachTheMultiverseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Applies counter replacement effects to returned planeswalkers")
     void appliesCounterReplacementEffectsToReturnedPlaneswalkers() {
         Card planeswalker = new WrennAndRealmbreaker();
         harness.addToBattlefield(player1, new DoublingSeason());
@@ -158,6 +163,7 @@ class BreachTheMultiverseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Mills only ten cards and does not choose cards still in libraries")
     void millsOnlyTenCardsAndDoesNotChooseCardsStillInLibraries() {
         Card eleventhCard = new PortentTracker();
         List<Card> library = new java.util.ArrayList<>(tenIslands());
@@ -179,6 +185,7 @@ class BreachTheMultiverseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Controller chooses exactly one eligible card from each graveyard")
     void controllerChoosesExactlyOneEligibleCardFromEachGraveyard() {
         Card unchosen = new PortentTracker();
         Card chosen = new WrennAndRealmbreaker();
@@ -189,11 +196,11 @@ class BreachTheMultiverseTest extends BaseCardTest {
         harness.castFromHand(player1, new BreachTheMultiverse(), "{5}{B}{B}");
         harness.passBothPriorities();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.cardPool()).containsExactly(unchosen, chosen);
-        harness.handleGraveyardCardChosen(player1, 1);
+        assertThat(choice.cards()).containsExactlyInAnyOrder(unchosen, chosen);
+        harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(findPermanentByCardId(chosen.getId()).getCounterCount(CounterType.LOYALTY))
@@ -204,12 +211,8 @@ class BreachTheMultiverseTest extends BaseCardTest {
     }
 
     private void chooseOnlyCardFromCurrentGraveyard() {
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.cardPool()).hasSize(1);
-        harness.handleGraveyardCardChosen(player1, 0);
+        // A graveyard's lone eligible card is the one chosen: nothing is asked.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
     }
 
     private Permanent findPermanentByCardId(UUID cardId) {

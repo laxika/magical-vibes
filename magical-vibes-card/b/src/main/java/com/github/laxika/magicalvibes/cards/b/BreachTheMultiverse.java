@@ -4,10 +4,12 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerChoosesCardFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -22,11 +24,13 @@ public class BreachTheMultiverse extends Card {
 
     public BreachTheMultiverse() {
         addSpellEffect(new MillEffect(10, Subjects.eachPlayer()));
-        addSpellEffect(new EachPlayerChoosesCardFromGraveyardToBattlefieldEffect(
+        addSpellEffect(ChooseCardEffect.oneOf(Subjects.cardsInGraveyards(Subjects.eachPlayer(),
                 new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
-                        new CardTypePredicate(CardType.PLANESWALKER)
-                ))));
+                        new CardTypePredicate(CardType.PLANESWALKER)))),
+                "a creature or planeswalker card").fromEachOwner());
+        addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))
+                .underControlOf(Subjects.you()));
         addSpellEffect(new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.PHYREXIAN,
                 Subjects.creaturesYouControl(), null, Duration.PERMANENT));
     }

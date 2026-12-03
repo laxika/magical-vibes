@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,6 +24,7 @@ class DonnieAprilAdorkableDuoTest extends BaseCardTest {
             "Target player returns an artifact, instant, or sorcery card from their graveyard to their hand.";
 
     @Test
+    @DisplayName("Both modes target different players and return only an eligible card")
     void bothModesTargetDifferentPlayersAndReturnOnlyAnEligibleCard() {
         Card drawnCard = new Forest();
         Card secondDrawnCard = new Forest();
@@ -39,13 +41,13 @@ class DonnieAprilAdorkableDuoTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.cardPool()).extracting(Card::getId)
-                .containsExactly(returnedCard.getId(), otherEligibleCard.getId());
+        assertThat(choice.cards()).extracting(Card::getId)
+                .containsExactlyInAnyOrder(returnedCard.getId(), otherEligibleCard.getId());
 
-        harness.handleGraveyardCardChosen(player2, 0);
+        harness.handleMultipleCardsChosen(player2, List.of(returnedCard.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(drawnCard, secondDrawnCard);
         assertThat(gd.playerHands.get(player2.getId())).contains(returnedCard);
@@ -54,6 +56,7 @@ class DonnieAprilAdorkableDuoTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Draw mode alone draws two cards for opponent")
     void drawModeAloneDrawsTwoCardsForOpponent() {
         Card first = new Forest();
         Card second = new Forest();
@@ -72,6 +75,7 @@ class DonnieAprilAdorkableDuoTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Return mode alone returns an instant to controller without drawing")
     void returnModeAloneReturnsAnInstantToControllerWithoutDrawing() {
         Card returnedCard = new Unsummon();
         Card libraryCard = new Forest();
@@ -90,6 +94,7 @@ class DonnieAprilAdorkableDuoTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Return mode returns artifact but leaves creature and land in graveyard")
     void returnModeReturnsArtifactButLeavesCreatureAndLandInGraveyard() {
         Card artifact = new LeoninScimitar();
         Card creature = new GrizzlyBears();
@@ -108,6 +113,7 @@ class DonnieAprilAdorkableDuoTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Both modes can target player with empty graveyard")
     void bothModesCanTargetPlayerWithEmptyGraveyard() {
         Card first = new Forest();
         Card second = new Forest();
@@ -129,6 +135,7 @@ class DonnieAprilAdorkableDuoTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Both modes must target different players")
     void bothModesMustTargetDifferentPlayers() {
         castDuo();
         harness.handleListChoice(player1, DRAW_MODE);

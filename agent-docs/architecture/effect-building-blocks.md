@@ -387,6 +387,9 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 - `ChooseCardEffect` (`oneOf`, `upTo`, `exactly` (a number or a `DynamicAmount`), `oneOfEach`, `atRandom`, `fromEachOwner()`, a chooser `.by(...)`,
   `eachChooses(players)`: each of those players, in APNAP order, makes the choice among their own cards of the subject (hand,
   graveyard), all of it one CHOOSE step, so the next verb acts on all at once, CR 101.4; entry 16 C13) records CHOOSE over cards;
+  "target player [verb]s a card from their graveyard" is `cardsInGraveyards(targetPlayer(), filter)` (it declares the target) with
+  `.by(targetPlayerDeclaredElsewhere())`, "that player may ..." `upTo` 1, and "if they don't" `NotCondition(HappenedThisWay.exiled())`
+  after the verb (Gravestorm, Web of Inertia; entry 16 C25);
   `ChoosePermanentsEffect` (`exactly`, `upTo`, `anyNumber`, `atRandom`, `chosenBy(player)`, `oneForEach`, `eachChoosesOne`, `eachChoosesOneOf` (`startingWith`, `eachMayChooseNone`), `eachChooses` / `eachChoosesUpTo` / `eachChoosesAnyNumber`, `withTotalPowerAtMost`, `forEachVote`, `toSacrifice()`
   (only candidates the chooser could sacrifice, CR 608.2d, 701.21a; a `MayEffect` it leads isn't asked when none could be,
   `ChoosePermanentsEffectHandler.couldSacrificeAny`), `toBeSacrificedBy(player)` (another player chooses which of their
@@ -459,7 +462,7 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 **Movers, library, casting:**
 
 - Movers over card subjects: `PutCardsOntoBattlefieldEffect` (`underControlOf`, `manifested()`, `attachedTo(host)`, face down, entering
-  effects), `PutCardsIntoHandEffect`, `PutCardsIntoLibraryEffect` (`shuffledIn`, `alwaysShuffling`, `onBottomInRandomOrder`; each library
+  effects, `exiledIfItLeaves()` for "it gains 'if it would leave the battlefield, exile it instead'", entry 16 C25), `PutCardsIntoHandEffect`, `PutCardsIntoLibraryEffect` (`shuffledIn`, `alwaysShuffling`, `onBottomInRandomOrder`; each library
   shuffled once, CR 701.24c, 701.24d), `ShuffleTargetPermanentIntoLibraryEffect.of(subject)`, `ReturnChosenPermanentsToHandEffect`,
   `ExileChosenPermanentsEffect`, `ExileCardFromHandEffect`, `ExileCardsWithSameNameEffect`, `ExileCardAtRandomEffect` / 
   `ExileCardsFromTopUntilEffect` (`.withSource()`, CR 607.2a), `ExileTargetPermanentEffect` (`.withSource([link])`,

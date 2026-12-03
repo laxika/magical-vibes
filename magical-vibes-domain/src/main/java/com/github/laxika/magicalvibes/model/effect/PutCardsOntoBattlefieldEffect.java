@@ -43,9 +43,11 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
      * @param grants   continuous effects without a duration on it, each reading {@code Subjects.target()}, in effect
      *                 as it enters ("that creature is a black Zombie in addition to its other colors and types",
      *                 "she's a land named Moon")
+     * @param exiledIfItLeaves whether it gains "if this permanent would leave the battlefield, exile it instead of
+     *                 putting it anywhere else" as it enters (Realmbreaker); losing all abilities ends it
      */
     public record EnteringAs(FaceDown faceDown, CounterType counter, DynamicAmount counters, List<CardEffect> grants,
-                             AttachedTo host) {
+                             AttachedTo host, boolean exiledIfItLeaves) {
 
         /** Nothing beyond its card: an entry batch member that stays under the control it was put under. */
         public static final EnteringAs NOTHING_ELSE = new EnteringAs(null, null, new Fixed(0), List.of(), null);
@@ -55,9 +57,15 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
             grants = List.copyOf(grants);
         }
 
+        /** What it is as it enters, without the leave-the-battlefield exile. */
+        public EnteringAs(FaceDown faceDown, CounterType counter, DynamicAmount counters, List<CardEffect> grants,
+                          AttachedTo host) {
+            this(faceDown, counter, counters, grants, host, false);
+        }
+
         /** This, with its counter count worked out as {@code count}. */
         public EnteringAs withCounterCount(int count) {
-            return new EnteringAs(faceDown, counter, new Fixed(count), grants, host);
+            return new EnteringAs(faceDown, counter, new Fixed(count), grants, host, exiledIfItLeaves);
         }
 
         /**
@@ -143,7 +151,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         EnteringAs as = enteringAs();
         return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
                 new EnteringAs(new FaceDown(power, toughness, types, subtypes), as.counter(), as.counters(), as.grants(),
-                        as.host()));
+                        as.host(), as.exiledIfItLeaves()));
     }
 
     /** These cards entering face down as 2/2 creatures (CR 708.2a). */
@@ -156,7 +164,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         EnteringAs as = enteringAs();
         return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
                 new EnteringAs(new FaceDown(2, 2, Set.of(CardType.CREATURE), Set.of(), true), as.counter(),
-                        as.counters(), as.grants(), as.host()));
+                        as.counters(), as.grants(), as.host(), as.exiledIfItLeaves()));
     }
 
     /** These cards each entering with {@code count} counters of that kind. */
@@ -171,14 +179,15 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
     public PutCardsOntoBattlefieldEffect withCounters(CounterType counter, DynamicAmount count) {
         EnteringAs as = enteringAs();
         return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
-                new EnteringAs(as.faceDown(), counter, count, as.grants(), as.host()));
+                new EnteringAs(as.faceDown(), counter, count, as.grants(), as.host(), as.exiledIfItLeaves()));
     }
 
     /** These cards each entering with these effects without a duration on it, each over {@code Subjects.target()}. */
     public PutCardsOntoBattlefieldEffect enteringWith(CardEffect... grants) {
         EnteringAs as = enteringAs();
         return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
-                new EnteringAs(as.faceDown(), as.counter(), as.counters(), List.of(grants), as.host()));
+                new EnteringAs(as.faceDown(), as.counter(), as.counters(), List.of(grants), as.host(),
+                        as.exiledIfItLeaves()));
     }
 
     /** These Aura cards each entering attached to one of the permanents {@code hosts} names. */
@@ -194,7 +203,17 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
     private PutCardsOntoBattlefieldEffect attachedTo(AttachedTo host) {
         EnteringAs as = enteringAs();
         return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
-                new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), host));
+                new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), host, as.exiledIfItLeaves()));
+    }
+
+    /**
+     * These cards each gaining "if this permanent would leave the battlefield, exile it instead of putting it anywhere
+     * else" as they enter ("It gains ..."; CR 614.1a).
+     */
+    public PutCardsOntoBattlefieldEffect exiledIfItLeaves() {
+        EnteringAs as = enteringAs();
+        return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
+                new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), as.host(), true));
     }
 
     private EnteringAs enteringAs() {

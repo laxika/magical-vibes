@@ -53,6 +53,7 @@ class RelicOfProgenitusTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Targeted player chooses exactly one card at resolution")
     void targetedPlayerChoosesExactlyOneCardAtResolution() {
         harness.addToBattlefield(player1, new RelicOfProgenitus());
         CylianElf elf = new CylianElf();
@@ -62,7 +63,7 @@ class RelicOfProgenitusTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(elf, thunder);
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player2, 1);
+        harness.handleMultipleCardsChosen(player2, List.of(thunder.getId()));
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(elf);
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(thunder).doesNotContain(elf);
@@ -71,6 +72,7 @@ class RelicOfProgenitusTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target own graveyard")
     void canTargetOwnGraveyard() {
         harness.addToBattlefield(player1, new RelicOfProgenitus());
         CylianElf elf = new CylianElf();
@@ -84,6 +86,7 @@ class RelicOfProgenitusTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target player with empty graveyard and exiles card added before resolution")
     void canTargetPlayerWithEmptyGraveyardAndExilesCardAddedBeforeResolution() {
         harness.addToBattlefield(player1, new RelicOfProgenitus());
         harness.setGraveyard(player2, List.of());
@@ -98,6 +101,7 @@ class RelicOfProgenitusTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Empty target graveyard does nothing")
     void emptyTargetGraveyardDoesNothing() {
         harness.addToBattlefield(player1, new RelicOfProgenitus());
         harness.setGraveyard(player2, List.of());
@@ -112,6 +116,7 @@ class RelicOfProgenitusTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Tapped Relic can exile itself and draw with empty graveyards")
     void tappedRelicCanExileItselfAndDrawWithEmptyGraveyards() {
         RelicOfProgenitus relic = new RelicOfProgenitus();
         harness.addToBattlefield(player1, relic);

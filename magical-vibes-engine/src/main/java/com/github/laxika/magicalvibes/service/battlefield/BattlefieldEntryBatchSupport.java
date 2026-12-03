@@ -445,6 +445,9 @@ public class BattlefieldEntryBatchSupport {
             gameData.addEffectOnPermanent(candidate.card().getName(), permanent.getId(), controllerId, grant,
                     permanent.getId(), Duration.PERMANENT);
         }
+        if (as.exiledIfItLeaves()) {
+            permanent.setExileIfLeavesBattlefield(true);
+        }
     }
 
     /**

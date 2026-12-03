@@ -21,14 +21,14 @@ class MerrowBonegnawerTest extends BaseCardTest {
     @DisplayName("{T}: target player exiles a chosen card from their graveyard")
     void targetPlayerExilesChosenCard() {
         Permanent bonegnawer = addCreatureReady(player1, new MerrowBonegnawer());
-        harness.setGraveyard(player2, List.of(new LoyalGyrfalcon(), new LingeringTormentor()));
+        LoyalGyrfalcon exiled = new LoyalGyrfalcon();
+        harness.setGraveyard(player2, List.of(exiled, new LingeringTormentor()));
 
         harness.activateAbility(player1, 0, 0, null, player2.getId());
         assertThat(bonegnawer.isTapped()).isTrue();
         harness.passBothPriorities();
 
-        // Target player chooses which card to exile — pick the creature (index 0)
-        harness.handleGraveyardCardChosen(player2, 0);
+        harness.handleMultipleCardsChosen(player2, List.of(exiled.getId()));
 
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(1);
         assertThat(gd.playerGraveyards.get(player2.getId()).getFirst().getName())

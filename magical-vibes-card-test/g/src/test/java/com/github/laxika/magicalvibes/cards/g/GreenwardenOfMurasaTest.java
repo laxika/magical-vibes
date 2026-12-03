@@ -213,10 +213,9 @@ class GreenwardenOfMurasaTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.addMana(player2, ManaColor.BLACK, 1);
         harness.castAndResolveInstant(player2, 0, player1.getId());
-        if (gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class) != null) {
-            int cardIndex = gd.playerGraveyards.get(player1.getId()).indexOf(card);
-            assertThat(cardIndex).isNotNegative();
-            harness.handleGraveyardCardChosen(player1, cardIndex);
+        if (gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class) != null) {
+            assertThat(gd.playerGraveyards.get(player1.getId())).contains(card);
+            harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
         }
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(card);
     }

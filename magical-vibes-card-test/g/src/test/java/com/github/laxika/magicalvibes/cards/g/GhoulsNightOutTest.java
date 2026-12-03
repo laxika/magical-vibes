@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -28,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class GhoulsNightOutTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Controller chooses one creature from each graveyard and they become black decayed zombies")
     void controllerChoosesOneCreatureFromEachGraveyardAndTheyBecomeBlackDecayedZombies() {
         Card ownCreature = new AvacynsPilgrim();
         Card opposingCreature = new AvacynsPilgrim();
@@ -56,6 +58,7 @@ class GhoulsNightOutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ignores noncreature cards in each graveyard")
     void ignoresNoncreatureCardsInEachGraveyard() {
         harness.setGraveyard(player1, List.of(new MortuaryMire()));
         harness.setGraveyard(player2, List.of(new MortuaryMire()));
@@ -71,6 +74,7 @@ class GhoulsNightOutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chooses one creature per graveyard before any enter")
     void choosesOneCreaturePerGraveyardBeforeAnyEnter() {
         Card ownChosen = new AvacynsPilgrim();
         Card ownRemaining = new AvacynsPilgrim();
@@ -82,15 +86,19 @@ class GhoulsNightOutTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 5);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        PendingInteraction.MultiGraveyardChoice ownChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(ownChoice.playerId()).isEqualTo(player1.getId());
+        assertThat(ownChoice.cards()).containsExactlyInAnyOrder(ownChosen, ownRemaining);
+        harness.handleMultipleCardsChosen(player1, List.of(ownChosen.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.cardPool()).containsExactly(opposingRemaining, opposingChosen);
-        harness.handleGraveyardCardChosen(player1, 1);
+        assertThat(choice.cards()).containsExactlyInAnyOrder(opposingRemaining, opposingChosen);
+        harness.handleMultipleCardsChosen(player1, List.of(opposingChosen.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(Permanent::getCard).containsExactlyInAnyOrder(ownChosen, opposingChosen);
@@ -100,6 +108,7 @@ class GhoulsNightOutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Skips empty controller graveyard and returns opponent's creature")
     void skipsEmptyControllerGraveyardAndReturnsOpponentsCreature() {
         Card creature = new AvacynsPilgrim();
         harness.setGraveyard(player1, List.of());
@@ -116,6 +125,7 @@ class GhoulsNightOutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Simultaneously returned creature sees other creature enter")
     void simultaneouslyReturnedCreatureSeesOtherCreatureEnter() {
         Card champion = new ChampionOfLambholt();
         harness.setGraveyard(player1, List.of(new AvacynsPilgrim()));
@@ -132,6 +142,7 @@ class GhoulsNightOutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returned creature cannot block because it has decayed")
     void returnedCreatureCannotBlockBecauseItHasDecayed() {
         Card blocker = new AvacynsPilgrim();
         harness.setGraveyard(player1, List.of(blocker));
@@ -148,6 +159,7 @@ class GhoulsNightOutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returned creature with printed attack trigger still gets sacrificed for decayed")
     void returnedCreatureWithPrintedAttackTriggerStillGetsSacrificedForDecayed() {
         Card gorex = new GorexTheTombshell();
         harness.setGraveyard(player1, List.of());
@@ -173,12 +185,8 @@ class GhoulsNightOutTest extends BaseCardTest {
     }
 
     private void chooseOnlyCreatureFromGraveyard(java.util.UUID chooserId) {
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.playerId()).isEqualTo(chooserId);
-        assertThat(choice.cardPool()).hasSize(1);
-        harness.handleGraveyardCardChosen(player1, 0);
+        // A graveyard's lone creature card is the one chosen: nothing is asked.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
     }
 
     private Permanent findPermanent(Card card) {

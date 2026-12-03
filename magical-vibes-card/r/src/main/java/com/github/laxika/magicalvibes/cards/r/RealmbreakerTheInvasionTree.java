@@ -6,13 +6,15 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.CardsInLibrary;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerChoosesCardFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -31,8 +33,12 @@ public class RealmbreakerTheInvasionTree extends Card {
                 "{2}",
                 List.of(
                         new MillEffect(3, Subjects.targetPlayer()),
-                        new TargetPlayerChoosesCardFromGraveyardToBattlefieldEffect(
-                                new CardTypePredicate(CardType.LAND), true, true)
+                        ChooseCardEffect.oneOf(Subjects.cardsInGraveyards(Subjects.targetPlayerDeclaredElsewhere(),
+                                new CardTypePredicate(CardType.LAND)), "a land card"),
+                        new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))
+                                .enteringTapped()
+                                .underControlOf(Subjects.you())
+                                .exiledIfItLeaves()
                 ),
                 "{2}, {T}: Target opponent mills three cards. Put a land card from their graveyard onto the battlefield tapped under your control. It gains \"If this land would leave the battlefield, exile it instead of putting it anywhere else.\"",
                 new PlayerPredicateTargetFilter(

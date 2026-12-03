@@ -37,10 +37,12 @@ class GraspingTentaclesTest extends BaseCardTest {
                 .contains(artifact)
                 .containsAll(milledCards)
                 .hasSize(9);
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.cards()).containsExactly(artifact);
 
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(artifact.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
                 .map(Permanent::getCard)
@@ -51,7 +53,7 @@ class GraspingTentaclesTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Declining the may leaves the opponent's artifact in their graveyard")
+    @DisplayName("Choosing no artifact leaves the opponent's artifact in their graveyard")
     void decliningMayLeavesArtifact() {
         Ornithopter artifact = new Ornithopter();
         List<Card> milledCards = List.of(
@@ -61,7 +63,7 @@ class GraspingTentaclesTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(artifact));
 
         castGraspingTentacles();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
                 .map(Permanent::getCard)
@@ -83,6 +85,7 @@ class GraspingTentaclesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A newly milled noncreature artifact from a short library can be taken")
     void canTakeNewlyMilledNoncreatureArtifactFromShortLibrary() {
         PumpkinBombs artifact = new PumpkinBombs();
         GraspingTentacles nonartifact = new GraspingTentacles();
@@ -90,7 +93,7 @@ class GraspingTentaclesTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of());
 
         castGraspingTentacles();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(artifact.getId()));
 
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(nonartifact);
@@ -102,6 +105,7 @@ class GraspingTentaclesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The caster chooses one artifact among the opponent's whole graveyard")
     void casterChoosesOneArtifactFromOpponentsWholeGraveyard() {
         PumpkinBombs oldArtifact = new PumpkinBombs();
         PumpkinBombs milledArtifact = new PumpkinBombs();
@@ -112,11 +116,13 @@ class GraspingTentaclesTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(milledArtifact));
 
         castGraspingTentacles();
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player2, 1))
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.cards()).containsExactlyInAnyOrder(oldArtifact, milledArtifact);
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of(milledArtifact.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, 1);
+        harness.handleMultipleCardsChosen(player1, List.of(milledArtifact.getId()));
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(nonartifact, oldArtifact);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(ownArtifact);
@@ -130,13 +136,13 @@ class GraspingTentaclesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no artifact card nothing is asked and nothing moves")
     void acceptingWithNoArtifactsFinishesWithoutMovingNonartifacts() {
         GraspingTentacles nonartifact = new GraspingTentacles();
         harness.setLibrary(player2, List.of(nonartifact));
         harness.setGraveyard(player2, List.of());
 
         castGraspingTentacles();
-        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(nonartifact);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
@@ -144,13 +150,14 @@ class GraspingTentaclesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty library still allows taking an artifact already in the graveyard")
     void emptyLibraryStillAllowsTakingAnExistingArtifact() {
         PumpkinBombs artifact = new PumpkinBombs();
         harness.setLibrary(player2, List.of());
         harness.setGraveyard(player2, List.of(artifact));
 
         castGraspingTentacles();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(artifact.getId()));
 
         assertThat(findPermanent(player1, "Pumpkin Bombs").getCard().getId()).isEqualTo(artifact.getId());
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
@@ -158,6 +165,7 @@ class GraspingTentaclesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Mills only eight cards and leaves the rest of the library")
     void millsOnlyEightCardsAndLeavesTheRestOfTheLibrary() {
         List<Card> milledCards = List.of(
                 new GraspingTentacles(), new GraspingTentacles(),
@@ -171,7 +179,6 @@ class GraspingTentaclesTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of());
 
         castGraspingTentacles();
-        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(remainingCard);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactlyElementsOf(milledCards);

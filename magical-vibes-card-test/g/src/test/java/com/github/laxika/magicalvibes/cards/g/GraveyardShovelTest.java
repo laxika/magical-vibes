@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.t.TravelersAmulet;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,8 +29,7 @@ class GraveyardShovelTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        // Target player chooses which card to exile — choose the creature (index 0)
-        harness.handleGraveyardCardChosen(player2, 0);
+        chooseFromGraveyard(player2, "Walking Corpse");
 
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(1);
         assertThat(gd.playerGraveyards.get(player2.getId()).getFirst().getName()).isEqualTo("Traveler's Amulet");
@@ -48,8 +49,7 @@ class GraveyardShovelTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        // Choose the non-creature (Traveler's Amulet at index 1)
-        harness.handleGraveyardCardChosen(player2, 1);
+        chooseFromGraveyard(player2, "Traveler's Amulet");
 
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(1);
         assertThat(gd.playerGraveyards.get(player2.getId()).getFirst().getName()).isEqualTo("Walking Corpse");
@@ -135,7 +135,7 @@ class GraveyardShovelTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player2, 0);
+        chooseFromGraveyard(player2, "Walking Corpse");
 
         // Shovel is now tapped — second activation should fail
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(1);
@@ -167,11 +167,11 @@ class GraveyardShovelTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 0))
+        assertThatThrownBy(() -> chooseFromGraveyard(player1, "Walking Corpse"))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player2, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player2, 0);
+        chooseFromGraveyard(player2, "Walking Corpse");
 
         harness.assertNotInGraveyard(player2, "Walking Corpse");
         harness.assertInGraveyard(player2, "Traveler's Amulet");
@@ -179,6 +179,13 @@ class GraveyardShovelTest extends BaseCardTest {
                 .anyMatch(c -> c.getName().equals("Walking Corpse"));
         harness.assertLife(player1, 22);
         harness.assertLife(player2, 20);
+    }
+
+    private void chooseFromGraveyard(Player chooser, String name) {
+        harness.handleMultipleCardsChosen(chooser, gd.playerGraveyards.get(player2.getId()).stream()
+                .filter(card -> card.getName().equals(name))
+                .map(Card::getId)
+                .toList());
     }
 
     @Test

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -104,6 +105,7 @@ class AzulaCunningUsurperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Opponent chooses both cards and resolution continues in order")
     void opponentChoosesBothCardsAndResolutionContinuesInOrder() {
         Permanent spider = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
         Card bears = new GrizzlyBears();
@@ -115,7 +117,11 @@ class AzulaCunningUsurperTest extends BaseCardTest {
 
         Permanent azula = castAzula(player2.getId());
         harness.handlePermanentChosen(player2, bearPermanent.getId());
-        harness.handleGraveyardCardChosen(player2, 2);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+        assertThat(choice.cards()).containsExactlyInAnyOrder(graveyardSpider, graveyardBears);
+        harness.handleMultipleCardsChosen(player2, List.of(graveyardBears.getId()));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(spider);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(land, graveyardSpider);
@@ -125,6 +131,7 @@ class AzulaCunningUsurperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiles graveyard card even without creature")
     void exilesGraveyardCardEvenWithoutCreature() {
         Card bears = new GrizzlyBears();
         harness.setGraveyard(player2, List.of(bears));
@@ -137,6 +144,7 @@ class AzulaCunningUsurperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiles creature when graveyard contains only lands")
     void exilesCreatureWhenGraveyardContainsOnlyLands() {
         Card spider = new GiantSpider();
         Card land = new Island();
@@ -152,6 +160,7 @@ class AzulaCunningUsurperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May cast both tracked cards during same turn")
     void mayCastBothTrackedCardsDuringSameTurn() {
         Card spider = new GiantSpider();
         Card bears = new GrizzlyBears();

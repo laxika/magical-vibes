@@ -40,13 +40,13 @@ class RealmbreakerTheInvasionTreeTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.cardPool()).containsExactlyInAnyOrder(existingLand, milledForest, milledIsland);
+        assertThat(choice.cards()).containsExactlyInAnyOrder(existingLand, milledForest, milledIsland);
 
-        harness.handleGraveyardCardChosen(player1, choice.cardPool().indexOf(milledForest));
+        harness.handleMultipleCardsChosen(player1, List.of(milledForest.getId()));
 
         Permanent fetchedLand = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().getId().equals(milledForest.getId()))
@@ -99,6 +99,7 @@ class RealmbreakerTheInvasionTreeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Puts all selected Praetors onto battlefield together")
     void putsAllSelectedPraetorsOntoBattlefieldTogether() {
         addReadyRealmbreaker();
         EbonPraetor first = new EbonPraetor();
@@ -123,6 +124,7 @@ class RealmbreakerTheInvasionTreeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can choose zero Praetors")
     void canChooseZeroPraetors() {
         addReadyRealmbreaker();
         Card praetor = new EbonPraetor();
@@ -140,6 +142,7 @@ class RealmbreakerTheInvasionTreeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Search with empty library still sacrifices Realmbreaker")
     void searchWithEmptyLibraryStillSacrificesRealmbreaker() {
         addReadyRealmbreaker();
         harness.setLibrary(player1, List.of());
@@ -154,6 +157,7 @@ class RealmbreakerTheInvasionTreeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Mills short library even when no land is available")
     void millsShortLibraryEvenWhenNoLandIsAvailable() {
         addReadyRealmbreaker();
         Card creature = new GrizzlyBears();
@@ -171,6 +175,7 @@ class RealmbreakerTheInvasionTreeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Takes existing land even when opponent library is empty")
     void takesExistingLandEvenWhenOpponentLibraryIsEmpty() {
         addReadyRealmbreaker();
         Card land = new Forest();
@@ -191,6 +196,7 @@ class RealmbreakerTheInvasionTreeTest extends BaseCardTest {
 
     @Test
     @CardUsed({DryadArbor.class, DressDown.class})
+    @DisplayName("Stolen land can lose its granted exile ability")
     void stolenLandCanLoseItsGrantedExileAbility() {
         addReadyRealmbreaker();
         Card arbor = new DryadArbor();

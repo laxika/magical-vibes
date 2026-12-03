@@ -59,9 +59,9 @@ class CarrionRatsTest extends BaseCardTest {
         attackUnblocked(rats);
 
         harness.handleMayAbilityChosen(player2, true);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
 
-        harness.handleGraveyardCardChosen(player2, 1);
+        harness.handleMultipleCardsChosen(player2, List.of(second.getId()));
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(second);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(first);

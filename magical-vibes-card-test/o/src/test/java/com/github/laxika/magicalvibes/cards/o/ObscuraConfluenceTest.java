@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -24,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ObscuraConfluenceTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Repeated ability removal mode sets creature to one one until end of turn")
     void repeatedAbilityRemovalModeSetsCreatureToOneOneUntilEndOfTurn() {
         Permanent angel = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
         harness.setHand(player1, List.of(new ObscuraConfluence()));
@@ -44,6 +46,7 @@ class ObscuraConfluenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Connive mode draws and adds counter after discarding nonland")
     void conniveModeDrawsAndAddsCounterAfterDiscardingNonland() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new ObscuraConfluence(), new SerraAngel()));
@@ -63,6 +66,7 @@ class ObscuraConfluenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Target player returns creature from their graveyard to hand")
     void targetPlayerReturnsCreatureFromTheirGraveyardToHand() {
         Card creature = new GrizzlyBears();
         Permanent battlefieldCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -76,6 +80,7 @@ class ObscuraConfluenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creature modes reject noncreature targets")
     void creatureModesRejectNoncreatureTargets() {
         harness.setHand(player1, List.of(new ObscuraConfluence()));
         addMana();
@@ -87,6 +92,7 @@ class ObscuraConfluenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Opponent creature controller draws and discards for connive")
     void opponentCreatureControllerDrawsAndDiscardsForConnive() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new ObscuraConfluence(), new GrizzlyBears()));
@@ -109,6 +115,7 @@ class ObscuraConfluenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Discarding land to connive does not add counter")
     void discardingLandToConniveDoesNotAddCounter() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new ObscuraConfluence(), new Plains()));
@@ -125,6 +132,7 @@ class ObscuraConfluenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Repeated connive resolves three separate draw discard choices")
     void repeatedConniveResolvesThreeSeparateDrawDiscardChoices() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new ObscuraConfluence(), new SerraAngel()));
@@ -144,16 +152,52 @@ class ObscuraConfluenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each return mode's own target player chooses from their own graveyard, a lone card unasked")
+    void returnModesTargetingDifferentPlayersEachChooseFromTheirOwnGraveyard() {
+        Card ownKept = new GrizzlyBears();
+        Card ownReturned = new SerraAngel();
+        Card opposingKept = new GrizzlyBears();
+        Card opposingReturned = new SerraAngel();
+        harness.setGraveyard(player1, List.of(ownKept, ownReturned));
+        harness.setGraveyard(player2, List.of(opposingKept, opposingReturned));
+        harness.setHand(player2, List.of());
+        harness.setHand(player1, List.of(new ObscuraConfluence()));
+
+        cast(new int[]{2, 2, 2}, List.of(player1.getId(), player2.getId(), player1.getId()));
+
+        PendingInteraction.MultiGraveyardChoice first =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(first.playerId()).isEqualTo(player1.getId());
+        assertThat(first.cards()).containsExactlyInAnyOrder(ownKept, ownReturned);
+        harness.handleMultipleCardsChosen(player1, List.of(ownReturned.getId()));
+
+        PendingInteraction.MultiGraveyardChoice second =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(second.playerId()).isEqualTo(player2.getId());
+        assertThat(second.cards()).containsExactlyInAnyOrder(opposingKept, opposingReturned);
+        harness.handleMultipleCardsChosen(player2, List.of(opposingReturned.getId()));
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(ownReturned, ownKept);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(opposingReturned);
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opposingKept);
+    }
+
+    @Test
+    @DisplayName("Repeated return lets target player choose and ignores noncreature cards")
     void repeatedReturnLetsTargetPlayerChooseAndIgnoresNoncreatureCards() {
         Card noncreature = new ObscuraConfluence();
-        harness.setGraveyard(player2, List.of(noncreature, new GrizzlyBears(), new SerraAngel()));
+        Card angel = new SerraAngel();
+        harness.setGraveyard(player2, List.of(noncreature, new GrizzlyBears(), angel));
         harness.setHand(player2, List.of());
         harness.setHand(player1, List.of(new ObscuraConfluence()));
 
         cast(new int[]{2, 2, 2}, List.of(player2.getId(), player2.getId(), player2.getId()));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player2, 1);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+        assertThat(choice.cards()).doesNotContain(noncreature).hasSize(2);
+        harness.handleMultipleCardsChosen(player2, List.of(angel.getId()));
 
         assertThat(gd.playerHands.get(player2.getId())).extracting(Card::getName)
                 .containsExactly("Serra Angel", "Grizzly Bears");
@@ -162,6 +206,7 @@ class ObscuraConfluenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("All three modes resolve in order and can return the card discarded to connive")
     void allThreeModesResolveInOrderAndCanReturnTheCardDiscardedToConnive() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new SerraAngel());
         harness.setHand(player1, List.of(new ObscuraConfluence(), new GrizzlyBears()));
@@ -184,6 +229,7 @@ class ObscuraConfluenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Repeated ability removal can affect three different creatures")
     void repeatedAbilityRemovalCanAffectThreeDifferentCreatures() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new SerraAngel());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new SerraAngel());

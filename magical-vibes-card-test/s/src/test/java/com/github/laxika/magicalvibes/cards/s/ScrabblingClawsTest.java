@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ScrabblingClawsTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Taps to make target player exile card from their graveyard")
     void tapsToMakeTargetPlayerExileCardFromTheirGraveyard() {
         harness.addToBattlefield(player1, new ScrabblingClaws());
         Card card = new HematiteGolem();
@@ -31,6 +33,7 @@ class ScrabblingClawsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Sacrifices itself exiles target card and draws")
     void sacrificesItselfExilesTargetCardAndDraws() {
         Card graveyardCard = new HematiteGolem();
         Card libraryCard = new HematiteGolem();
@@ -49,6 +52,7 @@ class ScrabblingClawsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot activate sacrifice ability without graveyard target")
     void cannotActivateSacrificeAbilityWithoutGraveyardTarget() {
         harness.addToBattlefield(player1, new ScrabblingClaws());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -58,6 +62,7 @@ class ScrabblingClawsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Tapping ability can target player with empty graveyard")
     void tappingAbilityCanTargetPlayerWithEmptyGraveyard() {
         Permanent claws = harness.addToBattlefieldAndReturn(player1, new ScrabblingClaws());
 
@@ -72,6 +77,7 @@ class ScrabblingClawsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Tapping ability lets target player choose which graveyard card to exile")
     void tappingAbilityLetsTargetPlayerChooseWhichGraveyardCardToExile() {
         Card firstCard = new HematiteGolem();
         Card chosenCard = new HematiteGolem();
@@ -81,17 +87,17 @@ class ScrabblingClawsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        harness.handleGraveyardCardChosen(player2,
-                gd.playerGraveyards.get(player2.getId()).indexOf(chosenCard));
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+        harness.handleMultipleCardsChosen(player2, List.of(chosenCard.getId()));
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(firstCard);
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(chosenCard);
     }
 
     @Test
+    @DisplayName("Sacrifice ability pays its mana cost")
     void sacrificeAbilityPaysItsManaCost() {
         Card graveyardCard = new HematiteGolem();
         harness.addToBattlefield(player1, new ScrabblingClaws());
@@ -104,6 +110,7 @@ class ScrabblingClawsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Sacrifice ability can exile from its controller's graveyard")
     void sacrificeAbilityCanExileFromItsControllersGraveyard() {
         Card graveyardCard = new HematiteGolem();
         harness.addToBattlefield(player1, new ScrabblingClaws());
@@ -117,6 +124,7 @@ class ScrabblingClawsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Sacrifice ability can be activated while tapped and sacrifices before resolution")
     void sacrificeAbilityCanBeActivatedWhileTappedAndSacrificesBeforeResolution() {
         ScrabblingClaws claws = new ScrabblingClaws();
         Card graveyardCard = new HematiteGolem();
@@ -143,6 +151,7 @@ class ScrabblingClawsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Tapping ability can target its controller")
     void tappingAbilityCanTargetItsController() {
         Card graveyardCard = new HematiteGolem();
         harness.addToBattlefield(player1, new ScrabblingClaws());
@@ -156,6 +165,7 @@ class ScrabblingClawsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Sacrifice ability does not draw when its target leaves the graveyard before resolution")
     void sacrificeAbilityDoesNotDrawWhenItsTargetLeavesTheGraveyardBeforeResolution() {
         Card graveyardCard = new HematiteGolem();
         Card libraryCard = new HematiteGolem();

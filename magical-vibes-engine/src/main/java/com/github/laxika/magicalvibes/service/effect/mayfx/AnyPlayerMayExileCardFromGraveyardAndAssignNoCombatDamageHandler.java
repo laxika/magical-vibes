@@ -4,10 +4,13 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.AnyPlayerMayExileCardFromGraveyardAndAssignNoCombatDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.AssignNoCombatDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerExilesCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AnyPlayerMayExileCardFromGraveyardAndAssignNoCombatDamageEffectHandler;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
@@ -43,9 +46,10 @@ public class AnyPlayerMayExileCardFromGraveyardAndAssignNoCombatDamageHandler
 
         if (accepted) {
             List<CardEffect> effects = new ArrayList<>();
-            for (int i = 0; i < effect.cardsToExile(); i++) {
-                effects.add(new TargetPlayerExilesCardFromGraveyardEffect(0));
-            }
+            effects.add(ChooseCardEffect.exactly(Subjects.cardsInGraveyards(Subjects.player(chooserId), null),
+                    effect.cardsToExile(), effect.cardsToExile() == 1 ? "a card to exile" : "cards to exile")
+                    .by(Subjects.player(chooserId)));
+            effects.add(ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)));
             effects.add(new AssignNoCombatDamageEffect());
             if (!remaining.isEmpty()) {
                 effects.add(new AnyPlayerMayExileCardFromGraveyardAndAssignNoCombatDamageEffect(

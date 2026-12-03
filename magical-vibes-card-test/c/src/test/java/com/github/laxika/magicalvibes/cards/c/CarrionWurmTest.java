@@ -31,9 +31,6 @@ class CarrionWurmTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player2, true);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleGraveyardCardChosen(player2, 0);
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(first, second, third);
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
@@ -89,9 +86,11 @@ class CarrionWurmTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player2, true);
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleGraveyardCardChosen(player2, 0);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+        assertThat(choice.maxCount()).isEqualTo(3);
+        harness.handleMultipleCardsChosen(player2, List.of(first.getId(), second.getId(), third.getId()));
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(first, second, third);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(fourth);
@@ -112,8 +111,6 @@ class CarrionWurmTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, false);
         harness.handleMayAbilityChosen(player2, true);
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleGraveyardCardChosen(player2, 0);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(ownCards);
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactlyElementsOf(opponentCards);
@@ -136,8 +133,6 @@ class CarrionWurmTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player2, true);
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleGraveyardCardChosen(player2, 0);
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(first, second, third);
         assertThat(Prevention.preventedFromDealingCombat(gd)).contains(wurm.getId());
@@ -156,8 +151,6 @@ class CarrionWurmTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyElementsOf(cards);
         harness.passUntil(TurnStep.END_OF_COMBAT);
@@ -196,8 +189,6 @@ class CarrionWurmTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleGraveyardCardChosen(player2, 0);
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactlyElementsOf(cards);
         harness.passUntil(TurnStep.END_OF_COMBAT);

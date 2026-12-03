@@ -33,8 +33,9 @@ class WebOfInertiaTest extends BaseCardTest {
 
         resolveCombatTrigger(player2);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player2, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.handleMultipleCardsChosen(player2, List.of(graveyardCard.getId()));
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(graveyardCard);
@@ -50,13 +51,13 @@ class WebOfInertiaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WebOfInertia());
 
         resolveCombatTrigger(player2);
-        harness.handleMayAbilityChosen(player2, true);
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        harness.handleGraveyardCardChosen(player2, 1);
+        assertThat(choice.maxCount()).isEqualTo(1);
+        harness.handleMultipleCardsChosen(player2, List.of(second.getId()));
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(first);
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(second);
@@ -65,11 +66,12 @@ class WebOfInertiaTest extends BaseCardTest {
     @Test
     @DisplayName("Declining the exile prevents the active opponent's creatures from attacking")
     void decliningPreventsAttacks() {
+        harness.setGraveyard(player2, List.of(new SuntailHawk()));
         harness.addToBattlefield(player1, new WebOfInertia());
         addCreatureReady(player2, new SuntailHawk());
 
         resolveCombatTrigger(player2);
-        harness.handleMayAbilityChosen(player2, false);
+        declineExile();
 
         assertThatThrownBy(this::declareAttackers)
                 .isInstanceOf(IllegalStateException.class)
@@ -77,14 +79,15 @@ class WebOfInertiaTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("An accepted choice with an empty graveyard still prevents attacks")
+    @DisplayName("With an empty graveyard nothing is asked and attacks are still prevented")
     void emptyGraveyardAppliesRestriction() {
         harness.setGraveyard(player2, List.of());
         harness.addToBattlefield(player1, new WebOfInertia());
         addCreatureReady(player2, new SuntailHawk());
 
         resolveCombatTrigger(player2);
-        harness.handleMayAbilityChosen(player2, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
 
         assertThatThrownBy(this::declareAttackers)
                 .isInstanceOf(IllegalStateException.class)
@@ -98,7 +101,6 @@ class WebOfInertiaTest extends BaseCardTest {
         addCreatureReady(player2, new SuntailHawk());
 
         resolveCombatTrigger(player2);
-        harness.handleMayAbilityChosen(player2, false);
         assertThatThrownBy(this::declareAttackers)
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
@@ -116,7 +118,7 @@ class WebOfInertiaTest extends BaseCardTest {
         resolveCombatTrigger(player1);
 
         assertThat(gd.interaction.activeInteraction())
-                .isNotInstanceOf(PendingInteraction.MayAbilityChoice.class);
+                .isNotInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         declareAttackers(player1, List.of(1));
     }
 
@@ -129,7 +131,7 @@ class WebOfInertiaTest extends BaseCardTest {
         addCreatureReady(player2, new SuntailHawk());
 
         resolveCombatTrigger(player2);
-        harness.handleMayAbilityChosen(player2, false);
+        declineExile();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(graveyardCard);
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
@@ -147,7 +149,7 @@ class WebOfInertiaTest extends BaseCardTest {
         addCreatureReady(player2, new SuntailHawk());
 
         resolveCombatTrigger(player2);
-        harness.handleMayAbilityChosen(player2, true);
+        harness.handleMultipleCardsChosen(player2, List.of(graveyardCard.getId()));
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(graveyardCard);
@@ -160,7 +162,6 @@ class WebOfInertiaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WebOfInertia());
 
         resolveCombatTrigger(player2);
-        harness.handleMayAbilityChosen(player2, false);
         addCreatureReady(player2, new SuntailHawk());
 
         assertThatThrownBy(this::declareAttackers)
@@ -175,7 +176,6 @@ class WebOfInertiaTest extends BaseCardTest {
         addCreatureReady(player2, new SuntailHawk());
 
         resolveCombatTrigger(player2);
-        harness.handleMayAbilityChosen(player2, false);
         gd.playerBattlefields.get(player1.getId()).remove(web);
         gd.playerGraveyards.get(player1.getId()).add(web.getCard());
 
@@ -189,6 +189,10 @@ class WebOfInertiaTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
         harness.passBothPriorities();
+    }
+
+    private void declineExile() {
+        harness.handleMultipleCardsChosen(player2, List.of());
     }
 
     private void declareAttackers() {
@@ -205,7 +209,6 @@ class WebOfInertiaTest extends BaseCardTest {
         planeswalker.setCounterCount(CounterType.LOYALTY, 6);
 
         resolveCombatTrigger(player2);
-        harness.handleMayAbilityChosen(player2, false);
 
         declareAttackerAtTargetForJudReview(player2, attacker, planeswalker);
 
