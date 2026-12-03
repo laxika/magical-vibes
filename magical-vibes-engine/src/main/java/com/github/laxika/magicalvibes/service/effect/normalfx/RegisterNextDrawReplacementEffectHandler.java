@@ -17,8 +17,8 @@ import java.util.UUID;
 
 /**
  * Registers a {@link RegisterNextDrawReplacementEffect}: one floating effect on each player its drawer names, lasting
- * until end of turn, whose payload carries the ability's last-known source card and its target. {@code DrawService}
- * applies and ends it.
+ * until end of turn, whose payload carries the ability's last-known source card, its target and the X paid for it.
+ * {@code DrawService} applies and ends it.
  */
 @Slf4j
 @Component
@@ -40,7 +40,7 @@ public class RegisterNextDrawReplacementEffectHandler implements NormalEffectHan
             return;
         }
         RegisterNextDrawReplacementEffect bound = register.bound(entry.getCard(),
-                register.targetSpec().declaredTarget() != null ? entry.getTargetId() : null);
+                register.targetSpec().declaredTarget() != null ? entry.getTargetId() : null, entry.getXValue());
         for (UUID drawerId : subjectResolutionService.players(gameData, entry, register, register.drawer())) {
             gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(entry.getCard().getName(),
                     entry.getSourcePermanentId(), entry.getControllerId(), bound, drawerId,

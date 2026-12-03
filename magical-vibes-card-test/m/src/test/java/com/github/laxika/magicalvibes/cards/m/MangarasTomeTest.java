@@ -288,7 +288,7 @@ class MangarasTomeTest extends BaseCardTest {
         harness.activateAbility(player1, 1, 0, null);
         harness.passBothPriorities();
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
-        harness.handleListChoice(player1, "Pile 2 (1 card)");
+        harness.handleListChoice(player1, "Mangara's Tome (2)");
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(secondPileCard);
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));

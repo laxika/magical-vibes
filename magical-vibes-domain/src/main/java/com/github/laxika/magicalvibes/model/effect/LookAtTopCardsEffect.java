@@ -47,6 +47,8 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  *       random order (Nissa, Genesis Mage −10).</li>
  *   <li>{@link #putOneOnTopRestOnBottom(DynamicAmount)} — put one back on top, rest on the bottom (Cream of
  *       the Crop, X its triggering creature's power).</li>
+ *   <li>{@link #putOneOnTopRestOnBottomRandom(DynamicAmount)} — put one back on top, rest on the bottom in a
+ *       random order (Aladdin's Lamp).</li>
  *   <li>{@link #mayPutOneOnTopRestToGraveyard(int)} — you may put one back on top, rest into the
  *       graveyard (Gutless Plunderer).</li>
  * </ul>
@@ -885,6 +887,16 @@ public record LookAtTopCardsEffect(
     public static LookAtTopCardsEffect putOneOnTopRestOnBottom(DynamicAmount lookCount) {
         return new LookAtTopCardsEffect(lookCount, new Fixed(1), null,
                 LookDestination.BOTTOM_OF_LIBRARY, false, LibrarySearchDestination.TOP_OF_LIBRARY, false);
+    }
+
+    /**
+     * "Look at the top X cards of your library, put all but one of them on the bottom of your library in a random
+     * order": one of the {@code lookCount} looked-at cards stays on top, the count read as the effect resolves
+     * (Aladdin's Lamp, {@code new XValue()}).
+     */
+    public static LookAtTopCardsEffect putOneOnTopRestOnBottomRandom(DynamicAmount lookCount) {
+        return new LookAtTopCardsEffect(lookCount, new Fixed(1), null,
+                LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false, LibrarySearchDestination.TOP_OF_LIBRARY, false);
     }
 
     /** You may put one matching card on top of your library and the rest on the bottom randomly. */

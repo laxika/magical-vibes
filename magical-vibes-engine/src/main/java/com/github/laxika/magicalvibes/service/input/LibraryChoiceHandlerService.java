@@ -531,11 +531,6 @@ public class LibraryChoiceHandlerService
             }
 
             // Aladdin's Lamp: keep the chosen card on top, rest to bottom in a random order, then draw it.
-            if (destination == LibrarySearchDestination.DRAW_CHOSEN_REST_TO_BOTTOM_RANDOM) {
-                handleDrawChosenRestToBottomRandom(gameData, cardIndex, searchCards, sourceCards, deck, deckOwnerId);
-                return;
-            }
-
             Card chosenCard = null;
             if (cardIndex == -1) {
                 if (!canFailToFind) {
@@ -2079,7 +2074,6 @@ public class LibraryChoiceHandlerService
                         "EXILE_FACE_DOWN_AND_MAY_CAST_OR_PUT_INTO_HAND should be handled earlier");
                 case EXILE_FOR_FREE_CAST -> throw new IllegalStateException("EXILE_FOR_FREE_CAST should be handled earlier");
                 case BATTLEFIELD_UNDER_SEARCHER -> throw new IllegalStateException("BATTLEFIELD_UNDER_SEARCHER should be handled earlier");
-                case DRAW_CHOSEN_REST_TO_BOTTOM_RANDOM -> throw new IllegalStateException("DRAW_CHOSEN_REST_TO_BOTTOM_RANDOM should be handled earlier");
                 case GIFTS_UNGIVEN_POOL -> throw new IllegalStateException("GIFTS_UNGIVEN_POOL should be handled earlier");
                 case THREATS_UNDETECTED_POOL -> throw new IllegalStateException("THREATS_UNDETECTED_POOL should be handled earlier");
                 case SIGNAL_THE_CLANS_POOL -> throw new IllegalStateException("SIGNAL_THE_CLANS_POOL should be handled earlier");
@@ -5143,41 +5137,6 @@ public class LibraryChoiceHandlerService
         if (!cards.isEmpty()) {
             Collections.shuffle(cards);
             deck.addAll(cards);
-        }
-    }
-
-    /**
-     * Aladdin's Lamp — the player has chosen which looked-at card to keep. Put the chosen card back
-     * on top of the library and the rest on the bottom in a random order, then draw a card (the kept
-     * one, now on top). The final draw is a real draw event, routed through {@code resolveDrawCard}.
-     */
-    private void handleDrawChosenRestToBottomRandom(GameData gameData, int cardIndex,
-                                                    List<Card> searchCards, List<Card> sourceCards,
-                                                    List<Card> deck, UUID deckOwnerId) {
-        if (cardIndex < 0 || cardIndex >= searchCards.size()) {
-            throw new IllegalStateException("Aladdin's Lamp requires choosing one card to keep");
-        }
-        Card chosenCard = searchCards.get(cardIndex);
-        sourceCards.removeIf(c -> c.getId().equals(chosenCard.getId()));
-
-        // The rest go to the bottom of the library in a random order.
-        int bottomed = sourceCards.size();
-        if (!sourceCards.isEmpty()) {
-            Collections.shuffle(sourceCards);
-            deck.addAll(sourceCards);
-        }
-        // Chosen card back on top, then draw it (fires draw triggers, counts as a draw).
-        deck.addFirst(chosenCard);
-
-        String playerName = gameData.playerIdToName.get(deckOwnerId);
-        gameLogService.append(gameData, GameLog.text(playerName + " puts " + bottomed
-                + " card" + (bottomed != 1 ? "s" : "") + " on the bottom of their library in a random order."));
-        log.info("Game {} - {} keeps a card and bottoms {} (Aladdin's Lamp)", gameData.id, playerName, bottomed);
-
-        drawService.resolveDrawCard(gameData, deckOwnerId);
-
-        if (!gameData.interaction.isAwaitingInput()) {
-            finishSearchAndResume(gameData);
         }
     }
 

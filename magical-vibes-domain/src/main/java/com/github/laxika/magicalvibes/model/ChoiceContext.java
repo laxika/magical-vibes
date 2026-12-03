@@ -1455,17 +1455,6 @@ public sealed interface ChoiceContext {
         }
     }
     /**
-     * The affected player chooses which of several Mangara's Tome replacements, each naming a different
-     * exiled pile, applies to one draw (CR 616.1). {@code pileSourceIds} maps each option label to the
-     * permanent the pile was exiled with.
-     */
-    record DrawFromExiledPileChoice(UUID playerId, java.util.Map<String, UUID> pileSourceIds) implements ChoiceContext {
-        public DrawFromExiledPileChoice {
-            pileSourceIds = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(pileSourceIds));
-        }
-    }
-
-    /**
      * Krark's Thumb: the flipping player chooses which result of a replaced coin flip to keep when the
      * physical flips disagree. {@code coinIndex} is the logical flip's position in
      * {@link GameData#recordedCoinFlips}, and {@code playerId} is the player who flipped it.
@@ -1473,13 +1462,6 @@ public sealed interface ChoiceContext {
     record CoinFlipResultChoice(UUID playerId, int coinIndex) implements ChoiceContext {
         public static final String HEADS = "Heads";
         public static final String TAILS = "Tails";
-    }
-
-    /** The affected player orders competing delayed library-look replacements for one draw. */
-    record DrawLookReplacementOrder(UUID playerId, List<Integer> counts) implements ChoiceContext {
-        public DrawLookReplacementOrder {
-            counts = List.copyOf(counts);
-        }
     }
 
     record CardNameChoice(Card card, UUID controllerId, List<CardType> excludedTypes,

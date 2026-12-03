@@ -56,6 +56,11 @@ A `RegisterNextDrawReplacementEffect` or a static `DrawReplacementEffect` replac
 Owner: `DrawService` (`resolveDrawReplacementEffects`, `drawChoicePending`), `InputCompletionService` (the parked-resolution loop).
 Why: a choice in the payload (Words of Wind's, Words of Waste's) must not let the next draw or the outer spell go first.
 
+### A draw a replacement's effects make isn't replaced again by what already applied (CR 614.5)
+The payload entry carries the cards whose replacements already applied to, or were declined for, the draw it replaced, its own included (`StackEntry.drawReplacementsApplied`). A draw the payload makes reads them from the resolving entry, keeps them on a waiting `PendingCardDraw`, and holds them for that draw in `GameData.drawReplacementsAppliedToCurrentDraw`, where `drawReplacementDeclined` skips them; every other replacement still applies (a second Chains of Mephistopheles, another Aladdin's Lamp), and the draw isn't an unreplaced one.
+Owner: `DrawService` (`resolveDrawReplacementEffects`, `resolveDrawCardInternal`, `replacementsAppliedByResolvingPayload`).
+Why: the payload can park for an answer (Chains' discard, Lamp's look), so the draw it makes later has no call stack that remembers what applied.
+
 ### A masked creature is turned face up before it deals or is dealt damage
 Illusionary Mask's replacement turns a creature cast face down with it face up before it deals damage, combat or noncombat, or is dealt damage; one that can't be turned face up (Karlov Watchdog) deals or takes it face down.
 Owner: `CombatDamageService` (combatants), `DamageSupport` (`turnMaskedSourceFaceUp`, the recipient in `finishPermanentDamage`).

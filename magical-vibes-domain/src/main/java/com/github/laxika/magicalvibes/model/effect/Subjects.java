@@ -534,6 +534,11 @@ public final class Subjects {
         return new CardSubject.ExiledWithSource(null, filter, CardSubject.ExiledWithSource.UNLINKED);
     }
 
+    /** "The top card of the face-down pile exiled with this": {@code topOf(exiledWithSource())}. */
+    public static CardSubject topOf(CardSubject cards) {
+        return new CardSubject.TopOf(cards);
+    }
+
     /** "The rest": those of {@code cards} that {@code excluded} doesn't name. */
     public static CardSubject except(CardSubject cards, CardSubject excluded) {
         return new CardSubject.Except(cards, excluded);

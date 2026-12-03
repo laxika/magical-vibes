@@ -24,7 +24,7 @@ package com.github.laxika.magicalvibes.model;
  * <p>An effect a resolution makes ("until end of turn", "this turn") never gets a constant or a field here: it is a
  * floating effect with a {@code Duration}, and the duration clock ends it, Runed Terror's per-player cleanup
  * included. Bookkeeping of one draw or one spell that cannot be pending across a cleanup step
- * ({@code GameData.chainsDrawReplacementsApplied}, {@code drawStepFirstDrawTaken},
+ * ({@code GameData.drawReplacementsAppliedToCurrentDraw}, {@code drawStepFirstDrawTaken},
  * {@code spellsPaidUsingPendingAnyManaTypeThisTurn}) has no constant either.
  *
  * <p>A new turn-history or per-turn bookkeeping store of a {@link Permanent} needs a constant here, its cases in

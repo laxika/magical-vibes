@@ -31,7 +31,7 @@ import java.util.Objects;
 public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubject.TargetCard,
         CardSubject.TriggeringCards, CardSubject.TriggeringCardsInHand, CardSubject.SourceCard, CardSubject.InYourGraveyard,
         CardSubject.InAGraveyard, CardSubject.OwnedBy,
-        CardSubject.InGraveyards, CardSubject.InExile, CardSubject.ExiledWithSource, CardSubject.Except,
+        CardSubject.InGraveyards, CardSubject.InExile, CardSubject.ExiledWithSource, CardSubject.TopOf, CardSubject.Except,
         CardSubject.TargetExiledCard, CardSubject.TopOfGraveyard, CardSubject.InHand, CardSubject.InLibrary,
         CardSubject.TopmostInLibrary, CardSubject.InCommandZone, CardSubject.ExiledAsCost, CardSubject.Voted,
         CardSubject.Owned, CardSubject.OutsideTheGame, CardSubject.TargetGraveyardCards, CardSubject.CardsOf,
@@ -345,6 +345,28 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
 
         public ExiledWithSource(PlayerSubject owners, CardPredicate filter) {
             this(owners, filter, null);
+        }
+    }
+
+    /**
+     * "The top card of the face-down pile exiled with this" (Mangara's Tome, Parallel Thoughts): the first of the cards
+     * {@code cards} names, in the order their zone keeps them; none when it names none. The cards exiled with a source
+     * are kept in the order they were exiled, the pile's shuffle included, so the first is the pile's top card.
+     *
+     * @param cards among which cards, in their zone's order
+     */
+    record TopOf(CardSubject cards) implements CardSubject {
+
+        public TopOf {
+            Objects.requireNonNull(cards, "cards");
+            if (cards.declaresTarget()) {
+                throw new IllegalArgumentException("The top card of a pile is no target: " + cards);
+            }
+        }
+
+        @Override
+        public boolean inHiddenZone() {
+            return cards.inHiddenZone();
         }
     }
 

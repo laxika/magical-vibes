@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.ChainsOfMephistopheles;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -128,7 +129,7 @@ class AladdinsLampTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Equivalent Lamp replacements chain their looks before a single card is drawn")
+    @DisplayName("A second Lamp replaces the draw the first Lamp's replacement makes, so both looks come before one card is drawn")
     void multipleReplacementsChain() {
         harness.addToBattlefield(player1, new AladdinsLamp());
         harness.addToBattlefield(player1, new AladdinsLamp());
@@ -140,6 +141,7 @@ class AladdinsLampTest extends BaseCardTest {
         activateLamp(1, 2);
 
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        harness.handleListChoice(player1, "Aladdin's Lamp (X=2)");
         PendingInteraction.LibrarySearch firstSearch =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(firstSearch).isNotNull();
@@ -157,6 +159,31 @@ class AladdinsLampTest extends BaseCardTest {
         assertThat(handNames()).hasSize(1);
         assertThat(deck()).hasSize(4);
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("The draw its replacement makes is a new draw another replacement (Chains of Mephistopheles) replaces")
+    @CardUsed(ChainsOfMephistopheles.class)
+    void anotherReplacementReplacesTheLampsDraw() {
+        harness.addToBattlefield(player1, new AladdinsLamp());
+        harness.addToBattlefield(player1, new ChainsOfMephistopheles());
+        GrizzlyBears handCard = new GrizzlyBears();
+        harness.setHand(player1, List.of(handCard));
+        harness.setLibrary(player1, List.of(new LlanowarElves(), new Forest(), new Swamp()));
+
+        activateLamp(2);
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        harness.handleListChoice(player1, "Aladdin's Lamp (X=2)");
+        harness.handleCardChosen(player1, 1);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
+        assertThat(handNames()).containsExactly("Grizzly Bears");
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(handNames()).containsExactly("Forest");
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(handCard);
+        assertThat(deck().getFirst().getName()).isEqualTo("Swamp");
     }
 
     @Test

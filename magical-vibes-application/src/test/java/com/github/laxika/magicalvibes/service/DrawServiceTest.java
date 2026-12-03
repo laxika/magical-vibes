@@ -521,6 +521,43 @@ class DrawServiceTest {
         }
 
         @Test
+        @DisplayName("Its X is bound onto the entry that resolves its effects, and shown in the option")
+        void boundXReachesTheEntry() {
+            gd.addFloatingEffect(FloatingContinuousEffect.onPlayer(words.getName(), null, player2Id,
+                    RegisterNextDrawReplacementEffect.of(new GainLifeEffect(5)).bound(words, null, 3), player1Id,
+                    Duration.UNTIL_END_OF_TURN));
+
+            sut.resolveDrawCard(gd, player1Id);
+
+            ArgumentCaptor<StackEntry> entry = ArgumentCaptor.forClass(StackEntry.class);
+            verify(effectResolutionService).resolveNestedInCurrentResolution(eq(gd), entry.capture());
+            assertThat(entry.getValue().getXValue()).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("Replacements of different X or different source permanents are separate options")
+        void replacementsOfDifferentXOrSourceAreChosenBetween() {
+            UUID firstPermanent = UUID.randomUUID();
+            UUID secondPermanent = UUID.randomUUID();
+            Card lamp = createCard("Lamp", CardType.ARTIFACT);
+            for (var registration : List.of(
+                    java.util.Map.entry(firstPermanent, 2), java.util.Map.entry(firstPermanent, 3),
+                    java.util.Map.entry(secondPermanent, 3))) {
+                gd.addFloatingEffect(FloatingContinuousEffect.onPlayer(lamp.getName(), registration.getKey(),
+                        player1Id, RegisterNextDrawReplacementEffect.of(new GainLifeEffect(1))
+                                .bound(lamp, null, registration.getValue()), player1Id, Duration.UNTIL_END_OF_TURN));
+            }
+
+            sut.resolveDrawCard(gd, player1Id);
+
+            ArgumentCaptor<com.github.laxika.magicalvibes.model.PendingInteraction> choice =
+                    ArgumentCaptor.forClass(com.github.laxika.magicalvibes.model.PendingInteraction.class);
+            verify(interactionHandlerRegistry).begin(eq(gd), choice.capture());
+            assertThat(((com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice) choice.getValue())
+                    .options()).containsExactly("Lamp (X=2)", "Lamp (X=3)", "Lamp (X=3) (2)");
+        }
+
+        @Test
         @DisplayName("A draw waits while a replacement's effects wait for an answer")
         void drawWaitsBehindAParkedReplacement() {
             StackEntry parked = new StackEntry(StackEntryType.ACTIVATED_ABILITY, words, player1Id,
@@ -698,6 +735,95 @@ class DrawServiceTest {
 
             verify(interactionHandlerRegistry, never()).begin(any(), any());
             verify(effectResolutionService).resolveNestedInCurrentResolution(eq(gd), any());
+        }
+
+        @Test
+        @DisplayName("The entry resolving its effects carries the replacements that already applied, its own included")
+        void entryCarriesTheAppliedReplacements() {
+            Permanent source = addReplacement("Sanctum", player1Id,
+                    DrawReplacementEffect.instead(new GainLifeEffect(2)));
+
+            sut.resolveDrawCard(gd, player1Id);
+
+            ArgumentCaptor<StackEntry> entry = ArgumentCaptor.forClass(StackEntry.class);
+            verify(effectResolutionService).resolveNestedInCurrentResolution(eq(gd), entry.capture());
+            assertThat(entry.getValue().getDrawReplacementsApplied()).containsExactly(source.getCard().getId());
+        }
+
+        @Test
+        @DisplayName("A draw its effects make is replaced by another copy, not by the one that made it")
+        void payloadDrawIsReplacedOnlyByAnotherCopy() {
+            Permanent first = addReplacement("Chains", player1Id,
+                    DrawReplacementEffect.instead(PlayerRelation.ANY, new DrawCardEffect(1, Subjects.triggeringPlayer())));
+            Permanent second = addReplacement("Chains", player2Id,
+                    DrawReplacementEffect.instead(PlayerRelation.ANY, new DrawCardEffect(1, Subjects.triggeringPlayer())));
+            gd.resolvingEntry = payloadOf(first);
+
+            sut.resolveDrawCard(gd, player1Id);
+
+            ArgumentCaptor<StackEntry> entry = ArgumentCaptor.forClass(StackEntry.class);
+            verify(effectResolutionService).resolveNestedInCurrentResolution(eq(gd), entry.capture());
+            assertThat(entry.getValue().getSourcePermanentId()).isEqualTo(second.getId());
+            assertThat(entry.getValue().getDrawReplacementsApplied())
+                    .containsExactlyInAnyOrder(first.getCard().getId(), second.getCard().getId());
+            assertThat(gd.playerHands.get(player1Id)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A draw the effects of every applicable replacement made is drawn, and isn't an unreplaced draw")
+        void payloadDrawWithNoReplacementLeftIsDrawn() {
+            Permanent first = addReplacement("Chains", player1Id,
+                    DrawReplacementEffect.instead(PlayerRelation.ANY, new DrawCardEffect(1, Subjects.triggeringPlayer())));
+            gd.resolvingEntry = payloadOf(first);
+
+            sut.resolveDrawCard(gd, player1Id);
+
+            verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
+            assertThat(gd.playerHands.get(player1Id)).containsExactly(top);
+            assertThat(gd.unreplacedDrawnCardIds).doesNotContain(top.getId());
+        }
+
+        @Test
+        @DisplayName("A draw its effects make that waits behind a choice keeps the replacements that already applied")
+        void waitingPayloadDrawKeepsTheAppliedReplacements() {
+            Permanent first = addReplacement("Chains", player1Id,
+                    DrawReplacementEffect.instead(PlayerRelation.ANY, new DrawCardEffect(1, Subjects.triggeringPlayer())));
+            StackEntry payload = payloadOf(first);
+            gd.resolvingEntry = payload;
+            gd.pendingEffectResolutionEntry = payload;
+
+            sut.resolveDrawCards(gd, player1Id, 1);
+
+            assertThat(gd.pendingCardDraws).containsExactly(
+                    PendingCardDraw.instruction(player1Id, 1, false, java.util.Set.of(first.getCard().getId())));
+        }
+
+        @Test
+        @DisplayName("One except the first draw in each draw step leaves that draw alone and replaces the next")
+        void exceptFirstDrawStepDrawLeavesThatDrawAlone() {
+            addReplacement("Chains", player1Id,
+                    DrawReplacementEffect.instead(PlayerRelation.ANY, new GainLifeEffect(2))
+                            .exceptFirstDrawInEachDrawStep());
+            gd.activePlayerId = player1Id;
+            gd.currentStep = TurnStep.DRAW;
+
+            sut.resolveDrawCard(gd, player1Id);
+
+            assertThat(gd.playerHands.get(player1Id)).containsExactly(top);
+            verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
+
+            gd.playerDecks.get(player1Id).add(createCard("Next", CardType.CREATURE));
+            sut.resolveDrawCard(gd, player1Id);
+
+            verify(effectResolutionService).resolveNestedInCurrentResolution(eq(gd), any());
+        }
+
+        private StackEntry payloadOf(Permanent source) {
+            StackEntry payload = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(), player1Id,
+                    "Chains's draw replacement", new ArrayList<>());
+            payload.setDrawReplacement(true);
+            payload.setDrawReplacementsApplied(java.util.Set.of(source.getCard().getId()));
+            return payload;
         }
     }
 }

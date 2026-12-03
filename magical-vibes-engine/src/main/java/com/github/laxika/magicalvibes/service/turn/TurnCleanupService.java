@@ -224,7 +224,7 @@ public class TurnCleanupService {
                         && gameData.activePlayerId.equals(watcher.expirationPlayerId() != null
                         ? watcher.expirationPlayerId() : watcher.controllerId())
                         && gameData.turnNumber != watcher.registrationTurnNumber()));
-        gameData.chainsDrawReplacementsApplied.clear();
+        gameData.drawReplacementsAppliedToCurrentDraw.clear();
         gameData.drawStepFirstDrawTaken.clear();
         gameData.firstNonDrawStepDrawReplacementsUsedThisTurn.clear();
         gameData.activeMysticReflectionsForEntryBatch.clear();

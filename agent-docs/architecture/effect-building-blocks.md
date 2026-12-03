@@ -613,11 +613,16 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `.forDrawer(triggeringPlayer(), effects…)` (entry 16 C5, CR 614.1a). `DrawService` resolves the effects as a no-stack entry in place
   of the draw (`StackEntry.drawReplacement`; the drawer is `triggeringPlayer()`), the rest of a draw sequence waiting until they finish
   (CR 121.6b); the drawer chooses among several (CR 616.1). Any verb composes: Words of Worship, Wilding, War, Waste, Wind, Ring of
-  Ma'rûf, Urabrask, Heretic Praetor. Aladdin's Lamp and Mangara's Tome still have their own records.
+  Ma'rûf, Urabrask, Heretic Praetor, Mangara's Tome (`PutCardsIntoHandEffect(Subjects.topOf(Subjects.exiledWithSource()))`),
+  Aladdin's Lamp (`bound(card, target, x)` binds the X paid, `LookAtTopCardsEffect.putOneOnTopRestOnBottomRandom(new XValue())`
+  + `DrawCardEffect`). A draw among the effects is a draw of the modified event: the replacements that already applied to the
+  replaced draw (`StackEntry.drawReplacementsApplied`) don't apply to it again, every other one does (CR 614.5).
 - Static "if [you / a player] would draw a card, [you may] [effects] instead": `DrawReplacementEffect.mayInstead(effects…)` /
   `.instead(effects…)`, resolved by the same no-stack path for each such draw; a condition is a `ConditionalEffect`
-  around it; an optional one is offered to the drawer as it would apply; no effects skips the draw. Archmage Ascension, Obstinate
-  Familiar, Island Sanctuary.
+  around it; an optional one is offered to the drawer as it would apply; no effects skips the draw;
+  `.instead(PlayerRelation.ANY, effects…)` for every player's draws, `.exceptFirstDrawInEachDrawStep()`. Archmage Ascension, Obstinate
+  Familiar, Island Sanctuary, Parallel Thoughts, Chains of Mephistopheles (its "they draw a card" is replaced by a second Chains,
+  not by itself).
 
 **Combat, types, colours, protection, mana:**
 

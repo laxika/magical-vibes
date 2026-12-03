@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ChainsOfMephistophelesTest extends BaseCardTest {
 
     @Test
+    @DisplayName("The first draw of the drawer's draw step isn't replaced")
     void firstDrawOfDrawStepIsNotReplaced() {
         harness.addToBattlefield(player1, new ChainsOfMephistopheles());
         CardFixture fixture = new CardFixture();
@@ -32,6 +34,7 @@ class ChainsOfMephistophelesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A later draw in the drawer's draw step is replaced")
     void secondDrawOfDrawStepIsReplaced() {
         harness.addToBattlefield(player1, new ChainsOfMephistopheles());
         CardFixture fixture = new CardFixture();
@@ -53,6 +56,7 @@ class ChainsOfMephistophelesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A draw outside the draw step is replaced by a discard, then a draw")
     void extraDrawPromptsForDiscardAndThenDraws() {
         harness.addToBattlefield(player1, new ChainsOfMephistopheles());
         CardFixture fixture = new CardFixture();
@@ -70,6 +74,7 @@ class ChainsOfMephistophelesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With an empty hand the player mills a card and draws nothing")
     void emptyHandMillsInsteadOfDrawing() {
         harness.addToBattlefield(player1, new ChainsOfMephistopheles());
         CardFixture fixture = new CardFixture();
@@ -84,6 +89,7 @@ class ChainsOfMephistophelesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each card of a multi-card draw is replaced on its own, in order")
     void everyCardInAMultiCardDrawIsReplaced() {
         harness.addToBattlefield(player1, new ChainsOfMephistopheles());
         CardFixture fixture = new CardFixture();
@@ -105,6 +111,7 @@ class ChainsOfMephistophelesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Replaces an opponent's draws too")
     void replacesDrawsByOpponents() {
         harness.addToBattlefield(player1, new ChainsOfMephistopheles());
         CardFixture fixture = new CardFixture();
@@ -122,6 +129,7 @@ class ChainsOfMephistophelesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A second copy replaces the draw the first one makes, so the player discards twice")
     void multipleChainsApplySequentially() {
         harness.addToBattlefield(player1, new ChainsOfMephistopheles());
         harness.addToBattlefield(player1, new ChainsOfMephistopheles());
@@ -144,6 +152,7 @@ class ChainsOfMephistophelesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With one card in hand two copies make the player discard it, then mill instead of drawing")
     void multipleChainsWithOnlyOneCardInHandDiscardThenMillOnce() {
         harness.addToBattlefield(player1, new ChainsOfMephistopheles());
         harness.addToBattlefield(player1, new ChainsOfMephistopheles());
@@ -163,6 +172,7 @@ class ChainsOfMephistophelesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's draw during another player's draw step is replaced")
     void opponentDrawingDuringAnotherPlayersDrawStepMustDiscard() {
         harness.addToBattlefield(player1, new ChainsOfMephistopheles());
         CardFixture fixture = new CardFixture();
@@ -179,6 +189,7 @@ class ChainsOfMephistophelesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The drawing player can apply Abundance before it with an empty hand")
     void playerCanChooseAbundanceBeforeChainsWithAnEmptyHand() {
         harness.addToBattlefield(player1, new ChainsOfMephistopheles());
         harness.addToBattlefield(player1, new Abundance());
@@ -199,6 +210,7 @@ class ChainsOfMephistophelesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A first draw another replacement replaced doesn't use up the draw-step exemption")
     void replacedFirstDrawDoesNotConsumeDrawStepExemption() {
         harness.addToBattlefield(player1, new ChainsOfMephistopheles());
         harness.addToBattlefield(player1, new Abundance());

@@ -15,17 +15,24 @@ import java.util.Objects;
  * empty (CR 121.6a) and completed before a sequence of draws goes on (CR 121.6b); when several replacements apply to one
  * draw, the drawing player chooses which (CR 616.1). An optional one is offered to the drawing player as it would
  * apply; declined, it doesn't apply to that draw, and one whose effects search a library the player may not search
- * isn't offered (CR 608.2d).
+ * isn't offered (CR 608.2d). A draw among {@code effects} is a draw of the modified event: this replacement and the
+ * others that already applied to (or were declined for) the replaced draw don't apply to it again, every other one does
+ * (CR 614.5).
  *
  * <p>Archmage Ascension ({@code mayInstead(new SearchLibraryEffect())} under six quest counters), Obstinate Familiar
- * ({@code mayInstead()}: "you may skip that draw instead"), Island Sanctuary (during your draw step).
+ * ({@code mayInstead()}: "you may skip that draw instead"), Island Sanctuary (during your draw step), Parallel Thoughts
+ * ({@code mayInstead(new PutCardsIntoHandEffect(Subjects.topOf(Subjects.exiledWithSource())))}), Chains of
+ * Mephistopheles ({@code instead(ANY, discard, if discarded draw, else mill).exceptFirstDrawInEachDrawStep()}; a second
+ * Chains applies to the first one's draw, its cumulative ruling).
  *
  * @param drawers  whose draws it replaces, relative to its source's controller
  * @param optional whether the drawing player may choose not to apply it ("you may")
  * @param effects  what happens instead of the draw; none skips it
+ * @param exceptFirstDrawStepDraw whether the first card the drawing player draws in each of their own draw steps is left
+ *                 alone ("except the first one they draw in their draw step each turn")
  */
-public record DrawReplacementEffect(PlayerRelation drawers, boolean optional, List<CardEffect> effects)
-        implements CardEffect {
+public record DrawReplacementEffect(PlayerRelation drawers, boolean optional, List<CardEffect> effects,
+                                    boolean exceptFirstDrawStepDraw) implements CardEffect {
 
     public DrawReplacementEffect {
         Objects.requireNonNull(drawers, "drawers");
@@ -33,6 +40,10 @@ public record DrawReplacementEffect(PlayerRelation drawers, boolean optional, Li
         if (effects.stream().anyMatch(effect -> !TargetSpec.NONE.equals(effect.targetSpec()))) {
             throw new IllegalArgumentException("A static draw replacement targets nothing: " + effects);
         }
+    }
+
+    public DrawReplacementEffect(PlayerRelation drawers, boolean optional, List<CardEffect> effects) {
+        this(drawers, optional, effects, false);
     }
 
     /** "If you would draw a card, you may [effects] instead"; no effects is "you may skip that draw instead". */
@@ -43,6 +54,16 @@ public record DrawReplacementEffect(PlayerRelation drawers, boolean optional, Li
     /** "If you would draw a card, [effects] instead." */
     public static DrawReplacementEffect instead(CardEffect... effects) {
         return new DrawReplacementEffect(PlayerRelation.SELF, false, List.of(effects));
+    }
+
+    /** "If [drawers] would draw a card, [effects] instead." */
+    public static DrawReplacementEffect instead(PlayerRelation drawers, CardEffect... effects) {
+        return new DrawReplacementEffect(drawers, false, List.of(effects));
+    }
+
+    /** This replacement, but not of the first card the drawing player draws in each of their own draw steps. */
+    public DrawReplacementEffect exceptFirstDrawInEachDrawStep() {
+        return new DrawReplacementEffect(drawers, optional, effects, true);
     }
 
     /** As the drawing player's offer of an optional replacement, the draw waits for the answer. */

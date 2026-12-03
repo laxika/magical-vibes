@@ -653,27 +653,6 @@ public class ChoiceHandlerService {
             return;
         }
 
-        if (colorChoice.context() instanceof ChoiceContext.DrawFromExiledPileChoice choice) {
-            UUID pileSourceId = choice.pileSourceIds().get(colorName);
-            if (pileSourceId == null || !colorChoice.options().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid choice: " + colorName);
-            }
-            gameData.interaction.clearAwaitingInput();
-            drawService.resolveChosenDrawFromExiledPile(gameData, choice.playerId(), pileSourceId);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        if (colorChoice.context() instanceof ChoiceContext.DrawLookReplacementOrder choice) {
-            if (!colorChoice.options().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid choice: " + colorName);
-            }
-            gameData.interaction.clearAwaitingInput();
-            drawService.resolveChosenNextDrawLookAtTop(gameData, choice.playerId(), Integer.parseInt(colorName));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
         if (colorChoice.context() instanceof ChoiceContext.VentureChoice choice) {
             ventureHandlerProvider.getObject().completeChoice(gameData, choice, colorName);
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);

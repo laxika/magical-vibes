@@ -5,10 +5,9 @@ import com.github.laxika.magicalvibes.model.DrawReplacementKind;
 /**
  * Capability marker for a static effect that may replace its controller's draw with an alternative.
  *
- * <p>Draw replacement markers are consumed by {@code DrawService}, where the affected player is
- * offered the replacement choice one draw at a time. The ones that apply only in their controller's
- * draw step ({@link #drawStepOnly()}) are offered by {@code StepTriggerService.handleDrawStep} for the
- * turn-based draw.
+ * <p>The ones that apply only in their controller's draw step ({@link #drawStepOnly()}, Fasting) are
+ * offered by {@code StepTriggerService.handleDrawStep} for the turn-based draw. A replacement of any
+ * draw is a {@link DrawReplacementEffect} ({@code DrawReplacementEffect.mayInstead()}).
  */
 public interface MaySkipDrawReplacementEffect extends CardEffect {
 

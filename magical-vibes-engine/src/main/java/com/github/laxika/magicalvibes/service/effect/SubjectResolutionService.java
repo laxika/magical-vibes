@@ -262,6 +262,7 @@ public class SubjectResolutionService {
             case CardSubject.InExile in -> inExile(gameData, entry, effect, in);
             case CardSubject.ExiledAsCost ignored -> exiledAsCost(gameData, entry);
             case CardSubject.ExiledWithSource with -> exiledWithSource(gameData, entry, effect, with);
+            case CardSubject.TopOf top -> locatedCards(gameData, entry, effect, top.cards()).stream().limit(1).toList();
             case CardSubject.Except except -> {
                 Set<UUID> excluded = new LinkedHashSet<>();
                 locatedCards(gameData, entry, effect, except.excluded()).forEach(out -> excluded.add(out.card().getId()));

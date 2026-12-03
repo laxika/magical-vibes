@@ -1287,8 +1287,12 @@ public class GameData {
      * while the player it made draw goes through their own draw replacements (CR 614.5, 616.1f).
      */
     public final Set<UUID> extraDrawRedirectsAppliedToCurrentDraw = ConcurrentHashMap.newKeySet();
-    /** Number of Chains of Mephistopheles replacements already applied to the current draw. */
-    public final Map<UUID, Integer> chainsDrawReplacementsApplied = new ConcurrentHashMap<>();
+    /**
+     * The cards whose replacement effects already applied to the event each player's current draw is part of: it is a
+     * draw a replacement's payload made (Chains of Mephistopheles' "they draw a card"), which they don't apply to again
+     * (CR 614.5).
+     */
+    public final Map<UUID, Set<UUID>> drawReplacementsAppliedToCurrentDraw = new ConcurrentHashMap<>();
     /** Player IDs that have already taken their first draw of their own draw step this turn. Used by
      *  Notion Thief-style replacements that exempt "the first card they draw in each of their draw
      *  steps". Cleared at end-of-turn cleanup. */
@@ -10643,7 +10647,7 @@ public class GameData {
         copy.cardOwnerOverrides.putAll(this.cardOwnerOverrides);
         copy.drawRedirectsAppliedToCurrentDraw.addAll(this.drawRedirectsAppliedToCurrentDraw);
         copy.extraDrawRedirectsAppliedToCurrentDraw.addAll(this.extraDrawRedirectsAppliedToCurrentDraw);
-        copy.chainsDrawReplacementsApplied.putAll(this.chainsDrawReplacementsApplied);
+        copy.drawReplacementsAppliedToCurrentDraw.putAll(this.drawReplacementsAppliedToCurrentDraw);
         copy.drawStepFirstDrawTaken.addAll(this.drawStepFirstDrawTaken);
         copy.firstNonDrawStepDrawReplacementsUsedThisTurn
                 .addAll(this.firstNonDrawStepDrawReplacementsUsedThisTurn);

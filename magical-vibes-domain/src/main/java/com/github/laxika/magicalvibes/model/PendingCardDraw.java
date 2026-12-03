@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -14,18 +15,41 @@ import java.util.UUID;
  *                                       replacement doesn't apply to it again (CR 614.5)
  * @param endsModifiedEvent              whether this marks where the draws of a modified event that waited behind a
  *                                       draw choice end, so the draws before it are drawn inside that event
+ * @param appliedReplacements            the cards whose replacement effects already applied to the event the draws
+ *                                       are part of (a draw a replacement's payload makes), so they don't apply to
+ *                                       them again (CR 614.5); empty for a draw no replacement made
  */
 public record PendingCardDraw(UUID playerId, int instructionAmount, boolean skipsOpponentDrawTwoOrMoreReplacement,
-                              boolean endsModifiedEvent) {
+                              boolean endsModifiedEvent, Set<UUID> appliedReplacements) {
+
+    public PendingCardDraw {
+        appliedReplacements = appliedReplacements == null ? Set.of() : Set.copyOf(appliedReplacements);
+    }
+
+    public PendingCardDraw(UUID playerId, int instructionAmount, boolean skipsOpponentDrawTwoOrMoreReplacement,
+                           boolean endsModifiedEvent) {
+        this(playerId, instructionAmount, skipsOpponentDrawTwoOrMoreReplacement, endsModifiedEvent, Set.of());
+    }
 
     /** One draw of an instruction already under way. */
     public static PendingCardDraw single(UUID playerId) {
         return new PendingCardDraw(playerId, 0, false, false);
     }
 
+    /** One draw of an instruction already under way, a draw of an event {@code appliedReplacements} already modified. */
+    public static PendingCardDraw single(UUID playerId, Set<UUID> appliedReplacements) {
+        return new PendingCardDraw(playerId, 0, false, false, appliedReplacements);
+    }
+
     /** A whole draw instruction of {@code amount} cards that hasn't started. */
     public static PendingCardDraw instruction(UUID playerId, int amount, boolean skipsOpponentDrawTwoOrMoreReplacement) {
         return new PendingCardDraw(playerId, amount, skipsOpponentDrawTwoOrMoreReplacement, false);
+    }
+
+    /** A whole draw instruction a replacement's payload made, of an event {@code appliedReplacements} already modified. */
+    public static PendingCardDraw instruction(UUID playerId, int amount, boolean skipsOpponentDrawTwoOrMoreReplacement,
+                                              Set<UUID> appliedReplacements) {
+        return new PendingCardDraw(playerId, amount, skipsOpponentDrawTwoOrMoreReplacement, false, appliedReplacements);
     }
 
     /**

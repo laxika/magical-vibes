@@ -2689,6 +2689,24 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("topOf names the first of the cards exiled with the source, in exile order, and none from an empty pile")
+        void topOfNamesTheFirstCardOfThePile() {
+            Permanent source = addCreatureReady(player1, new GrizzlyBears());
+            Card top = new HillGiant();
+            Card below = new GrizzlyBears();
+            gd.addToExile(player2.getId(), new RuneclawBear());
+            gd.addToExile(player2.getId(), top, source.getId());
+            gd.addToExile(player2.getId(), below, source.getId());
+            StackEntry entry = entry(player1, null, source.getId());
+
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.topOf(Subjects.exiledWithSource())))
+                    .containsExactly(top);
+            gd.removeFromExile(top.getId());
+            gd.removeFromExile(below.getId());
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.topOf(Subjects.exiledWithSource()))).isEmpty();
+        }
+
+        @Test
         @DisplayName("exiledWithSourceUnlinked names only the cards exiled with the source under no ability link")
         void exiledWithSourceUnlinkedSkipsLinkedCards() {
             Permanent source = addCreatureReady(player1, new GrizzlyBears());

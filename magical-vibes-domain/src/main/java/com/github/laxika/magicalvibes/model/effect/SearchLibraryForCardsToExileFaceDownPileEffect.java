@@ -9,8 +9,8 @@ package com.github.laxika.magicalvibes.model.effect;
  * CR 701.23b) driven by
  * {@code com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService} via the
  * {@code LibrarySearchDestination.EXILE_FACE_DOWN_PILE} destination, which shuffles the resulting
- * pile once the last pick is made. Pair with {@link RegisterNextDrawFromExiledPileReplacementEffect}
- * to draw from the pile. Used by Mangara's Tome.
+ * pile once the last pick is made. The pile keeps its order in exile, so its top card is
+ * {@code Subjects.topOf(Subjects.exiledWithSource())}. Used by Mangara's Tome and Parallel Thoughts.
  */
 public record SearchLibraryForCardsToExileFaceDownPileEffect(int count) implements CardEffect {
 }

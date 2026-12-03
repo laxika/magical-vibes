@@ -306,6 +306,12 @@ public class StackEntry {
      * finished (CR 121.6b).
      */
     @Setter private boolean drawReplacement;
+    /**
+     * Of a draw replacement's payload ({@link #drawReplacement}): the cards whose replacement effects already applied to
+     * the draw it replaced, or were declined for it, its own included. A draw the payload makes is a draw of the modified
+     * event, which none of them applies to again (CR 614.5).
+     */
+    @Setter private Set<UUID> drawReplacementsApplied = Set.of();
     /** Whether an effect already placed the physical spell card in its final zone. */
     @Setter private boolean spellDispositionHandled;
     @Setter private boolean returnToHandAfterResolving;
@@ -1491,6 +1497,7 @@ public class StackEntry {
         this.nonTargeting = source.nonTargeting;
         this.reflexiveTrigger = source.reflexiveTrigger;
         this.drawReplacement = source.drawReplacement;
+        this.drawReplacementsApplied = source.drawReplacementsApplied;
         this.spellDispositionHandled = source.spellDispositionHandled;
         this.returnToHandAfterResolving = source.returnToHandAfterResolving;
         this.putIntoLibraryPositionAfterResolving = source.putIntoLibraryPositionAfterResolving;
