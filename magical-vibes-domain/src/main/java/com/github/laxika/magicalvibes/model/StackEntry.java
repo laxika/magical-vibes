@@ -1142,6 +1142,13 @@ public class StackEntry {
     /** Cards actually drawn and still identifiable during this entry's resolution. */
     private final List<UUID> drawnCardIdsThisResolution = new ArrayList<>();
 
+    /**
+     * Of a draw instruction of this entry that stopped for an answer before its draws were done (an optional
+     * replacement, a dredge, a draw from anywhere in the library): each drawer's hand, library and draw count as it
+     * began, so the instruction, run again once they are, records the cards it drew as its step; empty otherwise.
+     */
+    @Setter private List<DrawnThisWay> drawsAwaitingAnswer = List.of();
+
     public void recordCardDrawnThisResolution(UUID cardId) {
         if (cardId != null && !drawnCardIdsThisResolution.contains(cardId)) {
             drawnCardIdsThisResolution.add(cardId);
@@ -1664,6 +1671,7 @@ public class StackEntry {
         this.grantedAdditionalLoyaltyCounters = source.grantedAdditionalLoyaltyCounters;
         this.startingLoyalty = source.startingLoyalty;
         this.drawnCardIdsThisResolution.addAll(source.drawnCardIdsThisResolution);
+        this.drawsAwaitingAnswer = source.drawsAwaitingAnswer;
         source.noncombatExcessDamageTriggerEffectsFired.forEach((sourceId, effects) ->
                 this.noncombatExcessDamageTriggerEffectsFired.put(sourceId, new HashSet<>(effects)));
         copyTriggerEventFrom(source);

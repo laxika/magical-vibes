@@ -1,7 +1,4 @@
-package com.github.laxika.magicalvibes.service.effect.normalfx;
-
-import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GameData;
+package com.github.laxika.magicalvibes.model;
 
 import java.util.HashSet;
 import java.util.List;
@@ -11,11 +8,17 @@ import java.util.UUID;
 /**
  * A player's hand, library and draw history as a draw instruction begins, to tell afterwards which cards it drew: a
  * card a replacement returned (Words of Wind) or put into the hand from the library (Sages of the Anima) is a new
- * hand card but was not drawn (CR 614.6).
+ * hand card but was not drawn (CR 614.6). A draw instruction that waits for an answer keeps these on its stack entry
+ * ({@link StackEntry#getDrawsAwaitingAnswer()}) until the draws are done.
  */
-record DrawnThisWay(UUID playerId, Set<UUID> hand, Set<UUID> library, int drawsBefore) {
+public record DrawnThisWay(UUID playerId, Set<UUID> hand, Set<UUID> library, int drawsBefore) {
 
-    static DrawnThisWay before(GameData gameData, UUID playerId) {
+    public DrawnThisWay {
+        hand = Set.copyOf(hand);
+        library = Set.copyOf(library);
+    }
+
+    public static DrawnThisWay before(GameData gameData, UUID playerId) {
         Set<UUID> hand = new HashSet<>();
         gameData.playerHands.getOrDefault(playerId, List.of()).forEach(card -> hand.add(card.getId()));
         Set<UUID> library = new HashSet<>();
@@ -25,7 +28,7 @@ record DrawnThisWay(UUID playerId, Set<UUID> hand, Set<UUID> library, int drawsB
     }
 
     /** The cards drawn since, as far as they are in the hand. */
-    List<Card> cards(GameData gameData) {
+    public List<Card> cards(GameData gameData) {
         List<UUID> drawnNow = gameData.cardsDrawnThisTurnIds.getOrDefault(playerId, List.of()).stream()
                 .skip(drawsBefore).toList();
         return gameData.playerHands.getOrDefault(playerId, List.of()).stream()

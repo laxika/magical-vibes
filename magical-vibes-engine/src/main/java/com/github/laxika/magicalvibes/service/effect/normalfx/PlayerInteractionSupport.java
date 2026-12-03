@@ -288,55 +288,6 @@ public class PlayerInteractionSupport {
     public void applyDrawCards(GameData gameData, UUID playerId, int amount) {
         drawService.resolveDrawCards(gameData, playerId, amount);
     }
-    /**
-     * Sindbad: the player draws a card and reveals it; if the revealed card isn't a land card, it is
-     * discarded. The reveal is public (logged); the discard is not opponent-caused. The freshly drawn
-     * card is the last card appended to the hand, so nothing is discarded when the draw produced no
-     * card (empty library) or was consumed by a draw-replacement interaction.
-     */
-    public void applyDrawRevealDiscardUnlessLand(GameData gameData, UUID playerId) {
-        Integer beforeDrawCount = gameData.pendingDrawRevealDiscardDrawCounts.remove(playerId);
-        if (beforeDrawCount == null) {
-            beforeDrawCount = gameData.cardsDrawnThisTurnIds.getOrDefault(playerId, List.of()).size();
-            gameData.pendingDrawRevealDiscardDrawCounts.put(playerId, beforeDrawCount);
-            gameData.rerunCurrentEffectAfterInteraction = true;
-            applyDrawCards(gameData, playerId, 1);
-            if (gameData.interaction.isAwaitingInput() || !gameData.pendingMayAbilities.isEmpty()) {
-                return;
-            }
-            gameData.pendingDrawRevealDiscardDrawCounts.remove(playerId);
-        }
-        gameData.rerunCurrentEffectAfterInteraction = false;
-
-        List<UUID> drawnCardIds = gameData.cardsDrawnThisTurnIds.getOrDefault(playerId, List.of());
-        // CR 121.6c: a replaced draw (nothing drawn, or several cards drawn instead) gets no reveal or discard.
-        if (drawnCardIds.size() - beforeDrawCount != 1) {
-            return;
-        }
-
-        UUID drawnCardId = drawnCardIds.getLast();
-        List<Card> hand = gameData.playerHands.get(playerId);
-        Card drawn = hand == null ? null : hand.stream()
-                .filter(card -> card.getId().equals(drawnCardId))
-                .findFirst()
-                .orElse(null);
-        if (drawn == null) {
-            return;
-        }
-        String playerName = gameData.playerIdToName.get(playerId);
-        gameLogService.append(gameData, GameLog.textCardText(playerName + " reveals ", drawn, "."));
-
-        if (drawn.hasType(CardType.LAND)) {
-            return;
-        }
-
-        hand.remove(drawn);
-        gameData.discardCausedByOpponent = false;
-        graveyardService.discardCard(gameData, playerId, drawn);
-        gameLogService.append(gameData, GameLog.textCardText(playerName + " discards ", drawn, "."));
-        gameData.discarded(playerId, drawn);
-
-    }
     public void resolveDiscardCards(GameData gameData, UUID playerId, int amount) {
         resolveDiscardCards(gameData, playerId, amount, DiscardFollowUp.NONE);
     }

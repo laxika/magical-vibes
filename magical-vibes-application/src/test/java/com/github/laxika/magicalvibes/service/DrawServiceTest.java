@@ -382,6 +382,7 @@ class DrawServiceTest {
     }
 
     @Test
+    @DisplayName("Quantum Riddler adds one card to the whole draw instruction, none of its draws an unreplaced one")
     void quantumRiddlerAddsOneCardToTheWholeDrawInstruction() {
         Card sourceCard = createCard("Quantum Riddler", CardType.CREATURE);
         sourceCard.addStaticEffect(new ConditionalEffect(
@@ -399,6 +400,7 @@ class DrawServiceTest {
 
         assertThat(gd.playerHands.get(player1Id)).containsExactly(firstCard, secondCard, thirdCard);
         assertThat(gd.playerDecks.get(player1Id)).isEmpty();
+        assertThat(gd.unreplacedDrawnCardIds).isEmpty();
     }
 
     @Test

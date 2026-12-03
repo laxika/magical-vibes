@@ -46,6 +46,7 @@ class SindbadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining an optional draw replacement still reveals and discards the drawn nonland card")
     void decliningDrawReplacementStillDiscardsNonland() {
         addCreatureReady(player1, new Sindbad());
         harness.addToBattlefield(player1, new Abundance());

@@ -272,6 +272,11 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 - `DrawCardEffect` (run D): `eachEvaluatedFor(amount, players)` reads each drawing player's own number, all fixed before the first draw
   (CR 608.2h), APNAP (CR 101.4). The AI asks `AiUtils.drawRecipients(draw)` / `drawsForController(effect)` who draws (controller,
   opponents, each player, a target, other); only the controller's draw is its card advantage, an opponents' draw a cost.
+  Its DRAW step lists every card drawn (a replacement's draws too, `AmountThisWay(DRAW)`); "draw a card and reveal it ... that
+  card" is `cardsThisWay(DRAW)`, only the cards of draws no replacement changed (CR 121.6c), then ordinary steps over it:
+  `RevealCardsFromHandEffect.cards(you(), cardsThisWay(DRAW))`, `revealedManaValue()`, `DiscardCardsEffect(revealedThisWay(nonland))`
+  (Pact Weapon, Jace, Mirror Mage, Sindbad; entry 16 C37). A draw step that waits for an answer (an optional replacement, a
+  dredge) keeps its drawers' snapshots on `StackEntry.drawsAwaitingAnswer` and is run again to record the cards once drawn.
 - `BoostEffect` (run Boost B1): "[permanent] gets +X/+Y [and gains K] [for a duration]", a layer-7c floating effect per permanent
   (CR 613.4c, 611.2a). Factories `self`, `of(subject, …[, keywords])` (amounts read the boosted permanent, `AmountsRead.BOOSTED`),
   `target`, `targetInGroup`, `withCastTimeXValue`, `targetPermanent` (creature or Vehicle, harmful spec), `each(subject, …)` (only creatures,

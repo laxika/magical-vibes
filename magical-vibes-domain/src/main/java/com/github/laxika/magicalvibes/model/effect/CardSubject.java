@@ -70,7 +70,10 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * duplicate perpetually gets +1/+1"); for {@link StepKind#SEARCH} the cards a library search found, in the hand,
      * graveyard (or exile, where a replacement put a graveyard card instead) or exile it put them in, or in the library
      * for a search that reveals and keeps them there ("put that card into your hand", CR 701.20b); a card it put onto
-     * the battlefield is {@code Subjects.searched()}.
+     * the battlefield is {@code Subjects.searched()}; for {@link StepKind#DRAW} "that card" of "draw a card and reveal
+     * it": each card the draw instruction drew with no replacement effect changing its draw, while it is in the hand it
+     * was drawn into (a replaced draw has no "that card", even when replaced by draws, CR 121.6c; a card that left the
+     * hand is a new object, CR 400.7).
      * The rest of the effect can find a card it moved to a public zone (CR 400.7j); a card that has
      * left that zone since is a new object and is not named.
      *
@@ -89,7 +92,8 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         public CardsThisWay {
             Objects.requireNonNull(kind, "kind");
             switch (kind) {
-                case EXILE, DESTROY, SACRIFICE, DISCARD, COUNTER_SPELL, SEEK, MILL, CHOOSE, REVEAL, RETURN, CONJURE, SEARCH -> {
+                case EXILE, DESTROY, SACRIFICE, DISCARD, COUNTER_SPELL, SEEK, MILL, CHOOSE, REVEAL, RETURN, CONJURE, SEARCH,
+                     DRAW -> {
                 }
                 default -> throw new IllegalArgumentException("A " + kind + " step leaves no card for a card "
                         + "subject to name");
@@ -98,11 +102,11 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
 
         /**
          * Sought cards are random cards of a library put into a hand that nothing revealed (CR 400.2): "choose one of
-         * them" is a choice among hidden cards.
+         * them" is a choice among hidden cards. So are drawn cards, until a step reveals them.
          */
         @Override
         public boolean inHiddenZone() {
-            return kind == StepKind.SEEK;
+            return kind == StepKind.SEEK || kind == StepKind.DRAW;
         }
     }
 

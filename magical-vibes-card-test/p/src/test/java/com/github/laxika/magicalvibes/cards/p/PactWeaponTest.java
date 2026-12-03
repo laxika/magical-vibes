@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.a.Abundance;
 import com.github.laxika.magicalvibes.cards.e.EnduringRenewal;
 import com.github.laxika.magicalvibes.cards.a.AlhammarretsArchive;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.q.QuantumRiddler;
 import com.github.laxika.magicalvibes.cards.s.SagesOfTheAnima;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -248,5 +250,51 @@ class PactWeaponTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed(Abundance.class)
+    @DisplayName("A draw whose optional replacement is declined is revealed, boosts the creature and costs life")
+    void declinedReplacementDrawStillAppliesManaValueEffects() {
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent weapon = harness.addToBattlefieldAndReturn(player1, new PactWeapon());
+        weapon.setAttachedTo(creature.getId());
+        harness.addToBattlefield(player1, new Abundance());
+        Card drawn = new GrizzlyBears();
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(drawn));
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
+        assertThat(gameLogContains(" reveals Grizzly Bears")).isTrue();
+        assertThat(gd.getLife(player1.getId())).isEqualTo(18);
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
+    }
+
+    @Test
+    @CardUsed(QuantumRiddler.class)
+    @DisplayName("A draw Quantum Riddler turns into two draws is not revealed, boosts nothing and costs no life")
+    void drawQuantumRiddlerReplacesDoesNotApplyManaValueEffects() {
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent weapon = harness.addToBattlefieldAndReturn(player1, new PactWeapon());
+        weapon.setAttachedTo(creature.getId());
+        harness.addToBattlefield(player1, new QuantumRiddler());
+        Card first = new GrizzlyBears();
+        Card second = new PactWeapon();
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(first, second));
+
+        declareAttackers(List.of(0));
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(first, second);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(20);
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
+        assertThat(gameLogContains(" reveals ")).isFalse();
     }
 }

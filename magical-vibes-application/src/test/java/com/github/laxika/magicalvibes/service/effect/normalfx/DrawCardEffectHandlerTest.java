@@ -2,8 +2,12 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.MovedCard;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
@@ -18,6 +22,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -179,5 +184,87 @@ class DrawCardEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
         assertThatThrownBy(() -> DrawCardEffect.eachEvaluatedFor(new CardsInHand(CountScope.CONTROLLER),
                 Subjects.targetPlayer()))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("A draw step waiting for an answer is run again and then records the card drawn after it")
+    void drawWaitingForAnAnswerRecordsTheCardWhenRunAgain() {
+        Card top = givenLibraryTop();
+        DrawCardEffect effect = new DrawCardEffect(1);
+        StackEntry entry = createEntry(createCard("Sindbad"), player1Id, List.of(effect));
+        doAnswer(invocation -> {
+            gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(player1Id, "Abundance", null));
+            return null;
+        }).when(drawService).resolveDrawCards(gd, player1Id, 1);
+        gd.stepDepartureEffect = effect;
+
+        resolveEffect(gd, entry, effect);
+
+        assertThat(gd.rerunCurrentEffectAfterInteraction).isTrue();
+        assertThat(entry.getDrawsAwaitingAnswer()).hasSize(1);
+        assertThat(entry.getResolutionResults().outcome(StepKind.DRAW)).isEqualTo(StepOutcome.NONE);
+
+        gd.interaction.clearAwaitingInput();
+        draw(top, true);
+        resolveEffect(gd, entry, effect);
+
+        verify(drawService, times(1)).resolveDrawCards(gd, player1Id, 1);
+        assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
+        assertThat(entry.getDrawsAwaitingAnswer()).isEmpty();
+        StepOutcome outcome = entry.getResolutionResults().outcome(StepKind.DRAW);
+        assertThat(outcome.objectIds()).containsExactly(top.getId());
+        assertThat(outcome.movedCards()).extracting(MovedCard::cardId).containsExactly(top.getId());
+    }
+
+    @Test
+    @DisplayName("A draw a wrapper runs that waits for an answer records what was drawn so far and is not run again")
+    void drawNotAStepIsNotRunAgain() {
+        givenLibraryTop();
+        DrawCardEffect effect = new DrawCardEffect(1);
+        StackEntry entry = createEntry(createCard("Sindbad"), player1Id, List.of(effect));
+        doAnswer(invocation -> {
+            gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(player1Id, "Abundance", null));
+            return null;
+        }).when(drawService).resolveDrawCards(gd, player1Id, 1);
+
+        resolveEffect(gd, entry, effect);
+
+        assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
+        assertThat(entry.getDrawsAwaitingAnswer()).isEmpty();
+        assertThat(entry.getResolutionResults().outcome(StepKind.DRAW).amount()).isZero();
+    }
+
+    @Test
+    @DisplayName("A card a replacement drew is drawn this way but is not \"that card\" of the draw (CR 121.6c)")
+    void replacementDrawnCardIsNotThatCard() {
+        Card top = givenLibraryTop();
+        DrawCardEffect effect = new DrawCardEffect(1);
+        StackEntry entry = createEntry(createCard("Sindbad"), player1Id, List.of(effect));
+        doAnswer(invocation -> {
+            draw(top, false);
+            return null;
+        }).when(drawService).resolveDrawCards(gd, player1Id, 1);
+
+        resolveEffect(gd, entry, effect);
+
+        StepOutcome outcome = entry.getResolutionResults().outcome(StepKind.DRAW);
+        assertThat(outcome.objectIds()).containsExactly(top.getId());
+        assertThat(outcome.movedCards()).isEmpty();
+    }
+
+    private Card givenLibraryTop() {
+        Card top = createCard("Grizzly Bears");
+        gd.playerDecks.put(player1Id, new ArrayList<>(List.of(top)));
+        gd.playerHands.get(player1Id).clear();
+        return top;
+    }
+
+    private void draw(Card card, boolean unreplaced) {
+        gd.playerDecks.get(player1Id).remove(card);
+        gd.playerHands.get(player1Id).add(card);
+        gd.cardsDrawnThisTurnIds.computeIfAbsent(player1Id, id -> new ArrayList<>()).add(card.getId());
+        if (unreplaced) {
+            gd.unreplacedDrawnCardIds.add(card.getId());
+        }
     }
 }

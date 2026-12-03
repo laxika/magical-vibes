@@ -186,7 +186,7 @@ All paths relative to `cards/`.
 
 ## Equipment
 
-| Attached life-loss protection + draw/reveal mana-value attack rider | `p/PactWeapon.java` | STATIC `ConditionalEffect(SourceIsAttached, CantLoseGameFromLifeEffect)` + `Triggers.attacks() SequenceEffect(DrawCardEffect(1), RevealDrawnCardAndBoostEquippedCreatureByManaValueEffect())` + sorcery-speed equip with `DiscardCardTypeCost` and `EquipEffect` |
+| Attached life-loss protection + draw/reveal mana-value attack rider | `p/PactWeapon.java` | STATIC `ConditionalEffect(SourceIsAttached, CantLoseGameFromLifeEffect)` + `Triggers.attacks() SequenceEffect(DrawCardEffect(1), RevealCardsFromHandEffect.cards(you(), cardsThisWay(DRAW)), BoostEffect.of(triggering(), revealedManaValue(), revealedManaValue()), LoseLifeEffect(revealedManaValue(), you()))` + sorcery-speed equip with `DiscardCardTypeCost` and `EquipEffect` |
 
 - `d/DancingSword.java` — STATIC `StaticBoostEffect(2, 1, Subjects.attachedCreature())` + `Triggers.creatureDies(EQUIPPED) MayEffect(AnimatePermanentsEffect(2/1 CONSTRUCT {FLYING} +{ARTIFACT}, source, PERMANENT) + LoseAllLandTypesEffect.subtypes({EQUIPMENT}, source, PERMANENT))` + conditional STATIC ward grant while the transformed source is a creature + `EquipActivatedAbility("{1}")`
 | Pattern | Reference | Notes |

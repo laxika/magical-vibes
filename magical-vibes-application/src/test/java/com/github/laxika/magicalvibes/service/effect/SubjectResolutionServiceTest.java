@@ -2394,8 +2394,27 @@ class SubjectResolutionServiceTest extends BaseCardTest {
             StackEntry entry = entry(player1, null, null);
 
             assertThat(subjects.cards(gd, entry, EFFECT, Subjects.cardsThisWay(StepKind.EXILE))).isEmpty();
-            assertThatThrownBy(() -> Subjects.cardsThisWay(StepKind.DRAW))
+            assertThatThrownBy(() -> Subjects.cardsThisWay(StepKind.CREATE_TOKEN))
                     .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        @DisplayName("A drawn card is named in the hand it was drawn into only when no replacement changed its draw")
+        void drawnCardOfAnUnreplacedDraw() {
+            Card drawn = new GrizzlyBears();
+            Card replacementDrawn = new HillGiant();
+            harness.setHand(player1, List.of(drawn, replacementDrawn));
+            StackEntry entry = entry(player1, null, null);
+            entry.recordStep(StepKind.DRAW, StepOutcome.ofObjects(List.of(drawn.getId(), replacementDrawn.getId()),
+                    List.of(player1.getId()),
+                    List.of(gd.boundToStay(new MovedCard(drawn.getId(), drawn.getId(), Zone.HAND, player1.getId())))));
+
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.cardsThisWay(StepKind.DRAW)))
+                    .containsExactly(drawn);
+            assertThat(Subjects.cardsThisWay(StepKind.DRAW).inHiddenZone()).isTrue();
+
+            gd.playerHands.get(player1.getId()).remove(drawn);
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.cardsThisWay(StepKind.DRAW))).isEmpty();
         }
 
         @Test

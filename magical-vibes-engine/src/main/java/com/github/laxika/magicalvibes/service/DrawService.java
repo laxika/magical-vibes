@@ -261,6 +261,11 @@ public class DrawService {
         int drawAmount = amount;
         for (Permanent quantumRiddler : findQuantumRiddlerDrawReplacementSources(gameData, playerId)) {
             drawAmount++;
+            // The draws are the modified event, none of them the one the instruction asked for (CR 614.6), and the
+            // same replacement doesn't apply to them again (CR 614.5).
+            Set<UUID> applied = new java.util.HashSet<>(appliedReplacements);
+            applied.add(quantumRiddler.getCard().getId());
+            appliedReplacements = Set.copyOf(applied);
             String playerName = gameData.playerIdToName.get(playerId);
             gameLogService.append(gameData, GameLog.text(
                     playerName + " draws one additional card with " + FaceDownVisibility.publicName(gameData, quantumRiddler) + "."));
