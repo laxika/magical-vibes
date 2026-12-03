@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExilePlayGrantBySource;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +20,8 @@ import java.util.UUID;
 
 /**
  * Resolves {@link AllowPlayCardsFromExileEffect}: each card its subject names in exile may be played by the effect's
- * controller (or by the card's owner) for the effect's duration, with its riders (free, any type of mana, exile instead of a graveyard, a
+ * controller (or by the card's owner, on the owner's clock or the controller's) for the effect's duration, a land card
+ * none when only casting is allowed, with its riders (free, any type of mana, exile instead of a graveyard, a
  * condition that must hold as the card is played). A permission for as long as the controller controls the source is
  * granted only while they control it, linked to that source. A permission that also covers the cards exiled with the
  * source later this turn leaves an {@link ExilePlayGrantBySource} on the source, which the exile service applies to each
@@ -56,19 +58,24 @@ public class AllowPlayCardsFromExileEffectHandler implements NormalEffectHandler
             if (located.zone() != Zone.EXILE) {
                 continue;
             }
+            if (permission.castOnly() && located.card().hasType(CardType.LAND)) {
+                continue;
+            }
             UUID cardId = located.card().getId();
             UUID holderId = permission.ownerPlays() && located.ownerId() != null ? located.ownerId() : controllerId;
+            // Whose turns and end steps the duration counts: the holder's, unless it stays the controller's.
+            UUID clockId = permission.ownersOnYourClock() ? controllerId : holderId;
             if (whileSourceControlled) {
                 gameData.grantExilePlayPermission(cardId, new ExilePlayPermissionEffect(controllerId),
                         sourcePermanentId, controllerId, Duration.WHILE_SOURCE_CONTROLLED);
             } else {
-                gameData.grantExilePlayPermission(cardId, holderId, permission.duration());
+                gameData.grantExilePlayPermission(cardId, holderId, clockId, permission.duration());
             }
             if (permission.freeCast()) {
                 gameData.setExilePlayWithoutPayingManaCost(cardId, true);
             } else if (permission.anyManaType()) {
                 // On a land card too: it may have a spell to cast (an Adventure), and playing a land costs no mana.
-                gameData.grantExileManaSpending(cardId, holderId, permission.duration(), permission.manaSpending());
+                gameData.grantExileManaSpending(cardId, clockId, permission.duration(), permission.manaSpending());
             }
             if (permission.exileInsteadOfGraveyard()) {
                 gameData.exileInsteadOfGraveyard(entry, cardId);

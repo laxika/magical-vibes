@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.ArrayList;
@@ -71,6 +72,26 @@ class MemoryVesselTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .anyMatch(permanent -> permanent.getCard() == player2Spell);
+    }
+
+    @Test
+    @DisplayName("Each player's permission lasts until the activating player's next turn")
+    void eachOwnersPermissionLastsOnTheActivatingPlayersClock() {
+        Card player1Spell = new GrizzlyBears();
+        Card player2Spell = new GrizzlyBears();
+        harness.setLibrary(player1, libraryWith(new Forest(), player1Spell));
+        harness.setLibrary(player2, libraryWith(new Forest(), player2Spell));
+
+        harness.addToBattlefield(player1, new MemoryVessel());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.exilePlayDurationPlayers(Duration.UNTIL_YOUR_NEXT_TURN))
+                .containsEntry(player1Spell.getId(), player1.getId())
+                .containsEntry(player2Spell.getId(), player1.getId());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MatterReshaper;
@@ -18,7 +19,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({HurlThroughHell.class, GrizzlyBears.class, Forest.class, MatterReshaper.class})
+@CardUsed({HurlThroughHell.class, DryadArbor.class, GrizzlyBears.class, Forest.class, MatterReshaper.class})
 class HurlThroughHellTest extends BaseCardTest {
 
     @Test
@@ -46,6 +47,22 @@ class HurlThroughHellTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A land creature exiled this way can't be played, since only casting is allowed")
+    void exiledLandCreatureGetsNoPermission() {
+        Permanent arbor = harness.addToBattlefieldAndReturn(player2, new DryadArbor());
+        UUID arborId = arbor.getOriginalCard().getId();
+        harness.setHand(player1, List.of(new HurlThroughHell()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castAndResolveInstant(player1, 0, arbor.getId());
+
+        assertThat(gd.findExiledCard(arborId)).isNotNull();
+        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(arborId);
     }
 
     @Test

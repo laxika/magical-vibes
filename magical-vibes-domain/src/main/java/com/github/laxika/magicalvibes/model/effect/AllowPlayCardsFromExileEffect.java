@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.condition.Condition;
 import java.util.Objects;
 
 /**
- * "You may play that card [this turn | until the end of your next turn | for as long as it remains exiled | for as long
- * as you control this creature]": each card {@link #cards()} names that is in exile gets a play permission for the
+ * "You may play that card [this turn | until the end of your next turn | until your next end step | until your next turn
+ * | for as long as it remains exiled | for as long as you control this creature]": each card {@link #cards()} names that is in exile gets a play permission for the
  * effect's controller lasting {@link #duration()}; a card the subject finds in another zone gets none, and every
  * permission ends as the card leaves exile (CR 400.7). It follows the step that exiled the cards, over
  * {@code Subjects.cardsThisWay(StepKind.EXILE)} ("exile target card from your graveyard. You may play it this turn") or
@@ -35,11 +35,16 @@ import java.util.Objects;
  *                               {@code Subjects.exiledWithSource(...)} and for this turn
  * @param asThoughAnyColor       with {@code anyManaType}, "you may spend mana as though it were mana of any color to
  *                               cast that spell": a {C} symbol is still paid only with colorless mana (CR 107.4c)
+ * @param ownersOnYourClock      with {@code ownerPlays}, "until your next end step, each player may play the card they
+ *                               exiled this way" (Rocco, Memory Vessel): each card's owner holds its permission while
+ *                               the duration still counts the effect controller's turns and end steps
+ * @param castOnly               "you may cast that card": a land card gets no permission (Hurl Through Hell's ruling)
  */
 public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration, boolean freeCast,
                                             boolean anyManaType, boolean exileInsteadOfGraveyard,
                                             Condition playCondition, boolean ownerPlays, boolean laterExiles,
-                                            boolean asThoughAnyColor)
+                                            boolean asThoughAnyColor, boolean ownersOnYourClock,
+                                            boolean castOnly)
         implements CardEffect {
 
     public AllowPlayCardsFromExileEffect {
@@ -56,11 +61,14 @@ public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration
             throw new IllegalArgumentException("Only a this-turn permission over the cards exiled with the source, "
                     + "held by you, covers the cards exiled with it later: " + cards);
         }
+        if (ownersOnYourClock && !ownerPlays) {
+            throw new IllegalArgumentException("Only a permission its owners hold can last on your clock");
+        }
     }
 
     public AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration, boolean freeCast, boolean anyManaType,
                                          boolean exileInsteadOfGraveyard) {
-        this(cards, duration, freeCast, anyManaType, exileInsteadOfGraveyard, null, false, false, false);
+        this(cards, duration, freeCast, anyManaType, exileInsteadOfGraveyard, null, false, false, false, false, false);
     }
 
     /** "You may play that card for as long as it remains exiled." */
@@ -78,6 +86,16 @@ public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration
         return new AllowPlayCardsFromExileEffect(cards, Duration.UNTIL_END_OF_YOUR_NEXT_TURN, false, false, false);
     }
 
+    /** "Until your next end step, you may play that card." */
+    public static AllowPlayCardsFromExileEffect untilYourNextEndStep(CardSubject cards) {
+        return new AllowPlayCardsFromExileEffect(cards, Duration.UNTIL_YOUR_NEXT_END_STEP, false, false, false);
+    }
+
+    /** "Until your next turn, you may play that card." */
+    public static AllowPlayCardsFromExileEffect untilYourNextTurn(CardSubject cards) {
+        return new AllowPlayCardsFromExileEffect(cards, Duration.UNTIL_YOUR_NEXT_TURN, false, false, false);
+    }
+
     /** "You may play it for as long as you control this creature." */
     public static AllowPlayCardsFromExileEffect whileYouControlSource(CardSubject cards) {
         return new AllowPlayCardsFromExileEffect(cards, Duration.WHILE_SOURCE_CONTROLLED, false, false, false);
@@ -86,19 +104,19 @@ public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration
     /** "… without paying its mana cost." */
     public AllowPlayCardsFromExileEffect withoutPayingManaCost() {
         return new AllowPlayCardsFromExileEffect(cards, duration, true, anyManaType, exileInsteadOfGraveyard,
-                playCondition, ownerPlays, laterExiles, asThoughAnyColor);
+                playCondition, ownerPlays, laterExiles, asThoughAnyColor, ownersOnYourClock, castOnly);
     }
 
     /** "… and mana of any type can be spent to cast that spell." */
     public AllowPlayCardsFromExileEffect withAnyManaType() {
         return new AllowPlayCardsFromExileEffect(cards, duration, freeCast, true, exileInsteadOfGraveyard,
-                playCondition, ownerPlays, laterExiles, false);
+                playCondition, ownerPlays, laterExiles, false, ownersOnYourClock, castOnly);
     }
 
     /** "… and you may spend mana as though it were mana of any color to cast that spell" (not {C}, CR 107.4c). */
     public AllowPlayCardsFromExileEffect withManaAsThoughAnyColor() {
         return new AllowPlayCardsFromExileEffect(cards, duration, freeCast, true, exileInsteadOfGraveyard,
-                playCondition, ownerPlays, laterExiles, true);
+                playCondition, ownerPlays, laterExiles, true, ownersOnYourClock, castOnly);
     }
 
     /** How mana may be spent to cast a card this way. */
@@ -109,19 +127,35 @@ public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration
     /** "If that spell would be put into a graveyard, exile it instead." */
     public AllowPlayCardsFromExileEffect exilingInsteadOfGraveyard() {
         return new AllowPlayCardsFromExileEffect(cards, duration, freeCast, anyManaType, true, playCondition,
-                ownerPlays, laterExiles, asThoughAnyColor);
+                ownerPlays, laterExiles, asThoughAnyColor, ownersOnYourClock, castOnly);
     }
 
     /** "During any turn [condition], you may cast that card", "… as long as [condition]". */
     public AllowPlayCardsFromExileEffect playableOnlyIf(Condition condition) {
         return new AllowPlayCardsFromExileEffect(cards, duration, freeCast, anyManaType, exileInsteadOfGraveyard,
-                Objects.requireNonNull(condition, "condition"), ownerPlays, laterExiles, asThoughAnyColor);
+                Objects.requireNonNull(condition, "condition"), ownerPlays, laterExiles, asThoughAnyColor,
+                ownersOnYourClock, castOnly);
     }
 
     /** "Its owner may play it": each card's owner, not you, may play it. */
     public AllowPlayCardsFromExileEffect playableByOwner() {
         return new AllowPlayCardsFromExileEffect(cards, duration, freeCast, anyManaType, exileInsteadOfGraveyard,
-                playCondition, true, laterExiles, asThoughAnyColor);
+                playCondition, true, laterExiles, asThoughAnyColor, false, castOnly);
+    }
+
+    /**
+     * "Until your next end step, each player may play the card they exiled this way": each card's owner, not you, may
+     * play it, while the duration's "your" stays yours.
+     */
+    public AllowPlayCardsFromExileEffect playableByEachOwnerOnYourClock() {
+        return new AllowPlayCardsFromExileEffect(cards, duration, freeCast, anyManaType, exileInsteadOfGraveyard,
+                playCondition, true, laterExiles, asThoughAnyColor, true, castOnly);
+    }
+
+    /** "You may cast that card": a land card gets no permission. */
+    public AllowPlayCardsFromExileEffect mayOnlyCast() {
+        return new AllowPlayCardsFromExileEffect(cards, duration, freeCast, anyManaType, exileInsteadOfGraveyard,
+                playCondition, ownerPlays, laterExiles, asThoughAnyColor, ownersOnYourClock, true);
     }
 
     /**
@@ -130,6 +164,6 @@ public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration
      */
     public AllowPlayCardsFromExileEffect alsoCardsExiledLaterThisTurn() {
         return new AllowPlayCardsFromExileEffect(cards, duration, freeCast, anyManaType, exileInsteadOfGraveyard,
-                playCondition, ownerPlays, true, asThoughAnyColor);
+                playCondition, ownerPlays, true, asThoughAnyColor, ownersOnYourClock, castOnly);
     }
 }

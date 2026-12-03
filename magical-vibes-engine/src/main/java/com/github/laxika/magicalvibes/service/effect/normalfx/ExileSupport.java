@@ -238,13 +238,6 @@ public class ExileSupport {
         gameData.grantExilePlayPermission(cardId, ownerId, Duration.DURING_YOUR_NEXT_TURN);
     }
 
-    /** Grants {@code permissionPlayerId} permission until the end of {@code expiryPlayerId}'s next turn. */
-    public void grantPlayUntilNextTurnOfPlayer(GameData gameData, UUID cardId,
-                                                UUID permissionPlayerId, UUID expiryPlayerId) {
-        gameData.grantExilePlayPermission(cardId, permissionPlayerId, expiryPlayerId,
-                Duration.UNTIL_END_OF_YOUR_NEXT_TURN);
-    }
-
     /** Grants an owner permission to play a card from exile for as long as it remains exiled. */
     public void grantPlayWhileExiled(GameData gameData, UUID cardId, UUID ownerId) {
         gameData.grantExilePlayPermission(cardId, ownerId, Duration.PERMANENT);
@@ -275,13 +268,6 @@ public class ExileSupport {
      */
     public void grantPlayUntilOwnersNextEndStep(GameData gameData, UUID cardId, UUID ownerId) {
         gameData.grantExilePlayPermission(cardId, ownerId, Duration.UNTIL_YOUR_NEXT_END_STEP);
-    }
-
-    /** Grants {@code permissionPlayerId} permission until {@code endStepPlayerId}'s next end step. */
-    public void grantPlayUntilNextEndStepOfPlayer(GameData gameData, UUID cardId,
-                                                   UUID permissionPlayerId, UUID endStepPlayerId) {
-        gameData.grantExilePlayPermission(cardId, permissionPlayerId, endStepPlayerId,
-                Duration.UNTIL_YOUR_NEXT_END_STEP);
     }
 
     public StackEntryType mapCardTypeToSpellType(Card card) {

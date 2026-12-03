@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerExilesTopCardsMayPlayUntilNextTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
@@ -22,7 +24,9 @@ public class MemoryVessel extends Card {
                 null,
                 List.of(
                         new ExileSelfCost(),
-                        new EachPlayerExilesTopCardsMayPlayUntilNextTurnEffect(7),
+                        ExileTopCardOfOwnLibraryEffect.of(Subjects.eachPlayer(), 7),
+                        AllowPlayCardsFromExileEffect.untilYourNextTurn(Subjects.cardsThisWay(StepKind.EXILE))
+                                .playableByEachOwnerOnYourClock(),
                         new PlayerRestrictionEffect(Subjects.eachPlayer(),
                                 PlayerRestriction.playingCardsFrom(Zone.HAND).ofTheirOwn(), Duration.UNTIL_YOUR_NEXT_TURN)),
                 "{T}, Exile this artifact: Each player exiles the top seven cards of their library. "

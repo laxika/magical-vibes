@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -37,6 +38,51 @@ class RoccoStreetChefTest extends BaseCardTest {
         assertThat(gd.exilePlayPermissionHolders())
                 .containsEntry(playerOneCard.getId(), player1.getId())
                 .containsEntry(playerTwoCard.getId(), player2.getId());
+    }
+
+    @Test
+    @DisplayName("Each player's permission lasts until Rocco's controller's next end step, not its own")
+    void eachOwnersPermissionEndsOnTheControllersClock() {
+        harness.addToBattlefield(player1, new RoccoStreetChef());
+        Forest playerOneCard = new Forest();
+        GrizzlyBears playerTwoCard = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(playerOneCard));
+        harness.setLibrary(player2, List.of(playerTwoCard));
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passUntil(player1, TurnStep.END_STEP);
+        harness.passBothPriorities();
+
+        assertThat(gd.exilePlayDurationPlayers(Duration.UNTIL_YOUR_NEXT_END_STEP))
+                .containsEntry(playerOneCard.getId(), player1.getId())
+                .containsEntry(playerTwoCard.getId(), player1.getId());
+    }
+
+    @Test
+    @DisplayName("An opponent may cast the card they exiled during their own turn")
+    void opponentCastsTheirExiledCardDuringTheirTurn() {
+        Permanent rocco = harness.addToBattlefieldAndReturn(player1, new RoccoStreetChef());
+        GrizzlyBears playerTwoCard = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
+        harness.setLibrary(player2, List.of(playerTwoCard, new Forest(), new Forest()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passUntil(player1, TurnStep.END_STEP);
+        harness.passBothPriorities();
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player2, ManaColor.GREEN, 2);
+        harness.castFromExile(player2, playerTwoCard.getId());
+        harness.handlePermanentChosen(player1, rocco.getId());
+        resolveAllTriggers();
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
     }
 
     @Test
