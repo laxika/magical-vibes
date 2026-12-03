@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class BorderlandExplorerTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Each player who discarded may search for a basic land card and put it into their hand")
     void playersWhoDiscardMaySearchForBasicLandsToHand() {
         BorderlandExplorer explorer = new BorderlandExplorer();
         GrizzlyBears controllerDiscard = new GrizzlyBears();
@@ -36,10 +37,8 @@ class BorderlandExplorerTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
-        harness.handleMayAbilityChosen(player2, true);
-        harness.handleCardChosen(player2, 0);
+        chooseDiscard(player1, 0);
+        chooseDiscard(player2, 0);
         harness.handleMayAbilityChosen(player1, true);
 
         PendingInteraction.LibrarySearch search =
@@ -62,6 +61,7 @@ class BorderlandExplorerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only players who discarded may search, and a searcher may find nothing")
     void onlyPlayersWhoDiscardedReceiveTheSearchAndTheyMayFailToFind() {
         BorderlandExplorer explorer = new BorderlandExplorer();
         GrizzlyBears controllerDiscard = new GrizzlyBears();
@@ -77,9 +77,8 @@ class BorderlandExplorerTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
-        harness.handleMayAbilityChosen(player2, false);
+        chooseDiscard(player1, 0);
+        chooseNoDiscard(player2);
         harness.handleMayAbilityChosen(player1, true);
 
         PendingInteraction.LibrarySearch search =
@@ -96,6 +95,7 @@ class BorderlandExplorerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nothing is discarded until every player has chosen, then the chosen cards are discarded together")
     void discardChoicesStayHiddenUntilEveryPlayerHasChosen() {
         BorderlandExplorer explorer = new BorderlandExplorer();
         GrizzlyBears controllerDiscard = new GrizzlyBears();
@@ -109,14 +109,12 @@ class BorderlandExplorerTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
+        chooseDiscard(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(controllerDiscard);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(controllerDiscard);
 
-        harness.handleMayAbilityChosen(player2, true);
-        harness.handleCardChosen(player2, 0);
+        chooseDiscard(player2, 0);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(controllerDiscard);
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(opponentDiscard);
@@ -142,8 +140,7 @@ class BorderlandExplorerTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
+        chooseDiscard(player1, 0);
 
         PendingInteraction.MaySearchLibraryChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MaySearchLibraryChoice.class);
@@ -172,10 +169,8 @@ class BorderlandExplorerTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
-        harness.handleMayAbilityChosen(player2, true);
-        harness.handleCardChosen(player2, 0);
+        chooseDiscard(player1, 0);
+        chooseDiscard(player2, 0);
         harness.handleMayAbilityChosen(player1, true);
         harness.clearMessages();
         harness.handleCardChosen(player1, 0);
@@ -193,5 +188,20 @@ class BorderlandExplorerTest extends BaseCardTest {
         assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("reveals Plains"));
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(plains);
+    }
+
+    private void chooseDiscard(com.github.laxika.magicalvibes.model.Player player, int handIndex) {
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player.getId());
+        harness.handleMultipleCardsChosen(player,
+                List.of(gd.playerHands.get(player.getId()).get(handIndex).getId()));
+    }
+
+    private void chooseNoDiscard(com.github.laxika.magicalvibes.model.Player player) {
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player.getId());
+        harness.handleMultipleCardsChosen(player, List.of());
     }
 }

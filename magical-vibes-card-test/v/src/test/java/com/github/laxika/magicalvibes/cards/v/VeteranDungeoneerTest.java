@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({VeteranDungeoneer.class, Forest.class})
@@ -73,6 +75,34 @@ class VeteranDungeoneerTest extends BaseCardTest {
                 .isEqualTo(new DungeonProgress(Dungeon.LOST_MINE_OF_PHANDELVER, 4));
         harness.assertLife(player1, 21);
         harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("Veils of Fear: every player answers first, then the discards happen together and the others lose 2 life")
+    void veilsOfFearAsksEachPlayerToDiscardOrLoseLife() {
+        gd.playerDungeonProgress.put(player1.getId(),
+                new DungeonProgress(Dungeon.TOMB_OF_ANNIHILATION, 0));
+        Forest kept = new Forest();
+        Forest discarded = new Forest();
+        harness.setHand(player2, List.of(discarded));
+
+        harness.castFromHand(player1, new VeteranDungeoneer(), "{3}{W}");
+        harness.setHand(player1, List.of(kept));
+        resolveAllTriggers();
+        harness.handleListChoice(player1, "Veils of Fear");
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMayAbilityChosen(player2, true);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(discarded);
+        harness.handleCardChosen(player2, 0);
+        resolveAllTriggers();
+
+        assertThat(gd.playerDungeonProgress.get(player1.getId()))
+                .isEqualTo(new DungeonProgress(Dungeon.TOMB_OF_ANNIHILATION, 1));
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(kept);
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(discarded);
+        harness.assertLife(player1, 18);
+        harness.assertLife(player2, 20);
     }
 
     @Test

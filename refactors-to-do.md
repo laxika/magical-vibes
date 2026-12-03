@@ -19,7 +19,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 419 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 416 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
 ledger steps `entry 16 F1` to `entry 16 F5`); and 16 step-10 lines stay on their own records. The retired effect merge
 plan's sibling merges are all done (the last, `TapCreatureCost`, ledger step `entry 16 M16`). One line each: the class or
@@ -62,7 +62,7 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Reveal heads (the Reveal records of three or more cards; audited in P7, which folded the mass sacrifice, mass regeneration, Mirrorform and five reveal heads; P8 folded the reveal-until-count, choose-to-discard and chosen-type heads and the 15 stack users of the any-number hand reveal): `RevealAnyNumberOfCardsFromHandEffect` (2, Metalworker and Sacellum Godspeaker, no handler: a mana ability resolves at once off the stack in `ActivatedAbilityExecutionService`, so there are no step records for `AmountThisWay(REVEAL)` to read; folds once mana abilities run steps), `RevealTopCardMayPlayFreeEffect` (3: a free play of a revealed library card, a land included, which no step does; C9 folded its cast-only user Descendants' Path and `RevealUntilCardPredicateMayCastWithoutPayingManaEffect` onto `CastCardEffect` over `revealedThisWay`, cast from the library).
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files); checked in P7: `RevealSubtypeOrEntersTappedEffect` (an as-enters replacement read by battlefield entry, 21 lands, as its counters twin), `RevealDrawnCardsEffect` (a static read by `DrawService` as each card is drawn), the reveal costs `RevealCardFromHandCost`, `RevealXCardsFromHandCost`, `RevealChosenPlayerCost` (paid before the ability is on the stack, not steps). Checked in P10: `RemoveAllCountersFromTargetPermanentEffect` (every counter kind at once, from permanents and players, a player-or-permanent target; `RemoveCountersEffect` is one kind over permanents only), `RemoveAllCountersAsEntersForCountersEffect` (an as-enters replacement asked before entry, CR 614.1c). Checked in P11: `DealDividedDamageEffect` (the division is announced as it is cast, CR 601.2d, not an amount read at resolution), the fight records (`FightTargetsEffect`, `SourceFightsTargetCreatureEffect`, `EnteringCreatureFightsTargetCreatureEffect`, …: fight is its own keyword action with its fought events, neither creature dealing damage if either is gone, no longer a creature or an illegal target, CR 701.14b; not a dealer rider on `DealDamageEffect`). Checked in C2: `DrawUpToNCardsEffect` (the drawer's choice of how many to draw, which an effect allowing one draw a turn restricts, CR 121.2b; its recipient is a `PlayerSubject` now), Grist, the Hunger Tide's `BecomeCreatureOutsideBattlefieldEffect` (one card's own ability that functions everywhere but the battlefield, CR 113.6c, read through `SelfOutsideBattlefieldCreatureEffect` by `GameQueryService` and `DeckValidationService`).
 
-#### Blocked records by cause (421)
+#### Blocked records by cause (416)
 
 #### The first half prompts mid-step (blocked-step-model) (19)
 
@@ -88,7 +88,7 @@ The fused record's first half pauses mid-step for a prompt, so it can't be an ea
 - `RevealTopCardMayCastForManaOrPutLandOntoBattlefieldEffect` (Jadzi): "you may cast it by paying {1} rather than paying its mana cost": `CastCardEffect` casts a library card only for free (C9); no alternative-cost form of the library cast.
 - `RevealTopCardMayPlayFreeEffect` (Djinn of Wishes, Leaf-Crowned Elder, Quicksilver Sea; engine-built by the reveal-and-counter record): "play" includes a land, and no step plays a land from a library during a resolution (`CastCardEffect` and `LookAtTopCardsAndMayCastEffect` cast only); playing it is the land play, only on its player's turn with a land play left (CR 305.2, 305.3; Djinn of Wishes' ruling), and Djinn's "if you don't, exile it" would need that play recorded beside CAST. Descendants' Path (a cast) moved to `CastCardEffect` in C9; Yennett's engine-built use (and the `drawIfDeclined` component) went in C17.
 
-#### Each player chooses, then all act (blocked-player-loop) (38)
+#### Each player chooses, then all act (blocked-player-loop) (35)
 
 Each player chooses in its own continuation; unblocked by a generic "each player chooses, then all act" loop (CR 101.4, 608.2e).
 Built so far: `ChoosePermanentsEffect.eachChoosesOne` ("each [player] chooses a [permanent] they control") and, entry 16 C11,
@@ -110,7 +110,10 @@ over `except(players, acceptedPlayers())`, "for each who did" `PlayerCount(accep
 "each player chooses a creature type / a color" as `ChooseCreatureTypeAtResolutionEffect.each(players)` /
 `ChooseColorAtResolutionEffect.each(players)` (answers kept on the entry by chooser), the verb filtered by "a type chosen this way"
 or by the chooser's own answer (`PermanentHasChosenSpellColorPredicate.chosenByItsController()`; Harsh Mercy, Patriarch's Bidding,
-Selective Obliteration). What the rest still need, by shape (each line names its card):
+Selective Obliteration); entry 16 C24, "each player may discard a card" as `ChooseCardEffect.upTo(cardsInHands(eachPlayer(), null), 1, ...)
+.eachChooses(eachPlayer())` + `DiscardCardsEffect(cardsThisWay(CHOOSE))`, "each player who discarded a card this way" / "who doesn't" as
+`playersThisWay(DISCARD)` / `except(eachPlayer(), playersThisWay(DISCARD))` (Mog, Moogle Warrior; Borderland Explorer; The Death of Gwen
+Stacy; Tomb of Annihilation's "unless they discard" onto `eachUnless` + `DiscardCardTypeCost`). What the rest still need, by shape (each line names its card):
 (a) each chooses one permanent, then a verb the CHOOSE step can't carry yet: a counter per choice, not per permanent (Eye of Doom),
 damage to each player by the power of what they exiled (Ol Rin's Searing Light), a coin flip per player choosing who sacrifices
 (Goblin Assassin), a candidate set relative to the chooser ("the player to their left", Order of Succession, Caught in a Parallel
@@ -130,8 +133,7 @@ or miss depends on that player's own name (Conundrum Sphinx), and fame or fortun
 control change of a creature each fame player controls (Seize the Spotlight);
 (f) an offer per player of a "may" whose answers are acted on together, where a part is still missing: a sacrifice cost filtered
 by the permanent sacrificed this way (Braids), a search offered before the library is seen (Boldwyr), a reflexive trigger for each
-card drawn this way (Explosion of Riches), an ante (Rebirth), and the each-player-may discard records with a deferred discard or a
-search after it (Mog, The Death of Gwen Stacy, Borderland Explorer).
+card drawn this way (Explosion of Riches), and an ante (Rebirth).
 
 - `AnyPlayerMayExileCardFromGraveyardAndAssignNoCombatDamageEffect`: each player is offered the exile in turn.
 - `DisorientingChoiceEffect`: controllers now decide in APNAP order and the chosen permanents are exiled together after the last answer (ruling, CR 101.4); the handler keeps its own loop.
@@ -155,9 +157,6 @@ search after it (Mog, The Death of Gwen Stacy, Borderland Explorer).
 - `EachPlayerChoosesTokenEffect`: each player chooses a token, then all are created (The Pit).
 - `EachPlayerExilesPermanentsOrCardsFromHandEffect`: each player picks among their permanents and hand, then all exiled (Nicol Bolas, Dragon-God; Descent into Madness).
 - `EachPlayerFlipsCoinAndTailsSacrificesCreatureEffect`: Goblin Assassin: each player flips, then each tails player chooses and all sacrifice together; `eachChoosesOne(...).toSacrifice()` fits the second half once a coin flip per player records the tails players as a player subject.
-- `EachPlayerMayDiscardOneThenApplyEffectsEffect`: each may discard, the discards deferred to one event (Mog, Moogle Warrior).
-- `EachPlayerMayDiscardOrLoseLifeEffect`: its own choose-then-act loop with deferred discards; takes each opponent once the opponents record moves onto it.
-- `EachPlayerMayDiscardThenSearchBasicLandToHandEffect`: each may discard, the discards deferred, then who did may search (Borderland Explorer).
 - `EachPlayerMayPutCountersOnCreatureAndRestrictAttacksEffect`: each player chooses in APNAP order, then a per-player restriction.
 - `EachPlayerNameCardRevealTopEffect`: every player names, then all reveal (Conundrum Sphinx); a miss also goes to the bottom, not the graveyard.
 - `EachPlayerPaysAnyLifeForTokensEffect`: rounds of payments repeat until nobody pays, then each gets tokens (Plague of Vermin).

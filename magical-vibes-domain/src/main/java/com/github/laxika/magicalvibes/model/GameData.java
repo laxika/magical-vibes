@@ -1248,12 +1248,6 @@ public class GameData {
      * the last player has chosen (CR 101.4).
      */
     public final List<StagedHandExile> stagedHandExiles = new ArrayList<>();
-    /** Progress state for each-player may-discard effects with discard-type riders. */
-    public final EachPlayerMayDiscardOneThenApplyEffectsState eachPlayerMayDiscardOneThenApplyEffects =
-            new EachPlayerMayDiscardOneThenApplyEffectsState();
-    /** Progress state for each player's optional discard followed by a basic-land search. */
-    public final EachPlayerMayDiscardThenSearchBasicLandState eachPlayerMayDiscardThenSearchBasicLand =
-            new EachPlayerMayDiscardThenSearchBasicLandState();
     /** Progress state for Scythe Specter's opponent discard and mana-value comparison. */
     public final ScytheSpecterState scytheSpecter = new ScytheSpecterState();
     /** Progress state for Cait's two-player draw/discard mana-value comparison. */
@@ -10255,22 +10249,6 @@ public class GameData {
         copy.deferredDiscardSelections.addAll(this.deferredDiscardSelections);
         copy.stagedDiscards.addAll(this.stagedDiscards);
         copy.stagedHandExiles.addAll(this.stagedHandExiles);
-        copy.eachPlayerMayDiscardOneThenApplyEffects.active =
-                this.eachPlayerMayDiscardOneThenApplyEffects.active;
-        copy.eachPlayerMayDiscardOneThenApplyEffects.controllerId =
-                this.eachPlayerMayDiscardOneThenApplyEffects.controllerId;
-        copy.eachPlayerMayDiscardOneThenApplyEffects.currentPlayerId =
-                this.eachPlayerMayDiscardOneThenApplyEffects.currentPlayerId;
-        copy.eachPlayerMayDiscardOneThenApplyEffects.remaining.addAll(
-                this.eachPlayerMayDiscardOneThenApplyEffects.remaining);
-        copy.eachPlayerMayDiscardThenSearchBasicLand.active =
-                this.eachPlayerMayDiscardThenSearchBasicLand.active;
-        copy.eachPlayerMayDiscardThenSearchBasicLand.controllerId =
-                this.eachPlayerMayDiscardThenSearchBasicLand.controllerId;
-        copy.eachPlayerMayDiscardThenSearchBasicLand.currentPlayerId =
-                this.eachPlayerMayDiscardThenSearchBasicLand.currentPlayerId;
-        copy.eachPlayerMayDiscardThenSearchBasicLand.remaining.addAll(
-                this.eachPlayerMayDiscardThenSearchBasicLand.remaining);
         copy.scytheSpecter.active = this.scytheSpecter.active;
         copy.scytheSpecter.controllerId = this.scytheSpecter.controllerId;
         copy.scytheSpecter.currentPlayerId = this.scytheSpecter.currentPlayerId;

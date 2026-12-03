@@ -199,7 +199,10 @@ public class VentureIntoDungeonEffectHandler implements NormalEffectHandlerBean 
                     new com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate()));
             return switch (progress.roomIndex()) {
                 case 0 -> List.of(new LoseLifeEffect(1, Subjects.eachPlayer()));
-                case 1 -> List.of(new com.github.laxika.magicalvibes.model.effect.EachPlayerMayDiscardOrLoseLifeEffect(2));
+                case 1 -> List.of(com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect.eachUnless(
+                        Subjects.eachPlayer(),
+                        new com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost(null, null),
+                        players -> new LoseLifeEffect(2, players)).payingTogether());
                 case 2 -> List.of(com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect.eachUnless(
                         Subjects.eachPlayer(),
                         new com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost(

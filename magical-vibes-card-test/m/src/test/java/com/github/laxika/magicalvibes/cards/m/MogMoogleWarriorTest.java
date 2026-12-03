@@ -28,11 +28,9 @@ class MogMoogleWarriorTest extends BaseCardTest {
 
         resolveEndStepTrigger();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
-        harness.handleMayAbilityChosen(player2, true);
-        harness.handleCardChosen(player2, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        chooseDiscard(player1, 0);
+        chooseDiscard(player2, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
                 .containsExactly("Swords to Plowshares");
@@ -55,8 +53,8 @@ class MogMoogleWarriorTest extends BaseCardTest {
 
         resolveEndStepTrigger();
 
-        harness.handleMayAbilityChosen(player1, false);
-        harness.handleMayAbilityChosen(player2, false);
+        chooseNoDiscard(player1);
+        chooseNoDiscard(player2);
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
                 .containsExactly("Mog, Moogle Warrior");
@@ -67,6 +65,7 @@ class MogMoogleWarriorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nothing is discarded until every player has chosen")
     void discardChoicesRemainHiddenUntilEveryoneHasChosen() {
         harness.addToBattlefield(player1, new MogMoogleWarrior());
         harness.setHand(player1, List.of(new MogMoogleWarrior()));
@@ -75,19 +74,18 @@ class MogMoogleWarriorTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new MogMoogleWarrior()));
 
         resolveEndStepTrigger();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
+        chooseDiscard(player1, 0);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
 
-        harness.handleMayAbilityChosen(player2, true);
-        harness.handleCardChosen(player2, 0);
+        chooseDiscard(player2, 0);
         harness.assertInGraveyard(player1, "Mog, Moogle Warrior");
         harness.assertInGraveyard(player2, "Swords to Plowshares");
     }
 
     @Test
+    @DisplayName("Two creature cards discarded create only one Moogle and put no counters")
     void twoCreatureDiscardsCreateOnlyOneTokenAndNoCounters() {
         Permanent mog = harness.addToBattlefieldAndReturn(player1, new MogMoogleWarrior());
         harness.setHand(player1, List.of(new MogMoogleWarrior()));
@@ -96,10 +94,8 @@ class MogMoogleWarriorTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new SwordsToPlowshares()));
 
         resolveEndStepTrigger();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
-        harness.handleMayAbilityChosen(player2, true);
-        harness.handleCardChosen(player2, 0);
+        chooseDiscard(player1, 0);
+        chooseDiscard(player2, 0);
 
         assertThat(findPermanents(player1, "Moogle")).hasSize(1);
         assertThat(findPermanents(player1, "Moogle").getFirst()
@@ -109,6 +105,7 @@ class MogMoogleWarriorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's noncreature discard puts a counter on each Moogle while the controller has no cards")
     void opponentNoncreatureDiscardAddsCounterEvenWhenControllerHasEmptyHand() {
         Permanent mog = harness.addToBattlefieldAndReturn(player1, new MogMoogleWarrior());
         harness.setHand(player1, List.of());
@@ -118,8 +115,7 @@ class MogMoogleWarriorTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.END_STEP, () -> {
             resolveEndStepTrigger();
-            harness.handleMayAbilityChosen(player2, true);
-            harness.handleCardChosen(player2, 0);
+            chooseDiscard(player2, 0);
             assertThat(gd.playerHands.get(player1.getId())).isEmpty();
             assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
         });
@@ -129,6 +125,7 @@ class MogMoogleWarriorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger at the beginning of an opponent's end step")
     void doesNotTriggerDuringOpponentsEndStep() {
         harness.addToBattlefield(player1, new MogMoogleWarrior());
         harness.setHand(player1, List.of(new MogMoogleWarrior()));
@@ -143,6 +140,7 @@ class MogMoogleWarriorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two noncreature cards discarded put only one counter on each Moogle its controller controls")
     void twoNoncreatureDiscardsAddOnlyOneCounterToControllersMoogles() {
         Permanent mog = harness.addToBattlefieldAndReturn(player1, new MogMoogleWarrior());
         Permanent opposingMog = harness.addToBattlefieldAndReturn(player2, new MogMoogleWarrior());
@@ -152,10 +150,8 @@ class MogMoogleWarriorTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new MogMoogleWarrior()));
 
         resolveEndStepTrigger();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
-        harness.handleMayAbilityChosen(player2, true);
-        harness.handleCardChosen(player2, 0);
+        chooseDiscard(player1, 0);
+        chooseDiscard(player2, 0);
 
         assertThat(mog.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(opposingMog.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -163,6 +159,7 @@ class MogMoogleWarriorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With every hand empty, nobody draws and no token or counter is made")
     void emptyHandsProduceNoDrawsTokensOrCounters() {
         Permanent mog = harness.addToBattlefieldAndReturn(player1, new MogMoogleWarrior());
         harness.setHand(player1, List.of());
@@ -186,5 +183,20 @@ class MogMoogleWarriorTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);
         harness.passBothPriorities();
+    }
+
+    private void chooseDiscard(com.github.laxika.magicalvibes.model.Player player, int handIndex) {
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player.getId());
+        harness.handleMultipleCardsChosen(player,
+                List.of(gd.playerHands.get(player.getId()).get(handIndex).getId()));
+    }
+
+    private void chooseNoDiscard(com.github.laxika.magicalvibes.model.Player player) {
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player.getId());
+        harness.handleMultipleCardsChosen(player, List.of());
     }
 }

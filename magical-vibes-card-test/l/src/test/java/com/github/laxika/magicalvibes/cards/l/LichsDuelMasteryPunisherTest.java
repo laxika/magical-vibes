@@ -147,8 +147,7 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(discarded.getId()));
 
         assertMasteryAskedLibraryOrExile();
         harness.assertLife(player2, 20);

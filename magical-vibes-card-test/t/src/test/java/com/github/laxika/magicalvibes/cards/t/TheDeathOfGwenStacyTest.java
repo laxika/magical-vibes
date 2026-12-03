@@ -46,15 +46,10 @@ class TheDeathOfGwenStacyTest extends BaseCardTest {
         triggerChapter();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
-                .isEqualTo(player1.getId());
-        harness.handleMayAbilityChosen(player1, false);
+        chooseNoDiscard(player1);
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
-                .isEqualTo(player2.getId());
-        harness.handleMayAbilityChosen(player2, true);
-        harness.handleCardChosen(player2, 0);
+        chooseDiscard(player2, 0);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(17);
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
@@ -99,16 +94,14 @@ class TheDeathOfGwenStacyTest extends BaseCardTest {
 
         triggerChapter();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
+        chooseDiscard(player1, 0);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(first);
         assertThat(gd.playerHands.get(player1.getId())).contains(first);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).playerId())
                 .isEqualTo(player2.getId());
 
-        harness.handleMayAbilityChosen(player2, true);
-        harness.handleCardChosen(player2, 0);
+        chooseDiscard(player2, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
@@ -129,8 +122,7 @@ class TheDeathOfGwenStacyTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20);
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
+        chooseDiscard(player1, 0);
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 17);
@@ -161,9 +153,8 @@ class TheDeathOfGwenStacyTest extends BaseCardTest {
 
         triggerChapter();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
-        harness.handleMayAbilityChosen(player2, true);
-        harness.handleCardChosen(player2, 0);
+        chooseNoDiscard(player1);
+        chooseDiscard(player2, 0);
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Obstinate Baloth");
@@ -257,5 +248,20 @@ class TheDeathOfGwenStacyTest extends BaseCardTest {
         harness.forceStep(TurnStep.DRAW);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
+    }
+
+    private void chooseDiscard(com.github.laxika.magicalvibes.model.Player player, int handIndex) {
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player.getId());
+        harness.handleMultipleCardsChosen(player,
+                List.of(gd.playerHands.get(player.getId()).get(handIndex).getId()));
+    }
+
+    private void chooseNoDiscard(com.github.laxika.magicalvibes.model.Player player) {
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player.getId());
+        harness.handleMultipleCardsChosen(player, List.of());
     }
 }
