@@ -103,7 +103,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.AttachAurasChoice, PendingInteraction.ReturnAurasFromGraveyardChoice,
         PendingInteraction.MultiPermanentChoice, PendingInteraction.MultiGraveyardChoice,
         PendingInteraction.ColorChoice, PendingInteraction.RevealedHandChoice,
-        PendingInteraction.TargetPlayerChoosesCardsFromHandChoice,
         PendingInteraction.TargetedHandBattlefieldChoice,
         PendingInteraction.RevealCardsDiscardChoice,
         PendingInteraction.AlternatingHandExileChoice,
@@ -2998,32 +2997,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.CardIndexPick(validIndices, optional);
-        }
-    }
-
-    /** A target player chooses a hidden subset of their hand for the spell's controller to inspect. */
-    record TargetPlayerChoosesCardsFromHandChoice(
-            UUID choosingPlayerId,
-            UUID targetPlayerId,
-            UUID controllerId,
-            java.util.List<Integer> validIndices,
-            int remainingCount,
-            java.util.List<UUID> selectedCardIds,
-            String prompt) implements PendingInteraction {
-
-        public TargetPlayerChoosesCardsFromHandChoice {
-            validIndices = java.util.List.copyOf(validIndices);
-            selectedCardIds = java.util.List.copyOf(selectedCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return choosingPlayerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.CardIndexPick(validIndices, false);
         }
     }
 

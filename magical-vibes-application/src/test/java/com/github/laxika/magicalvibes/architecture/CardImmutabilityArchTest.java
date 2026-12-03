@@ -98,7 +98,6 @@ class CardImmutabilityArchTest {
             "WerewhatSupport", // assembles fresh front and back face runtime copies
             "MayCastHandlerService", // evaluates suspend cost on a fresh runtime copy
             "SpellbookCardChoiceInteractionHandler", // decorates a newly conjured spellbook card
-            "ChooseCreatureCardFromHandAndConjureDuplicateIntoHandEffectHandler", // stamps a fresh duplicate
             "ChooseCardFromGraveyardAndConjureDuplicateIntoHandEffectHandler", // decorates a fresh conjured duplicate
             "EachControlledLandOfChosenNonbasicTypeBecomesCopyOfTargetCreatureUntilEndOfTurnEffectHandler", // adds haste to fresh clone-copy cards
             "EachOpponentChoosesCreatureCreateTokenCopyWithTotalPowerToughnessEffectHandler", // decorates fresh token-copy cards

@@ -167,3 +167,16 @@ and then all of the actions happen at once (CR 101.4). With one opponent nothing
 **Needs.** Let `.payingTogether()` take an `AnyOfCost` whose alternatives are each payable together (a discard and a
 sacrifice), keeping the chosen alternative and its pick on the `UnlessAnswer`, and use it on both cards. Test: in a
 three-player game, the second opponent answers while the first opponent's chosen permanent is still on the battlefield.
+
+## 13. Distant Memories asks only the first other player
+
+**Found:** 2026-12-03, refactors-to-do.md entry 16 step C22 (re-check of `DistantMemoriesEffect`)
+
+**Problem.** "Any opponent may have you put that card into your hand. If no player does, you draw three cards."
+`DistantMemoriesEffect` asks only the first other seat. Its ruling has the opponents decide in turn order (until one
+does). With one opponent nothing differs.
+
+**Needs.** A may asked of each opponent in turn order that stops at the first yes (no `MayChoicePlayer` names an
+opponent, and `EachPlayerMayEffect` asks every opponent), then fold `DistantMemoriesEffect` and its payload
+`OpponentMayReturnExiledCardOrDrawEffect` onto `SearchLibraryEffect` + that may. Test: in a three-player game, the second
+opponent isn't asked once the first says yes.

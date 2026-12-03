@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -14,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class OathOfScholarsTest extends BaseCardTest {
 
     @Test
+    @DisplayName("The active player may discard their hand and draw three cards")
     void activePlayerMayDiscardTheirHandAndDrawThreeCards() {
         harness.addToBattlefield(player1, new OathOfScholars());
         harness.setHand(player1, List.of(new OathOfScholars(), new OathOfScholars(), new OathOfScholars()));
@@ -36,6 +38,7 @@ class OathOfScholarsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining leaves the active player's hand untouched")
     void decliningLeavesTheActivePlayersHandUntouched() {
         harness.addToBattlefield(player1, new OathOfScholars());
         harness.setHand(player1, List.of(new OathOfScholars(), new OathOfScholars()));
@@ -54,6 +57,7 @@ class OathOfScholarsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The target must still have more cards in hand when the ability resolves")
     void targetMustStillHaveMoreCardsWhenTheAbilityResolves() {
         harness.addToBattlefield(player1, new OathOfScholars());
         harness.setHand(player1, List.of(new OathOfScholars(), new OathOfScholars()));
@@ -70,6 +74,7 @@ class OathOfScholarsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability does nothing when no opponent has more cards in hand")
     void doesNotTriggerWhenNoOpponentHasMoreCardsInHand() {
         harness.addToBattlefield(player1, new OathOfScholars());
         harness.setHand(player1, List.of(new OathOfScholars(), new OathOfScholars()));
@@ -83,6 +88,7 @@ class OathOfScholarsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Oath's controller may discard their hand and draw on their own upkeep")
     void activePlayerMayDiscardTheirHandOnTheirOwnUpkeep() {
         harness.addToBattlefield(player1, new OathOfScholars());
         harness.setHand(player1, List.of(new OathOfScholars()));
@@ -105,6 +111,7 @@ class OathOfScholarsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty hand still lets the active player draw three cards")
     void emptyHandStillAllowsDrawingThreeCards() {
         harness.addToBattlefield(player1, new OathOfScholars());
         harness.setHand(player1, List.of(new OathOfScholars()));
@@ -123,6 +130,7 @@ class OathOfScholarsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The entire hand is discarded before exactly three cards are drawn")
     void discardsTheEntireHandBeforeDrawingExactlyThreeCards() {
         harness.addToBattlefield(player1, new OathOfScholars());
         harness.setHand(player1, List.of(new OathOfScholars(), new OathOfScholars(), new OathOfScholars()));
@@ -147,6 +155,7 @@ class OathOfScholarsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability does not resolve when the target no longer has more cards in hand")
     void abilityDoesNotResolveWhenTargetDiscardsDownToFewerCards() {
         harness.addToBattlefield(player1, new OathOfScholars());
         harness.setHand(player1, List.of(new OathOfScholars(), new OathOfScholars()));

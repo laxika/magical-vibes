@@ -595,16 +595,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
-    /**
-     * Echo Chamber: {@code choosingPlayerId} picks one creature they control; a token copy of it is
-     * then created under {@code copyControllerId}'s control from {@code sourceCard}.
-     */
-    record OpponentChoosesCreatureTheyControlToCopy(
-            UUID choosingPlayerId,
-            UUID copyControllerId,
-            Card sourceCard
-    ) implements PermanentChoiceContext {}
-
     /** Awaken the Maelstrom: choose a permanent you control for the token-copy effect. */
     record AwakenTheMaelstromPermanentCopyChoice(UUID controllerId, Card sourceCard)
             implements PermanentChoiceContext {}

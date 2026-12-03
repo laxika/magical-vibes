@@ -5,12 +5,15 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
+import com.github.laxika.magicalvibes.model.condition.NotCondition;
+import com.github.laxika.magicalvibes.model.condition.SourceWasCastWithEscape;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeSelfUnlessEscapedEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -26,7 +29,7 @@ public class UroTitanOfNaturesWrath extends Card {
 
     public UroTitanOfNaturesWrath() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new SacrificeSelfUnlessEscapedEffect());
+                new ConditionalEffect(new NotCondition(new SourceWasCastWithEscape()), new SacrificeSelfEffect()));
         addTrigger(Triggers.enters(ObjectRelation.THIS), triggerEffect());
         addTrigger(Triggers.attacks(), triggerEffect());
 

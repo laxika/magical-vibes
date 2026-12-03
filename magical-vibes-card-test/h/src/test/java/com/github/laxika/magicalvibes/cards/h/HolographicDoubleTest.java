@@ -21,11 +21,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class HolographicDoubleTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Exiles itself from hand, then conjures a duplicate of the creature card chosen from hand")
     void exilesItselfAndConjuresASelectedCreatureDuplicateIntoHand() {
         Card holographicDouble = new HolographicDouble();
         Card bears = new GrizzlyBears();
+        Card evokers = new ThayanEvokers();
         Card shock = new Shock();
-        harness.setHand(player1, List.of(holographicDouble, bears, shock));
+        harness.setHand(player1, List.of(holographicDouble, bears, evokers, shock));
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateHandAbility(player1, 0, null);
@@ -33,19 +35,33 @@ class HolographicDoubleTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(holographicDouble);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
-        PendingInteraction.RevealedHandChoice choice = gd.interaction
-                .activeInteraction(PendingInteraction.RevealedHandChoice.class);
-        assertThat(choice.validIndices()).containsExactly(0);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).cards())
+                .extracting(Card::getId).containsExactlyInAnyOrder(bears.getId(), evokers.getId());
 
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
-                .containsExactlyInAnyOrder("Grizzly Bears", "Shock", "Grizzly Bears");
+                .containsExactlyInAnyOrder("Grizzly Bears", "Thayan Evokers", "Shock", "Grizzly Bears");
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId)
                 .doesNotHaveDuplicates();
     }
 
     @Test
+    @DisplayName("A lone creature card in hand is chosen without a prompt")
+    void loneCreatureCardIsChosenWithoutAPrompt() {
+        harness.setHand(player1, List.of(new HolographicDouble(), new GrizzlyBears(), new Shock()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.activateHandAbility(player1, 0, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
+                .containsExactlyInAnyOrder("Grizzly Bears", "Shock", "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Noncreature cards in hand are not offered")
     void doesNotOfferNoncreatureCards() {
         Card holographicDouble = new HolographicDouble();
         Card shock = new Shock();
@@ -61,6 +77,7 @@ class HolographicDoubleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("It can be activated as the last card in hand and doesn't conjure itself")
     void canActivateAsTheLastCardInHandWithoutConjuringItself() {
         Card source = new HolographicDouble();
         harness.setHand(player1, List.of(source));
@@ -80,6 +97,7 @@ class HolographicDoubleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The blue cost can't be paid with red mana")
     void cannotPayTheBlueCostWithRedMana() {
         Card source = new HolographicDouble();
         harness.setHand(player1, List.of(source));
@@ -94,6 +112,7 @@ class HolographicDoubleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A conjured duplicate keeps the hand ability")
     void conjuredDuplicateRetainsItsHandAbility() {
         Card source = new HolographicDouble();
         Card original = new HolographicDouble();
@@ -102,7 +121,6 @@ class HolographicDoubleTest extends BaseCardTest {
 
         harness.activateHandAbility(player1, 0, null);
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2).contains(original);
         Card duplicate = gd.playerHands.get(player1.getId()).stream()
@@ -116,7 +134,6 @@ class HolographicDoubleTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(original);
 
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2).contains(original);
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId)
@@ -125,6 +142,7 @@ class HolographicDoubleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Conjuring the duplicate triggers conjure abilities")
     void conjuringTheDuplicateTriggersConjureAbilities() {
         Permanent evokers = harness.addToBattlefieldAndReturn(player1, new ThayanEvokers());
         harness.setHand(player1, List.of(new HolographicDouble(), new GrizzlyBears()));
@@ -132,7 +150,6 @@ class HolographicDoubleTest extends BaseCardTest {
 
         harness.activateHandAbility(player1, 0, null);
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
@@ -142,14 +159,15 @@ class HolographicDoubleTest extends BaseCardTest {
     @Test
     @DisplayName("The log doesn't name the hand card chosen or its duplicate")
     void logNamesNoChosenHandCard() {
-        harness.setHand(player1, List.of(new HolographicDouble(), new GrizzlyBears(), new Shock()));
+        Card bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(new HolographicDouble(), bears, new ThayanEvokers(), new Shock()));
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateHandAbility(player1, 0, null);
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
-        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
         assertThat(gd.gameLog).noneMatch(line -> line.plainText().contains("Grizzly Bears"));
         assertThat(gd.gameLog).anyMatch(line -> line.plainText().equals(
                 player1.getUsername() + " conjures a card into their hand."));

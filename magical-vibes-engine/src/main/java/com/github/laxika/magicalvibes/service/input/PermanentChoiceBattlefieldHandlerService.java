@@ -298,8 +298,6 @@ public class PermanentChoiceBattlefieldHandlerService {
     private final InteractionHandlerRegistry interactionHandlerRegistry;
 
 
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.OpponentChoosesCreatureTheyControlTokenCopyEffectHandler opponentChoosesCreatureTheyControlTokenCopyEffectHandler;
-
     private final com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfChosenPermanentYouControlEffectHandler createTokenCopyOfChosenPermanentYouControlEffectHandler;
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.DefendingPlayerChoosesCreatureToBlockEffectHandler defendingPlayerChoosesCreatureToBlockEffectHandler;
@@ -857,13 +855,6 @@ public class PermanentChoiceBattlefieldHandlerService {
                 "Separate the revealed cards into two piles. Select cards for Pile 1 (unselected form Pile 2).");
     }
 
-    /** Echo Chamber: the opponent picked which of their creatures the controller gets a copy of. */
-    public void handleOpponentChoosesCreatureTheyControlToCopy(GameData gameData, UUID permanentId,
-            PermanentChoiceContext.OpponentChoosesCreatureTheyControlToCopy context) {
-        opponentChoosesCreatureTheyControlTokenCopyEffectHandler.completeChoice(gameData, permanentId, context);
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
 
     public void handleAnimateChosenOwnPermanent(GameData gameData, UUID permanentId,
             PermanentChoiceContext.AnimateChosenOwnPermanent context) {

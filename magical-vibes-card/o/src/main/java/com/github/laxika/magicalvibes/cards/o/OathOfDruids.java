@@ -2,9 +2,18 @@ package com.github.laxika.magicalvibes.cards.o;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.MayChoicePlayer;
-import com.github.laxika.magicalvibes.model.effect.ActivePlayerRevealsUntilCreatureToBattlefieldRestToGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.DeclareTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerControlsMoreCreaturesThanControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -18,17 +27,21 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class OathOfDruids extends Card {
 
     public OathOfDruids() {
-        // At the beginning of each player's upkeep, that player chooses target player who controls
-        // more creatures than they do and is their opponent. The first player may reveal cards from
-        // the top of their library until they reveal a creature card, putting it onto the battlefield
-        // and the rest into their graveyard.
+        CardPredicate creatureCard = new CardTypePredicate(CardType.CREATURE);
         target(new PlayerPredicateTargetFilter(
                 new PlayerControlsMoreCreaturesThanControllerPredicate(),
                 "Target player must be an opponent who controls more creatures than you"
-        )).addTrigger(Triggers.upkeep(ActivePlayer.ANY), new MayEffect(
-                new ActivePlayerRevealsUntilCreatureToBattlefieldRestToGraveyardEffect(),
-                "Reveal cards from the top of your library until you reveal a creature card?",
-                null,
-                MayChoicePlayer.ACTIVE_PLAYER));
+        )).addTrigger(Triggers.upkeep(ActivePlayer.ANY),
+                DeclareTargetEffect.of(TargetPredicates.player()),
+                new MayEffect(
+                        SequenceEffect.of(
+                                new RevealCardsFromTopUntilEffect(Subjects.activePlayer(), creatureCard),
+                                new PutCardsOntoBattlefieldEffect(Subjects.revealedThisWay(creatureCard))
+                                        .underControlOf(Subjects.activePlayer()),
+                                new PutExiledCardsIntoOwnersGraveyardEffect(
+                                        Subjects.restRevealedThisWay(creatureCard))),
+                        "Reveal cards from the top of your library until you reveal a creature card?",
+                        null,
+                        MayChoicePlayer.ACTIVE_PLAYER));
     }
 }

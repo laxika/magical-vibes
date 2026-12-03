@@ -6,7 +6,11 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.CameUnderControlThisTurn;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.DestroySelfAtEndStepEffect;
+import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
 
@@ -21,7 +25,8 @@ public class RocketLauncher extends Card {
                 "{2}",
                 List.of(
                         DealDamageEffect.toAnyTarget(1),
-                        new DestroySelfAtEndStepEffect()
+                        RegisterDelayedStepTriggerEffect.aboutSourceAtNext(Triggers.endStep(ActivePlayer.ANY),
+                                new DestroyTargetPermanentEffect(Subjects.triggering()))
                 ),
                 "{2}: This artifact deals 1 damage to any target. Destroy this artifact at the beginning "
                         + "of the next end step. Activate only if you've controlled this artifact "

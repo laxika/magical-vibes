@@ -39,6 +39,8 @@ subject)`, which rejects a subject with `needsStackEntry()`. Its rules:
    and a part that needs information about it does nothing (CR 608.2b). A subject that is not a target never makes anything fizzle.
    A subject relative to a target (`blockersOf` / `blockedBy` / `attachmentsOf` / `attachedTo` / `controllerOf` over `target()`)
    only reads it; when no step of the ability acts on the target itself, a `DeclareTargetEffect` step declares it (entry 16 C19).
+   A target no step reads at all, kept only for its restriction ("chooses target player who controls more creatures than they do"
+   of an Oath whose steps act on `activePlayer()`), is declared the same way (entry 16 C22).
 2. **A reference reads current information, else last-known information** (CR 608.2h). "Its controller" of a creature that died is
    the controller it last had.
 3. **Nothing is done to an object that left** (CR 608.2h, CR 609.3); a permanent that left and came back is a new object (CR 400.7).

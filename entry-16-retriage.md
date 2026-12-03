@@ -62,23 +62,9 @@ composing removes that. Readers already in use on cards: `cardsThisWay(MILL, fil
 
 ### Gaps (engine changes a fold run needs)
 
-- **G4. Target-only player declaration** (Oath of Scholars): no record declares a player target without acting on it.
+- **G4. Target-only player declaration**: built as `DeclareTargetEffect` (entry 16 C19); Oath of Scholars and Oath of Druids folded onto it in C22.
 - **G5. Simultaneous zone-change sequence** (Avatar Destiny): `SequenceEffect.simultaneous` batches only damage; a hand
   return and a battlefield return from a graveyard can't be one graveyard-leave event.
-
-### ActivePlayerDiscardsHandThenDrawsEffect: blocked-other
-
-- Users: Oath of Scholars (EXO 42).
-- Oracle: "At the beginning of each player's upkeep, that player chooses target player who has more cards in hand than
-  they do and is their opponent. The first player may discard their hand and draw three cards."
-- Not a step-model problem: the draw is a fixed 3 and reads no step. The composition would be
-  `new MayEffect(SequenceEffect.of(new DiscardHandEffect(Subjects.activePlayer()), new DrawCardEffect(3, Subjects.activePlayer())), "...", null, MayChoicePlayer.ACTIVE_PLAYER)`,
-  but then nothing declares the player target. The record's `targetSpec` exists only for that (its Javadoc says so),
-  and the rulings make the target matter: "the ability doesn't resolve if it's no longer true at that time" (CR 608.2b).
-- Missing: G4 (a no-op target-declaring step or a TargetSpec on the trigger). The sibling Oaths (Ghouls, Druids)
-  carry bespoke ActivePlayer records for the same reason.
-- Difference once composed: `DiscardHandEffect` runs the "can't be caused to discard" check (Tamiyo) and the
-  discard-to-battlefield replacements; the fused handler skips both. Oracle favours the composition.
 
 ### MillControllerAndPutMilledCreaturesOntoBattlefieldEffect: blocked-other (G5)
 

@@ -34,7 +34,7 @@ public class PlayersCantGainLifeRestOfGameEffectHandler implements NormalEffectH
     }
 
     /** {@code playerId} can't gain life for the rest of the game. */
-    public void resolveForPlayer(GameData gameData, StackEntry entry, UUID playerId) {
+    private void resolveForPlayer(GameData gameData, StackEntry entry, UUID playerId) {
         if (playerId == null || !gameData.playerIds.contains(playerId)) {
             return;
         }

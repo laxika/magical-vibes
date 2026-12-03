@@ -85,6 +85,7 @@ class ScreamingNemesisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage is reflected in the amount actually dealt, never to the Nemesis itself")
     void combatDamageExcludesNemesisFromTargetsAndReflectsActualDamage() {
         Permanent nemesis = harness.addToBattlefieldAndReturn(player2, new ScreamingNemesis());
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -110,6 +111,7 @@ class ScreamingNemesisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Lethal damage still reflects, and the life-gain lock outlasts the Nemesis")
     void lethalDamageStillReflectsAndLifeGainLockSurvivesSourceDeath() {
         Permanent nemesis = harness.addToBattlefieldAndReturn(player2, new ScreamingNemesis());
         harness.setHand(player1, List.of(new Shock(), new Shock()));
@@ -132,6 +134,7 @@ class ScreamingNemesisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Reflecting to its own controller locks only that player")
     void canReflectToItsOwnControllerWithoutLockingTheOtherPlayer() {
         Permanent nemesis = harness.addToBattlefieldAndReturn(player2, new ScreamingNemesis());
         harness.setHand(player1, List.of(new Shock()));
@@ -146,6 +149,7 @@ class ScreamingNemesisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Damage Eye for an Eye deals back does not lock the Nemesis's controller")
     void eyeForAnEyeDamageDoesNotApplyNemesisLifeGainLockToItsController() {
         Permanent nemesis = harness.addToBattlefieldAndReturn(player2, new ScreamingNemesis());
         harness.castFromHand(player1, new EyeForAnEye(), "{W}{W}");

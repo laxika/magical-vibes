@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class CrypticPursuitTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Casting an instant or sorcery from hand manifests the top card of the library")
     void castingInstantOrSorceryFromHandManifestsTheTopCard() {
         harness.addToBattlefield(player1, new CrypticPursuit());
         Card topCard = new LightningBolt();
@@ -42,6 +44,7 @@ class CrypticPursuitTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A dying face-down instant or sorcery card is exiled and may be cast until the end of the controller's next turn")
     void faceDownInstantOrSorceryIsExiledAndMayBeCastUntilNextTurn() {
         harness.addToBattlefield(player1, new CrypticPursuit());
         LightningBolt manifestedCard = new LightningBolt();
@@ -68,6 +71,7 @@ class CrypticPursuitTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The manifest trigger resolves before the sorcery that caused it")
     void castingSorceryFromHandManifestsBeforeTheSpellResolves() {
         harness.addToBattlefield(player1, new CrypticPursuit());
         Card topCard = new CrypticPursuit();
@@ -86,6 +90,7 @@ class CrypticPursuitTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Casting a creature spell from hand does not manifest")
     void castingCreatureFromHandDoesNotManifest() {
         harness.addToBattlefield(player1, new CrypticPursuit());
         Card topCard = new CrypticPursuit();
@@ -101,6 +106,7 @@ class CrypticPursuitTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's instant does not manifest")
     void opponentsInstantDoesNotManifest() {
         harness.addToBattlefield(player1, new CrypticPursuit());
         Card topCard = new CrypticPursuit();
@@ -116,6 +122,7 @@ class CrypticPursuitTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty library does not stop the instant from resolving")
     void emptyLibraryDoesNotPreventTheInstantFromResolving() {
         harness.addToBattlefield(player1, new CrypticPursuit());
         harness.setLibrary(player1, List.of());
@@ -130,6 +137,7 @@ class CrypticPursuitTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A dying face-down creature card stays in the graveyard")
     void faceDownCreatureCardStaysInGraveyard() {
         Card creatureCard = new Thrummingbird();
         Permanent manifested = manifestWithInstant(creatureCard);
@@ -142,6 +150,7 @@ class CrypticPursuitTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exiled sorcery can be cast from exile and doesn't manifest again")
     void exiledSorceryCanBeCastAndDoesNotManifestAgain() {
         Card sorcery = new TalrandsInvocation();
         Permanent manifested = manifestWithInstant(sorcery);
@@ -161,6 +170,7 @@ class CrypticPursuitTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The cast permission ends after the controller's next turn, even an extra turn")
     void permissionExpiresAfterTheControllersNextTurnEvenWhenItIsAnExtraTurn() {
         Card instant = new LightningBolt();
         Permanent manifested = manifestWithInstant(instant);
@@ -186,6 +196,7 @@ class CrypticPursuitTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A face-up creature dying exiles nothing")
     void faceUpCreatureDeathDoesNotTriggerExile() {
         harness.addToBattlefield(player1, new CrypticPursuit());
         Card creatureCard = new Thrummingbird();
@@ -201,6 +212,7 @@ class CrypticPursuitTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's face-down instant is not exiled")
     void opponentsFaceDownInstantIsNotExiled() {
         harness.addToBattlefield(player1, new CrypticPursuit());
         Card instant = new LightningBolt();

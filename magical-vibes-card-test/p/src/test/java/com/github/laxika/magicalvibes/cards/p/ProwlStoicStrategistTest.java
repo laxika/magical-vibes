@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ProwlStoicStrategistTest extends BaseCardTest {
 
     @Test
+    @DisplayName("More Than Meets the Eye casts Prowl converted")
     void moreThanMeetsTheEyeCastsProwlConverted() {
         Permanent prowl = castProwlConverted();
 
@@ -33,6 +35,7 @@ class ProwlStoicStrategistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Another creature entering puts a counter on the Vehicle, and the second resolution in a turn converts it")
     void anotherCreatureEntersPutsCounterAndSecondResolutionTransformsBack() {
         Permanent prowl = castProwlConverted();
 
@@ -46,6 +49,7 @@ class ProwlStoicStrategistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attacking exiles a tapped creature its owner may play; playing it draws a card and converts Prowl")
     void attackExilesTappedPermanentWithPermissionAndPlayingItDrawsAndTransforms() {
         Permanent prowl = addCreatureReady(player1, new ProwlStoicStrategist());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
@@ -74,6 +78,7 @@ class ProwlStoicStrategistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Living metal makes the Vehicle a creature only during its controller's turn")
     void livingMetalAppliesOnlyDuringControllersTurn() {
         Permanent prowl = castProwlConverted();
         assertThat(prowl.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -87,6 +92,7 @@ class ProwlStoicStrategistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Opposing creatures and lands you control entering add no counter")
     void opposingCreaturesAndFriendlyLandsDoNotTriggerCounters() {
         Permanent prowl = castProwlConverted();
 
@@ -99,6 +105,7 @@ class ProwlStoicStrategistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A third pending enter trigger still adds a counter after the conversion")
     void thirdPendingEnterTriggerStillAddsCounterAfterConversion() {
         Permanent prowl = castProwlConverted();
 
@@ -112,6 +119,7 @@ class ProwlStoicStrategistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The attack trigger can't target Prowl, untapped creatures or tapped noncreature lands")
     void attackRejectsItselfUntappedCreaturesAndTappedNoncreatureLands() {
         Permanent prowl = addCreatureReady(player1, new ProwlStoicStrategist());
         Permanent untapped = addCreatureReady(player2, new GrizzlyBears());
@@ -136,6 +144,7 @@ class ProwlStoicStrategistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The attack trigger can exile a tapped noncreature Vehicle")
     void attackCanExileTappedNoncreatureVehicle() {
         Permanent vehicle = castProwlConverted();
         vehicle.tap();
@@ -154,6 +163,7 @@ class ProwlStoicStrategistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Playing your own exiled creature converts Prowl before it enters, which then adds a counter")
     void playingOwnExiledCreatureConvertsBeforeItEntersAndAddsCounter() {
         Permanent prowl = addCreatureReady(player1, new ProwlStoicStrategist());
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
@@ -177,6 +187,7 @@ class ProwlStoicStrategistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two pending played-card triggers draw twice but convert only once")
     void twoPendingPlayedCardTriggersDrawTwiceButConvertOnlyOnce() {
         Permanent prowl = addCreatureReady(player1, new ProwlStoicStrategist());
         BenalishKnight first = new BenalishKnight();
@@ -203,6 +214,7 @@ class ProwlStoicStrategistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Playing an exiled animated land draws a card and converts Prowl")
     void playingExiledAnimatedLandDrawsAndConverts() {
         Permanent prowl = addCreatureReady(player1, new ProwlStoicStrategist());
         Permanent village = harness.addToBattlefieldAndReturn(player2, new TreetopVillage());
@@ -228,6 +240,7 @@ class ProwlStoicStrategistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Playing a card exiled with Prowl while its Vehicle face is up doesn't draw or convert")
     void playingCardExiledWithVehicleFaceDoesNotDrawOrConvert() {
         Permanent prowl = castProwlConverted();
         GrizzlyBears bear = new GrizzlyBears();
