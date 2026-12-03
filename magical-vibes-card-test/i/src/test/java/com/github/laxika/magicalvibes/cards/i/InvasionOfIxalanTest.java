@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -156,10 +157,14 @@ class InvasionOfIxalanTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.stack).isEmpty();
+        // The only stack object is the Siege's defeat trigger, still resolving while the may cast is asked
+        // (CR 310.12b, CR 608.2n).
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getEntryType()).isEqualTo(StackEntryType.TRIGGERED_ABILITY));
         assertThat(gd.findExiledCard(frontCard.getId())).isNotNull();
         assertThat(gd.interaction.activeInteraction()).isNotNull();
         harness.handleMayAbilityChosen(player1, false);
+        assertThat(gd.stack).isEmpty();
         assertThat(gd.findExiledCard(frontCard.getId())).isNotNull();
         harness.assertNotOnBattlefield(player1, "Belligerent Regisaur");
     }

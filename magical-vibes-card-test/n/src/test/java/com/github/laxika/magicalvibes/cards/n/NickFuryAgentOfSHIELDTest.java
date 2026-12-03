@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -145,11 +146,14 @@ class NickFuryAgentOfSHIELDTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         assertThat(gd.pendingEffectResolutionEntry).isNotNull();
-        assertThat(gd.stack).isEmpty();
+        // The only stack object is the power-up ability itself, still resolving while the may is asked (CR 608.2n).
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getEntryType()).isEqualTo(StackEntryType.ACTIVATED_ABILITY));
         harness.handleMayAbilityChosen(player1, true);
 
         harness.assertOnBattlefield(player1, "The Sensational She-Hulk");
         assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
