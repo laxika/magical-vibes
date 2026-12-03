@@ -96,7 +96,7 @@ class NefariousLichTest extends BaseCardTest {
     void glacialChasmChosenFirstPreventsCombatDamage() {
         attackWithDuskImpPastGlacialChasm();
 
-        chooseReplacement("Prevent all damage dealt to you");
+        chooseReplacement("Prevent the damage to you");
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertLife(player1, 20);

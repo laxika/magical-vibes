@@ -952,8 +952,17 @@ public class PlayerInputService {
 
     public void beginProtectionColorChoice(GameData gameData, UUID playerId, List<UUID> targetIds,
                                            boolean includeArtifacts, boolean includeColorless) {
+        beginProtectionColorChoice(gameData, playerId, targetIds, List.of(), includeArtifacts, includeColorless);
+    }
+
+    /**
+     * One protection pick shared by the permanents {@code targetIds} and the players {@code playerIds} ("you and each
+     * permanent you control gain protection from the color of your choice", Faith's Shield).
+     */
+    public void beginProtectionColorChoice(GameData gameData, UUID playerId, List<UUID> targetIds,
+                                           List<UUID> playerIds, boolean includeArtifacts, boolean includeColorless) {
         ChoiceContext.ProtectionColorChoice ctx =
-                new ChoiceContext.ProtectionColorChoice(targetIds, includeArtifacts, includeColorless);
+                new ChoiceContext.ProtectionColorChoice(targetIds, playerIds, includeArtifacts, includeColorless);
 
         List<String> options = new java.util.ArrayList<>(List.of("WHITE", "BLUE", "BLACK", "RED", "GREEN"));
         if (includeArtifacts) {
@@ -1004,29 +1013,6 @@ public class PlayerInputService {
 
         String playerName = gameData.playerIdToName.get(playerId);
         log.info("Game {} - Awaiting {} to choose a color", gameData.id, playerName);
-    }
-
-    public void beginMassProtectionColorChoice(GameData gameData, UUID controllerId, String sourceCardName) {
-        ChoiceContext.MassProtectionColorChoice ctx =
-                new ChoiceContext.MassProtectionColorChoice(controllerId, sourceCardName);
-
-        List<String> options = List.of("WHITE", "BLUE", "BLACK", "RED", "GREEN");
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                controllerId, null, null, ctx, options, "Choose a color."));
-
-        String playerName = gameData.playerIdToName.get(controllerId);
-        log.info("Game {} - Awaiting {} to choose protection (you and your permanents)", gameData.id, playerName);
-    }
-
-    public void beginControllerProtectionColorChoice(GameData gameData, UUID controllerId, String sourceCardName) {
-        ChoiceContext.ControllerProtectionColorChoice ctx =
-                new ChoiceContext.ControllerProtectionColorChoice(controllerId, sourceCardName);
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                controllerId, null, null, ctx,
-                List.of("WHITE", "BLUE", "BLACK", "RED", "GREEN"), "Choose a color."));
-
-        String playerName = gameData.playerIdToName.get(controllerId);
-        log.info("Game {} - Awaiting {} to choose protection", gameData.id, playerName);
     }
 
     public void beginChooseModeChoice(GameData gameData, UUID controllerId, Card sourceCard,

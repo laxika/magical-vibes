@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.a.ArcBlade;
 import com.github.laxika.magicalvibes.cards.b.BlindPhantasm;
 import com.github.laxika.magicalvibes.cards.f.FrenzySliver;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -54,6 +56,26 @@ class LymphSliverTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(blocker.getMarkedDamage()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Absorb 1 prevents one damage from each of several sources dealing combat damage at once")
+    @CardUsed({GrizzlyBears.class})
+    void preventsOneDamageFromEachSimultaneousSource() {
+        Permanent sliver = addCreatureReady(player1, new LymphSliver());
+        Permanent firstBlocker = addCreatureReady(player2, new GrizzlyBears());
+        Permanent secondBlocker = addCreatureReady(player2, new GrizzlyBears());
+        sliver.setAttacking(true);
+        firstBlocker.setBlocking(true);
+        firstBlocker.addBlockingTarget(0);
+        secondBlocker.setBlocking(true);
+        secondBlocker.addBlockingTarget(0);
+
+        resolveCombat(player1);
+        harness.handleCombatDamageAssigned(player1, 0, Map.of(firstBlocker.getId(), 2, secondBlocker.getId(), 1));
+
+        assertThat(sliver.getMarkedDamage()).isEqualTo(2);
+        harness.assertOnBattlefield(player1, "Lymph Sliver");
     }
 
     @Test

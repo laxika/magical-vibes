@@ -2,8 +2,9 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.effect.PreventFixedDamagePerSourceToControllerEffect;
 
 import java.util.Set;
 
@@ -11,6 +12,8 @@ import java.util.Set;
 public class SphereOfGrace extends Card {
 
     public SphereOfGrace() {
-        addStaticEffect(PreventFixedDamagePerSourceToControllerEffect.fromColors(Set.of(CardColor.BLACK), 2));
+        addStaticEffect(PreventDamageToRecipientsEffect.toYou()
+                .from(new PermanentColorInPredicate(Set.of(CardColor.BLACK)))
+                .preventing(2));
     }
 }

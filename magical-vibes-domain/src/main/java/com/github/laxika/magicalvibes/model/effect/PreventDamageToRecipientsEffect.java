@@ -93,6 +93,15 @@ public record PreventDamageToRecipientsEffect(PermanentSubject permanents, Playe
                 false, null);
     }
 
+    /**
+     * "Prevent all damage that would be dealt to you." (Glacial Chasm); with {@code preventing(n)} "if a source would
+     * deal damage to you, prevent n of that damage" (Urza's Armor).
+     */
+    public static PreventDamageToRecipientsEffect toYou() {
+        return new PreventDamageToRecipientsEffect(null, Subjects.you(), null, null, DamageKind.ALL, SourceKind.ANY,
+                false, null);
+    }
+
     /** "Prevent all damage that would be dealt to you and {@code permanents}." */
     public static PreventDamageToRecipientsEffect toYouAnd(PermanentSubject permanents) {
         return new PreventDamageToRecipientsEffect(permanents, Subjects.you(), null, null, DamageKind.ALL,

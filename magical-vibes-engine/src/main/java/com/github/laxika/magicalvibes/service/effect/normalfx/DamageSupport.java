@@ -43,7 +43,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToControllerAndExileFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToControllerAndMillEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToControllerEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageToControllerCounterReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CrumblingSanctuaryDamageReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DralnuDamageReplacementEffect;
@@ -51,7 +50,6 @@ import com.github.laxika.magicalvibes.model.effect.NefariousLichDamageReplacemen
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.PreventTargetCreatureRegenerationThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.RedirectChosenColorSpellDamageToControllerEffect;
 import com.github.laxika.magicalvibes.model.effect.RedirectAllCreatureDamageToControllerEffect;
 import com.github.laxika.magicalvibes.model.PendingSourceDamage;
@@ -64,7 +62,6 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TextReplacement;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
-import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.event.VisualCueType;
@@ -105,7 +102,6 @@ public class DamageSupport {
     private final LifeSupport lifeSupport;
     private final PermanentCounterSupport permanentCounterSupport;
     private final com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport battleDefeatSupport;
-    private final ConditionEvaluationService conditionEvaluationService;
     private final ObjectProvider<DestructionSupport> destructionSupportProvider;
     private final TapUntapSupport tapUntapSupport;
     private final ReplacementOrderService replacementOrderService;
@@ -2222,49 +2218,6 @@ public class DamageSupport {
      * present. Shared by the noncombat ({@link #dealDamageToPlayer}) and combat
      * ({@code CombatDamageService.applyPlayerDamage}) paths.
      */
-    /**
-     * Glacial Chasm: "Prevent all damage that would be dealt to you." Returns how much of the
-     * damage aimed at {@code playerId} is prevented (all of it, when they control a permanent with
-     * {@link PreventAllDamageToControllerEffect} and the damage is preventable). Effects flagged
-     * {@code onlyDuringControllersTurn} (Personal Sanctuary) apply only while that player is the
-     * active player.
-     */
-    public int applyControllerAllDamagePrevention(GameData gameData, UUID playerId, int damage) {
-        return applyControllerAllDamagePrevention(gameData, playerId, damage, false);
-    }
-
-    public int applyControllerAllDamagePrevention(GameData gameData, UUID playerId, int damage,
-                                                   boolean combatDamage) {
-        if (!gameQueryService.isDamagePreventable(gameData, combatDamage)) return 0;
-        if (damage <= 0) return 0;
-
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) return 0;
-
-        boolean controllersTurn = playerId.equals(gameData.activePlayerId);
-        boolean hasEffect = battlefield.stream().anyMatch(p ->
-                !gameQueryService.hasLostPrintedAbilities(gameData, p)
-                        && p.getCard().getStaticEffects().stream()
-                        .anyMatch(e -> isControllerAllDamagePreventionActive(
-                                gameData, playerId, p, e, controllersTurn)));
-        return hasEffect ? damage : 0;
-    }
-
-    private boolean isControllerAllDamagePreventionActive(GameData gameData, UUID playerId,
-                                                            Permanent source, CardEffect effect,
-                                                            boolean controllersTurn) {
-        if (effect instanceof PreventAllDamageToControllerEffect prevent) {
-            return (!prevent.onlyDuringControllersTurn() || controllersTurn);
-        }
-        if (effect instanceof ConditionalEffect conditional
-                && conditionEvaluationService.isMet(gameData, conditional.condition(),
-                        ConditionContext.forStaticEffect(source, playerId))) {
-            return isControllerAllDamagePreventionActive(
-                    gameData, playerId, source, conditional.wrapped(), controllersTurn);
-        }
-        return false;
-    }
-
     public int applyImmortalCoilPrevention(GameData gameData, UUID playerId, int damage) {
         return applyImmortalCoilPrevention(gameData, playerId, damage, false);
     }

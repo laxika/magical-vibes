@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.s.StranglingGrasp;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnSourceTransformedFromGraveyardAttachedToTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnSourceTransformedFromGraveyardAttachedToTargetEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -35,7 +35,7 @@ public class VengefulStrangler extends Card {
                 )),
                 "Target must be a creature or planeswalker an opponent controls"
         )).addTrigger(Triggers.dies(ObjectRelation.THIS),
-                new ReturnSourceTransformedFromGraveyardAttachedToTargetPermanentEffect());
+                ReturnSourceTransformedFromGraveyardAttachedToTargetEffect.toTargetCreatureOrPlaneswalkerAnOpponentControls());
     }
 
     @Override

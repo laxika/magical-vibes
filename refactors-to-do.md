@@ -19,7 +19,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 389 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 382 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
 ledger steps `entry 16 F1` to `entry 16 F5`); and 16 step-10 lines stay on their own records. The retired effect merge
 plan's sibling merges are all done (the last, `TapCreatureCost`, ledger step `entry 16 M16`). One line each: the class or
@@ -62,7 +62,7 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Reveal heads (the Reveal records of three or more cards; audited in P7, which folded the mass sacrifice, mass regeneration, Mirrorform and five reveal heads; P8 folded the reveal-until-count, choose-to-discard and chosen-type heads and the 15 stack users of the any-number hand reveal): `RevealAnyNumberOfCardsFromHandEffect` (2, Metalworker and Sacellum Godspeaker, no handler: a mana ability resolves at once off the stack in `ActivatedAbilityExecutionService`, so there are no step records for `AmountThisWay(REVEAL)` to read; folds once mana abilities run steps), `RevealTopCardMayPlayFreeEffect` (3: a free play of a revealed library card, a land included, which no step does; C9 folded its cast-only user Descendants' Path and `RevealUntilCardPredicateMayCastWithoutPayingManaEffect` onto `CastCardEffect` over `revealedThisWay`, cast from the library).
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileGraveyardCardsEffect.eventValueFilter` (7 card files); checked in P7: `RevealSubtypeOrEntersTappedEffect` (an as-enters replacement read by battlefield entry, 21 lands, as its counters twin), `RevealDrawnCardsEffect` (a static read by `DrawService` as each card is drawn), the reveal costs `RevealCardFromHandCost`, `RevealXCardsFromHandCost`, `RevealChosenPlayerCost` (paid before the ability is on the stack, not steps). Checked in P10: `RemoveAllCountersFromTargetPermanentEffect` (every counter kind at once, from permanents and players, a player-or-permanent target; `RemoveCountersEffect` is one kind over permanents only), `RemoveAllCountersAsEntersForCountersEffect` (an as-enters replacement asked before entry, CR 614.1c). Checked in P11: `DealDividedDamageEffect` (the division is announced as it is cast, CR 601.2d, not an amount read at resolution), the fight records (`FightTargetsEffect`, `SourceFightsTargetCreatureEffect`, `EnteringCreatureFightsTargetCreatureEffect`, …: fight is its own keyword action with its fought events, neither creature dealing damage if either is gone, no longer a creature or an illegal target, CR 701.14b; not a dealer rider on `DealDamageEffect`). Checked in C2: `DrawUpToNCardsEffect` (the drawer's choice of how many to draw, which an effect allowing one draw a turn restricts, CR 121.2b; its recipient is a `PlayerSubject` now), Grist, the Hunger Tide's `BecomeCreatureOutsideBattlefieldEffect` (one card's own ability that functions everywhere but the battlefield, CR 113.6c, read through `SelfOutsideBattlefieldCreatureEffect` by `GameQueryService` and `DeckValidationService`).
 
-#### Blocked records by cause (389)
+#### Blocked records by cause (382)
 
 #### The first half prompts mid-step (blocked-step-model) (12)
 
@@ -400,21 +400,18 @@ Waits on the owner (no gift opponent is recorded; "Waiting on the owner" below).
 - `EachOtherPlayerDrawsCardEffect`: the 4 non-gift files moved (Words of Wisdom, Deadpool Trading Card, Master of the Feast to DrawCardEffect(1, eachOpponent()); Baleful Mastery to ChoosePlayerEffect.opponent() + DrawCardEffect(1, playersThisWay(CHOOSE)), its multiplayer ruling).
 - `TargetOpponentCreatesTokenEffect`: declares no target and derives the opponent (two players): the target or promised opponent must reach the entry before it can be a subject; also fires the gift-given event.
 
-#### Other (each note names the missing part) (173)
+#### Other (each note names the missing part) (166)
 
 Grouped by the missing part (entry 16 C22, 2026-12-03). C22 folded the 11 records whose part exists now: Oath of Scholars and Oath of Druids (`DeclareTargetEffect` + `activePlayer()` steps), Uro and Kroxa (`NotCondition(SourceWasCastWithEscape)`), Crazed Armodon and Rocket Launcher (`aboutSourceAtNext`), Cryptic Pursuit (`ExileGraveyardCardsEffect.cards(triggeringCards(filter))` + `untilEndOfYourNextTurn`), Screaming Nemesis (`playersDealtDamageThisResolution()`), Chaos Balor (a subject on the perpetual boost), Prowl (`withSource()` + `playableByOwner()`), Holographic Double (`ConjureCardsEffect.duplicateOf(cardsThisWay(CHOOSE))`), and deleted two dead flows (Echo Chamber's and Extract Brain's old records). C23 folded the two mass gain-control records onto `GainControlOfTargetEffect` over a set (one simultaneous control change; riders over `thisWay(GAIN_CONTROL)`). C25 folded the graveyard-choice siblings (a target, active or each graveyard's card returned, exiled or put onto the battlefield) onto `ChooseCardEffect` (`.by(targetPlayerDeclaredElsewhere())` / `.by(activePlayer())` / `.fromEachOwner()`, `upTo` 1 for "may") + `PutCardsIntoHandEffect` / `ExileGraveyardCardsEffect.cards` / `PutCardsOntoBattlefieldEffect` (new `.exiledIfItLeaves()`), riders over `HappenedThisWay` ("if they don't" is `NotCondition(HappenedThisWay.exiled())`).
 
-##### A player recipient or host for a verb that takes permanents (9)
+##### A player recipient or host for a verb that takes permanents (2)
 
-- `PreventAllDamageToAttachedCreatureEffect`: prevents damage to a player, its sibling to a permanent: different recipient types and pipelines.
-- `PreventAllDamageToControllerEffect`: prevents damage to a player, its sibling to a permanent: different recipient types and pipelines.
-- `PreventFixedDamagePerSourceToControllerEffect`: recipient is a player here and a permanent in its sibling, each read by its own damage pipeline.
-- `PreventFixedDamagePerSourceToSelfEffect`: recipient is a player here and a permanent in its sibling, each read by its own damage pipeline.
-- `ReturnSourceTransformedFromGraveyardAttachedToTargetPermanentEffect`: host is a player here and a permanent in its sibling, with their own target specs and rechecks.
-- `ReturnSourceTransformedFromGraveyardAttachedToTargetPlayerEffect`: host is a player here and a permanent in its sibling, with their own target specs and rechecks.
-- `CreateTokenAttachedToDefendingPlayerEffect`: host is a player (defending player), not a PermanentSubject; folds once the attach verb takes a player host.
-- `GrantProtectionChoiceToControllerAndPermanentsUntilEndOfTurnEffect`: the color-choice protection step grants to permanents only: a player recipient through the choice's completion; two classes (Seht's Tiger, Faith's Shield).
-- `GrantProtectionChoiceToControllerUntilEndOfTurnEffect`: the color-choice protection step grants to permanents only: a player recipient through the choice's completion; two classes (Seht's Tiger, Faith's Shield).
+C32 folded the controller preventions onto `PreventDamageToRecipientsEffect.toYou()`, Lymph Sliver's absorb onto its
+`to(...).preventing(1)`, the controller protection choices onto `GrantProtectionChoiceUntilEndOfTurnEffect`'s `players`
+recipient and the transformed returns onto `ReturnSourceTransformedFromGraveyardAttachedToTargetEffect` (player or permanent host).
+
+- `PreventAllDamageToAttachedCreatureEffect`: Caduceus grants the equipped creature the quoted ability, so a later ability removal on the creature ends it; `PreventDamageToRecipientsEffect` is read only as its holder's own static ability, not as one granted to the recipient through `GrantEffectEffect`.
+- `CreateTokenAttachedToDefendingPlayerEffect`: host is a player (defending player); `CreateTokenAttachedToTargetEffect`'s host is a `PermanentSubject` read by its two handlers, `PermanentChoiceContext` and the AI polarity table: that attach path needs a `PlayerSubject` host checked with `canEnchantPlayer`.
 
 ##### Sibling records on two paths: unify the path, riders or payload first (19)
 

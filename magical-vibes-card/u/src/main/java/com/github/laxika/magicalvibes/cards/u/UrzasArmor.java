@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.u;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.PreventFixedDamagePerSourceToControllerEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 
 @CardRegistration(set = "8ED", collectorNumber = "318")
@@ -10,6 +10,6 @@ public class UrzasArmor extends Card {
 
     public UrzasArmor() {
         // "If a source would deal damage to you, prevent 1 of that damage."
-        addStaticEffect(PreventFixedDamagePerSourceToControllerEffect.fromAnySource(1));
+        addStaticEffect(PreventDamageToRecipientsEffect.toYou().preventing(1));
     }
 }

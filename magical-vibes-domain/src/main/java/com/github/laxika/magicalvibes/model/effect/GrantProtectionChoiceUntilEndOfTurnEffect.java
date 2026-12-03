@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 /**
  * On resolution, prompts a player to choose a color (and optionally "colorless" or "artifacts"),
  * then grants protection from that choice until end of turn to the permanents selected by
- * {@code subject}. A single color is chosen and applied to all of them.
+ * {@code subject} and the players selected by {@code players}. A single color is chosen and applied to all of them
+ * (Faith's Shield's ruling: one color, not one per player and permanent).
  * <p>
  * When {@code includeArtifacts} is {@code true}, the player may also choose "artifacts"
  * instead of a color (e.g. Apostle's Blessing).
@@ -27,19 +28,33 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * protection to every creature on the battlefield.
  * Subject {@link Subjects#withCreaturesSharingAColor} of the target is the radiance form: the target creature and
  * each other creature that shares a color with it (Bathe in Light).
+ * Subject {@link Subjects#permanentsYouControl()} with players {@link Subjects#you()} is "you and each permanent you
+ * control gain protection from the color of your choice" (Faith's Shield's fateful hour, {@link #toYouAndPermanentsYouControl()});
+ * no subject with players {@code you()} is "you gain protection from the color of your choice" (Seht's Tiger,
+ * {@link #toYou()}). A player's protection from a color is read by {@code GameQueryService.playerProtectionFrom}: it
+ * can't be dealt damage, enchanted or targeted by anything of that color. A player is offered only the five colors.
  */
 public record GrantProtectionChoiceUntilEndOfTurnEffect(boolean includeArtifacts,
                                                         boolean targetControllerChooses,
                                                         PermanentSubject subject,
                                                         PermanentPredicate filter,
-                                                        boolean includeColorless) implements CardEffect {
+                                                        boolean includeColorless,
+                                                        PlayerSubject players) implements CardEffect {
 
     public GrantProtectionChoiceUntilEndOfTurnEffect {
-        if (!(subject instanceof PermanentSubject.Target) && !(subject instanceof PermanentSubject.Source)
+        if (players != null && (includeArtifacts || includeColorless || targetControllerChooses)) {
+            throw new IllegalArgumentException("A player gains protection only from a color the controller chooses");
+        }
+        if (subject == null && players == null) {
+            throw new IllegalArgumentException("GrantProtectionChoiceUntilEndOfTurnEffect grants to someone");
+        }
+        if (subject != null && !(subject instanceof PermanentSubject.Target) && !(subject instanceof PermanentSubject.Source)
                 && !(subject instanceof PermanentSubject.WithCreaturesSharingAColor sharing && sharing.declaresTarget())
-                && !Subjects.creaturesYouControl().equals(subject) && !Subjects.allCreatures().equals(subject)) {
+                && !Subjects.creaturesYouControl().equals(subject) && !Subjects.allCreatures().equals(subject)
+                && !Subjects.permanentsYouControl().equals(subject)) {
             throw new IllegalArgumentException("GrantProtectionChoiceUntilEndOfTurnEffect supports only target(), "
-                    + "source(), withCreaturesSharingAColor(target()), creaturesYouControl() and allCreatures(), got "
+                    + "source(), withCreaturesSharingAColor(target()), creaturesYouControl(), allCreatures() and "
+                    + "permanentsYouControl(), got "
                     + subject);
         }
         if (filter != null && !Subjects.creaturesYouControl().equals(subject)) {
@@ -51,14 +66,14 @@ public record GrantProtectionChoiceUntilEndOfTurnEffect(boolean includeArtifacts
      * Color-only variant (no artifact option), chosen by the ability's controller.
      */
     public GrantProtectionChoiceUntilEndOfTurnEffect() {
-        this(false, false, Subjects.target(), null, false);
+        this(false, false, Subjects.target(), null, false, null);
     }
 
     public GrantProtectionChoiceUntilEndOfTurnEffect(boolean includeArtifacts,
                                                      boolean targetControllerChooses,
                                                      PermanentSubject subject,
                                                      PermanentPredicate filter) {
-        this(includeArtifacts, targetControllerChooses, subject, filter, false);
+        this(includeArtifacts, targetControllerChooses, subject, filter, false, null);
     }
 
     /**
@@ -91,11 +106,28 @@ public record GrantProtectionChoiceUntilEndOfTurnEffect(boolean includeArtifacts
      * Targeted variant that offers the five colors and colorless.
      */
     public static GrantProtectionChoiceUntilEndOfTurnEffect colorOrColorless() {
-        return new GrantProtectionChoiceUntilEndOfTurnEffect(false, false, Subjects.target(), null, true);
+        return new GrantProtectionChoiceUntilEndOfTurnEffect(false, false, Subjects.target(), null, true, null);
+    }
+
+    /** "You gain protection from the color of your choice until end of turn." (Seht's Tiger) */
+    public static GrantProtectionChoiceUntilEndOfTurnEffect toYou() {
+        return new GrantProtectionChoiceUntilEndOfTurnEffect(false, false, null, null, false, Subjects.you());
+    }
+
+    /**
+     * "You and each permanent you control gain protection from the color of your choice until end of turn."
+     * (Faith's Shield's fateful hour)
+     */
+    public static GrantProtectionChoiceUntilEndOfTurnEffect toYouAndPermanentsYouControl() {
+        return new GrantProtectionChoiceUntilEndOfTurnEffect(false, false, Subjects.permanentsYouControl(), null,
+                false, Subjects.you());
     }
 
     @Override
     public TargetSpec targetSpec() {
+        if (subject == null) {
+            return TargetSpec.NONE;
+        }
         return switch (subject) {
             case PermanentSubject.Target ignored -> TargetSpec.benign(TargetPredicates.permanent());
             case PermanentSubject.WithCreaturesSharingAColor ignored -> TargetSpec.benign(TargetPredicates.creature());

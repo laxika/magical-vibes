@@ -9539,19 +9539,23 @@ public class GameQueryService {
         }
         Permanent lastKnownSource = entry == null ? null : entry.getSourcePermanentSnapshot();
         Set<CardColor> lastKnownColors = null;
+        PermanentPredicate judged = predicate;
         if (lastKnownSource != null) {
             lastKnownColors = getEffectiveColors(gameData, lastKnownSource);
+            judged = asDamageSourcePredicate(gameData, predicate, lastKnownColors);
         } else {
             Card effectiveSourceCard = sourceCard != null
                     ? sourceCard : entry == null ? null : entry.getEffectiveDamageSourceCard();
             if (effectiveSourceCard != null) {
                 lastKnownSource = new Permanent(effectiveSourceCard);
                 lastKnownColors = getEffectiveCardColors(gameData, effectiveSourceCard);
+                // A spell's colors are the ones it has now (a spell made blue by Vodalian Mystic), not its printed
+                // ones, which the bare card would show.
+                judged = withDamageColors(predicate, getDamageSourceColors(gameData, lastKnownColors));
             }
         }
         return lastKnownSource != null
-                && predicateEvaluationService.matchesPermanentPredicate(lastKnownSource,
-                asDamageSourcePredicate(gameData, predicate, lastKnownColors), onCard);
+                && predicateEvaluationService.matchesPermanentPredicate(lastKnownSource, judged, onCard);
     }
 
     /**

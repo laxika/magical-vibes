@@ -663,7 +663,21 @@ class PlayerInputServiceTest {
 
             ChoiceContext.ProtectionColorChoice ctx = (ChoiceContext.ProtectionColorChoice) gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context();
             assertThat(ctx.targetIds()).containsExactly(first, second);
+            assertThat(ctx.playerIds()).isEmpty();
             assertThat(ctx.includeArtifacts()).isFalse();
+        }
+
+        @Test
+        @DisplayName("Stores the players that share the protection choice with the permanents")
+        void storesPlayers() {
+            UUID permanentId = UUID.randomUUID();
+
+            svc.beginProtectionColorChoice(gd, PLAYER1_ID, List.of(permanentId), List.of(PLAYER1_ID), false, false);
+
+            ChoiceContext.ProtectionColorChoice ctx = (ChoiceContext.ProtectionColorChoice) gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context();
+            assertThat(ctx.targetIds()).containsExactly(permanentId);
+            assertThat(ctx.playerIds()).containsExactly(PLAYER1_ID);
+            assertThat(projectedPrompt().options()).containsExactly("WHITE", "BLUE", "BLACK", "RED", "GREEN");
         }
     }
 

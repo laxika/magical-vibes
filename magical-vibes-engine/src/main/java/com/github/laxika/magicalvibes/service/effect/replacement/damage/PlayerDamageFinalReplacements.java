@@ -69,11 +69,6 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
         this.permanentControlSupport = permanentControlSupport;
         this.combatDamageService = combatDamageService;
         this.rules = List.of(
-                partialPrevention("FixedPerSourcePrevention", ctx -> prevention.applyControllerFixedPerSourceDamagePrevention(
-                        ctx.gameData(), ctx.playerId(), ctx.amount(),
-                        gameQueryService.isDamageSourceCreature(ctx.gameData(), ctx.entry(), ctx.sourcePermanent()),
-                        gameQueryService.isDamageSourceArtifact(ctx.gameData(), ctx.entry(), ctx.sourcePermanent()),
-                        ctx.damageSourceColors(), ctx.combat(), ctx.combat() ? ctx.damageSourceId() : null)),
                 partialPrevention("AllButOnePrevention", ctx -> prevention.applyAllButOneDamagePrevention(
                         ctx.gameData(), ctx.playerId(), ctx.amount(), ctx.combat())),
                 effect("NoncombatPreventionLifeGain", PREVENTION,
@@ -147,12 +142,6 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
                                     ctx.entry().getCard().getSetCode());
                             return prevented(ctx);
                         }),
-                pure("ControllerAllDamagePrevention", PREVENTION,
-                        ctx -> damageSupport.getObject().applyControllerAllDamagePrevention(
-                                ctx.gameData(), ctx.playerId(), ctx.amount(), ctx.combat()) > 0,
-                        ctx -> "Prevent all damage dealt to you (Glacial Chasm)",
-                        PlayerDamageCandidateSource::prevented,
-                        this::logPrevented).whole(),
                 effect("PreventAndMill", REPLACEMENT,
                         ctx -> controlsEffect(ctx, PreventAllDamageToControllerAndMillEffect.class),
                         ctx -> "Angel of Suffering: mill twice that many cards instead",

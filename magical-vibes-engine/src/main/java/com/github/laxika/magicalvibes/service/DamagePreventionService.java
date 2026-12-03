@@ -60,7 +60,6 @@ import com.github.laxika.magicalvibes.model.effect.PreventDamageToOtherCreatures
 import com.github.laxika.magicalvibes.model.effect.PreventCombatDamageToSelfAndAddPlusOneCounterEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageToControllerPerClericEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventFixedDamagePerSourceToControllerEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAttachedToSourcePermanentPredicate;
@@ -2871,91 +2870,6 @@ public class DamagePreventionService {
             return true;
         }
         return false;
-    }
-
-    /**
-     * Urza's Armor-style prevention: "If a source would deal damage to you, prevent N of that damage."
-     * Modeled on the controller of the permanent. Prevents up to the summed {@code amount} of every such
-     * permanent they control from each source that would deal damage to them (combat and noncombat).
-     * Effects restricted to creature sources (Orbs of Warding) only contribute when
-     * {@code sourceIsCreature}; artifact-source effects (Sphere of Purity) only contribute when
-     * {@code sourceIsArtifact}. Returns the amount prevented (the caller subtracts it); 0 when
-     * damage can't be prevented or no such permanent is present.
-     */
-    public int applyControllerFixedPerSourceDamagePrevention(
-            GameData gameData,
-            UUID playerId,
-            int damage,
-            boolean sourceIsCreature,
-            boolean sourceIsArtifact
-    ) {
-        return applyControllerFixedPerSourceDamagePrevention(
-                gameData, playerId, damage, sourceIsCreature, sourceIsArtifact, null, false);
-    }
-
-    public int applyControllerFixedPerSourceDamagePrevention(GameData gameData, UUID playerId, int damage,
-            boolean sourceIsCreature) {
-        return applyControllerFixedPerSourceDamagePrevention(
-                gameData, playerId, damage, sourceIsCreature, false, null, false);
-    }
-
-    /**
-     * Urza's Armor-style prevention with an optional source-color restriction. A null source-color
-     * set means that only unrestricted effects can match; callers should pass the source's effective
-     * damage colors when color-restricted effects need to be evaluated.
-     */
-    public int applyControllerFixedPerSourceDamagePrevention(GameData gameData, UUID playerId, int damage,
-                                                              boolean sourceIsCreature, Set<CardColor> sourceColors) {
-        return applyControllerFixedPerSourceDamagePrevention(
-                gameData, playerId, damage, sourceIsCreature, false, sourceColors, false);
-    }
-
-    public int applyControllerFixedPerSourceDamagePrevention(GameData gameData, UUID playerId, int damage,
-                                                              boolean sourceIsCreature, boolean sourceIsArtifact,
-                                                              Set<CardColor> sourceColors) {
-        return applyControllerFixedPerSourceDamagePrevention(
-                gameData, playerId, damage, sourceIsCreature, sourceIsArtifact, sourceColors, false);
-    }
-
-    public int applyControllerFixedPerSourceDamagePrevention(GameData gameData, UUID playerId, int damage,
-                                                              boolean sourceIsCreature, boolean sourceIsArtifact,
-                                                              Set<CardColor> sourceColors, boolean combatDamage) {
-        return applyControllerFixedPerSourceDamagePrevention(gameData, playerId, damage, sourceIsCreature,
-                sourceIsArtifact, sourceColors, combatDamage, null);
-    }
-
-    /**
-     * Applies per-source prevention using a player's selected division when present. Prevention shared with
-     * the controller's creatures ({@link PreventXDamagePerSourceToControllerAndCreaturesEffect}) is not
-     * covered here; the "ControllerAndCreaturesPerSource" rule applies it, so counting it here too would
-     * prevent it twice.
-     */
-    public int applyControllerFixedPerSourceDamagePrevention(GameData gameData, UUID playerId, int damage,
-                                                              boolean sourceIsCreature, boolean sourceIsArtifact,
-                                                              Set<CardColor> sourceColors, boolean combatDamage,
-                                                              UUID damageSourceId) {
-        if (!gameQueryService.isDamagePreventable(gameData, combatDamage)) return 0;
-        if (damage <= 0) return 0;
-
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) return 0;
-
-        int reduction = 0;
-        for (Permanent permanent : battlefield) {
-            for (CardEffect effect : gameQueryService.getActiveStaticEffects(gameData, permanent, playerId)) {
-                if (effect instanceof PreventFixedDamagePerSourceToControllerEffect prevention) {
-                    if (prevention.combatOnly() && !combatDamage) continue;
-                    if (prevention.requiresUntappedSource() && permanent.isTapped()) continue;
-                    if (prevention.creatureSourcesOnly() && !sourceIsCreature) continue;
-                    if (prevention.artifactSourcesOnly() && !sourceIsArtifact) continue;
-                    if (prevention.sourceColors() != null
-                            && (sourceColors == null
-                            || prevention.sourceColors().stream().noneMatch(sourceColors::contains))) continue;
-                    reduction += prevention.amount();
-                }
-            }
-        }
-        return Math.min(damage, reduction);
     }
 
     /**

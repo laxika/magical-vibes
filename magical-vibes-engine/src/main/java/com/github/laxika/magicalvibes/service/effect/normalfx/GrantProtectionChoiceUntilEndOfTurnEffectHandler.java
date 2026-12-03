@@ -35,7 +35,10 @@ public class GrantProtectionChoiceUntilEndOfTurnEffectHandler implements NormalE
 
         // Multi-target spells (Prismatic Boon's "X target creatures") carry their targets in the
         // flat list; single-target spells and abilities carry theirs on targetId.
-        List<Permanent> targets = subjectResolutionService.permanents(gameData, entry, effect, recipients(e));
+        List<Permanent> targets = e.subject() == null
+                ? List.of() : subjectResolutionService.permanents(gameData, entry, effect, recipients(e));
+        List<UUID> players = e.players() == null
+                ? List.of() : subjectResolutionService.players(gameData, entry, effect, e.players());
         if (e.subject() instanceof PermanentSubject.WithCreaturesSharingAColor && targets.isEmpty()) {
             return; // With the target gone nobody is affected (Bathe in Light's ruling).
         }
@@ -48,7 +51,7 @@ public class GrantProtectionChoiceUntilEndOfTurnEffectHandler implements NormalE
         }
 
         playerInputService.beginProtectionColorChoice(gameData, choosingPlayerId,
-                targets.stream().map(Permanent::getId).toList(), e.includeArtifacts(), e.includeColorless());
+                targets.stream().map(Permanent::getId).toList(), players, e.includeArtifacts(), e.includeColorless());
     }
 
     /**

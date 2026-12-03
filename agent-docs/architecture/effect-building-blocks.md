@@ -553,7 +553,7 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `DealDamageEffect.dealtBy(dealers)` (`bite`, `targetCreatureToItself`, `toEachOther`; run Damage R); fight is `SourceFightsTargetCreatureEffect` (`FightSupport.fight`);
   "each of them fights a different one of those" is `EachFightsADifferentOneEffect(fighters, opponents)` (the controller pairs
   them, every fight at once through `FightSupport.fightTogether`: Ezuri's Predation).
-- `PreventDamageToRecipientsEffect` (static prevention: `to(...)`, `toYouAnd(...)`, `toEveryone()`, `fromSpells()`,
+- `PreventDamageToRecipientsEffect` (static prevention: `to(...)`, `toYou()`, `toYouAnd(...)`, `toEveryone()`, `fromSpells()`,
   `fromInstantAndSorcerySpells()`, `fromSourcesOfChosenColor()`, `dealtBy(filter)`, `preventing(amount)`); `PreventNextDamageByTargetCreatureEffect`,
   `PreventDamageAndAddPlusCountersEffect` (CR 615.12), `DamageCantBePreventedEffect` (`GameQueryService.isDamagePreventable`).
 - Redirects: `RedirectYourDamageToTargetCreatureThisTurnEffect.to(destination, RedirectedDamage)`, `RedirectNextDamageEffect.allThisTurn`,

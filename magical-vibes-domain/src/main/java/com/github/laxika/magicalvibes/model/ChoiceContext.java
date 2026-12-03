@@ -1581,32 +1581,24 @@ public sealed interface ChoiceContext {
                                Card sourceCard, String chosenName) implements ChoiceContext {}
 
     /**
-     * A single protection choice that applies to every permanent in {@code targetIds} — one pick
-     * covering all of a spell's targets ("X target creatures gain protection from the chosen
-     * color", Prismatic Boon), which for most cards is a one-element list.
+     * A single protection choice that applies to every permanent in {@code targetIds} and every player in
+     * {@code playerIds} — one pick covering all of a spell's targets ("X target creatures gain protection from the
+     * chosen color", Prismatic Boon), or "you and each permanent you control" (Faith's Shield).
      */
-    record ProtectionColorChoice(List<UUID> targetIds, boolean includeArtifacts, boolean includeColorless)
-            implements ChoiceContext {
+    record ProtectionColorChoice(List<UUID> targetIds, List<UUID> playerIds, boolean includeArtifacts,
+                                 boolean includeColorless) implements ChoiceContext {
 
         public ProtectionColorChoice(UUID targetId, boolean includeArtifacts) {
-            this(List.of(targetId), includeArtifacts, false);
+            this(List.of(targetId), List.of(), includeArtifacts, false);
         }
 
         public ProtectionColorChoice(List<UUID> targetIds, boolean includeArtifacts) {
-            this(targetIds, includeArtifacts, false);
+            this(targetIds, List.of(), includeArtifacts, false);
         }
     }
 
     record PreventDamageToTargetFromChosenColorChoice(UUID targetId) implements ChoiceContext {}
 
-    /**
-     * A single color choice that grants the chosen controller and each permanent they control
-     * protection from the chosen color until end of turn (e.g. Faith's Shield fateful hour).
-     */
-    record MassProtectionColorChoice(UUID controllerId, String sourceCardName) implements ChoiceContext {}
-
-    /** The controller chooses a color and gains protection from it until end of turn. */
-    record ControllerProtectionColorChoice(UUID controllerId, String sourceCardName) implements ChoiceContext {}
 
     record SubtypeChoice(UUID permanentId, boolean landPlay, boolean continueGameStart,
                          boolean buddyListChoice) implements ChoiceContext {

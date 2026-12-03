@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.i.InfectiousCurse;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.ModifyCostForTargetingEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnSourceTransformedFromGraveyardAttachedToTargetPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnSourceTransformedFromGraveyardAttachedToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -28,7 +28,7 @@ public class AccursedWitch extends Card {
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
         )).addTrigger(Triggers.dies(ObjectRelation.THIS),
-                new ReturnSourceTransformedFromGraveyardAttachedToTargetPlayerEffect());
+                ReturnSourceTransformedFromGraveyardAttachedToTargetEffect.toTargetOpponent());
     }
 
     @Override

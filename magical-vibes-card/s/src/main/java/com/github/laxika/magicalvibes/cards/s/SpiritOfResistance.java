@@ -2,11 +2,11 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToControllerEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 
 import java.util.List;
@@ -23,7 +23,7 @@ public class SpiritOfResistance extends Card {
                         controlsPermanentOf(CardColor.BLACK),
                         controlsPermanentOf(CardColor.RED),
                         controlsPermanentOf(CardColor.GREEN))),
-                new PreventAllDamageToControllerEffect()));
+                PreventDamageToRecipientsEffect.toYou()));
     }
 
     private static ControlsPermanent controlsPermanentOf(CardColor color) {

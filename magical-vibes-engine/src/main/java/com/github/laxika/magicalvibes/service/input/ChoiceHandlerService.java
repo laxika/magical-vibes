@@ -1021,14 +1021,6 @@ public class ChoiceHandlerService {
             handlePreventDamageToTargetFromChosenColorChoice(gameData, colorName, ctx);
             return;
         }
-        if (colorChoice.context() instanceof ChoiceContext.MassProtectionColorChoice ctx) {
-            handleMassProtectionColorChoice(gameData, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.ControllerProtectionColorChoice ctx) {
-            handleControllerProtectionColorChoice(gameData, colorName, ctx);
-            return;
-        }
         if (colorChoice.context() instanceof ChoiceContext.DiscardChosenColorChoice ctx) {
             handleDiscardChosenColorChoice(gameData, colorName, ctx);
             return;
@@ -4129,6 +4121,15 @@ public class ChoiceHandlerService {
 
         gameData.interaction.clearAwaitingInput();
 
+        for (UUID playerId : ctx.playerIds()) {
+            String colorName = chosenColor.name().toLowerCase();
+            gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(null, null, null,
+                    new GrantProtectionFromColorUntilEndOfTurnEffect(chosenColor), playerId, Duration.UNTIL_END_OF_TURN));
+            String playerName = gameData.playerIdToName.get(playerId);
+            gameLogService.append(gameData, GameLog.text(playerName + " gains protection from " + colorName
+                    + " until end of turn."));
+            log.info("Game {} - {} gains protection from {} until end of turn", gameData.id, playerName, colorName);
+        }
         for (UUID targetId : ctx.targetIds()) {
             Permanent target = gameQueryService.findPermanentById(gameData, targetId);
             if (target == null) {
@@ -4175,65 +4176,6 @@ public class ChoiceHandlerService {
                         Duration.UNTIL_END_OF_TURN)
                 : FloatingContinuousEffect.onPermanent("", null, null, prevention, ctx.targetId(),
                         Duration.UNTIL_END_OF_TURN));
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleMassProtectionColorChoice(GameData gameData, String chosenValue,
-            ChoiceContext.MassProtectionColorChoice ctx) {
-        // Parse before touching interaction state, as the dispatcher's own fallback does: an
-        // unparseable answer must leave the prompt standing, since clearing it first destroys the
-        // only thing that would resume the entry parked in pendingEffectResolutionEntry.
-        CardColor color = CardColor.valueOf(chosenValue);
-
-        gameData.interaction.clearAwaitingInput();
-
-        String colorName = color.name().charAt(0) + color.name().substring(1).toLowerCase();
-
-        // The controller gains protection from the chosen color until end of turn.
-        gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(ctx.sourceCardName(), null,
-                ctx.controllerId(), new GrantProtectionFromColorUntilEndOfTurnEffect(color), ctx.controllerId(),
-                Duration.UNTIL_END_OF_TURN));
-
-        // Each permanent the controller controls gains protection from the chosen color.
-        List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
-        if (battlefield != null) {
-            for (Permanent permanent : battlefield) {
-                gameData.addEffectOnPermanent(ctx.sourceCardName(), null, ctx.controllerId(),
-                        new ProtectionFromColorsEffect(Set.of(color), Subjects.target()),
-                        permanent.getId(), Duration.UNTIL_END_OF_TURN);
-            }
-        }
-
-        String playerName = gameData.playerIdToName.get(ctx.controllerId());
-        String logEntry = playerName + " and each permanent they control gain protection from "
-                + colorName.toLowerCase() + " until end of turn.";
-        gameLogService.append(gameData, GameLog.text(logEntry));
-        log.info("Game {} - {} and their permanents gain protection from {} until end of turn",
-                gameData.id, playerName, colorName.toLowerCase());
-
-        // CR 704.5m / 704.5n — the new protection can make attached auras or equipment illegal
-        stateBasedActionService.performStateBasedActions(gameData);
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleControllerProtectionColorChoice(GameData gameData, String chosenValue,
-            ChoiceContext.ControllerProtectionColorChoice ctx) {
-        CardColor color = CardColor.valueOf(chosenValue);
-
-        gameData.interaction.clearAwaitingInput();
-
-        gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(ctx.sourceCardName(), null,
-                ctx.controllerId(), new GrantProtectionFromColorUntilEndOfTurnEffect(color), ctx.controllerId(),
-                Duration.UNTIL_END_OF_TURN));
-
-        String colorName = color.name().toLowerCase();
-        String playerName = gameData.playerIdToName.get(ctx.controllerId());
-        gameLogService.append(gameData, GameLog.text(playerName + " gains protection from "
-                + colorName + " until end of turn."));
-        log.info("Game {} - {} gains protection from {} until end of turn",
-                gameData.id, playerName, colorName);
-
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
