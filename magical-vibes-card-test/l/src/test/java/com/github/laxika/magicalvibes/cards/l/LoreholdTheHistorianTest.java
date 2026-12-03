@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -135,7 +136,10 @@ class LoreholdTheHistorianTest extends BaseCardTest {
                 .containsExactly("Wear — Destroy target artifact", "Tear — Destroy target enchantment",
                         "Fuse — Wear and then Tear");
         harness.handleListChoice(player1, "Wear — Destroy target artifact");
-        assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(wearTear.getId()));
+        // Not cast yet: the only stack object is the miracle trigger, still resolving while its target is chosen
+        // (CR 608.2n).
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getEntryType()).isEqualTo(StackEntryType.TRIGGERED_ABILITY));
         harness.handlePermanentChosen(player1, fountainId);
 
         assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Wear");
