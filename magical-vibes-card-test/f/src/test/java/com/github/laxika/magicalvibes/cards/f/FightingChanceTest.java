@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.c.ChanceEncounter;
 import com.github.laxika.magicalvibes.cards.c.CinderCrawler;
+import com.github.laxika.magicalvibes.cards.e.EdgarKingOfFigaro;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.h.HighGround;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -15,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({FightingChance.class, FurnaceBrood.class, CinderCrawler.class, HighGround.class})
+@CardUsed({FightingChance.class, FurnaceBrood.class, CinderCrawler.class, HighGround.class, EdgarKingOfFigaro.class,
+        ChanceEncounter.class})
 class FightingChanceTest extends BaseCardTest {
 
     @Test
@@ -101,6 +105,37 @@ class FightingChanceTest extends BaseCardTest {
 
         assertThat(attacker.getMarkedDamage()).isEqualTo(won ? 0 : 1);
         assertThat(blocker.getMarkedDamage()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Its coins are one set of flips, so Edgar, King of Figaro wins every one and every blocker is stopped")
+    void edgarWinsEveryFlipOfTheSet() {
+        harness.addToBattlefield(player1, new EdgarKingOfFigaro());
+        Permanent encounter = harness.addToBattlefieldAndReturn(player1, new ChanceEncounter());
+        Permanent firstAttacker = addCreatureReady(player1, new FurnaceBrood());
+        firstAttacker.setAttacking(true);
+        Permanent secondAttacker = addCreatureReady(player1, new FurnaceBrood());
+        secondAttacker.setAttacking(true);
+        Permanent firstBlocker = addCreatureReady(player2, new CinderCrawler());
+        Permanent secondBlocker = addCreatureReady(player2, new CinderCrawler());
+        prepareSpell();
+
+        prepareDeclareBlockers();
+        List<Permanent> defenders = gd.playerBattlefields.get(player2.getId());
+        List<Permanent> attackers = gd.playerBattlefields.get(player1.getId());
+        gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(defenders.indexOf(firstBlocker), attackers.indexOf(firstAttacker)),
+                new BlockerAssignment(defenders.indexOf(secondBlocker), attackers.indexOf(secondAttacker))));
+        harness.castAndResolveInstant(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(fightingChanceFlipLogs()).hasSize(2).allMatch(log -> log.contains(" wins the coin flip"));
+        assertThat(encounter.getCounterCount(CounterType.LUCK)).isEqualTo(2);
+
+        resolveCombat();
+
+        assertThat(firstAttacker.getMarkedDamage()).isZero();
+        assertThat(secondAttacker.getMarkedDamage()).isZero();
     }
 
     private List<String> fightingChanceFlipLogs() {

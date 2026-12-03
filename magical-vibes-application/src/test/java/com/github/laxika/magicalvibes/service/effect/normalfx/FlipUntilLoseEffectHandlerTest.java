@@ -1,6 +1,10 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.rules.ActionEvent;
+import com.github.laxika.magicalvibes.model.rules.RulesEvent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.XValue;
@@ -20,7 +24,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -144,6 +150,77 @@ class FlipUntilLoseEffectHandlerTest extends AbstractPlayerInteractionHandlerTes
             verify(lossHandler, never()).resolve(gd, entry, loss);
             verify(allWinsHandler).resolve(gd, entry, allWins);
         }
+    }
+
+    @Nested
+    @DisplayName("A coin for each of several players")
+    class ForEach {
+
+        @Test
+        @DisplayName("Flips one coin for each opponent as one event, records each flip for its player and fires won and lost events")
+        void flipsForEachOpponentAndRecordsEachFlip() {
+            when(coinFlipService.flipCoins(gd, player1Id, 1)).thenReturn(results(false));
+            FlipUntilLoseEffect effect = FlipUntilLoseEffect.forEach(Subjects.eachOpponent());
+            StackEntry entry = createTriggeredEntry(createCard("Mutalith Vortex Beast"), player1Id, List.of(effect),
+                    null);
+
+            resolveEffect(gd, entry, effect);
+
+            StepOutcome outcome = entry.getResolutionResults().outcome(StepKind.FLIP);
+            assertThat(outcome.amount()).isZero();
+            assertThat(outcome.flips()).containsExactly(new StepOutcome.Flip(player1Id, player2Id, false));
+            assertThat(outcome.flippedFor(false)).containsExactly(player2Id);
+            assertThat(emitted(gd)).contains(new ActionEvent.CoinFlipLost(player1Id));
+        }
+
+        @Test
+        @DisplayName("Each player flips their own coin before any result applies; heads or tails fires no events")
+        void eachPlayerFlipsTheirOwnCoin() {
+            when(coinFlipService.flipEach(eq(gd), any())).thenReturn(results(true, false));
+            FlipUntilLoseEffect effect = FlipUntilLoseEffect.eachFlips(Subjects.eachPlayer());
+            StackEntry entry = createTriggeredEntry(createCard("Goblin Assassin"), player1Id, List.of(effect), null);
+
+            resolveEffect(gd, entry, effect);
+
+            verify(coinFlipService).flipEach(gd, List.of(player1Id, player2Id));
+            StepOutcome outcome = entry.getResolutionResults().outcome(StepKind.FLIP);
+            assertThat(outcome.amount()).isEqualTo(1);
+            assertThat(outcome.flips()).containsExactly(new StepOutcome.Flip(player1Id, player1Id, true),
+                    new StepOutcome.Flip(player2Id, player2Id, false));
+            assertThat(emitted(gd)).noneMatch(event -> event instanceof ActionEvent.CoinFlipWon
+                    || event instanceof ActionEvent.CoinFlipLost);
+        }
+
+        @Test
+        @DisplayName("A heads-or-tails flip Edgar, King of Figaro makes come up heads is won by its flipper")
+        void edgarHeadsIsWon() {
+            when(coinFlipService.flipEach(eq(gd), any())).thenReturn(List.of(
+                    new CoinFlipService.CoinFlipResult(true, 1, true), new CoinFlipService.CoinFlipResult(true, 1)));
+            FlipUntilLoseEffect effect = FlipUntilLoseEffect.eachFlips(Subjects.eachPlayer());
+            StackEntry entry = createTriggeredEntry(createCard("Goblin Assassin"), player1Id, List.of(effect), null);
+
+            resolveEffect(gd, entry, effect);
+
+            assertThat(emitted(gd)).containsOnlyOnce(new ActionEvent.CoinFlipWon(player1Id))
+                    .doesNotContain(new ActionEvent.CoinFlipWon(player2Id));
+        }
+
+        @Test
+        @DisplayName("A flip for each of a set has no count, no branches and targets nothing")
+        void rejectsCountsBranchesAndTargets() {
+            assertThatThrownBy(() -> new FlipUntilLoseEffect(new XValue(), false, true, null, null, null,
+                    new FlipUntilLoseEffect.FlipsFor(null, Subjects.eachOpponent(), false)))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new FlipUntilLoseEffect.FlipsFor(null, Subjects.targetPlayer(), false))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new FlipUntilLoseEffect.FlipsFor(Subjects.source(), null, true))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    /** The rules events emitted into {@code gameData} and not yet matched. */
+    private static List<RulesEvent> emitted(GameData gameData) {
+        return gameData.rulesEvents.pending().stream().flatMap(batch -> batch.events().stream()).toList();
     }
 
     private EffectHandler registerMockHandler(CardEffect effect) {

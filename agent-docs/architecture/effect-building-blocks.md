@@ -412,7 +412,9 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   SEARCH (`HappenedThisWay.searched()`, `toACard(SEARCH, filter)`, `AmountThisWay.searchedManaValue()`, `Subjects.foundThisWay()`), SEEK
   (`SeekLibraryEffect`), CONJURE (`ConjureCardsEffect`, the drafts), VOTE (`VoteEffect`, `VoteResult`, `VotesFor`, `VotesReceived`,
   `Subjects.mostVoted()` / `votedFor()` / `mostVotedCards()` / `playersWithNoVotes()`), BID (`BidLifeEffect`), ATTACH, FLIP
-  (`FlipUntilLoseEffect`), CAST (a `CastCardEffect` step records nothing as it begins and every spell cast while the entry resolves or
+  (`FlipUntilLoseEffect`; a coin for each object or player, `.forEach` / `.headsOrTailsForEach` / `.eachFlips`, is one set flipped
+  first and keeps each flip with what it was for, `StepOutcome.flips`, read by `Subjects.flippedFor(heads)` / `playersFlippedFor(heads)`:
+  Fighting Chance, Rakdos the Showstopper, Mutalith Vortex Beast, Goblin Assassin; entry 16 C36), CAST (a `CastCardEffect` step records nothing as it begins and every spell cast while the entry resolves or
   waits mid-resolution adds to it, `SpellEvents`; "if you don't cast it" is `NotCondition(HappenedThisWay.cast())`, entry 16 C17), BEHOLD / COLLECT_EVIDENCE / FORAGE (the
   keyword actions `BeholdEffect`, `CollectEvidenceEffect`, `ForageEffect` record as their choice is answered, nothing when the player
   can't act; "you may [act]. If you do / When you do" is `MayEffect(action)` then `ConditionalEffect(HappenedThisWay.beheld() /
@@ -455,8 +457,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `blockersOf(blocked, filter)` ("creatures you control blocking that creature", entry 16 P14), `blockedBy(blockers, filter)`
   ("creatures blocked by target creature"; with `blockersOf` under `allOf`, "blocking or blocked by"), `attachedTo(attachments,
   filter)` ("the creature it was attached to", the attachment read as it last existed once it left; entry 16 C19),
-  `triggeringAll()`, `granter()`.
-- Player subjects: `ownersOf(CardSubject)`, `acceptedPlayers()`, `playersWhoChose(option)`, `targetPlayerChosenAtRandom()`, `playersThisWay(kind, CardPredicate |
+  `triggeringAll()`, `granter()`, `flippedFor(heads)` (the permanents a flip for each object came up heads or tails for, entry 16 C36).
+- Player subjects: `ownersOf(CardSubject)`, `acceptedPlayers()`, `playersWhoChose(option)`, `playersFlippedFor(heads)`, `targetPlayerChosenAtRandom()`, `playersThisWay(kind, CardPredicate |
   PermanentPredicate)`, `matching(players, PlayerPredicate)`, `player(UUID)` (engine-built steps about a player an earlier part of
   the resolution fixed, entry 16 C2).
 - Card subjects: `cardsOf(PermanentSubject)` and `sourceObjectCard()` (perpetual verbs; the same object only, CR 400.7;

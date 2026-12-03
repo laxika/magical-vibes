@@ -983,6 +983,30 @@ class SubjectResolutionServiceTest extends BaseCardTest {
     }
 
     @Nested
+    @DisplayName("flippedFor(heads)")
+    class FlippedFor {
+
+        @Test
+        @DisplayName("Names the permanents the last flip's coins came up heads or tails for, only those still there")
+        void recordedFlips() {
+            Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+            Permanent giant = addCreatureReady(player2, new HillGiant());
+            Permanent other = addCreatureReady(player1, new GrizzlyBears());
+            StackEntry entry = entry(player1, null, null);
+            entry.recordStep(StepKind.FLIP, StepOutcome.ofFlips(1, List.of(player1.getId()), List.of(
+                    new StepOutcome.Flip(player1.getId(), bears.getId(), false),
+                    new StepOutcome.Flip(player1.getId(), giant.getId(), false),
+                    new StepOutcome.Flip(player1.getId(), other.getId(), true))));
+            leaveBattlefield(giant);
+
+            assertThat(permanents(entry, Subjects.flippedFor(false))).containsExactly(bears);
+            assertThat(permanents(entry, Subjects.flippedFor(true))).containsExactly(other);
+            assertThat(permanents(entry(player1, null, null), Subjects.flippedFor(false))).isEmpty();
+            assertThat(Subjects.flippedFor(false).declaresTarget()).isFalse();
+        }
+    }
+
+    @Nested
     @DisplayName("departedThisWay(kind)")
     class DepartedThisWay {
 
@@ -1676,6 +1700,20 @@ class SubjectResolutionServiceTest extends BaseCardTest {
             assertThat(players(entry, acceptedPlayers())).containsExactly(player1.getId(), player2.getId());
             assertThat(players(entry, except(acceptedPlayers(), you()))).containsExactly(player2.getId());
             assertThat(players(entry(player1, null, null), acceptedPlayers())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("The players flipped for are those the last flip recorded a heads or tails coin for, in APNAP order")
+        void playersFlippedForVariant() {
+            StackEntry entry = entry(player1, null, null);
+            entry.recordStep(StepKind.FLIP, StepOutcome.ofFlips(1, List.of(player1.getId(), player2.getId()), List.of(
+                    new StepOutcome.Flip(player2.getId(), player2.getId(), false),
+                    new StepOutcome.Flip(player1.getId(), player1.getId(), false))));
+
+            assertThat(players(entry, Subjects.playersFlippedFor(false)))
+                    .containsExactly(player1.getId(), player2.getId());
+            assertThat(players(entry, Subjects.playersFlippedFor(true))).isEmpty();
+            assertThat(players(entry(player1, null, null), Subjects.playersFlippedFor(false))).isEmpty();
         }
 
         @Test

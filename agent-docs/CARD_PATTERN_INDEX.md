@@ -307,7 +307,7 @@
 | upkeep creates tokens for each opponent meeting a hand-size threshold | `CreateTokenEffect(new PlayersWithCardsInHandAtLeast(CountScope.OPPONENTS, threshold), ...)` |
 | attack trigger scales a defending-player sacrifice count by that player's poison counters | `k/KozilekCompleated.java` + `DefendingPlayerPoisonCounters` + `SacrificePermanentsEffect(..., DEFENDING_PLAYER)` |
 | attack trigger makes each player tied for most lands sacrifice two lands | `t/TectonicHellion.java` + `SacrificePermanentsEffect(2, PermanentIsLandPredicate, Subjects.matching(Subjects.eachPlayer(), new PlayerControlsMostLandsPredicate()))` |
-| ETB flips once for each opponent, resolving a separate win/loss branch for that opponent | `Triggers.enters(ObjectRelation.THIS) FlipCoinForEachOpponentEffect(winEffect, lossEffect)` |
+| ETB flips once for each opponent; each won flip draws, each lost flip damages that opponent | `Triggers.enters(ObjectRelation.THIS) FlipUntilLoseEffect.forEach(eachOpponent())` + `DrawCardEffect(AmountThisWay(FLIP))` + `DealDamageEffect.to(Subjects.playersFlippedFor(false), 3)` |
 | any number of target opponents; create one token for each creature they control | `CreateTokenEffect(...).withAmount(PermanentCount(creature, CountScope.TARGET_PLAYERS))` + `target(opponent, 0, 99)` |
 | upkeep: each opponent chooses one of three results; controller and chooser share the result | `ChooseOptionEffect.each(eachOpponent(), ...)` + `CreateTokenEffect(...).withAmount(PlayerCount(playersWhoChose(X)))` and `.forController(playersWhoChose(X))` |
 | each player chooses friend or foe; friends copy a creature they control, foes return one | `ZndrsplatsJudgmentEffect` |

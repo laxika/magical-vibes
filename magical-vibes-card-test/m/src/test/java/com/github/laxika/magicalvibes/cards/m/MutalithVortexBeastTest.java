@@ -1,10 +1,14 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.c.ChanceEncounter;
+import com.github.laxika.magicalvibes.cards.e.EdgarKingOfFigaro;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GoForTheThroat;
 import com.github.laxika.magicalvibes.cards.k.KarplusanMinotaur;
 import com.github.laxika.magicalvibes.cards.p.PokeyTheScallywagg;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -16,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({MutalithVortexBeast.class, Forest.class, GoForTheThroat.class, PokeyTheScallywagg.class,
-        KarplusanMinotaur.class})
+        KarplusanMinotaur.class, EdgarKingOfFigaro.class, ChanceEncounter.class})
 class MutalithVortexBeastTest extends BaseCardTest {
 
     @Test
@@ -114,5 +118,24 @@ class MutalithVortexBeastTest extends BaseCardTest {
         assertThat(gameLogContains("Pokey, the Scallywagg rolled a d20:")).isTrue();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Karplusan Minotaur"));
+    }
+
+    @Test
+    @DisplayName("A flip Edgar, King of Figaro makes come up heads is won: it draws a card and deals no damage")
+    void edgarWinsTheFlip() {
+        harness.addToBattlefield(player1, new EdgarKingOfFigaro());
+        Permanent encounter = harness.addToBattlefieldAndReturn(player1, new ChanceEncounter());
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.castFromHand(player1, new MutalithVortexBeast(), "{4}{U}{R}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gameLogContains(player1.getUsername() + " wins the coin flip for Mutalith Vortex Beast for "
+                + player2.getUsername())).isTrue();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        harness.assertLife(player2, 20);
+        assertThat(encounter.getCounterCount(CounterType.LUCK)).isEqualTo(1);
     }
 }

@@ -25,7 +25,8 @@ public sealed interface PlayerSubject permits PlayerSubject.You, PlayerSubject.T
         PlayerSubject.ActivePlayer, PlayerSubject.DefendingPlayer, PlayerSubject.EnchantedPlayer,
         PlayerSubject.ChosenPlayer, PlayerSubject.ChosenPlayers, PlayerSubject.AcceptedPlayers, PlayerSubject.ModeChooser,
         PlayerSubject.PlayersDealtDamage, PlayerSubject.SubgameWinners, PlayerSubject.Except, PlayerSubject.AllOf, PlayerSubject.Matching,
-        PlayerSubject.PlayersThisWay, PlayerSubject.Voted, PlayerSubject.PlayersWhoChose {
+        PlayerSubject.PlayersThisWay, PlayerSubject.Voted, PlayerSubject.PlayersWhoChose,
+        PlayerSubject.PlayersFlippedFor {
 
     /** Whether this subject is the effect's own player target, chosen as the spell or ability is put on the stack. */
     default boolean declaresTarget() {
@@ -405,6 +406,23 @@ public sealed interface PlayerSubject permits PlayerSubject.You, PlayerSubject.T
         public PlayersWhoChose {
             Objects.requireNonNull(option, "option");
         }
+
+        @Override
+        public boolean needsStackEntry() {
+            return true;
+        }
+    }
+
+    /**
+     * "Each player whose coin comes up tails", "that player" of each lost flip: the players the most recent flip of the
+     * same resolution flipped a coin for ({@code FlipUntilLoseEffect.forEach} over players: "flip a coin for each
+     * opponent you have"; {@code FlipUntilLoseEffect.eachFlips}: "each player flips a coin", each flipping for
+     * themselves; {@link StepKind#FLIP}) whose coin came up {@code heads} (heads is a won flip, CR 705.2), in APNAP
+     * order. A step result.
+     *
+     * @param heads whether the players whose coins came up heads (the won flips) or tails (the lost flips) are named
+     */
+    record PlayersFlippedFor(boolean heads) implements PlayerSubject {
 
         @Override
         public boolean needsStackEntry() {

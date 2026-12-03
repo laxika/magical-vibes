@@ -28,7 +28,7 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
         PermanentSubject.WithCreaturesSharingAColor, PermanentSubject.OtherPermanentsSharing, PermanentSubject.AttachedAndSharingCreatureType,
         PermanentSubject.Searched, PermanentSubject.Picked, PermanentSubject.ThisWay, PermanentSubject.DepartedThisWay,
         PermanentSubject.TargetDeclaredElsewhere, PermanentSubject.PaidAsCost, PermanentSubject.Voted,
-        PermanentSubject.Convoked {
+        PermanentSubject.Convoked, PermanentSubject.FlippedFor {
 
     /** Whether this subject is the effect's own target, chosen as the spell or ability is put on the stack. */
     default boolean declaresTarget() {
@@ -885,6 +885,22 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
                 throw new IllegalArgumentException("The permanents that received no votes are not recorded");
             }
         }
+
+        @Override
+        public boolean needsStackEntry() {
+            return true;
+        }
+    }
+
+    /**
+     * "Destroy each creature whose coin comes up tails", "if you win the flip, ... that creature": the permanents the
+     * most recent flip of the same resolution flipped a coin for ({@code FlipUntilLoseEffect.forEach},
+     * {@link StepKind#FLIP}) whose coin came up {@code heads} (heads is a won flip, CR 705.2), those still on the
+     * battlefield as the same objects (CR 400.7). A step result.
+     *
+     * @param heads whether the coins that came up heads (the won flips) or tails (the lost flips) are named
+     */
+    record FlippedFor(boolean heads) implements PermanentSubject {
 
         @Override
         public boolean needsStackEntry() {

@@ -2098,6 +2098,10 @@ public class SubjectResolutionService {
             case PermanentSubject.WithCreaturesSharingAColor sharing -> sharingAColorIds(ctx, sharing.permanent());
             case PermanentSubject.OtherPermanentsSharing sharing -> otherPermanentsSharingIds(ctx, sharing);
             case PermanentSubject.Voted voted -> voted(ctx.entry(), StepOutcome.Vote.PERMANENT, voted.tally());
+            case PermanentSubject.FlippedFor flipped -> ctx.entry().getResolutionResults().outcome(StepKind.FLIP)
+                    .flippedFor(flipped.heads()).stream()
+                    .filter(id -> gameQueryService.findPermanentById(ctx.gameData(), id) != null)
+                    .toList();
         };
     }
 
@@ -2860,6 +2864,10 @@ public class SubjectResolutionService {
                                 .filter(gameData.playerIds::contains)
                                 .toList();
             }
+            case PlayerSubject.PlayersFlippedFor flipped -> ctx.entry().getResolutionResults()
+                    .outcome(StepKind.FLIP).flippedFor(flipped.heads()).stream()
+                    .filter(gameData.playerIds::contains)
+                    .toList();
             case PlayerSubject.PlayersWhoChose whoChose -> ctx.entry().getResolutionResults()
                     .outcome(StepKind.CHOOSE_OPTION).choosersOf(whoChose.option()).stream()
                     .filter(gameData.playerIds::contains)

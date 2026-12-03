@@ -343,6 +343,15 @@ public final class Subjects {
     }
 
     /**
+     * "Destroy each creature whose coin comes up tails" ({@code false}), "if you win the flip, prevent all combat damage
+     * that would be dealt by that creature" ({@code true}): the permanents the resolution's last flip for each of several
+     * objects flipped a coin for, by how it came up (see {@link PermanentSubject.FlippedFor}). A step result.
+     */
+    public static PermanentSubject flippedFor(boolean heads) {
+        return new PermanentSubject.FlippedFor(heads);
+    }
+
+    /**
      * "Each permanent with the most votes or tied for most votes": the permanents the resolution's last vote named most
      * (see {@link PermanentSubject.Voted}). A step result.
      */
@@ -1049,6 +1058,15 @@ public final class Subjects {
      */
     public static PlayerSubject playersThisWay(StepKind kind, PermanentPredicate permanentFilter) {
         return new PlayerSubject.PlayersThisWay(kind, null, Objects.requireNonNull(permanentFilter, "permanentFilter"));
+    }
+
+    /**
+     * "Each player whose coin comes up tails" ({@code false}), "for each flip you lose, ... that player": the players the
+     * resolution's last flip for each of several players flipped a coin for, by how it came up (see
+     * {@link PlayerSubject.PlayersFlippedFor}). A step result.
+     */
+    public static PlayerSubject playersFlippedFor(boolean heads) {
+        return new PlayerSubject.PlayersFlippedFor(heads);
     }
 
     /**

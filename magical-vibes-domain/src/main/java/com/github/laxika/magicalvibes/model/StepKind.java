@@ -119,8 +119,11 @@ package com.github.laxika.magicalvibes.model;
  *       controllers: "if you do" after "you may attach". One it couldn't attach, or one already attached to that
  *       object or player, is not attached this way (CR 701.3b).</li>
  *   <li>{@link #FLIP}: the number of flips the flipping player won, or of coins that came up heads where no player
- *       wins or loses the flips (CR 705.2) ({@code FlipUntilLoseEffect}), nothing, the flipping player: "put a +1/+1
- *       counter on this creature for each flip you won", "if you won five flips this way".</li>
+ *       wins or loses the flips (CR 705.2) ({@code FlipUntilLoseEffect}), nothing, the flipping players: "put a +1/+1
+ *       counter on this creature for each flip you won", "if you won five flips this way"; for coins flipped for each
+ *       of several objects or players ({@code FlipUntilLoseEffect.forEach}, {@code eachFlips}) also each flip with what
+ *       it was for ({@link StepOutcome#flips()}): "destroy each creature whose coin comes up tails"
+ *       ({@code Subjects.flippedFor(false)}), "that player" of each lost flip ({@code Subjects.playersFlippedFor(false)}).</li>
  *   <li>{@link #CAST}: the number of spells cast during the resolution (CR 608.2g), those spells' cards, their casters:
  *       a {@code CastCardEffect} step records nothing as it begins, and every spell that becomes cast while the entry
  *       resolves or is paused mid-resolution (CR 601.2i) adds to it, its offer answered (a library cast's choice, an
