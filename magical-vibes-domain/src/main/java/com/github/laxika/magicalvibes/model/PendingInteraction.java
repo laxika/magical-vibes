@@ -134,7 +134,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.PerpetualHandOrGraveyardCardChoice,
         PendingInteraction.LibraryRevealChoice,
         PendingInteraction.SpellbookCardChoice,
-        PendingInteraction.VividCardChoice,
         PendingInteraction.LibrarySearch,
         PendingInteraction.MaySearchLibraryChoice,
         PendingInteraction.OutsideGameCardChoice,
@@ -5007,30 +5006,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.MultiCardPick(validCardIds(), minCount, maxCount);
-        }
-    }
-
-    /** Selects at most one revealed card for one color during Sanar's Vivid ability. */
-    record VividCardChoice(UUID playerId, java.util.List<Card> revealedCards,
-                           java.util.List<UUID> validCardIds, java.util.List<CardColor> colors,
-                           int nextColorIndex, java.util.List<UUID> selectedCardIds,
-                           String prompt) implements PendingInteraction {
-
-        public VividCardChoice {
-            revealedCards = java.util.List.copyOf(revealedCards);
-            validCardIds = java.util.List.copyOf(validCardIds);
-            colors = java.util.List.copyOf(colors);
-            selectedCardIds = java.util.List.copyOf(selectedCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, 1);
         }
     }
 

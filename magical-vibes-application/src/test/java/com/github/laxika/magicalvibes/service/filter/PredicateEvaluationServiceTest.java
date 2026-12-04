@@ -22,6 +22,9 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
+import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -3743,5 +3746,48 @@ class PredicateEvaluationServiceTest {
 
         assertThat(evaluator.matchesCardPredicate(inHand, predicate, null, gd, player1Id)).isTrue();
         assertThat(evaluator.matchesCardPredicate(other, predicate, null, gd, player1Id)).isFalse();
+    }
+
+    @Nested
+    @DisplayName("PermanentHasCountersPredicate of the chosen kind")
+    class HasCountersOfTheChosenKind {
+
+        private final PermanentHasCountersPredicate chosenKind = new PermanentHasCountersPredicate(CounterType.CHOSEN);
+
+        private Permanent withShield() {
+            Permanent permanent = new Permanent(createCreature("Bears", 2, 2, CardColor.GREEN));
+            permanent.setCounterCount(CounterType.SHIELD, 1);
+            return permanent;
+        }
+
+        private void resolvingWithChosenKind(String option) {
+            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), player1Id, "Source",
+                    List.of());
+            entry.recordStep(StepKind.CHOOSE_OPTION, StepOutcome.ofOptionChoices(
+                    List.of(StepOutcome.Choice.ofOption(player1Id, option))));
+            gd.resolvingEntry = entry;
+        }
+
+        @Test
+        @DisplayName("Matches a permanent with a counter of the kind the resolving entry chose")
+        void matchesAPermanentWithTheChosenKind() {
+            resolvingWithChosenKind("shield counters");
+
+            assertThat(evaluator.matchesPermanentPredicate(gd, withShield(), chosenKind)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Doesn't match when another kind was chosen")
+        void doesNotMatchAnotherKind() {
+            resolvingWithChosenKind("+1/+1 counters");
+
+            assertThat(evaluator.matchesPermanentPredicate(gd, withShield(), chosenKind)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Doesn't match when nothing is resolving")
+        void doesNotMatchWithoutAResolvingEntry() {
+            assertThat(evaluator.matchesPermanentPredicate(gd, withShield(), chosenKind)).isFalse();
+        }
     }
 }

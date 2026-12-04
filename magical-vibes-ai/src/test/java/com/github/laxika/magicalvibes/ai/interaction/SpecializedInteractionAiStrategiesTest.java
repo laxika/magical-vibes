@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -556,21 +555,6 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
-    void vividCardChoiceChoosesTheFirstEligibleCard() throws Exception {
-        Card first = card("First", "{1}");
-        Card second = card("Second", "{2}");
-
-        new VividCardChoiceAiStrategy().answer(
-                new PendingInteraction.VividCardChoice(
-                        aiPlayerId, List.of(first, second), List.of(first.getId(), second.getId()),
-                        List.of(CardColor.BLUE), 0, List.of(), "Choose a card"),
-                context);
-
-        assertThat(capturedAnswer())
-                .isEqualTo(new InteractionAnswer.CardsChosen(List.of(first.getId())));
-    }
-
-    @Test
     void handOrGraveyardChoiceChoosesTheHighestManaValueCard() throws Exception {
         Card handCard = card("Hand card", "{2}");
         Card graveyardCard = card("Graveyard card", "{5}");
@@ -614,7 +598,6 @@ class SpecializedInteractionAiStrategiesTest {
                 PendingInteraction.TargetedHandBattlefieldChoice.class,
                 PendingInteraction.LifeBidChoice.class,
                 PendingInteraction.TargetLibraryDestinationChoice.class,
-                PendingInteraction.VividCardChoice.class,
                 PendingInteraction.PutCardFromHandOrGraveyardChoice.class,
                 PendingInteraction.FaceUpExiledCardChoice.class);
     }

@@ -734,6 +734,19 @@ public class StackEntry {
     }
 
     /**
+     * The kind of counter this resolution's most recent option choice ({@link StepKind#CHOOSE_OPTION}) chose, when it
+     * was a choice of a kind of counter ({@code ChooseOptionEffect.counterKindOn}): what {@link CounterType#CHOSEN}
+     * stands for. Empty when no kind was chosen.
+     */
+    public java.util.Optional<CounterType> chosenCounterKind() {
+        List<StepOutcome.Choice> choices = resolutionResults.outcome(StepKind.CHOOSE_OPTION).choices();
+        if (choices.isEmpty() || choices.getLast().option() == null) {
+            return java.util.Optional.empty();
+        }
+        return CounterType.ofChoiceLabel(choices.getLast().option()).filter(kind -> kind != CounterType.CHOSEN);
+    }
+
+    /**
      * Adds {@code more} to the outcome of the {@code kind} step being resolved, for a step whose result arrives in
      * parts (damage dealt as its damage event ends). The step first records {@link StepOutcome#NONE}.
      */

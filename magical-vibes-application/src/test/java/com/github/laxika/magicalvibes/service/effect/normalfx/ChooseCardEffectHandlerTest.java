@@ -1,17 +1,23 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.ControllerCastSpellThisTurn;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService.LocatedCard;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -42,6 +48,7 @@ class ChooseCardEffectHandlerTest {
 
     @Mock private SubjectResolutionService subjectResolutionService;
     @Mock private PredicateEvaluationService predicateEvaluationService;
+    @Mock private ConditionEvaluationService conditionEvaluationService;
     @Mock private AmountEvaluationService amountEvaluationService;
     @Mock private PlayerInputService playerInputService;
     @Mock private GameLogService gameLogService;
@@ -55,7 +62,7 @@ class ChooseCardEffectHandlerTest {
     @BeforeEach
     void setUp() {
         handler = new ChooseCardEffectHandler(subjectResolutionService, predicateEvaluationService,
-                amountEvaluationService, playerInputService, gameLogService);
+                conditionEvaluationService, amountEvaluationService, playerInputService, gameLogService);
         activeId = UUID.randomUUID();
         otherId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", activeId, "Player1");
@@ -68,6 +75,43 @@ class ChooseCardEffectHandlerTest {
         Card card = new Card();
         card.setName(name);
         return card;
+    }
+
+    @Nested
+    @DisplayName("One card for each quality, a quality offered while its condition holds")
+    class ConditionalQualities {
+
+        private final CardPredicate instants = new CardTypePredicate(CardType.INSTANT);
+        private final Condition instantCast = new ControllerCastSpellThisTurn(instants);
+        private final Condition artifactCast = new ControllerCastSpellThisTurn(new CardTypePredicate(CardType.ARTIFACT));
+        private final ChooseCardEffect choose = ChooseCardEffect.upToOneOfEach(Subjects.revealedThisWay(),
+                new ChooseCardEffect.Each(new CardTypePredicate(CardType.ARTIFACT), "an artifact card")
+                        .when(artifactCast),
+                new ChooseCardEffect.Each(instants, "an instant card").when(instantCast));
+
+        @Test
+        @DisplayName("Asks only for the qualities whose condition holds as the step resolves")
+        void asksOnlyForQualitiesWhoseConditionHolds() {
+            Card instant = card("Instant");
+            when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class), eq(choose.cards())))
+                    .thenReturn(List.of(new LocatedCard(instant, Zone.LIBRARY, otherId)));
+            when(subjectResolutionService.player(gd, entry, choose, choose.chooser())).thenReturn(otherId);
+            when(conditionEvaluationService.isMet(eq(gd), eq(artifactCast), any())).thenReturn(false);
+            when(conditionEvaluationService.isMet(eq(gd), eq(instantCast), any())).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicate(eq(instant), eq(instants), any(), eq(gd),
+                    eq(otherId))).thenReturn(true);
+
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService).beginMultiGraveyardChoice(gd, otherId, List.of(instant), 1, 0,
+                    "You may choose an instant card.");
+
+            gd.graveyardTargetOperation.chooseCardAnswer = List.of(instant.getId());
+            handler.resolve(gd, entry, choose);
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(instant.getId());
+        }
     }
 
     @Nested

@@ -255,7 +255,6 @@ public class InteractionPromptProjectionRegistry {
         register(PendingInteraction.LibraryRevealChoice.class, this::projectLibraryRevealChoice);
         register(PendingInteraction.SpellbookCardChoice.class, this::projectSpellbookCardChoice);
         register(PendingInteraction.ApplejackToyChoice.class, this::projectApplejackToyChoice);
-        register(PendingInteraction.VividCardChoice.class, this::projectVividCardChoice);
         register(PendingInteraction.LibrarySearch.class, this::projectLibrarySearch);
         register(PendingInteraction.OutsideGameCardChoice.class,
                 this::projectOutsideGameCardChoice);
@@ -1505,18 +1504,6 @@ public class InteractionPromptProjectionRegistry {
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()), cardViews(interaction.toys()), 1,
                 "Choose a toy.");
-    }
-
-    private InteractionPromptMessage projectVividCardChoice(
-            GameData gameData, PendingInteraction.VividCardChoice interaction) {
-        Map<UUID, Card> cardsById = interaction.revealedCards().stream()
-                .collect(Collectors.toMap(Card::getId, Function.identity(), (left, right) -> left));
-        List<CardView> cardViews = interaction.validCardIds().stream()
-                .map(cardsById::get)
-                .map(cardViewFactory::create)
-                .toList();
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews, 1, interaction.prompt());
     }
 
     private InteractionPromptMessage projectLibrarySearch(

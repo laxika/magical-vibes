@@ -2463,10 +2463,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
-    /** Contractual Safeguard: choose the creature whose counter kind is copied. */
-    record ContractualSafeguardReference() implements PermanentChoiceContext {}
-    record ChooseCounterTypeOnControlledPermanentReference() implements PermanentChoiceContext {}
-
     record TurnOwnCreatureFaceUp(boolean creaturesOnly) implements PermanentChoiceContext {}
 
     /**

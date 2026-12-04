@@ -2,8 +2,10 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -11,10 +13,12 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.ChooseOptionEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -39,6 +43,7 @@ class ChooseOptionEffectHandlerTest {
     @Mock private SubjectResolutionService subjectResolutionService;
     @Mock private InteractionHandlerRegistry interactionHandlerRegistry;
     @Mock private GameLogService gameLogService;
+    @Mock private GameQueryService gameQueryService;
 
     private ChooseOptionEffectHandler handler;
     private GameData gd;
@@ -49,7 +54,8 @@ class ChooseOptionEffectHandlerTest {
 
     @BeforeEach
     void setUp() {
-        handler = new ChooseOptionEffectHandler(subjectResolutionService, interactionHandlerRegistry, gameLogService);
+        handler = new ChooseOptionEffectHandler(subjectResolutionService, gameQueryService,
+                interactionHandlerRegistry, gameLogService);
         firstId = UUID.randomUUID();
         secondId = UUID.randomUUID();
         thirdId = UUID.randomUUID();
@@ -122,6 +128,80 @@ class ChooseOptionEffectHandlerTest {
 
         assertThatThrownBy(() -> handler.completeChoice(gd, firstId, "Glory", context))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Nested
+    @DisplayName("A choice of a kind of counter on permanents")
+    class CounterKind {
+
+        private final ChooseOptionEffect choose = ChooseOptionEffect.counterKindOn(Subjects.permanentsYouControl());
+
+        private void permanents(Permanent... permanents) {
+            when(subjectResolutionService.players(gd, entry, choose, Subjects.you())).thenReturn(List.of(secondId));
+            when(subjectResolutionService.permanents(gd, entry, choose, Subjects.permanentsYouControl()))
+                    .thenReturn(List.of(permanents));
+        }
+
+        private Permanent withCounters(CounterType... kinds) {
+            Permanent permanent = new Permanent(new Card());
+            for (CounterType kind : kinds) {
+                permanent.setCounterCount(kind, 1);
+            }
+            return permanent;
+        }
+
+        @Test
+        @DisplayName("Offers each kind on the permanents once and records the kind chosen")
+        void offersTheKindsOnThePermanentsAndRecordsTheChosenOne() {
+            permanents(withCounters(CounterType.PLUS_ONE_PLUS_ONE, CounterType.SHIELD),
+                    withCounters(CounterType.SHIELD));
+
+            handler.resolve(gd, entry, choose);
+
+            ChoiceContext.OptionChoice context = asked(secondId);
+            assertThat(context.options()).containsExactlyInAnyOrder("+1/+1 counters", "shield counters");
+            handler.completeChoice(gd, secondId, "shield counters", context);
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE_OPTION).choosersOf("shield counters"))
+                    .containsExactly(secondId);
+            assertThat(entry.chosenCounterKind()).contains(CounterType.SHIELD);
+        }
+
+        @Test
+        @DisplayName("A lone kind is chosen unasked")
+        void takesALoneKindUnasked() {
+            permanents(withCounters(CounterType.CHARGE), withCounters(CounterType.CHARGE));
+
+            handler.resolve(gd, entry, choose);
+
+            verify(interactionHandlerRegistry, never()).begin(eq(gd), any());
+            assertThat(entry.chosenCounterKind()).contains(CounterType.CHARGE);
+        }
+
+        @Test
+        @DisplayName("With no counters nothing is asked or chosen")
+        void choosesNothingWithoutCounters() {
+            permanents(withCounters());
+
+            handler.resolve(gd, entry, choose);
+
+            verify(interactionHandlerRegistry, never()).begin(eq(gd), any());
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE_OPTION).happened()).isFalse();
+            assertThat(entry.chosenCounterKind()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("The counters of a permanent that can't be chosen aren't offered")
+        void skipsAPermanentThatCantBeChosen() {
+            Permanent unchoosable = withCounters(CounterType.SHIELD);
+            permanents(unchoosable, withCounters(CounterType.CHARGE));
+            when(gameQueryService.cantBeChosen(gd, unchoosable)).thenReturn(true);
+
+            handler.resolve(gd, entry, choose);
+
+            verify(interactionHandlerRegistry, never()).begin(eq(gd), any());
+            assertThat(entry.chosenCounterKind()).contains(CounterType.CHARGE);
+        }
     }
 
     private ChoiceContext.OptionChoice asked(UUID chooserId) {

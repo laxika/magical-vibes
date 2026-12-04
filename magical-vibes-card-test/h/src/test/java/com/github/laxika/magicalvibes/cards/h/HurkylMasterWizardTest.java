@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class HurkylMasterWizardTest extends BaseCardTest {
 
     @Test
-    @DisplayName("At the end step, reveals one card for each noncreature spell card type")
+    @DisplayName("At the end step, offers one revealed card for each card type among noncreature spells cast")
     void revealsOneCardForEachNoncreatureSpellCardType() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -49,17 +49,12 @@ class HurkylMasterWizardTest extends BaseCardTest {
         gs.advanceStep(gd);
         harness.passBothPriorities();
 
-        PendingInteraction.LibrarySearch firstSearch =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(firstSearch.params().cards()).containsExactly(revealed.getFirst());
-        harness.handleCardChosen(player1, 0);
+        assertThat(choice().cards()).containsExactly(revealed.get(1));
+        chooseOfferedCards(player1, 0);
+        assertThat(choice().cards()).containsExactly(revealed.getFirst());
+        chooseOfferedCards(player1, 0);
 
-        PendingInteraction.LibrarySearch secondSearch =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(secondSearch.params().cards()).containsExactly(revealed.get(1));
-        harness.handleCardChosen(player1, 0);
-
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
+        assertThat(choice()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).contains(revealed.get(0), revealed.get(1));
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrderElementsOf(
                 revealed.subList(2, revealed.size()));
@@ -85,10 +80,12 @@ class HurkylMasterWizardTest extends BaseCardTest {
         gs.advanceStep(gd);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
+        assertThat(choice()).isNull();
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
+    @DisplayName("May take the artifact and decline the instant; the rest go to the bottom, unrevealed cards stay on top")
     void mayDeclineInstantAndStillChooseArtifactWithoutShufflingUnrevealedCards() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -111,11 +108,10 @@ class HurkylMasterWizardTest extends BaseCardTest {
         harness.clearPriorityPassed();
         gs.advanceStep(gd);
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, -1);
-        PendingInteraction.LibrarySearch artifactChoice =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(artifactChoice.params().cards()).containsExactly(artifact);
-        harness.handleCardChosen(player1, 0);
+        assertThat(choice().cards()).containsExactly(artifact);
+        chooseOfferedCards(player1, 0);
+        assertThat(choice().cards()).containsExactly(instant);
+        chooseOfferedCards(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(artifact);
         assertThat(gd.playerDecks.get(player1.getId()).subList(0, 2)).containsExactly(sixth, seventh);
@@ -125,6 +121,7 @@ class HurkylMasterWizardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An artifact creature card may be taken as the artifact card")
     void artifactCreatureMayBeChosenFromShortLibraryAfterCastingNoncreatureArtifact() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -143,10 +140,8 @@ class HurkylMasterWizardTest extends BaseCardTest {
         harness.clearPriorityPassed();
         gs.advanceStep(gd);
         harness.passBothPriorities();
-        PendingInteraction.LibrarySearch choice =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(choice.params().cards()).containsExactly(courier);
-        harness.handleCardChosen(player1, 0);
+        assertThat(choice().cards()).containsExactly(courier);
+        chooseOfferedCards(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(courier);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
@@ -154,6 +149,7 @@ class HurkylMasterWizardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An artifact creature spell is no noncreature spell: no trigger")
     void castingArtifactCreatureDoesNotEnableTrigger() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -177,6 +173,7 @@ class HurkylMasterWizardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Several spells of one card type still allow only one card of that type")
     void multipleSpellsOfSameTypeStillAllowOnlyOneCard() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -194,7 +191,8 @@ class HurkylMasterWizardTest extends BaseCardTest {
         harness.clearPriorityPassed();
         gs.advanceStep(gd);
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 1);
+        assertThat(choice().cards()).containsExactly(first, second);
+        chooseOfferedCards(player1, 1);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(second);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(first);
@@ -202,6 +200,7 @@ class HurkylMasterWizardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the only eligible card puts every revealed card on the bottom")
     void mayDeclineOnlyEligibleCardAndBottomAllRevealedCards() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -217,7 +216,7 @@ class HurkylMasterWizardTest extends BaseCardTest {
         harness.clearPriorityPassed();
         gs.advanceStep(gd);
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, -1);
+        chooseOfferedCards(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrderElementsOf(revealed);
@@ -225,6 +224,7 @@ class HurkylMasterWizardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No revealed card of a cast type asks for no choice")
     void noMatchingRevealedCardsRequiresNoChoice() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -244,5 +244,9 @@ class HurkylMasterWizardTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrderElementsOf(revealed);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    private PendingInteraction.MultiGraveyardChoice choice() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
     }
 }

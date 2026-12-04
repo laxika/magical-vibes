@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ContractualSafeguardTest extends BaseCardTest {
 
     @Test
+    @DisplayName("The addendum's shield counter, the lone kind on the lone countered creature, goes on each other creature")
     void addendumAddsShieldThenCopiesThatCounterKindToOtherCreatures() {
         Permanent first = addCreatureReady(player1, new LeafkinDruid());
         Permanent second = addCreatureReady(player1, new LeafkinDruid());
@@ -26,10 +27,8 @@ class ContractualSafeguardTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, first.getId());
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
 
-        harness.handleListChoice(player1, "shield counters");
-
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(first.getCounterCount(CounterType.SHIELD)).isEqualTo(1);
         assertThat(second.getCounterCount(CounterType.SHIELD)).isEqualTo(1);
     }
@@ -47,10 +46,11 @@ class ContractualSafeguardTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, second.getId());
 
         assertThat(second.getCounterCount(CounterType.SHIELD)).isEqualTo(1);
-        assertThat(first.getCounterCount(CounterType.SHIELD)).isZero();
+        assertThat(first.getCounterCount(CounterType.SHIELD)).isEqualTo(1);
     }
 
     @Test
+    @DisplayName("Outside a main phase there's no shield; the existing counter's kind goes on your other creatures only")
     void outsideMainPhaseCopiesAnExistingCounterToOtherControlledCreaturesOnly() {
         Permanent reference = addCreatureReady(player1, new LeafkinDruid());
         Permanent other = addCreatureReady(player1, new LeafkinDruid());
@@ -58,9 +58,7 @@ class ContractualSafeguardTest extends BaseCardTest {
         reference.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         castSafeguardOutsideMainPhase();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
-        harness.handleListChoice(player1, "+1/+1 counters");
-
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(reference.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(other.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(opponent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -68,6 +66,7 @@ class ContractualSafeguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The creature whose counter is chosen may differ from the one given the shield, and gets none")
     void canChooseADifferentReferenceFromTheCreatureGivenAShield() {
         Permanent shieldRecipient = addCreatureReady(player1, new LeafkinDruid());
         Permanent reference = addCreatureReady(player1, new LeafkinDruid());
@@ -76,8 +75,9 @@ class ContractualSafeguardTest extends BaseCardTest {
         castSafeguardInMainPhase();
 
         harness.handlePermanentChosen(player1, shieldRecipient.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactlyInAnyOrder(shieldRecipient.getId(), reference.getId());
         harness.handlePermanentChosen(player1, reference.getId());
-        harness.handleListChoice(player1, "+1/+1 counters");
 
         assertThat(reference.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
         assertThat(shieldRecipient.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -88,6 +88,7 @@ class ContractualSafeguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only the chosen kind is put, one more on a creature that already has that kind")
     void copiesOnlyTheChosenKindAndAddsOneToCreaturesAlreadyHavingIt() {
         Permanent reference = addCreatureReady(player1, new LeafkinDruid());
         Permanent other = addCreatureReady(player1, new LeafkinDruid());
@@ -97,6 +98,8 @@ class ContractualSafeguardTest extends BaseCardTest {
         castSafeguardOutsideMainPhase();
 
         harness.handlePermanentChosen(player1, reference.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactlyInAnyOrder("+1/+1 counters", "flying counters");
         harness.handleListChoice(player1, "flying counters");
 
         assertThat(reference.getCounterCount(CounterType.FLYING)).isEqualTo(1);
@@ -106,6 +109,7 @@ class ContractualSafeguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no counters on your creatures nothing is chosen or put")
     void outsideMainPhaseWithNoCountersDoesNothing() {
         Permanent creature = addCreatureReady(player1, new LeafkinDruid());
         castSafeguardOutsideMainPhase();
@@ -118,6 +122,7 @@ class ContractualSafeguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no creatures you control it resolves without a choice, ignoring opponents' counters")
     void mainPhaseWithNoControlledCreaturesStillResolves() {
         Permanent opponent = addCreatureReady(player2, new LeafkinDruid());
         opponent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
@@ -131,6 +136,7 @@ class ContractualSafeguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cast in the postcombat main phase it also puts the addendum's shield counter")
     void postcombatMainPhaseAlsoGetsAddendumWithOnlyOneCreature() {
         Permanent creature = addCreatureReady(player1, new LeafkinDruid());
         harness.forceActivePlayer(player1);
@@ -138,7 +144,6 @@ class ContractualSafeguardTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.castFromHand(player1, new ContractualSafeguard(), "{2}{W}");
         harness.passBothPriorities();
-        harness.handleListChoice(player1, "shield counters");
 
         assertThat(creature.getCounterCount(CounterType.SHIELD)).isEqualTo(1);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();

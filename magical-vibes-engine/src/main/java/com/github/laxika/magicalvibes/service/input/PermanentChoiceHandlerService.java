@@ -17,8 +17,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.DawnbreakReclaimer
 import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfChosenCreatureEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EachOpponentChoosesCreatureCreateTokenCopyWithTotalPowerToughnessEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EarthbendTargetLandThenFightEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseCounterTypeOnControlledCreatureThenPutOnOtherCreaturesEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseCounterTypeOnControlledPermanentThenPutOnTargetPermanentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GrantKeywordToChosenCreatureUntilEndOfTurnEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GuidedPassageEffectHandler;
@@ -92,10 +90,6 @@ public class PermanentChoiceHandlerService {
     private final EachFightsADifferentOneEffectHandler eachFightsADifferentOneEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfTargetPermanentEffectHandler
             createTokenCopyOfTargetPermanentEffectHandler;
-    private final ChooseCounterTypeOnControlledCreatureThenPutOnOtherCreaturesEffectHandler
-            contractualSafeguardEffectHandler;
-    private final ChooseCounterTypeOnControlledPermanentThenPutOnTargetPermanentEffectHandler
-            avenCourierEffectHandler;
     private final MemoriesReturningEffectHandler memoriesReturningEffectHandler;
     private final ChosenOpponentSupport chosenOpponentSupport;
     private final TurnOwnCreatureFaceUpEffectHandler turnOwnCreatureFaceUpEffectHandler;
@@ -829,10 +823,6 @@ public class PermanentChoiceHandlerService {
         } else if (context instanceof PermanentChoiceContext.SuspectChosenOtherCreature) {
             suspectChosenOtherCreatureEffectHandler.completeChoice(gameData, permanentId);
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        } else if (context instanceof PermanentChoiceContext.ContractualSafeguardReference) {
-            contractualSafeguardEffectHandler.completeReferenceChoice(gameData, permanentId);
-        } else if (context instanceof PermanentChoiceContext.ChooseCounterTypeOnControlledPermanentReference) {
-            avenCourierEffectHandler.completeReferenceChoice(gameData, permanentId);
         } else if (context instanceof PermanentChoiceContext.RemoveCounterFromChosenOwnPermanent removeCounter) {
             removeCounterFromChosenOwnPermanentEffectHandler.completeChoice(gameData, permanentId, removeCounter);
         } else if (context instanceof PermanentChoiceContext.TurnOwnCreatureFaceUp faceUp) {

@@ -416,7 +416,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `ChosenOpponentSupport.chooseThen` (a `ChosenOpponentFollowUp` record and its `ChosenOpponentContinuation`; CR 608.2d); `ChooseCardNameAtResolutionEffect` + `CardHasNameChosenThisResolutionPredicate`;
   `ChooseDamageSourceEffect.any()` / `.youControl()` (CR 609.7a candidates); `ChooseOneAtRandomEffect`; `ChooseOneEffect.anOpponentChooses`
   (announced before priority, CR 700.2e; targets after the mode, CR 601.2c; `Subjects.modeChooser()`); `ChoosePermanentOnEnterEffect`;
-  `ChooseOptionEffect` (each of several players chooses one of some options, CHOOSE_OPTION, `Subjects.playersWhoChose(option)`).
+  `ChooseOptionEffect` (each of several players chooses one of some options, CHOOSE_OPTION, `Subjects.playersWhoChose(option)`;
+  `.counterKindOn(permanents)`: "choose a kind of counter on [permanents]", the options found as it resolves, "a counter of that
+  kind" `CounterType.CHOSEN`); `ChooseCardEffect.Each.when(condition)`: a quality the game names as the step resolves ("for each
+  card type among noncreature spells you've cast this turn", "for each of those colors").
 - Step kinds beyond Design's list, each with its readers: TAP (`TapPermanentsEffect`), GOAD (`GoadTargetCreatureUntilNextTurnEffect.of`),
   SEARCH (`HappenedThisWay.searched()`, `toACard(SEARCH, filter)`, `AmountThisWay.searchedManaValue()`, `Subjects.foundThisWay()`), SEEK
   (`SeekLibraryEffect`), CONJURE (`ConjureCardsEffect`, the drafts), VOTE (`VoteEffect`, `VoteResult`, `VotesFor`, `VotesReceived`,

@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
@@ -77,6 +78,15 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (PutCountersEffect) effect;
+        if (e.counterType() == CounterType.CHOSEN) {
+            // "A counter of that kind": the kind chosen earlier in this resolution, none when nothing was chosen.
+            var kind = entry.chosenCounterKind();
+            if (kind.isEmpty()) {
+                entry.recordStep(StepKind.PUT_COUNTERS, StepOutcome.NONE);
+                return;
+            }
+            e = e.withCounterType(kind.get());
+        }
         Map<UUID, Integer> before = permanentCounterSupport.counterCounts(gameData,
                 candidates(gameData, entry, e), e.counterType());
         List<ChoiceContext.CounterPlacement> batch = new ArrayList<>();

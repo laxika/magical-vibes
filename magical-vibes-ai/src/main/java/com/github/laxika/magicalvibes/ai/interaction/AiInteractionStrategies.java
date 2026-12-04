@@ -125,7 +125,6 @@ public final class AiInteractionStrategies {
         register(new LimDulsVaultRepeatChoiceAiStrategy());
         register(new LimDulsVaultOrderChoiceAiStrategy());
         register(new TargetLibraryDestinationChoiceAiStrategy());
-        register(new VividCardChoiceAiStrategy());
         register(new CombatDamageAssignmentAiStrategy());
         register(new PutCardFromHandOrGraveyardChoiceAiStrategy());
         register(new FaceUpExiledCardChoiceAiStrategy());

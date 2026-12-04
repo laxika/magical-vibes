@@ -18,6 +18,8 @@ import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.ConditionContext;
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService.LocatedCard;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -42,6 +44,7 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
 
     private final SubjectResolutionService subjectResolutionService;
     private final PredicateEvaluationService predicateEvaluationService;
+    private final ConditionEvaluationService conditionEvaluationService;
     private final AmountEvaluationService amountEvaluationService;
     private final PlayerInputService playerInputService;
     private final GameLogService gameLogService;
@@ -134,8 +137,11 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
      */
     private List<Choice> choices(GameData gameData, StackEntry entry, ChooseCardEffect choose,
                                  List<LocatedCard> candidates, UUID chooserId) {
+        // A quality the game names as the step resolves is one only while its condition holds.
         List<ChooseCardEffect.Each> qualities = choose.each().isEmpty()
-                ? java.util.Collections.singletonList(null) : choose.each();
+                ? java.util.Collections.singletonList(null)
+                : choose.each().stream().filter(quality -> quality.when() == null || conditionEvaluationService.isMet(
+                        gameData, quality.when(), ConditionContext.forStackEntry(entry))).toList();
         List<Choice> choices = new ArrayList<>();
         if (choose.fromEach()) {
             ownersInTurnOrder(gameData, candidates).forEach(owner -> choices.add(new Choice(owner, null, chooserId)));

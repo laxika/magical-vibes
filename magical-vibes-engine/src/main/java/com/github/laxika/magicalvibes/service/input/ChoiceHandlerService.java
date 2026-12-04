@@ -3458,8 +3458,7 @@ public class ChoiceHandlerService {
                 .findFirst()
                 .orElse(null);
         if (playerCounterType != null) {
-            UUID targetId = ctx.placementTargetId() != null ? ctx.placementTargetId() : ctx.targetId();
-            lifeSupport.givePlayerCounters(gameData, targetId, playerCounterType, 1, ctx.sourceCardName(),
+            lifeSupport.givePlayerCounters(gameData, ctx.targetId(), playerCounterType, 1, ctx.sourceCardName(),
                     gameData.pendingEffectResolutionEntry != null
                             ? gameData.pendingEffectResolutionEntry.getControllerId()
                             : gameData.currentlyResolvingControllerId);
@@ -3469,21 +3468,9 @@ public class ChoiceHandlerService {
                     .findFirst()
                     .orElseThrow(() -> new IllegalArgumentException("Unknown counter type: " + choice));
             StackEntry entry = gameData.pendingEffectResolutionEntry;
-            if (ctx.distributeToOtherControlledCreatures()) {
-                for (Permanent permanent : new ArrayList<>(gameData.playerBattlefields
-                        .getOrDefault(ctx.controllerId(), List.of()))) {
-                    if (!permanent.getId().equals(ctx.targetId())
-                            && gameQueryService.isCreature(gameData, permanent)) {
-                        permanentCounterSupport.placeCounterOnPermanent(gameData, entry, permanent, counterType, 1);
-                    }
-                }
-            } else {
-                UUID targetId = ctx.placementTargetId() != null ? ctx.placementTargetId() : ctx.targetId();
-                Permanent target = gameQueryService.findPermanentById(gameData, targetId);
-                if (target != null
-                        && (ctx.placementTargetId() == null || target.getCounterCount(counterType) == 0)) {
-                    permanentCounterSupport.placeCounterOnPermanent(gameData, entry, target, counterType, 1);
-                }
+            Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
+            if (target != null) {
+                permanentCounterSupport.placeCounterOnPermanent(gameData, entry, target, counterType, 1);
             }
         }
 

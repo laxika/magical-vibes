@@ -31,6 +31,9 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * {@code regenerateIfSurvives} regenerates the target after placing counters when its toughness stays ≥ 1 (Gore
  * Vassal).</p>
  *
+ * <p>{@link CounterType#CHOSEN} puts "a counter of that kind": the kind the resolution's choice of a kind of counter
+ * chose ({@code ChooseOptionEffect.counterKindOn}), nothing when none was chosen.</p>
+ *
  * <p>{@code resolutionCondition}, when non-null, gates counter placement at resolution: the
  * counters are only placed if the permanent matches the predicate then ("if it's legendary" —
  * Ancient Animus; "if it's blue" — the M13 Rings). Unlike {@code targetPredicate}, this does not restrict target
@@ -309,6 +312,16 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
                                                                PermanentPredicate filter) {
         return new PutCountersEffect(Subjects.controlledBy(Subjects.targetPlayer(), filter), counterType,
                 new Fixed(count));
+    }
+
+    /**
+     * This effect putting counters of {@code kind}, everything else kept: what {@link CounterType#CHOSEN} ("a counter of
+     * that kind", after {@code ChooseOptionEffect.counterKindOn}) puts once the kind is known.
+     */
+    public PutCountersEffect withCounterType(CounterType kind) {
+        return new PutCountersEffect(kind, amount, predicate, targetPredicate,
+                regenerateIfSurvives, resolutionCondition, optionalTarget, subject, eachControllerPlaces,
+                targetsPlayer, declaresPermanentTarget, amountForEachRecipient);
     }
 
     /** This effect on the permanent {@code subject} names, everything else kept. */

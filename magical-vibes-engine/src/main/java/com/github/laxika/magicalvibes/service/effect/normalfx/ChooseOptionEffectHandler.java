@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -12,10 +14,13 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOptionEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -25,13 +30,16 @@ import org.springframework.stereotype.Component;
  * Resolves {@link ChooseOptionEffect}: asks each chooser in turn, changing nothing while they choose, each answer
  * logged as it is made so the later choosers know it (CR 101.4); after the last one it records the
  * {@link StepKind#CHOOSE_OPTION} step, who chose which option, and the resolution goes on with the steps that read it.
- * A player who has left the game doesn't choose.
+ * A player who has left the game doesn't choose. A choice of a kind of counter
+ * ({@link ChooseOptionEffect#counterKindOn}) offers the kinds found as it resolves: none is no choice, one is taken
+ * unasked.
  */
 @Component
 @RequiredArgsConstructor
 public class ChooseOptionEffectHandler implements NormalEffectHandlerBean {
 
     private final SubjectResolutionService subjectResolutionService;
+    private final GameQueryService gameQueryService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final GameLogService gameLogService;
 
@@ -46,8 +54,37 @@ public class ChooseOptionEffectHandler implements NormalEffectHandlerBean {
         entry.recordStep(StepKind.CHOOSE_OPTION, StepOutcome.NONE);
         List<UUID> choosers = chooserOrder(gameData, entry.getControllerId(), choose,
                 subjectResolutionService.players(gameData, entry, effect, choose.choosers()));
-        next(gameData, entry, new ChoiceContext.OptionChoice(choosers, List.of(), choose.options(),
-                FaceDownVisibility.sourceName(gameData, entry)));
+        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+        List<String> options = choose.counterKindsOn() == null ? choose.options()
+                : counterKinds(gameData, entry, choose);
+        if (choose.counterKindsOn() != null) {
+            if (options.isEmpty()) {
+                return;
+            }
+            if (options.size() == 1) {
+                // A lone kind is the one chosen.
+                choosers.stream().filter(gameData.playerIds::contains).findFirst().ifPresent(chooserId ->
+                        completeChoice(gameData, entry, chooserId, options.getFirst(),
+                                new ChoiceContext.OptionChoice(List.of(), List.of(), List.of(), sourceName)));
+                return;
+            }
+        }
+        next(gameData, entry, new ChoiceContext.OptionChoice(choosers, List.of(), options, sourceName));
+    }
+
+    /**
+     * The kinds of counter on the permanents {@link ChooseOptionEffect#counterKindsOn()} names that can be chosen, in
+     * {@link CounterType} order, each named by {@link CounterType#choiceLabel()}.
+     */
+    private List<String> counterKinds(GameData gameData, StackEntry entry, ChooseOptionEffect choose) {
+        Set<CounterType> kinds = EnumSet.noneOf(CounterType.class);
+        for (Permanent permanent : subjectResolutionService.permanents(gameData, entry, choose,
+                choose.counterKindsOn())) {
+            if (!gameQueryService.cantBeChosen(gameData, permanent)) {
+                kinds.addAll(PermanentCounterSupport.counterKindsOn(permanent));
+            }
+        }
+        return kinds.stream().map(CounterType::choiceLabel).toList();
     }
 
     /** The answer of {@code chooserId}, the player the prompt asked: one more choice, then the next chooser or the end. */
@@ -59,6 +96,11 @@ public class ChooseOptionEffectHandler implements NormalEffectHandlerBean {
         if (entry == null) {
             throw new IllegalStateException(context.sourceName() + "'s choice is not resumable");
         }
+        completeChoice(gameData, entry, chooserId, option, context);
+    }
+
+    private void completeChoice(GameData gameData, StackEntry entry, UUID chooserId, String option,
+                                ChoiceContext.OptionChoice context) {
         List<StepOutcome.Choice> choices = new ArrayList<>(context.choices());
         choices.add(StepOutcome.Choice.ofOption(chooserId, option));
         gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(chooserId) + " chooses "

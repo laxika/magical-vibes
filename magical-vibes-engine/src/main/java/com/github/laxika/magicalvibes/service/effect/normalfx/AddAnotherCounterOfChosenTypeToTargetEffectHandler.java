@@ -85,7 +85,7 @@ public class AddAnotherCounterOfChosenTypeToTargetEffectHandler implements Norma
             if (playerCounterTypes.isEmpty()) return;
             ChoiceContext.AddAnotherCounterTypeChoice context = new ChoiceContext.AddAnotherCounterTypeChoice(
                     targetId, entry.getControllerId(), entry.getCard().getName(), List.of(),
-                    playerCounterTypes, false, null);
+                    playerCounterTypes);
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                     entry.getControllerId(), null, null, context, context.options(),
                     entry.getCard().getName() + " — Choose a counter to add another of."));

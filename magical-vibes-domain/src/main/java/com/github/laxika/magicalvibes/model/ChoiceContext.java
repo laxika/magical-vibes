@@ -2161,9 +2161,7 @@ public sealed interface ChoiceContext {
      * {@code playerCounterTypes}, the kinds of counters a target player has (CR 122.1).
      */
     record AddAnotherCounterTypeChoice(UUID targetId, UUID controllerId, String sourceCardName,
-                                       List<CounterType> counterTypes, List<PlayerCounterType> playerCounterTypes,
-                                       boolean distributeToOtherControlledCreatures,
-                                       UUID placementTargetId)
+                                       List<CounterType> counterTypes, List<PlayerCounterType> playerCounterTypes)
             implements ChoiceContext {
 
         public AddAnotherCounterTypeChoice {
@@ -2184,11 +2182,7 @@ public sealed interface ChoiceContext {
         }
 
         public static String counterLabel(CounterType counterType) {
-            return switch (counterType) {
-                case PLUS_ONE_PLUS_ONE -> "+1/+1 counters";
-                case MINUS_ONE_MINUS_ONE -> "-1/-1 counters";
-                default -> counterType.name().toLowerCase().replace('_', ' ') + " counters";
-            };
+            return counterType.choiceLabel();
         }
     }
 

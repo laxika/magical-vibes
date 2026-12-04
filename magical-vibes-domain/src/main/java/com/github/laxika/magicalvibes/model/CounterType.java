@@ -254,7 +254,28 @@ public enum CounterType {
     TAKEOVER,
     BRAIN,
     CAGE,
-    VOYAGE;
+    VOYAGE,
+    /**
+     * Not a kind of counter but "a counter of that kind", "a counter of the chosen kind": the kind chosen by the
+     * resolution's most recent choice of a kind of counter ({@code ChooseOptionEffect.counterKindOn},
+     * {@link StackEntry#chosenCounterKind()}). A {@code PutCountersEffect} of it puts that kind, nothing when none was
+     * chosen; a {@code PermanentHasCountersPredicate} of it asks for that kind. No permanent has counters of it.
+     */
+    CHOSEN;
+
+    /** How a choice among kinds of counter names this kind: "+1/+1 counters", "shield counters". */
+    public String choiceLabel() {
+        return switch (this) {
+            case PLUS_ONE_PLUS_ONE -> "+1/+1 counters";
+            case MINUS_ONE_MINUS_ONE -> "-1/-1 counters";
+            default -> name().toLowerCase().replace('_', ' ') + " counters";
+        };
+    }
+
+    /** The kind whose {@link #choiceLabel()} is {@code label}, if any. */
+    public static java.util.Optional<CounterType> ofChoiceLabel(String label) {
+        return java.util.Arrays.stream(values()).filter(kind -> kind.choiceLabel().equals(label)).findFirst();
+    }
 
     public Keyword grantedKeyword() {
         return switch (this) {

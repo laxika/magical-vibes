@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 import java.util.List;
@@ -54,12 +55,32 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
                                boolean fromEach, boolean eachOwner)
         implements CardEffect {
 
-    /** One of the qualities a card is chosen for: "a creature card", "a land card". */
-    public record Each(CardPredicate filter, String label) {
+    /**
+     * One of the qualities a card is chosen for: "a creature card", "a land card". A quality the card names from the
+     * game as the step resolves, "for each card type among noncreature spells you've cast this turn", "for each of
+     * those colors" (the colors among permanents you control), is each one it may be with the condition that makes it
+     * one ({@link #when(Condition)}): offered only while that holds as the step resolves.
+     *
+     * @param filter the cards that are of this quality
+     * @param label  what the prompt calls them
+     * @param when   whether this quality is one of those chosen for, judged as the step resolves; {@code null} for
+     *               always
+     */
+    public record Each(CardPredicate filter, String label, Condition when) {
 
         public Each {
             Objects.requireNonNull(filter, "filter");
             Objects.requireNonNull(label, "label");
+        }
+
+        /** A quality always chosen for. */
+        public Each(CardPredicate filter, String label) {
+            this(filter, label, null);
+        }
+
+        /** This quality, chosen for only while {@code condition} holds as the step resolves. */
+        public Each when(Condition condition) {
+            return new Each(filter, label, Objects.requireNonNull(condition, "condition"));
         }
     }
 

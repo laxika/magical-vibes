@@ -3361,6 +3361,13 @@ public class PredicateEvaluationService {
                     }
                     yield any;
                 }
+                if (hasCountersPredicate.counterType() == CounterType.CHOSEN) {
+                    // "A counter of that kind": the kind chosen earlier in the resolving spell or ability.
+                    StackEntry resolving = gameData == null ? null : gameData.resolvingEntry != null
+                            ? gameData.resolvingEntry : gameData.pendingEffectResolutionEntry;
+                    yield resolving != null && resolving.chosenCounterKind()
+                            .map(kind -> permanent.getCounterCount(kind) > 0).orElse(false);
+                }
                 yield permanent.getCounterCount(hasCountersPredicate.counterType()) > 0
                         && (hasCountersPredicate.expectedLastRemovalVersion() == null
                         || hasCountersPredicate.expectedLastRemovalVersion().equals(permanent.getLastCounterRemovalVersions()

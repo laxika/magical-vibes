@@ -1829,23 +1829,8 @@ public class PlayerInputService {
     /** Animation Module: choose a counter kind already present on the target, then add one more. */
     public void beginAddAnotherCounterTypeChoice(GameData gameData, UUID playerId, UUID targetId,
                                                   String sourceCardName, List<CounterType> counterTypes) {
-        beginAddAnotherCounterTypeChoice(gameData, playerId, targetId, sourceCardName, counterTypes, false);
-    }
-
-    public void beginAddAnotherCounterTypeChoice(GameData gameData, UUID playerId, UUID targetId,
-                                                  String sourceCardName, List<CounterType> counterTypes,
-                                                  boolean distributeToOtherControlledCreatures) {
-        beginAddAnotherCounterTypeChoice(gameData, playerId, targetId, sourceCardName, counterTypes,
-                distributeToOtherControlledCreatures, null);
-    }
-
-    public void beginAddAnotherCounterTypeChoice(GameData gameData, UUID playerId, UUID targetId,
-                                                  String sourceCardName, List<CounterType> counterTypes,
-                                                  boolean distributeToOtherControlledCreatures,
-                                                  UUID placementTargetId) {
         ChoiceContext.AddAnotherCounterTypeChoice context = new ChoiceContext.AddAnotherCounterTypeChoice(
-                targetId, playerId, sourceCardName, counterTypes, List.of(),
-                distributeToOtherControlledCreatures, placementTargetId);
+                targetId, playerId, sourceCardName, counterTypes, List.of());
         List<String> options = context.options();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 playerId, null, null, context, options,
