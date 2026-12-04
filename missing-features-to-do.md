@@ -814,6 +814,30 @@ resolved), then fix. Run only the touched test classes by FQCN. Don't commit.
 
 ---
 
+## 97. A copy of a morph or disguise creature loses its morph cost
+
+**Status:** open · **Found:** 2026-12-04, refactors entry 16 C61 (turn-face-down verb)
+
+**Failing tests:** none yet (C61's tests work around it).
+
+**What the rules require.** A copy acquires the copiable values of the original, which are derived from its printed text,
+rules text included (CR 707.2). Morph is a keyword ability in that rules text, so a face-up copy of a morph creature has
+morph too. `PermanentCopierService` doesn't copy the morph cost, so the copy can't be turned face up after being turned
+face down, and an effect that reads "a creature with morph" doesn't see it. Examples: Backslide can't target a Vesuvan
+Shapeshifter copying Fathom Seer; a Clone of Wall of Deceit turned face down can't be turned face up.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 97: make PermanentCopierService copy the morph (and disguise, if modelled the same
+way) cost as part of the copiable values (CR 707.2 — verify with get_rule). Read AGENTS.md and agent-docs/ARCHITECTURE.md
+first, then the layer/copy docs. Write failing card tests first (Backslide targets a Vesuvan Shapeshifter copying
+Fathom Seer; a Clone of Wall of Deceit turned face down can be turned face up for its morph cost), then fix and remove
+the C61 test workarounds. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

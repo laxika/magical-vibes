@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AxavarFateThiefTest extends BaseCardTest {
 
     @Test
+    @DisplayName("With void, the end step trigger discards a card, then heists three random nonland cards")
     void voidDiscardsThenHeistsThreeRandomNonlandCards() {
         harness.addToBattlefield(player1, new AxavarFateThief());
         Permanent leavingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -47,14 +49,14 @@ class AxavarFateThiefTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
         harness.handleCardChosen(player1, 0);
 
-        PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(
-                PendingInteraction.LibrarySearch.class);
+        PendingInteraction.HeistCardChoice search = gd.interaction.activeInteraction(
+                PendingInteraction.HeistCardChoice.class);
         assertThat(search).isNotNull();
-        assertThat(search.params().cards()).hasSize(3)
+        assertThat(search.cards()).hasSize(3)
                 .allMatch(card -> !card.hasType(com.github.laxika.magicalvibes.model.CardType.LAND));
 
-        Card chosen = search.params().cards().getFirst();
-        harness.handleCardChosen(player1, 0);
+        Card chosen = search.cards().getFirst();
+        harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(chosen);
@@ -64,6 +66,7 @@ class AxavarFateThiefTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger at your end step without void")
     void doesNotTriggerWithoutVoid() {
         harness.addToBattlefield(player1, new AxavarFateThief());
         enterEndStep();
@@ -72,6 +75,7 @@ class AxavarFateThiefTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land leaving the battlefield does not enable void")
     void landLeavingDoesNotEnableVoid() {
         harness.addToBattlefield(player1, new AxavarFateThief());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
@@ -83,6 +87,7 @@ class AxavarFateThiefTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger at an opponent's end step")
     void doesNotTriggerDuringOpponentsEndStep() {
         harness.addToBattlefield(player1, new AxavarFateThief());
         enableVoid();
@@ -95,6 +100,7 @@ class AxavarFateThiefTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still heists with an empty hand, offering the lone nonland card")
     void stillHeistsWithEmptyHandAndOnlyOneNonlandCard() {
         harness.addToBattlefield(player1, new AxavarFateThief());
         enableVoid();
@@ -105,11 +111,11 @@ class AxavarFateThiefTest extends BaseCardTest {
         enterEndStep();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
-        PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(
-                PendingInteraction.LibrarySearch.class);
+        PendingInteraction.HeistCardChoice search = gd.interaction.activeInteraction(
+                PendingInteraction.HeistCardChoice.class);
         assertThat(search).isNotNull();
-        assertThat(search.params().cards()).containsExactly(stolen);
-        harness.handleCardChosen(player1, 0);
+        assertThat(search.cards()).containsExactly(stolen);
+        harness.handleMultipleCardsChosen(player1, List.of(stolen.getId()));
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(stolen);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(land);
         assertThat(gd.exiledCards).anyMatch(entry -> entry.card().getId().equals(stolen.getId())
@@ -125,6 +131,7 @@ class AxavarFateThiefTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Discards even when the library holds only lands, and heists nothing")
     void discardsEvenWhenLibraryContainsOnlyLands() {
         harness.addToBattlefield(player1, new AxavarFateThief());
         enableVoid();
@@ -143,11 +150,13 @@ class AxavarFateThiefTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Warp can be paid with black mana")
     void warpCanBePaidWithBlackMana() {
         castForWarpCost(ManaColor.BLACK);
     }
 
     @Test
+    @DisplayName("Warp can be paid with red mana")
     void warpCanBePaidWithRedMana() {
         castForWarpCost(ManaColor.RED);
     }

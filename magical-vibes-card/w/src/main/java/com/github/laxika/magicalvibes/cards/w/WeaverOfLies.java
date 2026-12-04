@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.TurnTargetCreatureFaceDownEffect;
+import com.github.laxika.magicalvibes.model.effect.TurnFaceDownEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasMorphAbilityPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -28,6 +28,6 @@ public class WeaverOfLies extends Card {
         target(new PermanentPredicateTargetFilter(otherMorphCreature,
                 "Target must be another creature with a morph ability"), 0, 99)
                 .addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS),
-                        new TurnTargetCreatureFaceDownEffect(new PermanentHasMorphAbilityPredicate()));
+                        TurnFaceDownEffect.target(new PermanentHasMorphAbilityPredicate()));
     }
 }

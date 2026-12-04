@@ -90,6 +90,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   permanent, not its card. The reads: `GameQueryService.getPermanentManaValue` (a sacrificed permanent's snapshot too),
   `getEffectiveName` (null while face down) / `permanentHasName`, `hasEffectiveCardType`, `activeStaticEffects` for a static ability;
   a spell being cast face down has no subtypes or abilities (`CostModificationContext.castFaceDown`).
+- Turning a permanent on the battlefield face down goes through `TurnFaceDownEffectHandler.turnFaceDown` (the
+  `TurnFaceDownEffect` verb over a `PermanentSubject`, and Ixidron's as-enters turn): a face-down, double-faced or meld
+  permanent is left alone (CR 708.2b, 712.13, 713.7), and a copy effect keeps applying under the face-down status
+  (CR 708.10) save Vesuvan Shapeshifter's, whose copy lasts until it is turned face down (entry 16 C61).
 - An ability borrower reads a permanent's activated abilities through one method,
   `GainActivatedAbilitiesOfOwnCreaturesSelfEffectHandler.effectiveActivatedAbilities` (none of the card's while face down or after
   losing them; only its mana abilities under Blood Sun); a graveyard borrower asks `graveyardCardsHaveLostAllAbilities` first; a static

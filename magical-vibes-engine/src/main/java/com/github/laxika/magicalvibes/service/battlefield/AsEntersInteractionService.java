@@ -40,6 +40,7 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.entryfx.UpgradeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.TurnFaceDownEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.WerewhatSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -234,17 +235,11 @@ public class AsEntersInteractionService {
             Permanent justEntered = enteringPermanent;
             for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
                 for (Permanent permanent : battlefield) {
-                    if (permanent == justEntered || permanent.isFaceDown() || permanent.getCard().isToken()
-                            || permanent.getOriginalCard().getBackFaceCard() != null
+                    if (permanent == justEntered || permanent.getCard().isToken()
                             || !gameQueryService.isCreature(gameData, permanent)) {
                         continue;
                     }
-                    if (permanent.getOriginalCard().getMorphCost() != null) {
-                        // A morph creature that is copying something (Vesuvan Shapeshifter) goes back to its own
-                        // card so the face-down creature can still be turned up with its own morph cost.
-                        permanent.setCard(permanent.getOriginalCard());
-                    }
-                    permanent.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+                    TurnFaceDownEffectHandler.turnFaceDown(permanent, Set.of(CardType.CREATURE), Set.of());
                 }
             }
         }

@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
-import com.github.laxika.magicalvibes.model.effect.TurnSourceFaceDownEffect;
+import com.github.laxika.magicalvibes.model.effect.TurnFaceDownEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
@@ -21,7 +21,7 @@ public class ObscuringAether extends Card {
         addStaticEffect(new ReduceCastCostForMatchingSpellsEffect(
                 new CardTypePredicate(CardType.CREATURE), new Fixed(1), CostModificationScope.SELF,
                 Set.of(), false, true));
-        addActivatedAbility(new ActivatedAbility(false, "{1}{G}", List.of(new TurnSourceFaceDownEffect()),
+        addActivatedAbility(new ActivatedAbility(false, "{1}{G}", List.of(TurnFaceDownEffect.self()),
                 "{1}{G}: Turn this enchantment face down."));
     }
 }

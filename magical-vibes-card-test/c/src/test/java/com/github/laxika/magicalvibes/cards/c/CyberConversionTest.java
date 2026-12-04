@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.a.AutonSoldier;
 import com.github.laxika.magicalvibes.cards.h.HuntmasterOfTheFells;
+import com.github.laxika.magicalvibes.cards.l.LovestruckBeast;
 import com.github.laxika.magicalvibes.cards.t.TheFugitiveDoctor;
 import com.github.laxika.magicalvibes.cards.w.WeepingAngel;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -12,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({CyberConversion.class, Forest.class, TheFugitiveDoctor.class,
-        WeepingAngel.class, AutonSoldier.class, HuntmasterOfTheFells.class})
+        WeepingAngel.class, AutonSoldier.class, HuntmasterOfTheFells.class, LovestruckBeast.class})
 class CyberConversionTest extends BaseCardTest {
 
     @Test
@@ -64,6 +66,18 @@ class CyberConversionTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstant(player1, 0, forest.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be a creature");
+    }
+
+    @Test
+    @DisplayName("Turns an adventurer creature face down: an adventurer card is not a double-faced card")
+    void turnsAdventurerCreatureFaceDown() {
+        Permanent beast = harness.addToBattlefieldAndReturn(player2, new LovestruckBeast());
+
+        castCyberConversion(beast);
+
+        assertThat(beast.isFaceDown()).isTrue();
+        assertThat(gqs.getEffectivePower(gd, beast)).isEqualTo(2);
+        assertThat(gqs.effectiveCreatureSubtypes(gd, beast)).containsExactly(CardSubtype.CYBERMAN);
     }
 
     private void castCyberConversion(Permanent target) {

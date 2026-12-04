@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.p.PlantTadpoles;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.effect.TurnTargetCreatureFaceDownEffect;
+import com.github.laxika.magicalvibes.model.effect.TurnFaceDownEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
@@ -34,7 +34,7 @@ public class IllithidHarvester extends Card {
                 tappedNontokenCreature,
                 "Targets must be tapped nontoken creatures"
         ), 0, 99).addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new TurnTargetCreatureFaceDownEffect(tappedNontokenCreature, Set.of(CardSubtype.HORROR)));
+                TurnFaceDownEffect.target(tappedNontokenCreature, Set.of(CardSubtype.HORROR)));
     }
 
     @Override

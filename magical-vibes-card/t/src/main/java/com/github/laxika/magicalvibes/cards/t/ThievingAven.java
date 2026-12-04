@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.HeistTargetOpponentLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.HeistTargetLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.CardControllerDoesNotOwnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -19,7 +19,7 @@ public class ThievingAven extends Card {
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"))
                 .addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                        new HeistTargetOpponentLibraryEffect());
+                        new HeistTargetLibraryEffect());
 
         addTrigger(Triggers.youCastSpell().withFilter(new CardControllerDoesNotOwnPredicate()),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));

@@ -2604,6 +2604,28 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("The cards in your graveyard sharing a name with the target card include it and declare no target")
+        void cardsInYourGraveyardSharingNameWithTargetCard() {
+            Card bears = new GrizzlyBears();
+            Card otherBears = new GrizzlyBears();
+            Card giant = new HillGiant();
+            Card opponentsBears = new GrizzlyBears();
+            harness.setGraveyard(player1, List.of(bears, giant, otherBears));
+            harness.setGraveyard(player2, List.of(opponentsBears));
+            StackEntry entry = entry(player1, null, null);
+            entry.setTargetCardIds(List.of(bears.getId()));
+            CardSubject sameName = Subjects.cardsInYourGraveyardSharingNameWith(
+                    Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
+                            GraveyardSearchScope.CONTROLLERS_GRAVEYARD));
+
+            assertThat(subjects.cards(gd, entry, EFFECT, sameName)).containsExactly(bears, otherBears);
+            assertThat(sameName.declaresTarget()).isFalse();
+
+            gd.playerGraveyards.get(player1.getId()).remove(bears);
+            assertThat(subjects.cards(gd, entry, EFFECT, sameName)).isEmpty();
+        }
+
+        @Test
         @DisplayName("The cards an activated ability's cost exiled are named while they are in exile")
         void exiledAsCostNamesEveryCostExiledCard() {
             Card bears = new GrizzlyBears();

@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.TurnTargetCreatureFaceDownEffect;
+import com.github.laxika.magicalvibes.model.effect.TurnFaceDownEffect;
 
 @CardRegistration(set = "WHO", collectorNumber = "38")
 @CardRegistration(set = "WHO", collectorNumber = "355")
@@ -11,6 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.TurnTargetCreatureFaceDownEff
 public class CyberConversion extends Card {
 
     public CyberConversion() {
-        addSpellEffect(TurnTargetCreatureFaceDownEffect.asCyberman());
+        addSpellEffect(TurnFaceDownEffect.targetAsCyberman());
     }
 }

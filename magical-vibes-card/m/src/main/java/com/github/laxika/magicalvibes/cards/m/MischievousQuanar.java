@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
-import com.github.laxika.magicalvibes.model.effect.TurnSourceFaceDownEffect;
+import com.github.laxika.magicalvibes.model.effect.TurnFaceDownEffect;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -22,7 +22,7 @@ public class MischievousQuanar extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{3}{U}{U}",
-                List.of(new TurnSourceFaceDownEffect()),
+                List.of(TurnFaceDownEffect.self()),
                 "{3}{U}{U}: Turn this creature face down."
         ));
         target(new StackEntryPredicateTargetFilter(

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.HeistTargetOpponentLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.HeistTargetLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -23,8 +23,8 @@ public class TriumphantGetaway extends Card {
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"))
                 .addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
-                        new HeistTargetOpponentLibraryEffect(),
-                        new HeistTargetOpponentLibraryEffect()));
+                        new HeistTargetLibraryEffect(),
+                        new HeistTargetLibraryEffect()));
 
         // Whenever you cast a spell you don't own, each opponent loses 2 life and you gain 2 life.
         addTrigger(Triggers.youCastSpell().withFilter(new CardControllerDoesNotOwnPredicate()),

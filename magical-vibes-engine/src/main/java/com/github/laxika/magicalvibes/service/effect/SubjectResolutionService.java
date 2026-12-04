@@ -952,13 +952,17 @@ public class SubjectResolutionService {
         return named;
     }
 
-    /** {@link CardSubject.InGraveyards}: no token, which is no card (CR 108.2b). */
+    /**
+     * {@link CardSubject.InGraveyards}: no token, which is no card (CR 108.2b). The filter's card subjects are bound
+     * once as the set is found ({@link #bindCardSubjects}: "all other cards with the same name as that card").
+     */
     private List<LocatedCard> inGraveyards(GameData gameData, StackEntry entry, CardEffect effect,
                                            CardSubject.InGraveyards in) {
+        CardPredicate filter = bindCardSubjects(gameData, entry, effect, in.filter());
         List<LocatedCard> named = new ArrayList<>();
         for (UUID ownerId : players(gameData, entry, effect, in.owners())) {
             for (Card card : List.copyOf(gameData.playerGraveyards.getOrDefault(ownerId, List.of()))) {
-                if (!card.isToken() && cardMatches(gameData, entry, card, ownerId, in.filter())) {
+                if (!card.isToken() && cardMatches(gameData, entry, card, ownerId, filter)) {
                     named.add(new LocatedCard(card, Zone.GRAVEYARD, ownerId));
                 }
             }

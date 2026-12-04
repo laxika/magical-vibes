@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.TurnSourceFaceDownEffect;
+import com.github.laxika.magicalvibes.model.effect.TurnFaceDownEffect;
 
 import java.util.List;
 
@@ -13,7 +13,7 @@ import java.util.List;
 public class WallOfDeceit extends Card {
 
     public WallOfDeceit() {
-        addActivatedAbility(new ActivatedAbility(false, "{3}", List.of(new TurnSourceFaceDownEffect()),
+        addActivatedAbility(new ActivatedAbility(false, "{3}", List.of(TurnFaceDownEffect.self()),
                 "{3}: Turn this creature face down."));
         addMorph("{U}");
     }

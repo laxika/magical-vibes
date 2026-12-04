@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CopyPermanentOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.TurnSourceFaceDownEffect;
+import com.github.laxika.magicalvibes.model.effect.TurnFaceDownEffect;
 import com.github.laxika.magicalvibes.model.effect.TurnFaceUpCopyEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -22,7 +22,7 @@ import java.util.Set;
 public class VesuvanShapeshifter extends Card {
 
     public VesuvanShapeshifter() {
-        TurnSourceFaceDownEffect turnFaceDown = new TurnSourceFaceDownEffect();
+        TurnFaceDownEffect turnFaceDown = TurnFaceDownEffect.self();
         MayEffect turnFaceDownMay = new MayEffect(turnFaceDown, "Turn this creature face down?");
         TurnFaceUpCopyEffect turnFaceUpCopy = new TurnFaceUpCopyEffect(
                 new PermanentIsCreaturePredicate(),

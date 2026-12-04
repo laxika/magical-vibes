@@ -45,8 +45,6 @@ public enum LibrarySearchDestination {
     /** Exile the chosen card face up with permission to play it only until the end of this turn
      *  (Thada Adel, Acquisitor). */
     EXILE_PLAYABLE_UNTIL_END_OF_TURN,
-    /** Heist: exile one of three random nonland cards from an opponent's library face down with persistent cast permission. */
-    HEIST,
     TOP_OF_LIBRARY,
     GRAVEYARD,
     BATTLEFIELD_ATTACHED_TO_PLAYER,

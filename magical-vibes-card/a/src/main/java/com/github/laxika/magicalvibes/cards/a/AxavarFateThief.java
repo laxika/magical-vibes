@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.VoidCondition;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
-import com.github.laxika.magicalvibes.model.effect.HeistTargetOpponentLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.HeistTargetLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -30,6 +30,6 @@ public class AxavarFateThief extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(new VoidCondition()),
                 SequenceEffect.of(
                         new DiscardEffect(1, Subjects.you()),
-                        new HeistTargetOpponentLibraryEffect()));
+                        new HeistTargetLibraryEffect()));
     }
 }

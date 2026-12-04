@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -12,7 +14,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({WallOfDeceit.class})
+@CardUsed({WallOfDeceit.class, Clone.class})
 class WallOfDeceitTest extends BaseCardTest {
 
     @Test
@@ -149,5 +151,24 @@ class WallOfDeceitTest extends BaseCardTest {
         assertThat(wall.isFaceDown()).isFalse();
         assertThat(wall.isAttacking()).isTrue();
         assertThat(wall.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A Clone copying Wall of Deceit stays a copy under its face-down status when it turns itself face down")
+    void cloneKeepsItsCopyWhenTurnedFaceDown() {
+        Permanent wall = harness.addToBattlefieldAndReturn(player2, new WallOfDeceit());
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, wall.getId());
+        Permanent clone = findPermanent(player1, "Wall of Deceit");
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(clone), 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(clone.isFaceDown()).isTrue();
+        assertThat(gqs.getEffectivePower(gd, clone)).isEqualTo(2);
+        assertThat(clone.getCard().getName()).isEqualTo("Wall of Deceit");
     }
 }

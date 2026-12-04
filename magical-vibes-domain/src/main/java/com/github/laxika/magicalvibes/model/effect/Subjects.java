@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithCardsPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -491,6 +492,17 @@ public final class Subjects {
     /** "A [filter] card from your graveyard", chosen or acted on without a target. */
     public static CardSubject cardsInYourGraveyard(CardPredicate filter) {
         return new CardSubject.InGraveyards(you(), filter);
+    }
+
+    /**
+     * "[That card] and all other cards with the same name as that card from your graveyard": every card in your
+     * graveyard with the same name as one of the cards {@code cards} names, found as the effect applies (CR 608.2h),
+     * those cards included while they are there. It declares no target; "target creature card" is a
+     * {@code DeclareTargetEffect} step beside it, read here as {@code targetCard(filter, scope)} (Echoing Return).
+     */
+    public static CardSubject cardsInYourGraveyardSharingNameWith(CardSubject cards) {
+        return new CardSubject.InGraveyards(you(),
+                new CardSharesNameWithCardsPredicate(cards));
     }
 
     /** The cards matching {@code filter} in the graveyards of the players {@code owners} names. */

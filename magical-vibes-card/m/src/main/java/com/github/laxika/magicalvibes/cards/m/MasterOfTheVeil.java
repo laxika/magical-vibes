@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.TurnTargetCreatureFaceDownEffect;
+import com.github.laxika.magicalvibes.model.effect.TurnFaceDownEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasMorphAbilityPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -26,7 +26,7 @@ public class MasterOfTheVeil extends Card {
                 "Target must be a creature with a morph ability"
         )).addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS),
                 new MayEffect(
-                        new TurnTargetCreatureFaceDownEffect(new PermanentHasMorphAbilityPredicate()),
+                        TurnFaceDownEffect.target(new PermanentHasMorphAbilityPredicate()),
                         "Turn target creature with a morph ability face down?"));
     }
 }

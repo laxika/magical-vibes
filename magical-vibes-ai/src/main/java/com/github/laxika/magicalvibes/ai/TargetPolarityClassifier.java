@@ -863,7 +863,7 @@ public class TargetPolarityClassifier {
             // The delayed combat-damage reward belongs to the effect's controller, but either
             // player's creature can be the strategically useful watched source.
             entry("RegisterDelayedWatchedCreaturesCombatDamageEffect", TargetPolarity.NEUTRAL),
-            entry("TurnTargetCreatureFaceDownEffect", TargetPolarity.NEUTRAL),
+            entry("TurnFaceDownEffect", TargetPolarity.NEUTRAL),
             entry("TurnSourceFaceUpEffect", TargetPolarity.NEUTRAL),
 
             // The target's side comes out ahead: pumps, shields, blinks, lure, animation.
