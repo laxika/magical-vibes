@@ -129,6 +129,18 @@ public record ResolutionResults(List<DepartureResult> departures, List<UUID> pic
                 .findFirst();
     }
 
+    /**
+     * Whether a removal step of this resolution named {@code permanentId}: it left by a recorded departure, or the latest
+     * {@link StepKind#DESTROY}, {@link StepKind#SACRIFICE}, {@link StepKind#EXILE} or {@link StepKind#RETURN} step
+     * recorded it. A caller that finds it off the battlefield then reads it as it last existed there (CR 608.2h): it was
+     * there as the resolution began, unlike an object that left before (CR 608.2b).
+     */
+    public boolean removedThisResolution(UUID permanentId) {
+        return departureOf(permanentId).filter(DepartureResult::left).isPresent()
+                || Stream.of(StepKind.DESTROY, StepKind.SACRIFICE, StepKind.EXILE, StepKind.RETURN)
+                .anyMatch(kind -> outcome(kind).objectIds().contains(permanentId));
+    }
+
     /** These results with {@code outcome} as the latest {@code kind} step's outcome, replacing the earlier one. */
     public ResolutionResults withOutcome(StepKind kind, StepOutcome outcome) {
         Map<StepKind, StepOutcome> updated = new EnumMap<>(StepKind.class);

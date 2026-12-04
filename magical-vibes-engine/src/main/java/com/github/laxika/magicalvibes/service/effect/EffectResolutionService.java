@@ -731,12 +731,14 @@ public class EffectResolutionService {
         if (condition instanceof NotCondition not) {
             return !isConditionMet(gameData, entry, not.inner(), context);
         }
-        // "If any of those cards shares a card type with that spell": the triggering spell's types read as the ability
-        // resolves, the live spell or as it last existed on the stack (CR 608.2h).
+        // "If any of those cards shares a card type with that spell", "if it has the same mana value as the revealed
+        // card": the triggering spell's types and mana value read as the ability resolves, the live spell or as it last
+        // existed on the stack (CR 608.2h).
         if (condition instanceof HappenedThisWay happened && happened.cardFilter() != null) {
             condition = new HappenedThisWay(happened.kind(), happened.minimum(), null,
-                    AmountEvaluationService.bindTriggeringSpellCardTypes(gameData, happened.cardFilter(), entry,
-                            gameQueryService));
+                    AmountEvaluationService.bindTriggeringSpellManaValue(gameData,
+                            AmountEvaluationService.bindTriggeringSpellCardTypes(gameData, happened.cardFilter(),
+                                    entry, gameQueryService), entry));
         }
         // "Copy that spell if it targets a permanent or player": the triggering spell as the ability resolves, the live
         // spell or as it last existed on the stack (CR 608.2h), judged from the ability's controller and source.

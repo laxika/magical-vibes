@@ -29,7 +29,9 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * <p>A card whose rider has a subject is written as steps instead: the removal, then the rider naming
  * {@code controllerOf(target())} / {@code ownerOf(target())} (read from last-known information), with
  * {@code TargetPower} / {@code TargetToughness} / {@code TargetManaValue} amounts and {@code TargetPermanentMatches} or
- * {@code HappenedThisWay} gates. This wrapper remains for the riders that can't be: "its controller searches", token, seek and incubate riders (no player subject yet), counter totals, and "if it was dealt damage this turn".
+ * {@code HappenedThisWay} gates ("you gain life equal to the number of counters on it" is
+ * {@code CountersOnTargetPermanent} read as the target last existed). This wrapper remains for the seek and incubate
+ * riders.
  *
  * @param stat          last-known stat copied to the rider's event value, or {@code NONE}
  * @param thenEffect    an existing effect resolved after exile (reused via its own handler)

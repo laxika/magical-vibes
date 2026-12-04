@@ -3318,6 +3318,12 @@ public class AmountEvaluationService {
             return 0;
         }
         Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetPermanentId());
+        if (target == null && ctx.stackEntry() != null
+                && ctx.stackEntry().getResolutionResults().removedThisResolution(ctx.targetPermanentId())) {
+            // A target an earlier step removed had the counters it had as it last existed on the battlefield
+            // (CR 608.2h; Flay Essence's ruling).
+            target = ConditionEvaluationService.lastKnownPermanent(gameData, ctx.targetPermanentId());
+        }
         if (target == null) {
             return 0;
         }

@@ -99,6 +99,7 @@ class SwindlersSchemeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability does not trigger for a spell cast by its controller")
     void controllersOwnSpellDoesNotTriggerScheme() {
         harness.addToBattlefield(player1, new SwindlersScheme());
         GrizzlyBears revealed = new GrizzlyBears();
@@ -117,6 +118,7 @@ class SwindlersSchemeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the free cast still counters the original spell")
     void decliningFreeCastStillCountersOriginalSpell() {
         harness.addToBattlefield(player1, new SwindlersScheme());
         GrizzlyBears revealed = new GrizzlyBears();
@@ -135,6 +137,7 @@ class SwindlersSchemeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nothing is countered when the library is empty")
     void emptyLibraryDoesNotCounterSpell() {
         harness.addToBattlefield(player1, new SwindlersScheme());
         harness.setLibrary(player1, List.of());
@@ -150,6 +153,7 @@ class SwindlersSchemeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A spell countered in response still lets its caster cast a matching revealed card")
     void spellAlreadyCounteredStillAllowsCastingMatchingRevealedCard() {
         harness.addToBattlefield(player1, new SwindlersScheme());
         GrizzlyBears revealed = new GrizzlyBears();
@@ -182,6 +186,7 @@ class SwindlersSchemeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The free cast cannot bypass Rule of Law")
     void freeCastCannotBypassRuleOfLaw() {
         harness.addToBattlefield(player1, new SwindlersScheme());
         harness.addToBattlefield(player1, new RuleOfLaw());

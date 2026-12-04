@@ -71,6 +71,7 @@ class GoblinTinkererTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can destroy its controller's own artifact and survive one damage")
     void canDestroyOwnArtifactAndSurviveOneDamage() {
         Permanent tinkerer = addCreatureReady(player1, new GoblinTinkerer());
         harness.addToBattlefield(player1, new PhyrexianDreadnought());
@@ -84,6 +85,7 @@ class GoblinTinkererTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A regenerated artifact still deals its damage")
     void artifactStillDealsDamageWhenItRegenerates() {
         addCreatureReady(player1, new GoblinTinkerer());
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new BoneMask());
@@ -99,6 +101,7 @@ class GoblinTinkererTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No damage is dealt when the artifact is destroyed in response")
     void noDamageWhenArtifactIsDestroyedInResponse() {
         Permanent tinkerer = addCreatureReady(player1, new GoblinTinkerer());
         harness.addToBattlefield(player2, new BoneMask());
@@ -116,6 +119,7 @@ class GoblinTinkererTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still destroys the artifact when Goblin Tinkerer dies in response")
     void stillDestroysArtifactWhenTinkererDiesInResponse() {
         Permanent tinkerer = addCreatureReady(player1, new GoblinTinkerer());
         harness.addToBattlefield(player2, new BoneMask());
@@ -131,6 +135,7 @@ class GoblinTinkererTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Goblin Tinkerer's controller's Fiery Emancipation does not triple an opposing artifact's damage")
     void tinkererControllersEmancipationDoesNotTripleOpponentsArtifactDamage() {
         Permanent tinkerer = addCreatureReady(player1, new GoblinTinkerer());
         harness.addToBattlefield(player1, new FieryEmancipation());
@@ -144,6 +149,7 @@ class GoblinTinkererTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The destroyed artifact's controller's Fiery Emancipation triples its damage")
     void artifactControllersEmancipationTriplesDamageAfterArtifactIsDestroyed() {
         addCreatureReady(player1, new GoblinTinkerer());
         harness.addToBattlefield(player2, new FieryEmancipation());

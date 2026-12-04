@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileSacrificedPermanentWithSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RollD10Effect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
@@ -39,7 +39,7 @@ public class BagOfDevouring extends Card {
                 new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate())));
 
         addTrigger(Triggers.sacrificed(anotherNontokenArtifactOrCreature, ObjectRelation.ANOTHER_YOU_CONTROL),
-                new ExileSacrificedPermanentWithSourceEffect());
+                ExileCardsEffect.cardsWithSource(Subjects.triggeringCards()));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

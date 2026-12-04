@@ -64,6 +64,7 @@ class BagOfDevouringTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Sacrificing a noncreature artifact exiles it and the return may choose no cards")
     void sacrificesNoncreatureArtifactAndCanReturnNoCards() {
         Permanent bag = harness.addToBattlefieldAndReturn(player1, new BagOfDevouring());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new OrazcaRelic());
@@ -89,6 +90,7 @@ class BagOfDevouringTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Sacrificing the Bag with no exiled cards asks for no choice")
     void sacrificingBagWithNoExiledCardsNeedsNoChoice() {
         Permanent bag = harness.addToBattlefieldAndReturn(player1, new BagOfDevouring());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -102,6 +104,7 @@ class BagOfDevouringTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land animated as a creature is exiled when sacrificed")
     void exilesSacrificedLandThatWasAnimatedAsCreature() {
         Permanent bag = harness.addToBattlefieldAndReturn(player1, new BagOfDevouring());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new LumberingFalls());

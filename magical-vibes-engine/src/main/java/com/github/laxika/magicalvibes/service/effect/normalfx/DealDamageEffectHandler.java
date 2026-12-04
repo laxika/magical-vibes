@@ -501,7 +501,8 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
      * about ("to that creature"), each dealer itself ("deals damage to
      * itself", {@code eachToItself}), each permanent of a set with the
      * players {@code players} names, or the players. Then each dealer in turn: a target dealer as it is, nothing once
-     * it has left (CR 608.2b; a noncreature has no power, CR 208.3, so a power amount is 0); any other as it is or last existed
+     * it has left (CR 608.2b; a noncreature has no power, CR 208.3, so a power amount is 0), unless an earlier step of
+     * this resolution removed it ({@link #leftThisResolution}); any other, and that one, as it is or last existed
      * ({@link DamageSupport#dealerAsItIsOrWas}); its amount evaluated with it as the amount's source (0 deals nothing,
      * CR 120.8); its damage dealt through {@link DamageSupport#entryDealtByPermanent}, so it is the source with its
      * own colours, lifelink, deathtouch, infect and wither, and every prevention and protection is an option of the
@@ -567,7 +568,7 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
                                        boolean targetDealers, boolean perDealerPlayers, List<UUID> players,
                                        List<Permanent> set, List<UUID> targets, boolean excess) {
         for (UUID dealerId : dealerIds) {
-            Permanent dealer = targetDealers
+            Permanent dealer = targetDealers && !leftThisResolution(entry, dealerId)
                     ? gameQueryService.findPermanentById(gameData, dealerId)
                     : damageSupport.dealerAsItIsOrWas(gameData, entry, dealerId);
             if (dealer == null) {
@@ -632,6 +633,15 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
                 }
             }
         }
+    }
+
+    /**
+     * Whether an earlier step of this resolution removed {@code permanentId} from the battlefield ("destroy target
+     * artifact. That artifact deals damage …"): a target still legal as the resolution began is then read as it last
+     * existed (CR 608.2h), where a target that left before it is not read at all (CR 608.2b).
+     */
+    private static boolean leftThisResolution(StackEntry entry, UUID permanentId) {
+        return entry.getResolutionResults().removedThisResolution(permanentId);
     }
 
     /** "To itself": the dealer, if it is still on the battlefield as a creature, planeswalker or battle (CR 120.1). */

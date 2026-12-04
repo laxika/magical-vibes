@@ -64,6 +64,7 @@ class ProwlingGeistcatcherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Sacrificing a token makes one trigger")
     void tokenSacrificeCreatesOneGeistcatcherTrigger() {
         Permanent geistcatcher = harness.addToBattlefieldAndReturn(player1, new ProwlingGeistcatcher());
         Permanent vampire = harness.addToBattlefieldAndReturn(player1, new BloodthroneVampire());
@@ -85,6 +86,7 @@ class ProwlingGeistcatcherTest extends BaseCardTest {
      * stays in exile when Geistcatcher leaves.
      */
     @Test
+    @DisplayName("A sacrificed creature exiled by a replacement is not linked to Prowling Geistcatcher")
     void sacrificedCreatureExiledByReplacementIsNotLinkedToGeistcatcher() {
         Permanent geistcatcher = harness.addToBattlefieldAndReturn(player1, new ProwlingGeistcatcher());
         Permanent vampire = harness.addToBattlefieldAndReturn(player1, new BloodthroneVampire());
@@ -102,6 +104,7 @@ class ProwlingGeistcatcherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exile does not follow the card into a later graveyard stay")
     void exileTriggerDoesNotFollowCreatureThroughAnotherGraveyardEntry() {
         Permanent geistcatcher = harness.addToBattlefieldAndReturn(player1, new ProwlingGeistcatcher());
         Permanent vampire = harness.addToBattlefieldAndReturn(player1, new BloodthroneVampire());
@@ -123,6 +126,7 @@ class ProwlingGeistcatcherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A sacrificed stolen creature returns under Prowling Geistcatcher's controller's control")
     void stolenCreatureReturnsUnderGeistcatcherControllersControl() {
         Permanent geistcatcher = harness.addToBattlefieldAndReturn(player1, new ProwlingGeistcatcher());
         Permanent vampire = harness.addToBattlefieldAndReturn(player1, new BloodthroneVampire());
@@ -140,6 +144,7 @@ class ProwlingGeistcatcherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Sacrificing Prowling Geistcatcher itself does not exile it")
     void sacrificingGeistcatcherDoesNotExileItself() {
         Permanent geistcatcher = harness.addToBattlefieldAndReturn(player1, new ProwlingGeistcatcher());
         Permanent vampire = harness.addToBattlefieldAndReturn(player1, new BloodthroneVampire());
@@ -151,6 +156,7 @@ class ProwlingGeistcatcherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature exiled after Prowling Geistcatcher left stays exiled")
     void creatureRemainsExiledWhenGeistcatcherLeavesBeforeExileTriggerResolves() {
         Permanent geistcatcher = harness.addToBattlefieldAndReturn(player1, new ProwlingGeistcatcher());
         Permanent vampire = harness.addToBattlefieldAndReturn(player1, new BloodthroneVampire());
@@ -168,6 +174,7 @@ class ProwlingGeistcatcherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Leaving the battlefield returns every exiled creature")
     void leavingReturnsEveryExiledCreature() {
         Permanent geistcatcher = harness.addToBattlefieldAndReturn(player1, new ProwlingGeistcatcher());
         Permanent vampire = harness.addToBattlefieldAndReturn(player1, new BloodthroneVampire());
@@ -186,6 +193,7 @@ class ProwlingGeistcatcherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's sacrifice does not trigger Prowling Geistcatcher")
     void opponentsSacrificeDoesNotTriggerGeistcatcher() {
         Permanent geistcatcher = harness.addToBattlefieldAndReturn(player1, new ProwlingGeistcatcher());
         Permanent vampire = harness.addToBattlefieldAndReturn(player2, new BloodthroneVampire());

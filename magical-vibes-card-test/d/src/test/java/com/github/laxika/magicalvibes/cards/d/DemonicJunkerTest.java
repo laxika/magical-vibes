@@ -4,8 +4,13 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
+import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -109,6 +114,44 @@ class DemonicJunkerTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         assertThat(findPermanent(player1, "Demonic Junker")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("A destroyed creature you controlled but an opponent owns grows it")
+    void destroyedCreatureYouControlledButDidNotOwnGrowsIt() {
+        GrizzlyBears bears = new GrizzlyBears();
+        bears.setOwnerId(player2.getId());
+        Permanent stolen = harness.addToBattlefieldAndReturn(player2, bears);
+        gainControl(player1, stolen);
+
+        castJunker(List.of(stolen.getId()));
+
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        assertThat(findPermanent(player1, "Demonic Junker")
+                .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A destroyed creature you own but an opponent controlled does not grow it")
+    void destroyedCreatureYouOwnedButDidNotControlDoesNotGrowIt() {
+        GrizzlyBears bears = new GrizzlyBears();
+        bears.setOwnerId(player1.getId());
+        Permanent lent = harness.addToBattlefieldAndReturn(player1, bears);
+        gainControl(player2, lent);
+
+        castJunker(List.of(lent.getId()));
+
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        assertThat(findPermanent(player1, "Demonic Junker")
+                .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    private void gainControl(Player newController, Permanent permanent) {
+        gd.stolenCreatures.put(permanent.getId(), gd.ownerOf(permanent.getCard()));
+        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(CreatureControlService.class)
+                .applyControlEffect(gd, newController.getId(), permanent,
+                        new GainControlOfTargetEffect(Duration.PERMANENT), Duration.PERMANENT,
+                        null, "Test setup"));
     }
 
     private void castJunker(List<UUID> targetIds) {

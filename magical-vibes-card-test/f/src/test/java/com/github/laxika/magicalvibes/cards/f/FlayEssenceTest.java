@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class FlayEssenceTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Exiles a creature and gains life for counters of every kind on it")
     void exilesCreatureAndGainsLifeForAllCounters() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new KitchenImp());
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
@@ -32,6 +34,7 @@ class FlayEssenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiles a planeswalker and gains life for its loyalty counters")
     void canExilePlaneswalkerAndGainLifeForItsLoyaltyCounters() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GristTheHungerTide());
         target.setCounterCount(CounterType.LOYALTY, 4);
@@ -44,6 +47,7 @@ class FlayEssenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a land")
     void cannotTargetLand() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new MistyRainforest());
         harness.setHand(player1, List.of(new FlayEssence()));
@@ -61,6 +65,7 @@ class FlayEssenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiling a creature with no counters gains no life")
     void exilesCreatureWithoutCountersWithoutGainingLife() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new KitchenImp());
         harness.setLife(player1, 10);
@@ -73,6 +78,7 @@ class FlayEssenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counts the counters the creature had as it was exiled, not as the spell was cast")
     void countsCountersAtResolutionRatherThanWhenCast() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new KitchenImp());
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
@@ -92,6 +98,7 @@ class FlayEssenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Gains no life when the target leaves before resolution")
     void gainsNoLifeWhenTargetLeavesBeforeResolution() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new KitchenImp());
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
@@ -112,6 +119,7 @@ class FlayEssenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can exile its controller's own creature and gain life")
     void canExileOwnCreatureAndGainLife() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new KitchenImp());
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
