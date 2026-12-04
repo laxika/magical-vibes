@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileUpToCombatDamageCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -1063,20 +1062,6 @@ class TriggeredAbilityStackServiceTest {
                 .map(PermanentChoiceContext.SpellGraveyardTargetTrigger.class::cast).toList();
         assertThat(choices).extracting(PermanentChoiceContext.SpellGraveyardTargetTrigger::graveyardOwnerId)
                 .containsExactly(PLAYER2_ID, null);
-    }
-
-    @Test
-    @DisplayName("Graveyard cards up to the event's amount are chosen from the graveyard of the player it names")
-    void graveyardChoiceReadsTheEventsAmountAndPlayer() {
-        Card card = createCreature("Froghemoth", 4, 4);
-
-        stackService.put(gd, damageRequest(new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
-                new ExileUpToCombatDamageCardsFromGraveyardEffect()), card, new Permanent(card)));
-
-        var choice = gd.peekPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class);
-        assertThat(choice.graveyardOwnerId()).isEqualTo(PLAYER2_ID);
-        assertThat(choice.maxCount()).isEqualTo(3);
-        assertThat(choice.triggerRecord().isParkedAtStackDoor()).isTrue();
     }
 
     @Test

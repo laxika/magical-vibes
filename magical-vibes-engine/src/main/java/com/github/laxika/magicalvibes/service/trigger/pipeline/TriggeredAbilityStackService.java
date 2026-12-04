@@ -1267,15 +1267,15 @@ public class TriggeredAbilityStackService extends StackDoor {
 
     /**
      * The most cards a graveyard choice of {@code effects} takes when it isn't a declared target (Rysorian Badger's "up
-     * to two", Froghemoth's "up to that many", read with the entry's event value), or a described target's count read
-     * as the ability goes on the stack, or 0 for the count the effects declare.
+     * to two"), or a described target's count read as the ability goes on the stack, or 0 for the count the effects
+     * declare.
      */
     private int graveyardChoiceMaxTargets(GameData gameData, StackEntry entry, List<CardEffect> effects,
                                           Permanent sourcePermanent) {
         for (CardEffect effect : effects) {
             GraveyardCardChoosingEffect choice = effect.graveyardCardChoice();
             if (choice != null && !effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD)) {
-                return choice.graveyardChoiceMaxTargets(entry.getEventValue());
+                return choice.graveyardChoiceMaxTargets();
             }
         }
         // "Up to X target cards" an effect describes (Rot Hulk; Marshal's Anthem's "for each time it was kicked"):

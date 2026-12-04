@@ -277,40 +277,6 @@ public class TriggeredAbilityQueueService {
             Permanent sourcePermanent = pending.sourcePermanentId() == null
                     ? null : gameQueryService.findPermanentById(gameData, pending.sourcePermanentId());
 
-            var combatBounce = pending.effects().stream()
-                    .filter(com.github.laxika.magicalvibes.model.effect.ReturnPermanentsOnCombatDamageToPlayerEffect.class::isInstance)
-                    .map(com.github.laxika.magicalvibes.model.effect.ReturnPermanentsOnCombatDamageToPlayerEffect.class::cast)
-                    .findFirst().orElse(null);
-            if (combatBounce != null) {
-                List<UUID> validIds = gameData.playerBattlefields
-                        .getOrDefault(pending.attackedTargetId(), List.of()).stream()
-                        .filter(permanent -> validTargetService.isValidTriggeredAbilityPermanentTarget(gameData,
-                                pending.sourceCard(), pending.effects(),
-                                com.github.laxika.magicalvibes.model.filter.TargetFilters.permanent(),
-                                permanent, pending.controllerId()))
-                        .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
-                        .map(Permanent::getId).toList();
-                gameData.pollPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
-                // "Up to that many": the damage dealt, the choice's event value.
-                int damage = pending.eventValue();
-                int maxCount = Math.min(damage, validIds.size());
-                if (maxCount == 0) {
-                    // "Up to that many" with none to choose: the ability goes on the stack with no target.
-                    triggeredAbilityStackService.finishParked(gameData, pending.triggerRecord(), entry -> {
-                        entry.replaceEffectsToResolve(pending.effects());
-                        entry.setTargetId(null);
-                        entry.setNonTargeting(false);
-                    });
-                    gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(),
-                            " has no permanents to return."));
-                    continue;
-                }
-                playerInputService.beginMultiPermanentChoice(gameData, choosingPlayerId,
-                        validIds, maxCount, new MultiPermanentChoiceContext.AttackTriggerTargets(pending, 0),
-                        "Choose up to " + maxCount + " target permanents to return to their owners' hands.");
-                return;
-            }
-
             // The damage source of an optional attack trigger can be a different creature than the
             // ability's source (Rage Forger's "that creature deals 1 damage"). Target legality is judged
             // from the ability's source (CR 702.16b), so protection from the attacker's color must not
@@ -1651,6 +1617,17 @@ public class TriggeredAbilityQueueService {
             if (oneOfEachFilterEffect == null && pending.maxCount() == 0 && declaredGroup != null
                     && (describedTarget == null || describedTarget.maximumTargetCount() == null)) {
                 requestedMaxTargets = declaredGroup.getMaxTargets();
+                if (declaredGroup.getDynamicMaxTargets() != null) {
+                    // A group of "up to that many target cards" (Froghemoth), "up to X target cards" (Zethi's
+                    // kicks): its count read from the ability's record as it goes on the stack (CR 603.3d).
+                    AmountContext countContext = pending.triggerRecord() != null
+                            ? AmountContext.forStackEntry(pending.triggerRecord(), null)
+                            : new AmountContext(pending.controllerId(), null, null, pending.xValue(),
+                                    eventValue == null ? 0 : eventValue);
+                    requestedMaxTargets = Math.min(requestedMaxTargets, Math.max(0,
+                            amountEvaluationService.evaluate(gameData, declaredGroup.getDynamicMaxTargets(),
+                                    countContext)));
+                }
             }
             if (requestedMaxTargets <= 0) {
                 pushSpellGraveyardTriggeredAbilityWithoutTargets(gameData, pending);

@@ -260,6 +260,7 @@ import com.github.laxika.magicalvibes.model.amount.SpellsCastSinceBeginningOfLas
 import com.github.laxika.magicalvibes.model.amount.SpellsCastFromOutsideHandThisTurn;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.amount.TargetCardsManaValueSum;
+import com.github.laxika.magicalvibes.model.amount.OfTargetGroup;
 import com.github.laxika.magicalvibes.model.amount.TargetGroupCount;
 import com.github.laxika.magicalvibes.model.amount.TargetManaValue;
 import com.github.laxika.magicalvibes.model.amount.TargetPermanentColorCount;
@@ -547,6 +548,9 @@ public class AmountEvaluationService {
             case DuringControllerTurn d ->
                     ctx.controllerId() != null && ctx.controllerId().equals(gameData.activePlayerId)
                             ? evaluate(gameData, d.amount(), ctx) : 0;
+            case OfTargetGroup ofGroup ->
+                    evaluate(gameData, ofGroup.amount(), ctx.withTargetPermanentId(ctx.stackEntry() == null ? null
+                            : ctx.stackEntry().targetsForGroup(ofGroup.group()).stream().findFirst().orElse(null)));
             case CompletedDungeonsCount ignored ->
                     gameData.completedDungeonsByPlayer.getOrDefault(ctx.controllerId(), Set.of()).size();
             case CommanderCastsFromCommandZoneThisGame c ->
@@ -2076,6 +2080,7 @@ public class AmountEvaluationService {
             case TreasureManaSpentToActivate ignored -> false;
             case CardsDrawnThisResolution ignored -> false;
             case Scaled s -> referencesXValue(s.amount());
+            case OfTargetGroup o -> referencesXValue(o.amount());
             case Divided d -> referencesXValue(d.amount());
             case HalvedRoundedUp h -> referencesXValue(h.amount());
             case Sum s -> s.amounts().stream().anyMatch(this::referencesXValue);
@@ -2099,6 +2104,7 @@ public class AmountEvaluationService {
             case TreasureManaSpentToActivate ignored -> false;
             case CardsDrawnThisResolution ignored -> false;
             case Scaled s -> referencesEventValue(s.amount());
+            case OfTargetGroup o -> referencesEventValue(o.amount());
             case Divided d -> referencesEventValue(d.amount());
             case HalvedRoundedUp h -> referencesEventValue(h.amount());
             case Sum s -> s.amounts().stream().anyMatch(this::referencesEventValue);

@@ -5,10 +5,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
+import com.github.laxika.magicalvibes.model.amount.OfTargetGroup;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.effect.BoostTargetCreatureByTargetPlayerCountEffect;
+import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -34,12 +36,9 @@ public class DarkSalvation extends Card {
                                 "Zombie", 2, 2, CardColor.BLACK,
                                 List.of(CardSubtype.ZOMBIE), Set.of(), Set.of()).forController(Subjects.targetPlayer()));
 
-        PermanentCount zombies = new PermanentCount(
-                new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE), CountScope.TARGET_PLAYER);
+        DynamicAmount perZombieThatPlayerControls = new Scaled(new OfTargetGroup(0, new PermanentCount(
+                new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE), CountScope.TARGET_PLAYER)), -1);
         target(TargetFilters.creature(), 0, 1)
-                .addSpellEffect(new BoostTargetCreatureByTargetPlayerCountEffect(
-                        new Scaled(zombies, -1),
-                        new Scaled(zombies, -1),
-                        true));
+                .addSpellEffect(BoostEffect.target(perZombieThatPlayerControls, perZombieThatPlayerControls));
     }
 }

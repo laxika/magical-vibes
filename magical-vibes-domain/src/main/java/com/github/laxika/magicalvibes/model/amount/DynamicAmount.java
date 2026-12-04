@@ -130,6 +130,7 @@ public sealed interface DynamicAmount permits
         DamageDealtByTargetPlayerSorceryThisTurn,
         Divided,
         DuringControllerTurn,
+        OfTargetGroup,
         DyingPermanentManaValue,
         EnchantedPermanentManaValue,
         EnchantedPermanentPower,

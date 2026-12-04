@@ -14,6 +14,8 @@ import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.OfTargetGroup;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.effect.AllLandsAreCreaturesEffect;
@@ -222,6 +224,18 @@ class TextChangeTransformerTest {
                 CountScope.CONTROLLER);
         assertThat(TextChangeTransformer.transform(boost, List.of(MOUNTAIN_TO_ISLAND)))
                 .isEqualTo(BoostEffect.self(new Scaled(islands, -1), islands));
+    }
+
+    @Test
+    @DisplayName("A land type replacement rewrites a count read against another target group")
+    void replacementRewritesCountOfAnotherTargetGroup() {
+        BoostEffect boost = BoostEffect.target(new Scaled(new OfTargetGroup(0, new PermanentCount(
+                new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN), CountScope.TARGET_PLAYER)), -1), new Fixed(0));
+
+        assertThat(TextChangeTransformer.transform(boost, List.of(MOUNTAIN_TO_ISLAND)))
+                .isEqualTo(BoostEffect.target(new Scaled(new OfTargetGroup(0, new PermanentCount(
+                        new PermanentHasSubtypePredicate(CardSubtype.ISLAND), CountScope.TARGET_PLAYER)), -1),
+                        new Fixed(0)));
     }
 
     @Test

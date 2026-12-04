@@ -51,6 +51,12 @@ subject)`, which rejects a subject with `needsStackEntry()`. Its rules:
 
 `source()` is strict: it never falls back to the entry's target.
 
+An amount about another instance of "target" than the effect's own wraps in `OfTargetGroup(group, amount)`: "-1/-1 for each Zombie
+that player controls" over group 0's player (Dark Salvation), "that permanent's mana value" of a target an earlier step destroyed
+(Orim's Thunder, `TargetManaValue` as it last existed, CR 608.2h); an illegal target there gives no information (CR 608.2b). A
+trigger's "up to that many target …" is a declared `targetUpTo(new EventValue(), filter, cap)` group, its count read from the
+ability's record as it goes on the stack (CR 603.3d), a graveyard group too (Cephalid Constable, Froghemoth; entry 16 C52).
+
 ## Durations
 
 A lasting change made by a resolution is a floating effect with a `Duration` (`model/effect/Duration`: a start, an end event or an

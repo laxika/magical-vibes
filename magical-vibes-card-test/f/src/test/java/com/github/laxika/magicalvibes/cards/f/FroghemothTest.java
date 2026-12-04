@@ -49,6 +49,21 @@ class FroghemothTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target no more cards than the combat damage it dealt")
+    void targetCountIsCappedByCombatDamage() {
+        harness.setGraveyard(player2, List.of(new NeverwinterDryad(), new NeverwinterDryad(), new NeverwinterDryad(),
+                new YouHearSomethingOnWatch(), new YouHearSomethingOnWatch(), new YouHearSomethingOnWatch()));
+
+        addAttackingFroghemoth();
+        resolveCombat();
+
+        PendingInteraction.MultiGraveyardChoice choice = gd.interaction
+                .activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.maxCount()).isEqualTo(4);
+    }
+
+    @Test
     @DisplayName("Choosing no cards produces no bonuses")
     void choosingNoCardsProducesNoBonuses() {
         NeverwinterDryad dryad = new NeverwinterDryad();
@@ -70,6 +85,7 @@ class FroghemothTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty graveyard of the damaged player doesn't make it choose from its controller's")
     void emptyDamagedPlayersGraveyardDoesNotUseControllersGraveyard() {
         NeverwinterDryad dryad = new NeverwinterDryad();
         harness.setGraveyard(player1, List.of(dryad));
@@ -87,6 +103,7 @@ class FroghemothTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature card target that left the graveyard doesn't stop the other target's exile and life")
     void missingCreatureTargetDoesNotPreventExilingRemainingNoncreatureTarget() {
         NeverwinterDryad dryad = new NeverwinterDryad();
         YouHearSomethingOnWatch instant = new YouHearSomethingOnWatch();
@@ -107,6 +124,7 @@ class FroghemothTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The cards are still exiled and the life gained after Froghemoth leaves the battlefield")
     void sourceLeavingBattlefieldDoesNotPreventExileOrLifeGain() {
         NeverwinterDryad dryad = new NeverwinterDryad();
         YouHearSomethingOnWatch instant = new YouHearSomethingOnWatch();
@@ -126,6 +144,7 @@ class FroghemothTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cards that can no longer be targeted as it resolves are not exiled")
     void graveyardTargetsBecomingUntargetableBeforeResolutionAreNotExiled() {
         NeverwinterDryad dryad = new NeverwinterDryad();
         YouHearSomethingOnWatch instant = new YouHearSomethingOnWatch();

@@ -341,7 +341,7 @@ subtypes, `AllLandsAreCreaturesEffect` required land type and colour — its two
 (via the reverse of `Keyword.LANDWALK_MAP`), land-type and color predicates inside filters
 (`PermanentHasSubtypePredicate`, `PermanentHasAnySubtypePredicate`, `PermanentColorInPredicate`,
 recursing through AllOf/AnyOf/Not), every `BoostEffect` form's amounts (`PermanentCount` filters, through
-`Scaled`/`Divided`/`HalvedRoundedUp`/`DeterminedOnce`/`DuringControllerTurn`/`IfSourceAttacking`), target filter, set
+`Scaled`/`Divided`/`HalvedRoundedUp`/`DeterminedOnce`/`DuringControllerTurn`/`OfTargetGroup`/`IfSourceAttacking`), target filter, set
 subject (`ControlledBy`/`OwnedBy`/`Except` filters) and landwalk keywords, stack-entry color predicates inside target-spell conditions,
 and the wrappers `GrantEffectEffect`/`ConditionalEffect`/
 `EnchantedPermanentConditionalEffect` (recursing into what they wrap). An unchanged effect

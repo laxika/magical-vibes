@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.Divided;
 import com.github.laxika.magicalvibes.model.amount.DuringControllerTurn;
+import com.github.laxika.magicalvibes.model.amount.OfTargetGroup;
 import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
 import com.github.laxika.magicalvibes.model.amount.IfSourceAttacking;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
@@ -631,6 +632,10 @@ public final class TextChangeTransformer {
             case DuringControllerTurn duringTurn -> {
                 DynamicAmount inner = apply(duringTurn.amount(), substitution);
                 yield inner == duringTurn.amount() ? duringTurn : new DuringControllerTurn(inner);
+            }
+            case OfTargetGroup ofGroup -> {
+                DynamicAmount inner = apply(ofGroup.amount(), substitution);
+                yield inner == ofGroup.amount() ? ofGroup : new OfTargetGroup(ofGroup.group(), inner);
             }
             case IfSourceAttacking ifAttacking -> {
                 DynamicAmount whileAttacking = apply(ifAttacking.whileAttacking(), substitution);

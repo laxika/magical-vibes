@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
 import com.github.laxika.magicalvibes.cards.t.TrollAscetic;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -19,8 +18,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -29,14 +26,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class CephalidConstableTest extends BaseCardTest {
 
     @Test
+    @DisplayName("The targets are chosen as the ability goes on the stack and return as it resolves")
     void selectedTargetsWaitForTheCombatDamageAbilityToResolve() {
         Permanent constable = addCreatureReady(player1, new CephalidConstable());
         constable.setAttacking(true);
         Permanent hawk = addCreatureReady(player2, new SuntailHawk());
 
         harness.withAutoStop(TurnStep.COMBAT_DAMAGE, this::resolveCombat);
-        harness.withAutoStop(TurnStep.COMBAT_DAMAGE,
-                () -> harness.handleMultiplePermanentsChosen(player1, List.of(hawk.getId())));
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> harness.handlePermanentChosen(player1, hawk.getId()));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(hawk);
@@ -48,19 +45,17 @@ class CephalidConstableTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Dealing combat damage to player triggers multi-permanent choice")
+    @DisplayName("Dealing combat damage to a player asks its controller for the targets")
     void combatDamageTriggersBounce() {
         Permanent constable = addCreatureReady(player1, new CephalidConstable());
         constable.setAttacking(true);
         addCreatureReady(player2, new SuntailHawk());
 
         resolveCombat();
-        resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId()).isEqualTo(player1.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).maxCount()).isEqualTo(1);
+        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
     }
 
     @Test
@@ -71,17 +66,13 @@ class CephalidConstableTest extends BaseCardTest {
         Permanent hawk = addCreatureReady(player2, new SuntailHawk());
         Permanent verge = harness.addToBattlefieldAndReturn(player2, new KrosanVerge());
 
-        assertThat(gqs.getEffectivePower(gd, constable)).isEqualTo(2);
         assertThat(gqs.getEffectiveCombatDamage(gd, constable)).isEqualTo(2);
 
         constable.setAttacking(true);
         resolveCombat();
-        resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).maxCount())
-                .isEqualTo(2);
-
-        harness.handleMultiplePermanentsChosen(player1, List.of(hawk.getId(), verge.getId()));
+        harness.handlePermanentChosen(player1, hawk.getId());
+        harness.handlePermanentChosen(player1, verge.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
@@ -97,16 +88,11 @@ class CephalidConstableTest extends BaseCardTest {
         Permanent hawk = addCreatureReady(player2, new SuntailHawk());
 
         resolveCombat();
-        resolveAllTriggers();
-
-        UUID hawkId = hawk.getId();
-
-        harness.handleMultiplePermanentsChosen(player1, List.of(hawkId));
+        harness.handlePermanentChosen(player1, hawk.getId());
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player2, "Suntail Hawk");
         harness.assertInHand(player2, "Suntail Hawk");
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("Suntail Hawk") && log.contains("returned"));
     }
 
     @Test
@@ -121,8 +107,7 @@ class CephalidConstableTest extends BaseCardTest {
         brigid.setTransformed(true);
 
         resolveCombat();
-        resolveAllTriggers();
-        harness.handleMultiplePermanentsChosen(player1, List.of(brigid.getId()));
+        harness.handlePermanentChosen(player1, brigid.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(brigid);
@@ -139,13 +124,11 @@ class CephalidConstableTest extends BaseCardTest {
         addCreatureReady(player2, new SuntailHawk());
 
         resolveCombat();
-        resolveAllTriggers();
-
-        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handlePermanentChosen(player1, player1.getId());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Suntail Hawk");
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("chooses not to return"));
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test
@@ -153,13 +136,12 @@ class CephalidConstableTest extends BaseCardTest {
     void noChoiceWhenNoPermanents() {
         Permanent constable = addCreatureReady(player1, new CephalidConstable());
         constable.setAttacking(true);
-        // player2 has no permanents
 
         resolveCombat();
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("has no permanents"));
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
@@ -174,11 +156,11 @@ class CephalidConstableTest extends BaseCardTest {
         resolveCombat();
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
     }
 
     @Test
-    @DisplayName("Cannot select more permanents than damage dealt")
+    @DisplayName("Cannot target more permanents than the damage dealt")
     void cannotSelectMoreThanDamage() {
         Permanent constable = addCreatureReady(player1, new CephalidConstable());
         constable.setAttacking(true);
@@ -186,14 +168,12 @@ class CephalidConstableTest extends BaseCardTest {
         Permanent hawk2 = addCreatureReady(player2, new SuntailHawk());
 
         resolveCombat();
+        harness.handlePermanentChosen(player1, hawk1.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).maxCount()).isEqualTo(1);
-
-        List<UUID> allIds = List.of(hawk1.getId(), hawk2.getId());
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, allIds))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Too many");
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(hawk1).contains(hawk2);
     }
 
     @Test
@@ -204,14 +184,9 @@ class CephalidConstableTest extends BaseCardTest {
         Permanent hawk = addCreatureReady(player2, new SuntailHawk());
 
         resolveCombat();
+        harness.handlePermanentChosen(player1, hawk.getId());
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-
-        harness.handleMultiplePermanentsChosen(player1, List.of(hawk.getId()));
-        resolveAllTriggers();
-
-        // Game should have advanced past combat damage (auto-passes through END_OF_COMBAT)
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
     }
@@ -225,9 +200,7 @@ class CephalidConstableTest extends BaseCardTest {
         addCreatureReady(player2, new SuntailHawk());
 
         resolveCombat();
-        resolveAllTriggers();
-
-        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handlePermanentChosen(player1, player1.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
@@ -242,12 +215,11 @@ class CephalidConstableTest extends BaseCardTest {
         Permanent defendersPermanent = addCreatureReady(player2, new BorderPatrol());
 
         resolveCombat();
-        resolveAllTriggers();
 
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(attackersPermanent.getId())))
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, attackersPermanent.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(defendersPermanent.getId()));
+        harness.handlePermanentChosen(player1, defendersPermanent.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(attackersPermanent);
@@ -264,18 +236,16 @@ class CephalidConstableTest extends BaseCardTest {
         constable.setAttacking(true);
         Permanent patrol1 = addCreatureReady(player2, new BorderPatrol());
         Permanent patrol2 = addCreatureReady(player2, new BorderPatrol());
+        Permanent patrol3 = addCreatureReady(player2, new BorderPatrol());
 
         resolveCombat();
+        harness.handlePermanentChosen(player1, patrol1.getId());
+        harness.handlePermanentChosen(player1, patrol2.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).maxCount())
-                .isEqualTo(2);
-
-        harness.handleMultiplePermanentsChosen(player1, List.of(patrol1.getId(), patrol2.getId()));
-        resolveAllTriggers();
-
-        assertThat(gd.playerBattlefields.get(player2.getId()).stream().map(Permanent::getId).toList())
-                .doesNotContain(patrol1.getId(), patrol2.getId());
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(patrol3);
         assertThat(gd.playerHands.get(player2.getId())).contains(patrol1.getCard(), patrol2.getCard());
     }
 
@@ -287,9 +257,7 @@ class CephalidConstableTest extends BaseCardTest {
         Permanent noncreature = harness.addToBattlefieldAndReturn(player2, new EpicStruggle());
 
         resolveCombat();
-        resolveAllTriggers();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player1, List.of(noncreature.getId()));
+        harness.handlePermanentChosen(player1, noncreature.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId()).stream().map(Permanent::getId).toList())
@@ -306,15 +274,14 @@ class CephalidConstableTest extends BaseCardTest {
         Permanent hawk = addCreatureReady(player2, new SuntailHawk());
 
         resolveCombat();
-        resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
                 .contains(hawk.getId())
                 .doesNotContain(troll.getId());
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(troll.getId())))
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, troll.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(hawk.getId()));
+        harness.handlePermanentChosen(player1, hawk.getId());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Troll Ascetic");
@@ -331,13 +298,28 @@ class CephalidConstableTest extends BaseCardTest {
         Permanent hawk = addCreatureReady(player2, hawkCard);
 
         resolveCombat();
-        resolveAllTriggers();
-        harness.handleMultiplePermanentsChosen(player1, List.of(hawk.getId()));
+        harness.handlePermanentChosen(player1, hawk.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(hawk);
         assertThat(gd.playerHands.get(player1.getId())).contains(hawkCard);
         assertThat(gd.playerHands.get(player2.getId())).doesNotContain(hawkCard);
+    }
+
+    @Test
+    @DisplayName("A target that changed controller before resolution is not returned")
+    void targetNoLongerControlledByTheDamagedPlayerStays() {
+        Permanent constable = addCreatureReady(player1, new CephalidConstable());
+        constable.setAttacking(true);
+        Permanent hawk = addCreatureReady(player2, new SuntailHawk());
+
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, this::resolveCombat);
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> harness.handlePermanentChosen(player1, hawk.getId()));
+        gd.playerBattlefields.get(player2.getId()).remove(hawk);
+        gd.playerBattlefields.get(player1.getId()).add(hawk);
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, harness::passBothPriorities);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(hawk);
     }
 
     @Test
@@ -352,7 +334,7 @@ class CephalidConstableTest extends BaseCardTest {
         harness.resolveCombatDamage();
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, constable));
         resolveAllTriggers();
-        harness.handleMultiplePermanentsChosen(player1, List.of(hawk.getId()));
+        harness.handlePermanentChosen(player1, hawk.getId());
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Cephalid Constable");
@@ -371,7 +353,8 @@ class CephalidConstableTest extends BaseCardTest {
         Permanent hawk = addCreatureReady(player2, new SuntailHawk());
 
         resolveCombat();
-        harness.handleMultiplePermanentsChosen(player1, List.of(riders.getId(), hawk.getId()));
+        harness.handlePermanentChosen(player1, riders.getId());
+        harness.handlePermanentChosen(player1, hawk.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
