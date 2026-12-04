@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyar
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCreatureCardsFromGraveyardToBattlefieldWithTotalPowerEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentThenEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -46,14 +45,6 @@ public class GraveyardTargetingSupport {
                     return nested;
                 }
                 continue;
-            }
-            if (targetEffect instanceof SacrificePermanentThenEffect sacrificeThen) {
-                if (sacrificeThen.thenEffect() != null) {
-                    Target nested = findTarget(List.of(sacrificeThen.thenEffect()));
-                    if (nested != null) {
-                        return nested;
-                    }
-                }
             }
             if (targetEffect instanceof RollD20Effect rollD20) {
                 Target nested = findTarget(java.util.stream.Stream.of(

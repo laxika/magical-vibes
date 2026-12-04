@@ -6,13 +6,15 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.TransmuteArtifactSearchEffect;
 import com.github.laxika.magicalvibes.model.effect.TransmuteArtifactSelectedCardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.service.effect.AmountContext;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -27,6 +29,7 @@ public class TransmuteArtifactSearchEffectHandler implements NormalEffectHandler
 
     private final PredicateEvaluationService predicateEvaluationService;
     private final LibrarySearchSupport librarySearchSupport;
+    private final AmountEvaluationService amountEvaluationService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -36,10 +39,12 @@ public class TransmuteArtifactSearchEffectHandler implements NormalEffectHandler
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         UUID controllerId = entry.getControllerId();
-        Permanent sacrificed = entry.getSacrificedPermanentSnapshot();
-        if (controllerId == null || sacrificed == null) {
+        if (controllerId == null) {
             return;
         }
+        // "The sacrificed artifact's mana value": the spell's sacrifice step, as the artifact last existed (CR 608.2h).
+        int sacrificedManaValue = amountEvaluationService.evaluate(gameData, AmountThisWay.sacrificedManaValue(),
+                AmountContext.forStackEntry(entry, null));
         LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, true);
         if (begun == null) {
             return;
@@ -71,7 +76,7 @@ public class TransmuteArtifactSearchEffectHandler implements NormalEffectHandler
                 .filterPredicate(artifactCard)
                 .shuffleAfterSelection(true)
                 .followUp(LibrarySearchFollowUp.forSelectedCard(
-                        new CardTruePredicate(), new TransmuteArtifactSelectedCardEffect()))
+                        new CardTruePredicate(), new TransmuteArtifactSelectedCardEffect(sacrificedManaValue)))
                 .build();
         librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun, params, prompt, true);
     }

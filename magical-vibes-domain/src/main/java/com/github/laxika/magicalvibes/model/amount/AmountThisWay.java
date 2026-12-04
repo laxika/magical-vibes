@@ -29,6 +29,9 @@ import java.util.Set;
  * ({@link #keepingNegative()}): an effect that sets a creature's power or toughness to it uses a negative value as it
  * is ("create a token whose power is equal to that card's power", Ritual of the Returned, Soul Separator).
  *
+ * <p>{@link Stat#COLORS} over a sacrifice or destroy step is "the number of colors that creature was": the colors of
+ * each permanent it removed, as it last existed on the battlefield ({@link #sacrificedColors()}).
+ *
  * <p>{@link Stat#DIED}, {@code filter} and {@code yours} count only some of what a removal step that records its
  * departures removed (a sacrifice step, or the destroy step of {@code DestroyTargetPermanentEffect}): "for each
  * creature that died this way" counts those put into a graveyard
@@ -46,7 +49,9 @@ import java.util.Set;
  * <p>A return to hand records each permanent as it last existed on the battlefield: "counters equal to that
  * creature's power" after "return another creature you control to its owner's hand" (First Responder, CR 608.2h). A
  * put onto the battlefield is read from each permanent it put there as it is now, one that isn't a creature having no
- * power or toughness ({@link #returnedToughness()}, Vanish into Memory).
+ * power or toughness ({@link #returnedToughness()}, Vanish into Memory). Its count with {@code yours} is "for each card
+ * returned to your hand this way" ({@link #cardsReturnedToYourHand()}, Paradoxical Outcome): the cards the step put into
+ * the amount's controller's hand, each card of a melded permanent counted and a token, which is no card, not.
  *
  * <p>A card choice's {@link Stat#MANA_VALUE} ({@link #chosenManaValue()}) totals the chosen cards, each as it is now
  * wherever it went: a mana value doesn't change as a face-up card moves. A library search's
@@ -109,7 +114,12 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
         TOUGHNESS,
         /** The last-known mana value of what the step sacrificed, destroyed or exiled. */
         MANA_VALUE,
-        /** How many of the cards the step exiled are still exiled, in the same stay (CR 400.7). */
+        /**
+         * The number of colors of what the step sacrificed or destroyed, each as it last existed on the battlefield: "the
+         * number of colors that creature was".
+         */
+        COLORS,
+                /** How many of the cards the step exiled are still exiled, in the same stay (CR 400.7). */
         STILL_EXILED,
         /** How many of the cards the step exiled came from a hand. */
         FROM_HAND,
@@ -152,9 +162,9 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
             throw new IllegalArgumentException(
                     "Only a sacrifice, destroy, exile or return step records last-known " + stat + ": " + kind);
         }
-        if ((stat == Stat.DIED || filter != null) && !removal) {
+        if ((stat == Stat.DIED || stat == Stat.COLORS || filter != null) && !removal) {
             throw new IllegalArgumentException(
-                    "Only a sacrifice or destroy step records what it removed and whether it died: " + kind);
+                    "Only a sacrifice or destroy step records what it removed, its colors and whether it died: " + kind);
         }
         boolean byPlayer = kind == StepKind.PAY_MANA || kind == StepKind.PAY_ENERGY || kind == StepKind.PAY_LIFE
                 || kind == StepKind.SHUFFLE_INTO_LIBRARY || kind == StepKind.DISCARD;
@@ -163,10 +173,11 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
                 || !manaColors.isEmpty())) {
             throw new IllegalArgumentException("Only a step counted per player has a greatest part: " + kind);
         }
-        if (yours && !removal && !perPlayer && (kind != StepKind.EXILE || cardFilter != null
+        if (yours && !removal && !perPlayer && !(kind == StepKind.RETURN && stat == Stat.AMOUNT)
+                && (kind != StepKind.EXILE || cardFilter != null
                 || stat == Stat.STILL_EXILED || stat == Stat.FROM_HAND)) {
             throw new IllegalArgumentException(
-                    "Only a removal, reveal, payment, shuffle or discard step records whose what it acted on was: "
+                    "Only a removal, return, reveal, payment, shuffle or discard step records whose what it acted on was: "
                             + kind + " " + stat);
         }
         if (includesUnremoved && (kind != StepKind.DESTROY || stat == Stat.DIED)) {
@@ -292,6 +303,14 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
     /** "That creature's toughness" after a sacrifice step. */
     public static AmountThisWay sacrificedToughness() {
         return new AmountThisWay(StepKind.SACRIFICE, Stat.TOUGHNESS);
+    }
+
+    /**
+     * "Where X is the number of colors that creature was" after a sacrifice step: the colors of the sacrificed
+     * permanent as it last existed on the battlefield (CR 608.2h), Bound.
+     */
+    public static AmountThisWay sacrificedColors() {
+        return new AmountThisWay(StepKind.SACRIFICE, Stat.COLORS);
     }
 
     /** "Its mana value" after a sacrifice step. */
@@ -496,6 +515,15 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
      */
     public static AmountThisWay returnedToughness() {
         return new AmountThisWay(StepKind.RETURN, Stat.TOUGHNESS);
+    }
+
+    /**
+     * "Draw a card for each card returned to your hand this way": how many cards the most recent {@link StepKind#RETURN}
+     * step put into the amount's controller's hand. A permanent its controller doesn't own goes to its owner's hand and
+     * isn't counted; a melded permanent is two cards; a token is no card.
+     */
+    public static AmountThisWay cardsReturnedToYourHand() {
+        return new AmountThisWay(StepKind.RETURN, Stat.AMOUNT, null, true);
     }
 
     /**

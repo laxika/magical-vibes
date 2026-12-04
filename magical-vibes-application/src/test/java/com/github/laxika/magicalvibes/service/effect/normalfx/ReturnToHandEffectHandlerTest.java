@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.MovedCard;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import static org.mockito.ArgumentMatchers.argThat;
@@ -218,6 +221,36 @@ class ReturnToHandEffectHandlerTest {
             verify(permanentRemovalService).removePermanentToHand(gd, target);
             verify(permanentRemovalService).removeOrphanedAuras(gd);
             verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Grizzly Bears is returned to its owner's hand.")));
+        }
+
+        @Test
+        @DisplayName("A melded permanent, which puts its two cards into the hand, is recorded as returned with both cards")
+        void meldedPermanentIsRecordedWithBothCards() {
+            Card card = createCard("Boomerang");
+            Permanent melded = createCreature("Chittering Host");
+            Card first = createCard("Graf Rats");
+            Card second = createCard("Midnight Scavengers");
+            melded.getMeldComponentCards().addAll(List.of(first, second));
+            gd.playerBattlefields.get(player1Id).add(melded);
+            gd.playerHands.put(player1Id, new ArrayList<>());
+            ReturnToHandEffect effect = ReturnToHandEffect.target();
+            StackEntry entry = entryWithTarget(card, player1Id, List.of(effect), melded.getId());
+
+            when(gameQueryService.findPermanentById(gd, melded.getId())).thenAnswer(
+                    invocation -> gd.playerBattlefields.get(player1Id).contains(melded) ? melded : null);
+            when(permanentRemovalService.removePermanentToHand(gd, melded)).thenAnswer(invocation -> {
+                gd.playerBattlefields.get(player1Id).remove(melded);
+                gd.playerHands.get(player1Id).addAll(List.of(first, second));
+                return true;
+            });
+
+            handler.resolve(gd, entry, effect);
+
+            StepOutcome returned = entry.getResolutionResults().outcome(StepKind.RETURN);
+            assertThat(returned.objectIds()).containsExactly(melded.getId());
+            assertThat(returned.playerIds()).containsExactly(player1Id);
+            assertThat(returned.movedCards()).extracting(MovedCard::cardId)
+                    .containsExactlyInAnyOrder(first.getId(), second.getId());
         }
 
         @Test

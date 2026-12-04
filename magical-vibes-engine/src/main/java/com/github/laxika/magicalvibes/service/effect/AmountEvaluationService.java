@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.amount.PlayerCount;
 import com.github.laxika.magicalvibes.model.amount.AllCountersOnSource;
@@ -239,8 +240,6 @@ import com.github.laxika.magicalvibes.model.amount.PlayersWithCardsInHandAtLeast
 import com.github.laxika.magicalvibes.model.amount.PlayersWithCardsInHandAtMost;
 import com.github.laxika.magicalvibes.model.amount.PlusOnePlusOneCountersPutOnControlledCreaturesThisTurn;
 import com.github.laxika.magicalvibes.model.amount.RepeatedAdditionalCostCount;
-import com.github.laxika.magicalvibes.model.amount.SacrificedPermanentColorCount;
-import com.github.laxika.magicalvibes.model.amount.SacrificedPermanentManaValue;
 import com.github.laxika.magicalvibes.model.amount.SacrificedPermanentPower;
 import com.github.laxika.magicalvibes.model.amount.SacrificedPermanentToughness;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
@@ -528,13 +527,8 @@ public class AmountEvaluationService {
                     (int) ctx.repeatedAdditionalCosts().stream().filter(a.manaCost()::equals).count();
             case Scaled s ->
                     s.factor() * evaluate(gameData, s.amount(), ctx);
-            case SacrificedPermanentManaValue ignored ->
-                    ctx.stackEntry() == null || ctx.stackEntry().getSacrificedPermanentSnapshot() == null
-                            ? 0 : Math.max(0, gameQueryService.getPermanentManaValue(gameData, ctx.stackEntry().getSacrificedPermanentSnapshot()));
             case SacrificedPermanentPower ignored ->
                     Math.max(0, ctx.sacrificedPower());
-            case SacrificedPermanentColorCount ignored ->
-                    Math.max(0, ctx.stackEntry() == null ? 0 : ctx.stackEntry().getSacrificedColorCount());
             case SacrificedPermanentToughness ignored ->
                     Math.max(0, ctx.sacrificedToughness());
             case Divided d ->
@@ -1284,6 +1278,12 @@ public class AmountEvaluationService {
         }
         if (thisWay.kind() == StepKind.RETURN) {
             StepOutcome returned = results.outcome(StepKind.RETURN);
+            if (thisWay.yours()) {
+                // "For each card returned to your hand this way": the cards the step put into that player's hand.
+                return ctx.controllerId() == null ? 0 : (int) returned.movedCards().stream()
+                        .filter(moved -> moved.zone() == Zone.HAND && ctx.controllerId().equals(moved.ownerId()))
+                        .count();
+            }
             int total = 0;
             List<UUID> recorded = new ArrayList<>();
             for (UUID id : returned.objectIds()) {
@@ -1324,6 +1324,7 @@ public class AmountEvaluationService {
                 continue;
             }
             Permanent lastKnown = thisWay.filter() != null || thisWay.stat() == AmountThisWay.Stat.DIED
+                    || thisWay.stat() == AmountThisWay.Stat.COLORS
                     ? lastKnownOrLive(gameData, result) : null;
             if (thisWay.filter() != null && (lastKnown == null
                     || !predicateEvaluationService.matchesPermanentPredicate(lastKnown, thisWay.filter(), filterContext))) {
@@ -1335,6 +1336,7 @@ public class AmountEvaluationService {
                 case POWER -> result.lastKnownPower();
                 case TOUGHNESS -> result.lastKnownToughness();
                 case MANA_VALUE -> result.lastKnownManaValue();
+                case COLORS -> lastKnownColorCount(lastKnown);
                 case STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN, NOT_PAID_FOR -> 0;
             };
             total = SaturatingMath.add(total, value == null ? 0 : value);
@@ -1361,6 +1363,17 @@ public class AmountEvaluationService {
             }
         }
         return remaining.size();
+    }
+
+    /**
+     * How many colors a removed permanent had as it last existed on the battlefield (CR 608.2h): its last-known card
+     * holds the colors the layered pass gave it as it left ({@code PermanentRemovalService.snapshotEffectivePermanentCard}).
+     */
+    private static int lastKnownColorCount(Permanent lastKnown) {
+        if (lastKnown == null || lastKnown.getCard().getColors() == null) {
+            return 0;
+        }
+        return lastKnown.getCard().getColors().size();
     }
 
     /** A departed permanent as it last existed on the battlefield, or one that stayed there as it is now. */
@@ -1404,7 +1417,7 @@ public class AmountEvaluationService {
                 case TOUGHNESS -> gameQueryService.getEffectiveCardToughness(gameData, card);
                 case MANA_VALUE -> gameData.manaValueOf(card);
                 case AMOUNT -> 1;
-                case DIED, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN, NOT_PAID_FOR -> 0;
+                case DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN, NOT_PAID_FOR -> 0;
             };
             total = SaturatingMath.add(total, value == null ? 0 : value);
         }
@@ -1445,7 +1458,7 @@ public class AmountEvaluationService {
                     case POWER -> recorded.power();
                     case TOUGHNESS -> recorded.toughness();
                     case MANA_VALUE -> recorded.manaValue();
-                    case AMOUNT, DIED, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN, NOT_PAID_FOR -> 0;
+                    case AMOUNT, DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN, NOT_PAID_FOR -> 0;
                 };
             } else if (entry.getLastKnownPermanentPowers().containsKey(id)) {
                 Card lastKnown = entry.lastKnownPermanentCard(id);
@@ -1453,7 +1466,7 @@ public class AmountEvaluationService {
                     case POWER -> entry.getLastKnownPermanentPowers().get(id);
                     case TOUGHNESS -> entry.getLastKnownPermanentToughnesses().get(id);
                     case MANA_VALUE -> lastKnown == null ? null : gameData.manaValueOf(lastKnown);
-                    case AMOUNT, DIED, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN, NOT_PAID_FOR -> 0;
+                    case AMOUNT, DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN, NOT_PAID_FOR -> 0;
                 };
             } else {
                 Card card = gameQueryService.findCardById(gameData, id);
@@ -1461,7 +1474,7 @@ public class AmountEvaluationService {
                     case POWER -> gameQueryService.getEffectiveCardPower(gameData, card);
                     case TOUGHNESS -> gameQueryService.getEffectiveCardToughness(gameData, card);
                     case MANA_VALUE -> gameData.manaValueOf(card);
-                    case AMOUNT, DIED, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN, NOT_PAID_FOR -> 0;
+                    case AMOUNT, DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN, NOT_PAID_FOR -> 0;
                 };
             }
             total = SaturatingMath.add(total, value == null ? 0 : value);
@@ -1480,7 +1493,7 @@ public class AmountEvaluationService {
             case TOUGHNESS -> gameQueryService.isCreature(gameData, permanent)
                     ? gameQueryService.getEffectiveToughness(gameData, permanent) : 0;
             case MANA_VALUE -> gameData.manaValueOf(permanent.getCard());
-            case AMOUNT, DIED, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN, NOT_PAID_FOR -> 0;
+            case AMOUNT, DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN, NOT_PAID_FOR -> 0;
         };
     }
 

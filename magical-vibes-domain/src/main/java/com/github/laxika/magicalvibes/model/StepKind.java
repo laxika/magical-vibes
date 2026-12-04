@@ -147,6 +147,10 @@ package com.github.laxika.magicalvibes.model;
  *       a Food; {@code ForageEffect}, recording once the chosen half is done), else 0, nothing, the forager: "you may
  *       forage. If you do / When you do". The exile or sacrifice it does is its own {@link #EXILE} or
  *       {@link #SACRIFICE} step.</li>
+ *   <li>{@link #ABANDON}: 1 when a face-up ongoing scheme was abandoned (CR 701.33b; {@code SacrificeSelfEffect} of a
+ *       scheme, never prompting), else 0, that scheme's card, the player who abandoned it: "you may abandon this
+ *       scheme. If you do".
+ *       A scheme no longer face up can't be abandoned (CR 701.33a).</li>
  * </ul>
  *
  * <p>A later step may read a step only if that step finishes before the next one starts (CR 608.2c): its handler never
@@ -233,5 +237,6 @@ public enum StepKind {
     CAST,
     BEHOLD,
     COLLECT_EVIDENCE,
-    FORAGE
+    FORAGE,
+    ABANDON
 }

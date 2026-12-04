@@ -76,7 +76,8 @@ or wording you are changing and read that section.
   grant, set by `GrantTriggeredAbilityEffectHandler`; the resolving source of a one-shot grant,
   `GrantEffectToTargetEffect`, whatever its duration). The door copies it to the entry (`setGrantingPermanentId`), a "you may"
   carries it (`PendingMayAbility.grantingPermanentId`), and effects that name it ("sacrifice this Equipment",
-  "transform Optimus Prime", "other than Animal Friend", `SacrificePermanentThenEffect`,
+  "transform Optimus Prime", "other than Animal Friend", "an artifact other than Dire Blunderbuss"
+  (`Subjects.except(..., Subjects.granter())`),
   `BecomePreparedEffect.ofGrantingPermanent()`) read `StackEntry.requireGrantingPermanentId()`, which throws when it is
   missing.
 - A granted ability with a limit is the granter's instance (`TriggeredAbility.instance()`), so each grant keeps its own

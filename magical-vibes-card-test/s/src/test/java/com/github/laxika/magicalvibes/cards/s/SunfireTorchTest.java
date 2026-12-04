@@ -39,9 +39,8 @@ class SunfireTorchTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-
-        harness.handlePermanentChosen(player1, torch.getId());
+        harness.assertInGraveyard(player1, "Sunfire Torch");
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(torch);
         assertThat(gd.interaction.permanentChoiceContext())
                 .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
         harness.handlePermanentChosen(player1, player2.getId());
@@ -74,6 +73,7 @@ class SunfireTorchTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equip pays one mana and attaches to a creature you control")
     void equipPaysOneManaAndAttachesToControlledCreature() {
         Permanent torch = harness.addToBattlefieldAndReturn(player1, new SunfireTorch());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
@@ -88,15 +88,15 @@ class SunfireTorchTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The reflexive 2 damage can kill a creature")
     void reflexiveDamageCanKillACreature() {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
-        Permanent torch = attachTorch(player1, bears);
+        attachTorch(player1, bears);
 
         declareAttackers(player1, List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, torch.getId());
         harness.handlePermanentChosen(player1, target.getId());
         resolveAllTriggers();
 
@@ -105,6 +105,7 @@ class SunfireTorchTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Torch that granted the trigger is sacrificed even after it moved to another creature")
     void attackTriggerCanSacrificeTorchAfterItMovesToAnotherCreature() {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         Permanent otherCreature = addCreatureReady(player1, new GrizzlyBears());
@@ -115,36 +116,38 @@ class SunfireTorchTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        PendingInteraction.PermanentChoice choice =
-                (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
-        assertThat(choice.validPermanentIds()).containsExactly(torch.getId());
-        harness.handlePermanentChosen(player1, torch.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(torch);
         harness.handlePermanentChosen(player1, player2.getId());
         resolveAllTriggers();
         harness.assertInGraveyard(player1, "Sunfire Torch");
+        // 2 from the reflexive ability, 2 combat damage from the attacker as the game passes on.
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
     }
 
     @Test
+    @DisplayName("Each Torch's trigger sacrifices only the Torch that granted it")
     void eachAttackTriggerCanSacrificeOnlyTheTorchThatGrantedIt() {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
-        attachTorch(player1, attacker);
-        attachTorch(player1, attacker);
+        Permanent first = attachTorch(player1, attacker);
+        Permanent second = attachTorch(player1, attacker);
 
         declareAttackers(player1, List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        PendingInteraction.PermanentChoice choice =
-                (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
-        assertThat(choice.validPermanentIds()).hasSize(1);
-        harness.handlePermanentChosen(player1, choice.validPermanentIds().getFirst());
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent == first || permanent == second)
+                .hasSize(1);
         harness.handlePermanentChosen(player1, player2.getId());
         resolveAllTriggers();
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
             harness.handleMayAbilityChosen(player1, false);
             resolveAllTriggers();
         }
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().getName().equals("Sunfire Torch"))
+                .hasSize(1);
+        harness.assertInGraveyard(player1, "Sunfire Torch");
     }
 }

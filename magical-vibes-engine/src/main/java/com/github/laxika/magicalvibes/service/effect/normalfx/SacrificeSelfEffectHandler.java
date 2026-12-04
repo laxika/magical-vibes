@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.DepartureResult;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
@@ -64,8 +66,11 @@ public class SacrificeSelfEffectHandler implements NormalEffectHandlerBean, Asks
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var sacrifice = (SacrificeSelfEffect) effect;
         if (sacrifice.sacrificesSource() && entry.getCard() != null && entry.getCard().hasType(CardType.SCHEME)) {
-            // A scheme's "abandon this scheme" (CR 701.33b), never a sacrifice.
-            schemeAbandonSupport.abandon(gameData, entry.getCard(), entry.getSourcePermanentId());
+            // A scheme's "abandon this scheme" (CR 701.33b), never a sacrifice: an ABANDON step, for "if you do".
+            boolean abandoned = schemeAbandonSupport.abandon(gameData, entry.getCard(), entry.getSourcePermanentId());
+            entry.recordStep(StepKind.ABANDON, abandoned
+                    ? StepOutcome.ofObjects(List.of(entry.getCard().getId()), List.of(entry.getControllerId()))
+                    : StepOutcome.NONE);
             return;
         }
         if (sacrifice.subject() instanceof PermanentSubject.ThisWay

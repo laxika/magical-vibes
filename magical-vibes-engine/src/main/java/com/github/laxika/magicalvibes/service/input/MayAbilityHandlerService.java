@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.CardPileDisposition;
@@ -336,8 +337,11 @@ public class MayAbilityHandlerService {
             return;
         }
         if (accepted) {
-            if (requiresSourceSacrifice(ability.effects())
-                    && (ability.sourcePermanentId() == null
+            // A scheme's "sacrifice" of itself is its abandon (CR 701.33b): possible while it is face up in the
+            // command zone (CR 701.33a), never on the battlefield.
+            boolean scheme = ability.sourceCard() != null && ability.sourceCard().hasType(CardType.SCHEME);
+            if (requiresSourceSacrifice(ability.effects()) && (scheme ? !gameData.isFaceUpScheme(ability.sourceCard())
+                    : ability.sourcePermanentId() == null
                     || gameData.playerBattlefields.get(ability.controllerId()) == null
                     || gameData.playerBattlefields.get(ability.controllerId()).stream()
                     .noneMatch(p -> p.getId().equals(ability.sourcePermanentId())))) {

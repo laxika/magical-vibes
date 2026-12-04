@@ -48,7 +48,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyar
 import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.IndependentlyTargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetedGraveyardCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentThenEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
@@ -1731,9 +1730,6 @@ public class TriggeredAbilityQueueService {
         if (effect instanceof UnlessPaysEffect unless) {
             return targetedReturnEffect(unless.ifPaid());
         }
-        if (effect instanceof SacrificePermanentThenEffect sacrificeThen) {
-            return targetedReturnEffect(sacrificeThen.thenEffect());
-        }
         if (effect instanceof SequenceEffect sequence) {
             return sequence.steps().stream()
                     .map(this::targetedReturnEffect)
@@ -1757,9 +1753,6 @@ public class TriggeredAbilityQueueService {
         }
         if (effect instanceof UnlessPaysEffect unless) {
             return targetedReturnToHandEffect(unless.ifPaid());
-        }
-        if (effect instanceof SacrificePermanentThenEffect sacrificeThen) {
-            return targetedReturnToHandEffect(sacrificeThen.thenEffect());
         }
         if (effect instanceof SequenceEffect sequence) {
             return sequence.steps().stream()

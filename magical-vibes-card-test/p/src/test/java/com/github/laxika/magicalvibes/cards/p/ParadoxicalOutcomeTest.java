@@ -104,6 +104,7 @@ class ParadoxicalOutcomeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Draws only for the cards returned to its caster's hand, not for a stolen permanent going to its owner's hand")
     void drawsOnlyForCardsReturnedToCastersHand() {
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         gd.stolenCreatures.put(stolen.getId(), player2.getId());
@@ -123,6 +124,7 @@ class ParadoxicalOutcomeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returning only a card an opponent owns draws nothing")
     void returningOnlyAnOpponentsCardDrawsNothing() {
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         gd.stolenCreatures.put(stolen.getId(), player2.getId());
@@ -139,6 +141,7 @@ class ParadoxicalOutcomeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A melded permanent returns two cards and draws two")
     @CardUsed({ChitteringHost.class, GrafRats.class, MidnightScavengers.class})
     void drawsForBothCardsOfAMeldedPermanent() {
         Permanent host = harness.addToBattlefieldAndReturn(player1, new ChitteringHost());
@@ -156,6 +159,7 @@ class ParadoxicalOutcomeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Draws nothing for a permanent exiled instead of returned")
     void doesNotDrawForAPermanentExiledInsteadOfReturned() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         creature.setExileIfLeavesBattlefield(true);
@@ -172,6 +176,7 @@ class ParadoxicalOutcomeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Skips a target that changed controller before resolution")
     void skipsATargetThatChangesControllerBeforeResolution() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new FountainOfYouth());
@@ -191,6 +196,7 @@ class ParadoxicalOutcomeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Draws nothing when every target became illegal")
     void doesNotDrawWhenEveryTargetBecomesIllegal() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new ParadoxicalOutcome()));

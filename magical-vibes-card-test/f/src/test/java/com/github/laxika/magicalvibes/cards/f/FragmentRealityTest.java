@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class FragmentRealityTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Exiles a creature and its controller puts a lesser mana value creature onto the battlefield tapped")
     void exilesCreatureAndPutsRandomLowerManaValueCreatureOntoBattlefieldTapped() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new Forest()));
@@ -38,6 +40,7 @@ class FragmentRealityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiling an artifact puts a creature from its controller's library")
     void exilesArtifactAndUsesItsControllersLibrary() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Millstone());
         harness.setLibrary(player2, List.of(new LlanowarElves(), new Forest()));
@@ -53,6 +56,7 @@ class FragmentRealityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a land")
     void cannotTargetLand() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Forest());
         giveFragmentReality();
@@ -63,6 +67,7 @@ class FragmentRealityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiling an enchantment leaves noncreature and greater mana value cards in the library")
     void exilesEnchantmentAndLeavesIneligibleCardsInLibrary() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GloriousAnthem());
         Card creature = new GrizzlyBears();
@@ -80,6 +85,7 @@ class FragmentRealityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature with equal mana value is not eligible")
     void equalManaValueCreatureIsNotEligible() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Millstone());
         Card creature = new GrizzlyBears();
@@ -94,6 +100,7 @@ class FragmentRealityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a creature you control")
     void cannotTargetOwnCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         giveFragmentReality();
@@ -103,6 +110,7 @@ class FragmentRealityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a token")
     void cannotTargetTokenCreature() {
         Card token = new GrizzlyBears();
         token.setToken(true);
@@ -114,6 +122,7 @@ class FragmentRealityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nothing is put onto the battlefield when the target is gone")
     void missingTargetDoesNotPutCreatureOntoBattlefield() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         Card creature = new GrizzlyBears();
@@ -131,6 +140,7 @@ class FragmentRealityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A face-down target had mana value 0, so nothing is eligible")
     void faceDownTargetHasZeroManaValue() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         target.setFaceDownAsCloaked();
@@ -150,6 +160,7 @@ class FragmentRealityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The random creature isn't sought, so seek abilities don't trigger")
     @CardUsed(ValMaroonedSurveyor.class)
     void randomCreatureSelectionDoesNotTriggerSeekAbilities() {
         harness.addToBattlefield(player2, new ValMaroonedSurveyor());

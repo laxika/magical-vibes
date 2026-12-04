@@ -21,7 +21,10 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBoostCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentThenEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.SpecializeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -88,12 +91,18 @@ public class WyllPactBoundDuelist extends Card {
                 ActivationTimingRestriction.SORCERY_SPEED));
     }
 
+    /**
+     * "You may sacrifice another creature or an artifact. When you do, …" (white, blue, black: a reflexive ability
+     * whose target is chosen as it is put on the stack) or "If you do, …" (red, green).
+     */
     public static CardEffect specializedTrigger(CardColor color) {
+        CardEffect then = specializedThenEffect(color);
+        boolean whenYouDo = color != CardColor.RED && color != CardColor.GREEN;
         return new MayEffect(
-                new SacrificePermanentThenEffect(
-                        anotherCreatureOrArtifact(), specializedThenEffect(color),
-                        "another creature or an artifact", false,
-                        color != CardColor.RED && color != CardColor.GREEN),
+                SequenceEffect.of(
+                        new SacrificePermanentsEffect(1, anotherCreatureOrArtifact(), Subjects.you()),
+                        new ConditionalEffect(HappenedThisWay.sacrificed(),
+                                whenYouDo ? new QueueReflexiveAbilityEffect(then) : then)),
                 "Sacrifice another creature or an artifact?");
     }
 

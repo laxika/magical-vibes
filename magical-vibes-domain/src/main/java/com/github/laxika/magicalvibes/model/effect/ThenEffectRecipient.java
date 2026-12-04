@@ -1,8 +1,8 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 /**
- * Which player's "controller slot" the {@code thenEffect} of a exile-then or shuffle-then effect
- * ({@link ExileTargetPermanentThenEffect}, {@link ShuffleTargetPermanentIntoLibraryEffect}) acts on. The then-effect is resolved with its own
+ * Which player's "controller slot" the {@code thenEffect} of a shuffle-then effect
+ * ({@link ShuffleTargetPermanentIntoLibraryEffect}) acts on. The then-effect is resolved with its own
  * {@code CONTROLLER}-style recipient against an entry whose controller is chosen here, so no
  * then-effect needs its own "target permanent's controller" variant.
  */

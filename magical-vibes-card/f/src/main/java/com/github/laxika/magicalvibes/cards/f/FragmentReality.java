@@ -4,13 +4,12 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.effect.EventStat;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentThenEffect;
+import com.github.laxika.magicalvibes.model.amount.TargetManaValue;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaValueBound;
 import com.github.laxika.magicalvibes.model.effect.SeekLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.ThenEffectRecipient;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -37,16 +36,17 @@ public class FragmentReality extends Card {
                 new PermanentNotPredicate(new PermanentIsTokenPredicate()),
                 new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())));
 
+        // Its controller puts a random creature card with lesser mana value than the exiled permanent's (as it last
+        // existed on the battlefield) from their library onto the battlefield tapped.
         target(new PermanentPredicateTargetFilter(
                 targetPredicate,
                 "Target must be a nontoken artifact, creature, or enchantment an opponent controls"))
-                .addSpellEffect(new ExileTargetPermanentThenEffect(
-                        EventStat.MANA_VALUE,
-                        SeekLibraryEffect.randomWithoutSeeking(
+                .addSpellEffect(new ExileTargetPermanentEffect())
+                .addSpellEffect(SeekLibraryEffect.randomWithoutSeeking(
                                 new Fixed(1),
                                 new CardTypePredicate(CardType.CREATURE),
                                 LibrarySearchDestination.BATTLEFIELD_TAPPED,
-                                new ManaValueBound(new EventValue(), false, -1)),
-                        ThenEffectRecipient.TARGET_CONTROLLER));
+                                new ManaValueBound(new TargetManaValue(), false, -1))
+                        .by(Subjects.controllerOf(Subjects.target())));
     }
 }

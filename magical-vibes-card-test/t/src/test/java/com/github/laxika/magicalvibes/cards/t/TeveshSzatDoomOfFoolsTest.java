@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.a.ActOfTreason;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.cards.y.YoshimaruEverFaithful;
 import com.github.laxika.magicalvibes.model.Card;
@@ -20,7 +21,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TeveshSzatDoomOfFools.class, YoshimaruEverFaithful.class, JaceBeleren.class, ActOfTreason.class})
+@CardUsed({TeveshSzatDoomOfFools.class, YoshimaruEverFaithful.class, JaceBeleren.class, ActOfTreason.class,
+        GrizzlyBears.class})
 class TeveshSzatDoomOfFoolsTest extends BaseCardTest {
 
     @Test
@@ -47,18 +49,19 @@ class TeveshSzatDoomOfFoolsTest extends BaseCardTest {
         Permanent tevesh = addReadyTevesh(player1);
         Permanent commander = addCreatureReady(player1, new YoshimaruEverFaithful());
         commander.setCommander(true);
+        Permanent other = addCreatureReady(player1, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new YoshimaruEverFaithful(), new YoshimaruEverFaithful(), new YoshimaruEverFaithful()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, commander.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(commander.getId()));
         harness.passBothPriorities();
 
         assertThat(tevesh.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 3);
-        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(commander);
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(commander).contains(other);
     }
 
     @Test
@@ -94,7 +97,6 @@ class TeveshSzatDoomOfFoolsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 2);
@@ -114,7 +116,6 @@ class TeveshSzatDoomOfFoolsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, jace.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(jace);

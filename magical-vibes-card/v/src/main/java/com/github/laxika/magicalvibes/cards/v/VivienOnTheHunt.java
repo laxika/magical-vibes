@@ -8,13 +8,15 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.amount.SacrificedPermanentManaValue;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentThenEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.ManaValueBound;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -32,14 +34,12 @@ public class VivienOnTheHunt extends Card {
         addActivatedAbility(new ActivatedAbility(
                 +2,
                 List.of(new MayEffect(
-                        new SacrificePermanentThenEffect(
-                                new PermanentIsCreaturePredicate(),
-                                new SearchLibraryEffect(new CardTypePredicate(CardType.CREATURE),
-                                        LibrarySearchDestination.BATTLEFIELD,
-                                        new ManaValueBound(new SacrificedPermanentManaValue(), true, 1)),
-                                "a creature",
-                                false,
-                                false),
+                        SequenceEffect.of(
+                                new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.you()),
+                                new ConditionalEffect(HappenedThisWay.sacrificed(),
+                                        new SearchLibraryEffect(new CardTypePredicate(CardType.CREATURE),
+                                                LibrarySearchDestination.BATTLEFIELD,
+                                                new ManaValueBound(AmountThisWay.sacrificedManaValue(), true, 1)))),
                         "Sacrifice a creature?")),
                 "+2: You may sacrifice a creature. If you do, search your library for a creature card "
                         + "with mana value equal to 1 plus the sacrificed creature's mana value, put it "

@@ -1182,7 +1182,7 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
         passToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, fodder.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
 
         assertMasteryAskedLibraryOrExile();
         harness.assertLife(player2, 20);
@@ -1213,7 +1213,7 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
         passToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, fodder.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
         harness.handleMayAbilityChosen(player2, false);
 
         assertMasteryAskedLibraryOrExile();

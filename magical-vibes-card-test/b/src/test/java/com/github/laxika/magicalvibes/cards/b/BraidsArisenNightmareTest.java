@@ -35,7 +35,7 @@ class BraidsArisenNightmareTest extends BaseCardTest {
 
         resolveTrigger();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, fodder.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, true);
@@ -58,7 +58,7 @@ class BraidsArisenNightmareTest extends BaseCardTest {
 
         resolveTrigger();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, fodder.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
         harness.handleMayAbilityChosen(player2, false);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
@@ -78,7 +78,7 @@ class BraidsArisenNightmareTest extends BaseCardTest {
 
         resolveTrigger();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, fodder.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
@@ -112,7 +112,7 @@ class BraidsArisenNightmareTest extends BaseCardTest {
 
         resolveTrigger();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, fodder.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
         harness.handleMayAbilityChosen(player2, true);
 
         harness.assertInGraveyard(player1, "Salvaged Manaworker");
@@ -131,7 +131,7 @@ class BraidsArisenNightmareTest extends BaseCardTest {
 
         resolveTrigger();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, fodder.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
         harness.handleMayAbilityChosen(player2, true);
 
         harness.assertInGraveyard(player2, "Nishoba Brawler");
@@ -150,7 +150,6 @@ class BraidsArisenNightmareTest extends BaseCardTest {
 
         resolveTrigger();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, braids.getId());
         harness.handleMayAbilityChosen(player2, false);
 
         harness.assertInGraveyard(player1, "Braids, Arisen Nightmare");
@@ -182,7 +181,7 @@ class BraidsArisenNightmareTest extends BaseCardTest {
 
         resolveTrigger();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, fodder.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, true);
@@ -195,16 +194,16 @@ class BraidsArisenNightmareTest extends BaseCardTest {
     @Test
     @DisplayName("A permanent that cannot be sacrificed is excluded from the initial choice")
     void cannotChooseUnsacrificeablePermanent() {
+        harness.setHand(player1, List.of());
         Permanent braids = harness.addToBattlefieldAndReturn(player1, new BraidsArisenNightmare());
         Permanent rope = harness.addToBattlefieldAndReturn(player1, new HithlainRope());
 
         resolveTrigger();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        PendingInteraction.PermanentChoice choice =
-                (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
-        assertThat(choice.validPermanentIds()).contains(braids.getId()).doesNotContain(rope.getId());
+        // Braids is the only permanent that can be sacrificed, so she is sacrificed without a choice.
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(rope).doesNotContain(braids);
+        harness.assertInGraveyard(player1, "Braids, Arisen Nightmare");
     }
 
     @Test
@@ -218,7 +217,7 @@ class BraidsArisenNightmareTest extends BaseCardTest {
 
         resolveTrigger();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, fodder.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, true);
@@ -237,7 +236,7 @@ class BraidsArisenNightmareTest extends BaseCardTest {
 
         resolveTrigger();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, fodder.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
         harness.handleMayAbilityChosen(player2, true);
 
         harness.assertInGraveyard(player1, "Forest");
@@ -256,7 +255,7 @@ class BraidsArisenNightmareTest extends BaseCardTest {
 
         resolveTrigger();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, fodder.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
         harness.handleMayAbilityChosen(player2, true);
 
         harness.assertInGraveyard(player1, "Jaya, Fiery Negotiator");

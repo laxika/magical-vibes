@@ -1061,8 +1061,9 @@ or `GameData.forEachFaceUpSchemeSource` (a stable `Permanent` view of each face-
 battlefield) next to the battlefield scan. Wired today: spell cast (any/controller/opponent), scheme set
 in motion, another/ally permanent leaves the battlefield, creature/permanent deals damage to you, upkeep
 (own/each/opponent), end step (each/controller/opponent), beginning of combat (own/each/opponent). A
-new trigger an ongoing scheme needs must add the same scan. `SacrificeSelfEffect` and
-`SacrificePermanentThenEffect(PermanentIsSourcePermanentPredicate, ...)` abandon the scheme instead.
+new trigger an ongoing scheme needs must add the same scan. `SacrificeSelfEffect` abandons the scheme instead, as a
+`StepKind.ABANDON` step: "you may abandon this scheme. If you do" is `MayEffect(SequenceEffect.of(new
+SacrificeSelfEffect(), new ConditionalEffect(HappenedThisWay.abandoned(), X)))` (Reality Is Mine to Control).
 
 A spell's own effects are not a triggered ability: `addSpellEffect(e)` (or `target(f).addSpellEffect(e)`) adds them
 to its spell ability, which resolves with the instant or sorcery. Additional costs to cast it go in with

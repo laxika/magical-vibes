@@ -78,10 +78,8 @@ class DireFlailTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.PermanentChoice sacrificeChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(sacrificeChoice.validIds()).containsExactly(material.getId());
-        harness.handlePermanentChosen(player1, material.getId());
+        // The relic is the only artifact other than Dire Blunderbuss, so it is sacrificed unasked.
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(material).contains(blunderbuss);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -201,6 +199,7 @@ class DireFlailTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The attack trigger may sacrifice another Dire Blunderbuss but not the granting one")
     void attackTriggerAllowsSacrificingAnotherDireBlunderbuss() {
         Permanent blunderbuss = addTransformedBlunderbuss();
         Permanent creature = addCreatureReady(player1, new MineshaftSpider());
@@ -218,6 +217,7 @@ class DireFlailTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The reflexive damage uses the creature's power as it resolves")
     void reflexiveDamageUsesCreaturePowerWhenItResolves() {
         Permanent blunderbuss = addTransformedBlunderbuss();
         Permanent creature = addCreatureReady(player1, new MineshaftSpider());
@@ -228,7 +228,6 @@ class DireFlailTest extends BaseCardTest {
         declareAttackers(player1, List.of(1));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, material.getId());
         harness.handlePermanentChosen(player1, target.getId());
 
         assertThat(target.getMarkedDamage()).isZero();

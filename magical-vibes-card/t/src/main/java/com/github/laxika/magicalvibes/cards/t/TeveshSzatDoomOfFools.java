@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
-import com.github.laxika.magicalvibes.model.condition.SacrificedCardMatches;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -14,7 +13,9 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentThenEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsCommanderPredicate;
@@ -50,15 +51,14 @@ public class TeveshSzatDoomOfFools extends Card {
         addActivatedAbility(new ActivatedAbility(
                 +1,
                 List.of(new MayEffect(
-                        new SacrificePermanentThenEffect(
-                                SACRIFICE_FILTER,
-                                SequenceEffect.of(
+                        SequenceEffect.of(
+                                new SacrificePermanentsEffect(1, SACRIFICE_FILTER, Subjects.you()),
+                                new ConditionalEffect(HappenedThisWay.sacrificed(), SequenceEffect.of(
                                         new DrawCardEffect(2),
                                         new ConditionalEffect(
-                                                SacrificedCardMatches.permanent(
-                                                        new PermanentIsCommanderPredicate(), "a commander"),
-                                                new DrawCardEffect(1))),
-                                "another creature or planeswalker"),
+                                                HappenedThisWay.toA(StepKind.SACRIFICE,
+                                                        new PermanentIsCommanderPredicate()),
+                                                new DrawCardEffect(1))))),
                         "Sacrifice another creature or planeswalker?")),
                 "+1: You may sacrifice another creature or planeswalker. If you do, draw two cards, then draw another card if the sacrificed permanent was a commander."
         ));

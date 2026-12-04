@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -32,6 +33,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class WyllPactBoundDuelistTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Specializing discards the chosen card")
     void specializationDiscardsTheChosenCard() {
         Forest discard = new Forest();
         specialize(4, discard);
@@ -41,36 +43,42 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Discarding a white card specializes into Wyll of the Celestial Pact")
     void specializesIntoCelestialPact() {
         assertThat(specialize(0, new Plains()).getCard().getName())
                 .isEqualTo("Wyll of the Celestial Pact");
     }
 
     @Test
+    @DisplayName("Discarding a blue card specializes into Wyll of the Elder Pact")
     void specializesIntoElderPact() {
         assertThat(specialize(1, new Island()).getCard().getName())
                 .isEqualTo("Wyll of the Elder Pact");
     }
 
     @Test
+    @DisplayName("Discarding a black card specializes into Wyll of the Fiend Pact")
     void specializesIntoFiendPact() {
         assertThat(specialize(2, new Swamp()).getCard().getName())
                 .isEqualTo("Wyll of the Fiend Pact");
     }
 
     @Test
+    @DisplayName("Discarding a red card specializes into Wyll of the Blade Pact")
     void specializesIntoBladePact() {
         assertThat(specialize(3, new Mountain()).getCard().getName())
                 .isEqualTo("Wyll of the Blade Pact");
     }
 
     @Test
+    @DisplayName("Discarding a green card specializes into Wyll of the Fey Pact")
     void specializesIntoFeyPact() {
         assertThat(specialize(4, new Forest()).getCard().getName())
                 .isEqualTo("Wyll of the Fey Pact");
     }
 
     @Test
+    @DisplayName("Entering gains control of an opposing creature with mana value 4")
     void enteringStealsAnOpposingCreatureWithManaValueFour() {
         Permanent dragon = addCreatureReady(player2, new YoungRedDragon());
         harness.setHand(player1, List.of(new WyllPactBoundDuelist()));
@@ -92,6 +100,7 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Entering can't target a creature with mana value 5")
     void enteringCannotTargetCreatureWithManaValueFive() {
         Permanent dragon = addCreatureReady(player2, new YoungBlueDragon());
         harness.setHand(player1, List.of(new WyllPactBoundDuelist()));
@@ -103,6 +112,7 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Entering can't target your own creature")
     void enteringCannotTargetOwnCreature() {
         Permanent dragon = addCreatureReady(player1, new YoungRedDragon());
         harness.setHand(player1, List.of(new WyllPactBoundDuelist()));
@@ -114,11 +124,11 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Celestial Pact's reflexive ability can return the creature just sacrificed, with haste")
     void celestialPactCanReturnTheCreatureJustSacrificed() {
         Permanent dragon = addCreatureReady(player1, new YoungRedDragon());
         specialize(0, new Plains());
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, dragon.getId());
         harness.handleMultipleCardsChosen(player1, List.of(dragon.getCard().getId()));
         harness.passBothPriorities();
 
@@ -128,11 +138,11 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Celestial Pact's end-step sacrifice of a big creature is a delayed trigger that can be responded to")
     void celestialPactSacrificeUsesARespondableDelayedTrigger() {
         Permanent dragon = addCreatureReady(player1, new YoungRedDragon());
         specialize(0, new Plains());
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, dragon.getId());
         harness.handleMultipleCardsChosen(player1, List.of(dragon.getCard().getId()));
         harness.passBothPriorities();
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
@@ -145,11 +155,11 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Celestial Pact's haste persists past cleanup for a low mana value creature")
     void celestialPactHastePersistsPastCleanupForLowManaValueCreature() {
         Permanent slaad = addCreatureReady(player1, new GraySlaad());
         specialize(0, new Plains());
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, slaad.getId());
         harness.handleMultipleCardsChosen(player1, List.of(slaad.getCard().getId()));
         harness.passBothPriorities();
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
@@ -159,13 +169,13 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Elder Pact's reflexive ability returns an instant to hand")
     void elderPactReturnsAnInstantToHand() {
         Permanent dragon = addCreatureReady(player1, new YoungRedDragon());
         LightningBolt bolt = new LightningBolt();
         harness.setGraveyard(player1, List.of(bolt));
         specialize(1, new Island());
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, dragon.getId());
         harness.handleMultipleCardsChosen(player1, List.of(bolt.getId()));
         harness.passBothPriorities();
 
@@ -174,6 +184,7 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Fiend Pact draws three when the opponent doesn't pay 5 life")
     void fiendPactDrawsForControllerWhenOpponentDeclinesLifePayment() {
         Permanent dragon = addCreatureReady(player1, new YoungRedDragon());
         harness.setHand(player2, List.of());
@@ -181,7 +192,6 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Island(), new Plains()));
         specialize(2, new Swamp());
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, dragon.getId());
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, false);
@@ -192,6 +202,7 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Fiend Pact's opponent can pay 5 life to prevent the draw")
     void fiendPactOpponentCanPayFiveLifeToPreventDraw() {
         Permanent dragon = addCreatureReady(player1, new YoungRedDragon());
         harness.setHand(player2, List.of());
@@ -199,7 +210,6 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Island(), new Plains()));
         specialize(2, new Swamp());
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, dragon.getId());
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
@@ -209,12 +219,12 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Blade Pact untaps Wyll in the same resolution as the sacrifice")
     void bladePactUntapsDuringSameResolutionAsSacrifice() {
         Permanent dragon = addCreatureReady(player1, new YoungRedDragon());
         Permanent wyll = specialize(3, new Mountain());
         wyll.tap();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, dragon.getId());
 
         assertThat(wyll.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -224,11 +234,11 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Fey Pact boosts Wyll in the same resolution as the sacrifice")
     void feyPactBoostsDuringSameResolutionAsSacrifice() {
         Permanent dragon = addCreatureReady(player1, new YoungRedDragon());
         Permanent wyll = specialize(4, new Forest());
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, dragon.getId());
 
         assertThat(gqs.getEffectivePower(gd, wyll)).isEqualTo(8);
         assertThat(gqs.getEffectiveToughness(gd, wyll)).isEqualTo(8);
@@ -237,6 +247,7 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining Fey Pact's sacrifice doesn't boost Wyll")
     void decliningFeyPactSacrificeDoesNotBoost() {
         Permanent dragon = addCreatureReady(player1, new YoungRedDragon());
         Permanent wyll = specialize(4, new Forest());
@@ -249,6 +260,7 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Entering can gain control of a noncreature artifact")
     void enteringCanStealANoncreatureArtifact() {
         Permanent prism = harness.addToBattlefieldAndReturn(player2, new PropheticPrism());
         harness.setHand(player1, List.of(new WyllPactBoundDuelist()));
@@ -263,6 +275,7 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Specializing can discard a colored nonland card")
     void specializationCanDiscardAColoredNonlandCard() {
         YoungRedDragon discard = new YoungRedDragon();
         specialize(3, discard);
@@ -272,6 +285,7 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Specializing can't be activated during combat")
     void specializationCannotBeActivatedDuringCombat() {
         addCreatureReady(player1, new WyllPactBoundDuelist());
         harness.setHand(player1, List.of(new Forest()));
@@ -284,13 +298,13 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Elder Pact can sacrifice an artifact and return a sorcery to hand")
     void elderPactReturnsASorceryToHandAfterSacrificingAnArtifact() {
         Permanent prism = harness.addToBattlefieldAndReturn(player1, new PropheticPrism());
         ImprovisedWeaponry weaponry = new ImprovisedWeaponry();
         harness.setGraveyard(player1, List.of(weaponry));
         specialize(1, new Island());
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, prism.getId());
         harness.handleMultipleCardsChosen(player1, List.of(weaponry.getId()));
         harness.passBothPriorities();
 
@@ -299,6 +313,7 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A specialized Wyll that is an artifact can sacrifice itself")
     void specializedWyllCanSacrificeItselfIfItIsAnArtifact() {
         Permanent wyll = addCreatureReady(player1, new WyllPactBoundDuelist());
         harness.addToBattlefield(player1, new LiquimetalCoating());
@@ -308,7 +323,7 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
         harness.passBothPriorities();
         specialize(wyll, 4, new Forest());
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, wyll.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(wyll.getId()));
 
         harness.assertNotOnBattlefield(player1, "Wyll of the Fey Pact");
         harness.assertInGraveyard(player1, "Wyll of the Fey Pact");

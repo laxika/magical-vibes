@@ -105,7 +105,7 @@ public class ExileTargetPermanentUntilSourceLeavesEffectHandler implements Norma
                     gameData.id, entry.getCard().getName(), card.getName());
 
             if (!card.isToken() && sourcePermanent != null) {
-                // CR 712.21: a melded permanent leaving the battlefield puts both of its cards into the
+                // CR 713.8: a melded permanent leaving the battlefield puts both of its cards into the
                 // zone, so each card that left returns separately.
                 for (Card leavingCard : leavingCards) {
                     gameData.addExileReturnOnPermanentLeave(sourcePermanentId,

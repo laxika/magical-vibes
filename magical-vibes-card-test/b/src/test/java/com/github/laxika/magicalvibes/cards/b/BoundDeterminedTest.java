@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,8 +24,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class BoundDeterminedTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Bound returns up to as many cards as the sacrificed creature had colors and exiles itself")
     void boundReturnsUpToTheSacrificedCreaturesColorCountAndExilesItself() {
-        Permanent swallower = harness.addToBattlefieldAndReturn(player1, new SimicSkySwallower());
+        harness.addToBattlefield(player1, new SimicSkySwallower());
         Card cytoshape = new Cytoshape();
         Card wreckingBall = new WreckingBall();
         Card voidslime = new Voidslime();
@@ -38,7 +40,6 @@ class BoundDeterminedTest extends BaseCardTest {
 
         harness.castModalInstant(player1, 0, 0, List.of());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, swallower.getId());
 
         harness.handleGraveyardCardChosen(player1, 0);
         harness.handleGraveyardCardChosen(player1, 0);
@@ -53,8 +54,9 @@ class BoundDeterminedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Bound may return fewer cards than the sacrificed creature's color count")
     void boundCanReturnFewerCardsThanTheSacrificedCreaturesColorCount() {
-        Permanent swallower = harness.addToBattlefieldAndReturn(player1, new SimicSkySwallower());
+        harness.addToBattlefield(player1, new SimicSkySwallower());
         Card cytoshape = new Cytoshape();
         Card wreckingBall = new WreckingBall();
         harness.setGraveyard(player1, List.of(cytoshape, wreckingBall));
@@ -67,7 +69,6 @@ class BoundDeterminedTest extends BaseCardTest {
 
         harness.castModalInstant(player1, 0, 0, List.of());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, swallower.getId());
 
         harness.handleGraveyardCardChosen(player1, 0);
         harness.handleGraveyardCardChosen(player1, -1);
@@ -81,6 +82,32 @@ class BoundDeterminedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("X is the color count of the creature chosen to be sacrificed, as it last existed")
+    void boundCountsTheColorsOfTheChosenCreature() {
+        Permanent initiate = harness.addToBattlefieldAndReturn(player1, new SimicInitiate());
+        initiate.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        harness.addToBattlefield(player1, new SimicSkySwallower());
+        Card cytoshape = new Cytoshape();
+        Card wreckingBall = new WreckingBall();
+        harness.setGraveyard(player1, List.of(cytoshape, wreckingBall));
+        BoundDetermined bound = new BoundDetermined();
+        harness.setHand(player1, List.of(bound));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castModalInstant(player1, 0, 0, List.of());
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, initiate.getId());
+        harness.handleGraveyardCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(cytoshape);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertOnBattlefield(player1, "Simic Sky Swallower");
+    }
+
+    @Test
+    @DisplayName("Bound exiles itself when there is no creature to sacrifice")
     void boundExilesItselfWhenThereIsNoCreatureToSacrifice() {
         BoundDetermined bound = new BoundDetermined();
         harness.setHand(player1, List.of(bound));
@@ -97,6 +124,7 @@ class BoundDeterminedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Determined draws a card and makes later spells uncounterable")
     void determinedDrawsAndMakesLaterSpellsUncounterable() {
         Cytoshape drawn = new Cytoshape();
         harness.setLibrary(player1, List.of(drawn));
@@ -129,6 +157,7 @@ class BoundDeterminedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Bound can return the creature it just sacrificed")
     void boundCanReturnTheCreatureItJustSacrificed() {
         SimicInitiate initiate = new SimicInitiate();
         Permanent creature = harness.addToBattlefieldAndReturn(player1, initiate);
@@ -141,7 +170,6 @@ class BoundDeterminedTest extends BaseCardTest {
 
         harness.castModalInstant(player1, 0, 0, List.of());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, creature.getId());
         harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(initiate);
@@ -151,8 +179,9 @@ class BoundDeterminedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Bound may return no cards after sacrificing a multicolored creature")
     void boundCanReturnZeroCardsAfterSacrificingAMulticoloredCreature() {
-        Permanent creature = harness.addToBattlefieldAndReturn(player1, new SimicSkySwallower());
+        harness.addToBattlefield(player1, new SimicSkySwallower());
         Cytoshape card = new Cytoshape();
         harness.setGraveyard(player1, List.of(card));
         BoundDetermined bound = new BoundDetermined();
@@ -163,7 +192,6 @@ class BoundDeterminedTest extends BaseCardTest {
 
         harness.castModalInstant(player1, 0, 0, List.of());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, creature.getId());
         harness.handleGraveyardCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -173,6 +201,7 @@ class BoundDeterminedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Determined itself can be countered before it resolves")
     void determinedCanBeCounteredBeforeItResolves() {
         BoundDetermined determined = new BoundDetermined();
         Cytoshape card = new Cytoshape();
@@ -196,6 +225,7 @@ class BoundDeterminedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Determined protects a spell already on the stack")
     void determinedProtectsASpellAlreadyOnTheStack() {
         SimicInitiate initiate = new SimicInitiate();
         BoundDetermined determined = new BoundDetermined();

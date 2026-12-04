@@ -11,6 +11,10 @@ import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.r.RestInPeace;
+import com.github.laxika.magicalvibes.model.amount.TargetManaValue;
+import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
+import com.github.laxika.magicalvibes.cards.r.RealityIsMineToControl;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.effect.ManifestDreadEffect;
@@ -86,7 +90,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * primitives the way a real card's text reads, without the card's own fused effect.
  */
 @CardUsed({GrizzlyBears.class, HillGiant.class, Forest.class, GloriousAnthem.class, DarksteelMyr.class,
-        BonecrusherGiant.class, DelverOfSecrets.class, RestInPeace.class})
+        BonecrusherGiant.class, DelverOfSecrets.class, RestInPeace.class, RealityIsMineToControl.class})
 class StepResultsTest extends BaseCardTest {
 
     @BeforeEach
@@ -774,6 +778,21 @@ class StepResultsTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Bound: \"where X is the number of colors that creature was\" reads the sacrificed creature as it last existed")
+        void readsTheSacrificedCreaturesColors() {
+            harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            harness.setLife(player1, 10);
+
+            resolve(player1, null, null,
+                    new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.you()),
+                    new GainLifeEffect(AmountThisWay.sacrificedColors()));
+
+            harness.assertLife(player1, 11);
+            assertThatThrownBy(() -> new AmountThisWay(StepKind.EXILE, AmountThisWay.Stat.COLORS))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
         @DisplayName("With no creature to sacrifice, the \"if you do\" step does nothing")
         void nothingToSacrifice() {
             harness.setLibrary(player1, List.of(new Forest()));
@@ -1134,6 +1153,35 @@ class StepResultsTest extends BaseCardTest {
             harness.handlePermanentChosen(player1, bears.getId());
             harness.assertInHand(player1, "Grizzly Bears");
         }
+
+        @Test
+        @DisplayName("Paradoxical Outcome: \"draw a card for each card returned to your hand this way\" counts only your own cards")
+        void countsOnlyTheCardsReturnedToYourHand() {
+            Permanent own = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent opponents = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+
+            StackEntry entry = resolve(player1, opponents.getId(), null, ReturnToHandEffect.target(),
+                    new DrawCardEffect(AmountThisWay.cardsReturnedToYourHand()));
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.RETURN).amount()).isEqualTo(1);
+            assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+
+            resolve(player1, own.getId(), null, ReturnToHandEffect.target(),
+                    new DrawCardEffect(AmountThisWay.cardsReturnedToYourHand()));
+
+            assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
+                    .containsExactlyInAnyOrder("Grizzly Bears", "Forest");
+        }
+
+        @Test
+        @DisplayName("Only a return step's count is read as the cards returned to your hand")
+        void returnedToYourHandIsACountOfAReturnStep() {
+            assertThatThrownBy(() -> new AmountThisWay(StepKind.RETURN, AmountThisWay.Stat.TOUGHNESS, null, true))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new AmountThisWay(StepKind.DRAW, AmountThisWay.Stat.AMOUNT, null, true))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
     }
 
     @Nested
@@ -1151,6 +1199,38 @@ class StepResultsTest extends BaseCardTest {
 
             assertThat(entry.getResolutionResults().outcome(StepKind.CREATE_TOKEN).amount()).isEqualTo(1);
             assertThat(ranger.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Excise the Imperfect: \"its controller incubates X\" creates the token with X counters for the exiled permanent's controller")
+        void xCounterTokenIsCreatedForThePlayerItsControllerNames() {
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+            CreateTokenEffect incubator = new CreateTokenEffect("Incubator", 0, 0, null, List.of(), Set.of(),
+                    Set.of(CardType.ARTIFACT));
+
+            resolve(player1, giant.getId(), null, new ExileTargetPermanentEffect(),
+                    new CreateXTokenWithXCountersEffect(incubator.forController(Subjects.controllerOf(Subjects.target())),
+                            new TargetManaValue(), CounterType.PLUS_ONE_PLUS_ONE, true));
+
+            assertThat(findPermanents(player1, "Incubator")).isEmpty();
+            assertThat(findPermanent(player2, "Incubator").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                    .isEqualTo(4);
+        }
+
+        @Test
+        @DisplayName("X counters put on after creation also go on the token of the player the token controller names")
+        void xCountersPutAfterCreationFollowTheTokenController() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            CreateTokenEffect construct = new CreateTokenEffect("Construct", 0, 0, null, List.of(), Set.of(),
+                    Set.of(CardType.ARTIFACT));
+
+            resolve(player1, bears.getId(), null,
+                    new CreateXTokenWithXCountersEffect(construct.forController(Subjects.controllerOf(Subjects.target())),
+                            new Fixed(3), CounterType.PLUS_ONE_PLUS_ONE));
+
+            assertThat(findPermanents(player1, "Construct")).isEmpty();
+            assertThat(findPermanent(player2, "Construct").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                    .isEqualTo(3);
         }
     }
 
@@ -1489,6 +1569,31 @@ class StepResultsTest extends BaseCardTest {
                     new ConditionalEffect(VoteResult.anyVotes("No"), new GainLifeEffect(4)));
 
             assertThat(gd.getLife(player1.getId())).isEqualTo(21);
+        }
+    }
+
+    @Nested
+    @DisplayName("Abandon")
+    class Abandon {
+
+        @Test
+        @DisplayName("Reality Is Mine to Control: \"you may abandon this scheme. If you do\" reads the abandon, which a face-down scheme can't do")
+        void readsTheAbandon() {
+            RealityIsMineToControl scheme = new RealityIsMineToControl();
+            gd.playerCommandZones.get(player1.getId()).add(scheme);
+            harness.setLife(player1, 10);
+
+            StackEntry entry = resolveFor(scheme, new SacrificeSelfEffect(),
+                    ifDone(StepKind.ABANDON, new GainLifeEffect(3)));
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.ABANDON).objectIds())
+                    .containsExactly(scheme.getId());
+            assertThat(gd.faceDownCommandZoneCards).contains(scheme.getId());
+            harness.assertLife(player1, 13);
+
+            resolveFor(scheme, new SacrificeSelfEffect(), ifDone(StepKind.ABANDON, new GainLifeEffect(3)));
+
+            harness.assertLife(player1, 13);
         }
     }
 

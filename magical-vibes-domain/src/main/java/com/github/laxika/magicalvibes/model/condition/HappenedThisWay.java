@@ -240,6 +240,14 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
         return new HappenedThisWay(StepKind.FORAGE);
     }
 
+    /**
+     * "You may abandon this scheme. If you do" after the scheme's {@code SacrificeSelfEffect}: the scheme was abandoned
+     * (CR 701.33b), which it can't be once it is no longer face up (CR 701.33a).
+     */
+    public static HappenedThisWay abandoned() {
+        return new HappenedThisWay(StepKind.ABANDON);
+    }
+
     /** "Transform [convert] this. If you do / When you do" after a transform step: the source transformed. */
     public static HappenedThisWay transformed() {
         return new HappenedThisWay(StepKind.TRANSFORM);
@@ -296,6 +304,7 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
             case BEHOLD -> "beheld";
             case COLLECT_EVIDENCE -> "collected as evidence";
             case FORAGE -> "foraged";
+            case ABANDON -> "abandoned";
         };
     }
 }

@@ -467,8 +467,8 @@ back to raw card types and mis-handle an animated land (CR 613.1d). `ValidTarget
 `MayAbilityHandlerService` and `PermanentChoiceBattlefieldHandlerService` all take the adapter:
 `MayAbilityHandlerService` uses it for the one arm where a may-ability's `TargetSpec` is its only
 target restriction (see `agent-docs/TRIGGERED_ABILITY_TARGETS.md`), and
-`PermanentChoiceBattlefieldHandlerService` for the reflexive-trigger target of
-`SacrificePermanentThenEffect` (Sorin, Imperious Bloodlord).
+`PermanentChoiceBattlefieldHandlerService` for the reflexive-trigger target of a
+`PermanentChoiceContext.SacrificePermanentThen` choice.
 
 `TargetValidationService` is the exception that does NOT go through that adapter: injecting it would
 close the cycle `TargetValidationService → TargetPredicateEvaluationService → TargetLegalityService →

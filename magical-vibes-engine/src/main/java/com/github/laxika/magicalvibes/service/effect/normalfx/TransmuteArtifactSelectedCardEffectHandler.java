@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -23,12 +22,12 @@ public class TransmuteArtifactSelectedCardEffectHandler implements NormalEffectH
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         Card selectedCard = entry.getChosenObjectCard();
-        Permanent sacrificed = entry.getSacrificedPermanentSnapshot();
-        if (selectedCard == null || sacrificed == null) {
+        if (selectedCard == null) {
             return;
         }
 
-        int difference = gameData.manaValueOf(selectedCard) - gameData.manaValueOf(sacrificed.getCard());
+        int difference = gameData.manaValueOf(selectedCard)
+                - ((TransmuteArtifactSelectedCardEffect) effect).sacrificedManaValue();
         if (gameData.pendingEffectResolutionEntry == null) {
             return;
         }

@@ -23,7 +23,9 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentThenEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -46,6 +48,7 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityS
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -190,15 +193,17 @@ class EtbTriggerServiceTest {
     }
 
     @Test
+    @DisplayName("A \"when you do\" sacrifice ETB leaves its up-to-two target group to the reflexive ability")
     void reflexiveSacrificeEtbLeavesUpToTwoTargetGroupForReflexiveAbility() {
         Card creature = new Card();
         creature.setName("Reflexive Sacrifice Creature");
         creature.setType(CardType.CREATURE);
         creature.target(TargetFilters.creature(), 0, 2).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new MayEffect(
-                        new SacrificePermanentThenEffect(new PermanentIsCreaturePredicate(),
-                                new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE),
-                                "a creature"),
+                        SequenceEffect.of(
+                                new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.you()),
+                                new ConditionalEffect(HappenedThisWay.sacrificed(), new QueueReflexiveAbilityEffect(
+                                        new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE)))),
                         "Sacrifice a creature?"));
         gameData.playerBattlefields.get(controllerId).add(new Permanent(creature));
 

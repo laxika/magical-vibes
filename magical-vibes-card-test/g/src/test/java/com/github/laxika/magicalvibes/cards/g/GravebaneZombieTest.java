@@ -2428,7 +2428,7 @@ class GravebaneZombieTest extends BaseCardTest {
         Permanent zombie = harness.addToBattlefieldAndReturn(player2, new GravebaneZombie());
         resolveEndStepTriggers();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
 
         harness.handleMayAbilityChosen(player2, true);
 

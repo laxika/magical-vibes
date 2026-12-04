@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
 import com.github.laxika.magicalvibes.model.effect.AllowCastTargetCardFromGraveyardThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -300,6 +301,50 @@ class MayAbilityHandlerServiceTest {
 
         assertThat(gd.stack).isEmpty();
         verify(effectResolutionService, org.mockito.Mockito.never()).resolveNestedInParkedResolution(any(), any());
+    }
+
+    @Test
+    @DisplayName("Abandoning a face-up scheme in the command zone, its \"sacrifice this\", can be accepted")
+    void faceUpSchemeCanBeAbandoned() {
+        Card scheme = scheme();
+        gd.playerCommandZones.computeIfAbsent(PLAYER1_ID, id -> new ArrayList<>()).add(scheme);
+
+        acceptSchemeAbandon(scheme);
+
+        assertThat(gd.resolvedMayAccepted).isTrue();
+    }
+
+    @Test
+    @DisplayName("A scheme already face down can't be abandoned, so accepting its abandon is refused")
+    void faceDownSchemeCannotBeAbandoned() {
+        Card scheme = scheme();
+        gd.playerCommandZones.computeIfAbsent(PLAYER1_ID, id -> new ArrayList<>()).add(scheme);
+        gd.faceDownCommandZoneCards.add(scheme.getId());
+
+        acceptSchemeAbandon(scheme);
+
+        assertThat(gd.resolvedMayAccepted).isFalse();
+    }
+
+    private void acceptSchemeAbandon(Card scheme) {
+        CardEffect abandon = new SacrificeSelfEffect();
+        StackEntry pendingEntry = TestStackDoor.triggered(scheme, PLAYER1_ID, "Test Scheme's ability",
+                List.of(new MayEffect(abandon, "Abandon this scheme?")));
+        gd.pendingEffectResolutionEntry = pendingEntry;
+        gd.pendingEffectResolutionIndex = 0;
+        gd.resolvingMayEffectFromStack = true;
+        gd.pendingMayAbilities.add(new PendingMayAbility(scheme, PLAYER1_ID, List.of(abandon), "Abandon this scheme?"));
+        gd.interaction.beginInteraction(
+                new PendingInteraction.MayAbilityChoice(PLAYER1_ID, "Abandon this scheme?", null));
+
+        svc.handleMayAbilityChosen(gd, player1, true);
+    }
+
+    private static Card scheme() {
+        Card scheme = new Card();
+        scheme.setName("Test Scheme");
+        scheme.setType(CardType.SCHEME);
+        return scheme;
     }
 
     /**

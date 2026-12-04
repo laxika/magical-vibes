@@ -38,7 +38,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect
 import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
 import com.github.laxika.magicalvibes.model.effect.RollD6Effect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentThenEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.StateTriggerEffect;
@@ -1051,7 +1050,6 @@ public class Card {
             case MayEffect e -> bindEffectToTargetGroup(e.wrapped(), targetIndex);
             case com.github.laxika.magicalvibes.model.effect.TributeNotPaidEffect e ->
                     bindEffectToTargetGroup(e.wrapped(), targetIndex);
-            case SacrificePermanentThenEffect e -> bindEffectToTargetGroup(e.thenEffect(), targetIndex);
             case UnlessPaysEffect e -> {
                 bindEffectToTargetGroup(e.ifNotPaid(), targetIndex);
                 if (e.ifPaid() != null) bindEffectToTargetGroup(e.ifPaid(), targetIndex);

@@ -21,14 +21,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 class TransmuteArtifactTest extends BaseCardTest {
 
     @Test
+    @DisplayName("An artifact with lower mana value than the sacrificed one is put onto the battlefield")
     void putsArtifactWithLowerManaValueOntoBattlefield() {
         harness.addToBattlefield(player1, new Millstone());
-        Permanent sacrificed = findPermanent(player1, "Millstone");
         harness.setLibrary(player1, List.of(new Ornithopter()));
         castTransmuteArtifact();
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, sacrificed.getId());
         harness.handleCardChosen(player1, 0);
 
         harness.assertInGraveyard(player1, "Millstone");
@@ -36,15 +35,14 @@ class TransmuteArtifactTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Paying the difference puts a more expensive artifact onto the battlefield")
     void paysDifferenceToPutMoreExpensiveArtifactOntoBattlefield() {
         harness.addToBattlefield(player1, new Ornithopter());
-        Permanent sacrificed = findPermanent(player1, "Ornithopter");
         harness.setLibrary(player1, List.of(new Millstone()));
         castTransmuteArtifact();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, sacrificed.getId());
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -59,12 +57,10 @@ class TransmuteArtifactTest extends BaseCardTest {
     @DisplayName("With no mana source and an empty pool the difference can't be paid: nothing is asked and the more expensive artifact goes to its owner's graveyard")
     void declinesDifferencePaymentAndPutsMoreExpensiveArtifactIntoOwnersGraveyard() {
         harness.addToBattlefield(player1, new Ornithopter());
-        Permanent sacrificed = findPermanent(player1, "Ornithopter");
         harness.setLibrary(player1, List.of(new Millstone()));
         castTransmuteArtifact();
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, sacrificed.getId());
         harness.handleCardChosen(player1, 0);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
@@ -74,14 +70,13 @@ class TransmuteArtifactTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An artifact with equal mana value needs no payment")
     void equalManaValueNeedsNoPayment() {
         harness.addToBattlefield(player1, new Millstone());
-        Permanent sacrificed = findPermanent(player1, "Millstone");
         harness.setLibrary(player1, List.of(new Millstone()));
         castTransmuteArtifact();
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, sacrificed.getId());
         harness.handleCardChosen(player1, 0);
 
         harness.assertInGraveyard(player1, "Millstone");
@@ -91,6 +86,7 @@ class TransmuteArtifactTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no artifact to sacrifice nothing is searched for")
     void noArtifactToSacrificeDoesNotSearch() {
         Millstone libraryCard = new Millstone();
         harness.setLibrary(player1, List.of(libraryCard));
@@ -105,15 +101,14 @@ class TransmuteArtifactTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May fail to find an artifact after sacrificing")
     void mayFailToFindAfterSacrificing() {
         harness.addToBattlefield(player1, new Ornithopter());
-        Permanent sacrificed = findPermanent(player1, "Ornithopter");
         Millstone libraryCard = new Millstone();
         harness.setLibrary(player1, List.of(libraryCard));
         castTransmuteArtifact();
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, sacrificed.getId());
         harness.handleCardChosen(player1, -1);
 
         harness.assertInGraveyard(player1, "Ornithopter");
@@ -124,14 +119,13 @@ class TransmuteArtifactTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty library still sacrifices the artifact")
     void emptyLibraryStillSacrificesArtifact() {
         harness.addToBattlefield(player1, new Ornithopter());
-        Permanent sacrificed = findPermanent(player1, "Ornithopter");
         harness.setLibrary(player1, List.of());
         castTransmuteArtifact();
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, sacrificed.getId());
 
         harness.assertInGraveyard(player1, "Ornithopter");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -139,16 +133,15 @@ class TransmuteArtifactTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The found artifact stays in the library until the payment is decided")
     void selectedArtifactStaysInLibraryUntilPaymentIsDecided() {
         giveManaSource(player1);
         harness.addToBattlefield(player1, new Ornithopter());
-        Permanent sacrificed = findPermanent(player1, "Ornithopter");
         Millstone libraryCard = new Millstone();
         harness.setLibrary(player1, List.of(libraryCard));
         castTransmuteArtifact();
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, sacrificed.getId());
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -161,12 +154,10 @@ class TransmuteArtifactTest extends BaseCardTest {
     void cageDoesNotPreventFindingCreatureAndDecliningPayment() {
         harness.addToBattlefield(player2, new GrafdiggersCage());
         harness.addToBattlefield(player1, new Ornithopter());
-        Permanent sacrificed = findPermanent(player1, "Ornithopter");
         harness.setLibrary(player1, List.of(new Triskelion()));
         castTransmuteArtifact();
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, sacrificed.getId());
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
         harness.handleCardChosen(player1, 0);
@@ -178,15 +169,14 @@ class TransmuteArtifactTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A paid-for artifact creature's enters ability triggers")
     void paidArtifactCreatureTriggersItsEntersAbility() {
         harness.addToBattlefield(player1, new Ornithopter());
-        Permanent sacrificed = findPermanent(player1, "Ornithopter");
         harness.setLibrary(player1, List.of(new MyrBattlesphere()));
         castTransmuteArtifact();
         harness.addMana(player1, ManaColor.COLORLESS, 7);
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, sacrificed.getId());
         harness.handleCardChosen(player1, 0);
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
@@ -195,6 +185,25 @@ class TransmuteArtifactTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard().isToken())
                 .hasSize(4);
+    }
+
+    @Test
+    @DisplayName("The chosen artifact's mana value, as it last existed, is what the found card is compared to")
+    void comparesWithTheChosenSacrificedArtifact() {
+        harness.addToBattlefield(player1, new Ornithopter());
+        harness.addToBattlefield(player1, new Millstone());
+        Permanent millstone = findPermanent(player1, "Millstone");
+        harness.setLibrary(player1, List.of(new Millstone()));
+        castTransmuteArtifact();
+
+        harness.passBothPriorities();
+        harness.handleMultiplePermanentsChosen(player1, List.of(millstone.getId()));
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertOnBattlefield(player1, "Ornithopter");
+        harness.assertInGraveyard(player1, "Millstone");
+        harness.assertOnBattlefield(player1, "Millstone");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     private void castTransmuteArtifact() {

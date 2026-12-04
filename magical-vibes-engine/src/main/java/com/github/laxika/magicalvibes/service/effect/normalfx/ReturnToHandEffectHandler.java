@@ -92,7 +92,14 @@ public class ReturnToHandEffectHandler implements NormalEffectHandlerBean {
         List<MovedCard> moved = new ArrayList<>();
         List<LastKnownCardStats> lastKnown = new ArrayList<>();
         before.forEach((permanentId, permanent) -> {
+            // A melded permanent puts its two cards into the hand (CR 713.8), neither of them the card it showed.
             UUID ownerId = handOwners.get(permanent.getOriginalCard().getId());
+            if (ownerId == null) {
+                ownerId = leaving.getOrDefault(permanentId, List.of()).stream()
+                        .map(card -> handOwners.get(card.getId()))
+                        .filter(java.util.Objects::nonNull)
+                        .findFirst().orElse(null);
+            }
             if (ownerId != null && gameQueryService.findPermanentById(gameData, permanentId) == null) {
                 returned.add(permanentId);
                 owners.add(ownerId);

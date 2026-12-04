@@ -2,9 +2,9 @@ package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetPermanentsThenEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -25,7 +25,7 @@ public class ParadoxicalOutcome extends Card {
                         new PermanentNotPredicate(new PermanentIsLandPredicate()),
                         new PermanentNotPredicate(new PermanentIsTokenPredicate()))),
                 "Target must be a nonland, nontoken permanent you control"), 0, 99)
-                .addSpellEffect(ReturnTargetPermanentsThenEffect.countingCardsReturnedToYourHand(
-                        new DrawCardEffect(new EventValue())));
+                .addSpellEffect(ReturnToHandEffect.target())
+                .addSpellEffect(new DrawCardEffect(AmountThisWay.cardsReturnedToYourHand()));
     }
 }
