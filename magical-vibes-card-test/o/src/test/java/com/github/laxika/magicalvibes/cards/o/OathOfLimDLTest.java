@@ -45,7 +45,9 @@ class OathOfLimDLTest extends BaseCardTest {
 
         loseLife(2);
 
-        assertThat(gd.stack).isEmpty();
+        // The only stack object is the Oath trigger itself, still resolving while the discard is asked (CR 608.2n).
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getEntryType()).isEqualTo(StackEntryType.TRIGGERED_ABILITY));
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
@@ -61,6 +63,7 @@ class OathOfLimDLTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .filteredOn(c -> c.getName().equals("Forest")).hasSize(2);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
