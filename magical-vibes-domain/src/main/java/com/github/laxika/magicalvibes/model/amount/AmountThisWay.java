@@ -44,7 +44,9 @@ import java.util.Set;
  * this way, its controller draws a card" (Martyr's Cry).
  *
  * <p>A return to hand records each permanent as it last existed on the battlefield: "counters equal to that
- * creature's power" after "return another creature you control to its owner's hand" (First Responder, CR 608.2h).
+ * creature's power" after "return another creature you control to its owner's hand" (First Responder, CR 608.2h). A
+ * put onto the battlefield is read from each permanent it put there as it is now, one that isn't a creature having no
+ * power or toughness ({@link #returnedToughness()}, Vanish into Memory).
  *
  * <p>A card choice's {@link Stat#MANA_VALUE} ({@link #chosenManaValue()}) totals the chosen cards, each as it is now
  * wherever it went: a mana value doesn't change as a face-up card moves. A library search's
@@ -455,6 +457,15 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
     /** "The exiled card's toughness" after an exile step. */
     public static AmountThisWay exiledToughness() {
         return new AmountThisWay(StepKind.EXILE, Stat.TOUGHNESS);
+    }
+
+    /**
+     * "Discard cards equal to that creature's toughness" after "return that card to the battlefield": the toughness of
+     * what the most recent {@link StepKind#RETURN} step put onto the battlefield, as it is there now; one that didn't
+     * enter, or entered as a noncreature permanent, counts 0.
+     */
+    public static AmountThisWay returnedToughness() {
+        return new AmountThisWay(StepKind.RETURN, Stat.TOUGHNESS);
     }
 
     /**

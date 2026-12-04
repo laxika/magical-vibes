@@ -5,8 +5,12 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
+import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileEnchantedCreatureAndSelfReturnAtNextTurnDeclareAttackersEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -17,12 +21,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
-/** Resolves Meandered Towershell's delayed exile and attached return. */
+/**
+ * Resolves Meandered Towershell's exile of itself and the enchanted creature, and makes the delayed ability that returns
+ * them: an ordinary delayed ability about the exiled cards ({@code PendingExileReturns.returnAtNext}) whose effects put
+ * the creature onto the battlefield tapped and attacking (CR 508.4), then the Aura attached to it.
+ */
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -68,31 +75,22 @@ public class ExileEnchantedCreatureAndSelfReturnAtNextTurnDeclareAttackersEffect
             return;
         }
 
-        List<Card> returningAuras = aura == null ? List.of() : List.of(auraCards.getFirst());
-        Set<UUID> attachToCardIds = aura == null ? Set.of() : Set.of(auraCards.getFirst().getId());
-        PendingExileReturn pendingReturn = new PendingExileReturn(
-                enchantedCard,
-                enchantedControllerId,
-                true,
-                false,
-                TurnStep.DECLARE_ATTACKERS,
-                0,
-                returningAuras,
-                true,
-                false,
-                true,
-                false,
-                null,
-                null,
-                false,
-                false,
-                0,
-                attachToCardIds,
-                null,
-                0,
-                Map.of(),
-                false);
-        PendingExileReturns.scheduleAfterTurn(gameData, pendingReturn, gameData.turnNumber);
+        // "Return it to the battlefield under your control tapped and attacking at the beginning of the declare attackers
+        // step on your next turn, then return [this Aura] to the battlefield under its owner's control attached to that
+        // creature": one delayed ability about both cards. The Aura is the ability's own card (CardIsSelfPredicate); it
+        // stays in exile when that creature didn't return or can't be enchanted by it (CR 303.4g).
+        List<Card> exiled = new ArrayList<>(enchantedCards);
+        if (aura != null) {
+            exiled.addAll(auraCards);
+        }
+        PendingExileReturns.returnAtNext(gameData, enchantedControllerId, entry.getCard(), exiled,
+                StepTrigger.Moment.DECLARE_ATTACKERS, enchantedControllerId, gameData.turnNumber,
+                new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE,
+                        new CardNotPredicate(new CardIsSelfPredicate())))
+                        .underControlOf(Subjects.you())
+                        .enteringTappedAndAttacking(),
+                new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE, new CardIsSelfPredicate()))
+                        .attachedTo(Subjects.returnedThisResolution()));
 
         permanentRemovalService.removeOrphanedAuras(gameData);
         gameLogService.append(gameData, GameLog.cardThen(enchantedCard, aura == null

@@ -883,8 +883,10 @@ card's. Delayed graveyard returns use `CardIdSetPredicate` with entry versions.
   are made by `PermanentRemovalService` as the source leaves (`madeAbility` + `StackEntry.readStepResults`), their
   effects `PutCardsOntoBattlefieldEffect` / `PutCardsIntoHandEffect` over `cardsThisWay(EXILE)`. An "until [source]
   leaves" exile (Banishing Light) is no ability: its return is a one-shot effect right after the source leaves, with no
-  stack object (CR 610.3), done inline. The returns attacking and the toughness discard are still one
-  `ResolvePendingExileReturnEffect` (`PendingExileReturns.schedule`), attack choices made on resolution.
+  stack object (CR 610.3), done inline. A return "tapped and attacking" (Meandering Towershell, Noctis) is
+  `PutCardsOntoBattlefieldEffect.enteringTappedAndAttacking()`: the entry batch makes it attacking as it enters and its
+  controller chooses what it attacks (CR 508.4); Vanish into Memory's discard follows the put as
+  `DiscardEffect(AmountThisWay.returnedToughness(), you())`.
 - **Examples.** Earthbend (CR 701.66a): two durationless abilities about the land, one per zone, independent of its
   abilities; the named object keeps an old trigger from returning a later incarnation. An activation's delayed ability
   is the activator's (CR 603.7e): Giant Oyster's `DelayedDrawStepTriggerWhileSourceTapped` (read by `StepTriggerService`,

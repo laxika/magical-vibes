@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.ResolvePendingExileReturnEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetPlayerCommandersToCommandZoneEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
@@ -75,7 +74,7 @@ public final class DelayedPermanentMoves {
             return cards.getFirst();
         }
 
-        /** The put that returns the cards; {@code null} for an older engine-built exile return. */
+        /** The first put that returns the cards. */
         public PutCardsOntoBattlefieldEffect put() {
             return effects(ability).stream()
                     .filter(PutCardsOntoBattlefieldEffect.class::isInstance)
@@ -87,8 +86,7 @@ public final class DelayedPermanentMoves {
     /**
      * The returns of exiled cards the waiting delayed abilities will make, in the order the abilities were made: each
      * ability that puts the exiled cards it is about onto the battlefield ({@code PutCardsOntoBattlefieldEffect} over
-     * {@code Subjects.cardsThisWay(StepKind.EXILE)}) or resolves an older engine-built exile return, about at least one
-     * card still in exile.
+     * {@code Subjects.cardsThisWay(StepKind.EXILE)}), about at least one card still in exile.
      */
     public static List<WaitingExileReturn> waitingExileReturns(GameData gameData) {
         List<WaitingExileReturn> returns = new ArrayList<>();
@@ -101,12 +99,6 @@ public final class DelayedPermanentMoves {
                         .map(gameData::findExiledCard)
                         .filter(Objects::nonNull)
                         .forEach(exiled -> cards.add(exiled.card()));
-            }
-            for (CardEffect effect : effects) {
-                if (effect instanceof ResolvePendingExileReturnEffect resolve) {
-                    cards.add(resolve.pending().card());
-                    cards.addAll(resolve.pending().additionalCards());
-                }
             }
             if (!cards.isEmpty()) {
                 returns.add(new WaitingExileReturn(delayed, List.copyOf(cards)));

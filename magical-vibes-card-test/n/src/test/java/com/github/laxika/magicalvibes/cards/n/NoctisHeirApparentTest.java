@@ -71,6 +71,45 @@ class NoctisHeirApparentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Warp-Strike returns a stolen Noctis under its owner's control at its owner's declare attackers step")
+    void warpStrikeReturnsStolenNoctisToItsOwner() {
+        Permanent noctis = addCreatureReady(player2, new NoctisHeirApparent());
+        gd.stolenCreatures.put(noctis.getId(), player1.getId());
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.activateAbility(player2, 0, null, null);
+        harness.passBothPriorities();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(noctis.getCard());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+            harness.clearPriorityPassed();
+            harness.passBothPriorities();
+            resolveAllTriggers();
+        });
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(noctis.getCard());
+
+        harness.forceActivePlayer(player1);
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+            harness.clearPriorityPassed();
+            harness.passBothPriorities();
+            resolveAllTriggers();
+        });
+
+        Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().getId().equals(noctis.getCard().getId()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(returned.isTapped()).isTrue();
+        assertThat(returned.isAttacking()).isTrue();
+        assertThat(returned.getAttackTarget()).isEqualTo(player2.getId());
+        assertThat(gqs.hasCantBeBlocked(gd, returned)).isTrue();
+    }
+
+    @Test
     @DisplayName("A creature entering outside combat does not trigger the Equipment attachment")
     void doesNotTriggerOutsideCombat() {
         addCreatureReady(player1, new NoctisHeirApparent());

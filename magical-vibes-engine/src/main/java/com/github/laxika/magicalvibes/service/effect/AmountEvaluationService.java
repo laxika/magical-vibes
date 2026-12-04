@@ -1276,7 +1276,19 @@ public class AmountEvaluationService {
         }
         if (thisWay.kind() == StepKind.RETURN) {
             StepOutcome returned = results.outcome(StepKind.RETURN);
-            int total = exiledStat(gameData, entry, returned, thisWay.stat(), returned.objectIds());
+            int total = 0;
+            List<UUID> recorded = new ArrayList<>();
+            for (UUID id : returned.objectIds()) {
+                Permanent entered = thisWay.stat() == AmountThisWay.Stat.AMOUNT
+                        || returned.lastKnownPermanent(id).isPresent() || returned.lastKnownCard(id).isPresent()
+                        ? null : gameQueryService.findPermanentById(gameData, id);
+                if (entered == null) {
+                    recorded.add(id);
+                } else {
+                    total = SaturatingMath.add(total, enteredStat(gameData, entered, thisWay.stat()));
+                }
+            }
+            total = SaturatingMath.add(total, exiledStat(gameData, entry, returned, thisWay.stat(), recorded));
             return thisWay.negativeKept() ? total : Math.max(0, total);
         }
         boolean sacrifice = thisWay.kind() == StepKind.SACRIFICE;
@@ -1447,6 +1459,21 @@ public class AmountEvaluationService {
             total = SaturatingMath.add(total, value == null ? 0 : value);
         }
         return total;
+    }
+
+    /**
+     * The {@code stat} of a permanent a put step put onto the battlefield, as it is there now: "discard cards equal to
+     * that creature's toughness" after it returns. One that isn't a creature has no power or toughness (0).
+     */
+    private int enteredStat(GameData gameData, Permanent permanent, AmountThisWay.Stat stat) {
+        return switch (stat) {
+            case POWER -> gameQueryService.isCreature(gameData, permanent)
+                    ? gameQueryService.getEffectivePower(gameData, permanent) : 0;
+            case TOUGHNESS -> gameQueryService.isCreature(gameData, permanent)
+                    ? gameQueryService.getEffectiveToughness(gameData, permanent) : 0;
+            case MANA_VALUE -> gameData.manaValueOf(permanent.getCard());
+            case AMOUNT, DIED, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN -> 0;
+        };
     }
 
     /** The permanents an exile step exiled that {@code playerId} controlled as they left (CR 608.2h). */

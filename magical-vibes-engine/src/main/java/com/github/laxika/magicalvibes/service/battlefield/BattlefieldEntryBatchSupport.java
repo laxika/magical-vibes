@@ -25,13 +25,16 @@ import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseAttackTargetsForCreatedTokensEffectHandler;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -75,6 +78,9 @@ public class BattlefieldEntryBatchSupport {
     @Autowired
     @Lazy
     private CardRevealService cardRevealService;
+    @Autowired
+    @Lazy
+    private ChooseAttackTargetsForCreatedTokensEffectHandler attackTargetChooser;
 
     public void begin(GameData gameData, List<BattlefieldEntryCard> cards) {
         begin(gameData, cards, List.of());
@@ -384,6 +390,23 @@ public class BattlefieldEntryBatchSupport {
             gameData.simultaneousCreatureEntryTriggers.clear();
         }
         askAsEntersChoicesInTurn(gameData, entered, alreadyCollectingEntries);
+        chooseEnteredAttackTargets(gameData, entered);
+    }
+
+    /**
+     * Has the controller of each member that entered attacking choose what it attacks (CR 508.4): now, or, while
+     * another choice of the batch is open, in a step after the effect that put it there.
+     */
+    private void chooseEnteredAttackTargets(GameData gameData, List<Permanent> entered) {
+        Map<UUID, List<UUID>> attackingByController = new LinkedHashMap<>();
+        for (Permanent permanent : entered) {
+            UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
+            if (controllerId != null && permanent.isAttacking() && permanent.getAttackTarget() == null) {
+                attackingByController.computeIfAbsent(controllerId, id -> new ArrayList<>()).add(permanent.getId());
+            }
+        }
+        attackingByController.forEach((controllerId, permanentIds) ->
+                attackTargetChooser.enteredAttacking(gameData, controllerId, permanentIds));
     }
 
     /**
@@ -480,6 +503,11 @@ public class BattlefieldEntryBatchSupport {
         }
         if (as.tappedIf() != null && entersAs(gameData, permanent, controllerId, as.tappedIf())) {
             permanent.tap();
+        }
+        // Only a creature entering under the attacking player's control is attacking (CR 506.3a, 506.3b).
+        if (as.attacking() && controllerId.equals(gameData.activePlayerId) && gameData.currentStep != null
+                && gameData.currentStep.isCombatPhase() && entersAs(gameData, permanent, controllerId, CardType.CREATURE)) {
+            permanent.enterAttacking(true);
         }
         for (PutCardsOntoBattlefieldEffect.EntryCounter counter : as.entryCounters()) {
             if (counter.count() <= 0 || counter.ifEntersAs() != null

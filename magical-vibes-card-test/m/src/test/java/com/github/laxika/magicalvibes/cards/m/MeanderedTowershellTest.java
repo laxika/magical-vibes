@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -15,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({MeanderedTowershell.class, GrizzlyBears.class, Naturalize.class})
+@CardUsed({MeanderedTowershell.class, GrizzlyBears.class, Naturalize.class, Clone.class})
 class MeanderedTowershellTest extends BaseCardTest {
 
     @Test
@@ -80,6 +81,48 @@ class MeanderedTowershellTest extends BaseCardTest {
         assertThat(returnedAura.isAttacking()).isFalse();
         assertThat(gqs.hasKeyword(gd, returnedBears, Keyword.ISLANDWALK)).isTrue();
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A returning Clone's copy choice comes first, then the Aura returns attached to it")
+    void auraReturnsAfterTheCreaturesCopyChoice() {
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+        Permanent clone = gd.playerBattlefields.get(player1.getId()).getFirst();
+        clone.setSummoningSick(false);
+        Permanent aura = castAuraOn(clone);
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(clone.getOriginalCard(), aura.getCard());
+        addCreatureReady(player1, new GrizzlyBears());
+
+        gd.turnNumber++;
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+        harness.clearPriorityPassed();
+        harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            gs.declareAttackers(gd, player1, List.of());
+            resolveAllTriggers();
+            harness.handleMayAbilityChosen(player1, true);
+            harness.handlePermanentChosen(player1, bears.getId());
+            resolveAllTriggers();
+        });
+
+        Permanent returnedClone = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getOriginalCard().getId().equals(clone.getOriginalCard().getId()))
+                .findFirst()
+                .orElseThrow();
+        Permanent returnedAura = findPermanent(player1, "Meandered Towershell");
+        assertThat(returnedClone.getCard().getName()).isEqualTo("Grizzly Bears");
+        assertThat(returnedClone.isTapped()).isTrue();
+        assertThat(returnedClone.isAttacking()).isTrue();
+        assertThat(returnedClone.getAttackTarget()).isEqualTo(player2.getId());
+        assertThat(returnedAura.getAttachedTo()).isEqualTo(returnedClone.getId());
     }
 
     @Test

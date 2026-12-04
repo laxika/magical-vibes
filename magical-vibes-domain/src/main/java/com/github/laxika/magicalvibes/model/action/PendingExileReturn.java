@@ -300,22 +300,9 @@ public record PendingExileReturn(
                 null, null, false);
     }
 
-    public static PendingExileReturn forNextControllerDeclareAttackers(
-            Card card, UUID controllerId, List<Card> additionalCards, boolean returnCantBeBlocked) {
-        return new PendingExileReturn(card, controllerId, true, false, TurnStep.DECLARE_ATTACKERS, 0,
-                additionalCards, true, false, true, false, null, null, false, false, 0,
-                Set.of(), null, 0, Map.of(), false, returnCantBeBlocked);
-    }
-
     public static PendingExileReturn toGraveyard(Card card, UUID ownerId) {
         return new PendingExileReturn(card, ownerId, false, false, TurnStep.END_STEP, 0, List.of(),
                 false, false, false, true, null, null, false);
-    }
-
-    public static PendingExileReturn forControllerNextUpkeepWithToughnessDiscard(
-            Card card, UUID ownerId, UUID timingControllerId, Card sourceCard, List<Card> additionalCards) {
-        return new PendingExileReturn(card, ownerId, false, false, TurnStep.UPKEEP, 0, additionalCards,
-                true, false, false, false, timingControllerId, sourceCard, true);
     }
 
     public static PendingExileReturn withCountersOnReturn(

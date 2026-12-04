@@ -269,8 +269,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `ChooseCardTypeAtResolutionEffect.oneOf(types)` offers only those card types ("choose creature or land").
 - `PutCardsOntoBattlefieldEffect` (run R2): "return this card / it to the battlefield" over `sourceObjectCard()` (a copy returns its
   copying card), "that card" over `triggeringCards()`; `withCounters(kind, DynamicAmount)` worked out once before any card moves (CR 608.2h); `withEntryCounter(kind, n, ifEntersAs)` for "an additional
-  +1/+1 counter if it enters as a creature" or several kinds, `enteringTappedIf(LAND)` for "if a land enters this way, it enters tapped";
-  a later step names the returned permanent with `returnedThisResolution()`.
+  +1/+1 counter if it enters as a creature" or several kinds, `enteringTappedIf(LAND)` for "if a land enters this way, it enters tapped",
+  `enteringTappedAndAttacking()` for "tapped and attacking" (its controller chooses what it attacks as it enters, CR 508.4);
+  a later step names the returned permanent with `returnedThisResolution()` and reads its toughness on the battlefield with
+  `AmountThisWay.returnedToughness()` ("if you do, discard cards equal to that creature's toughness").
 - `DrawCardEffect` (run D): `eachEvaluatedFor(amount, players)` reads each drawing player's own number, all fixed before the first draw
   (CR 608.2h), APNAP (CR 101.4). The AI asks `AiUtils.drawRecipients(draw)` / `drawsForController(effect)` who draws (controller,
   opponents, each player, a target, other); only the controller's draw is its card advantage, an opponents' draw a cost.

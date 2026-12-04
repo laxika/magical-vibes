@@ -34,7 +34,7 @@ public class NoctisHeirApparent extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{3}",
-                List.of(new ExileSelfReturnAtNextTurnDeclareAttackersEffect(true)),
+                List.of(ExileSelfReturnAtNextTurnDeclareAttackersEffect.warpStrike()),
                 "{3}: Exile Noctis. Return it to the battlefield under its owner's control tapped and attacking at the beginning of that player's next declare attackers step. It can't be blocked that combat."));
     }
 }

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.cards.f.FrostwebSpider;
+import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredIsland;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({VanishIntoMemory.class, FrostwebSpider.class, SnowCoveredIsland.class})
+@CardUsed({VanishIntoMemory.class, FrostwebSpider.class, SnowCoveredIsland.class, GloriousAnthem.class})
 class VanishIntoMemoryTest extends BaseCardTest {
 
     @Test
@@ -51,6 +52,30 @@ class VanishIntoMemoryTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Frostweb Spider");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
+    }
+
+    @Test
+    @DisplayName("Discards cards equal to the toughness the creature has on the battlefield as it returns")
+    void discardsTheToughnessItHasAsItReturns() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new FrostwebSpider());
+        harness.setHand(player1, List.of(new VanishIntoMemory(), new SnowCoveredIsland(), new SnowCoveredIsland(),
+                new SnowCoveredIsland(), new SnowCoveredIsland(), new SnowCoveredIsland()));
+        addVanishMana();
+
+        harness.castInstant(player1, 0, target.getId());
+        harness.passBothPriorities();
+        harness.addToBattlefield(player2, new GloriousAnthem());
+
+        harness.withAutoStop(TurnStep.UPKEEP, () -> {
+            advanceToUpkeep(player1);
+            harness.passBothPriorities();
+            harness.assertOnBattlefield(player2, "Frostweb Spider");
+            for (int i = 0; i < 4; i++) {
+                harness.handleCardChosen(player1, 0);
+            }
+            assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        });
     }
 
     @Test
