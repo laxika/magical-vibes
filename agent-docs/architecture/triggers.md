@@ -877,15 +877,20 @@ card's. Delayed graveyard returns use `CardIdSetPredicate` with entry versions.
   controller, step, effects and resolution), moved as one event. A flicker's timed return ("return those cards at the beginning of the next end step", Obzedat's
   upkeep return) is `PendingExileReturns.returnAtNext`: an ordinary delayed ability about the exiled cards, each bound to
   its exile stay, whose effect is `PutCardsOntoBattlefieldEffect(cardsThisWay(EXILE))` with its options, so a card that
-  left exile doesn't return (CR 603.7c, 400.7). The other delayed exile returns (returning attacking, the toughness
-  discard, the until-leaves returns) are still one `ResolvePendingExileReturnEffect` (`PendingExileReturns.schedule`),
-  attack and enchant choices made on resolution.
+  left exile doesn't return (CR 603.7c, 400.7). `PendingExileReturns.exiledNow` binds the cards; the until-leaves family
+  uses it too: the "when this leaves the battlefield, return the exiled card" ability of a two-ability exiler (Oblivion
+  Ring, Fiend Hunter, Tidehollow Sculler, champion, Parallax Wave, Wall of Nets, behold) and Lucius's haunt return
+  are made by `PermanentRemovalService` as the source leaves (`madeAbility` + `StackEntry.readStepResults`), their
+  effects `PutCardsOntoBattlefieldEffect` / `PutCardsIntoHandEffect` over `cardsThisWay(EXILE)`. An "until [source]
+  leaves" exile (Banishing Light) is no ability: its return is a one-shot effect right after the source leaves, with no
+  stack object (CR 610.3), done inline. The returns attacking and the toughness discard are still one
+  `ResolvePendingExileReturnEffect` (`PendingExileReturns.schedule`), attack choices made on resolution.
 - **Examples.** Earthbend (CR 701.66a): two durationless abilities about the land, one per zone, independent of its
   abilities; the named object keeps an old trigger from returning a later incarnation. An activation's delayed ability
   is the activator's (CR 603.7e): Giant Oyster's `DelayedDrawStepTriggerWhileSourceTapped` (read by `StepTriggerService`,
   ended when the source untaps or leaves) and its untaps-or-leaves ability per resolution (`RegisterDelayedEventTriggerEffect.about…`,
-  the creature as its triggering permanent; Tawnos's Coffin uses
-  `ResolvePendingExileReturnEffect`). Cyclopean Tomb's linked lands live in
+  the creature as its triggering permanent; Tawnos's Coffin's is an ability about the source bound to the exiled cards'
+  stays, `PutCardsOntoBattlefieldEffect` for the creature and another attaching its Auras to `returnedThisResolution()`). Cyclopean Tomb's linked lands live in
   its effect (`GameData.markCyclopeanTombLandRemoved` / `trackCyclopeanTombLands`).
 
 ## Reflexive abilities and abilities a resolution makes

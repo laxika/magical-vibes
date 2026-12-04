@@ -29,8 +29,9 @@ import java.util.UUID;
  * <p>{@link #returnAtNext} makes an ordinary delayed ability about the exiled cards, each bound to the exile it is in
  * as the ability is made, whose effects read them as {@code Subjects.cardsThisWay(StepKind.EXILE)}
  * ({@code PutCardsOntoBattlefieldEffect} over them): a card that has left that exile is a new object the ability
- * doesn't return (CR 603.7c, 400.7). {@link #schedule} is the older payload the returns with options that verb lacks
- * (returning attacking, the toughness discard, Auras attached to the returning creature) still use.
+ * doesn't return (CR 603.7c, 400.7); {@link #exiledNow} binds them, also for the until-leaves return abilities.
+ * {@link #schedule} is the older payload the returns with options that verb lacks (returning attacking, the toughness
+ * discard) still use.
  */
 public final class PendingExileReturns {
 
@@ -48,19 +49,12 @@ public final class PendingExileReturns {
     public static void returnAtNext(GameData gameData, UUID controllerId, Card sourceCard, List<Card> cards,
                                     StepTrigger.Moment moment, UUID timingPlayerId, int afterTurn,
                                     CardEffect... effects) {
-        List<UUID> exiledIds = cards.stream()
-                .map(Card::getId)
-                .filter(id -> gameData.findExiledCard(id) != null)
-                .distinct()
-                .toList();
-        if (exiledIds.isEmpty()) {
+        ResolutionResults exiled = exiledNow(gameData, cards);
+        if (exiled == null) {
             return;
         }
-        List<MovedCard> bound = exiledIds.stream()
-                .map(id -> gameData.boundToStay(new MovedCard(id, id, Zone.EXILE, null)))
-                .toList();
-        DelayedReferents referents = DelayedReferents.cards(exiledIds).withStepResults(ResolutionResults.EMPTY
-                .withOutcome(StepKind.EXILE, StepOutcome.ofObjects(exiledIds, List.of(), bound)));
+        DelayedReferents referents = DelayedReferents.cards(exiled.outcome(StepKind.EXILE).objectIds())
+                .withStepResults(exiled);
         if (afterTurn >= 0) {
             referents = referents.afterTurn(afterTurn);
         }
@@ -77,6 +71,27 @@ public final class PendingExileReturns {
         gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(controllerId,
                 sourceCard, new TriggeredAbility(new StepTrigger(moment, player), effects), null, null,
                 timedPlayerId, referents));
+    }
+
+    /**
+     * What an ability about the exiled {@code cards} reads as {@code Subjects.cardsThisWay(StepKind.EXILE)}: each of
+     * them that is in exile now, bound to that exile stay, so a card that leaves it is a new object the ability doesn't
+     * affect (CR 603.7c, 400.7). A card that isn't in exile (a token ceased to exist, a replacement put it elsewhere) is
+     * left out; {@code null} when none is in exile.
+     */
+    public static ResolutionResults exiledNow(GameData gameData, List<Card> cards) {
+        List<UUID> exiledIds = cards.stream()
+                .map(Card::getId)
+                .filter(id -> gameData.findExiledCard(id) != null)
+                .distinct()
+                .toList();
+        if (exiledIds.isEmpty()) {
+            return null;
+        }
+        List<MovedCard> bound = exiledIds.stream()
+                .map(id -> gameData.boundToStay(new MovedCard(id, id, Zone.EXILE, null)))
+                .toList();
+        return ResolutionResults.EMPTY.withOutcome(StepKind.EXILE, StepOutcome.ofObjects(exiledIds, List.of(), bound));
     }
 
     /** The step trigger moment of the step {@code step} a return waits for. */

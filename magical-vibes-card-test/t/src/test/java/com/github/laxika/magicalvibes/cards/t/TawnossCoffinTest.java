@@ -173,6 +173,36 @@ class TawnossCoffinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature exiled again after leaving exile isn't returned, so its Auras stay exiled")
+    void creatureThatLeftExileIsNotReturnedAndItsAurasStay() {
+        Permanent coffin = harness.addToBattlefieldAndReturn(player1, new TawnossCoffin());
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new HolyStrength());
+        aura.setAttachedTo(creature.getId());
+        UUID creatureCardId = creature.getCard().getId();
+        UUID auraCardId = aura.getCard().getId();
+
+        activateCoffin(coffin, creature.getId());
+        harness.inMutationScope(() -> {
+            assertThat(gd.removeFromExile(creatureCardId)).isTrue();
+            gd.addCardToHand(player1.getId(), creature.getCard());
+            gd.playerHands.get(player1.getId()).remove(creature.getCard());
+            gd.addToExile(player1.getId(), creature.getCard());
+        });
+
+        harness.setHand(player1, List.of(new Disenchant()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, coffin.getId());
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, creatureCardId)).isNull();
+        assertThat(findPermanent(player1, auraCardId)).isNull();
+        assertThat(gd.exiledCards).anyMatch(entry -> entry.card().getId().equals(creatureCardId));
+        assertThat(gd.exiledCards).anyMatch(entry -> entry.card().getId().equals(auraCardId));
+    }
+
+    @Test
     @DisplayName("Cannot target a noncreature permanent")
     void cannotTargetNoncreaturePermanent() {
         Permanent coffin = harness.addToBattlefieldAndReturn(player1, new TawnossCoffin());

@@ -9,10 +9,15 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
+import com.github.laxika.magicalvibes.model.DelayedReferents;
+import com.github.laxika.magicalvibes.model.ResolutionResults;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
+import com.github.laxika.magicalvibes.service.battlefield.PendingExileReturns;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetCreatureAndAurasUntilSourceLeavesEffect;
-import com.github.laxika.magicalvibes.model.effect.ResolvePendingExileReturnEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -22,7 +27,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +39,8 @@ import org.springframework.stereotype.Component;
 /**
  * Resolves the source-linked exile used by Tawnos's Coffin, and creates its delayed "when this artifact leaves the
  * battlefield or becomes untapped, return that exiled card" ability: one delayed
- * triggered ability about the source, for this resolution's creature and Auras.
+ * triggered ability about the source, for this resolution's creature and Auras, whose effects are
+ * {@link PutCardsOntoBattlefieldEffect} over the exiled cards.
  */
 @Slf4j
 @Component
@@ -92,25 +97,25 @@ public class ExileTargetCreatureAndAurasUntilSourceLeavesEffectHandler
         }
 
         // "When this artifact leaves the battlefield or becomes untapped, return that exiled card": a delayed
-        // triggered ability of this resolution (CR 603.7a), controlled by the ability's controller (CR 603.7e). A
-        // source that left before the ability resolved can no longer leave or untap, so none is created.
+        // triggered ability of this resolution (CR 603.7a), controlled by the ability's controller (CR 603.7e), about
+        // the exiled cards in the exile they are in now (CR 603.7c, 400.7). A source that left before the ability
+        // resolved can no longer leave or untap, so none is made.
         if (!targetIsToken && sourcePermanentId != null
                 && gameQueryService.findPermanentById(gameData, sourcePermanentId) != null) {
-            Card primary = targetCards.getFirst();
-            UUID ownerId = ownerOf(gameData, primary, target.getCard().getOwnerId());
-            // "Under their owner's control": each other exiled card returns under its own owner's control.
-            Map<UUID, UUID> owners = new HashMap<>();
-            additionalCards.forEach(card -> owners.put(card.getId(), ownerOf(gameData, card, ownerId)));
-            PendingExileReturn pending = PendingExileReturn.withCountersAndCardsAttachedToPrimary(
-                    primary, ownerId, true, additionalCards, cardsToAttach, counters)
-                    .withReturnControllers(owners);
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
-                    entry.getControllerId(), entry.getCard(),
-                    new TriggeredAbility(List.of(new TriggerCondition(Triggers.leavesBattlefield(ObjectRelation.THIS)),
-                            new TriggerCondition(Triggers.becomesUntapped())), TriggerOptions.DEFAULT,
-                            List.of(new EffectRegistration(new ResolvePendingExileReturnEffect(pending,
-                                    gameData.exileEntryVersions.getOrDefault(primary.getId(), 0L))))),
-                    sourcePermanentId, sourcePermanentId, false));
+            List<Card> exiledCards = new ArrayList<>(targetCards);
+            exiledCards.addAll(additionalCards);
+            ResolutionResults exiled = PendingExileReturns.exiledNow(gameData, exiledCards);
+            if (exiled != null) {
+                gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
+                        entry.getControllerId(), entry.getCard(),
+                        new TriggeredAbility(List.of(new TriggerCondition(Triggers.leavesBattlefield(ObjectRelation.THIS)),
+                                new TriggerCondition(Triggers.becomesUntapped())), TriggerOptions.DEFAULT,
+                                returnEffects(targetCards, cardsToAttach, counters).stream()
+                                        .map(EffectRegistration::new).toList()),
+                        sourcePermanentId, sourcePermanentId, false)
+                        .withReferents(DelayedReferents.cards(exiled.outcome(StepKind.EXILE).objectIds())
+                                .withStepResults(exiled)));
+            }
         }
 
         permanentRemovalService.removeOrphanedAuras(gameData);
@@ -118,6 +123,31 @@ public class ExileTargetCreatureAndAurasUntilSourceLeavesEffectHandler
                 GameLog.cardTextCard(targetCards.getFirst(), " is exiled by ", entry.getCard(), "."));
         log.info("Game {} - {} exiles {} and its attached Auras",
                 gameData.id, entry.getCard().getName(), targetCards.getFirst().getName());
+    }
+
+    /**
+     * "Return that exiled card to the battlefield under its owner's control tapped with the noted number and kind of
+     * counters on it. If you do, return the other exiled cards to the battlefield under their owner's control attached
+     * to that permanent": an Aura that can't enchant it, or one whose creature didn't return, stays exiled (CR 303.4g).
+     */
+    private static List<CardEffect> returnEffects(List<Card> creatureCards, Set<UUID> auraIds,
+                                                  Map<CounterType, Integer> counters) {
+        Set<UUID> creatureIds = new LinkedHashSet<>();
+        creatureCards.forEach(card -> creatureIds.add(card.getId()));
+        PutCardsOntoBattlefieldEffect returnPrimary = new PutCardsOntoBattlefieldEffect(
+                Subjects.cardsThisWay(StepKind.EXILE, new CardIdSetPredicate(creatureIds)))
+                .enteringTapped();
+        for (Map.Entry<CounterType, Integer> noted : counters.entrySet()) {
+            if (noted.getValue() > 0) {
+                returnPrimary = returnPrimary.withEntryCounter(noted.getKey(), noted.getValue(), null);
+            }
+        }
+        if (auraIds.isEmpty()) {
+            return List.of(returnPrimary);
+        }
+        return List.of(returnPrimary, new PutCardsOntoBattlefieldEffect(
+                Subjects.cardsThisWay(StepKind.EXILE, new CardIdSetPredicate(auraIds)))
+                .attachedTo(Subjects.returnedThisResolution()));
     }
 
     private List<Permanent> attachedAuras(GameData gameData, UUID targetId) {
@@ -130,8 +160,4 @@ public class ExileTargetCreatureAndAurasUntilSourceLeavesEffectHandler
         return result;
     }
 
-    private UUID ownerOf(GameData gameData, Card card, UUID fallback) {
-        var exiledEntry = gameData.findExiledCard(card.getId());
-        return exiledEntry == null ? fallback : exiledEntry.ownerId();
-    }
 }

@@ -63,7 +63,9 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PersistReturnEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetCreaturesUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSourceLeavesEffect;
-import com.github.laxika.magicalvibes.model.effect.ResolvePendingExileReturnEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
+import com.github.laxika.magicalvibes.model.ResolutionResults;
 import com.github.laxika.magicalvibes.model.effect.PutOnTopOfLibraryInsteadOfDyingEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -3349,16 +3351,22 @@ public class PermanentRemovalService {
                             .anyMatch(com.github.laxika.magicalvibes.model.effect.ExileSourcePermanentHauntingTargetEffect.class::isInstance))
                     .toList();
             if (!hauntReturns.isEmpty()) {
-                // "When that creature leaves the battlefield, return this card from exile": a triggered ability
-                // that only finds the card if it has stayed in exile since it was linked (CR 400.7).
+                // "When that creature leaves the battlefield, return this card from exile to the battlefield under its
+                // owner's control": a delayed triggered ability about the card in the exile it is in now, which it
+                // doesn't find once the card has left that exile (CR 603.7c, 400.7).
                 for (PendingExileReturn haunt : hauntReturns) {
                     if (!stillHauntingCardIds.contains(haunt.card().getId())) {
                         continue;
                     }
-                    triggeredAbilityStackService.putDelayed(gameData, TriggeredAbilityStackService.madeAbility(
+                    ResolutionResults exiled = PendingExileReturns.exiledNow(gameData, List.of(haunt.card()));
+                    if (exiled == null) {
+                        continue;
+                    }
+                    StackEntry made = TriggeredAbilityStackService.madeAbility(
                             haunt.card(), haunt.controllerId(), haunt.card().getName() + "'s leaves-the-battlefield ability",
-                            List.of(new ResolvePendingExileReturnEffect(haunt,
-                                    gameData.exileEntryVersions.getOrDefault(haunt.card().getId(), 0L)))));
+                            List.of(new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE))));
+                    made.readStepResults(exiled);
+                    triggeredAbilityStackService.putDelayed(gameData, made);
                 }
                 List<PendingExileReturn> remaining = new ArrayList<>(pendingReturns);
                 remaining.removeAll(hauntReturns);
@@ -3432,21 +3440,22 @@ public class PermanentRemovalService {
                 phasingService.phaseInWhenSourceLeaves(gameData, removedPermanent.getId());
                 return;
             }
-            List<PendingExileReturn> returnBatches = hasLeavesTriggerExile || hasLeavesTriggerExileAll
-                    || returnsThroughEndOfCombatLeavesTrigger || returnsThroughActivatedAbilityLeavesTrigger
-                    ? mergeSameControllerReturns(pendingReturns)
-                    : pendingReturns;
-            List<CardEffect> effects = returnBatches.stream()
-                    .map(pending -> (CardEffect) new ResolvePendingExileReturnEffect(pending,
-                            gameData.exileEntryVersions.getOrDefault(pending.card().getId(), 0L)))
-                    .toList();
-            // The "when this leaves the battlefield, return the exiled cards" ability linked to the exile, one object
-            // of all its returns (CR 610.3d); as a leaves-the-battlefield ability it triggers as the source leaves
-            // (CR 603.6c), with nothing to return if nothing was exiled. It goes on the stack through the stack door as
-            // the delayed returns above do.
-            triggeredAbilityStackService.putDelayed(gameData, TriggeredAbilityStackService.madeAbility(
+            // The "when this leaves the battlefield, return the exiled card(s)" ability linked to the exile, one object
+            // of all its returns; as a leaves-the-battlefield ability it triggers as the source leaves (CR 603.6c),
+            // with nothing to return if nothing was exiled. It is about the exiled cards in the exile they are in now:
+            // one that leaves it before the ability resolves is a new object it doesn't return (CR 400.7).
+            StackEntry made = TriggeredAbilityStackService.madeAbility(
                     removedPermanent.getCard(), controllerId,
-                    FaceDownVisibility.publicName(gameData, removedPermanent) + "'s leaves-the-battlefield ability", effects));
+                    FaceDownVisibility.publicName(gameData, removedPermanent) + "'s leaves-the-battlefield ability",
+                    leavesTriggerReturnEffects(pendingReturns));
+            ResolutionResults exiled = PendingExileReturns.exiledNow(gameData, pendingReturns.stream()
+                    .flatMap(pending -> java.util.stream.Stream.concat(java.util.stream.Stream.of(pending.card()),
+                            pending.additionalCards().stream()))
+                    .toList());
+            if (exiled != null) {
+                made.readStepResults(exiled);
+            }
+            triggeredAbilityStackService.putDelayed(gameData, made);
             phasingService.phaseInWhenSourceLeaves(gameData, removedPermanent.getId());
             return;
         }
@@ -3477,30 +3486,37 @@ public class PermanentRemovalService {
     }
 
     /**
-     * Folds pending returns that share a controller into one pending return, so cards that return
-     * from a single leaves-the-battlefield ability enter the battlefield simultaneously.
+     * The effects of a leaves-the-battlefield ability that returns the cards its source exiled, read as
+     * {@code Subjects.cardsThisWay(StepKind.EXILE)}: "return the exiled card to the battlefield under its owner's
+     * control" ({@link PutCardsOntoBattlefieldEffect}, all of them together, tapped where the exile said so) and "return
+     * the exiled card to its owner's hand" ({@link PutCardsIntoHandEffect}). Each group names its own cards when the
+     * returns differ.
      */
-    private List<PendingExileReturn> mergeSameControllerReturns(List<PendingExileReturn> pendingReturns) {
-        List<PendingExileReturn> merged = new ArrayList<>();
+    private static List<CardEffect> leavesTriggerReturnEffects(List<PendingExileReturn> pendingReturns) {
+        Map<LeavesTriggerReturn, Set<UUID>> groups = new java.util.EnumMap<>(LeavesTriggerReturn.class);
         for (PendingExileReturn pending : pendingReturns) {
-            int index = -1;
-            for (int i = 0; i < merged.size(); i++) {
-                if (Objects.equals(merged.get(i).controllerId(), pending.controllerId())) {
-                    index = i;
-                    break;
-                }
-            }
-            if (index < 0) {
-                merged.add(pending);
-                continue;
-            }
-            PendingExileReturn head = merged.get(index);
-            List<Card> additionalCards = new ArrayList<>(head.additionalCards());
-            additionalCards.add(pending.card());
-            additionalCards.addAll(pending.additionalCards());
-            merged.set(index, head.withAdditionalCards(additionalCards));
+            LeavesTriggerReturn group = pending.returnToHand() ? LeavesTriggerReturn.TO_HAND
+                    : pending.returnTapped() ? LeavesTriggerReturn.TAPPED : LeavesTriggerReturn.UNTAPPED;
+            Set<UUID> ids = groups.computeIfAbsent(group, ignored -> new LinkedHashSet<>());
+            ids.add(pending.card().getId());
+            pending.additionalCards().forEach(card -> ids.add(card.getId()));
         }
-        return merged;
+        List<CardEffect> effects = new ArrayList<>();
+        groups.forEach((group, ids) -> {
+            var cards = groups.size() == 1 ? Subjects.cardsThisWay(StepKind.EXILE)
+                    : Subjects.cardsThisWay(StepKind.EXILE, new CardIdSetPredicate(ids));
+            effects.add(switch (group) {
+                case TO_HAND -> new PutCardsIntoHandEffect(cards);
+                case TAPPED -> new PutCardsOntoBattlefieldEffect(cards).enteringTapped();
+                case UNTAPPED -> new PutCardsOntoBattlefieldEffect(cards);
+            });
+        });
+        return effects;
+    }
+
+    /** Where a leaves-the-battlefield ability returns an exiled card: its owner's hand, or the battlefield. */
+    private enum LeavesTriggerReturn {
+        UNTAPPED, TAPPED, TO_HAND
     }
 
     /** Returns cards exiled until an opponent of the new monarch becomes monarch. */
@@ -3516,12 +3532,6 @@ public class PermanentRemovalService {
         for (PendingExileReturn pending : pendingReturns) {
             returnPendingExiledCard(gameData, null, pending);
         }
-    }
-
-    /** Resolves a previously queued linked exile return, using its original source identity. */
-    public void resolvePendingExileReturn(GameData gameData, UUID sourcePermanentId,
-                                           PendingExileReturn pending) {
-        returnPendingExiledCard(gameData, sourcePermanentId, pending);
     }
 
     private UUID returnPendingExiledCard(GameData gameData, UUID sourcePermanentId,

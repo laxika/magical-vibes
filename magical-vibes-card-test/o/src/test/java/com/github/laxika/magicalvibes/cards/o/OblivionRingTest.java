@@ -184,6 +184,32 @@ class OblivionRingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A card that leaves exile and is exiled again before the leave trigger resolves isn't returned")
+    void cardExiledAgainIsANewObjectTheLeaveTriggerDoesNotReturn() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GoldmeadowStalwart());
+        castAndResolveOblivionRing(target.getId());
+
+        resetForFollowUpSpell();
+        harness.setHand(player2, List.of(new Rootgrapple()));
+        harness.addMana(player2, ManaColor.GREEN, 5);
+        UUID ringId = harness.getPermanentId(player1, "Oblivion Ring");
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, ringId);
+
+        harness.inMutationScope(() -> {
+            assertThat(gd.removeFromExile(target.getCard().getId())).isTrue();
+            gd.addCardToHand(player2.getId(), target.getCard());
+            gd.playerHands.get(player2.getId()).remove(target.getCard());
+            gd.addToExile(player2.getId(), target.getCard());
+        });
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Goldmeadow Stalwart");
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
+                .anyMatch(c -> c.getName().equals("Goldmeadow Stalwart"));
+    }
+
+    @Test
     @DisplayName("Cannot target a land")
     void cannotTargetLand() {
         harness.addToBattlefield(player2, new Forest());
