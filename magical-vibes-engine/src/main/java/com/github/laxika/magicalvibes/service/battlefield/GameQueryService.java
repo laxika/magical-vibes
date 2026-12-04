@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageToTargetCreatureFromTargetingSpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GainActivatedAbilitiesOfOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.GatherSpecimensEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantControllerCreatureSpellsCantBeCounteredThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerSpellsCantBeCounteredByColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerSpellsCantBeCounteredThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageFromNamedPlanesToControlledPermanentsEffect;
@@ -10906,7 +10905,7 @@ public class GameQueryService {
      * Returns {@code true} if the given card cannot be countered, either because it has
      * its own "can't be countered" ability ({@link CantBeCounteredEffect}), because it was
      * individually made uncounterable while on the stack (e.g. Vexing Shusher), or because
-     * its controller has turn-scoped protection for creature spells, or because
+     * its controller has turn-scoped protection for its spells, or because
      * a {@link ControllerSpellsCantBeCounteredEffect} on the battlefield protects it.
      */
     /** Whether abilities on the stack can't be countered (Spider-Punk's "Spells and abilities can't be countered"). */
@@ -10936,18 +10935,28 @@ public class GameQueryService {
                         && isSpellStackEntry(entry.getEntryType()))
                 .findFirst()
                 .orElse(null);
-        if (stackEntry != null
-                && gameData.hasFloatingEffectOnPlayer(stackEntry.getControllerId(),
-                        GrantControllerSpellsCantBeCounteredThisTurnEffect.class)) {
-            return true;
-        }
-        if (stackEntry != null
-                && hasCardType(card, CardType.CREATURE)
-                && gameData.hasFloatingEffectOnPlayer(stackEntry.getControllerId(),
-                GrantControllerCreatureSpellsCantBeCounteredThisTurnEffect.class)) {
+        if (stackEntry != null && grantedThisTurnProtects(gameData, card, stackEntry)) {
             return true;
         }
         return spellsCantBeCounteredProtects(gameData, card, stackEntry != null ? stackEntry : spell);
+    }
+
+    /**
+     * Whether a resolved {@link GrantControllerSpellsCantBeCounteredThisTurnEffect} on the spell's controller protects
+     * it: the spell matches its filter and, for "spells you cast", is no copy.
+     */
+    private boolean grantedThisTurnProtects(GameData gameData, Card card, StackEntry stackEntry) {
+        UUID controllerId = stackEntry.getControllerId();
+        for (FloatingContinuousEffect floating : gameData.floatingEffectsOnPlayer(controllerId,
+                GrantControllerSpellsCantBeCounteredThisTurnEffect.class)) {
+            var grant = (GrantControllerSpellsCantBeCounteredThisTurnEffect) floating.effect();
+            if ((!grant.castOnly() || !stackEntry.isCopy())
+                    && (grant.filter() == null || predicateEvaluationService.matchesCardPredicate(
+                            card, grant.filter(), null, gameData, controllerId))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

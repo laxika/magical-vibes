@@ -72,7 +72,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.BrilliantUltimatumPlayChoice,
         PendingInteraction.HostileNegotiationsFaceUpChoice,
         PendingInteraction.HostileNegotiationsOpponentPileChoice,
-        PendingInteraction.MirrorOfFateChoice,
         PendingInteraction.EachPlayerChoosesOneCardOfEachColorChoice,
         PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice,
         PendingInteraction.PutCardFromHandOrGraveyardChoice,
@@ -1406,28 +1405,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
     }
 
-    /**
-     * Mirror of Fate: choose up to seven face-up exiled cards to put on top of the library.
-     * {@code validCardIds} keeps the begin-time order; views are re-derived from the player's
-     * exile zone at prompt time.
-     */
-    record MirrorOfFateChoice(UUID playerId, java.util.List<UUID> validCardIds, int maxCount)
-            implements PendingInteraction {
-
-        public MirrorOfFateChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, maxCount);
-        }
-    }
 
     /**
      * Noxious Vapors: one player chooses a card for the current color from their revealed hand.

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.EyeForAnEyeShield;
-import com.github.laxika.magicalvibes.model.effect.RedirectNextInstantOrSorceryDamageToControllerEffect;
 import com.github.laxika.magicalvibes.model.effect.RedirectAllCreatureDamageToControllerEffect;
 import com.github.laxika.magicalvibes.model.PlayerSourceDamagePrevention;
 import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToTargetFromChosenColorEffect;
@@ -2006,16 +2005,18 @@ public class DamagePreventionService {
      *
      * @param sourceControllerId  the source's controller, the destination of a shield that names none
      * @param recipientPermanentId the damaged permanent, or {@code null} for damage to {@code recipientPlayerId}
+     * @param spell               the spell dealing the damage as itself ({@link #spellDealingDamage}), judged by a
+     *                            shield keyed by a spell quality; {@code null} for any other source
      */
     public List<String> applicableSourceKeyedRedirects(GameData gameData, UUID sourceId, UUID sourceControllerId,
                                                        UUID recipientPlayerId, UUID recipientPermanentId,
-                                                       boolean combat) {
+                                                       boolean combat, Card spell) {
         if (sourceId == null) return List.of();
         List<String> instances = new ArrayList<>();
         for (FloatingContinuousEffect fe : sourceKeyedRedirects(gameData, combat)) {
             var shield = (SourceKeyedRedirectShield) fe.effect();
             if (sourceKeyedRedirectApplies(gameData, shield, sourceId, sourceControllerId, recipientPlayerId,
-                    recipientPermanentId, combat) && !instances.contains(fe.id().toString())) {
+                    recipientPermanentId, combat, spell) && !instances.contains(fe.id().toString())) {
                 instances.add(fe.id().toString());
             }
         }
@@ -2065,10 +2066,14 @@ public class DamagePreventionService {
 
     private boolean sourceKeyedRedirectApplies(GameData gameData, SourceKeyedRedirectShield shield, UUID sourceId,
                                                UUID sourceControllerId, UUID recipientPlayerId,
-                                               UUID recipientPermanentId, boolean combat) {
-        if (!chosenSourceMatches(gameData, shield.sourceId(), sourceId)
-                || shield.sourceStay() >= 0 && shield.sourceStay() != gameData.graveyardEntryVersion(shield.sourceId())
-                || shield.combatOnly() && !combat) {
+                                               UUID recipientPermanentId, boolean combat, Card spell) {
+        boolean sourceMatches = shield.spellFilter() != null
+                ? spell != null && predicateEvaluationService.matchesCardPredicate(spell, shield.spellFilter(), null,
+                        gameData, sourceControllerId)
+                : chosenSourceMatches(gameData, shield.sourceId(), sourceId)
+                        && (shield.sourceStay() < 0
+                        || shield.sourceStay() == gameData.graveyardEntryVersion(shield.sourceId()));
+        if (!sourceMatches || shield.combatOnly() && !combat) {
             return false;
         }
         if (shield.protectedPlayerIds() != null && (recipientPermanentId != null
@@ -2120,22 +2125,16 @@ public class DamagePreventionService {
     }
 
     /**
-     * Applies Aegis of Honor's one-shot replacement effect to direct damage from an instant or
-     * sorcery spell. Returns the replacement recipient, or {@code null} when no shield matches.
+     * The spell dealing damage as itself for {@code entry}: an instant or sorcery spell, or the continuation of one that
+     * still deals its damage as it resolves; {@code null} for an ability's or a permanent's damage.
      */
-    public UUID applyNextInstantOrSorceryDamageRedirectShield(GameData gameData, StackEntry entry,
-                                                               UUID protectedPlayerId, int damage) {
-        if (damage <= 0 || entry == null || protectedPlayerId == null
-                || entry.getSourcePermanentId() != null
-                || (entry.getEntryType() != StackEntryType.INSTANT_SPELL
-                && entry.getEntryType() != StackEntryType.SORCERY_SPELL)
-                || !gameData.hasFloatingEffectOnPlayer(protectedPlayerId,
-                RedirectNextInstantOrSorceryDamageToControllerEffect.class)) {
+    public Card spellDealingDamage(StackEntry entry) {
+        if (entry == null || entry.getSourcePermanentId() != null
+                || entry.getEntryType() != StackEntryType.INSTANT_SPELL
+                && entry.getEntryType() != StackEntryType.SORCERY_SPELL && !entry.isSpellDamageContinuation()) {
             return null;
         }
-        gameData.endFloatingEffect(gameData.floatingEffectsOnPlayer(protectedPlayerId,
-                RedirectNextInstantOrSorceryDamageToControllerEffect.class).getFirst());
-        return entry.getControllerId();
+        return entry.getEffectiveDamageSourceCard();
     }
 
     /**
@@ -3213,16 +3212,6 @@ public class DamagePreventionService {
         return protectedPlayerId != null && gameData.shields(PlayerNextDamageRedirectShield.class).stream()
                 .anyMatch(shield -> shield.protectedPlayerId().equals(protectedPlayerId)
                         && isRedirectDestination(gameData, shield.redirectTargetPermanentId()));
-    }
-
-    /** Whether Aegis of Honor-style shields send this instant or sorcery damage back to its caster. */
-    public boolean hasNextInstantOrSorceryDamageRedirectShield(GameData gameData, StackEntry entry,
-                                                               UUID protectedPlayerId) {
-        return entry != null && protectedPlayerId != null && entry.getSourcePermanentId() == null
-                && (entry.getEntryType() == StackEntryType.INSTANT_SPELL
-                || entry.getEntryType() == StackEntryType.SORCERY_SPELL)
-                && gameData.hasFloatingEffectOnPlayer(protectedPlayerId,
-                RedirectNextInstantOrSorceryDamageToControllerEffect.class);
     }
 
     /** Whether Gisela-style effects halve damage to {@code recipientId}. */

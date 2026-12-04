@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
 
 
-import com.github.laxika.magicalvibes.model.effect.GrantControllerCreatureSpellsCantBeCounteredThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantControllerSpellsCantBeCounteredThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
@@ -2587,8 +2587,10 @@ class GameQueryServiceTest {
         @DisplayName("turn-scoped controller protection applies only to that player's creature spells")
         void controllerCreatureSpellProtectionThisTurn() {
             gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1Id,
-                new GrantControllerCreatureSpellsCantBeCounteredThisTurnEffect(), player1Id, Duration.UNTIL_END_OF_TURN));
+                GrantControllerSpellsCantBeCounteredThisTurnEffect.cast(new CardTypePredicate(CardType.CREATURE)),
+                player1Id, Duration.UNTIL_END_OF_TURN));
             Card creature = creatureOnStack("Grizzly Bears", 2, player1Id);
+            Card opposingCreature = creatureOnStack("Hill Giant", 3, player2Id);
             Card instant = new Card();
             instant.setName("Shock");
             instant.setType(CardType.INSTANT);
@@ -2596,7 +2598,35 @@ class GameQueryServiceTest {
                     "Shock", new ArrayList<>()));
 
             assertThat(gqs.isUncounterable(gd, creature)).isTrue();
+            assertThat(gqs.isUncounterable(gd, opposingCreature)).isFalse();
             assertThat(gqs.isUncounterable(gd, instant)).isFalse();
+        }
+
+        @Test
+        @DisplayName("turn-scoped protection for spells you cast doesn't protect a copy of a creature spell")
+        void controllerCastSpellProtectionSkipsCopies() {
+            gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1Id,
+                GrantControllerSpellsCantBeCounteredThisTurnEffect.cast(new CardTypePredicate(CardType.CREATURE)),
+                player1Id, Duration.UNTIL_END_OF_TURN));
+            Card copied = creatureOnStack("Grizzly Bears", 2, player1Id);
+            gd.stack.getLast().setCopy(true);
+
+            assertThat(gqs.isUncounterable(gd, copied)).isFalse();
+        }
+
+        @Test
+        @DisplayName("turn-scoped protection for spells you control protects every spell of that player, copies too")
+        void controllerSpellProtectionThisTurn() {
+            gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1Id,
+                new GrantControllerSpellsCantBeCounteredThisTurnEffect(), player1Id, Duration.UNTIL_END_OF_TURN));
+            Card creature = creatureOnStack("Grizzly Bears", 2, player1Id);
+            gd.stack.getLast().setCopy(true);
+            Card sorcery = spellOnStack("Divination", "{2}{U}", player1Id, 0);
+            Card opposingSorcery = spellOnStack("Divination", "{2}{U}", player2Id, 0);
+
+            assertThat(gqs.isUncounterable(gd, creature)).isTrue();
+            assertThat(gqs.isUncounterable(gd, sorcery)).isTrue();
+            assertThat(gqs.isUncounterable(gd, opposingSorcery)).isFalse();
         }
 
         @Test

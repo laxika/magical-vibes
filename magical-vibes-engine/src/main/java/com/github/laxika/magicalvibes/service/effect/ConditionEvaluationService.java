@@ -555,6 +555,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -1443,6 +1444,8 @@ public class ConditionEvaluationService {
             case VoteResult c -> voteResult(ctx.resolutionResults().outcome(StepKind.VOTE), c);
             case HappenedThisWay c -> c.died()
                     ? diedThisWay(gameData, ctx, c)
+                    : c.shared() != null
+                    ? twoCardsShareTypes(gameData, ctx, c)
                     : c.player() != null
                     ? recordedPlayerMatches(ctx, c)
                     : c.kind() == StepKind.REVEAL && c.cardFilter() != null
@@ -3063,6 +3066,43 @@ public class ConditionEvaluationService {
             if (condition.filter() == null
                     || lastKnown != null && matchesPermanent(gameData, lastKnown, condition.filter(), ctx)) {
                 return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * "If two cards that share a card type are discarded this way", "if two cards that share all their card types were
+     * milled this way": two of the cards the step recorded, as each is now wherever it went, share a card type or have
+     * exactly the same card types; supertypes and subtypes don't count.
+     */
+    private boolean twoCardsShareTypes(GameData gameData, ConditionContext ctx, HappenedThisWay condition) {
+        StepOutcome outcome = ctx.resolutionResults().outcome(condition.kind());
+        List<Set<CardType>> typeSets = Stream.concat(outcome.objectIds().stream(),
+                        outcome.movedCards().stream().map(MovedCard::cardId))
+                .distinct()
+                .map(id -> gameQueryService.findCardById(gameData, id))
+                .filter(Objects::nonNull)
+                .map(card -> {
+                    Set<CardType> types = EnumSet.noneOf(CardType.class);
+                    for (CardType type : CardType.values()) {
+                        if (card.hasType(type)) {
+                            types.add(type);
+                        }
+                    }
+                    return types;
+                })
+                .toList();
+        for (int i = 0; i < typeSets.size(); i++) {
+            for (int j = i + 1; j < typeSets.size(); j++) {
+                Set<CardType> first = typeSets.get(i);
+                Set<CardType> second = typeSets.get(j);
+                boolean shares = condition.shared() == HappenedThisWay.SharedTypes.ALL_CARD_TYPES
+                        ? first.equals(second)
+                        : first.stream().anyMatch(second::contains);
+                if (shares) {
+                    return true;
+                }
             }
         }
         return false;

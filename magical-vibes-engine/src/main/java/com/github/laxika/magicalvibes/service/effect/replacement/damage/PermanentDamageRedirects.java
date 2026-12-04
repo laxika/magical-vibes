@@ -48,7 +48,7 @@ class PermanentDamageRedirects extends PermanentDamageCandidateSource {
                         ctx -> redirectable(ctx) && !ctx.targetProtectedFromPrevention()
                                 ? prevention.applicableSourceKeyedRedirects(ctx.gameData(), ctx.damageSourceKey(),
                                         ctx.sourceControllerId(), ctx.targetControllerId(), ctx.target().getId(),
-                                        ctx.combat())
+                                        ctx.combat(), prevention.spellDealingDamage(ctx.entry()))
                                 : List.of(),
                         (ctx, instance) -> ctx.sourceName() + "'s damage is dealt to "
                                 + destinationName(ctx, prevention.sourceKeyedRedirectDestination(ctx.gameData(),

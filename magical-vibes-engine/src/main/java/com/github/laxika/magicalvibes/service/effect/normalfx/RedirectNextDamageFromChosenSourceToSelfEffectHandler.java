@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.SourceKeyedRedirectShield;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RedirectNextDamageFromChosenSourceToSelfEffect;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -24,7 +25,8 @@ import java.util.UUID;
  * Resolves {@link RedirectNextDamageFromChosenSourceToSelfEffect}: one {@link SourceKeyedRedirectShield} until end of
  * turn for each source the effect names, with the recipients and the destination fixed as it resolves. A spell source
  * keeps its card's graveyard stay, so a later cast of that card is not covered (CR 400.7). With its destination or
- * recipient permanent gone, or no source, nothing happens.
+ * recipient permanent gone, or no source, nothing happens. A redirection of the next spell of a quality is one shield
+ * keyed by that quality.
  */
 @Component
 @RequiredArgsConstructor
@@ -73,6 +75,15 @@ public class RedirectNextDamageFromChosenSourceToSelfEffectHandler implements No
         Set<UUID> protectedPlayers = e.recipients() == null ? null
                 : Set.copyOf(new LinkedHashSet<>(subjectResolutionService.players(gameData, entry, effect,
                         e.recipients())));
+        if (e.spellFilter() != null) {
+            gameData.addShield(new SourceKeyedRedirectShield(null, -1, protectedPlayers, protectedPermanentId,
+                    destinationId, e.wholeTurn(), e.combatOnly(), e.spellFilter()));
+            String spell = CardPredicateUtils.describeFilter(e.spellFilter()).replaceFirst("card$", "spell");
+            gameLogService.append(gameData, GameLog.text(logLine(gameData, e,
+                    (spell.matches("^[aeiou].*") ? "an " : "a ") + spell, protectedPlayers, protectedPermanentName,
+                    destinationName != null ? destinationName : "that spell's controller")));
+            return;
+        }
         for (UUID sourceId : subjectResolutionService.damageSourceIds(gameData, entry, effect, e.source())) {
             boolean spell = gameQueryService.findPermanentById(gameData, sourceId) == null
                     && gameData.stack.stream().anyMatch(onStack -> onStack.isIdentifiedBy(sourceId));

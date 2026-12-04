@@ -132,7 +132,6 @@ public class InteractionPromptProjectionRegistry {
                 this::projectHostileNegotiationsFaceUpChoice);
         register(PendingInteraction.HostileNegotiationsOpponentPileChoice.class,
                 this::projectHostileNegotiationsOpponentPileChoice);
-        register(PendingInteraction.MirrorOfFateChoice.class, this::projectMirrorOfFateChoice);
         register(PendingInteraction.EachPlayerChoosesOneCardOfEachColorChoice.class,
                 this::projectEachPlayerChoosesOneCardOfEachColorChoice);
         register(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class,
@@ -687,17 +686,6 @@ public class InteractionPromptProjectionRegistry {
                 "Choose a pile to put into the controller's hand. Yes = Pile 1 ("
                         + pile1 + "), No = Pile 2 (" + pile2 + ").",
                 true, null);
-    }
-
-    private InteractionPromptMessage projectMirrorOfFateChoice(
-            GameData gameData, PendingInteraction.MirrorOfFateChoice interaction) {
-        List<CardView> cardViews = gameData.getPlayerExiledCards(interaction.playerId()).stream()
-                .filter(card -> interaction.validCardIds().contains(card.getId()))
-                .map(cardViewFactory::create)
-                .toList();
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews, interaction.maxCount(),
-                "Choose up to seven face-up exiled cards you own to put on top of your library.");
     }
 
     private InteractionPromptMessage projectEachPlayerChoosesOneCardOfEachColorChoice(

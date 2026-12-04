@@ -18,8 +18,8 @@ import java.util.UUID;
 
 /**
  * Redirection effects (CR 614.9) for damage to a player: Harsh Judgment, the source-keyed redirections
- * (Reflect Damage, Opal-Eye, Mirror Strike, Soltari Guerrillas, Goblin Psychopath, Reverberation, General's Regalia),
- * Aegis of Honor, Harm's Way, Saving Grace, Glarecaster, Martyrdom, Vengeful Archon and the creatures
+ * (Reflect Damage, Opal-Eye, Mirror Strike, Soltari Guerrillas, Goblin Psychopath, Reverberation, General's Regalia,
+ * Aegis of Honor), Harm's Way, Saving Grace, Glarecaster, Martyrdom, Vengeful Archon and the creatures
  * and Auras that absorb their controller's damage. A redirect to another player keeps the same event, so that player's effects
  * now apply to it (CR 616.2) while effects already applied stay spent (CR 614.5); damage redirected
  * to a permanent is dealt to it at once.
@@ -49,7 +49,8 @@ class PlayerDamageRedirects extends PlayerDamageCandidateSource {
                         this::logRedirectedToController),
                 new Rule<PlayerDamageContext>("SourceKeyedRedirect", REDIRECT, false,
                         ctx -> prevention.applicableSourceKeyedRedirects(ctx.gameData(), ctx.damageSourceId(),
-                                ctx.sourceControllerId(), ctx.playerId(), null, ctx.combat()),
+                                ctx.sourceControllerId(), ctx.playerId(), null, ctx.combat(),
+                                prevention.spellDealingDamage(ctx.entry())),
                         (ctx, instance) -> ctx.sourceName() + "'s damage is dealt to "
                                 + destinationName(ctx, prevention.sourceKeyedRedirectDestination(ctx.gameData(),
                                         instance, ctx.sourceControllerId(), ctx.combat())) + " instead",
@@ -58,12 +59,6 @@ class PlayerDamageRedirects extends PlayerDamageCandidateSource {
                                 prevention.applySourceKeyedRedirect(ctx.gameData(), instance, ctx.damageSourceId(),
                                         ctx.sourceControllerId(), ctx.playerId(), null, ctx.amount(),
                                         ctx.combat())))),
-                effect("NextInstantOrSorceryRedirect", REDIRECT,
-                        ctx -> prevention.hasNextInstantOrSorceryDamageRedirectShield(
-                                ctx.gameData(), ctx.entry(), ctx.playerId()),
-                        ctx -> "Aegis of Honor: the damage is dealt to the spell's controller",
-                        ctx -> ctx.event().withRecipient(prevention.applyNextInstantOrSorceryDamageRedirectShield(
-                                ctx.gameData(), ctx.entry(), ctx.playerId(), ctx.amount()))),
                 effect("SourceRedirectShield", REDIRECT,
                         ctx -> prevention.hasSourceRedirectShield(ctx.gameData(), ctx.playerId(), ctx.damageSourceId()),
                         ctx -> "Redirect damage from " + ctx.sourceName() + " (Harm's Way)",

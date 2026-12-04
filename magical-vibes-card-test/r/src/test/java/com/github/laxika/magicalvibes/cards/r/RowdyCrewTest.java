@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -21,7 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import com.github.laxika.magicalvibes.model.CounterType;
 
-@CardUsed({RowdyCrew.class, GrizzlyBears.class, Forest.class, Shock.class, Abundance.class})
+@CardUsed({RowdyCrew.class, GrizzlyBears.class, Ornithopter.class, Forest.class, Shock.class, Abundance.class})
 class RowdyCrewTest extends BaseCardTest {
 
 
@@ -188,6 +189,27 @@ class RowdyCrewTest extends BaseCardTest {
         Permanent rowdyCrew = findPermanent(player1, "Rowdy Crew");
 
         assertThat(rowdyCrew.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
+
+    @Test
+    @DisplayName("Gets counters when an artifact creature and a creature are discarded (they share creature)")
+    void getsCountersWhenArtifactCreatureAndCreatureDiscarded() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.setLibrary(player1, List.of(new Ornithopter(), new GrizzlyBears()));
+
+        harness.setHand(player1, List.of(new RowdyCrew()));
+        harness.addMana(player1, ManaColor.RED, 4);
+
+        harness.castCreature(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
+        assertThat(findPermanent(player1, "Rowdy Crew").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(2);
     }
 
 

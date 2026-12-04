@@ -472,7 +472,9 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   pick is answered: "if you didn't put a card into your hand this way" is `NotCondition(new HappenedThisWay(StepKind.CHOOSE))`, "if
   it's legendary" `HappenedThisWay.toACard(CHOOSE, filter)`; its exile forms an EXILE step for `AllowPlayCardsFromExileEffect` or
   `PutCounterOnExiledCardsEffect` over `cardsThisWay(EXILE)`; entry 16 C30), PAY_ENERGY, PAY_LIFE, and MANIFEST (manifest dread, `CloakTopCardOfControllerLibraryEffect`). `ProliferateEffect`
-  is a PUT_COUNTERS step; `HappenedThisWay.toAPlayer(kind, PlayerRelation)`; `AmountThisWay.milledManaValue()` (CR 701.17c),
+  is a PUT_COUNTERS step; `HappenedThisWay.toAPlayer(kind, PlayerRelation)`; "if two cards that share a card type are discarded
+  this way" / "share all their card types were milled this way" is `HappenedThisWay.twoSharing(kind, SharedTypes.A_CARD_TYPE /
+  ALL_CARD_TYPES)` over the step's cards (Rowdy Crew, Demonic Covenant; entry 16 C77); `AmountThisWay.milledManaValue()` (CR 701.17c),
   `chosenManaValue()`, `revealedCards(filter)`, `revealedManaValue()`.
 - Amass (`AmassGoblinsEffect`, `.by(player)` for "its controller amasses") resolves as steps: the Army token, a CHOOSE
   step of one Army creature, the counters and the subtype; "the amassed Army" is `thisWay(CHOOSE)` after it (CR 701.47c,
@@ -629,7 +631,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `PreventDamageAndAddPlusCountersEffect` (CR 615.12), `DamageCantBePreventedEffect` (`GameQueryService.isDamagePreventable`).
 - Redirects: `RedirectYourDamageToTargetCreatureThisTurnEffect.to(destination, RedirectedDamage)`, `RedirectNextDamageEffect.allThisTurn`,
   `RedirectNextDamageFromChosenSourceToSelfEffect` (one `SourceKeyedRedirectShield` per source, CR 614.9; recipients `.dealtTo(players)` or
-  `.dealtToPermanent(permanent)`), `RedirectPlayerDamageToSelfEffect`. "A source of your choice" is `ChooseDamageSourceEffect` then the verb reading
+  `.dealtToPermanent(permanent)`; `.nextSpell(filter)` keys the shield by a spell quality instead of a source: Aegis of Honor),
+  `RedirectPlayerDamageToSelfEffect`. "A source of your choice" is `ChooseDamageSourceEffect` then the verb reading
   `thisWay(CHOOSE)`: these redirects, `PreventNextDamageByTargetCreatureEffect`, `PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect`,
   `PreventNextDamageAndRedirectEffect` (its `damageSource`), `EyeForAnEyeEffect`.
 - Multipliers and plus-N: `DoubleDamageFromCreaturesEffect.fromSourcesYouControl` / `.onlyDoubling(DamageScope)`,

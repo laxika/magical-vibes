@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.cards.e.EmberBeast;
 import com.github.laxika.magicalvibes.cards.f.Firebolt;
 import com.github.laxika.magicalvibes.cards.f.FlameBurst;
 import com.github.laxika.magicalvibes.cards.v.VolcanicSpray;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -126,7 +128,7 @@ class AegisOfHonorTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Each activation creates a separate one-shot shield")
+    @DisplayName("Each activation creates a separate one-shot shield; you choose which one applies (CR 616.1)")
     void multipleActivationsCreateMultipleShields() {
         Permanent aegis = addReadyAegis(player1);
         harness.setLife(player1, 20);
@@ -136,6 +138,7 @@ class AegisOfHonorTest extends BaseCardTest {
         activateAegis(aegis);
         activateAegis(aegis);
         castFireboltAt(player2, player1);
+        chooseOneShield();
         castFireboltAt(player2, player1);
 
         harness.assertLife(player1, 20);
@@ -191,6 +194,14 @@ class AegisOfHonorTest extends BaseCardTest {
 
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 20);
+    }
+
+    /** Answers the damaged player's choice between two applicable Aegis shields (CR 616.1). */
+    private void chooseOneShield() {
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.context()).isInstanceOf(ChoiceContext.ReplacementEffectOrder.class);
+        harness.handleListChoice(player1, choice.options().getFirst());
     }
 
     private Permanent addReadyAegis(Player player) {

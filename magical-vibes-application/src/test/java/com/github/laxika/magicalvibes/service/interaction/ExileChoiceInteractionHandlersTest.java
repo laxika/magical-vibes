@@ -44,7 +44,6 @@ class ExileChoiceInteractionHandlersTest {
         projectionSupport = new InteractionProjectionTestSupport(cardViewFactory);
         registry = projectionSupport.registry();
         projectionSupport.register(new KnowledgePoolCastChoiceInteractionHandler(exileSupport));
-        projectionSupport.register(new MirrorOfFateChoiceInteractionHandler(exileSupport));
 
         gd = new GameData(UUID.randomUUID(), "test-game", PLAYER1_ID, "Player1");
         gd.playerIds.addAll(List.of(PLAYER1_ID, PLAYER2_ID));
@@ -99,44 +98,5 @@ class ExileChoiceInteractionHandlersTest {
             assertThat(handled).isTrue();
             verify(exileSupport).handleKnowledgePoolCastChoice(gd, player, List.of(cardId));
         }
-    }
-
-    @Nested
-    @DisplayName("Mirror of Fate choice")
-    class MirrorOfFate {
-
-        @Test
-        @DisplayName("begin sets state and sends the exiled cards with the given maxCount")
-        void beginSendsPrompt() {
-            Card exiled = createCard("Lightning Bolt");
-            gd.addToExile(PLAYER1_ID, exiled);
-
-            InteractionPromptMessage msg = projectionSupport.begin(
-                    gd,
-                    new PendingInteraction.MirrorOfFateChoice(
-                            PLAYER1_ID, List.of(exiled.getId()), 7));
-
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MirrorOfFateChoice.class);
-            assertThat(msg.cardIds()).containsExactly(exiled.getId());
-            assertThat(msg.maxCount()).isEqualTo(7);
-            assertThat(msg.prompt()).contains("seven");
-        }
-
-        @Test
-        @DisplayName("dispatchAnswer delegates the chosen cards to ExileSupport")
-        void dispatchDelegates() {
-            UUID cardId = UUID.randomUUID();
-            projectionSupport.begin(
-                    gd,
-                    new PendingInteraction.MirrorOfFateChoice(
-                            PLAYER1_ID, List.of(cardId), 7));
-            Player player = new Player(PLAYER1_ID, "Player1");
-
-            boolean handled = registry.dispatchAnswer(gd, player, new InteractionAnswer.CardsChosen(List.of(cardId)));
-
-            assertThat(handled).isTrue();
-            verify(exileSupport).handleMirrorOfFateChoice(gd, player, List.of(cardId));
-        }
-
     }
 }

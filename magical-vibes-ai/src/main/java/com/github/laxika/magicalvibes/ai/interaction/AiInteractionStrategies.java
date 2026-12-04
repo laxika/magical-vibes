@@ -71,7 +71,6 @@ public final class AiInteractionStrategies {
         register(new BrilliantUltimatumPlayChoiceAiStrategy());
         register(new HostileNegotiationsFaceUpChoiceAiStrategy());
         register(new HostileNegotiationsOpponentPileChoiceAiStrategy());
-        register(new MirrorOfFateChoiceAiStrategy());
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.WerewhatOnEnterChoice.class, 0));
         register(new WerewhatBackFaceChoiceAiStrategy());
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.SuspendedCardTimeCounterChoice.class, 1));

@@ -49,16 +49,31 @@ import java.util.Objects;
  * (the Tuktuk Scrapper ruling). With a {@code filter} the permanent that died must
  * match it as it last existed on the battlefield ("if a white creature dies this way").
  *
+ * <p>{@code shared} is "if two cards that share a card type are discarded this way" (Rowdy Crew), "if two cards that
+ * share all their card types were milled this way" (Demonic Covenant) ({@link #twoSharing}): two of the cards the step
+ * recorded, judged as each is now wherever it went like a {@code cardFilter}, have a card type in common, or exactly the
+ * same card types. Only card types count, not supertypes or subtypes (both cards' rulings; CR 205.2a lists the card
+ * types).
+ *
  * @param kind       the kind of step read
  * @param minimum    the least amount the step must have recorded; at least 1
  * @param filter     a permanent the step recorded must match it; {@code null} for any outcome
  * @param cardFilter a card the step exiled or discarded must match it; {@code null} for any outcome
  * @param player     a player the step recorded must have this relation to the controller; {@code null} for any outcome
  * @param died       a permanent the step removed must have died; only for a destroy or sacrifice step
+ * @param shared     how two of the step's cards must share their card types; {@code null} for any outcome
  */
 public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate filter, CardPredicate cardFilter,
-                              PlayerRelation player, boolean died)
+                              PlayerRelation player, boolean died, SharedTypes shared)
         implements Condition {
+
+    /** How two cards a step recorded share their card types ({@link #twoSharing}). */
+    public enum SharedTypes {
+        /** "Two cards that share a card type": at least one card type in common. */
+        A_CARD_TYPE,
+        /** "Two cards that share all their card types": exactly the same card types. */
+        ALL_CARD_TYPES
+    }
 
     public HappenedThisWay {
         Objects.requireNonNull(kind, "kind");
@@ -88,6 +103,18 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
                     "Only an exile, discard, mill, choose, reveal, return or search step's cards are judged by a card"
                             + " filter: " + kind);
         }
+        if (shared != null && (minimum != 1 || filter != null || cardFilter != null || player != null || died
+                || kind != StepKind.EXILE && kind != StepKind.DISCARD && kind != StepKind.MILL
+                && kind != StepKind.CHOOSE && kind != StepKind.REVEAL && kind != StepKind.RETURN
+                && kind != StepKind.SEARCH)) {
+            throw new IllegalArgumentException("Only the cards of an exile, discard, mill, choose, reveal, return or"
+                    + " search step share card types, unfiltered: " + kind);
+        }
+    }
+
+    public HappenedThisWay(StepKind kind, int minimum, PermanentPredicate filter, CardPredicate cardFilter,
+                           PlayerRelation player, boolean died) {
+        this(kind, minimum, filter, cardFilter, player, died, null);
     }
 
     public HappenedThisWay(StepKind kind, int minimum, PermanentPredicate filter, CardPredicate cardFilter,
@@ -114,6 +141,15 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
      */
     public static HappenedThisWay toACard(StepKind kind, CardPredicate filter) {
         return new HappenedThisWay(kind, 1, null, Objects.requireNonNull(filter, "filter"));
+    }
+
+    /**
+     * "If two cards that share a card type are discarded this way", "if two cards that share all their card types were
+     * milled this way": two of the cards the most recent {@code kind} step recorded share their card types as
+     * {@code shared} says.
+     */
+    public static HappenedThisWay twoSharing(StepKind kind, SharedTypes shared) {
+        return new HappenedThisWay(kind, 1, null, null, null, false, Objects.requireNonNull(shared, "shared"));
     }
 
     /**
@@ -255,12 +291,18 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
 
     @Override
     public String conditionName() {
-        return died ? "died this way" : verb() + " this way";
+        return died ? "died this way" : shared != null ? "two cards " + sharing() + " " + verb() + " this way"
+                : verb() + " this way";
     }
 
     @Override
     public String conditionNotMetReason() {
-        return died ? "nothing died this way" : "nothing was " + verb() + " this way";
+        return died ? "nothing died this way" : shared != null ? "no two cards " + sharing() + " " + verb() + " this way"
+                : "nothing was " + verb() + " this way";
+    }
+
+    private String sharing() {
+        return shared == SharedTypes.A_CARD_TYPE ? "sharing a card type" : "sharing all their card types";
     }
 
     private String verb() {

@@ -77,19 +77,9 @@ composing removes that. Readers already in use on cards: `cardsThisWay(MILL, fil
 
 ## Entry 16 re-triage, batch E (mill, counter, put-into-library, surveil, tap; F4 and F5 folded the rest, the blocked ones remain)
 
-These are the pieces checked in code. `MillEffectHandler` never prompts and records MILL (graveyard plus replacement-exile cards, `MillEffectHandler.java:91`). `PutCountersEffect` records PUT_COUNTERS. `RemoveCountersEffect` records REMOVE_COUNTERS; with ANY it records NONE first, then a mode choice, then the kind-specific removal records. `TapPermanentsEffect` records TAP, opening with NONE, and doesn't count a permanent that was already tapped. `ChoosePermanentsEffect` and `ChooseCardEffect` record CHOOSE. The stated causes ("has no StepKind", "not an earlier step") are gone for all 19 classes; F4 and F5 folded 16. The 3 still blocked are each missing a condition or a delayed-trigger shape.
+These are the pieces checked in code. `MillEffectHandler` never prompts and records MILL (graveyard plus replacement-exile cards, `MillEffectHandler.java:91`). `PutCountersEffect` records PUT_COUNTERS. `RemoveCountersEffect` records REMOVE_COUNTERS; with ANY it records NONE first, then a mode choice, then the kind-specific removal records. `TapPermanentsEffect` records TAP, opening with NONE, and doesn't count a permanent that was already tapped. `ChoosePermanentsEffect` and `ChooseCardEffect` record CHOOSE. The stated causes ("has no StepKind", "not an earlier step") are gone for all 19 classes; F4 and F5 folded 16, and entry 16 C77 Demonic Covenant. The 2 still blocked are each missing a condition or a delayed-trigger shape.
 
 ---
-
-### MillTwoThenSacrificeSelfIfMilledCardsShareAllTypesEffect — blocked-other
-- Users: Demonic Covenant (DSC 19).
-- Oracle: "At the beginning of your end step, create a 5/5 black Demon creature token with flying, then mill two cards. If two cards that share all their card types were milled this way, sacrifice this enchantment."
-- Would be:
-  ```java
-  SequenceEffect.of(demonToken, new MillEffect(2, Subjects.you()),
-          new ConditionalEffect(<missing>, new SacrificeSelfEffect()))
-  ```
-- Missing: a `Condition` over the MILL step's cards saying "two recorded cards have exactly the same set of card types". The ruling: exact same combination; supertypes and subtypes don't count. `HappenedThisWay` can't compare pairs. The mill half is a valid step. The condition would be for one card only, so this is borderline `unique`.
 
 ### PutCounterAndWatchTargetCreatureDeathEffect — blocked-other
 - Users: Xira, the Golden Sting (DMC 48).

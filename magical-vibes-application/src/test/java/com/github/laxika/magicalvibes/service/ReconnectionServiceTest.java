@@ -143,7 +143,7 @@ class ReconnectionServiceTest {
                 Arguments.of(
                         "multiple cards",
                         (Function<UUID, PendingInteraction>) id ->
-                                new PendingInteraction.MirrorOfFateChoice(id, List.of(), 0),
+                                new PendingInteraction.MultiGraveyardChoice(id, List.of(), 0, "Choose."),
                         InteractionPromptMessage.class,
                         InteractionShape.MULTI_CARD_PICK),
                 Arguments.of(

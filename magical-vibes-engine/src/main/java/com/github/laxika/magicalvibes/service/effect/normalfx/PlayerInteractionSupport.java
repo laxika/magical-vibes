@@ -1000,21 +1000,6 @@ public class PlayerInteractionSupport {
                 new ArrayList<>(revealedCardIds), discardCount, destination));
     }
 
-    public boolean sharesCardType(List<Card> cards) {
-
-        if (cards.size() < 2) return false;
-        Card first = cards.get(0);
-        Card second = cards.get(1);
-        // Check if any card type of the first card matches any card type of the second card
-        if (first.getType() == second.getType()) return true;
-        if (first.getAdditionalTypes().contains(second.getType())) return true;
-        if (second.getAdditionalTypes().contains(first.getType())) return true;
-        for (CardType additionalType : first.getAdditionalTypes()) {
-            if (second.getAdditionalTypes().contains(additionalType)) return true;
-        }
-        return false;
-    
-    }
     public DiscardFollowUp startNextEachPlayerDiscard(GameData gameData, DiscardFollowUp followUp) {
 
         List<UUID> remaining = new ArrayList<>(followUp.remainingEachPlayerDiscards());

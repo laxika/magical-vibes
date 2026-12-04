@@ -685,7 +685,7 @@ public final class TextChangeTransformer {
                 CardPredicate cardFilter = apply(happened.cardFilter(), substitution);
                 yield filter == happened.filter() && cardFilter == happened.cardFilter() ? happened
                         : new HappenedThisWay(happened.kind(), happened.minimum(), filter, cardFilter, happened.player(),
-                        happened.died());
+                        happened.died(), happened.shared());
             }
             default -> condition;
         };

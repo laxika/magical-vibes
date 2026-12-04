@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.ExileAccessScope;
 import com.github.laxika.magicalvibes.model.ExilePlayCostModifier;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingKnowledgePoolCast;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -38,7 +37,7 @@ import java.util.UUID;
 
 /**
  * Shared exile helpers used by every "normal" Exile effect handler and by input dispatch
- * (Knowledge Pool cast choice, Mirror of Fate choice).
+ * (Knowledge Pool cast choice).
  *
  * <p>Extracted verbatim from {@code ExileResolutionService}; behavior is identical.
  */
@@ -53,8 +52,6 @@ public class ExileSupport {
     private final PermanentRemovalService permanentRemovalService;
     private final PlayerInputService playerInputService;
     private final SpellEvents spellEvents;
-    private final com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
-    private final com.github.laxika.magicalvibes.service.event.GameMutationCoordinator mutationCoordinator;
     private final InputCompletionService inputCompletionService;
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
@@ -74,8 +71,6 @@ public class ExileSupport {
                         PermanentRemovalService permanentRemovalService,
                         PlayerInputService playerInputService,
                         SpellEvents spellEvents,
-                        com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry,
-                        com.github.laxika.magicalvibes.service.event.GameMutationCoordinator mutationCoordinator,
                         @Lazy InputCompletionService inputCompletionService) {
         this.gameQueryService = gameQueryService;
         this.exileCastTargetSupport = exileCastTargetSupport;
@@ -84,8 +79,6 @@ public class ExileSupport {
         this.permanentRemovalService = permanentRemovalService;
         this.playerInputService = playerInputService;
         this.spellEvents = spellEvents;
-        this.interactionHandlerRegistry = interactionHandlerRegistry;
-        this.mutationCoordinator = mutationCoordinator;
         this.inputCompletionService = inputCompletionService;
     }
 
@@ -389,112 +382,5 @@ public class ExileSupport {
 
         spellEvents.cast(gameData, chosenCard, playerId, false);
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /**
-     * Handles the player's Mirror of Fate exiled card choice.
-     * Called from GameService.handleMultipleCardsChosen dispatch.
-     *
-     * <p>The choice was begun mid-resolution, so unless the ordering prompt takes over this must end
-     * through the shared {@link InputCompletionService} epilogue, which resumes the stack entry
-     * parked in {@code GameData.pendingEffectResolutionEntry}. Ending any other way leaves that entry
-     * dangling and wedges {@code GameData.deferPlayerLossCheck}.
-     */
-    public void handleMirrorOfFateChoice(GameData gameData, Player player, List<UUID> cardIds) {
-        if (gameData.interaction.activeInteraction(PendingInteraction.MirrorOfFateChoice.class) == null) {
-            throw new IllegalStateException("Not awaiting Mirror of Fate choice");
-        }
-        PendingInteraction.MirrorOfFateChoice ctx =
-                gameData.interaction.activeInteraction(PendingInteraction.MirrorOfFateChoice.class);
-        if (ctx == null || !player.getId().equals(ctx.playerId())) {
-            throw new IllegalStateException("Not your turn to choose");
-        }
-
-        // Validate selected card IDs against valid set
-        List<UUID> validIds = ctx.validCardIds();
-        for (UUID id : cardIds) {
-            if (!validIds.contains(id)) {
-                throw new IllegalStateException("Invalid card ID: " + id);
-            }
-        }
-        if (cardIds.stream().distinct().count() != cardIds.size()) {
-            throw new IllegalStateException("The same card can't be chosen more than once");
-        }
-        if (cardIds.size() > ctx.maxCount()) {
-            throw new IllegalStateException("Too many cards selected (max " + ctx.maxCount() + ")");
-        }
-
-        gameData.interaction.clearAwaitingInput();
-
-        exileLibraryAndPutChosenOnTop(gameData, player.getId(), cardIds);
-
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-        }
-    }
-
-    /**
-     * Exiles the controller's library and puts the chosen exiled cards back on top. Reached both
-     * mid-resolution (nothing exiled, so nothing to choose) and from the choice above, so it never
-     * runs a completion epilogue itself — asking for the ordering of two or more chosen cards is the
-     * only thing it does beyond moving cards.
-     */
-    void exileLibraryAndPutChosenOnTop(GameData gameData, UUID controllerId, List<UUID> chosenCardIds) {
-        String controllerName = gameData.playerIdToName.get(controllerId);
-
-        // Collect the chosen cards from the exile zone before exiling the library
-        List<Card> playerExiled = gameData.getPlayerExiledCards(controllerId);
-        List<Card> chosenCards = new ArrayList<>();
-        for (UUID cardId : chosenCardIds) {
-            for (Card c : playerExiled) {
-                if (c.getId().equals(cardId)) {
-                    chosenCards.add(c);
-                    break;
-                }
-            }
-        }
-
-        // Exile all cards from the library
-        List<Card> library = gameData.playerDecks.get(controllerId);
-        if (library != null && !library.isEmpty()) {
-            int exiledCount = library.size();
-            for (Card card : library) {
-                gameData.addToExile(controllerId, card);
-            }
-            library.clear();
-            String exileLog = controllerName + " exiles " + exiledCount + " card"
-                    + (exiledCount != 1 ? "s" : "") + " from their library (Mirror of Fate).";
-            gameLogService.append(gameData, GameLog.text(exileLog));
-            log.info("Game {} - {} exiles {} cards from library (Mirror of Fate)",
-                    gameData.id, controllerName, exiledCount);
-        }
-
-        // Remove the chosen cards from exile
-        for (Card card : chosenCards) {
-            gameData.removeFromExile(card.getId());
-        }
-
-        if (chosenCards.isEmpty()) {
-            String emptyLog = controllerName + "'s library is now empty (Mirror of Fate).";
-            gameLogService.append(gameData, GameLog.text(emptyLog));
-        } else if (chosenCards.size() == 1) {
-            // Single card: put directly on top, no ordering needed
-            library.addFirst(chosenCards.getFirst());
-            gameLogService.append(gameData, GameLog.textCardText(controllerName + " puts ",
-                    chosenCards.getFirst(), " on top of their library (Mirror of Fate)."));
-            log.info("Game {} - {} puts 1 exiled card on top of library (Mirror of Fate)",
-                    gameData.id, controllerName);
-        } else {
-            // Multiple cards: player chooses the order via library reorder interaction
-            String putLog = controllerName + " puts " + chosenCards.size()
-                    + " cards on top of their library (Mirror of Fate) — choosing order.";
-            gameLogService.append(gameData, GameLog.text(putLog));
-            log.info("Game {} - {} puts {} exiled cards on top of library, awaiting order (Mirror of Fate)",
-                    gameData.id, controllerName, chosenCards.size());
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryReorder(
-                    controllerId, chosenCards, false, controllerId,
-                    "Put these cards on top of your library in any order (top to bottom)."));
-            mutationCoordinator.invalidateAllPlayerViews(gameData);
-        }
     }
 }

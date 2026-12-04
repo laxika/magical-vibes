@@ -69,7 +69,7 @@ class MirrorOfFateTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // Should be awaiting mirror of fate choice
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MirrorOfFateChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
     }
 
     @Test
@@ -221,7 +221,7 @@ class MirrorOfFateTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MirrorOfFateChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
 
         // Choose 7 of the 10
         List<UUID> chosen = exiledCards.stream().limit(7).map(Card::getId).toList();

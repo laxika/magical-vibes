@@ -247,6 +247,31 @@ class StepResultsTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Rowdy Crew: a land and a creature discarded this way don't share a card type")
+        void discardedLandAndCreatureShareNoCardType() {
+            harness.setHand(player1, List.of(new Forest(), new GrizzlyBears()));
+
+            resolve(player1, null, null, new DiscardEffect(2, Subjects.you(), true),
+                    new ConditionalEffect(HappenedThisWay.twoSharing(StepKind.DISCARD,
+                            HappenedThisWay.SharedTypes.A_CARD_TYPE), new GainLifeEffect(3)));
+
+            assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
+            harness.assertLife(player1, 20);
+        }
+
+        @Test
+        @DisplayName("Rowdy Crew: an artifact creature and a creature discarded this way share a card type")
+        void discardedArtifactCreatureAndCreatureShareACardType() {
+            harness.setHand(player1, List.of(new DarksteelMyr(), new GrizzlyBears()));
+
+            resolve(player1, null, null, new DiscardEffect(2, Subjects.you(), true),
+                    new ConditionalEffect(HappenedThisWay.twoSharing(StepKind.DISCARD,
+                            HappenedThisWay.SharedTypes.A_CARD_TYPE), new GainLifeEffect(3)));
+
+            harness.assertLife(player1, 23);
+        }
+
+        @Test
         @DisplayName("Discarding from an empty hand discards nothing, so nothing is drawn for it")
         void emptyHandDrawsNothing() {
             harness.setLibrary(player1, List.of(new Forest()));
@@ -274,6 +299,44 @@ class StepResultsTest extends BaseCardTest {
             assertThat(milled.amount()).isEqualTo(1);
             assertThat(milled.playerIds()).containsExactly(player1.getId());
             assertThat(gd.getLife(player1.getId())).isEqualTo(21);
+        }
+
+        @Test
+        @DisplayName("Demonic Covenant: two creature cards milled this way share all their card types")
+        void milledCreaturesShareAllCardTypes() {
+            harness.setLibrary(player1, List.of(new GrizzlyBears(), new HillGiant()));
+
+            resolve(player1, null, null, new MillEffect(2, Subjects.you()),
+                    new ConditionalEffect(HappenedThisWay.twoSharing(StepKind.MILL,
+                            HappenedThisWay.SharedTypes.ALL_CARD_TYPES), new GainLifeEffect(3)));
+
+            harness.assertLife(player1, 23);
+        }
+
+        @Test
+        @DisplayName("Demonic Covenant: an artifact creature and a creature share a card type but not all of them")
+        void artifactCreatureAndCreatureDontShareAllCardTypes() {
+            harness.setLibrary(player1, List.of(new DarksteelMyr(), new GrizzlyBears()));
+
+            resolve(player1, null, null, new MillEffect(2, Subjects.you()),
+                    new ConditionalEffect(HappenedThisWay.twoSharing(StepKind.MILL,
+                            HappenedThisWay.SharedTypes.ALL_CARD_TYPES), new GainLifeEffect(3)),
+                    new ConditionalEffect(HappenedThisWay.twoSharing(StepKind.MILL,
+                            HappenedThisWay.SharedTypes.A_CARD_TYPE), new GainLifeEffect(1)));
+
+            harness.assertLife(player1, 21);
+        }
+
+        @Test
+        @DisplayName("A single card milled this way is no two cards sharing their card types")
+        void oneMilledCardSharesWithNoOther() {
+            harness.setLibrary(player1, List.of(new GrizzlyBears()));
+
+            resolve(player1, null, null, new MillEffect(2, Subjects.you()),
+                    new ConditionalEffect(HappenedThisWay.twoSharing(StepKind.MILL,
+                            HappenedThisWay.SharedTypes.A_CARD_TYPE), new GainLifeEffect(3)));
+
+            harness.assertLife(player1, 20);
         }
 
         @Test

@@ -26,11 +26,14 @@ public class GrantControllerSpellsCantBeCounteredThisTurnEffectHandler implement
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
+        var grant = (GrantControllerSpellsCantBeCounteredThisTurnEffect) effect;
         UUID controllerId = entry.getControllerId();
         gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(entry.getCard().getName(),
                 entry.getSourcePermanentId(), entry.getControllerId(), effect, controllerId,
                 Duration.UNTIL_END_OF_TURN));
-        gameLogService.append(gameData, GameLog.text("Spells "
-                + gameData.playerIdToName.get(controllerId) + " controls can't be countered this turn."));
+        String which = grant.filter() == null ? "Spells " : "Some spells ";
+        gameLogService.append(gameData, GameLog.text(which
+                + gameData.playerIdToName.get(controllerId) + (grant.castOnly() ? " casts" : " controls")
+                + " can't be countered this turn."));
     }
 }

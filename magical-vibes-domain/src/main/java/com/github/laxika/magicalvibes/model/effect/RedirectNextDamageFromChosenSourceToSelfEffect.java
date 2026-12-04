@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+
+import java.util.Objects;
 
 /**
  * A redirection of one source's damage this turn (CR 614.9): "the next time [source] would deal [combat] damage
@@ -15,7 +18,12 @@ import com.github.laxika.magicalvibes.model.StepKind;
  * waits for the next damage it can redirect. A one-shot redirection that would send the damage where it is going anyway
  * is used up without moving it. Read by {@code DamagePreventionService.applicableSourceKeyedRedirects}.
  *
- * @param source             whose damage is redirected
+ * <p>"The next time an instant or sorcery spell would deal damage to you this turn, that spell deals that damage to its
+ * controller instead" (Aegis of Honor) names no source but a quality ({@link #nextSpell}): whichever spell of
+ * {@code spellFilter} next deals damage as itself, judged as it deals it; an ability's damage, or a permanent's, isn't
+ * that spell's.
+ *
+ * @param source             whose damage is redirected; {@code null} with a {@code spellFilter}
  * @param recipients         whose damage is redirected, all players ("to you", "to an opponent"), fixed as the effect
  *                           resolves; {@code null} for damage to any player or permanent (or to {@code recipientPermanent})
  * @param recipientPermanent the one permanent whose damage is redirected ("to target creature": {@code target()}
@@ -26,17 +34,39 @@ import com.github.laxika.magicalvibes.model.StepKind;
  *                           destination, the source's controller as the damage would be dealt ("to its controller")
  * @param wholeTurn          whether all such damage this turn is redirected rather than the next time only
  * @param combatOnly         whether only combat damage is redirected
+ * @param spellFilter        the spells whose damage is redirected, in place of {@code source}; {@code null} for
+ *                           {@code source}'s
  */
 public record RedirectNextDamageFromChosenSourceToSelfEffect(PermanentSubject source, PlayerSubject recipients,
                                                              PermanentSubject recipientPermanent,
                                                              PermanentSubject toPermanent, PlayerSubject toPlayer,
-                                                             boolean wholeTurn, boolean combatOnly)
+                                                             boolean wholeTurn, boolean combatOnly,
+                                                             CardPredicate spellFilter)
         implements CardEffect {
 
     public RedirectNextDamageFromChosenSourceToSelfEffect {
         if (recipients != null && recipientPermanent != null) {
             throw new IllegalArgumentException("Recipients are players or one permanent, not both");
         }
+        if ((source == null) == (spellFilter == null)) {
+            throw new IllegalArgumentException("Damage is redirected from one source or from a spell of a quality");
+        }
+    }
+
+    public RedirectNextDamageFromChosenSourceToSelfEffect(PermanentSubject source, PlayerSubject recipients,
+                                                          PermanentSubject recipientPermanent,
+                                                          PermanentSubject toPermanent, PlayerSubject toPlayer,
+                                                          boolean wholeTurn, boolean combatOnly) {
+        this(source, recipients, recipientPermanent, toPermanent, toPlayer, wholeTurn, combatOnly, null);
+    }
+
+    /**
+     * "The next time an instant or sorcery spell would deal damage this turn, that spell deals that damage to its
+     * controller instead": of the next spell matching {@code filter} that deals damage as itself.
+     */
+    public static RedirectNextDamageFromChosenSourceToSelfEffect nextSpell(CardPredicate filter) {
+        return new RedirectNextDamageFromChosenSourceToSelfEffect(null, null, null, null, null, false, false,
+                Objects.requireNonNull(filter, "filter"));
     }
 
     /**
@@ -65,7 +95,7 @@ public record RedirectNextDamageFromChosenSourceToSelfEffect(PermanentSubject so
     /** This redirection, only of the source's damage to {@code players} ("to you", "to an opponent"). */
     public RedirectNextDamageFromChosenSourceToSelfEffect dealtTo(PlayerSubject players) {
         return new RedirectNextDamageFromChosenSourceToSelfEffect(source, players, null, toPermanent, toPlayer,
-                wholeTurn, combatOnly);
+                wholeTurn, combatOnly, spellFilter);
     }
 
     /**
@@ -74,19 +104,19 @@ public record RedirectNextDamageFromChosenSourceToSelfEffect(PermanentSubject so
      */
     public RedirectNextDamageFromChosenSourceToSelfEffect dealtToPermanent(PermanentSubject permanent) {
         return new RedirectNextDamageFromChosenSourceToSelfEffect(source, null, permanent, toPermanent, toPlayer,
-                wholeTurn, combatOnly);
+                wholeTurn, combatOnly, spellFilter);
     }
 
     /** This redirection, of all such damage this turn ("all damage that would be dealt this turn by …"). */
     public RedirectNextDamageFromChosenSourceToSelfEffect allThisTurn() {
         return new RedirectNextDamageFromChosenSourceToSelfEffect(source, recipients, recipientPermanent, toPermanent,
-                toPlayer, true, combatOnly);
+                toPlayer, true, combatOnly, spellFilter);
     }
 
     /** This redirection, of combat damage only. */
     public RedirectNextDamageFromChosenSourceToSelfEffect combatDamageOnly() {
         return new RedirectNextDamageFromChosenSourceToSelfEffect(source, recipients, recipientPermanent, toPermanent,
-                toPlayer, wholeTurn, true);
+                toPlayer, wholeTurn, true, spellFilter);
     }
 
     /**
@@ -105,6 +135,7 @@ public record RedirectNextDamageFromChosenSourceToSelfEffect(PermanentSubject so
         if (source instanceof PermanentSubject.TargetSpell) {
             return TargetSpec.benign(TargetPredicates.spellOnStack());
         }
-        return source.declaresTarget() ? TargetSpec.benign(TargetPredicates.creature()) : TargetSpec.NONE;
+        return source != null && source.declaresTarget() ? TargetSpec.benign(TargetPredicates.creature())
+                : TargetSpec.NONE;
     }
 }
