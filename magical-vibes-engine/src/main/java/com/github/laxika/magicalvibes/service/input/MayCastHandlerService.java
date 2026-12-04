@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
-import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardMayPlayFreeEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
@@ -1012,209 +1011,6 @@ public class MayCastHandlerService {
         log.info("Game {} - {} exiles {} from library", gameData.id, playerName, card.getName());
     }
 
-    public void handleCastFromGraveyardChoice(GameData gameData, Player player, boolean accepted,
-                                               PendingMayAbility ability,
-                                               CastTargetInstantOrSorceryFromGraveyardEffect castEffect) {
-        handleCastFromGraveyardChoice(gameData, player, accepted, ability, castEffect, Integer.MAX_VALUE);
-    }
-
-    /**
-     * Casts an instant or sorcery card from a graveyard. A split card cast without paying its mana
-     * cost may only cast a half whose mana value is at most {@code maxSpellManaValue}.
-     */
-    public void handleCastFromGraveyardChoice(GameData gameData, Player player, boolean accepted,
-                                               PendingMayAbility ability,
-                                               CastTargetInstantOrSorceryFromGraveyardEffect castEffect,
-                                               int maxSpellManaValue) {
-        if (!castEffect.withoutPayingManaCost() && castEffect.copyCount() == 0) {
-            CardPredicate filter = castEffect.filter() != null ? castEffect.filter()
-                    : new com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate(List.of(
-                    new com.github.laxika.magicalvibes.model.filter.CardTypePredicate(CardType.INSTANT),
-                    new com.github.laxika.magicalvibes.model.filter.CardTypePredicate(CardType.SORCERY)));
-            CardPredicate exileFilter = new com.github.laxika.magicalvibes.model.filter.CardTruePredicate();
-            if (!castEffect.exileInsteadOfGraveyard()) {
-                exileFilter = new com.github.laxika.magicalvibes.model.filter.CardNotPredicate(exileFilter);
-            }
-            CastCardEffect delegated = new CastCardEffect(
-                    filter, castEffect.scope(), exileFilter, false, false,
-                    castEffect.afterSuccessfulCastEffect(), castEffect.anyManaType());
-            handleCastCardFromGraveyardChoice(gameData, player, accepted,
-                    ability.withEffects(List.of(delegated)), delegated);
-            return;
-        }
-        handleCastFromGraveyardChoice(gameData, player, accepted, ability,
-                castEffect.scope(), castEffect.filter(), castEffect.withoutPayingManaCost(),
-                castEffect.exileInsteadOfGraveyard(), castEffect.anyManaType(), castEffect.copyCount(),
-                castEffect.afterSuccessfulCastEffect(), maxSpellManaValue,
-                new PayFreeCastCostIncreaseEffect.GraveyardSpellCast(ability, castEffect, maxSpellManaValue));
-    }
-
-    private void handleCastFromGraveyardChoice(GameData gameData, Player player, boolean accepted,
-                                               PendingMayAbility ability, GraveyardSearchScope scope,
-                                               CardPredicate filter, boolean withoutPayingManaCost,
-                                               boolean exileInsteadOfGraveyard, boolean anyManaType,
-                                               int copyCount, CardEffect afterSuccessfulCastEffect,
-                                               int maxSpellManaValue,
-                                               PayFreeCastCostIncreaseEffect.PausedCast paused) {
-        Card cardToCast = ability.sourceCard();
-        String playerName = player.getUsername();
-        String castLabel = withoutPayingManaCost ? " without paying its mana cost" : "";
-
-        // Ashes of the Abhorrent etc.: players can't cast spells from graveyards
-        if (accepted && !gameQueryService.canCastSpellFromZone(gameData, cardToCast, Zone.GRAVEYARD, player.getId())) {
-            
-            gameLogService.append(gameData, GameLog.cardThen(cardToCast, " can't be cast from the graveyard."));
-            accepted = false;
-        }
-
-        if (accepted && !additionalSpellCostService.satisfiable(gameData, player.getId(), cardToCast)) {
-            gameLogService.append(gameData, GameLog.cardThen(cardToCast,
-                    " can't be cast because its additional cost cannot be paid."));
-            accepted = false;
-        }
-
-        if (accepted && resolutionCastProhibited(gameData, player.getId(), cardToCast)) {
-            gameLogService.append(gameData, GameLog.cardThen(cardToCast, " can't be cast right now."));
-            accepted = false;
-        }
-
-        if (accepted) {
-            // Verify the card is still in a graveyard matching the scope
-            Card graveyardCard = gameQueryService.findCardInGraveyardById(gameData, cardToCast.getId());
-            if (graveyardCard == null) {
-                
-                gameLogService.append(gameData, GameLog.cardThen(cardToCast, " is no longer in the graveyard."));
-                log.info("Game {} - {} no longer in graveyard for cast-from-graveyard", gameData.id, cardToCast.getName());
-            } else {
-                UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardToCast.getId());
-                boolean validScope = graveyardOwnerId != null && switch (scope) {
-                    case OPPONENT_GRAVEYARD -> !graveyardOwnerId.equals(player.getId());
-                    case CONTROLLERS_GRAVEYARD -> graveyardOwnerId.equals(player.getId());
-                    case ALL_GRAVEYARDS -> true;
-                };
-                boolean instantOrSorcery = cardToCast.hasType(CardType.INSTANT)
-                        || cardToCast.hasType(CardType.SORCERY);
-                boolean matchesFilter = filter == null
-                        || predicateEvaluationService.matchesCardPredicate(
-                        graveyardCard,
-                        filter,
-                        cardToCast.getId(),
-                        gameData,
-                        graveyardOwnerId,
-                        ability.sourcePermanentId(),
-                        ability.sourcePowerAtTrigger(),
-                        ability.xValue(),
-                        ability.sourcePermanentSnapshot());
-                if (!validScope || !matchesFilter || !instantOrSorcery) {
-                    
-                    gameLogService.append(gameData, GameLog.cardThen(cardToCast, " is no longer in a valid graveyard."));
-                    log.info("Game {} - {} not in valid graveyard (scope={})", gameData.id, cardToCast.getName(), scope);
-                } else if (SplitCardCastSupport.isSplitCard(cardToCast)) {
-                    SplitCardCast splitCast = new SplitCardCast(player.getId(), cardToCast, Zone.GRAVEYARD,
-                            setAsideFromGraveyard(gameData, graveyardOwnerId, graveyardCard), graveyardOwnerId,
-                            exileInsteadOfGraveyard, maxSpellManaValue, afterSuccessfulCastEffect,
-                            ability.sourcePermanentId()).withCopies(copyCount);
-                    if (splitCardCastSupport.begin(gameData, withoutPayingManaCost
-                            ? splitCast : splitCast.payingManaCost(anyManaType))) {
-                        return;
-                    }
-                    gameLogService.append(gameData, GameLog.cardThen(cardToCast,
-                            " has no half that can be cast and remains in the graveyard."));
-                } else {
-                    boolean isPermanentSpell = permanentSpell(cardToCast);
-                    List<CardEffect> spellEffects = isPermanentSpell
-                            ? List.of() : new ArrayList<>(cardToCast.getCastingCostsAndSpellEffects());
-                    StackEntryType spellType = mapCardTypeToSpellType(cardToCast);
-
-                    if (EffectResolution.needsTarget(cardToCast) || EffectResolution.needsSpellTarget(cardToCast)) {
-                        // Targeted spell — need to choose target before putting on stack
-                        List<UUID> validTargets = buildValidSpellTargets(gameData, cardToCast, spellEffects, player.getId());
-
-                        if (validTargets.isEmpty()) {
-                            // No valid targets — card goes to owner's graveyard
-                            gameLogService.append(gameData, GameLog.cardThen(cardToCast, " has no valid targets."));
-                            log.info("Game {} - {} cast-from-graveyard has no valid targets", gameData.id, cardToCast.getName());
-                        } else if (withoutPayingManaCost
-                                && !payGraveyardCostIncrease(gameData, player, cardToCast, cardToCast.getId(),
-                                paused)) {
-                            return;
-                        } else {
-                            if (!paysAfterTargets(gameData, cardToCast.getId())) {
-                                permanentRemovalService.removeCardFromGraveyardById(gameData, cardToCast.getId());
-                            }
-                            gameData.interaction.setPermanentChoiceContext(
-                            new PermanentChoiceContext.GraveyardCastSpellTarget(cardToCast, player.getId(),
-                                            spellEffects, spellType, exileInsteadOfGraveyard,
-                                            withoutPayingManaCost, graveyardOwnerId, false,
-                                            anyManaType,
-                                            copyCount, afterSuccessfulCastEffect,
-                                            ability.sourcePermanentId()));
-                            playerInputService.beginPermanentChoice(gameData, player.getId(), validTargets,
-                                    "Choose a target for " + cardToCast.getName() + ".");
-
-                            
-                            gameLogService.append(gameData, GameLog.cardThen(cardToCast,
-                                    " is being cast from the graveyard, choosing a target."));
-                            log.info("Game {} - {} casts {} from graveyard, choosing target", gameData.id, playerName, cardToCast.getName());
-                            return; // Wait for target choice
-                        }
-                    } else {
-                        // Non-targeted spell — put directly on stack
-                        if (withoutPayingManaCost
-                                && !payGraveyardCostIncrease(gameData, player, cardToCast, paused)) {
-                            return;
-                        }
-                        if (!withoutPayingManaCost) {
-                            try {
-                                spellCastingService.paySpellManaCostFromNonHandZone(gameData, player.getId(), cardToCast, 0,
-                                        Zone.GRAVEYARD, anyManaType);
-                            } catch (IllegalStateException ex) {
-                                gameLogService.append(gameData, GameLog.cardThen(cardToCast, " can't be cast because its mana cost can't be paid."));
-                                log.info("Game {} - {} cannot pay to cast {} from graveyard", gameData.id, playerName, cardToCast.getName());
-                                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-                                return;
-                            }
-                        }
-                        permanentRemovalService.removeCardFromGraveyardById(gameData, cardToCast.getId());
-                        StackEntry freeCast = new StackEntry(
-                                spellType, cardToCast, player.getId(), cardToCast.getName(),
-                                spellEffects, 0, (UUID) null, null
-                        );
-                        freeCast.setExileInsteadOfGraveyard(exileInsteadOfGraveyard);
-                        freeCast.setOwnerIdOverride(graveyardOwnerId);
-                        freeCast.setSourceZone(Zone.GRAVEYARD);
-                        if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, freeCast)) {
-                            return;
-                        }
-                        gameData.stack.add(freeCast);
-
-                        copySupport.copyGraveyardCastSpell(gameData, freeCast, cardToCast, player.getId(),
-                                copyCount);
-
-                        exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, cardToCast, player.getId(),
-                                ability.sourcePermanentId(), afterSuccessfulCastEffect);
-
-                        gameData.recordSpellCast(player.getId(), cardToCast);
-                        gameData.priorityPassedBy.clear();
-
-                        
-                        gameLogService.append(gameData, GameLog.builder().text(playerName + " casts ").card(cardToCast).text(castLabel + ".").build());
-                        log.info("Game {} - {} casts {} from graveyard", gameData.id, playerName, cardToCast.getName());
-
-                        spellEvents.cast(gameData, cardToCast, player.getId(), false);
-                    }
-                }
-            }
-        } else {
-            
-            gameLogService.append(gameData, GameLog.textCardText(playerName + " declines to cast " , cardToCast, "."));
-            log.info("Game {} - {} declines to cast {} from graveyard", gameData.id, playerName, cardToCast.getName());
-        }
-
-        copySupport.flushDeferredGraveyardCastCopies(gameData);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
     public void handleCastCardFromGraveyardChoice(
             GameData gameData, Player player, boolean accepted, PendingMayAbility ability,
             CastCardEffect castEffect) {
@@ -1263,7 +1059,7 @@ public class MayCastHandlerService {
         if (!accepted) {
             gameLogService.append(gameData, GameLog.textCardText(
                     playerName + " declines to cast ", cardToCast, " from the graveyard."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            finishGraveyardCast(gameData);
             return;
         }
 
@@ -1271,7 +1067,7 @@ public class MayCastHandlerService {
         Card zoneCheckCard = adventureFace != null ? adventureFace : cardToCast;
         if (!gameQueryService.canCastSpellFromZone(gameData, zoneCheckCard, Zone.GRAVEYARD, player.getId())) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast, " can't be cast from the graveyard."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            finishGraveyardCast(gameData);
             return;
         }
 
@@ -1301,7 +1097,7 @@ public class MayCastHandlerService {
         if (!validScope || (!matchesFilter && !castAsAdventure)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " is no longer a legal card to cast from the graveyard."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            finishGraveyardCast(gameData);
             return;
         }
 
@@ -1309,13 +1105,13 @@ public class MayCastHandlerService {
         if (!additionalSpellCostService.satisfiableForGraveyardCast(gameData, player.getId(), spellCard)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " can't be cast because its additional costs can't be paid."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            finishGraveyardCast(gameData);
             return;
         }
         if (resolutionCastProhibited(gameData, player.getId(), spellCard)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " can't be cast right now and remains in the graveyard."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            finishGraveyardCast(gameData);
             return;
         }
         if (!castAsAdventure && SplitCardCastSupport.isSplitCard(cardToCast)) {
@@ -1326,14 +1122,14 @@ public class MayCastHandlerService {
                     setAsideFromGraveyard(gameData, graveyardOwnerId, graveyardCard), graveyardOwnerId,
                     exileSplitCard, manaValueLimit == null ? Integer.MAX_VALUE : manaValueLimit,
                     castEffect.afterSuccessfulCastEffect(),
-                    ability.sourcePermanentId());
+                    ability.sourcePermanentId()).withCopies(castEffect.copies());
             if (splitCardCastSupport.begin(gameData, castEffect.withoutPayingManaCost()
                     ? splitCast : splitCast.payingManaCost(castEffect.anyManaType()))) {
                 return;
             }
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " has no half that can be cast and remains in the graveyard."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            finishGraveyardCast(gameData);
             return;
         }
         if (chosenX == null && !castEffect.withoutPayingManaCost()
@@ -1360,7 +1156,7 @@ public class MayCastHandlerService {
             if (modes.isEmpty()) {
                 gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                         " has no mode that can be chosen and remains in the graveyard."));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                finishGraveyardCast(gameData);
                 return;
             }
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
@@ -1388,7 +1184,7 @@ public class MayCastHandlerService {
             } catch (IllegalStateException ex) {
                 gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                         " can't be cast with the chosen mode and remains in the graveyard."));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                finishGraveyardCast(gameData);
                 return;
             }
             TieredManaCost tiers = spellEffects.stream().filter(TieredManaCost.class::isInstance)
@@ -1410,7 +1206,7 @@ public class MayCastHandlerService {
                     modal != null ? chosenMode : xValue, false);
             if (validTargets.isEmpty()) {
                 gameLogService.append(gameData, GameLog.cardThen(cardToCast, " has no valid targets."));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                finishGraveyardCast(gameData);
                 return;
             }
 
@@ -1427,7 +1223,7 @@ public class MayCastHandlerService {
                     new PermanentChoiceContext.GraveyardCastSpellTarget(
                             cardToCast, player.getId(), spellEffects, spellType,
                             exileInsteadOfGraveyard, castEffect.withoutPayingManaCost(), graveyardOwnerId,
-                            false, castEffect.anyManaType(), 0,
+                            false, castEffect.anyManaType(), castEffect.copies(),
                             castAsAdventure, castEffect.afterSuccessfulCastEffect(),
                             ability.sourcePermanentId(), xValue, tieredManaCost));
             playerInputService.beginPermanentChoice(gameData, player.getId(), validTargets,
@@ -1446,7 +1242,7 @@ public class MayCastHandlerService {
             } catch (IllegalStateException ex) {
                 gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                         " can't be cast because its mana cost can't be paid."));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                finishGraveyardCast(gameData);
                 return;
             }
         } else if (!payGraveyardCostIncrease(gameData, player, spellCard,
@@ -1473,6 +1269,7 @@ public class MayCastHandlerService {
             return;
         }
         gameData.stack.add(stackEntry);
+        copySupport.copyGraveyardCastSpell(gameData, stackEntry, cardToCast, player.getId(), castEffect.copies());
         exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, cardToCast, player.getId(),
                 ability.sourcePermanentId(), castEffect.afterSuccessfulCastEffect());
         Card castCharacteristics = castAsAdventure
@@ -1490,6 +1287,16 @@ public class MayCastHandlerService {
         gameLogService.append(gameData, GameLog.builder().text(playerName + " casts ")
                 .card(castCharacteristics).text(castLabel).build());
         spellEvents.cast(gameData, castCharacteristics, player.getId(), false);
+        finishGraveyardCast(gameData);
+    }
+
+    /**
+     * Ends a graveyard cast offer that didn't stop for a choice: the copies held back for the casts of one resolution
+     * ("copy each of those spells twice") are put on the stack once no other such cast is offered, then the next
+     * offer or the resolution goes on.
+     */
+    private void finishGraveyardCast(GameData gameData) {
+        copySupport.flushDeferredGraveyardCastCopies(gameData);
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
@@ -1599,8 +1406,6 @@ public class MayCastHandlerService {
                                                              PayFreeCastCostIncreaseEffect.PausedCast paused,
                                                              boolean paid) {
         switch (paused) {
-            case PayFreeCastCostIncreaseEffect.GraveyardSpellCast cast -> handleCastFromGraveyardChoice(gameData, player,
-                    paid, cast.ability(), cast.castEffect(), cast.maxSpellManaValue());
             case PayFreeCastCostIncreaseEffect.GraveyardCardCast cast -> handleCastCardFromGraveyardChoice(gameData,
                     player, paid, cast.ability(), cast.castEffect(), cast.chosenX(), cast.chosenMode());
             case PayFreeCastCostIncreaseEffect.GraveyardPlay play -> handlePlayFromGraveyardChoice(gameData, player,

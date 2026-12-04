@@ -17,8 +17,8 @@
 All paths relative to `cards/`.
 
 For an ETB that free-casts an instant from your graveyard, use
-`CastTargetInstantOrSorceryFromGraveyardEffect(CONTROLLERS_GRAVEYARD, true, true,
-CardTypePredicate(INSTANT))` as in `t/TorrentialGearhulk.java`.
+`CastCardEffect.of(Subjects.targetCard(AllOf(instantOrSorcery(), CardTypePredicate(INSTANT)),
+CONTROLLERS_GRAVEYARD)).withoutPayingItsManaCost().exilingInsteadOfGraveyard()` as in `t/TorrentialGearhulk.java`.
 
 ETB Exploit plus an exploit trigger that uses the sacrificed creature's toughness uses
 `MayEffect(ExploitEffect)` on `Triggers.enters(ObjectRelation.THIS)` and
@@ -28,7 +28,7 @@ ETB Exploit plus an exploit trigger that uses the sacrificed creature's toughnes
 For an ETB that says "you may pay {X}. When you do, you may cast target instant or sorcery card with
 mana value X from a graveyard", see `h/HaloForager.java`: `MayEffect(SequenceEffect.of(
 EachPlayerPaysAnyManaEffect.byYou(X_MANA), QueueReflexiveAbilityEffect.withEventValue(
-CastTargetInstantOrSorceryFromGraveyardEffect(…, filter + CardManaValueEqualsEventValuePredicate),
+CastCardEffect.of(Subjects.targetCard(filter + CardManaValueEqualsEventValuePredicate, …)),
 AmountThisWay.manaPaid())))`.
 
 Echo pattern: `k/KeldonChampion.java` combines an ETB `DealDamageEffect.toTargetPlayerOrPlaneswalker(3)` with STATIC `EchoEffect("{2}{R}{R}")`; `v/VolcanoHellion.java` uses the `(DynamicAmount)` overload for a cost evaluated at upkeep; `d/DeepcavernImp.java` uses the `(HandCardCost)` overload for echo—discard a card; `s/ShahOfNaarIsle.java` passes a `List<CardEffect>` as the second argument for effects that resolve when echo is paid. The trigger index lists echo's upkeep ability for the permanent (CR 702.30a).
@@ -91,7 +91,7 @@ Reference: `a/AirElemental.java` — no constructor code needed.
 | ETB destroy (conditional, dealt damage) | `f/FathomFleetCutthroat.java` | Triggers.enters(ObjectRelation.THIS) DestroyTargetPermanentEffect + PermanentAllOfPredicate(IsCreature, NotControlledBySource, DealtDamageThisTurn) |
 | ETB may destroy (filtered) | `a/AcidWebSpider.java` | MayEffect(DestroyTargetPermanentEffect) + PermanentPredicateTargetFilter |
 | ETB destroys up to three noncreature permanents + gives controllers tokens | `t/Terastodon.java` | `target(PermanentPredicateTargetFilter(PermanentNotPredicate(IsCreature)), 0, 3)` + Triggers.enters(ObjectRelation.THIS) `MayEffect(SequenceEffect.of(DestroyTargetPermanentEffect.eachTarget(), new EachPlayerCreatesTokenEffect(token.withAmount(AmountThisWay.died(StepKind.DESTROY).controlledByYou()))))` — the destroy step records what it destroyed and whose it was, so indestructible/regenerated targets and ones exiled instead create no token |
-| ETB destroys another creature, then its controller amasses by last-known power | `a/AzogMoriasRuin.java` | `target(PermanentPredicateTargetFilter(AllOf(IsCreature, Not(PermanentIsSourcePermanentPredicate()))), 0, 1)` + Triggers.enters(ObjectRelation.THIS) `DestroyTargetCreatureThenAmassGoblinsEffect` — snapshots the target controller and power before destruction, adds a Goblin subtype to the chosen Army, and draws when the target was controlled by the ability controller |
+| ETB destroys another creature, then its controller amasses by last-known power | `a/AzogMoriasRuin.java` | `target(PermanentPredicateTargetFilter(AllOf(IsCreature, Not(PermanentIsSourcePermanentPredicate()))), 0, 1)` + Triggers.enters(ObjectRelation.THIS) `DestroyTargetPermanentEffect()`, `AmassGoblinsEffect(new TargetPower(), GOBLIN).by(controllerOf(target()))`, `ConditionalEffect(TargetPermanentMatches(PermanentControlledBySourceControllerPredicate), DrawCardEffect(1))` — power and controller read as the target last existed |
 | ETB remove from combat (targeted) | `h/HollowhengeSpirit.java` | Triggers.enters(ObjectRelation.THIS) RemoveTargetFromCombatEffect + PermanentAllOfPredicate(IsCreature, AnyOf(IsAttacking, IsBlocking)) — "remove target attacking or blocking creature from combat". Flash/Flying auto-loaded from Scryfall |
 | ETB destroy all (predicate) + static hexproof | `w/WitchbaneOrb.java` | DestroyTargetPermanentEffect.all(AllOf(HasSubtype(CURSE), AttachedToSourceController)) + GrantControllerKeywordEffect(HEXPROOF) STATIC |
 | ETB destroys opposing permanents sharing names with prior-turn damage sources | `h/HeraldOfVengeance.java` | DestroyTargetPermanentEffect.all(AllOf(NotControlledBySource, SharesNameWithPermanentThatDealtDamageToSourceControllerLastTurn)) |
@@ -146,7 +146,7 @@ Reference: `a/AirElemental.java` — no constructor code needed.
 | ETB mandatory bounce own permanent (non-targeted) | `e/EmancipationAngel.java` | `BouncePermanentOnUpkeepEffect(SOURCE_CONTROLLER, Set.of(ControlledPermanentPredicateTargetFilter(PermanentTruePredicate)), prompt)` on `Triggers.enters(ObjectRelation.THIS)` — "return a permanent you control to its owner's hand". The effect/handler works on any trigger despite the name (resolution-time `PermanentChoice`, source itself is a legal choice); use it for any "return a [type] you control" mandatory choice, not just upkeep |
 | ETB bounce opponent creature + owner's same-name cast lock | `r/ReflectorMage.java` | `target(TargetFilters.creatureAnOpponentControls())` + `ReturnTargetCreatureToHandAndOwnerCantCastSameNameUntilNextTurnEffect()` — returns the target first, then locks only that creature's owner until the source controller's next turn |
 | ETB may bounce own historic | `g/GuardiansOfKoilos.java` | MayEffect(ReturnToHandEffect.target()) + PermanentPredicateTargetFilter(AllOf(AnyOf(artifact, legendary, Saga), controlled-by-source, not-source)) — "you may return another target historic permanent you control to its owner's hand" |
-| ETB cast from opponent's GY | `c/ChancellorOfTheSpires.java` | CastTargetInstantOrSorceryFromGraveyardEffect(OPPONENT_GRAVEYARD, true) — targets instant/sorcery in opponent's graveyard, may cast without paying. Also has STATIC MayEffect(MillEffect(7, EACH_OPPONENT)) |
+| ETB cast from opponent's GY | `c/ChancellorOfTheSpires.java` | CastCardEffect.of(Subjects.targetCard(instantOrSorcery(), OPPONENT_GRAVEYARD)).withoutPayingItsManaCost() — targets instant/sorcery in opponent's graveyard, may cast without paying. Also has STATIC MayEffect(MillEffect(7, EACH_OPPONENT)) |
 | ETB explore | `b/BrazenBuccaneers.java` | Triggers.enters(ObjectRelation.THIS) ExploreEffect() — reveal top card; land → hand, non-land → +1/+1 counter + may put to graveyard |
 | ETB explores X times | `j/JadelightSpelunker.java` | Triggers.enters(ObjectRelation.THIS) `ExploreEffect(new XValue())` — the existing explore process repeats for the paid X, preserving each nonland graveyard choice |
 | ETB Exploit + Triggers.exploits() counter | `o/OverchargedAmalgam.java` | Triggers.enters(ObjectRelation.THIS) MayEffect(ExploitEffect); Triggers.exploits() CounterSpellEffect with StackEntryHasTargetPredicate (spell/ability) |

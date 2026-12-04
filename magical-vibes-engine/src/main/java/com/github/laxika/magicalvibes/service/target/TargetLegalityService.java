@@ -22,7 +22,9 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.TargetGroup;
@@ -3251,24 +3253,41 @@ public class TargetLegalityService {
     }
 
     private void validateAtMostOneInstantAndOneSorcery(GameData gameData, List<UUID> targetIds) {
-        int instantCount = 0;
-        int sorceryCount = 0;
-        Set<UUID> countedIds = new HashSet<>();
-        for (UUID targetId : targetIds) {
-            if (!countedIds.add(targetId)) {
-                continue;
-            }
-            Card card = gameQueryService.findCardInGraveyardById(gameData, targetId);
+        if (!fitsAtMostOneInstantAndOneSorcery(gameData, targetIds)) {
+            throw new IllegalStateException("Must target at most one instant card and at most one sorcery card");
+        }
+    }
+
+    /**
+     * Whether the chosen graveyard cards fill at most one instant slot and one sorcery slot: a card that is both (a
+     * split instant and sorcery card, CR 709.4) fills whichever slot is free, and one chosen twice fills both (Finale
+     * of Promise's ruling).
+     */
+    public boolean fitsAtMostOneInstantAndOneSorcery(GameData gameData, List<UUID> targetIds) {
+        int pureInstants = 0;
+        int pureSorceries = 0;
+        int duals = 0;
+        for (UUID id : targetIds) {
+            Card card = gameQueryService.findCardInGraveyardById(gameData, id);
             if (card == null) {
                 continue;
             }
-            if (card.hasType(CardType.INSTANT) && ++instantCount > 1) {
-                throw new IllegalStateException("You cannot choose more than one instant card");
-            }
-            if (card.hasType(CardType.SORCERY) && ++sorceryCount > 1) {
-                throw new IllegalStateException("You cannot choose more than one sorcery card");
+            boolean instant = card.hasType(CardType.INSTANT);
+            boolean sorcery = card.hasType(CardType.SORCERY);
+            if (instant && sorcery) {
+                duals++;
+            } else if (instant) {
+                pureInstants++;
+            } else if (sorcery) {
+                pureSorceries++;
+            } else {
+                return false;
             }
         }
+        if (pureInstants > 1 || pureSorceries > 1) {
+            return false;
+        }
+        return duals <= (1 - pureInstants) + (1 - pureSorceries);
     }
 
     private void validateDifferentManaValues(GameData gameData, List<UUID> targetIds) {
@@ -4328,10 +4347,10 @@ public class TargetLegalityService {
             // triggering spell, the live spell or as it last existed on the stack (CR 608.2h).
             List<CardEffect> declarativeGraveyardEffects = entry.getEffectsToResolve().stream()
                     .filter(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD))
-                    .map(effect -> effect instanceof CastTargetInstantOrSorceryFromGraveyardEffect cast
-                            && cast.filter() != null
-                            ? cast.withFilter(AmountEvaluationService.bindTriggeringSpellName(
-                                    gameData, cast.filter(), entry))
+                    .map(effect -> effect instanceof CastCardEffect cast
+                            && cast.cards() instanceof CardSubject.TargetCard target && target.filter() != null
+                            ? CastCardEffect.of(Subjects.targetCard(AmountEvaluationService.bindTriggeringSpellName(
+                                    gameData, target.filter(), entry), target.scope()))
                             : effect)
                     .toList();
             if (!declarativeGraveyardEffects.isEmpty()) {

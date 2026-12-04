@@ -7,9 +7,11 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -22,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AzogMoriasRuinTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Destroys an opponent's creature and that player amasses Goblins equal to its power")
     void destroysAnOpposingCreatureAndItsControllerAmassesGoblinsByPower() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
 
@@ -35,6 +38,7 @@ class AzogMoriasRuinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Destroying your own creature has you amass Goblins and draw a card")
     void destroysYourCreatureAmassesAndDraws() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Forest drawn = new Forest();
@@ -50,6 +54,7 @@ class AzogMoriasRuinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An existing Army gets the counters and becomes a Goblin instead of a new token being created")
     void addsCountersAndGoblinSubtypeToAnExistingArmy() {
         Permanent army = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         PermanentGrants.subtype(gd, army, CardSubtype.ARMY);
@@ -63,6 +68,7 @@ class AzogMoriasRuinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no target chosen, no player amasses")
     void doesNothingWhenTheOptionalTargetIsDeclined() {
         harness.castFromHand(player1, new AzogMoriasRuin(), "{2}{B}");
         resolveAllTriggers();
@@ -72,6 +78,7 @@ class AzogMoriasRuinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target a noncreature permanent")
     void cannotTargetNoncreaturePermanent() {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
         harness.setHand(player1, List.of(new AzogMoriasRuin()));
@@ -83,6 +90,7 @@ class AzogMoriasRuinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("X is the destroyed creature's power as it last existed")
     void usesTheTargetsModifiedPowerBeforeDestruction() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         target.getCounters().put(CounterType.PLUS_ONE_PLUS_ONE, 3);
@@ -96,6 +104,7 @@ class AzogMoriasRuinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its controller still amasses and you still draw when the creature isn't destroyed")
     void amassesAndDrawsEvenWhenYourCreatureIsIndestructible() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         PermanentGrants.keywordUntilEndOfTurn(gd, target, Keyword.INDESTRUCTIBLE);
@@ -110,6 +119,7 @@ class AzogMoriasRuinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Amassing 0 still makes the chosen Army a Goblin")
     void zeroPowerStillMakesAnExistingArmyAGoblinAndDraws() {
         Permanent army = harness.addToBattlefieldAndReturn(player1, new AirElemental());
         PermanentGrants.subtype(gd, army, CardSubtype.ARMY);
@@ -127,6 +137,7 @@ class AzogMoriasRuinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The destroyed creature's controller chooses which of their Armies is amassed")
     void theTargetsControllerChoosesWhichArmyReceivesCounters() {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         PermanentGrants.subtype(gd, first, CardSubtype.ARMY);
@@ -135,7 +146,9 @@ class AzogMoriasRuinTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
 
         castAzog(target.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.handlePermanentChosen(player2, second.getId());
         resolveAllTriggers();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

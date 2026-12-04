@@ -90,7 +90,7 @@ class GreatGoblinFoulHeartedTest extends BaseCardTest {
 
         castGreatGoblin();
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
+        harness.handlePermanentChosen(player1, second.getId());
         resolveAllTriggers();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

@@ -9,13 +9,15 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreatedPermanentsAtEndStepEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -64,11 +66,11 @@ public class ChandraAcolyteOfFlame extends Card {
                 GraveyardSearchScope.CONTROLLERS_GRAVEYARD);
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new CastTargetInstantOrSorceryFromGraveyardEffect(
-                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD,
-                        false,
-                        true,
-                        new CardMaxManaValuePredicate(3))),
+                List.of(CastCardEffect.of(Subjects.targetCard(
+                                new CardAllOfPredicate(List.of(CardPredicateUtils.instantOrSorcery(),
+                                        new CardMaxManaValuePredicate(3))),
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
+                        .exilingInsteadOfGraveyard()),
                 "−2: You may cast target instant or sorcery card with mana value 3 or less from your graveyard. If that spell would be put into your graveyard, exile it instead.",
                 targetFilter));
     }

@@ -653,7 +653,7 @@ step could only be done by first making each effect declare the scope its oracle
 | Effect | Was | Now |
 |---|---|---|
 | `ReturnCardFromGraveyardEffect` | `OPPONENT_GRAVEYARD` for all 216 construction sites | its own `source()` component (191 sites `CONTROLLERS_GRAVEYARD`, 25 `ALL_GRAVEYARDS`, 0 opponent) |
-| `CastTargetInstantOrSorceryFromGraveyardEffect` | `OPPONENT_GRAVEYARD` always | its own `scope()` component |
+| `CastCardEffect` over `Subjects.targetCard(filter, scope)` | `OPPONENT_GRAVEYARD` always | the subject's `scope` |
 | `ExileTargetCardFromGraveyardAndImprintOnSourceEffect` | `OPPONENT_GRAVEYARD` always | a new `scope` record component — Myr Welder is "from a graveyard", Rona is "from your graveyard" (both verified on Scryfall), so one constant could not serve both |
 | `ExileTargetCardFromGraveyardMayPlayUntilNextTurnEffect` | `ownGraveyardOnly` → `OPPONENT_GRAVEYARD` | `ownGraveyardOnly` → `CONTROLLERS_GRAVEYARD` |
 | `ExileTargetInstantOrSorceryFromOpponentGraveyardMayCastEffect` | `ALL_GRAVEYARDS` | `OPPONENT_GRAVEYARD` |

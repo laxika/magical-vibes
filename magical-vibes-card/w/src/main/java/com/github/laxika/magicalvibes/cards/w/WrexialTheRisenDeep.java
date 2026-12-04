@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "WWK", collectorNumber = "120")
@@ -14,7 +16,10 @@ public class WrexialTheRisenDeep extends Card {
 
     public WrexialTheRisenDeep() {
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                new CastTargetInstantOrSorceryFromGraveyardEffect(
-                        GraveyardSearchScope.OPPONENT_GRAVEYARD, true, true));
+                CastCardEffect.of(Subjects.targetCard(
+                                CardPredicateUtils.instantOrSorcery(),
+                                GraveyardSearchScope.OPPONENT_GRAVEYARD))
+                        .withoutPayingItsManaCost()
+                        .exilingInsteadOfGraveyard());
     }
 }

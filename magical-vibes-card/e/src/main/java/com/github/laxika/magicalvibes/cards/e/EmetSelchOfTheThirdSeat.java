@@ -4,9 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -23,7 +25,9 @@ public class EmetSelchOfTheThirdSeat extends Card {
 
         addTrigger(Triggers.opponentLosesLife(),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.DO_ONLY_ONCE_EACH_TURN),
-                new CastTargetInstantOrSorceryFromGraveyardEffect(
-                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, false, true));
+                CastCardEffect.of(Subjects.targetCard(
+                                CardPredicateUtils.instantOrSorcery(),
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
+                        .exilingInsteadOfGraveyard());
     }
 }

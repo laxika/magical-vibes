@@ -54,7 +54,7 @@ class InvadingManticoreTest extends BaseCardTest {
         PermanentGrants.subtype(gd, second, CardSubtype.ARMY);
 
         castInvadingManticore();
-        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
+        harness.handlePermanentChosen(player1, second.getId());
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(PermanentGrants.subtypesOf(gd, first)).doesNotContain(CardSubtype.ZOMBIE);
@@ -90,7 +90,7 @@ class InvadingManticoreTest extends BaseCardTest {
         assertThat(armies).hasSize(2);
         assertThat(armies).allSatisfy(army ->
                 assertThat(army.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero());
-        harness.handleMultiplePermanentsChosen(player1, List.of(armies.getFirst().getId()));
+        harness.handlePermanentChosen(player1, armies.getFirst().getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard().isToken())

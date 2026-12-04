@@ -181,7 +181,7 @@ class EnterTheGodEternalsTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new PrimordialWurm());
 
         castEnterTheGodEternals(target);
-        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
+        harness.handlePermanentChosen(player1, second.getId());
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(PermanentGrants.subtypesOf(gd, first)).doesNotContain(CardSubtype.ZOMBIE);
@@ -200,7 +200,7 @@ class EnterTheGodEternalsTest extends BaseCardTest {
             Permanent chosen = gd.playerBattlefields.get(player1.getId()).stream()
                     .filter(permanent -> permanent.getCard().isToken())
                     .findFirst().orElseThrow();
-            harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
+            harness.handlePermanentChosen(player1, chosen.getId());
         }
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

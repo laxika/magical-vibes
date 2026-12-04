@@ -63,7 +63,7 @@ class DreadhordeTwinsTest extends BaseCardTest {
 
         harness.castFromHand(player1, new DreadhordeTwins(), "{3}{R}");
         resolveAllTriggers();
-        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
+        harness.handlePermanentChosen(player1, second.getId());
         resolveAllTriggers();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -97,7 +97,7 @@ class DreadhordeTwinsTest extends BaseCardTest {
         resolveAllTriggers();
         List<Permanent> armies = findPermanents(player1, "Zombie Army");
         assertThat(armies).hasSize(2);
-        harness.handleMultiplePermanentsChosen(player1, List.of(armies.getFirst().getId()));
+        harness.handlePermanentChosen(player1, armies.getFirst().getId());
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Zombie Army")).hasSize(1);

@@ -465,6 +465,9 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `PutCounterOnExiledCardsEffect` over `cardsThisWay(EXILE)`; entry 16 C30), PAY_ENERGY, PAY_LIFE, and MANIFEST (manifest dread, `CloakTopCardOfControllerLibraryEffect`). `ProliferateEffect`
   is a PUT_COUNTERS step; `HappenedThisWay.toAPlayer(kind, PlayerRelation)`; `AmountThisWay.milledManaValue()` (CR 701.17c),
   `chosenManaValue()`, `revealedCards(filter)`, `revealedManaValue()`.
+- Amass (`AmassGoblinsEffect`, `.by(player)` for "its controller amasses") resolves as steps: the Army token, a CHOOSE
+  step of one Army creature, the counters and the subtype; "the amassed Army" is `thisWay(CHOOSE)` after it (CR 701.47c,
+  entry 16 C63).
 - MILL finds each milled card in the public zone it went to, exile under a replacement included (CR 701.17c): "for each creature
   card milled this way" is `AmountThisWay.milledCards(filter)`, "put into a [your] graveyard this way" `milledIntoGraveyard(filter)`
   (`Stat.IN_GRAVEYARD`, only those now in a graveyard), and the cards themselves `cardsThisWay(MILL, filter)`, narrowed to those in a
@@ -545,7 +548,9 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   with graveyard cards among those named, one spell at a time over graveyard and exile in one choice group, a total limit only on
   `upTo(1)`: "a spell with mana value X or less from among them", the split half judged as cast, CR 709.3a; a face over X never
   offered, an Adventure alone fitting cast as it, CR 716.3a: Ryan Sinclair),
-  `CastCardEffect.of(CardSubject[, filter])` (`.ifCast`; free, a card in exile too, or one still revealed in a library, cast from
+  `CastCardEffect.of(CardSubject[, filter])` (`.ifCast`; `.copyingEach(n)`: each spell cast from a graveyard this way copied
+  once every cast is made, Finale of Promise; `.offeringEach()`: each named card its own "may", Diluvian Primordial;
+  "cast target instant or sorcery card from a graveyard" is `.of(targetCard(instantOrSorcery(), scope))`, entry 16 C63; free, a card in exile too, or one still revealed in a library, cast from
   there with the resolution resuming after it, CR 701.20b, 608.2g: `RevealCardsFromTopUntilEffect` + `.of(revealedThisWay(p))` +
   `PutCardsIntoLibraryEffect.onBottomInRandomOrder(revealedThisWay())`, entry 16 C9; `.castBy`; `.ifNotCast(X)`, entry 16 C10: "you may
   cast it. If you don't, X" over an exiled card, offered for its mana cost (CR 601.2h, 608.2g), X put next when nothing was cast, a

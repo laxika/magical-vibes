@@ -7,10 +7,12 @@ import com.github.laxika.magicalvibes.cards.j.JayasGreeting;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SparkHarvest;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -156,6 +158,35 @@ class FinaleOfPromiseTest extends BaseCardTest {
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(shock);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A split card declined in the instant slot is never offered again through the sorcery slot")
+    void eachSlotOffersOnlyItsOwnTarget() {
+        FinaleOfPromise finale = new FinaleOfPromise();
+        DiscoveryDispersal splitCard = new DiscoveryDispersal();
+        CounselOfTheSoratami counsel = new CounselOfTheSoratami();
+        harness.setHand(player1, List.of(finale));
+        harness.setGraveyard(player1, List.of(splitCard, counsel));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.RED, 9);
+
+        harness.castSorcery(player1, 0, 7, List.of(splitCard.getId(), counsel.getId()));
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description())
+                .contains(splitCard.getName());
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description())
+                .contains(counsel.getName())
+                .doesNotContain(splitCard.getName());
+        assertThat(gd.pendingMayAbilities)
+                .noneMatch(pending -> pending.sourceCard().getId().equals(splitCard.getId()));
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(splitCard, counsel);
     }
 
     @Test

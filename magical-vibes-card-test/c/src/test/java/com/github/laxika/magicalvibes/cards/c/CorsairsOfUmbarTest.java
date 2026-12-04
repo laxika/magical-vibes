@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -135,7 +134,7 @@ class CorsairsOfUmbarTest extends BaseCardTest {
 
         resolveCombat();
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(secondArmy.getId()));
+        harness.handlePermanentChosen(player1, secondArmy.getId());
 
         assertThat(firstArmy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(PermanentGrants.subtypesOf(gd, firstArmy)).doesNotContain(CardSubtype.ORC);

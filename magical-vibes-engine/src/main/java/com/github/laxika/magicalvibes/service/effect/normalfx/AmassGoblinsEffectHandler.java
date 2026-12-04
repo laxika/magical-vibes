@@ -2,15 +2,20 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AmassGoblinsEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CompleteAmassGoblinsEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -19,20 +24,35 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
+/**
+ * Amass (CR 701.47a): finds the amassing player and N, then puts the amass's instructions next in the resolution as
+ * steps of their own, so a token replacement that stops for an answer finishes before the Army is chosen and the
+ * choice is the resolution's CHOOSE step ("the amassed Army", CR 701.47c): the Army token when the player controls no
+ * Army creature, the choice of one Army creature they control, N +1/+1 counters put on it by that player, and the
+ * subtype granted to it.
+ */
 @Component
 @RequiredArgsConstructor
 public class AmassGoblinsEffectHandler implements NormalEffectHandlerBean {
 
+    private static final PermanentPredicate ARMY_CREATURE = new PermanentAllOfPredicate(List.of(
+            new PermanentIsCreaturePredicate(),
+            new PermanentHasSubtypePredicate(CardSubtype.ARMY)));
+
     private final GameQueryService gameQueryService;
-    private final PermanentControlSupport permanentControlSupport;
     private final PredicateEvaluationService predicateEvaluationService;
     private final AmountEvaluationService amountEvaluationService;
+    private final SubjectResolutionService subjectResolutionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -42,49 +62,34 @@ public class AmassGoblinsEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         AmassGoblinsEffect amass = (AmassGoblinsEffect) effect;
+        UUID playerId = subjectResolutionService.player(gameData, entry, effect, amass.amasser());
+        if (playerId == null) {
+            return;
+        }
         Permanent source = entry.getSourcePermanentId() == null
                 ? entry.getSourcePermanentSnapshot()
                 : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         int count = Math.max(0, amountEvaluationService.evaluate(gameData, amass.count(),
                 AmountContext.forStackEntry(entry, source)));
-        PermanentPredicate army = new PermanentAllOfPredicate(List.of(
-                new PermanentIsCreaturePredicate(),
-                new PermanentHasSubtypePredicate(CardSubtype.ARMY)));
-        boolean controlsArmy = gameData.playerBattlefields.getOrDefault(entry.getControllerId(), List.of()).stream()
-                .anyMatch(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                        permanent, army, FilterContext.of(gameData).withSourceControllerId(entry.getControllerId())));
-        if (!controlsArmy) {
-            permanentControlSupport.applyCreateToken(
-                    gameData,
-                    entry.getControllerId(),
-                    new CreateTokenEffect(amass.subtype().getDisplayName() + " Army", 0, 0, CardColor.BLACK,
-                            List.of(amass.subtype(), CardSubtype.ARMY), java.util.Set.of(), java.util.Set.of()),
-                    1,
-                    entry.getCard().getSetCode());
-        }
 
-        int index = entry.getEffectsToResolve().indexOf(effect);
-        if (index < 0) {
-            index = findWrapperIndex(entry, effect);
+        PlayerSubject amasser = Subjects.player(playerId);
+        List<CardEffect> steps = new ArrayList<>();
+        if (!controlsArmy(gameData, playerId)) {
+            steps.add(new CreateTokenEffect(amass.subtype().getDisplayName() + " Army", 0, 0, CardColor.BLACK,
+                    List.of(amass.subtype(), CardSubtype.ARMY), Set.of(), Set.of()).forController(amasser));
         }
-        if (index < 0) {
-            throw new IllegalStateException("Current effect is not present in its stack entry");
-        }
-        entry.insertEffectsToResolve(index + 1,
-                List.of(new CompleteAmassGoblinsEffect(entry.getControllerId(), count, false, amass.subtype())));
+        steps.add(ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(amasser, ARMY_CREATURE),
+                "an Army you control").chosenBy(amasser));
+        steps.add(new PutCountersEffect(Subjects.thisWay(StepKind.CHOOSE), CounterType.PLUS_ONE_PLUS_ONE,
+                new Fixed(count)).placedByEachController());
+        steps.add(new GrantSubtypeEffect(amass.subtype(), Subjects.thisWay(StepKind.CHOOSE)));
+        entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, steps);
     }
 
-    private int findWrapperIndex(StackEntry entry, CardEffect effect) {
-        List<CardEffect> effects = entry.getEffectsToResolve();
-        for (int i = 0; i < effects.size(); i++) {
-            if (effects.get(i) instanceof ConditionalEffect conditional
-                    && conditional.wrapped() == effect) {
-                return i;
-            }
-            if (effects.get(i) instanceof UnlessPaysEffect unless && unless.ifPaid() == effect) {
-                return i;
-            }
-        }
-        return -1;
+    private boolean controlsArmy(GameData gameData, UUID playerId) {
+        FilterContext context = FilterContext.of(gameData).withSourceControllerId(playerId);
+        return gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
+                .anyMatch(permanent -> predicateEvaluationService.matchesPermanentPredicate(
+                        permanent, ARMY_CREATURE, context));
     }
 }

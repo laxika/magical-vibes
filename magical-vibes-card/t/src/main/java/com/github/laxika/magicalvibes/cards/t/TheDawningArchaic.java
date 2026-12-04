@@ -6,9 +6,11 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
-import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -29,7 +31,10 @@ public class TheDawningArchaic extends Card {
         // Whenever The Dawning Archaic attacks, you may cast target instant or sorcery card from your
         // graveyard without paying its mana cost. If that spell would be put into your graveyard,
         // exile it instead.
-        addTrigger(Triggers.attacks(), new CastTargetInstantOrSorceryFromGraveyardEffect(
-                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, true, true));
+        addTrigger(Triggers.attacks(), CastCardEffect.of(Subjects.targetCard(
+                        CardPredicateUtils.instantOrSorcery(),
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
+                .withoutPayingItsManaCost()
+                .exilingInsteadOfGraveyard());
     }
 }

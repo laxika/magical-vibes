@@ -3055,6 +3055,51 @@ class TargetLegalityServiceTest {
     // =========================================================================
 
     @Nested
+    @DisplayName("fitsAtMostOneInstantAndOneSorcery")
+    class FitsAtMostOneInstantAndOneSorcery {
+
+        private Card graveyardCard(CardType type, CardType... additional) {
+            Card card = new Card();
+            card.setName(type.name());
+            card.setType(type);
+            card.setAdditionalTypes(Set.of(additional));
+            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
+            return card;
+        }
+
+        @Test
+        @DisplayName("A split instant and sorcery card fills the instant slot beside a sorcery")
+        void splitCardBesideASorcery() {
+            Card split = graveyardCard(CardType.INSTANT, CardType.SORCERY);
+            Card sorcery = graveyardCard(CardType.SORCERY);
+
+            assertThat(sut.fitsAtMostOneInstantAndOneSorcery(gd, List.of(split.getId(), sorcery.getId()))).isTrue();
+        }
+
+        @Test
+        @DisplayName("A split card chosen twice fills both slots, but not beside a third card")
+        void splitCardTwice() {
+            Card split = graveyardCard(CardType.INSTANT, CardType.SORCERY);
+            Card instant = graveyardCard(CardType.INSTANT);
+
+            assertThat(sut.fitsAtMostOneInstantAndOneSorcery(gd, List.of(split.getId(), split.getId()))).isTrue();
+            assertThat(sut.fitsAtMostOneInstantAndOneSorcery(gd,
+                    List.of(split.getId(), split.getId(), instant.getId()))).isFalse();
+        }
+
+        @Test
+        @DisplayName("Two instants, or a card that is neither, don't fit")
+        void twoInstantsOrANonSpell() {
+            Card first = graveyardCard(CardType.INSTANT);
+            Card second = graveyardCard(CardType.INSTANT);
+            Card creature = graveyardCard(CardType.CREATURE);
+
+            assertThat(sut.fitsAtMostOneInstantAndOneSorcery(gd, List.of(first.getId(), second.getId()))).isFalse();
+            assertThat(sut.fitsAtMostOneInstantAndOneSorcery(gd, List.of(creature.getId()))).isFalse();
+        }
+    }
+
+    @Nested
     @DisplayName("validateGraveyardRetargetCandidate")
     class ValidateGraveyardRetargetCandidate {
 

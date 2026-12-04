@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -1309,26 +1313,110 @@ public class SubjectResolutionService {
     }
 
     /**
-     * {@link CardSubject.TargetCard}: the effect's targeted card while it is in a graveyard of the subject's scope and
-     * matches its filter, judged as the target was chosen (CR 608.2b).
+     * {@link CardSubject.TargetCard}: the cards the entry targets in a graveyard of the subject's scope that match its
+     * filter, judged as the target was chosen (CR 608.2b): an effect's one target card, or each of the targets of a
+     * group of them ("for each opponent, up to one target card from that player's graveyard", Diluvian Primordial).
+     * When the entry reads several target-card subjects of different qualities ("up to one target instant card
+     * and/or up to one target sorcery card", Finale of Promise), each target is that of one subject only
+     * ({@link #targetCardSlots}), so a card chosen for one is never read through another.
      */
     private List<LocatedCard> targetCard(GameData gameData, StackEntry entry, CardSubject.TargetCard target) {
-        UUID cardId = entry.getTargetId();
-        if ((cardId == null || gameQueryService.findCardInGraveyardById(gameData, cardId) == null)
-                && entry.getTargetCardIds() != null && !entry.getTargetCardIds().isEmpty()) {
-            cardId = entry.getTargetCardIds().getFirst();
+        List<UUID> candidates = new ArrayList<>();
+        if (entry.getTargetId() != null) {
+            candidates.add(entry.getTargetId());
         }
-        LocatedCard found = cardId == null ? null : locate(gameData, cardId, Zone.GRAVEYARD);
+        if (entry.getTargetCardIds() != null) {
+            candidates.addAll(entry.getTargetCardIds());
+        }
+        List<CardSubject.TargetCard> slots = new ArrayList<>();
+        for (CardEffect effect : entry.getEffectsToResolve()) {
+            collectTargetCardSubjects(effect, slots);
+        }
+        if (slots.size() > 1 && slots.contains(target) && entry.getTargetCardIds() != null
+                && !entry.getTargetCardIds().isEmpty()) {
+            candidates = targetCardSlots(gameData, entry, slots, entry.getTargetCardIds()).get(target);
+        }
+        List<LocatedCard> named = new ArrayList<>();
+        for (UUID cardId : new LinkedHashSet<>(candidates)) {
+            LocatedCard found = targetCardFits(gameData, entry, target, cardId);
+            if (found != null) {
+                named.add(found);
+            }
+        }
+        return named;
+    }
+
+    /**
+     * Each target card of a spell with several target-card subjects ({@code slots}), in the order chosen, given to one
+     * of them: a card that fits only one subject is that subject's; a card that fits several (a split instant and
+     * sorcery card, CR 709.4) the first of them that has none yet, so each subject reads only its own target. A card
+     * no longer in its graveyard is no subject's.
+     */
+    private Map<CardSubject.TargetCard, List<UUID>> targetCardSlots(GameData gameData, StackEntry entry,
+                                                                    List<CardSubject.TargetCard> slots,
+                                                                    List<UUID> targetCardIds) {
+        Map<CardSubject.TargetCard, List<UUID>> assigned = new LinkedHashMap<>();
+        slots.forEach(slot -> assigned.put(slot, new ArrayList<>()));
+        List<List<CardSubject.TargetCard>> fits = new ArrayList<>();
+        for (UUID cardId : targetCardIds) {
+            fits.add(slots.stream().filter(slot -> targetCardFits(gameData, entry, slot, cardId) != null).toList());
+        }
+        for (int i = 0; i < targetCardIds.size(); i++) {
+            if (fits.get(i).size() == 1) {
+                assigned.get(fits.get(i).getFirst()).add(targetCardIds.get(i));
+            }
+        }
+        for (int i = 0; i < targetCardIds.size(); i++) {
+            List<CardSubject.TargetCard> fitting = fits.get(i);
+            if (fitting.size() > 1) {
+                CardSubject.TargetCard slot = fitting.stream().filter(candidate -> assigned.get(candidate).isEmpty())
+                        .findFirst().orElse(fitting.getFirst());
+                assigned.get(slot).add(targetCardIds.get(i));
+            }
+        }
+        return assigned;
+    }
+
+    /** The target-card subjects {@code effect} reads, through its wrappers. */
+    private static void collectTargetCardSubjects(CardEffect effect, List<CardSubject.TargetCard> slots) {
+        switch (effect) {
+            case CastCardEffect cast when cast.cards() instanceof CardSubject.TargetCard target -> {
+                if (!slots.contains(target)) {
+                    slots.add(target);
+                }
+            }
+            case ConditionalEffect conditional -> collectTargetCardSubjects(conditional.wrapped(), slots);
+            case ConditionalReplacementEffect replacement -> {
+                collectTargetCardSubjects(replacement.baseEffect(), slots);
+                collectTargetCardSubjects(replacement.upgradedEffect(), slots);
+            }
+            case SequenceEffect sequence -> sequence.steps().forEach(step -> collectTargetCardSubjects(step, slots));
+            default -> {
+            }
+        }
+    }
+
+    /**
+     * The card {@code cardId} where {@code target} may name it: in a graveyard of its scope and matching its filter,
+     * "with the same name as that spell" reading the triggering spell and "with mana value X" of a reflexive ability
+     * its event value as the target is checked again (CR 608.2b, 608.2h); {@code null} otherwise.
+     */
+    private LocatedCard targetCardFits(GameData gameData, StackEntry entry, CardSubject.TargetCard target,
+                                       UUID cardId) {
+        LocatedCard found = locate(gameData, cardId, Zone.GRAVEYARD);
         if (found == null || !target.scope().graveyardOwners(gameData.orderedPlayerIds, entry.getControllerId())
                 .contains(found.ownerId())) {
-            return List.of();
+            return null;
         }
-        if (target.filter() != null && !predicateEvaluationService.matchesCardPredicate(found.card(), target.filter(),
-                entry.getCard().getId(), gameData, found.ownerId(), null, null, entry.getXValue(),
-                entry.getSourcePermanentSnapshot())) {
-            return List.of();
+        if (target.filter() == null) {
+            return found;
         }
-        return List.of(found);
+        CardPredicate filter = PredicateEvaluationService.bindEventValue(
+                AmountEvaluationService.bindTriggeringSpellName(gameData, target.filter(), entry),
+                entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY ? entry.getEventValue() : null);
+        return predicateEvaluationService.matchesCardPredicate(found.card(), filter, entry.getCard().getId(),
+                gameData, found.ownerId(), null, null, entry.getXValue(), entry.getSourcePermanentSnapshot())
+                ? found : null;
     }
 
     /**

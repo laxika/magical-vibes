@@ -8,11 +8,14 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
-import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueEqualsSourceCountersPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 
 import java.util.List;
 
@@ -25,9 +28,12 @@ public class WishingWell extends Card {
                 null,
                 List.of(PutCountersEffect.onSelf(CounterType.COIN),
                         new ConditionalEffect(new HappenedThisWay(StepKind.PUT_COUNTERS),
-                                new QueueReflexiveAbilityEffect(new CastTargetInstantOrSorceryFromGraveyardEffect(
-                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, true, true,
-                                        new CardManaValueEqualsSourceCountersPredicate(CounterType.COIN))))),
+                                new QueueReflexiveAbilityEffect(CastCardEffect.of(Subjects.targetCard(
+                                                new CardAllOfPredicate(List.of(CardPredicateUtils.instantOrSorcery(),
+                                                        new CardManaValueEqualsSourceCountersPredicate(CounterType.COIN))),
+                                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
+                                        .withoutPayingItsManaCost()
+                                        .exilingInsteadOfGraveyard()))),
                 "{T}: Put a coin counter on Wishing Well. When you do, you may cast target instant or sorcery "
                         + "card with mana value equal to the number of coin counters on Wishing Well from your "
                         + "graveyard without paying its mana cost. If that spell would be put into your graveyard, "

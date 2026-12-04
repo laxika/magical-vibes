@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.trigger;
 
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
@@ -7,7 +10,6 @@ import com.github.laxika.magicalvibes.cards.a.AnointedProcession;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.effect.EarthbendTargetLandThenFightEffect;
 import com.github.laxika.magicalvibes.model.effect.ExertAsItAttacksEffect;
-import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileChosenPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
@@ -153,8 +155,7 @@ class ReflexiveRouteRecordTest extends BaseCardTest {
                         return "Follow up?";
                     }
                 })),
-        AFTER_CAST(effect -> new CastTargetInstantOrSorceryFromGraveyardEffect(GraveyardSearchScope.CONTROLLERS_GRAVEYARD,
-                true, false, new CardTypePredicate(CardType.SORCERY), new QueueReflexiveAbilityEffect(effect)));
+        AFTER_CAST(effect -> CastCardEffect.of(Subjects.targetCard(new CardAllOfPredicate(List.of(CardPredicateUtils.instantOrSorcery(), new CardTypePredicate(CardType.SORCERY))), GraveyardSearchScope.CONTROLLERS_GRAVEYARD)).withoutPayingItsManaCost().ifCast(new QueueReflexiveAbilityEffect(effect)));
 
         private final Function<CardEffect, CardEffect> wrap;
 

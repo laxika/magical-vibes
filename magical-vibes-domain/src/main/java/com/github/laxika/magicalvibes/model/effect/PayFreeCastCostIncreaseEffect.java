@@ -30,7 +30,7 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
 
     /** The cast flow the payment paused. */
     public sealed interface PausedCast permits ExileCast, QueueCast, HandCast, LibraryCast, RevealedCast, SplitCast,
-            LibraryTopCast, GraveyardSpellCast, GraveyardCardCast, GraveyardPlay, CastOneOtherToHand, AfterTargets,
+            LibraryTopCast, GraveyardCardCast, GraveyardPlay, CastOneOtherToHand, AfterTargets,
             AfterModes, QueueEntryCast {
     }
 
@@ -201,18 +201,6 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
         public LibraryTopCast {
             Objects.requireNonNull(ability, "ability");
             Objects.requireNonNull(notPlayedDestination, "notPlayedDestination");
-        }
-    }
-
-    /**
-     * An instant or sorcery card cast from a graveyard without paying its mana cost
-     * ({@link CastTargetInstantOrSorceryFromGraveyardEffect}); the card stays in the graveyard until it is cast.
-     */
-    public record GraveyardSpellCast(PendingMayAbility ability, CastTargetInstantOrSorceryFromGraveyardEffect castEffect,
-                                     int maxSpellManaValue) implements PausedCast {
-        public GraveyardSpellCast {
-            Objects.requireNonNull(ability, "ability");
-            Objects.requireNonNull(castEffect, "castEffect");
         }
     }
 

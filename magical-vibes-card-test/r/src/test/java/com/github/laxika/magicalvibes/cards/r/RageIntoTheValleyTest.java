@@ -72,7 +72,7 @@ class RageIntoTheValleyTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
         harness.assertLife(player1, 19);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosenArmy.getId()));
+        harness.handlePermanentChosen(player1, chosenArmy.getId());
 
         assertThat(chosenArmy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(5);
         assertThat(PermanentGrants.subtypesOf(gd, chosenArmy)).contains(CardSubtype.ARMY, CardSubtype.GOBLIN);

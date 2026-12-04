@@ -1,4 +1,7 @@
 package com.github.laxika.magicalvibes.service.input;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
@@ -18,7 +21,6 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
-import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
@@ -571,25 +573,30 @@ class MayCastHandlerServiceTest {
 
 
     @Nested
-    @DisplayName("handleCastFromGraveyardChoice")
+    @DisplayName("handleCastCardFromGraveyardChoice: casting a target instant or sorcery card from a graveyard")
     class HandleCastFromGraveyardChoice {
 
-        private CastTargetInstantOrSorceryFromGraveyardEffect opponentGraveyardFree() {
-            return new CastTargetInstantOrSorceryFromGraveyardEffect(GraveyardSearchScope.OPPONENT_GRAVEYARD, true);
+        private CastCardEffect opponentGraveyardFree() {
+            return CastCardEffect.of(Subjects.targetCard(CardPredicateUtils.instantOrSorcery(),
+                    GraveyardSearchScope.OPPONENT_GRAVEYARD)).withoutPayingItsManaCost();
         }
 
-        private CastTargetInstantOrSorceryFromGraveyardEffect allGraveyardsFree() {
-            return new CastTargetInstantOrSorceryFromGraveyardEffect(GraveyardSearchScope.ALL_GRAVEYARDS, true);
+        private CastCardEffect allGraveyardsFree() {
+            return CastCardEffect.of(Subjects.targetCard(CardPredicateUtils.instantOrSorcery(),
+                    GraveyardSearchScope.ALL_GRAVEYARDS)).withoutPayingItsManaCost();
         }
 
-        private CastTargetInstantOrSorceryFromGraveyardEffect controllerGraveyardPaid() {
-            return new CastTargetInstantOrSorceryFromGraveyardEffect(GraveyardSearchScope.CONTROLLERS_GRAVEYARD, false);
+        private CastCardEffect controllerGraveyardPaid() {
+            return CastCardEffect.of(Subjects.targetCard(CardPredicateUtils.instantOrSorcery(),
+                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD));
         }
 
         private void allowGraveyardCasting() {
             when(gameQueryService.canCastSpellFromZone(
                     eq(gd), any(Card.class), eq(Zone.GRAVEYARD), eq(PLAYER1_ID)))
                     .thenReturn(true);
+            lenient().when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(CardPredicate.class),
+                    any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
         }
 
         @Test
@@ -598,7 +605,7 @@ class MayCastHandlerServiceTest {
             Card card = createSorcery("Tome Scour");
             PendingMayAbility ability = abilityFor(card);
 
-            svc.handleCastFromGraveyardChoice(gd, player1, false, ability, opponentGraveyardFree());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, false, ability, opponentGraveyardFree());
 
             verify(gameLogService).append(eq(gd), any(GameLogEntry.class));
             verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
@@ -614,7 +621,7 @@ class MayCastHandlerServiceTest {
             when(gameQueryService.canCastSpellFromZone(
                     gd, card, Zone.GRAVEYARD, PLAYER1_ID)).thenReturn(false);
 
-            svc.handleCastFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
 
             assertThat(gd.stack).isEmpty();
             verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
@@ -629,7 +636,7 @@ class MayCastHandlerServiceTest {
             PendingMayAbility ability = abilityFor(card);
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(null);
 
-            svc.handleCastFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
 
             assertThat(gd.stack).isEmpty();
             verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
@@ -645,7 +652,7 @@ class MayCastHandlerServiceTest {
             // Card is in player1's own graveyard, but scope is OPPONENT_GRAVEYARD
             when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER1_ID);
 
-            svc.handleCastFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
 
             assertThat(gd.stack).isEmpty();
             verifyNoInteractions(permanentRemovalService);
@@ -662,7 +669,7 @@ class MayCastHandlerServiceTest {
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
             when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
 
-            svc.handleCastFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
 
             verify(permanentRemovalService).removeCardFromGraveyardById(gd, card.getId());
             assertThat(gd.stack).hasSize(1);
@@ -677,11 +684,8 @@ class MayCastHandlerServiceTest {
             PendingMayAbility ability = abilityFor(card);
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
             when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER1_ID);
-            when(predicateEvaluationService.matchesCardPredicate(eq(card),
-                    any(com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate.class),
-                    any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
 
-            svc.handleCastFromGraveyardChoice(gd, player1, true, ability, controllerGraveyardPaid());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, controllerGraveyardPaid());
 
             verify(permanentRemovalService).removeCardFromGraveyardById(gd, card.getId());
             assertThat(gd.stack).hasSize(1);
@@ -696,7 +700,7 @@ class MayCastHandlerServiceTest {
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
             when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
 
-            svc.handleCastFromGraveyardChoice(gd, player1, true, ability, controllerGraveyardPaid());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, controllerGraveyardPaid());
 
             assertThat(gd.stack).isEmpty();
             verifyNoInteractions(permanentRemovalService);
@@ -712,7 +716,7 @@ class MayCastHandlerServiceTest {
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
             when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
 
-            svc.handleCastFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree());
 
             verify(permanentRemovalService).removeCardFromGraveyardById(gd, card.getId());
             assertThat(gd.stack).hasSize(1);
@@ -720,6 +724,32 @@ class MayCastHandlerServiceTest {
             assertThat(gd.stack.getFirst().getCard()).isEqualTo(card);
             verify(spellEvents).cast(gd, card, PLAYER1_ID, false);
             verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+        }
+
+        @Test
+        @DisplayName("A cast that copies each spell hands the cast spell and the copy count to the held-back copies")
+        void castWithCopiesHoldsBackTheCopies() {
+            allowGraveyardCasting();
+            Card card = createSorcery("Divination");
+            card.addSpellEffect(new DrawCardEffect(2));
+            PendingMayAbility ability = abilityFor(card);
+            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
+            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
+
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree().copyingEach(2));
+
+            verify(copySupport).copyGraveyardCastSpell(gd, gd.stack.getFirst(), card, PLAYER1_ID, 2);
+        }
+
+        @Test
+        @DisplayName("Declining puts on the stack the copies held back for earlier casts")
+        void decliningFlushesHeldBackCopies() {
+            Card card = createSorcery("Tome Scour");
+            PendingMayAbility ability = abilityFor(card);
+
+            svc.handleCastCardFromGraveyardChoice(gd, player1, false, ability, opponentGraveyardFree());
+
+            verify(copySupport).flushDeferredGraveyardCastCopies(gd);
         }
 
         @Test
@@ -732,7 +762,7 @@ class MayCastHandlerServiceTest {
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
             when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
 
-            svc.handleCastFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
 
             assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
         }
@@ -748,7 +778,7 @@ class MayCastHandlerServiceTest {
             when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
             gd.priorityPassedBy.add(PLAYER1_ID);
 
-            svc.handleCastFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree());
 
             assertThat(gd.priorityPassedBy).isEmpty();
         }
@@ -763,7 +793,7 @@ class MayCastHandlerServiceTest {
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
             when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
 
-            svc.handleCastFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
 
             verify(playerInputService).beginPermanentChoice(eq(gd), eq(PLAYER1_ID), anyList(), anyString());
             verify(inputCompletionService, never()).processMayAbilitiesThenAutoPass(gd);
@@ -782,7 +812,7 @@ class MayCastHandlerServiceTest {
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
             when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
 
-            svc.handleCastFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
 
             verify(permanentRemovalService, never()).removeCardFromGraveyardById(gd, card.getId());
             verify(graveyardService, never()).addCardToGraveyard(any(), any(), any());
@@ -804,7 +834,7 @@ class MayCastHandlerServiceTest {
             Permanent creature = new Permanent(createCreature("Phantom Warrior"));
             gd.playerBattlefields.get(PLAYER1_ID).add(creature);
 
-            svc.handleCastFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
 
             // Verify the target list passed to beginPermanentChoice only contains player IDs
             @SuppressWarnings("unchecked")

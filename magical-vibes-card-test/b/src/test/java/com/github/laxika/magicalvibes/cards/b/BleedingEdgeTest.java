@@ -111,7 +111,7 @@ class BleedingEdgeTest extends BaseCardTest {
 
         castBleedingEdge(List.of());
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
+        harness.handlePermanentChosen(player1, second.getId());
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(PermanentGrants.subtypesOf(gd, first)).doesNotContain(CardSubtype.ZOMBIE);
@@ -174,7 +174,7 @@ class BleedingEdgeTest extends BaseCardTest {
         assertThat(armies).hasSize(2);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         Permanent chosen = armies.getFirst();
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player1, chosen.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard().isToken())

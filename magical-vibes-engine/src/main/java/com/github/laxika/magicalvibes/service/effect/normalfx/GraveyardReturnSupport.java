@@ -3122,12 +3122,6 @@ public class GraveyardReturnSupport {
      */
 
     /**
-     * Resolves a {@link CastTargetInstantOrSorceryFromGraveyardEffect} by
-     * validating the targeted instant or sorcery card is still in a graveyard matching the scope,
-     * then queuing a may-cast choice for the controller.
-     */
-
-    /**
      * Resolves an {@link ExileGraveyardCardsEffect} by forcing the affected
      * player to exile cards from their own graveyard.
      * <ul>

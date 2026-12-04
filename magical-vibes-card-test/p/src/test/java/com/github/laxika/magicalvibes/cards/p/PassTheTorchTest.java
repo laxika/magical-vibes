@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -42,7 +42,7 @@ class PassTheTorchTest extends BaseCardTest {
         var selected = gd.playerHands.get(player1.getId()).get(0);
         assertThat(gd.perpetualTriggerEffects(selected.getId(), Triggers.dealsCombatDamageToPlayer(), Zone.BATTLEFIELD)).isNotEmpty();
         assertThat(gd.perpetualTriggerEffects(selected.getId(), Triggers.dealsCombatDamageToPlayer(), Zone.BATTLEFIELD))
-                .anyMatch(CastTargetInstantOrSorceryFromGraveyardEffect.class::isInstance);
+                .anyMatch(CastCardEffect.class::isInstance);
     }
 
     @Test

@@ -117,7 +117,7 @@ class GoblinTownFlunkiesTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(secondArmy.getId()));
+        harness.handlePermanentChosen(player1, secondArmy.getId());
 
         assertThat(firstArmy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(secondArmy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);

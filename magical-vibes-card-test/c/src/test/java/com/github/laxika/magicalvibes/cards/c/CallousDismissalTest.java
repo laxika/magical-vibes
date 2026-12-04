@@ -139,7 +139,7 @@ class CallousDismissalTest extends BaseCardTest {
         assertThat(armies).allSatisfy(army ->
                 assertThat(army.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero());
         Permanent chosen = armies.getFirst();
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player1, chosen.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard().isToken())

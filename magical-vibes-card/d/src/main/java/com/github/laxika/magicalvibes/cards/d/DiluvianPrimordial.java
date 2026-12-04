@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
-import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -30,7 +31,10 @@ public class DiluvianPrimordial extends Card {
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
         target(new GraveyardCardPredicateTargetFilter(instantOrSorcery, GraveyardSearchScope.OPPONENT_GRAVEYARD), 0, 99)
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        new CastTargetInstantOrSorceryFromGraveyardEffect(
-                                GraveyardSearchScope.OPPONENT_GRAVEYARD, true, true));
+                        CastCardEffect.of(Subjects.targetCard(
+                                        instantOrSorcery, GraveyardSearchScope.OPPONENT_GRAVEYARD))
+                                .withoutPayingItsManaCost()
+                                .exilingInsteadOfGraveyard()
+                                .offeringEach());
     }
 }

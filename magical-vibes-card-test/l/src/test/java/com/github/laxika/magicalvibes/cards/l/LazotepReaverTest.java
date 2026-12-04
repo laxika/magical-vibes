@@ -55,7 +55,7 @@ class LazotepReaverTest extends BaseCardTest {
 
         castLazotepReaver();
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
+        harness.handlePermanentChosen(player1, second.getId());
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(PermanentGrants.subtypesOf(gd, first)).doesNotContain(CardSubtype.ZOMBIE);
@@ -91,7 +91,7 @@ class LazotepReaverTest extends BaseCardTest {
         assertThat(armies).hasSize(2);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         Permanent chosen = armies.getFirst();
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player1, chosen.getId());
 
         assertThat(chosen.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.playerBattlefields.get(player1.getId()))

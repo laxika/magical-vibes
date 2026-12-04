@@ -92,12 +92,12 @@ class FearsomeGoblinPairTest extends BaseCardTest {
 
         destroyPair(pair.getId());
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.validIds()).containsExactlyInAnyOrder(firstArmy.getId(), secondArmy.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(secondArmy.getId()));
+        assertThat(choice.validPermanentIds()).containsExactlyInAnyOrder(firstArmy.getId(), secondArmy.getId());
+        harness.handlePermanentChosen(player1, secondArmy.getId());
 
         assertThat(firstArmy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gqs.hasEffectiveSubtype(gd, firstArmy, CardSubtype.GOBLIN)).isFalse();

@@ -7,8 +7,10 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
-import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -30,7 +32,10 @@ public class DeluxeDragster extends Card {
                 new PermanentHasSubtypePredicate(CardSubtype.VEHICLE), "Vehicles"));
 
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                new CastTargetInstantOrSorceryFromGraveyardEffect(
-                        GraveyardSearchScope.OPPONENT_GRAVEYARD, true, true));
+                CastCardEffect.of(Subjects.targetCard(
+                                CardPredicateUtils.instantOrSorcery(),
+                                GraveyardSearchScope.OPPONENT_GRAVEYARD))
+                        .withoutPayingItsManaCost()
+                        .exilingInsteadOfGraveyard());
     }
 }

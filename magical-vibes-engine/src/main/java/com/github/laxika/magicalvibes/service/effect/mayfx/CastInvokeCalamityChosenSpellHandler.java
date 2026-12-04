@@ -4,10 +4,12 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CastInvokeCalamityChosenSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastInvokeCalamityChosenSpellEffect;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
+import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.service.input.MayCastHandlerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -36,11 +38,11 @@ public class CastInvokeCalamityChosenSpellHandler implements MayEffectHandlerBea
         int maxManaValue = MAX_TOTAL_MANA_VALUE - effect.reservedManaValue()
                 - earlierSpellsManaValue(gameData, effect);
         if (effect.fromGraveyard()) {
-            mayCastHandlerService.handleCastFromGraveyardChoice(
-                    gameData, player, accepted, ability,
-                    new CastTargetInstantOrSorceryFromGraveyardEffect(
-                            GraveyardSearchScope.CONTROLLERS_GRAVEYARD, true, true),
-                    maxManaValue);
+            CastCardEffect cast = new CastCardEffect(CardPredicateUtils.instantOrSorcery(),
+                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD, new CardTruePredicate(), false, true)
+                    .castingSpellWithManaValueAtMost(maxManaValue);
+            mayCastHandlerService.handleCastCardFromGraveyardChoice(
+                    gameData, player, accepted, ability, cast);
         } else {
             mayCastHandlerService.handleMayCastFromHandWithoutPaying(
                     gameData, player, accepted, ability, null, false, maxManaValue);

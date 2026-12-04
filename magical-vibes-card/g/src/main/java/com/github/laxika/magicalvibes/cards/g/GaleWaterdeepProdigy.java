@@ -1,11 +1,15 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import java.util.List;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -23,9 +27,11 @@ public class GaleWaterdeepProdigy extends Card {
 
     private void addCastOtherTypeTrigger(CardType castType, CardType graveyardType) {
         CardTypePredicate graveyardFilter = new CardTypePredicate(graveyardType);
-        CastTargetInstantOrSorceryFromGraveyardEffect castFromGraveyard =
-                new CastTargetInstantOrSorceryFromGraveyardEffect(
-                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, false, true, graveyardFilter);
+        CastCardEffect castFromGraveyard =
+                CastCardEffect.of(Subjects.targetCard(
+                                new CardAllOfPredicate(List.of(CardPredicateUtils.instantOrSorcery(), graveyardFilter)),
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
+                        .exilingInsteadOfGraveyard();
         target(new GraveyardCardPredicateTargetFilter(graveyardFilter, GraveyardSearchScope.CONTROLLERS_GRAVEYARD),
                 0, 1)
                 .bindEffect(castFromGraveyard);

@@ -118,9 +118,9 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
     /**
      * The cards the effect's subject names that may be cast, offered to the caster (the controller, or the player
      * {@code castBy} names): one is offered with a "may", several as offers of one choice group, of which accepting one
-     * withdraws the others. A card in a graveyard is cast from there; one in exile, whoever owns it, through the exile
-     * free-cast offer (a card moved to a public zone can be found there, CR 400.7j). The filter is bound once, as the
-     * effect resolves (CR 608.2h).
+     * withdraws the others, or, {@code offeringEach}, each with a "may" of its own. A card in a graveyard is cast from
+     * there; one in exile, whoever owns it, through the exile free-cast offer (a card moved to a public zone can be
+     * found there, CR 400.7j). The filter is bound once, as the effect resolves (CR 608.2h).
      */
     private void offerNamedCards(GameData gameData, StackEntry entry, CastCardEffect castEffect) {
         UUID casterId = castEffect.caster() == null ? entry.getControllerId()
@@ -157,7 +157,7 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
                     + " — no card can be cast this way."));
             return;
         }
-        CastCardEffect offer = named.size() == 1 || bound.choiceGroupId() != null
+        CastCardEffect offer = named.size() == 1 || bound.choiceGroupId() != null || bound.eachOffered()
                 ? bound : bound.inChoiceGroup(UUID.randomUUID());
         for (SubjectResolutionService.LocatedCard located : named.reversed()) {
             if (located.zone() == Zone.EXILE) {

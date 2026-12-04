@@ -113,7 +113,7 @@ class HonorTheGodPharaohTest extends BaseCardTest {
 
         harness.castSorceryWithDiscard(player1, 0, 1);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
+        harness.handlePermanentChosen(player1, second.getId());
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(PermanentGrants.subtypesOf(gd, first)).doesNotContain(CardSubtype.ZOMBIE);
@@ -153,7 +153,7 @@ class HonorTheGodPharaohTest extends BaseCardTest {
 
         List<Permanent> armies = findPermanents(player1, "Zombie Army");
         assertThat(armies).hasSize(2);
-        harness.handleMultiplePermanentsChosen(player1, List.of(armies.getFirst().getId()));
+        harness.handlePermanentChosen(player1, armies.getFirst().getId());
 
         assertThat(armies.getFirst().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gd.playerBattlefields.get(player1.getId()))

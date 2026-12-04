@@ -72,7 +72,7 @@ class GoblinPlateMailTest extends BaseCardTest {
         PermanentGrants.subtype(gd, secondArmy, CardSubtype.ARMY);
 
         castPlateMail();
-        harness.handleMultiplePermanentsChosen(player1, List.of(secondArmy.getId()));
+        harness.handlePermanentChosen(player1, secondArmy.getId());
 
         Permanent plateMail = findPermanent(player1, "Goblin Plate Mail");
         assertThat(plateMail.getAttachedTo()).isEqualTo(secondArmy.getId());

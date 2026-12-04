@@ -521,17 +521,6 @@ public sealed interface MultiPermanentChoiceContext {
         }
     }
 
-    /** Put counters on the chosen permanent, attribute them to another player, and remember it. */
-    record OwnPermanentCounterPlacementByPlayerWithChosenReference(
-            CounterType counterType, int count, UUID placingPlayerId, boolean mandatory)
-            implements MultiPermanentChoiceContext {
-
-        public OwnPermanentCounterPlacementByPlayerWithChosenReference(
-                CounterType counterType, int count, UUID placingPlayerId) {
-            this(counterType, count, placingPlayerId, false);
-        }
-    }
-
     /** Put one counter on an opponent's creature for each remaining cumulative-upkeep payment. */
     record OpponentCreatureCounterPlacement(CounterType counterType, int remainingCount,
                                              UUID placingPlayerId) implements MultiPermanentChoiceContext {

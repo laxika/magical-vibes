@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastTimeXValueModifierEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
-import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyCreatureBlockingThisEffect;
@@ -2029,22 +2028,9 @@ public class ValidTargetService {
     }
 
     private boolean isValidInstantAndSorceryTarget(GameData gameData, Card candidate, Set<UUID> excludeIds) {
-        int instantCount = 0;
-        int sorceryCount = 0;
-        for (UUID selectedId : excludeIds) {
-            Card selected = gameQueryService.findCardInGraveyardById(gameData, selectedId);
-            if (selected == null) {
-                continue;
-            }
-            if (selected.hasType(CardType.INSTANT)) {
-                instantCount++;
-            }
-            if (selected.hasType(CardType.SORCERY)) {
-                sorceryCount++;
-            }
-        }
-        return (!candidate.hasType(CardType.INSTANT) || instantCount == 0)
-                && (!candidate.hasType(CardType.SORCERY) || sorceryCount == 0);
+        List<UUID> trial = new ArrayList<>(excludeIds);
+        trial.add(candidate.getId());
+        return targetLegalityService.fitsAtMostOneInstantAndOneSorcery(gameData, trial);
     }
 
     private boolean isValidCreatureAndLandTarget(GameData gameData, Card candidate, Set<UUID> excludeIds) {
@@ -2272,12 +2258,7 @@ public class ValidTargetService {
                         c, declaredFilter, sourceCardId, gameData, cardOwnerId, null, null, xValue)) {
             return false;
         }
-        if (effect instanceof CastTargetInstantOrSorceryFromGraveyardEffect e) {
-            return (c.hasType(CardType.INSTANT) || c.hasType(CardType.SORCERY))
-                    && (e.filter() == null
-                    || predicateEvaluationService.matchesCardPredicate(
-                    c, e.filter(), sourceCardId, gameData, controllerId, null, null, xValue));
-        } else if (effect instanceof GrantTargetCreatureCardGraveyardCastAndCopyActivatedAbilitiesEffect) {
+        if (effect instanceof GrantTargetCreatureCardGraveyardCastAndCopyActivatedAbilitiesEffect) {
             return c.hasType(CardType.CREATURE);
         } else if (effect instanceof GrantTargetGraveyardCardCastEffect e) {
             return e.filter() == null || predicateEvaluationService.matchesCardPredicate(c, e.filter(), sourceCardId, gameData);

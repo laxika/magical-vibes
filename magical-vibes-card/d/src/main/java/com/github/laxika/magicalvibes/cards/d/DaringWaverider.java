@@ -1,10 +1,14 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import java.util.List;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -12,10 +16,11 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class DaringWaverider extends Card {
 
     public DaringWaverider() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CastTargetInstantOrSorceryFromGraveyardEffect(
-                GraveyardSearchScope.CONTROLLERS_GRAVEYARD,
-                true,
-                true,
-                new CardMaxManaValuePredicate(4)));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CastCardEffect.of(Subjects.targetCard(
+                        new CardAllOfPredicate(List.of(CardPredicateUtils.instantOrSorcery(),
+                                new CardMaxManaValuePredicate(4))),
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
+                .withoutPayingItsManaCost()
+                .exilingInsteadOfGraveyard());
     }
 }

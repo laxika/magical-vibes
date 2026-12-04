@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 /**
  * "You may cast target [filtered] card from your graveyard this turn" (Jace, Telepath Unbound's
- * −3). Unlike {@link CastTargetInstantOrSorceryFromGraveyardEffect}, which offers the cast right
+ * −3). Unlike {@link CastCardEffect}, which offers the cast right
  * away as the ability resolves, this only grants the permission: the card stays in the graveyard
  * and its controller may cast it any time this turn that they could normally cast it, paying its
  * costs. Turn cleanup drops the permission.

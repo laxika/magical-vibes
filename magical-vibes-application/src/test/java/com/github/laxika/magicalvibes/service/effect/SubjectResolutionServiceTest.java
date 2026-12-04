@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.model.filter.CardManaValueEqualsEventValuePredicate;
 import com.github.laxika.magicalvibes.cards.b.Bonesplitter;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.cards.c.CurseOfStalkedPrey;
@@ -2343,6 +2345,85 @@ class SubjectResolutionServiceTest extends BaseCardTest {
             assertThat(subjects.cards(gd, entry, EFFECT,
                     Subjects.ownedBy(Subjects.cardsThisWay(StepKind.DISCARD), eachOpponent())))
                     .containsExactly(forest);
+        }
+    }
+
+    @Nested
+    @DisplayName("targetCard(filter, scope)")
+    class TargetCardSubject {
+
+        @Test
+        @DisplayName("Names each target card in a graveyard of its scope that matches its filter")
+        void namesEachMatchingTargetCard() {
+            Card bears = new GrizzlyBears();
+            Card forest = new Forest();
+            harness.setGraveyard(player2, List.of(bears, forest));
+            StackEntry entry = entry(player1, null, null);
+            entry.setTargetCardIds(List.of(bears.getId(), forest.getId()));
+
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.targetCard(
+                    new CardTypePredicate(CardType.CREATURE), GraveyardSearchScope.OPPONENT_GRAVEYARD)))
+                    .containsExactly(bears);
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.targetCard(
+                    null, GraveyardSearchScope.OPPONENT_GRAVEYARD)))
+                    .containsExactly(bears, forest);
+        }
+
+        @Test
+        @DisplayName("Doesn't name a target card outside its scope or no longer in a graveyard")
+        void skipsCardsOutsideTheScopeOrGone() {
+            Card bears = new GrizzlyBears();
+            harness.setGraveyard(player1, List.of(bears));
+            StackEntry entry = entry(player1, bears.getId(), null);
+
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.targetCard(
+                    null, GraveyardSearchScope.OPPONENT_GRAVEYARD))).isEmpty();
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.targetCard(
+                    null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD))).containsExactly(bears);
+
+            harness.setGraveyard(player1, List.of());
+
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.targetCard(
+                    null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD))).isEmpty();
+        }
+
+        @Test
+        @DisplayName("With several target-card subjects, each reads only the target given to it")
+        void eachSubjectReadsItsOwnTarget() {
+            Card bears = new GrizzlyBears();
+            Card forest = new Forest();
+            harness.setGraveyard(player1, List.of(bears, forest));
+            CardSubject creatureSlot = Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
+                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD);
+            CardSubject anySlot = Subjects.targetCard(null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD);
+            StackEntry entry = TestStackDoor.triggered(new GrizzlyBears(), player1.getId(), "Test ability",
+                    List.of(CastCardEffect.of(creatureSlot), CastCardEffect.of(anySlot)), (UUID) null, (UUID) null);
+            gd.stack.add(entry);
+            entry.setTargetCardIds(List.of(bears.getId(), forest.getId()));
+
+            assertThat(subjects.cards(gd, entry, EFFECT, creatureSlot)).containsExactly(bears);
+            assertThat(subjects.cards(gd, entry, EFFECT, anySlot)).containsExactly(forest);
+
+            entry.setTargetCardIds(List.of(forest.getId(), bears.getId()));
+
+            assertThat(subjects.cards(gd, entry, EFFECT, creatureSlot)).containsExactly(bears);
+            assertThat(subjects.cards(gd, entry, EFFECT, anySlot)).containsExactly(forest);
+        }
+
+        @Test
+        @DisplayName("Judges \"with mana value X\" of a triggered ability by its event value")
+        void bindsTheEventValue() {
+            Card bears = new GrizzlyBears();
+            harness.setGraveyard(player1, List.of(bears));
+            StackEntry entry = entry(player1, bears.getId(), null);
+            CardSubject subject = Subjects.targetCard(new CardManaValueEqualsEventValuePredicate(),
+                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD);
+
+            entry.setEventValue(2);
+            assertThat(subjects.cards(gd, entry, EFFECT, subject)).containsExactly(bears);
+
+            entry.setEventValue(3);
+            assertThat(subjects.cards(gd, entry, EFFECT, subject)).isEmpty();
         }
     }
 

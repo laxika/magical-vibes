@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.cards.t.TimeWarp;
 import com.github.laxika.magicalvibes.cards.k.KissOfTheAmesha;
 import com.github.laxika.magicalvibes.cards.r.RewardTheFaithful;
@@ -93,7 +94,6 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TargetType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsWithSameNameEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
@@ -759,8 +759,8 @@ class AiTargetSelectorTest {
                         Set.of("GY Creature")
                 ),
                 Arguments.of(
-                        "CastTargetInstantOrSorceryFromGraveyard filters to instants and sorceries",
-                        new CastTargetInstantOrSorceryFromGraveyardEffect(GraveyardSearchScope.OPPONENT_GRAVEYARD, false),
+                        "Casting a target instant or sorcery card filters to instants and sorceries",
+                        CastCardEffect.of(Subjects.targetCard(CardPredicateUtils.instantOrSorcery(), GraveyardSearchScope.OPPONENT_GRAVEYARD)),
                         Set.of("GY Instant", "GY Sorcery")
                 ),
                 Arguments.of(

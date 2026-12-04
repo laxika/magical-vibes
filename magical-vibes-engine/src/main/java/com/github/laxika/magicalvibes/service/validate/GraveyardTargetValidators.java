@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.validate;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
@@ -195,36 +194,6 @@ public class GraveyardTargetValidators {
                         "Target card's mana value must be " + lifeLost + " or less");
             }
         }
-    }
-
-    @ValidatesTarget(CastTargetInstantOrSorceryFromGraveyardEffect.class)
-    public void validateCastTargetInstantOrSorceryFromGraveyard(
-            TargetValidationContext ctx, CastTargetInstantOrSorceryFromGraveyardEffect effect) {
-        if (ctx.targetZone() != Zone.GRAVEYARD) {
-            throw new IllegalStateException("Spell requires a graveyard target");
-        }
-        if (ctx.targetId() == null) {
-            throw new IllegalStateException("Spell requires a target card");
-        }
-        Card graveyardCard = gameQueryService.findCardInGraveyardById(ctx.gameData(), ctx.targetId());
-        if (graveyardCard == null) {
-            throw new IllegalStateException("Target card not found in any graveyard");
-        }
-        if (!graveyardCard.hasType(CardType.INSTANT) && !graveyardCard.hasType(CardType.SORCERY)) {
-            throw new IllegalStateException("Target must be an instant or sorcery card");
-        }
-        if (effect.filter() != null
-                && !predicateEvaluationService.matchesCardPredicate(
-                        graveyardCard,
-                        effect.filter(),
-                        ctx.sourceCard() == null ? null : ctx.sourceCard().getId(),
-                        ctx.gameData(),
-                        gameQueryService.findGraveyardOwnerById(ctx.gameData(), ctx.targetId()),
-                        ctx.sourcePermanentId(), ctx.sourcePowerAtTrigger(), ctx.xValue(),
-                        ctx.sourcePermanentSnapshot(), ctx.eventValue())) {
-            throw new IllegalStateException("Target card does not match the required filter");
-        }
-        // Opponent-graveyard scope check is enforced in SpellCastingService (which has playerId context)
     }
 
     @ValidatesTarget(GrantTargetCreatureCardGraveyardCastAndCopyActivatedAbilitiesEffect.class)

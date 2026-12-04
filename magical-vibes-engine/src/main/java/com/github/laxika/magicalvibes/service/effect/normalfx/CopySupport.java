@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
@@ -286,7 +286,7 @@ public class CopySupport {
             return castsFromGraveyardWithCopies(replacement.upgradedEffect())
                     || castsFromGraveyardWithCopies(replacement.baseEffect());
         }
-        return effect instanceof CastTargetInstantOrSorceryFromGraveyardEffect cast && cast.copyCount() > 0;
+        return effect instanceof CastCardEffect cast && cast.copies() > 0;
     }
 
     /** Creates the held-back copies once no further graveyard cast with copies is pending. */

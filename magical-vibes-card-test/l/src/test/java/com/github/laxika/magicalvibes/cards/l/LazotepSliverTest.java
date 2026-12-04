@@ -175,7 +175,7 @@ class LazotepSliverTest extends BaseCardTest {
         // Mirror Entity makes the survivors every creature type, Army included (CR 702.73a), so
         // amass (CR 701.47a) chooses one of them instead of creating an Army token.
         assertThat(findPermanents(player1, "Sliver Army")).isEmpty();
-        harness.handleMultiplePermanentsChosen(player1, List.of(lazotep.getId()));
+        harness.handlePermanentChosen(player1, lazotep.getId());
         assertThat(lazotep.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 

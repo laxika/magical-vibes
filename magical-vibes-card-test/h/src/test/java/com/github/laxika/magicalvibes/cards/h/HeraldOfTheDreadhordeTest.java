@@ -58,7 +58,7 @@ class HeraldOfTheDreadhordeTest extends BaseCardTest {
         Permanent herald = harness.addToBattlefieldAndReturn(player1, new HeraldOfTheDreadhorde());
 
         destroyHerald(herald.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
+        harness.handlePermanentChosen(player1, second.getId());
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -78,7 +78,7 @@ class HeraldOfTheDreadhordeTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
+        harness.handlePermanentChosen(player1, first.getId());
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -92,7 +92,7 @@ class HeraldOfTheDreadhordeTest extends BaseCardTest {
 
         List<Permanent> armies = findPermanents(player1, "Zombie Army");
         assertThat(armies).hasSize(2);
-        harness.handleMultiplePermanentsChosen(player1, List.of(armies.getFirst().getId()));
+        harness.handlePermanentChosen(player1, armies.getFirst().getId());
 
         List<Permanent> survivors = findPermanents(player1, "Zombie Army");
         assertThat(survivors).hasSize(1);

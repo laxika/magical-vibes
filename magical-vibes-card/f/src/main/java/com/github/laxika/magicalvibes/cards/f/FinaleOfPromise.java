@@ -6,8 +6,9 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
-import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValueXPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -30,22 +31,20 @@ public class FinaleOfPromise extends Card {
 
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_INSTANT_AND_ONE_SORCERY);
         setAllowSharedTargets(true);
-        target(new GraveyardCardPredicateTargetFilter(instant, GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1)
-                .addSpellEffect(castWithCopies(CardType.INSTANT));
-        target(new GraveyardCardPredicateTargetFilter(sorcery, GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1)
-                .addSpellEffect(castWithCopies(CardType.SORCERY));
+        addCastFromGraveyard(instant);
+        addCastFromGraveyard(sorcery);
     }
 
-    private ConditionalReplacementEffect castWithCopies(CardType type) {
-        return new ConditionalReplacementEffect(
-                new SpellXAtLeast(10),
-                new CastTargetInstantOrSorceryFromGraveyardEffect(
-                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, true, true,
-                        new CardAllOfPredicate(List.of(
-                                new CardTypePredicate(type), new CardMaxManaValueXPredicate()))),
-                new CastTargetInstantOrSorceryFromGraveyardEffect(
-                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, true, true,
-                        new CardAllOfPredicate(List.of(
-                                new CardTypePredicate(type), new CardMaxManaValueXPredicate())), 2));
+    /**
+     * Up to one target card matching {@code filter}, cast for free and exiled instead of going to the graveyard; at
+     * X 10 or more each spell cast this way is copied twice once both are cast.
+     */
+    private void addCastFromGraveyard(CardPredicate filter) {
+        CastCardEffect cast = CastCardEffect.of(Subjects.targetCard(filter, GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
+                .withoutPayingItsManaCost()
+                .exilingInsteadOfGraveyard();
+        CastCardEffect castAndCopy = cast.copyingEach(2);
+        target(new GraveyardCardPredicateTargetFilter(filter, GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1)
+                .addSpellEffect(new ConditionalReplacementEffect(new SpellXAtLeast(10), cast, castAndCopy));
     }
 }

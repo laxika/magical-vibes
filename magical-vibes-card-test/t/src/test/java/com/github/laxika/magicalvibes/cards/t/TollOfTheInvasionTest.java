@@ -104,7 +104,7 @@ class TollOfTheInvasionTest extends BaseCardTest {
         PermanentGrants.subtype(gd, opposingArmy, CardSubtype.ARMY);
         harness.setHand(player2, List.of());
         castTollOfTheInvasion();
-        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
+        harness.handlePermanentChosen(player1, second.getId());
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(PermanentGrants.subtypesOf(gd, first)).doesNotContain(CardSubtype.ZOMBIE);
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
