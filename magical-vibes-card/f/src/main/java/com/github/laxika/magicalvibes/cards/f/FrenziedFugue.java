@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfEnchantedPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -21,7 +21,7 @@ public class FrenziedFugue extends Card {
         target(TargetFilters.permanent());
 
         SequenceEffect effect = SequenceEffect.of(
-                new GainControlOfEnchantedPermanentEffect(Duration.UNTIL_END_OF_TURN),
+                GainControlOfTargetEffect.of(Subjects.attached(), Duration.UNTIL_END_OF_TURN),
                 new UntapPermanentsEffect(Subjects.attached()),
                 new GrantKeywordEffect(Keyword.HASTE, Subjects.attached()));
 

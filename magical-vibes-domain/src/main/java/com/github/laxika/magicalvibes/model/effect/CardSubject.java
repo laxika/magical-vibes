@@ -294,12 +294,18 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
     /**
      * "A card you own in exile with a study counter on it", "an exiled card named Sengir Nosferatu": the exiled cards
      * matching {@code filter} owned by the players {@code owners} names. The filter sees a card exiled face down as a
-     * card with no characteristics (CR 406.3a).
+     * card with no characteristics (CR 406.3a); "a face-up exiled card they own" names none of those ({@code faceUp}).
      *
      * @param owners whose cards; {@code null} for everybody's
      * @param filter which cards; {@code null} for every card
+     * @param faceUp whether only the cards exiled face up are named
      */
-    record InExile(PlayerSubject owners, CardPredicate filter) implements CardSubject {
+    record InExile(PlayerSubject owners, CardPredicate filter, boolean faceUp) implements CardSubject {
+
+        /** The exiled cards, face up or face down. */
+        public InExile(PlayerSubject owners, CardPredicate filter) {
+            this(owners, filter, false);
+        }
 
         @Override
         public boolean declaresTarget() {

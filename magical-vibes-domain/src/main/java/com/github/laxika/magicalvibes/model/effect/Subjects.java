@@ -520,6 +520,11 @@ public final class Subjects {
         return new CardSubject.InExile(owners, filter);
     }
 
+    /** "A face-up exiled card they own": the cards the players {@code owners} names own exiled face up. */
+    public static CardSubject faceUpExiledCards(PlayerSubject owners, CardPredicate filter) {
+        return new CardSubject.InExile(owners, filter, true);
+    }
+
     /** "The cards exiled with this", "the exiled card" of a linked ability. */
     public static CardSubject exiledWithSource() {
         return new CardSubject.ExiledWithSource(null, null);

@@ -48,7 +48,6 @@ public final class AiInteractionStrategies {
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.EspersToMagiciteCreatureChoice.class, 0));
         register(new OfferedCardIndexChoiceAiStrategy<>(PendingInteraction.PerpetualCreatureCardChoice.class));
         register(new OfferedCardIndexChoiceAiStrategy<>(PendingInteraction.PerpetualOffspringCardChoice.class));
-        register(new OfferedCardIndexChoiceAiStrategy<>(PendingInteraction.PutCardFromHandIntoGraveyardChoice.class));
         register(new InvokeCalamityCastChoiceAiStrategy());
         register(new MayAbilityChoiceAiStrategy());
         register(new KnowledgePoolCastChoiceAiStrategy());
@@ -127,7 +126,6 @@ public final class AiInteractionStrategies {
         register(new TargetLibraryDestinationChoiceAiStrategy());
         register(new CombatDamageAssignmentAiStrategy());
         register(new PutCardFromHandOrGraveyardChoiceAiStrategy());
-        register(new FaceUpExiledCardChoiceAiStrategy());
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice.class, 1));
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.TwoOpponentOwnedExiledCardsToGraveyardChoice.class, 2));
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice.class, 1));

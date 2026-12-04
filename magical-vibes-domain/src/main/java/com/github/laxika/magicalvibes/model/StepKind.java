@@ -38,7 +38,8 @@ package com.github.laxika.magicalvibes.model;
  *   <li>{@link #MANIFEST}: the number of permanents manifested or cloaked, those permanents, their controllers;</li>
  *   <li>{@link #TRANSFORM}: the number of permanents that transformed (or converted), those permanents, their
  *       controllers;</li>
- *   <li>{@link #SEEK}: the number of cards sought ({@code SeekLibraryEffect}, {@code SeekCardsToHandEffect}; a random
+ *   <li>{@link #SEEK}: the number of cards sought ({@code SeekLibraryEffect}, {@code SeekCardsToHandEffect},
+ *       {@code SeekThreeLandsThenChooseEffect}; a random
  *       library card {@code SeekLibraryEffect.randomWithoutSeeking} takes too), those cards, or the permanents they became
  *       on the battlefield, the seekers; each card's {@link StepOutcome#movedCards()} entry names the hand, graveyard or
  *       exile it went to (a replacement's zone, when one sent it elsewhere), so "it perpetually gets", "manifest it" and

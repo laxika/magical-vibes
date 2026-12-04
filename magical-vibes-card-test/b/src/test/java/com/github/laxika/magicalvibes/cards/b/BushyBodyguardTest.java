@@ -49,7 +49,6 @@ class BushyBodyguardTest extends BaseCardTest {
         Permanent bodyguard = castBodyguard();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, food.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(food);
@@ -64,7 +63,6 @@ class BushyBodyguardTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
         harness.handleListChoice(player1, "Sacrifice a Food.");
-        harness.handlePermanentChosen(player1, food.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);

@@ -5,15 +5,18 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ForageEffect;
 import com.github.laxika.magicalvibes.model.effect.ForageTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentThenEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -25,8 +28,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Forages (CR 701.61a) as a {@link StepKind#FORAGE} step: it records nothing as it begins, and the chosen half (three
- * graveyard cards exiled, or a Food sacrificed) is followed by a {@link ForageTriggerEffect} that records the step and
- * raises the "whenever you forage" event, before the next step resolves. A player who can do neither can't forage.
+ * graveyard cards exiled, or a Food sacrificed by a {@code SacrificePermanentsEffect} step) is followed by a
+ * {@link ForageTriggerEffect} that records the step and raises the "whenever you forage" event, before the next step
+ * resolves; the Food half's only once a Food was sacrificed ({@code HappenedThisWay.sacrificed()}). A player who can do neither can't forage.
  */
 @Component
 @RequiredArgsConstructor
@@ -62,8 +66,9 @@ public class ForageEffectHandler implements NormalEffectHandlerBean {
         CardEffect forageTrigger = new ForageTriggerEffect();
         CardEffect exileCards = SequenceEffect.of(
                 new ExileCardsEffect(3, GraveyardExileScope.OWN), forageTrigger);
-        CardEffect sacrificeFood = new SacrificePermanentThenEffect(
-                FOOD_FILTER, forageTrigger, "a Food", false, false);
+        CardEffect sacrificeFood = SequenceEffect.of(
+                new SacrificePermanentsEffect(1, FOOD_FILTER, Subjects.you()),
+                new ConditionalEffect(HappenedThisWay.sacrificed(), forageTrigger));
 
         if (canExileGraveyardCards && canSacrificeFood) {
             playerInputService.beginChooseModeChoice(

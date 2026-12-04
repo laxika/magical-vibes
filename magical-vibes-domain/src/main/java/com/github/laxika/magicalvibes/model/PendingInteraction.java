@@ -110,7 +110,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.CraftMaterialChoice,
         PendingInteraction.ActivatedAbilityGraveyardLibraryCostChoice,
         PendingInteraction.HandCardChoice,
-        PendingInteraction.PutCardFromHandIntoGraveyardChoice,
         PendingInteraction.PerpetualOffspringCardChoice,
         PendingInteraction.PerpetualCreatureCardChoice,
         PendingInteraction.PerpetualStaticEffectCardChoice,
@@ -140,7 +139,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.ExchangeOutsideGameHandChoice,
         PendingInteraction.ExiledCreatureCopyChoice,
         PendingInteraction.EspersToMagiciteCreatureChoice,
-        PendingInteraction.FaceUpExiledCardChoice,
         PendingInteraction.SuspendedCardTimeCounterChoice,
         PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice,
         PendingInteraction.TwoOpponentOwnedExiledCardsToGraveyardChoice,
@@ -3816,26 +3814,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
     }
 
-    /** Chooses one of a set of cards in hand to put into its owner's graveyard. */
-    record PutCardFromHandIntoGraveyardChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                              String prompt)
-            implements PendingInteraction, HandChoice {
-
-        public PutCardFromHandIntoGraveyardChoice {
-            validIndices = java.util.List.copyOf(validIndices);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.CardIndexPick(validIndices, false);
-        }
-    }
-
     /** Word of Command's controller chooses one card from the targeted player's hand. */
     record WordOfCommandCardChoice(UUID choosingPlayerId, UUID targetPlayerId,
                                    java.util.List<Integer> validIndices, String prompt)
@@ -5531,23 +5509,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                           Card sourceCard)
             implements PendingInteraction {
         public EspersToMagiciteCreatureChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, 1);
-        }
-    }
-
-    record FaceUpExiledCardChoice(UUID playerId, UUID ownerId,
-                                   java.util.List<UUID> validCardIds) implements PendingInteraction {
-        public FaceUpExiledCardChoice {
             validCardIds = java.util.List.copyOf(validCardIds);
         }
 

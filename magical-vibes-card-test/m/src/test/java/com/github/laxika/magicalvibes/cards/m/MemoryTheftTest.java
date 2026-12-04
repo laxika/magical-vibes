@@ -3,10 +3,12 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.f.FoulmireKnight;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.l.LostLegion;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MemoryTheftTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Discards the chosen nonland card and offers only cards with an Adventure from exile")
     void discardsChosenNonlandAndOffersOnlyAdventureCardsFromExile() {
         FoulmireKnight exiledAdventure = new FoulmireKnight();
         LostLegion exiledNonAdventure = new LostLegion();
@@ -28,9 +31,9 @@ class MemoryTheftTest extends BaseCardTest {
                 .validIndices()).containsExactly(0);
         harness.handleCardChosen(player1, 0);
 
-        PendingInteraction.FaceUpExiledCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.FaceUpExiledCardChoice.class);
-        assertThat(choice.validCardIds()).containsExactly(exiledAdventure.getId());
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(exiledAdventure.getId());
         harness.handleMultipleCardsChosen(player1, List.of(exiledAdventure.getId()));
 
         harness.assertInGraveyard(player2, "Lost Legion");
@@ -40,6 +43,7 @@ class MemoryTheftTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the exile choice leaves exile unchanged")
     void decliningAdventureExileChoiceLeavesExileUnchanged() {
         FoulmireKnight exiledAdventure = new FoulmireKnight();
         harness.setHand(player2, List.of(new LostLegion(), new Forest()));
@@ -56,6 +60,7 @@ class MemoryTheftTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No card with an Adventure in exile opens no choice")
     void noAdventureCardInExileDoesNotOpenAChoice() {
         harness.setHand(player2, List.of(new LostLegion(), new Forest()));
         harness.setExile(player2, List.of(new LostLegion()));
@@ -69,6 +74,7 @@ class MemoryTheftTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty hand still allows moving a card with an Adventure from exile")
     void emptyHandStillAllowsMovingAnAdventureFromExile() {
         FoulmireKnight adventure = new FoulmireKnight();
         harness.setHand(player2, List.of());
@@ -76,14 +82,15 @@ class MemoryTheftTest extends BaseCardTest {
 
         castMemoryTheft();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.FaceUpExiledCardChoice.class)
-                .validCardIds()).containsExactly(adventure.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)
+                .cards()).extracting(Card::getId).containsExactly(adventure.getId());
         harness.handleMultipleCardsChosen(player1, List.of(adventure.getId()));
         harness.assertInGraveyard(player2, "Foulmire Knight");
         assertThat(gd.exiledCards).isEmpty();
     }
 
     @Test
+    @DisplayName("A hand of only lands still allows moving a card with an Adventure from exile")
     void landOnlyHandStillAllowsMovingAnAdventureFromExile() {
         FoulmireKnight adventure = new FoulmireKnight();
         harness.setHand(player2, List.of(new Forest()));
@@ -98,6 +105,7 @@ class MemoryTheftTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exile choice excludes face-down cards and cards the caster owns")
     void exileChoiceExcludesFaceDownCardsAndCardsOwnedByCaster() {
         FoulmireKnight eligible = new FoulmireKnight();
         FoulmireKnight faceDown = new FoulmireKnight();
@@ -109,8 +117,8 @@ class MemoryTheftTest extends BaseCardTest {
 
         castMemoryTheft();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.FaceUpExiledCardChoice.class)
-                .validCardIds()).containsExactly(eligible.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)
+                .cards()).extracting(Card::getId).containsExactly(eligible.getId());
         harness.handleMultipleCardsChosen(player1, List.of(eligible.getId()));
         assertThat(gd.exiledCards).extracting(entry -> entry.card().getId())
                 .containsExactlyInAnyOrder(faceDown.getId(), casterOwned.getId());

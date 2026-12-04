@@ -29,7 +29,6 @@ class CuriousForagerTest extends BaseCardTest {
         castForager();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, food.getId());
         chooseGraveyardTargetNamed("Grizzly Bears");
         harness.passBothPriorities();
 
@@ -64,7 +63,6 @@ class CuriousForagerTest extends BaseCardTest {
         castForager();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, food.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).noneMatch(card -> card.getName().equals("Giant Growth"));
@@ -121,8 +119,7 @@ class CuriousForagerTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
         harness.withAutoStop(gd.currentStep, () -> {
-            harness.handlePermanentChosen(player1, food.getId());
-            chooseOnlyGraveyardTarget();
+                chooseOnlyGraveyardTarget();
         });
 
         assertThat(gd.stack).hasSize(1);

@@ -140,7 +140,6 @@ class EuruAcornScroungerTest extends BaseCardTest {
         harness.passBothPriorities();
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, foodPermanent.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(foodPermanent);

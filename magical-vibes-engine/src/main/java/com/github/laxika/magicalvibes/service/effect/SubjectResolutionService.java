@@ -1232,7 +1232,8 @@ public class SubjectResolutionService {
         List<ExiledCardEntry> inZone;
         synchronized (gameData.exiledCards) {
             inZone = gameData.exiledCards.stream()
-                    .filter(exiled -> owners == null || owners.contains(exiled.ownerId())).toList();
+                    .filter(exiled -> owners == null || owners.contains(exiled.ownerId()))
+                    .filter(exiled -> !in.faceUp() || !exiled.faceDown()).toList();
         }
         return exiledMatching(gameData, entry, inZone, in.filter());
     }
@@ -1752,6 +1753,9 @@ public class SubjectResolutionService {
         CardPredicate filter;
         switch (cards) {
             case CardSubject.InExile in -> {
+                if (in.faceUp() && exiled.faceDown()) {
+                    return false;
+                }
                 owners = in.owners();
                 filter = in.filter();
             }

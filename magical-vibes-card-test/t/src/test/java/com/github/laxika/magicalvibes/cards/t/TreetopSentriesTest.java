@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,7 +37,6 @@ class TreetopSentriesTest extends BaseCardTest {
         castSentries();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, food.getId());
 
         harness.assertInHand(player1, "Grizzly Bears");
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(food);
@@ -87,6 +87,23 @@ class TreetopSentriesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castCreature(player1, 0);
         resolveAllTriggers();
+    }
+
+    @Test
+    @DisplayName("With two Foods, the controller chooses which one to sacrifice to forage")
+    void foragingWithTwoFoodsAsksWhichToSacrifice() {
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        Permanent kept = addFoodToken();
+        Permanent sacrificed = addFoodToken();
+        castSentries();
+
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        harness.handleMultiplePermanentsChosen(player1, List.of(sacrificed.getId()));
+
+        harness.assertInHand(player1, "Grizzly Bears");
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(kept).doesNotContain(sacrificed);
+        assertThat(gd.stack).isEmpty();
     }
 
     private Permanent addFoodToken() {

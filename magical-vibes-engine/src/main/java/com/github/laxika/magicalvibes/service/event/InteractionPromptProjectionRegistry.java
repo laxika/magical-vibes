@@ -209,8 +209,6 @@ public class InteractionPromptProjectionRegistry {
                 this::projectActivatedAbilityGraveyardLibraryCostChoice);
         register(PendingInteraction.HandCardChoice.class,
                 (gameData, interaction) -> projectHandChoice(interaction, true));
-        register(PendingInteraction.PutCardFromHandIntoGraveyardChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, false));
         register(PendingInteraction.PerpetualCreatureCardChoice.class,
                 (gameData, interaction) -> projectHandChoice(interaction, false));
         register(PendingInteraction.PerpetualStaticEffectCardChoice.class,
@@ -262,8 +260,6 @@ public class InteractionPromptProjectionRegistry {
                 this::projectExchangeOutsideGameCardChoice);
         register(PendingInteraction.ExchangeOutsideGameHandChoice.class,
                 (gameData, interaction) -> projectHandChoice(interaction, false));
-        register(PendingInteraction.FaceUpExiledCardChoice.class,
-                this::projectFaceUpExiledCardChoice);
         register(PendingInteraction.SuspendedCardTimeCounterChoice.class,
                 this::projectSuspendedCardTimeCounterChoice);
         register(PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice.class,
@@ -1535,22 +1531,6 @@ public class InteractionPromptProjectionRegistry {
                 new ArrayList<>(interaction.validCardIds()), cardViews(interaction.cards()), 1,
                 "You may reveal a " + cardDescription
                         + " you own from outside the game to exchange with a card in your hand.");
-    }
-
-    private InteractionPromptMessage projectFaceUpExiledCardChoice(
-            GameData gameData, PendingInteraction.FaceUpExiledCardChoice interaction) {
-        List<CardView> cardViews = new ArrayList<>();
-        synchronized (gameData.exiledCards) {
-            gameData.exiledCards.stream()
-                    .filter(entry -> interaction.ownerId().equals(entry.ownerId()) && !entry.faceDown())
-                    .filter(entry -> interaction.validCardIds().contains(entry.card().getId()))
-                    .map(ExiledCardEntry::card)
-                    .map(cardViewFactory::create)
-                    .forEach(cardViews::add);
-        }
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews, 1,
-                "You may put a face-up exiled card they own into their graveyard.");
     }
 
     private InteractionPromptMessage projectSuspendedCardTimeCounterChoice(

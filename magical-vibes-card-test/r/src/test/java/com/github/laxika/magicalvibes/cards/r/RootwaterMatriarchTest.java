@@ -262,7 +262,7 @@ class RootwaterMatriarchTest extends BaseCardTest {
         // Creature should stay with player2
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .anyMatch(p -> p.getId().equals(creature.getId()));
-        assertThat(gameLogContains("not enchanted")).isTrue();
+        assertThat(gd.floatingEffects).noneMatch(fe -> fe.isControlEffect());
     }
 
     // ===== Creature returns when no longer enchanted =====

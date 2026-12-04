@@ -39,7 +39,6 @@ class CorpseberryCultivatorTest extends BaseCardTest {
         advanceToCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, food.getId());
         while (!gd.stack.isEmpty()) {
             harness.passBothPriorities();
         }

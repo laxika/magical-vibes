@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class BindingNegotiationTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Chooses a nonland card for the opponent to discard")
     void choosesNonlandCardToDiscard() {
         harness.setHand(player2, List.of(new BindingNegotiation(), new Forest()));
         harness.setHand(player1, List.of(new BindingNegotiation()));
@@ -35,6 +38,7 @@ class BindingNegotiationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the hand choice offers a face-up exiled card")
     void decliningChoiceOffersFaceUpExiledCard() {
         harness.setHand(player2, List.of(new BindingNegotiation()));
         harness.setExile(player2, List.of(new BindingNegotiation()));
@@ -44,8 +48,8 @@ class BindingNegotiationTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player2.getId());
         harness.handleCardChosen(player1, -1);
 
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.FaceUpExiledCardChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).prompt())
+                .isEqualTo("You may choose a face-up exiled card they own.");
         UUID exiledCardId = gd.exiledCards.getFirst().card().getId();
 
         harness.handleMultipleCardsChosen(player1, List.of(exiledCardId));
@@ -56,6 +60,7 @@ class BindingNegotiationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No nonland card in hand still offers the face-up exile choice")
     void noNonlandCardStillOffersFaceUpExileChoice() {
         harness.setHand(player2, List.of(new Forest()));
         harness.setExile(player2, List.of(new BindingNegotiation()));
@@ -65,10 +70,11 @@ class BindingNegotiationTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.FaceUpExiledCardChoice.class);
+                .isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
     }
 
     @Test
+    @DisplayName("Discarding a card does not also offer the exile choice")
     void discardingDoesNotAlsoOfferExileChoice() {
         harness.setHand(player2, List.of(new BindingNegotiation()));
         harness.setExile(player2, List.of(new Forest()));
@@ -84,6 +90,7 @@ class BindingNegotiationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May decline both choices")
     void mayDeclineBothChoices() {
         harness.setHand(player2, List.of(new BindingNegotiation()));
         harness.setExile(player2, List.of(new Forest()));
@@ -101,6 +108,7 @@ class BindingNegotiationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty hand allows putting an exiled land into the graveyard")
     void emptyHandAllowsPuttingExiledLandIntoGraveyard() {
         harness.setHand(player2, List.of());
         Forest land = new Forest();
@@ -117,6 +125,7 @@ class BindingNegotiationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exile choice excludes face-down cards and cards the caster owns")
     void exileChoiceExcludesFaceDownCardsAndCardsOwnedByCaster() {
         harness.setHand(player2, List.of());
         Forest eligible = new Forest();
@@ -130,8 +139,8 @@ class BindingNegotiationTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.FaceUpExiledCardChoice.class)
-                .validCardIds()).containsExactly(eligible.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)
+                .cards()).extracting(Card::getId).containsExactly(eligible.getId());
         harness.handleMultipleCardsChosen(player1, List.of(eligible.getId()));
 
         harness.assertInGraveyard(player2, "Forest");
@@ -141,6 +150,7 @@ class BindingNegotiationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No hand and no eligible exiled card finishes without a choice")
     void noHandOrEligibleExiledCardsFinishesWithoutChoice() {
         harness.setHand(player2, List.of());
         gd.addToExile(player2.getId(), new Forest(), null, true);
@@ -156,6 +166,7 @@ class BindingNegotiationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target its caster")
     void cannotTargetCaster() {
         harness.setHand(player1, List.of(new BindingNegotiation()));
         addBindingNegotiationMana();
@@ -164,6 +175,7 @@ class BindingNegotiationTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be an opponent");
     }
+
     private void addBindingNegotiationMana() {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);

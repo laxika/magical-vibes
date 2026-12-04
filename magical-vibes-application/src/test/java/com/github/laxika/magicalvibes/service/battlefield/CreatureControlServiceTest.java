@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ControlEnchantedCreatureEffect;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfEnchantedTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.LockTargetPermanentEffect;
@@ -450,22 +449,6 @@ class CreatureControlServiceTest {
 
             assertThat(gd.floatingEffects)
                     .noneMatch(fe -> source.getId().equals(fe.sourcePermanentId()));
-        }
-
-        @Test
-        @DisplayName("Expires a while-enchanted effect once the creature is no longer enchanted")
-        void expiresWhileEnchantedEffect() {
-            Permanent bear = addCreature(player2Id, "Grizzly Bears");
-            creatureControlService.applyControlEffect(gd, player1Id, bear,
-                    new GainControlOfEnchantedTargetEffect(), Duration.PERMANENT,
-                    null, "Rootwater Matriarch");
-            assertThat(gd.playerBattlefields.get(player1Id)).contains(bear);
-
-            lenient().when(gameQueryService.isEnchanted(gd, bear)).thenReturn(false);
-            creatureControlService.reconcileControl(gd);
-
-            assertThat(gd.playerBattlefields.get(player2Id)).contains(bear);
-            assertThat(gd.floatingEffects).noneMatch(fe -> fe.isControlEffect());
         }
 
         @Test

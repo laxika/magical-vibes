@@ -16,7 +16,10 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/** Puts the exiled cards the subject names into their owners' graveyards. */
+/**
+ * Puts the cards the subject names in exile, in a library or in a hand into their owners' graveyards, each from the
+ * zone it is in (a card from a hand is put there, not discarded).
+ */
 @Component
 @RequiredArgsConstructor
 public class PutExiledCardsIntoOwnersGraveyardEffectHandler implements NormalEffectHandlerBean {
@@ -52,7 +55,10 @@ public class PutExiledCardsIntoOwnersGraveyardEffectHandler implements NormalEff
         if (located.zone() == Zone.EXILE) {
             return gameData.removeFromExile(located.card().getId());
         }
-        return located.zone() == Zone.LIBRARY
-                && gameData.playerDecks.get(located.ownerId()).remove(located.card());
+        return switch (located.zone()) {
+            case LIBRARY -> gameData.playerDecks.get(located.ownerId()).remove(located.card());
+            case HAND -> gameData.playerHands.get(located.ownerId()).remove(located.card());
+            default -> false;
+        };
     }
 }

@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CombatAttackRequirementEffect
 import com.github.laxika.magicalvibes.model.effect.ControlEnchantedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfEnchantedTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GoadStatusEffect;
 import com.github.laxika.magicalvibes.model.effect.MonarchBoundControlEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentLockEffect;
@@ -495,8 +494,8 @@ public class CreatureControlService {
      *       state changes end these through the clock already, and this catches a change made
      *       without telling it.</li>
      *   <li>{@link GainControlOfTargetEffect} that maintains its target's predicate (Old Man of the
-     *       Sea, Shield Broker, Kaya's haunted creature), {@link GainControlOfEnchantedTargetEffect}
-     *       (Rootwater Matriarch) and a monarch-bound control effect.</li>
+     *       Sea, Shield Broker, Kaya's haunted creature, Rootwater Matriarch's enchanted creature) and a
+     *       monarch-bound control effect.</li>
      * </ul>
      */
     private void expireStaleControlEffects(GameData gameData) {
@@ -515,10 +514,6 @@ public class CreatureControlService {
                 Permanent affected = gameQueryService.findPermanentById(gameData, fe.affectedPermanentId());
                 stale = affected == null || !maintainedPredicateHolds(gameData, control, affected,
                         fe.sourcePermanentId(), fe.controllerId());
-            }
-            if (!stale && fe.effect() instanceof GainControlOfEnchantedTargetEffect) {
-                Permanent affected = gameQueryService.findPermanentById(gameData, fe.affectedPermanentId());
-                stale = affected == null || !gameQueryService.isEnchanted(gameData, affected);
             }
             if (!stale && fe.effect() instanceof MonarchBoundControlEffect) {
                 stale = !Objects.equals(gameData.monarchPlayerId, fe.affectedPlayerId());

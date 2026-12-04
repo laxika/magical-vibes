@@ -571,18 +571,6 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
-    void faceUpExiledCardChoiceSelectsAnEligibleCard() throws Exception {
-        UUID first = UUID.randomUUID();
-
-        new FaceUpExiledCardChoiceAiStrategy().answer(
-                new PendingInteraction.FaceUpExiledCardChoice(aiPlayerId, aiPlayerId, List.of(first)),
-                context);
-
-        assertThat(capturedAnswer())
-                .isEqualTo(new InteractionAnswer.CardsChosen(List.of(first)));
-    }
-
-    @Test
     void allNewSpecializedTypesAreRegistered() {
         assertThat(AiInteractionStrategies.registeredTypes()).contains(
                 PendingInteraction.BrilliantUltimatumPileSeparationChoice.class,
@@ -598,8 +586,7 @@ class SpecializedInteractionAiStrategiesTest {
                 PendingInteraction.TargetedHandBattlefieldChoice.class,
                 PendingInteraction.LifeBidChoice.class,
                 PendingInteraction.TargetLibraryDestinationChoice.class,
-                PendingInteraction.PutCardFromHandOrGraveyardChoice.class,
-                PendingInteraction.FaceUpExiledCardChoice.class);
+                PendingInteraction.PutCardFromHandOrGraveyardChoice.class);
     }
 
     private PendingInteraction.LibraryRevealChoice revealChoice(List<Card> cards, int minCount, int maxCount,

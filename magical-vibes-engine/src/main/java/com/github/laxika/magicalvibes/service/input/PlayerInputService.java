@@ -2589,14 +2589,17 @@ public class PlayerInputService {
                 playerId, matchingCards.stream().map(Card::getId).toList(), filter, cardLabel, followUpEffect));
     }
 
-    /** "You may exile a card from your hand or graveyard": linked to the source, and nothing is shuffled. */
+    /**
+     * "You may exile a card from your hand or graveyard": nothing is shuffled, and the cards exiled are added to the
+     * resolving entry's {@code StepKind.EXILE} step, which the caller begins, before {@code followUpEffect} reads them.
+     */
     public void beginHandOrGraveyardExileChoice(GameData gameData, UUID choosingPlayerId, List<Card> matchingCards,
                                                 int maxCount, UUID targetPlayerId, String cardName,
-                                                UUID sourcePermanentId, CardEffect followUpEffect) {
+                                                CardEffect followUpEffect) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiZoneExileChoice(
                 choosingPlayerId, matchingCards.stream().map(Card::getId).toList(),
                 Math.min(maxCount, matchingCards.size()), targetPlayerId, choosingPlayerId, cardName,
-                sourcePermanentId, followUpEffect, false, SearchedZones.NONE, false, false));
+                null, followUpEffect, false, SearchedZones.NONE, false, true));
     }
 
     /**
@@ -2764,12 +2767,6 @@ public class PlayerInputService {
 
     public void beginDiscardChoice(GameData gameData, UUID playerId, int remainingCount) {
         beginDiscardChoice(gameData, playerId, remainingCount, DiscardFollowUp.NONE);
-    }
-
-    public void beginPutCardFromHandIntoGraveyardChoice(GameData gameData, UUID playerId,
-                                                        List<Integer> validIndices, String prompt) {
-        interactionHandlerRegistry.begin(gameData,
-                new PendingInteraction.PutCardFromHandIntoGraveyardChoice(playerId, validIndices, prompt));
     }
 
     public void beginDiscardChoice(GameData gameData, UUID playerId, int remainingCount, DiscardFollowUp followUp) {
