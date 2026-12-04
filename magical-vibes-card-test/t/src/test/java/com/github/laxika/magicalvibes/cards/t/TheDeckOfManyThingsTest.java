@@ -91,6 +91,8 @@ class TheDeckOfManyThingsTest extends BaseCardTest {
     void returnsCreatureFromAnyGraveyardAndItsOwnerLosesWhenItDies() {
         setRoll(20);
         Card returnedCard = new NeverwinterDryad();
+        // A game stamps each card with the player whose deck it started in; "its owner" reads that stamp.
+        returnedCard.setOwnerId(player2.getId());
         harness.addToBattlefield(player1, new TheDeckOfManyThings());
         harness.setHand(player1, List.of());
         harness.setGraveyard(player2, List.of(returnedCard));
@@ -189,6 +191,8 @@ class TheDeckOfManyThingsTest extends BaseCardTest {
     void losingAbilitiesDoesNotRemoveDelayedOwnerLoss() {
         setRoll(20);
         Card returnedCard = new NeverwinterDryad();
+        // A game stamps each card with the player whose deck it started in; "its owner" reads that stamp.
+        returnedCard.setOwnerId(player2.getId());
         harness.addToBattlefield(player1, new TheDeckOfManyThings());
         harness.setHand(player1, List.of());
         harness.setGraveyard(player2, List.of(returnedCard));

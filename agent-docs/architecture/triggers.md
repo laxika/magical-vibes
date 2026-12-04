@@ -756,7 +756,7 @@ Matchers record the event whatever the effects are; effects read it as they reso
   (`triggeringVotingResult`). A handler may rebuild its own effect with its progress but never puts an effect with a
   chosen object bound in on the stack.
 - **Enchanted permanent to graveyard**: marked `awaitingSourceGraveyardEntry`; `GameData.markGraveyardEntry` records the
-  Aura's stay as it follows (CR 704.5m, CR 400.7); `DealDamageToEnchantedPermanentControllerEffect.dealtByEnchantedPermanent`
+  Aura's stay as it follows (CR 704.5m, CR 400.7); Smoke Blessing's `DealDamageEffect.to(controllerOf(triggering()), 1).byTriggeringPermanent()`
   takes its source from the triggering permanent.
 - `StackEntry.copyTriggerEventFrom` copies every trigger-event field; the copy constructor (so simulation copies) and
   `CopySupport.createCopyStackEntry` call it, so a copied ability reads the same event (CR 707.10). A new field goes

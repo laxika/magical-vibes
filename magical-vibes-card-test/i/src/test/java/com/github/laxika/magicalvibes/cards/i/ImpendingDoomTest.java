@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.c.ChildOfNight;
 import com.github.laxika.magicalvibes.cards.f.FinalDeath;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -17,7 +18,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ImpendingDoom.class, FountainOfYouth.class, GrizzlyBears.class, FinalDeath.class, NyxbornBrute.class})
+@CardUsed({ImpendingDoom.class, FountainOfYouth.class, GrizzlyBears.class, FinalDeath.class, NyxbornBrute.class,
+        ChildOfNight.class})
 class ImpendingDoomTest extends BaseCardTest {
 
     @Test
@@ -77,6 +79,36 @@ class ImpendingDoomTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 3);
+    }
+
+    @Test
+    @DisplayName("Impending Doom, not the dying creature, deals the damage, so the creature's lifelink gains nothing")
+    void auraIsTheDamageSourceNotTheDyingCreature() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new ChildOfNight());
+        Permanent doom = harness.addToBattlefieldAndReturn(player1, new ImpendingDoom());
+        doom.setAttachedTo(creature.getId());
+
+        creature.setMarkedDamage(5);
+        harness.runStateBasedActions();
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 17);
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("When your own enchanted creature dies, the damage goes to you as that creature's controller")
+    void damageGoesToTheDyingCreaturesControllerEvenWhenItIsYou() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent doom = harness.addToBattlefieldAndReturn(player1, new ImpendingDoom());
+        doom.setAttachedTo(creature.getId());
+
+        creature.setMarkedDamage(5);
+        harness.runStateBasedActions();
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 17);
+        harness.assertLife(player2, 20);
     }
 
     @Test

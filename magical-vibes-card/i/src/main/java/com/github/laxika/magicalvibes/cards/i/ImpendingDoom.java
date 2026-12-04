@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.DealDamageToEnchantedPermanentControllerEffect;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -18,6 +18,6 @@ public class ImpendingDoom extends Card {
                 .addStaticEffect(new StaticBoostEffect(3, 3, Subjects.attachedCreature()))
                 .addStaticEffect(new MustAttackEffect())
                 .addTrigger(Triggers.dies(ObjectRelation.ENCHANTED),
-                        new DealDamageToEnchantedPermanentControllerEffect(3));
+                        DealDamageEffect.to(Subjects.controllerOf(Subjects.triggering()), 3));
     }
 }

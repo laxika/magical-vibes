@@ -74,7 +74,6 @@ import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleIntoLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerLosesGameEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
@@ -451,7 +450,7 @@ public class GraveyardReturnSupport {
                 }
                 returnedPermanent.setAttackTarget(attackTargetId);
             }
-            applyBattlefieldReturnRiders(gameData, destinationPlayerId, targetCard, effect, entry, targetOwnerId,
+            applyBattlefieldReturnRiders(gameData, destinationPlayerId, targetCard, effect, entry,
                     plusOneCountersAsEntering);
             trackAndLinkReanimatedPermanent(gameData, entry, effect, destinationPlayerId, targetCard, targetOwnerId);
             if (returnedPermanent != null
@@ -695,7 +694,7 @@ public class GraveyardReturnSupport {
      */
     private void applyBattlefieldReturnRiders(GameData gameData, UUID controllerId, Card card,
                                               ReturnCardFromGraveyardEffect effect, StackEntry entry,
-                                              UUID cardOwnerId, boolean plusOneCountersInstructed) {
+                                              boolean plusOneCountersInstructed) {
         boolean plusOneCountersAfterEntry = !plusOneCountersInstructed && effect.plusOneCounterCount() > 0
                 && (effect.plusOneCountersIfExiledCostCardHasSubtype() == null
                 || exiledCostCardHasSubtype(entry, effect.plusOneCountersIfExiledCostCardHasSubtype()))
@@ -806,8 +805,7 @@ public class GraveyardReturnSupport {
                                 new CumulativeUpkeepEffect(effect.grantCumulativeUpkeepCost())),
                         p.getId(), Duration.PERMANENT);
             }
-            grantOnDeathEffect(gameData, p, effect.grantOnDeathEffect(),
-                    cardOwnerId != null ? cardOwnerId : card.getOwnerId(), entry);
+            grantOnDeathEffect(gameData, p, effect.grantOnDeathEffect(), entry);
             if (effect.battlefieldEffectGrants() != null) {
                 String sourceCardName = entry == null ? card.getName() : entry.getCard().getName();
                 UUID sourcePermanentId = entry == null ? null : entry.getSourcePermanentId();
@@ -851,18 +849,12 @@ public class GraveyardReturnSupport {
     /**
      * Creates the delayed triggered ability "when that creature dies, {@code effect}" about {@code permanent} (CR 603.7a,
      * 603.7c), with no stated duration (CR 603.7b): The Deck of Many Things' "when that creature dies, its owner loses
-     * the game", "its owner" bound to {@code cardOwnerId}. Its source and controller are those of {@code maker}, the
+     * the game" ({@code ownerOf(triggering())}: "that creature" is {@code permanent}, CR 603.7c). Its source and controller are those of {@code maker}, the
      * resolving spell or ability (CR 603.7d, 603.7e), or, when {@code null}, of the resolution in progress.
      */
-    public void grantOnDeathEffect(GameData gameData, Permanent permanent, CardEffect effect, UUID cardOwnerId,
-                                   StackEntry maker) {
+    public void grantOnDeathEffect(GameData gameData, Permanent permanent, CardEffect effect, StackEntry maker) {
         if (permanent == null || effect == null) {
             return;
-        }
-        CardEffect boundEffect = effect;
-        if (effect instanceof TargetPlayerLosesGameEffect losesGame && losesGame.playerId() == null
-                && cardOwnerId != null) {
-            boundEffect = new TargetPlayerLosesGameEffect(cardOwnerId);
         }
         StackEntry made = maker != null ? maker
                 : gameData.resolvingEntry != null ? gameData.resolvingEntry : gameData.pendingEffectResolutionEntry;
@@ -870,8 +862,9 @@ public class GraveyardReturnSupport {
                 : gameQueryService.findPermanentController(gameData, permanent.getId());
         gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(controllerId,
                 made != null ? made.getCard() : permanent.getCard(),
-                new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), boundEffect), permanent.getId(),
-                made == null ? null : made.getSourcePermanentId(), false));
+                new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), effect), permanent.getId(),
+                made == null ? null : made.getSourcePermanentId(), false)
+                .withReferents(DelayedReferents.NONE.withTriggeringPermanent(permanent.getId())));
     }
 
     /**
@@ -1110,7 +1103,7 @@ public class GraveyardReturnSupport {
                                 null, false, losesAllAbilitiesBeforeEntering(effect), 0,
                                 permanent -> instructReturnCounters(permanent, effect, plusOneCountersAsEntering),
                                 deferredEtbs);
-                        applyBattlefieldReturnRiders(gameData, controllerId, card, effect, entry, controllerId,
+                        applyBattlefieldReturnRiders(gameData, controllerId, card, effect, entry,
                                 plusOneCountersAsEntering);
                         collectNextUpkeepExile(effect, controllerId, returnedPermanent, exileAtNextUpkeep);
                     } else {
@@ -1231,7 +1224,7 @@ public class GraveyardReturnSupport {
                             }
                         }
                         applyBattlefieldReturnRiders(gameData, targetPlayerId, card, effect, entry,
-                                graveyardOwnerId, plusOneCountersAsEntering);
+                                plusOneCountersAsEntering);
                         collectNextUpkeepExile(effect, targetPlayerId, returnedPermanent, exileAtNextUpkeep);
                         if (returnedPermanent != null && effect.enterAttacking()) {
                             makeChosenPermanentAttackingEffectHandler.resolve(gameData, entry,
@@ -1383,7 +1376,7 @@ public class GraveyardReturnSupport {
                             }
                         }
                         applyBattlefieldReturnRiders(
-                                gameData, targetPlayerId, card, effect, entry, graveyardOwnerId, plusOneCountersAsEntering);
+                                gameData, targetPlayerId, card, effect, entry, plusOneCountersAsEntering);
                         collectNextUpkeepExile(effect, targetPlayerId, returnedPermanent, exileAtNextUpkeep);
                     } else {
                         permanentRemovalService.addCardToHandFromGraveyard(
@@ -1769,7 +1762,7 @@ public class GraveyardReturnSupport {
                                 effect.grantColor(), effect.grantSubtype(), effect.enterTapped(), effect.enterAttacking(),
                                 null, false, losesAllAbilitiesBeforeEntering(effect), 0, instructCounters);
                     }
-                    applyBattlefieldReturnRiders(gameData, controllerId, randomCard, effect, null, controllerId,
+                    applyBattlefieldReturnRiders(gameData, controllerId, randomCard, effect, null,
                             plusOneCountersAsEntering);
                 } else if (effect.battlefieldIfCreatureElseExile()) {
                     exileService.exileCard(gameData, controllerId, randomCard);

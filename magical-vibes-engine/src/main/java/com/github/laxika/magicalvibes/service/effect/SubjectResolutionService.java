@@ -3109,6 +3109,11 @@ public class SubjectResolutionService {
             return null;
         }
         Card card = ctx.entry().lastKnownPermanentCard(permanentId);
+        Permanent triggering = ctx.entry().getTriggeringPermanentSnapshot();
+        if (card == null && triggering != null && permanentId.equals(triggering.getId())) {
+            // The permanent the trigger event was about, as the entry recorded it last existing (CR 608.2h).
+            card = triggering.getOriginalCard() != null ? triggering.getOriginalCard() : triggering.getCard();
+        }
         if (card == null && permanentId.equals(ctx.entry().getSourcePermanentId())) {
             card = ctx.entry().getCard();
         }

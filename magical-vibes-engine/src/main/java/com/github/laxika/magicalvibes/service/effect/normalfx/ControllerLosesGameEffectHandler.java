@@ -35,15 +35,21 @@ public class ControllerLosesGameEffectHandler implements NormalEffectHandlerBean
         return ControllerLosesGameEffect.class;
     }
 
-    /**
-     * Each player the subject names loses the game at once (CR 104.4a: if every remaining player loses, the game is a
-     * draw). A player who can't lose, or whose loss a replacement changed, is not among them.
-     */
+    /** Each player the subject names loses the game at once ({@link #playersLose}). */
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
+        playersLose(gameData, entry, subjectResolutionService.players(gameData, entry, effect,
+                ((ControllerLosesGameEffect) effect).player()));
+    }
+
+    /**
+     * Each of {@code players} still in the game loses it at once, from {@code entry}'s source (CR 104.4a: if every
+     * remaining player loses, the game is a draw). A player who can't lose, or whose loss a replacement changed, is
+     * not among them. Also the loss an engine-built step names a player for directly (Etrata's third hit counter).
+     */
+    public void playersLose(GameData gameData, StackEntry entry, List<UUID> players) {
         List<UUID> losers = new ArrayList<>();
-        for (UUID losingPlayerId : subjectResolutionService.players(gameData, entry, effect,
-                ((ControllerLosesGameEffect) effect).player())) {
+        for (UUID losingPlayerId : players) {
             if (gameData.playerIds.contains(losingPlayerId) && loses(gameData, entry, losingPlayerId)) {
                 losers.add(losingPlayerId);
             }

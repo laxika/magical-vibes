@@ -169,7 +169,7 @@ class LichsMasteryTest extends BaseCardTest {
         harness.inMutationScope(
                 () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, lichsMastery));
 
-        // The LTB trigger puts TargetPlayerLosesGameEffect on the stack
+        // The LTB trigger puts ControllerLosesGameEffect on the stack
         // Pass priorities to resolve it
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

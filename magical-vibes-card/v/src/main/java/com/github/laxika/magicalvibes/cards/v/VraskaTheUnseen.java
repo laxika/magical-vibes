@@ -6,9 +6,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.effect.ControllerLosesGameEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerLosesGameEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
@@ -46,7 +47,7 @@ public class VraskaTheUnseen extends Card {
                 CardColor.BLACK, List.of(CardSubtype.ASSASSIN),
                 Set.of(), Set.of(),
                 List.of(new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
-                        new TargetPlayerLosesGameEffect(null)))
+                        new ControllerLosesGameEffect(Subjects.triggeringPlayer())))
         );
         addActivatedAbility(new ActivatedAbility(
                 -7,

@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -22,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class GremlinInfestationTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Your end step deals 2 damage to the enchanted artifact's controller")
     void dealsDamageToEnchantedArtifactControllerOnAurasControllerEndStep() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         attachAura(player1, artifact);
@@ -35,6 +37,7 @@ class GremlinInfestationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The enchanted artifact's controller's end step deals no damage")
     void doesNotDealDamageOnEnchantedArtifactsControllerEndStep() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         attachAura(player1, artifact);
@@ -46,6 +49,7 @@ class GremlinInfestationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The enchanted artifact going to the graveyard creates a Gremlin for you")
     void createsGremlinWhenEnchantedArtifactIsPutIntoGraveyard() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         attachAura(player1, artifact);
@@ -59,6 +63,7 @@ class GremlinInfestationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot enchant a nonartifact permanent")
     void cannotEnchantNonArtifactPermanent() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addToBattlefield(player2, new FountainOfYouth());
@@ -72,6 +77,7 @@ class GremlinInfestationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cast onto an artifact, it attaches and damages that artifact's controller at your end step")
     void canCastAndAttachToArtifact() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         harness.setHand(player1, List.of(new GremlinInfestation()));
@@ -87,6 +93,7 @@ class GremlinInfestationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returning the enchanted artifact to hand creates no Gremlin")
     void returningArtifactToHandDoesNotCreateGremlin() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         attachAura(player1, artifact);
@@ -103,6 +110,7 @@ class GremlinInfestationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Destroying the Aura creates no Gremlin and stops the end-step damage")
     void destroyingAuraDoesNotCreateGremlin() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         Permanent aura = attachAura(player1, artifact);
@@ -121,7 +129,8 @@ class GremlinInfestationTest extends BaseCardTest {
     }
 
     @Test
-    void pendingDamageStillResolvesAfterArtifactIsDestroyed() {
+    @DisplayName("An artifact destroyed in response leaves the end-step trigger no enchanted artifact to damage the controller of")
+    void pendingDamageDoesNothingAfterArtifactIsDestroyed() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         attachAura(player1, artifact);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -132,14 +141,17 @@ class GremlinInfestationTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, artifact.getId());
         resolveAllTriggers();
 
+        // The Aura went to the graveyard enchanting nothing, so it last existed with no enchanted artifact (CR 608.2h;
+        // Followed Footsteps' ruling on an Aura whose enchanted permanent left in response to its trigger).
         harness.assertLife(player1, 20);
-        harness.assertLife(player2, 18);
+        harness.assertLife(player2, 20);
         assertThat(findPermanents(player1, "Gremlin")).hasSize(1);
         assertThat(findPermanents(player2, "Gremlin")).isEmpty();
         harness.assertInGraveyard(player1, "Gremlin Infestation");
     }
 
     @Test
+    @DisplayName("Gremlin Infestation destroyed in response still deals the damage, as it last existed enchanting the artifact")
     void pendingDamageStillResolvesAfterAuraIsDestroyed() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         Permanent aura = attachAura(player1, artifact);
@@ -159,6 +171,7 @@ class GremlinInfestationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The damage goes to the enchanted artifact's controller as the trigger resolves")
     void pendingDamageUsesArtifactsNewController() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         harness.addToBattlefield(player1, new Memnarch());
@@ -177,7 +190,8 @@ class GremlinInfestationTest extends BaseCardTest {
     }
 
     @Test
-    void pendingDamageUsesLastControllerWhenArtifactChangesControlThenDies() {
+    @DisplayName("An artifact stolen and then destroyed in response deals no end-step damage to either player")
+    void pendingDamageDoesNothingWhenArtifactChangesControlThenDies() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         harness.addToBattlefield(player1, new Memnarch());
         attachAura(player1, artifact);
@@ -195,7 +209,7 @@ class GremlinInfestationTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, artifact.getId());
         resolveAllTriggers();
 
-        harness.assertLife(player1, 18);
+        harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
         harness.assertInGraveyard(player2, "Fountain of Youth");
         assertThat(findPermanents(player1, "Gremlin")).hasSize(1);

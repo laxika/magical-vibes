@@ -6,11 +6,11 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.effect.ControllerLosesGameEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerLosesGameEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -27,7 +27,7 @@ public class VorpalSword extends Card {
                 "{5}{B}{B}{B}",
                 List.of(GrantEffectToTargetEffect.untilEndOfTurn(
                         new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
-                        new TargetPlayerLosesGameEffect(null)), Subjects.source())),
+                        new ControllerLosesGameEffect(Subjects.triggeringPlayer())), Subjects.source())),
                 "Until end of turn, this Equipment gains \"Whenever equipped creature deals combat damage to a player, that player loses the game.\""));
 
         addActivatedAbility(new EquipActivatedAbility("{B}{B}"));

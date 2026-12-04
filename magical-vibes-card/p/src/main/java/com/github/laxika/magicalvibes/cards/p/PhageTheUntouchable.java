@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.condition.CastFromZone;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ControllerLosesGameEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerLosesGameEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -22,6 +22,6 @@ public class PhageTheUntouchable extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(new CastFromZone(Zone.HAND))),
                 new ControllerLosesGameEffect());
         addTrigger(Triggers.dealsCombatDamageToCreature(), new DestroyTargetPermanentEffect(true));
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), new TargetPlayerLosesGameEffect(null));
+        addTrigger(Triggers.dealsCombatDamageToPlayer(), new ControllerLosesGameEffect(Subjects.triggeringPlayer()));
     }
 }

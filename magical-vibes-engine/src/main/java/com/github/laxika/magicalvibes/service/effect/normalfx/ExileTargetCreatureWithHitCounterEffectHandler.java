@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetCreatureWithHitCounterEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerLosesGameEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
@@ -17,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.UUID;
 
 @Slf4j
@@ -27,7 +27,7 @@ public class ExileTargetCreatureWithHitCounterEffectHandler implements NormalEff
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
-    private final TargetPlayerLosesGameEffectHandler targetPlayerLosesGameEffectHandler;
+    private final ControllerLosesGameEffectHandler controllerLosesGameEffectHandler;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -77,8 +77,7 @@ public class ExileTargetCreatureWithHitCounterEffectHandler implements NormalEff
         // Etrata is shuffled away before the loss is declared, since a lost game stops further processing.
         shuffleSourceIntoOwnerLibrary(gameData, entry);
         if (hitCounterCards >= 3) {
-            targetPlayerLosesGameEffectHandler.resolve(gameData, entry,
-                    new TargetPlayerLosesGameEffect(damagedPlayerId));
+            controllerLosesGameEffectHandler.playersLose(gameData, entry, List.of(damagedPlayerId));
         }
         permanentRemovalService.removeOrphanedAuras(gameData);
         log.info("Game {} - {} exiled a creature with a hit counter", gameData.id,

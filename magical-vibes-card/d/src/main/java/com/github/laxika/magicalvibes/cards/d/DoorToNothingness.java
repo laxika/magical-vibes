@@ -3,10 +3,11 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.ControllerLosesGameEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerLosesGameEffect;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import java.util.List;
 
 @CardRegistration(set = "M13", collectorNumber = "203")
@@ -22,9 +23,8 @@ public class DoorToNothingness extends Card {
         addStaticEffect(new EntersTappedEffect());
 
         // {W}{W}{U}{U}{B}{B}{R}{R}{G}{G}, {T}, Sacrifice this artifact: Target player loses the game.
-        // playerId is null so the handler resolves the player chosen for the stack entry.
         addActivatedAbility(new ActivatedAbility(true, "{W}{W}{U}{U}{B}{B}{R}{R}{G}{G}",
-                List.of(new SacrificeSelfCost(), new TargetPlayerLosesGameEffect(null)),
+                List.of(new SacrificeSelfCost(), new ControllerLosesGameEffect(Subjects.targetPlayer())),
                 "{W}{W}{U}{U}{B}{B}{R}{R}{G}{G}, {T}, Sacrifice this artifact: Target player loses the game."));
     }
 }

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.effect.ControllerLosesGameEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
@@ -8,7 +10,6 @@ import com.github.laxika.magicalvibes.model.condition.TargetPlayerLifeAtMost;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantFreerunningToSpellsEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerLosesGameEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -24,7 +25,7 @@ public class EzioAuditoreDaFirenze extends Card {
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
                 new ConditionalEffect(
                         new TargetPlayerLifeAtMost(10),
-                        UnlessPaysEffect.youMayPay("{W}{U}{B}{R}{G}", new QueueReflexiveAbilityEffect(new TargetPlayerLosesGameEffect(null)))
+                        UnlessPaysEffect.youMayPay("{W}{U}{B}{R}{G}", new QueueReflexiveAbilityEffect(new ControllerLosesGameEffect(Subjects.triggeringPlayer())))
                                 .withPrompt("Pay {W}{U}{B}{R}{G} to make that player lose the game?")));
     }
 }

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.ControllerLosesGameEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.condition.AttackedTargetIsOpponent;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
@@ -13,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerLosesGameEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -43,6 +44,6 @@ public class StrixhavenStadium extends Card {
                                 new SourceCounterThreshold(10, CounterType.POINT),
                                 SequenceEffect.of(
                                         RemoveCountersEffect.allFromSelf(CounterType.POINT),
-                                        new TargetPlayerLosesGameEffect(null)))));
+                                        new ControllerLosesGameEffect(Subjects.triggeringPlayer())))));
     }
 }

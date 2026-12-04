@@ -1995,6 +1995,22 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("A departed triggering permanent's owner is read from the card of the snapshot the entry recorded")
+        void ownerOfDepartedTriggeringPermanentFromItsSnapshot() {
+            Card card = new GrizzlyBears();
+            card.setOwnerId(player2.getId());
+            Permanent bears = addCreatureReady(player1, card);
+            StackEntry entry = entry(player1, null, null);
+            entry.setTriggeringPermanentId(bears.getId());
+            entry.setTriggeringPermanentControllerId(player1.getId());
+            entry.setTriggeringPermanent(bears);
+
+            leaveBattlefield(bears);
+
+            assertThat(players(entry, ownerOf(triggering()))).containsExactly(player2.getId());
+        }
+
+        @Test
         @DisplayName("An owner the card doesn't record is the player it entered under, then its last controller")
         void unrecordedOwner() {
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
