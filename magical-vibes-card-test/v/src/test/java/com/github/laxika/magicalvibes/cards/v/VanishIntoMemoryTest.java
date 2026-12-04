@@ -116,6 +116,29 @@ class VanishIntoMemoryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The delayed return ability leaves the stack once the discards are chosen")
+    void returnAbilityLeavesStackAfterDiscards() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new FrostwebSpider());
+        harness.setHand(player1, List.of(new VanishIntoMemory(), new SnowCoveredIsland(),
+                new SnowCoveredIsland(), new SnowCoveredIsland(), new SnowCoveredIsland()));
+        addVanishMana();
+
+        harness.castInstant(player1, 0, target.getId());
+        harness.passBothPriorities();
+
+        harness.withAutoStop(TurnStep.UPKEEP, () -> {
+            advanceToUpkeep(player1);
+            harness.passBothPriorities();
+            harness.handleCardChosen(player1, 0);
+            harness.handleCardChosen(player1, 0);
+            harness.handleCardChosen(player1, 0);
+
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            assertThat(gd.stack).isEmpty();
+        });
+    }
+
+    @Test
     @DisplayName("Does not discard if the exiled card is no longer in exile")
     void doesNotDiscardWhenCardCannotReturn() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new FrostwebSpider());

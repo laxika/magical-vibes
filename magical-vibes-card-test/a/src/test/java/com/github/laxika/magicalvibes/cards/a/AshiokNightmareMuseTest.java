@@ -123,6 +123,21 @@ class AshiokNightmareMuseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-3 leaves the stack once its owner has chosen the card to exile")
+    void minusThreeLeavesStackAfterExileChoice() {
+        addReadyAshiok(player1, 4);
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player2, List.of(new Forest()));
+
+        harness.activateAbility(player1, 0, 1, null, target.getId());
+        harness.passBothPriorities();
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
     @DisplayName("-3 cannot target a land")
     void minusThreeCannotTargetLand() {
         addReadyAshiok(player1, 3);

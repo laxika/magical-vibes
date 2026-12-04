@@ -901,7 +901,8 @@ public class ChoiceHandlerService {
                     && parkedActivation.playerId().equals(ctx.recipientPlayerId())) {
                 AbilityActivationService.completeParkedManaActivation(gameData, parkedActivation);
             }
-            effectResolutionService.resolveEffects(gameData, ctx.followUp());
+            // The steps after the mana's type are the rest of a triggered mana ability, resolved at once (CR 605.4a).
+            tapTriggers.resolveAtOnce(gameData, ctx.followUp());
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
@@ -2655,7 +2656,8 @@ public class ChoiceHandlerService {
                 continue;
             }
             trigger.setProducedManaColors(Set.of(manaColor));
-            effectResolutionService.resolveEffects(gameData, trigger);
+            // A triggered mana ability resolves at once (CR 605.4a), as it would had the mana been known as it triggered.
+            tapTriggers.resolveAtOnce(gameData, trigger);
         }
     }
 

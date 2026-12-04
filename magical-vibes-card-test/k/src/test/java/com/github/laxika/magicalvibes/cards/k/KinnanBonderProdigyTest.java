@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.f.ForceSpike;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Humble;
@@ -27,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({KinnanBonderProdigy.class, SolRing.class, ParadiseDruid.class,
         LlanowarElves.class, GrizzlyBears.class, Forest.class, Shock.class,
-        Humble.class, SimicSignet.class, LotusPetal.class})
+        Humble.class, SimicSignet.class, LotusPetal.class, ForceSpike.class})
 class KinnanBonderProdigyTest extends BaseCardTest {
 
     @Test
@@ -238,5 +239,29 @@ class KinnanBonderProdigyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("Its bonus while paying for a resolving spell's cost lets that spell finish resolving")
+    void bonusWhilePayingLetsResolvingSpellFinish() {
+        harness.addToBattlefield(player1, new KinnanBonderProdigy());
+        Permanent druid = harness.addToBattlefieldAndReturn(player1, new ParadiseDruid());
+        druid.setSummoningSick(false);
+        LlanowarElves elves = new LlanowarElves();
+        harness.castFromHand(player1, elves, "{G}");
+        harness.setHand(player2, List.of(new ForceSpike()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, elves.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+
+        gs.activateAbility(gd, player1, 1, 0, null, null, null);
+        harness.handleListChoice(player1, "BLUE");
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(2);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Llanowar Elves");
+        harness.assertInGraveyard(player2, "Force Spike");
     }
 }

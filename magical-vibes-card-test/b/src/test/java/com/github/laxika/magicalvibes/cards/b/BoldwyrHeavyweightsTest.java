@@ -134,6 +134,32 @@ class BoldwyrHeavyweightsTest extends BaseCardTest {
                 .contains(player2.getId()).doesNotContain(player1.getId());
     }
 
+    @Test
+    @DisplayName("The trigger leaves the stack once the opponent has searched")
+    void triggerLeavesStackAfterSearch() {
+        castHeavyweights();
+        setupOpponentLibrary(player2);
+        resolveEtb();
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handleCardChosen(player2, indexOfCreature(
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)));
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The trigger leaves the stack once the opponent declines to search")
+    void triggerLeavesStackAfterDecline() {
+        castHeavyweights();
+        setupOpponentLibrary(player2);
+        resolveEtb();
+        harness.handleMayAbilityChosen(player2, false);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
     private void castHeavyweights() {
         harness.setHand(player1, List.of(new BoldwyrHeavyweights()));
         harness.addMana(player1, ManaColor.RED, 4);

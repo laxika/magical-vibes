@@ -974,6 +974,39 @@ in hand; a Desert grant listed by getCardSubtypes). Run only the touched test cl
 
 ---
 
+## 46. Rhystic Cave activated while paying a resolving spell's cost loses or re-asks that payment
+
+**Status:** open · **Found:** 2026-12-04, refactors entry 16 R4 (audit of plain nested `resolveEffects` calls)
+
+**Problem.** `ActivatedAbilityExecutionService` resolves a mana ability with `ChooseColorAtResolutionEffect` (Rhystic
+Cave) through a plain `EffectResolutionService.resolveEffects`. Activated while a resolution is parked for a mana
+payment (Force Spike's "unless its controller pays {1}", CR 605.3a), the cave's entry stops for its colour choice and
+takes the parked Force Spike's place as `pendingEffectResolutionEntry`, so Force Spike stays on the stack. Switching to
+`resolveNestedInCurrentResolution` keeps Force Spike parked behind the cave, but shows a second defect: only the cave's
+first prompt nests under the payment prompt (`InteractionState.openNestedPromptWindow` is closed by then). Once the colour
+is chosen, `InputCompletionService.resumeSuspendedInteraction` puts Force Spike's payment question back before the cave's
+"unless any player pays {1}" questions, and that first answer is spent before the cave's mana exists. Force Spike asks again
+after the cave finishes.
+
+**Why it matters.** A mana ability resolves at once (CR 605.3b), so all of its own questions come before the player
+answers the payment again. Today the payment is lost; with the nested call alone it is asked twice, out of order.
+
+**Proposed direction.** Resolve the cave nested in the parked resolution, and let a nested resolution begun inside a
+nested-prompt window keep the window open, or be resumed before the suspended interaction, until it finishes.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 46: make Rhystic Cave activated during a mid-resolution mana payment (Force Spike's
+"unless pays {1}") finish all of its own prompts before the payment question returns, and keep the paying spell parked.
+Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then the resolution topic file. Verify every CR number with get_rule
+before citing it. Start with a failing RhysticCaveTest case: Force Spike targets Llanowar Elves, player1 taps Rhystic
+Cave at the payment prompt, chooses green, both players decline the cave's payment, player1 pays {1}; the stack must
+then hold only Llanowar Elves. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

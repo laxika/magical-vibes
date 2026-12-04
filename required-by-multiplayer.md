@@ -180,3 +180,17 @@ does). With one opponent nothing differs.
 opponent, and `EachPlayerMayEffect` asks every opponent), then fold `DistantMemoriesEffect` and its payload
 `OpponentMayReturnExiledCardOrDrawEffect` onto `SearchLibraryEffect` + that may. Test: in a three-player game, the second
 opponent isn't asked once the first says yes.
+
+## 14. Boldwyr Heavyweights' later opponents' searches are dropped
+
+**Found:** 2026-12-04, refactors-to-do.md entry 16 step R4 (audit of plain nested `resolveEffects` calls)
+
+**Problem.** `EachOpponentMaySearchLibraryForCreatureToBattlefieldEffectHandler` resolves each opponent's turn as a
+derived entry (the may search, then the same effect for the opponents left) with a plain `resolveEffects` inside the
+resolving trigger. When the first opponent's may stops that entry for an answer, the trigger's own effect loop parks
+itself in its place, so the entry's second step, the next opponent's search, never resolves. With one opponent nothing
+follows the may.
+
+**Needs.** Resolve the derived entry with `EffectResolutionService.resolveNestedInCurrentResolution`, so the trigger
+resumes only after every opponent has answered. Test: in a three-player game, both opponents are asked in APNAP order and
+the trigger then leaves the stack.

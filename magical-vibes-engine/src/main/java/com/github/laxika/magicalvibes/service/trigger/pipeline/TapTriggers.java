@@ -556,9 +556,10 @@ public class TapTriggers {
 
     /**
      * Resolves the triggered mana ability {@code entry} at once (CR 605.4a), each step by its handler, reading the tap
-     * from the entry.
+     * from the entry. It is no resolution of the effect loop: a spell or ability parked for a mana payment while the
+     * mana ability resolves stays the one parked, and a prompt open meanwhile parks nothing.
      */
-    private void resolveAtOnce(GameData gameData, StackEntry entry) {
+    public void resolveAtOnce(GameData gameData, StackEntry entry) {
         // A step that waits for a choice takes the steps after it into a follow-up, so the entry is read afresh.
         for (int i = 0; i < entry.getEffectsToResolve().size(); i++) {
             CardEffect effect = entry.getEffectsToResolve().get(i);
