@@ -203,7 +203,7 @@ public class ExileFreeCastQueueSupport {
         castNextFromQueue(gameData, player.getId());
     }
 
-    /** Casts the selected Eye of the Storm copies in the order chosen by their caster. */
+    /** Casts the selected copies in the order chosen by their caster (CR 608.2g). */
     public void castChosenCopiesWithoutPaying(GameData gameData, UUID playerId, List<UUID> copyIds) {
         gameData.interaction.clearAwaitingInput();
         queueCopiesForFreeCast(gameData, playerId, copyIds);

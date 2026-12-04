@@ -39,7 +39,7 @@ public class EyeOfTheStormCastChoiceInteractionHandler
                 || new HashSet<>(chosenCopyIds).size() != chosenCopyIds.size()
                 || !interaction.validCopyIds().containsAll(chosenCopyIds)
                 || chosenCopyIds.stream().anyMatch(id -> gameData.findExiledCard(id) == null)) {
-            throw new IllegalStateException("Choose distinct copies created by Eye of the Storm");
+            throw new IllegalStateException("Choose distinct offered copies");
         }
 
         for (UUID copyId : interaction.validCopyIds()) {

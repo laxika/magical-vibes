@@ -574,7 +574,7 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   … from among them" is a second offer, in a `ConditionalEffect` for spell mastery, the caster choosing the order, CR 608.2g, Talent of the
   Telepath, whose rest go to the graveyard by `PutExiledCardsIntoOwnersGraveyardEffect(revealedThisWay())`), `CastCardWithoutPayingManaCostIfAbleEffect`,
   `MayCastAnySpellFromHandWithoutPayingManaCostEffect` (`anyNumber`, `upTo`, `orElse`),
-  `CopyImprintedCardAndMayCastCopyEffect.of(cards)` (`.castingUpTo`, `.castingAnyNumber`), `ExileTopCardsAndMayCastSpellsEffect`
+  `CopyImprintedCardAndMayCastCopyEffect.of(cards)` (`.castingUpTo`, `.castingAnyNumber`, `.castingIfAble`, `.castBy`), `ExileTopCardsAndMayCastSpellsEffect`
   (`controllerMayPlayUpTo`, CR 305.2, 305.3). A producer of the free-cast queue offers each card through
   `ExileFreeCastQueueSupport.offerFaces`: an adventurer card whose Adventure alone fits is cast as it, one whose faces
   both fit is cast as the face its caster chooses (CR 716.3, 716.3a); a modal double-faced card is offered only the

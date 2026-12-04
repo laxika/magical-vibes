@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class BloodthirstyAdversaryTest extends BaseCardTest {
 
     @Test
+    @DisplayName("The number of payments limits the graveyard targets and the +1/+1 counters")
     void paymentCountLimitsGraveyardTargetsAndAddsCounters() {
         CounselOfTheSoratami counsel = new CounselOfTheSoratami();
         Shock shock = new Shock();
@@ -41,8 +43,11 @@ class BloodthirstyAdversaryTest extends BaseCardTest {
 
         harness.handleMultipleCardsChosen(player1, List.of(counsel.getId(), shock.getId()));
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
-        harness.handleMayAbilityChosen(player1, false);
+        PendingInteraction.ImprovisationCapstoneCastChoice copies =
+                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        assertThat(copies.validCardIds()).hasSize(2);
+        assertThat(copies.maxCount()).isEqualTo(2);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         Permanent adversary = findPermanent(player1, "Bloodthirsty Adversary");
         assertThat(adversary.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -51,6 +56,7 @@ class BloodthirstyAdversaryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A chosen copy is cast without paying its mana cost")
     void castsASelectedCopyWithoutPayingItsManaCost() {
         CounselOfTheSoratami counsel = new CounselOfTheSoratami();
         harness.setGraveyard(player1, List.of(counsel));
@@ -65,8 +71,9 @@ class BloodthirstyAdversaryTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(counsel.getId()));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player1, true);
+        PendingInteraction.ImprovisationCapstoneCastChoice copies =
+                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        harness.handleMultipleCardsChosen(player1, copies.validCardIds());
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
@@ -76,6 +83,7 @@ class BloodthirstyAdversaryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The counters are put on only as the reflexive ability resolves")
     void countersAreAddedOnlyWhenTheReflexiveTriggerResolves() {
         CounselOfTheSoratami counsel = new CounselOfTheSoratami();
         harness.setGraveyard(player1, List.of(counsel));
@@ -94,13 +102,14 @@ class BloodthirstyAdversaryTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(counsel);
 
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(adversary.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(counsel);
     }
 
     @Test
+    @DisplayName("Paying nothing exiles nothing and puts no counters")
     void decliningPaymentLeavesTheGraveyardUntouchedAndAddsNoCounters() {
         CounselOfTheSoratami counsel = new CounselOfTheSoratami();
         harness.setGraveyard(player1, List.of(counsel));
@@ -122,6 +131,7 @@ class BloodthirstyAdversaryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Paying with no graveyard target still puts the counters")
     void payingCanChooseNoGraveyardTargetsAndStillAddsCounters() {
         CounselOfTheSoratami counsel = new CounselOfTheSoratami();
         harness.setGraveyard(player1, List.of(counsel));
@@ -144,6 +154,7 @@ class BloodthirstyAdversaryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Killing the Adversary in response does not stop the copy")
     void opponentCanKillAdversaryInResponseToPaymentWithoutPreventingTheCopy() {
         CounselOfTheSoratami counsel = new CounselOfTheSoratami();
         harness.setGraveyard(player1, List.of(counsel));
@@ -164,7 +175,8 @@ class BloodthirstyAdversaryTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Bloodthirsty Adversary");
         harness.assertInGraveyard(player1, "Bloodthirsty Adversary");
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, gd.interaction
+                .activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class).validCardIds());
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);

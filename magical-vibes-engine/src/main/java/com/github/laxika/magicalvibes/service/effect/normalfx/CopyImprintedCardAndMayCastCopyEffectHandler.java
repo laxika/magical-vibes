@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -40,6 +41,7 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
     private final ExileService exileService;
     private final SubjectResolutionService subjectResolutionService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
+    private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
 
     /** The zones a card subject's cards are copied from. */
     private static final Set<Zone> COPIED_ZONES = Set.of(Zone.EXILE, Zone.GRAVEYARD, Zone.HAND);
@@ -120,27 +122,33 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
     /**
      * Copies each card the subject names in exile, a graveyard or a hand and parks the copy with a may-choice to cast
      * it, the first card's offer first; the offer keeps the source permanent for a "if you do" rider on the source.
-     * With {@code castsAtMost}, the copies of spell cards are offered in one ordered choice instead (CR 608.2g); a copy
-     * of a land card can't be cast and is not made.
+     * With {@code castsAtMost}, the copies of spell cards are offered in one ordered choice instead (CR 608.2g), and
+     * with {@code castIfAble} they are all cast in the order the caster chooses; a copy of a land card can't be cast and
+     * is not made. The caster ({@code caster}, else the controller) makes the copies and casts them.
      */
     private void offerCopiesOfSubjectCards(GameData gameData, StackEntry entry,
                                            CopyImprintedCardAndMayCastCopyEffect copyEffect) {
+        UUID casterId = copyEffect.caster() == null ? entry.getControllerId()
+                : subjectResolutionService.player(gameData, entry, copyEffect, copyEffect.caster());
+        if (casterId == null) {
+            return;
+        }
         List<SubjectResolutionService.LocatedCard> namedCards = subjectResolutionService
                 .locatedCards(gameData, entry, copyEffect, copyEffect.cards())
                 .stream()
                 .filter(located -> COPIED_ZONES.contains(located.zone()))
                 .toList();
-        if (copyEffect.castsAtMost() > 0) {
-            offerChoiceAmongCopies(gameData, entry, copyEffect, namedCards);
+        if (copyEffect.castsAtMost() > 0 || copyEffect.castIfAble()) {
+            offerChoiceAmongCopies(gameData, casterId, copyEffect, namedCards);
             return;
         }
         for (SubjectResolutionService.LocatedCard namedCard : namedCards.reversed()) {
             Card copy = copySupport.createCopyCard(namedCard.card());
-            exileService.exileCard(gameData, entry.getControllerId(), copy);
-            recordCreationZone(gameData, copy, namedCard, entry.getControllerId());
+            exileService.exileCard(gameData, casterId, copy);
+            recordCreationZone(gameData, copy, namedCard, casterId);
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                     copy,
-                    entry.getControllerId(),
+                    casterId,
                     List.of(copyEffect),
                     "Cast the copy of " + copy.getName() + "?",
                     copy.getId(),
@@ -152,30 +160,41 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
     /**
      * "You may cast up to N / any number of the copies": the copies of the named spell cards, parked in exile, are
      * offered in one choice that also orders the casts; the free-cast queue casts the chosen ones and the others
-     * cease to exist (CR 707.10a).
+     * cease to exist (CR 707.10a). "Cast the copies if able": all of them are cast, the caster choosing only the order
+     * when the copies have more than one name (CR 608.2g); copies of one name are cast straight away.
      */
-    private void offerChoiceAmongCopies(GameData gameData, StackEntry entry,
+    private void offerChoiceAmongCopies(GameData gameData, UUID casterId,
                                         CopyImprintedCardAndMayCastCopyEffect copyEffect,
                                         List<SubjectResolutionService.LocatedCard> namedCards) {
-        UUID controllerId = entry.getControllerId();
         List<UUID> copyIds = new ArrayList<>();
+        Set<String> names = new HashSet<>();
         for (SubjectResolutionService.LocatedCard namedCard : namedCards) {
             if (!isSpell(namedCard.card())) {
                 continue;
             }
             Card copy = copySupport.createCopyCard(namedCard.card());
-            exileService.exileCard(gameData, controllerId, copy);
-            recordCreationZone(gameData, copy, namedCard, controllerId);
+            exileService.exileCard(gameData, casterId, copy);
+            recordCreationZone(gameData, copy, namedCard, casterId);
             copyIds.add(copy.getId());
+            names.add(copy.getName());
         }
         if (copyIds.isEmpty()) {
+            return;
+        }
+        if (copyEffect.castIfAble()) {
+            if (names.size() > 1) {
+                interactionHandlerRegistry.begin(gameData,
+                        new PendingInteraction.EyeOfTheStormCastChoice(casterId, copyIds, true));
+            } else {
+                exileFreeCastQueueSupport.queueCopiesForFreeCast(gameData, casterId, copyIds);
+            }
             return;
         }
         int atMost = copyEffect.castsAtMost();
         String spells = atMost == Integer.MAX_VALUE ? "any number of the copies"
                 : "up to " + atMost + " of the copies";
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ImprovisationCapstoneCastChoice(
-                controllerId, copyIds, Math.min(atMost, copyIds.size()),
+                casterId, copyIds, Math.min(atMost, copyIds.size()),
                 "You may cast " + spells + " without paying their mana costs.", true));
     }
 

@@ -1009,9 +1009,10 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /**
-     * Eye of the Storm: choose any number of generated copies and their casting order. When
-     * {@code mustCastAll} is set (Spelltwine's "cast the copies if able") every copy must be chosen
-     * and only the casting order is decided.
+     * Choose any number of generated copies and their casting order. When {@code mustCastAll} is set ("cast the
+     * copies if able", Spelltwine through {@code CopyImprintedCardAndMayCastCopyEffect.castingIfAble()}) every copy
+     * must be chosen and only the casting order is decided (CR 608.2g). Named for Eye of the Storm, which now offers
+     * its copies through {@code ImprovisationCapstoneCastChoice}.
      */
     record EyeOfTheStormCastChoice(UUID playerId, java.util.List<UUID> validCopyIds, boolean mustCastAll)
             implements PendingInteraction {

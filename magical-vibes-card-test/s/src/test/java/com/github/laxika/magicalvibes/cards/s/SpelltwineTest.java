@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -65,6 +67,9 @@ class SpelltwineTest extends BaseCardTest {
         addSpelltwineMana();
 
         harness.castAndResolveSorcery(player1, 0, List.of(ownCounsel.getId(), opponentSearingSpear.getId()));
+        PendingInteraction.EyeOfTheStormCastChoice order =
+                gd.interaction.activeInteraction(PendingInteraction.EyeOfTheStormCastChoice.class);
+        harness.handleMultipleCardsChosen(player1, order.validCopyIds().reversed());
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.handlePermanentChosen(player1, bearsId);
@@ -137,9 +142,32 @@ class SpelltwineTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0,
                 List.of(ownDivination.getId(), opponentRiot.getId()));
 
-        assertThat(gd.interaction.isAwaitingInput())
-                .as("Neither copy requires targets or modes, but their casting order must be chosen")
-                .isTrue();
+        PendingInteraction.EyeOfTheStormCastChoice order =
+                gd.interaction.activeInteraction(PendingInteraction.EyeOfTheStormCastChoice.class);
+        assertThat(order.mustCastAll()).isTrue();
+        harness.handleMultipleCardsChosen(player1, order.validCopyIds().reversed());
+
+        assertThat(gd.stack.stream().filter(StackEntry::isCopy).map(entry -> entry.getCard().getName()))
+                .containsExactly("Cleaver Riot", "Divination");
+    }
+
+    @Test
+    @DisplayName("Every copy must be cast: choosing only one of two copies is rejected")
+    void cannotDeclineACopy() {
+        Divination ownDivination = new Divination();
+        CleaverRiot opponentRiot = new CleaverRiot();
+        harness.setGraveyard(player1, List.of(ownDivination));
+        harness.setGraveyard(player2, List.of(opponentRiot));
+        harness.setHand(player1, List.of(new Spelltwine()));
+        addSpelltwineMana();
+
+        harness.castAndResolveSorcery(player1, 0,
+                List.of(ownDivination.getId(), opponentRiot.getId()));
+        PendingInteraction.EyeOfTheStormCastChoice order =
+                gd.interaction.activeInteraction(PendingInteraction.EyeOfTheStormCastChoice.class);
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(order.validCopyIds().getFirst())))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test

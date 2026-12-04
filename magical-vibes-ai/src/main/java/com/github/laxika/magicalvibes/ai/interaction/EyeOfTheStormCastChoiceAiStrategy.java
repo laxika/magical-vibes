@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import lombok.extern.slf4j.Slf4j;
 
-/** Casts every spell copy offered by Eye of the Storm in the offered order. */
+/** Casts every offered spell copy in the offered order ("cast the copies if able"). */
 @Slf4j
 class EyeOfTheStormCastChoiceAiStrategy
         implements AiInteractionStrategy<PendingInteraction.EyeOfTheStormCastChoice> {

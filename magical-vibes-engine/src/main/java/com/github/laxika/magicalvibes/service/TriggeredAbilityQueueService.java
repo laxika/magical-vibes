@@ -1392,13 +1392,6 @@ public class TriggeredAbilityQueueService {
             } else {
                 for (CardEffect effect : pending.effects()) {
                     CardEffect targetEffect = unwrapConditionalEffect(effect);
-                    if (targetEffect instanceof com.github.laxika.magicalvibes.model.effect.ExileGraveyardInstantsOrSorceriesAndCastCopiesEffect
-                            && pending.sourceCard().getEffectTargetIndex(effect) >= 0
-                            && pending.sourceCard().getTargetFilter() instanceof GraveyardCardPredicateTargetFilter graveyardFilter) {
-                        filter = graveyardFilter.predicate();
-                        scope = graveyardFilter.scope();
-                        break;
-                    }
                     if (targetEffect.targetSpec().graveyardScope().orElse(null) == GraveyardSearchScope.ALL_GRAVEYARDS) {
                         // BecomeAuraReanimateFromGraveyardEffect (Necromancy): creature card from any graveyard
                         filter = new CardTypePredicate(CardType.CREATURE);

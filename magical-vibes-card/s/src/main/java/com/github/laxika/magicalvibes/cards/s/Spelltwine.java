@@ -2,9 +2,12 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardInstantsOrSorceriesAndCastCopiesEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -22,12 +25,11 @@ public class Spelltwine extends Card {
         CardPredicate instantOrSorcery = new CardAnyOfPredicate(List.of(
                 new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY)));
 
-        // Exile target instant or sorcery card from your graveyard and target instant or sorcery card
-        // from an opponent's graveyard. Copy those cards. Cast the copies if able without paying their
-        // mana costs. The effect stays unbound so it applies to both declared targets.
+        // The exile stays unbound so it exiles the targets of both groups.
         target(new GraveyardCardPredicateTargetFilter(instantOrSorcery, GraveyardSearchScope.CONTROLLERS_GRAVEYARD));
         target(new GraveyardCardPredicateTargetFilter(instantOrSorcery, GraveyardSearchScope.OPPONENT_GRAVEYARD));
-        addSpellEffect(new ExileGraveyardInstantsOrSorceriesAndCastCopiesEffect());
+        addSpellEffect(ExileCardsEffect.exactTargetedFromAnyGraveyard(2, instantOrSorcery, false));
+        addSpellEffect(CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).castingIfAble());
 
         // Exile Spelltwine.
         addSpellEffect(new ExileSpellEffect());
