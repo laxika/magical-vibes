@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -25,7 +25,7 @@ public class SaprazzanBailiff extends Card {
                 new CardTypePredicate(CardType.ENCHANTMENT)
         ));
 
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new ExileGraveyardCardsEffect(
+        addTrigger(Triggers.enters(ObjectRelation.THIS), new ExileCardsEffect(
                 0, GraveyardExileScope.ALL_PLAYERS, artifactOrEnchantment));
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
                 ReturnCardFromGraveyardEffect.builder()

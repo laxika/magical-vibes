@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaUntilEndOfCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerChoosesCreatureExileEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -33,7 +33,7 @@ public class AzulaCunningUsurper extends Card {
                         ChooseCardEffect.oneOf(Subjects.cardsInGraveyards(Subjects.targetPlayerDeclaredElsewhere(),
                                         new CardNotPredicate(new CardTypePredicate(CardType.LAND))),
                                 "a nonland card to exile").by(Subjects.targetPlayerDeclaredElsewhere()),
-                        ExileGraveyardCardsEffect.cardsWithSource(Subjects.cardsThisWay(StepKind.CHOOSE)));
+                        ExileCardsEffect.cardsWithSource(Subjects.cardsThisWay(StepKind.CHOOSE)));
         addStaticEffect(new AllowCastFromCardsExiledWithSourceEffect(
                 true, null, false, true, 0, null, false, false, false, false, true));
     }

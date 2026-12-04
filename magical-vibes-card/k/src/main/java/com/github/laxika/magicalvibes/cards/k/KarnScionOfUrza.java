@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnExiledCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
@@ -40,7 +40,7 @@ public class KarnScionOfUrza extends Card {
                         ChooseCardEffect.oneOf(Subjects.revealedThisWay(), "a card to put into its owner's hand")
                                 .by(Subjects.playersThisWay(StepKind.CHOOSE)),
                         new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.CHOOSE)),
-                        ExileGraveyardCardsEffect.cards(Subjects.revealedThisWay()),
+                        ExileCardsEffect.cards(Subjects.revealedThisWay()),
                         PutCounterOnExiledCardsEffect.onCardsExiledThisWay(CounterType.SILVER)),
                 "+1: Reveal the top two cards of your library. An opponent chooses one of them. Put that card into your hand and exile the other with a silver counter on it."
         ));

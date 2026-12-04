@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChoosePlayerEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SeparateIntoPilesEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -19,7 +19,7 @@ public class DeathOrGlory extends Card {
         addSpellEffect(SeparateIntoPilesEffect.cards(
                 Subjects.cardsInYourGraveyard(new CardTypePredicate(CardType.CREATURE)),
                 Subjects.playersThisWay(StepKind.CHOOSE), "creature cards"));
-        addSpellEffect(ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)));
+        addSpellEffect(ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)));
         addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.except(
                 Subjects.cardsInYourGraveyard(new CardTypePredicate(CardType.CREATURE)),
                 Subjects.cardsThisWay(StepKind.CHOOSE))));

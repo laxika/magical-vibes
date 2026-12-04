@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -41,7 +41,7 @@ public class GeneralsEnforcer extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}{W}{B}",
-                List.of(ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
+                List.of(ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
                         new ConditionalEffect(
                                 HappenedThisWay.toACard(StepKind.EXILE, new CardTypePredicate(CardType.CREATURE)),
                                 new CreateTokenEffect(

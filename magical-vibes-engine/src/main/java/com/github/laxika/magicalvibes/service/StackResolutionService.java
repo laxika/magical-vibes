@@ -1640,7 +1640,7 @@ public class StackResolutionService {
         gameData.spellsWithDreamCounterOnResolution.remove(card.getId());
         gameData.addToExile(entry.getOwnerId(), card);
         gameData.temporaryGlobalTriggeredAbilities.add(
-                ReboundCastFromExileEffectHandler.reboundAbility(entry.getControllerId(), card, false));
+                ReboundCastFromExileEffectHandler.reboundAbility(entry.getControllerId(), card));
         gameLogService.append(gameData, GameLog.cardThen(card, " is exiled with rebound."));
         return true;
     }
@@ -1887,7 +1887,7 @@ public class StackResolutionService {
         gameData.spellsWithDreamCounterOnResolution.remove(card.getId());
         gameData.addToExile(ownerId, card);
         gameData.temporaryGlobalTriggeredAbilities.add(
-                ReboundCastFromExileEffectHandler.reboundAbility(controllerId, card, false));
+                ReboundCastFromExileEffectHandler.reboundAbility(controllerId, card));
         gameLogService.append(gameData, GameLog.cardThen(card, " is exiled with rebound."));
     }
 

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileBottomCardOfTargetPlayerGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 
@@ -29,7 +29,7 @@ public class PhyrexianFurnace extends Card {
                 "{1}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new ExileGraveyardCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD),
+                        new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD),
                         new DrawCardEffect()
                 ),
                 "{1}, Sacrifice Phyrexian Furnace: Exile target card from a graveyard. Draw a card."

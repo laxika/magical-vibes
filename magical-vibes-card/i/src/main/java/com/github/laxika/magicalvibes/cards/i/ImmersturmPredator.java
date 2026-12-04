@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
@@ -24,7 +24,7 @@ public class ImmersturmPredator extends Card {
     public ImmersturmPredator() {
         addTrigger(Triggers.becomesTapped(),
                 SequenceEffect.of(
-                        ExileGraveyardCardsEffect.upToOneTargetFromAnyGraveyard(),
+                        ExileCardsEffect.upToOneTargetFromAnyGraveyard(),
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)));
 
         addActivatedAbility(new ActivatedAbility(

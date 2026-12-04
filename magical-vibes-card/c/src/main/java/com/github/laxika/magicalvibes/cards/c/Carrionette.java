@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -24,7 +24,7 @@ public class Carrionette extends Card {
                 "{2}{B}{B}",
                 List.of(UnlessPaysEffect.unlessPays(Subjects.controllerOf(Subjects.target()), "{2}",
                         SequenceEffect.of(new ExileTargetPermanentEffect(),
-                                ExileGraveyardCardsEffect.cards(Subjects.sourceCard())))),
+                                ExileCardsEffect.cards(Subjects.sourceCard())))),
                 "{2}{B}{B}: Exile this card and target creature unless that creature's controller "
                         + "pays {2}. Activate only if this card is in your graveyard.",
                 TargetFilters.creature()

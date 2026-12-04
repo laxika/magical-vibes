@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -23,7 +23,7 @@ public class PracticedScrollsmith extends Card {
         // When this creature enters, exile target noncreature, nonland card from your graveyard.
         // Until the end of your next turn, you may cast that card.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                ExileGraveyardCardsEffect.oneTargetFromControllerGraveyard(new CardAllOfPredicate(List.of(
+                ExileCardsEffect.oneTargetFromControllerGraveyard(new CardAllOfPredicate(List.of(
                         new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)),
                         new CardNotPredicate(new CardTypePredicate(CardType.LAND))))),
                 AllowPlayCardsFromExileEffect.untilEndOfYourNextTurn(Subjects.cardsThisWay(StepKind.EXILE)));

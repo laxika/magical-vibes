@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentsCantSearchLibrariesEffect;
@@ -22,7 +22,7 @@ public class AshiokDreamRender extends Card {
         addActivatedAbility(new ActivatedAbility(
                 -1,
                 List.of(new MillEffect(4, Subjects.targetPlayer()),
-                        new ExileGraveyardCardsEffect(GraveyardExileScope.ALL_OPPONENTS)),
+                        new ExileCardsEffect(GraveyardExileScope.ALL_OPPONENTS)),
                 "−1: Target player mills four cards. Then exile each opponent's graveyard."
         ));
     }

@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.filter.CardManaValueEqualsXPredicate
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import java.util.List;
 import java.util.Set;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 
 
 @CardRegistration(set = "C21", collectorNumber = "67")
@@ -35,7 +35,7 @@ public class SequenceEngine extends Card {
                 true,
                 "{X}",
                 List.of(
-                        ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(1, creatureWithManaValueX, false),
+                        ExileCardsEffect.exactTargetedFromAnyGraveyard(1, creatureWithManaValueX, false),
                         new CreateXTokenWithXCountersEffect(
                                 fractal, new TargetCardsManaValueSum(), CounterType.PLUS_ONE_PLUS_ONE)),
                 "{X}, {T}: Exile target creature card with mana value X from a graveyard. Create a 0/0 "

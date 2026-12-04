@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 @CardRegistration(set = "M20", collectorNumber = "93")
@@ -21,7 +21,7 @@ public class BonecladNecromancer extends Card {
         // do, create a 2/2 black Zombie creature token.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new MayEffect(SequenceEffect.of(
-                        ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(
+                        ExileCardsEffect.exactTargetedFromAnyGraveyard(
                                 1, new CardTypePredicate(CardType.CREATURE), false),
                         new ConditionalEffect(HappenedThisWay.exiled(), CreateTokenEffect.blackZombie(1))),
                         "Exile target creature card from a graveyard?"));

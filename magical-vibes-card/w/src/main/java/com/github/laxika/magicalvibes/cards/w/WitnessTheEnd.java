@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
@@ -20,7 +20,7 @@ public class WitnessTheEnd extends Card {
                 "Target must be an opponent"
         )).addSpellEffect(ChooseCardEffect.exactly(Subjects.cardsInHands(Subjects.targetPlayer(), null), 2, "cards to exile from your hand")
                         .by(Subjects.targetPlayerDeclaredElsewhere()))
-                .addSpellEffect(ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)))
+                .addSpellEffect(ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)))
                 .addSpellEffect(new LoseLifeEffect(2, Subjects.targetPlayer()));
     }
 }

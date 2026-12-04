@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -34,7 +34,7 @@ public class EtherealAbsolution extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}{W}{B}",
-                List.of(new ExileGraveyardCardsEffect(
+                List.of(new ExileCardsEffect(
                                 1, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD, null, true, false, false),
                         new ConditionalEffect(
                                 HappenedThisWay.toACard(StepKind.EXILE, new CardTypePredicate(CardType.CREATURE)), spirit)),

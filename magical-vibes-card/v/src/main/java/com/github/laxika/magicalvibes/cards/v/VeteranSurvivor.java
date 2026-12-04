@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.condition.SourceExiledCardsThreshold
 import com.github.laxika.magicalvibes.model.condition.SourceIsTapped;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -21,7 +21,7 @@ public class VeteranSurvivor extends Card {
     public VeteranSurvivor() {
         addTrigger(Triggers.secondMainPhase(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(new SourceIsTapped()),
-                new ExileGraveyardCardsEffect(
+                new ExileCardsEffect(
                         1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
                         null, false, true, false, null, false, true));
 

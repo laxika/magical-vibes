@@ -30,7 +30,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
@@ -313,8 +313,8 @@ class TargetLegalityServiceTest {
         Card firstOpponentCard = createCreature("First opponent card", CardColor.GREEN);
         Card secondOpponentCard = createCreature("Second opponent card", CardColor.RED);
         UUID secondOpponentId = UUID.randomUUID();
-        ExileGraveyardCardsEffect effect =
-                new ExileGraveyardCardsEffect(2, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD);
+        ExileCardsEffect effect =
+                new ExileCardsEffect(2, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD);
         when(gameQueryService.findCardInGraveyardById(gd, firstOpponentCard.getId())).thenReturn(firstOpponentCard);
         when(gameQueryService.findCardInGraveyardById(gd, secondOpponentCard.getId())).thenReturn(secondOpponentCard);
         when(gameQueryService.findGraveyardOwnerById(gd, firstOpponentCard.getId())).thenReturn(player2Id);
@@ -329,7 +329,7 @@ class TargetLegalityServiceTest {
     @Test
     @DisplayName("allows zero targets for an optional opponent graveyard exile")
     void allowsZeroTargetsForOptionalOpponentGraveyardExile() {
-        ExileGraveyardCardsEffect effect = ExileGraveyardCardsEffect.upToOneTargetFromOpponentGraveyard();
+        ExileCardsEffect effect = ExileCardsEffect.upToOneTargetFromOpponentGraveyard();
 
         sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of());
     }
@@ -338,7 +338,7 @@ class TargetLegalityServiceTest {
     @DisplayName("An optional graveyard exile ability accepts an omitted target while a mandatory one rejects it")
     void activatedGraveyardExileHonorsOptionalTargets() {
         Card source = createCreature("Source", CardColor.BLACK);
-        ExileGraveyardCardsEffect optional = new ExileGraveyardCardsEffect(2,
+        ExileCardsEffect optional = new ExileCardsEffect(2,
                 GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
                 null, false, false, false, null, false, true);
         ActivatedAbility ability = new ActivatedAbility(false, "{1}{B}", List.of(optional), "Exile up to two cards.");
@@ -346,7 +346,7 @@ class TargetLegalityServiceTest {
         sut.validateActivatedAbilityTargeting(gd, player1Id, ability,
                 List.of(optional), null, Zone.GRAVEYARD, source, 0);
 
-        ExileGraveyardCardsEffect mandatory = new ExileGraveyardCardsEffect(1,
+        ExileCardsEffect mandatory = new ExileCardsEffect(1,
                 GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD);
         assertThatThrownBy(() -> sut.validateActivatedAbilityTargeting(gd, player1Id, ability,
                 List.of(mandatory), null, Zone.GRAVEYARD, source, 0))

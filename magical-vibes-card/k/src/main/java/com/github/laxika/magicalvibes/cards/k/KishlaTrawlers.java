@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
@@ -22,7 +22,7 @@ public class KishlaTrawlers extends Card {
 
     public KishlaTrawlers() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(SequenceEffect.of(
-                ExileGraveyardCardsEffect.fromOwnGraveyard(1, new CardTypePredicate(CardType.CREATURE)),
+                ExileCardsEffect.fromOwnGraveyard(1, new CardTypePredicate(CardType.CREATURE)),
                 new ConditionalEffect(HappenedThisWay.exiled(), new QueueReflexiveAbilityEffect(
                         ReturnCardFromGraveyardEffect.builder()
                                 .destination(GraveyardChoiceDestination.HAND)

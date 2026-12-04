@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -28,7 +28,7 @@ public class Gravestorm extends Card {
         )).addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 ChooseCardEffect.upTo(Subjects.cardsInGraveyards(Subjects.targetPlayer(), null), 1, "a card to exile")
                         .by(Subjects.targetPlayerDeclaredElsewhere()),
-                ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)),
+                ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)),
                 new ConditionalEffect(new NotCondition(HappenedThisWay.exiled()),
                         new MayEffect(new DrawCardEffect(), "Draw a card?")));
     }

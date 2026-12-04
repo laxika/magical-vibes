@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -56,7 +56,7 @@ public class GraveBirthing extends Card {
                 "Target must be an opponent"
         )).addSpellEffect(ChooseCardEffect.oneOf(Subjects.cardsInGraveyards(Subjects.targetPlayer(), null),
                 "a card to exile").by(Subjects.targetPlayerDeclaredElsewhere()));
-        addSpellEffect(ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)));
+        addSpellEffect(ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)));
         addSpellEffect(ELDRAZI_SCION);
         addSpellEffect(new DrawCardEffect());
     }

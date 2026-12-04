@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -16,6 +16,6 @@ public class FalseMemories extends Card {
     public FalseMemories() {
         addSpellEffect(new MillEffect(7, Subjects.you()));
         addSpellEffect(RegisterDelayedStepTriggerEffect.atNext(
-                Triggers.endStep(ActivePlayer.ANY), new ExileGraveyardCardsEffect(7, GraveyardExileScope.OWN)));
+                Triggers.endStep(ActivePlayer.ANY), new ExileCardsEffect(7, GraveyardExileScope.OWN)));
     }
 }

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCardsInGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
@@ -52,7 +52,7 @@ public class BoneRattler extends Card {
                 List.of(returnAbility));
 
         addTrigger(Triggers.putIntoGraveyardFromAnywhere(ObjectRelation.THIS),
-                SequenceEffect.of(ExileGraveyardCardsEffect.cards(Subjects.sourceCard()),
+                SequenceEffect.of(ExileCardsEffect.cards(Subjects.sourceCard()),
                         new ConditionalEffect(HappenedThisWay.exiled(), new QueueReflexiveAbilityEffect(tokenCards))));
     }
 }

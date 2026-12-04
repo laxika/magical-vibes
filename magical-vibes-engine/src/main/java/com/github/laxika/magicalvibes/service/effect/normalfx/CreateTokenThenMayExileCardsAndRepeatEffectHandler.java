@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenThenMayExileCardsAndRepeatEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -55,7 +55,7 @@ public class CreateTokenThenMayExileCardsAndRepeatEffectHandler implements Norma
         // of the same resolution, gated on the exile step having exiled all N.
         entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(new MayEffect(
                 SequenceEffect.of(
-                        ExileGraveyardCardsEffect.fromOwnGraveyard(repeat.exileCount(), repeat.exileFilter()),
+                        ExileCardsEffect.fromOwnGraveyard(repeat.exileCount(), repeat.exileFilter()),
                         new ConditionalEffect(HappenedThisWay.atLeast(StepKind.EXILE, repeat.exileCount()),
                                 nextIteration)),
                 "Exile " + repeat.exileCount()

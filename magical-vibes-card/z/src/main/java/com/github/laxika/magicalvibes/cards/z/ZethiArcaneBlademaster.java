@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.RepeatedAdditionalCostCount;
 import com.github.laxika.magicalvibes.model.effect.CopyCardsExiledWithSourceAndMayCastCopiesEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
@@ -26,7 +26,7 @@ public class ZethiArcaneBlademaster extends Card {
         targetUpTo(new RepeatedAdditionalCostCount("{W/U}"),
                 new GraveyardCardPredicateTargetFilter(instant, GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 100)
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        ExileGraveyardCardsEffect.upToControllerGraveyardWithKickCounters(instant));
+                        ExileCardsEffect.upToControllerGraveyardWithKickCounters(instant));
 
         addTrigger(Triggers.attacks(),
                 CopyCardsExiledWithSourceAndMayCastCopiesEffect.allOwnedKickCounterCardsForNormalCost());

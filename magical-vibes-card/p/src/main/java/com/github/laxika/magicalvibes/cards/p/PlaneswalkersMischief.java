@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
@@ -30,7 +30,7 @@ public class PlaneswalkersMischief extends Card {
                 false,
                 "{3}{U}",
                 List.of(RevealCardsFromHandEffect.atRandom(Subjects.targetPlayer(), 1),
-                        ExileGraveyardCardsEffect.cards(Subjects.revealedThisWay(new CardAnyOfPredicate(List.of(
+                        ExileCardsEffect.cards(Subjects.revealedThisWay(new CardAnyOfPredicate(List.of(
                                 new CardTypePredicate(CardType.INSTANT),
                                 new CardTypePredicate(CardType.SORCERY))))),
                         AllowPlayCardsFromExileEffect.whileExiled(Subjects.cardsThisWay(StepKind.EXILE))

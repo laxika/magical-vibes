@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnExiledCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -24,7 +24,7 @@ public class AltaRIbnLaAhad extends Card {
 
     public AltaRIbnLaAhad() {
         addTrigger(Triggers.attacks(), SequenceEffect.of(
-                ExileGraveyardCardsEffect.upToOneTargetFromControllerGraveyard(new CardAllOfPredicate(List.of(
+                ExileCardsEffect.upToOneTargetFromControllerGraveyard(new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
                         new CardSubtypePredicate(CardSubtype.ASSASSIN)))),
                 PutCounterOnExiledCardsEffect.onCardsExiledThisWay(CounterType.MEMORY),

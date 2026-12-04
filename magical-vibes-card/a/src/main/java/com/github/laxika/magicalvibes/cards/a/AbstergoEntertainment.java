@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
@@ -39,7 +39,7 @@ public class AbstergoEntertainment extends Card {
                                 .targetGraveyard(true)
                                 .upTo(true)
                                 .build(),
-                        new ExileGraveyardCardsEffect(GraveyardExileScope.ALL_PLAYERS)
+                        new ExileCardsEffect(GraveyardExileScope.ALL_PLAYERS)
                 ),
                 "{3}, {T}, Exile Abstergo Entertainment: Return up to one target historic card "
                         + "from your graveyard to your hand, then exile all graveyards."

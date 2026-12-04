@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.OpponentsWithAtLeastPoisonCounters;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedByCreaturesMatchingPredicateEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -24,7 +24,7 @@ public class GlissasRetriever extends Card {
         addStaticEffect(new CantBeBlockedByCreaturesMatchingPredicateEffect(
                 new PermanentPowerAtMostPredicate(2)));
         addTrigger(Triggers.dies(ObjectRelation.THIS), SequenceEffect.of(
-                ExileGraveyardCardsEffect.cards(Subjects.sourceCard()),
+                ExileCardsEffect.cards(Subjects.sourceCard()),
                 new ConditionalEffect(HappenedThisWay.exiled(), new QueueReflexiveAbilityEffect(
                         ReturnTargetCardsFromGraveyardToHandEffect.forTriggeredAbility(
                                 new CardTruePredicate(), new OpponentsWithAtLeastPoisonCounters(3))))));

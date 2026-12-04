@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -31,7 +31,7 @@ public class DeathriteShaman extends Card {
                 true,
                 null,
                 List.of(
-                        new ExileGraveyardCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
+                        new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
                                 new CardTypePredicate(CardType.LAND)),
                         new AwardAnyColorManaEffect()
                 ),
@@ -46,7 +46,7 @@ public class DeathriteShaman extends Card {
                 true,
                 "{B}",
                 List.of(
-                        new ExileGraveyardCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
+                        new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
                                 instantOrSorcery),
                         new LoseLifeEffect(2, Subjects.eachOpponent())
                 ),
@@ -57,7 +57,7 @@ public class DeathriteShaman extends Card {
                 true,
                 "{G}",
                 List.of(
-                        new ExileGraveyardCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
+                        new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
                                 new CardTypePredicate(CardType.CREATURE)),
                         new GainLifeEffect(2)
                 ),

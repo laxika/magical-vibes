@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -48,7 +48,7 @@ public class AshiokNightmareMuse extends Card {
                 List.of(ReturnToHandEffect.target(),
                         ChooseCardEffect.exactly(Subjects.cardsInHands(Subjects.ownerOf(Subjects.target()), null), 1, "a card to exile from your hand")
                         .by(Subjects.ownerOf(Subjects.target())),
-                        ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE))),
+                        ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE))),
                 "\u22123: Return target nonland permanent to its owner's hand, then that player exiles a card from their hand.",
                 TargetFilters.nonlandPermanent()));
 

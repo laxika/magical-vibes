@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -25,7 +25,7 @@ public class ScrabblingClaws extends Card {
                 List.of(
                         ChooseCardEffect.oneOf(Subjects.cardsInGraveyards(Subjects.targetPlayer(), null),
                                 "a card to exile").by(Subjects.targetPlayerDeclaredElsewhere()),
-                        ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE))),
+                        ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE))),
                 "{T}: Target player exiles a card from their graveyard."
         ));
         addActivatedAbility(new ActivatedAbility(
@@ -33,7 +33,7 @@ public class ScrabblingClaws extends Card {
                 "{1}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new ExileGraveyardCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD),
+                        new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD),
                         new DrawCardEffect(1)
                 ),
                 "{1}, Sacrifice this artifact: Exile target card from a graveyard. Draw a card."

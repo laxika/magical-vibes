@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenLinkedToCardsExiledThisWayEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -37,7 +37,7 @@ public class HofriGhostforge extends Card {
         // graveyard.'": a copy of the creature as it last existed on the battlefield (ruling), linked to the card
         // exiled this way; a copy of the token has the ability but no link, so it returns nothing (ruling).
         addTrigger(Triggers.nontokenCreatureDies(ObjectRelation.ANOTHER_YOU_CONTROL), SequenceEffect.of(
-                ExileGraveyardCardsEffect.cards(Subjects.triggeringCards()),
+                ExileCardsEffect.cards(Subjects.triggeringCards()),
                 new ConditionalEffect(HappenedThisWay.exiled(),
                         new CreateTokenLinkedToCardsExiledThisWayEffect(spiritCopy().ofTriggeringPermanent()))));
     }

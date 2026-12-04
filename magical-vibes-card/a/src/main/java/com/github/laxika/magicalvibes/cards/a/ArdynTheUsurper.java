@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -37,7 +37,7 @@ public class ArdynTheUsurper extends Card {
 
         target(0, 1).addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 SequenceEffect.of(
-                        ExileGraveyardCardsEffect.upToOneTargetFromAnyGraveyard(
+                        ExileCardsEffect.upToOneTargetFromAnyGraveyard(
                                 new CardTypePredicate(CardType.CREATURE)),
                         CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
                                         new CreateTokenCopyOfTargetPermanentEffect(List.of(), Set.of(), 5, 5,

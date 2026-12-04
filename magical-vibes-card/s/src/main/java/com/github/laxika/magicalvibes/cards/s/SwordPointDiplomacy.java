@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
@@ -19,6 +19,6 @@ public class SwordPointDiplomacy extends Card {
         addSpellEffect(RevealTopCardOfLibraryEffect.topCards(Subjects.you(), new Fixed(3)));
         addSpellEffect(UnlessPaysEffect.forEachCard(Subjects.revealedThisWay(), Subjects.eachOpponent(),
                 new PayLifeCost(3), PutCardsIntoHandEffect::new));
-        addSpellEffect(ExileGraveyardCardsEffect.cards(Subjects.revealedThisWay()));
+        addSpellEffect(ExileCardsEffect.cards(Subjects.revealedThisWay()));
     }
 }

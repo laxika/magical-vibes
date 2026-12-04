@@ -19,7 +19,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
 import java.util.Set;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 
@@ -35,7 +35,7 @@ public class KlothysGodOfDestiny extends Card {
                 new SetCardTypesEffect(Set.of(CardType.ENCHANTMENT), Subjects.source())));
         addTrigger(Triggers.precombatMainPhase(ActivePlayer.YOU),
                 SequenceEffect.of(
-                        ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
+                        ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
                         new ConditionalEffect(
                                 HappenedThisWay.toACard(StepKind.EXILE, new CardTypePredicate(CardType.LAND)),
                                 new AwardManaOfColorsEffect(List.of(ManaColor.RED, ManaColor.GREEN))),

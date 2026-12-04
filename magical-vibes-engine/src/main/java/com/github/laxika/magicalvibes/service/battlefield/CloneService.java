@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
@@ -769,7 +769,7 @@ public class CloneService {
                                                      Card copiedCard) {
         StackEntry ability = TriggeredAbilityStackService.madeAbility(perm.getCard(), controllerId,
                 FaceDownVisibility.publicName(perm) + "'s reflexive ability",
-                List.of(ExileGraveyardCardsEffect.cards(Subjects.triggeringCards())), 0, perm.getId());
+                List.of(ExileCardsEffect.cards(Subjects.triggeringCards())), 0, perm.getId());
         ability.setTriggeringCard(copiedCard.getId(), gameData.graveyardEntryVersion(copiedCard.getId()));
         return ability;
     }

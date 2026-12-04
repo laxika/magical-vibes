@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -31,7 +31,7 @@ public class RelicOfProgenitus extends Card {
                 List.of(
                         ChooseCardEffect.oneOf(Subjects.cardsInGraveyards(Subjects.targetPlayer(), null),
                                 "a card to exile").by(Subjects.targetPlayerDeclaredElsewhere()),
-                        ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE))),
+                        ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE))),
                 "{T}: Target player exiles a card from their graveyard."
         ));
 
@@ -41,7 +41,7 @@ public class RelicOfProgenitus extends Card {
                 "{1}",
                 List.of(
                         new ExileSelfCost(),
-                        new ExileGraveyardCardsEffect(GraveyardExileScope.ALL_PLAYERS),
+                        new ExileCardsEffect(GraveyardExileScope.ALL_PLAYERS),
                         new DrawCardEffect(1)
                 ),
                 "{1}, Exile Relic of Progenitus: Exile all graveyards. Draw a card."

@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -20,7 +20,7 @@ public class PitOfOfferings extends Card {
 
     public PitOfOfferings() {
         addStaticEffect(new EntersTappedEffect());
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new ExileGraveyardCardsEffect(
+        addTrigger(Triggers.enters(ObjectRelation.THIS), new ExileCardsEffect(
                 3, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD, null, false, true, false, null, false, true));
         addActivatedAbility(ManaAbilities.tapFor(ManaColor.COLORLESS));
         addActivatedAbility(new ActivatedAbility(

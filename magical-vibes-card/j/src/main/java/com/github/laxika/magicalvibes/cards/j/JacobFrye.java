@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.MayChoicePlayer;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -58,7 +58,7 @@ public class JacobFrye extends Card {
                                 .withFilter(new PermanentHasSubtypePredicate(CardSubtype.ASSASSIN)),
                         TriggerOptions.ONE_OR_MORE,
                         SequenceEffect.of(
-                                ExileGraveyardCardsEffect.upToOneTargetFromControllerGraveyard(ASSASSIN_OR_FREERUNNING),
+                                ExileCardsEffect.upToOneTargetFromControllerGraveyard(ASSASSIN_OR_FREERUNNING),
                                 CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).payingItsCosts()));
     }
 }

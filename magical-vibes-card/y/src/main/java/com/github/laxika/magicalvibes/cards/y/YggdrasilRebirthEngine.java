@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardsToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardExiledWithSourceToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -20,7 +20,7 @@ public class YggdrasilRebirthEngine extends Card {
 
     public YggdrasilRebirthEngine() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                ExileGraveyardCardsEffect.ownAllMatchingWithSource(
+                ExileCardsEffect.ownAllMatchingWithSource(
                         new CardTypePredicate(CardType.CREATURE)));
 
         addActivatedAbility(new ActivatedAbility(

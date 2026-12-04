@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersFromTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -33,7 +33,7 @@ public class FinalAct extends Card {
                         DestroyTargetPermanentEffect.all(new PermanentIsBattlePredicate())),
                 new ChooseOneEffect.ChooseOneOption(
                         "Exile all graveyards",
-                        new ExileGraveyardCardsEffect(GraveyardExileScope.ALL_PLAYERS)),
+                        new ExileCardsEffect(GraveyardExileScope.ALL_PLAYERS)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Each opponent loses all counters",
                         RemoveAllCountersFromTargetPermanentEffect.fromPlayers(Subjects.eachOpponent()))

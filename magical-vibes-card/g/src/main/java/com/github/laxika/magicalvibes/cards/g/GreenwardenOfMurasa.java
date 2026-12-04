@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -24,7 +24,7 @@ public class GreenwardenOfMurasa extends Card {
                 .targetGraveyard(true)
                 .build(), "Return the targeted card from your graveyard to your hand?"));
         addTrigger(Triggers.dies(ObjectRelation.THIS), new MayEffect(
-                SequenceEffect.of(ExileGraveyardCardsEffect.cards(Subjects.sourceCard()),
+                SequenceEffect.of(ExileCardsEffect.cards(Subjects.sourceCard()),
                         new ConditionalEffect(HappenedThisWay.exiled(), ReturnCardFromGraveyardEffect.builder()
                                 .destination(GraveyardChoiceDestination.HAND)
                                 .targetGraveyard(true)

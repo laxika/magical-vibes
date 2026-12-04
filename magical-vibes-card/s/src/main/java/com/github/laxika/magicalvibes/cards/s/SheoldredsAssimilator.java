@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -30,7 +30,7 @@ public class SheoldredsAssimilator extends Card {
 
     private CardEffect graveyardTrigger() {
         return SequenceEffect.of(
-                ExileGraveyardCardsEffect.upToOneTargetFromAnyGraveyard(),
+                ExileCardsEffect.upToOneTargetFromAnyGraveyard(),
                 new ConditionalEffect(HappenedThisWay.exiled(),
                         new MayEffect(ConjureCardsEffect.duplicateOf(Subjects.cardsThisWay(StepKind.EXILE),
                                 ConjureDestination.intoTopCardsOfLibraryAtRandom(5)),

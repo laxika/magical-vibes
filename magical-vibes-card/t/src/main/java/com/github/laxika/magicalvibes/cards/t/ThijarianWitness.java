@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingOrBlockingAlonePredicate;
@@ -16,7 +16,7 @@ public class ThijarianWitness extends Card {
 
     public ThijarianWitness() {
         addTrigger(Triggers.creatureDies(new PermanentIsAttackingOrBlockingAlonePredicate(), ObjectRelation.ANOTHER),
-                SequenceEffect.of(ExileGraveyardCardsEffect.cards(Subjects.triggeringCards()),
+                SequenceEffect.of(ExileCardsEffect.cards(Subjects.triggeringCards()),
                         CreateTokenEffect.ofClueToken(1)));
     }
 }

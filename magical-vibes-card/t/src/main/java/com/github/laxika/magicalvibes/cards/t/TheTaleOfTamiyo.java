@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MillControllerTwoRepeatIfSharedCardTypeThenDrawEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -34,7 +34,7 @@ public class TheTaleOfTamiyo extends Card {
         addTrigger(Triggers.chapter(3),
                 new MillControllerTwoRepeatIfSharedCardTypeThenDrawEffect());
         addTrigger(Triggers.chapter(4),
-                ExileGraveyardCardsEffect.anyNumberOfTargetsFromControllerGraveyard(instantSorceryOrTamiyoPlaneswalker),
+                ExileCardsEffect.anyNumberOfTargetsFromControllerGraveyard(instantSorceryOrTamiyoPlaneswalker),
                 CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).payingItsCosts());
     }
 }

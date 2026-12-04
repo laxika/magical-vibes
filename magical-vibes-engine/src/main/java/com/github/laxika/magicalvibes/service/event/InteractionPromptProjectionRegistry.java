@@ -1730,11 +1730,6 @@ public class InteractionPromptProjectionRegistry {
                     ? "Choose another revealed spell to cast without paying its mana cost."
                     : "Choose a revealed spell to cast without paying its mana cost.";
         }
-        if (interaction.destination() == HandChoiceDestination.EXILE) {
-            return interaction.remainingCount() < interaction.discardCount()
-                    ? "Choose another revealed card to exile."
-                    : "Choose a revealed card to exile.";
-        }
         if (interaction.remainingCount() < interaction.discardCount()) {
             return "Choose another card for " + targetName + " to discard.";
         }

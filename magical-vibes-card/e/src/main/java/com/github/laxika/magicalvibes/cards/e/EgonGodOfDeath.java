@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -27,7 +27,7 @@ public class EgonGodOfDeath extends Card {
 
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                 new ConditionalEffect(new GraveyardCardThreshold(2, null),
-                        ExileGraveyardCardsEffect.fromOwnGraveyard(2, null)),
+                        ExileCardsEffect.fromOwnGraveyard(2, null)),
                 new ConditionalEffect(new NotCondition(HappenedThisWay.exiled()),
                         SequenceEffect.of(new SacrificeSelfEffect(), new DrawCardEffect(1)))));
         addSpellEffect(new ChooseOneEffect(List.of(

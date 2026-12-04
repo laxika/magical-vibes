@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -27,7 +27,7 @@ public class ReleaseToMemory extends Card {
                 "Target must be an opponent"
         ));
         // Exile target opponent's graveyard; the creature cards among them are counted for the Spirits.
-        addSpellEffect(new ExileGraveyardCardsEffect(
+        addSpellEffect(new ExileCardsEffect(
                 0, GraveyardExileScope.TARGET_PLAYER_ALL_MATCHING, null, false, false, false,
                 new CardTypePredicate(CardType.CREATURE)));
         addSpellEffect(new CreateTokenEffect(new EventValue(), "Spirit", 1, 1,

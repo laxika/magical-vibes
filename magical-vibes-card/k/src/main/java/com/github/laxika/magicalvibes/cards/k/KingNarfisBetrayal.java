@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -36,7 +36,7 @@ public class KingNarfisBetrayal extends Card {
                                 new CardTypePredicate(CardType.CREATURE),
                                 new CardTypePredicate(CardType.PLANESWALKER)
                         ))), 1, "a creature or planeswalker card to exile").fromEachOwner(),
-                ExileGraveyardCardsEffect.cardsWithSource(Subjects.cardsThisWay(StepKind.CHOOSE)));
+                ExileCardsEffect.cardsWithSource(Subjects.cardsThisWay(StepKind.CHOOSE)));
 
         var nonlandCard = new CardNotPredicate(new CardTypePredicate(CardType.LAND));
         var castSpellsFromAmongExiled = AllowPlayCardsFromExileEffect.thisTurn(

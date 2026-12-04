@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
@@ -30,7 +30,7 @@ public class DiviningWitch extends Card {
                         new ExileTopCardOfOwnLibraryEffect(false, Subjects.you(), new Fixed(6)),
                         new RevealCardsFromTopUntilEffect(named),
                         new PutCardsIntoHandEffect(Subjects.revealedThisWay(named)),
-                        ExileGraveyardCardsEffect.cards(Subjects.restRevealedThisWay(named))
+                        ExileCardsEffect.cards(Subjects.restRevealedThisWay(named))
                 ),
                 "{1}{B}, {T}, Discard a card: Choose a card name. Exile the top six cards of your library, then reveal cards from the top of your library until you reveal a card with the chosen name. Put that card into your hand and exile all other cards revealed this way."
         ));

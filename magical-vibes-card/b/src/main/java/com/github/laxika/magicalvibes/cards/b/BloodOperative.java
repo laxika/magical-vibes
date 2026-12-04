@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.SourceCardInGraveyard;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
@@ -19,7 +19,7 @@ public class BloodOperative extends Card {
 
     public BloodOperative() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
+                ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
                 "You may exile target card from a graveyard."
         ));
         addTrigger(new TriggerCondition(Triggers.youSurveil(), AbilityZones.GRAVEYARD),

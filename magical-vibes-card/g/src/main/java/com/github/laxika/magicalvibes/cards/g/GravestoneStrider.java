@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 
 import java.util.List;
@@ -27,7 +27,7 @@ public class GravestoneStrider extends Card {
                 "{2}",
                 List.of(
                         new ExileSelfFromGraveyardCost(),
-                        ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(1, null, false)),
+                        ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false)),
                 "{2}, Exile this card from your graveyard: Exile target card from a graveyard."
         ));
     }

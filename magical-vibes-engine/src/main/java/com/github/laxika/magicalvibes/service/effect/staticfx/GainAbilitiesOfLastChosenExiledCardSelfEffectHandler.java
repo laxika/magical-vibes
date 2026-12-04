@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGrave
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.GainAbilitiesOfLastChosenExiledCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetCreatureCardFromGraveyardPutCounterOnSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSourceLeavesEffect;
@@ -79,7 +79,7 @@ public class GainAbilitiesOfLastChosenExiledCardSelfEffectHandler implements Sta
 
     private static boolean hasImprintExile(CardEffect effect) {
         return switch (effect) {
-            case ExileGraveyardCardsEffect exile -> exile.imprint();
+            case ExileCardsEffect exile -> exile.imprint();
             case ExileTargetPermanentEffect exile -> exile.sourceLink() != null && exile.sourceLink().imprint();
             case MayEffect may -> hasImprintExile(may.wrapped());
             case SequenceEffect sequence -> sequence.steps().stream()
@@ -140,7 +140,7 @@ public class GainAbilitiesOfLastChosenExiledCardSelfEffectHandler implements Sta
         if (effect instanceof ExileTargetCreatureCardFromGraveyardPutCounterOnSourceEffect exile) {
             return exile.withAbilityLink(link);
         }
-        if (effect instanceof ExileGraveyardCardsEffect exile && exile.imprint()) {
+        if (effect instanceof ExileCardsEffect exile && exile.imprint()) {
             return exile.notImprinting().withAbilityLink(link);
         }
         if (effect instanceof ExileTargetPermanentUntilSourceLeavesEffect exile && exile.imprint()) {

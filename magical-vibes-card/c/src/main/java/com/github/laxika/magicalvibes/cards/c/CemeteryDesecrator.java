@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveUpToCountersFromAllPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -53,7 +53,7 @@ public class CemeteryDesecrator extends Card {
         return SequenceEffect.of(
                 ChooseCardEffect.oneOf(Subjects.cardsInGraveyards(Subjects.eachPlayer(),
                         new CardNotPredicate(new CardIsSelfPredicate())), "another card from a graveyard to exile"),
-                ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)),
+                ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)),
                 new ConditionalEffect(HappenedThisWay.exiled(), new QueueReflexiveAbilityEffect(modes)));
     }
 }

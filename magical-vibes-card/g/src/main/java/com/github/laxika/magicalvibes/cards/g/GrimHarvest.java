@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
@@ -29,7 +29,7 @@ public class GrimHarvest extends Card {
         addTrigger(new TriggerCondition(Triggers.creatureDies(ObjectRelation.YOU_OWN),
                 AbilityZones.GRAVEYARD), TriggerOptions.DEFAULT,
                 UnlessPaysEffect.youMayPay("{2}{B}", new PutCardsIntoHandEffect(Subjects.sourceCard()))
-                        .ifNotPaid(ExileGraveyardCardsEffect.cards(Subjects.sourceCard()))
+                        .ifNotPaid(ExileCardsEffect.cards(Subjects.sourceCard()))
                         .withPrompt("Pay {2}{B} to return Grim Harvest from your graveyard to your hand?"));
     }
 }

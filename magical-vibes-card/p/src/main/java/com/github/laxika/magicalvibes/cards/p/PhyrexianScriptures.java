@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.AddCardTypeToTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -45,6 +45,6 @@ public class PhyrexianScriptures extends Card {
                 ))));
 
         // Chapter III: Exile all opponents' graveyards
-        addTrigger(Triggers.chapter(3), new ExileGraveyardCardsEffect(GraveyardExileScope.ALL_OPPONENTS));
+        addTrigger(Triggers.chapter(3), new ExileCardsEffect(GraveyardExileScope.ALL_OPPONENTS));
     }
 }

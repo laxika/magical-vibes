@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -18,7 +18,7 @@ public class AuthorOfShadows extends Card {
 
     public AuthorOfShadows() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                ExileGraveyardCardsEffect.allOpponentsWithSource(),
+                ExileCardsEffect.allOpponentsWithSource(),
                 ChooseCardEffect.oneOf(Subjects.cardsThisWay(StepKind.EXILE,
                         new CardNotPredicate(new CardTypePredicate(CardType.LAND))), "a nonland card exiled this way"),
                 AllowPlayCardsFromExileEffect.whileExiled(Subjects.cardsThisWay(StepKind.CHOOSE)).withManaAsThoughAnyColor());

@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 /**
- * Scope selector for {@link ExileGraveyardCardsEffect}. Drives which graveyard(s) are affected,
+ * Scope selector for {@link ExileCardsEffect}. Drives which graveyard(s) are affected,
  * how targets (if any) are chosen, and the derived {@code canTarget*} flags.
  */
 public enum GraveyardExileScope {

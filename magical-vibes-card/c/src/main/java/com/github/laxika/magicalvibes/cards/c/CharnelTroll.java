@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -26,7 +26,7 @@ public class CharnelTroll extends Card {
         // At the beginning of your upkeep, exile a creature card from your graveyard. If you do,
         // put a +1/+1 counter on this creature. Otherwise, sacrifice it.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
-                ExileGraveyardCardsEffect.fromOwnGraveyard(1, new CardTypePredicate(CardType.CREATURE)),
+                ExileCardsEffect.fromOwnGraveyard(1, new CardTypePredicate(CardType.CREATURE)),
                 new ConditionalEffect(HappenedThisWay.exiled(), PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)),
                 new ConditionalEffect(new NotCondition(HappenedThisWay.exiled()), new SacrificeSelfEffect())));
 

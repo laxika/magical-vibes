@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.SourceCardInGraveyard;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
@@ -36,7 +36,7 @@ public class Ichorid extends Card {
         addTrigger(new TriggerCondition(Triggers.upkeep(ActivePlayer.YOU), AbilityZones.GRAVEYARD),
                 TriggerOptions.DEFAULT.withInterveningIf(new SourceCardInGraveyard()),
                 new MayEffect(SequenceEffect.of(
-                        ExileGraveyardCardsEffect.fromOwnGraveyard(1, new CardAllOfPredicate(List.of(
+                        ExileCardsEffect.fromOwnGraveyard(1, new CardAllOfPredicate(List.of(
                                 new CardColorPredicate(CardColor.BLACK),
                                 new CardTypePredicate(CardType.CREATURE),
                                 new CardNotPredicate(new CardIsSelfPredicate())))),

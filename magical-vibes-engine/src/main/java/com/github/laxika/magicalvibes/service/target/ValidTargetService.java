@@ -24,7 +24,7 @@ import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyCreatureBlockingThisEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardWithConditionalBonusEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.GrantTargetCreatureCardGraveyardCastAndCopyActivatedAbilitiesEffect;
@@ -1147,7 +1147,7 @@ public class ValidTargetService {
                 prompt = "Select up to " + maxTargets + " target cards from a graveyard";
                 break;
             }
-            if (effect instanceof ExileGraveyardCardsEffect graveyardEffect
+            if (effect instanceof ExileCardsEffect graveyardEffect
                     && graveyardEffect.scope() == GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD) {
                 minTargets = graveyardEffect.allowZeroTargets() ? 0 : graveyardEffect.count();
                 maxTargets = graveyardEffect.count();
@@ -1156,7 +1156,7 @@ public class ValidTargetService {
                         : "Select " + graveyardEffect.count() + " target cards from an opponent's graveyard";
                 break;
             }
-            if (effect instanceof ExileGraveyardCardsEffect graveyardEffect
+            if (effect instanceof ExileCardsEffect graveyardEffect
                     && graveyardEffect.scope() == GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD) {
                 int count = graveyardEffect.count();
                 minTargets = graveyardEffect.allowZeroTargets() ? 0
@@ -1170,7 +1170,7 @@ public class ValidTargetService {
                 break;
             }
             // "Exile up to N target cards from a single graveyard" (Rag Dealer): "up to" allows zero
-            if (effect instanceof ExileGraveyardCardsEffect graveyardEffect
+            if (effect instanceof ExileCardsEffect graveyardEffect
                     && graveyardEffect.scope() == GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD
                     && (graveyardEffect.count() > 1 || graveyardEffect.allowZeroTargets())) {
                 minTargets = 0;
@@ -2176,7 +2176,7 @@ public class ValidTargetService {
         boolean costDerivedManaValueTarget = hasCostDerivedManaValueTarget(ability.getEffects());
 
         for (CardEffect effect : ability.getEffects()) {
-            if (effect instanceof ExileGraveyardCardsEffect ge
+            if (effect instanceof ExileCardsEffect ge
                     && ge.scope() == GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD) {
                 // Opponent-only graveyard targeting
                 for (UUID playerId : gameData.orderedPlayerIds) {
@@ -2190,7 +2190,7 @@ public class ValidTargetService {
                 }
                 break;
             }
-            if (effect instanceof ExileGraveyardCardsEffect ge
+            if (effect instanceof ExileCardsEffect ge
                     && ge.scope() == GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD) {
                 for (UUID playerId : List.of(controllerId)) {
                     for (Card c : gameData.playerGraveyards.getOrDefault(playerId, List.of())) {
@@ -2262,7 +2262,7 @@ public class ValidTargetService {
             return c.hasType(CardType.CREATURE);
         } else if (effect instanceof GrantTargetGraveyardCardCastEffect e) {
             return e.filter() == null || predicateEvaluationService.matchesCardPredicate(c, e.filter(), sourceCardId, gameData);
-        } else if (effect instanceof ExileGraveyardCardsEffect e
+        } else if (effect instanceof ExileCardsEffect e
                 && (e.scope() == GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD
                 || e.scope() == GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD)
                 && e.filter() != null) {

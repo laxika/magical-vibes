@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
@@ -38,7 +38,7 @@ public class CacklingObserver extends Card {
                                 Subjects.targetPlayerDeclaredElsewhere(),
                                 new CardNotPredicate(new CardTypePredicate(CardType.LAND)))),
                         ChooseCardEffect.oneOf(Subjects.revealedThisWay(), "a revealed card to exile"),
-                        ExileGraveyardCardsEffect.cardsWithSource(Subjects.cardsThisWay(StepKind.CHOOSE))));
+                        ExileCardsEffect.cardsWithSource(Subjects.cardsThisWay(StepKind.CHOOSE))));
 
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
                 new SeekLibraryEffect(1, new CardAllOfPredicate(List.of(

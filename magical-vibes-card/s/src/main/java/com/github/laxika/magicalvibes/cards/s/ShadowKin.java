@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -31,7 +31,7 @@ public class ShadowKin extends Card {
                                 new MayEffect(SequenceEffect.of(
                                         ChooseCardEffect.announced(Subjects.cardsThisWay(StepKind.MILL, CREATURE),
                                                 "a creature card milled this way to exile"),
-                                        ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)),
+                                        ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)),
                                         new ConditionalEffect(HappenedThisWay.exiled(),
                                                 BecomeCopyOfSubjectEffect.of(Subjects.cardsThisWay(StepKind.EXILE))
                                                         .keepingThisAbility())),

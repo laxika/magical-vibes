@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -37,7 +37,7 @@ public class Farewell extends Card {
                         ExileTargetPermanentEffect.all(new PermanentIsEnchantmentPredicate())),
                 new ChooseOneEffect.ChooseOneOption(
                         "Exile all graveyards",
-                        new ExileGraveyardCardsEffect(GraveyardExileScope.ALL_PLAYERS))
+                        new ExileCardsEffect(GraveyardExileScope.ALL_PLAYERS))
         )));
     }
 }

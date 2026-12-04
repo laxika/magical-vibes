@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model.effect;
  * up; there is no player choice and no play permission. Exiling from hand is not a discard, so no discard triggers
  * fire. When {@code trackWithSource} is true, the cards are also associated with the source permanent for later
  * effects that refer to cards exiled with it (Hypnox, Wormfang Behemoth, Ashiok, Nightmare Weaver). Identity Crisis
- * pairs it with an {@link ExileGraveyardCardsEffect} ({@code TARGET_PLAYER_ENTIRE}) on the same target player.
+ * pairs it with an {@link ExileCardsEffect} ({@code TARGET_PLAYER_ENTIRE}) on the same target player.
  *
  * @param players         whose hands are exiled; only {@code targetPlayer()} declares the (harmful) player target
  * @param trackWithSource whether the exiled cards are tracked with the source permanent

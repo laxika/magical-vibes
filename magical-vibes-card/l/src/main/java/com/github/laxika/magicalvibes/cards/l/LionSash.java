@@ -23,7 +23,7 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
 
 
@@ -34,7 +34,7 @@ public class LionSash extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{W}",
-                List.of(ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
+                List.of(ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
                         new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE, new CardIsPermanentPredicate()),
                                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE))),
                 "{W}: Exile target card from a graveyard. If it was a permanent card, put a +1/+1 counter on Lion Sash."));

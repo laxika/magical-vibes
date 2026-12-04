@@ -152,7 +152,7 @@ package com.github.laxika.magicalvibes.model;
  * prompts, pauses by resolving itself again before it changes anything, or pauses at the end of its step with its
  * result recorded by then. The recording handlers: draw, gain and lose life, exile a permanent (also until the source leaves) or each matching permanent
  * ({@code ExileAllPermanentsEffect}), exile the source's or
- * the triggering card or target cards from a graveyard ({@code ExileGraveyardCardsEffect} except where its player
+ * the triggering card or target cards from a graveyard ({@code ExileCardsEffect} except where its player
  * chooses at a prompt), exile the top card of a library, a hand or a spell ({@code ExileTargetPlayerHandEffect},
  * {@code ExileTargetSpellEffect}), exile the top cards with the source ({@code ExileTopCardsToSourceEffect}), search
  * for cards to exile with the source ({@code SearchLibraryForCardsToExileWithSourceEffect}: each pick adds to it as it

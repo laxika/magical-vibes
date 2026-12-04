@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.amount.ManaSpentToCast;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -32,7 +32,7 @@ public class GyrusWakerOfCorpses extends Card {
         addTrigger(Triggers.attacks(),
                 new MayEffect(
                         SequenceEffect.of(
-                                ExileGraveyardCardsEffect.oneTargetFromControllerGraveyard(lesserPowerCreature),
+                                ExileCardsEffect.oneTargetFromControllerGraveyard(lesserPowerCreature),
                                 CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
                                         CreateTokenCopyOfTargetPermanentEffect.tappedAndAttackingWithTargetChoiceExiledAtEndOfCombat())),
                         "Exile target creature card with lesser power from your graveyard?"));

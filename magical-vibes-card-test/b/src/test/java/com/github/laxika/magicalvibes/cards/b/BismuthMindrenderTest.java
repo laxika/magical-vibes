@@ -115,6 +115,23 @@ class BismuthMindrenderTest extends BaseCardTest {
                 .anyMatch(card -> card.getId().equals(wearTear.getId()));
     }
 
+    @Test
+    @DisplayName("Accepting the cast pays life equal to the spell's mana value and no mana")
+    void acceptingPaysLifeEqualToManaValue() {
+        addAttackingMindrender();
+        GrizzlyBears nonland = new GrizzlyBears();
+        harness.setLibrary(player2, List.of(nonland));
+
+        resolveCombatAndTrigger();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+
+        assertThat(gd.getLife(player1.getId())).isEqualTo(18);
+        assertThat(gd.findExiledCard(nonland.getId())).isNull();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard().getId().equals(nonland.getId()));
+    }
+
     private Permanent addAttackingMindrender() {
         Permanent mindrender = addCreatureReady(player1, new BismuthMindrender());
         mindrender.setAttacking(true);

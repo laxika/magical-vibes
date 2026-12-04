@@ -25,11 +25,10 @@ public class ReboundCastFromExileEffectHandler implements NormalEffectHandlerBea
      * paying its mana cost" that the spell {@code card} controlled by {@code controllerId} made as it resolved
      * (CR 702.88a, 603.7d), about that card in exile.
      */
-    public static TemporaryGlobalTriggeredAbility reboundAbility(UUID controllerId, Card card,
-                                                                 boolean exileInsteadOfGraveyard) {
+    public static TemporaryGlobalTriggeredAbility reboundAbility(UUID controllerId, Card card) {
         return TemporaryGlobalTriggeredAbility.atNextStep(controllerId, card,
                 new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
-                        new ReboundCastFromExileEffect(exileInsteadOfGraveyard)),
+                        new ReboundCastFromExileEffect()),
                 null, null, null, DelayedReferents.cards(List.of(card.getId())));
     }
 
@@ -42,9 +41,6 @@ public class ReboundCastFromExileEffectHandler implements NormalEffectHandlerBea
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         if (gameData.findExiledCard(entry.getCard().getId()) == null) {
             return;
-        }
-        if (((ReboundCastFromExileEffect) effect).exileInsteadOfGraveyard()) {
-            gameData.exileInsteadOfGraveyard(entry, entry.getCard().getId());
         }
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 entry.getCard(),

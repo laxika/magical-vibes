@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
@@ -22,7 +22,7 @@ public class KaervekThePunisher extends Card {
         target(new GraveyardCardPredicateTargetFilter(black, GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1);
         addTrigger(Triggers.youCommitCrime(),
                 SequenceEffect.of(
-                        ExileGraveyardCardsEffect.upToOneTargetFromControllerGraveyard(black),
+                        ExileCardsEffect.upToOneTargetFromControllerGraveyard(black),
                         CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).payingItsCosts().losingLifeOnCast(2)));
     }
 }

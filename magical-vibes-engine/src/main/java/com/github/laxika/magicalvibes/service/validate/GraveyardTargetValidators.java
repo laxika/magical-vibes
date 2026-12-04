@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.service.validate;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.GrantTargetCreatureCardGraveyardCastAndCopyActivatedAbilitiesEffect;
@@ -213,8 +213,8 @@ public class GraveyardTargetValidators {
         }
     }
 
-    @ValidatesTarget(ExileGraveyardCardsEffect.class)
-    public void validateExileGraveyardCards(TargetValidationContext ctx, ExileGraveyardCardsEffect effect) {
+    @ValidatesTarget(ExileCardsEffect.class)
+    public void validateExileGraveyardCards(TargetValidationContext ctx, ExileCardsEffect effect) {
         if (ctx.targetId() == null && effect.allowZeroTargets()) return;
         // Runs unconditionally for the class; gate the per-scope checks. The opponent-multi-card scope
         // is validated separately in TargetLegalityService.validateMultiTargetGraveyardAbility, and the

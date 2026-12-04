@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPlayerHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardsToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
@@ -45,7 +45,7 @@ public class AshiokNightmareWeaver extends Card {
         addActivatedAbility(new ActivatedAbility(
                 -10,
                 List.of(ExileTargetPlayerHandEffect.handsOfWithSource(Subjects.eachOpponent()),
-                        ExileGraveyardCardsEffect.allOpponentsWithSource()),
+                        ExileCardsEffect.allOpponentsWithSource()),
                 "\u221210: Exile all cards from all opponents' hands and graveyards."
         ));
     }

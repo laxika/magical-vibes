@@ -15,6 +15,8 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithNormalCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -38,8 +40,8 @@ import java.util.UUID;
 import java.util.stream.IntStream;
 
 /**
- * Resolves {@link CastCardEffect}: offers the cards its subject names, in a graveyard or (a free cast, or one for its
- * mana cost with an "if you don't") in exile, to the caster with a "may", or (a free cast) still revealed in a library in one cast-or-decline choice; without a subject,
+ * Resolves {@link CastCardEffect}: offers the cards its subject names, in a graveyard or (a free cast, maybe exiled
+ * instead of put into a graveyard, one for its mana cost with an "if you don't", or one for life) in exile, to the caster with a "may", or (a free cast) still revealed in a library in one cast-or-decline choice; without a subject,
  * the controller chooses one matching card in the graveyards of its scope. The play form ({@code CastCardEffect.play})
  * offers a land named in a library as the caster's land play.
  */
@@ -142,6 +144,10 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
             offerPlayFromLibrary(gameData, entry, bound, casterId);
             return;
         }
+        if (bound.lifeEqualToManaValue()) {
+            offerLifeCastFromExile(gameData, entry, bound, casterId);
+            return;
+        }
         List<SubjectResolutionService.LocatedCard> named = new ArrayList<>();
         List<SubjectResolutionService.LocatedCard> inLibrary = new ArrayList<>();
         for (SubjectResolutionService.LocatedCard located
@@ -151,7 +157,7 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
                     inLibrary.add(located);
                 }
             } else if (located.zone() == Zone.GRAVEYARD ? isLegal(gameData, entry, bound, located.card())
-                    : located.zone() == Zone.EXILE && offeredForFreeCast(gameData, entry, bound, located.card())) {
+                    : located.zone() == Zone.EXILE && offeredForFreeCast(gameData, entry, bound, located.card(), true)) {
                 named.add(located);
             }
         }
@@ -178,14 +184,14 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
     /**
      * A nonland card in exile (or in a library) matching the bound filter, for an offer that is a free cast without
      * graveyard riders: a card a "cast it from your graveyard" offer names that has been exiled instead is a new object
-     * and isn't offered (CR 400.7).
+     * and isn't offered (CR 400.7). A card in exile ({@code exileRiderAllowed}) may also carry "if that spell would be
+     * put into a graveyard, exile it instead".
      */
     private boolean offeredForFreeCast(GameData gameData, StackEntry entry, CastCardEffect effect,
-                                      Card card) {
+                                      Card card, boolean exileRiderAllowed) {
         return effect.withoutPayingManaCost() && effect.afterSuccessfulCastEffect() == null && !effect.anyManaType()
                 && !effect.allowAdventure()
-                && effect.exileInsteadOfGraveyardFilter() instanceof CardAnyOfPredicate none
-                && none.predicates().isEmpty()
+                && (exileRiderAllowed || exilesNothingInstead(effect))
                 && !card.hasType(CardType.LAND)
                 && predicateEvaluationService.matchesCardPredicate(card, effect.filter(), entry.getCard().getId(),
                 gameData);
@@ -199,7 +205,7 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
      */
     private boolean castableFromLibrary(GameData gameData, StackEntry entry, CastCardEffect effect, UUID casterId,
                                         Card card) {
-        return offeredForFreeCast(gameData, entry, effect, card)
+        return offeredForFreeCast(gameData, entry, effect, card, false)
                 && (card.getBackFaceCard() != null || SplitCardCastSupport.isSplitCard(card)
                 || libraryChoiceHandlerService.canCastFromLibraryWithoutPaying(gameData, casterId, card,
                 Integer.MAX_VALUE));
@@ -296,8 +302,48 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
                 offered.getId()));
     }
 
+    private static boolean exilesNothingInstead(CastCardEffect effect) {
+        return effect.exileInsteadOfGraveyardFilter() instanceof CardAnyOfPredicate none
+                && none.predicates().isEmpty();
+    }
+
+    /**
+     * "You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost": the
+     * first nonland card the subject names in exile that matches the bound filter is offered to the caster, cast during
+     * the resolution (CR 608.2g) under a play permission for life that the offer's answer ends, so a declined card can't
+     * be cast later.
+     */
+    private void offerLifeCastFromExile(GameData gameData, StackEntry entry, CastCardEffect effect, UUID casterId) {
+        Card offered = subjectResolutionService.locatedCards(gameData, entry, effect, effect.cards()).stream()
+                .filter(located -> located.zone() == Zone.EXILE)
+                .map(SubjectResolutionService.LocatedCard::card)
+                .filter(card -> !card.hasType(CardType.LAND)
+                        && predicateEvaluationService.matchesCardPredicate(card, effect.filter(),
+                        entry.getCard().getId(), gameData))
+                .findFirst()
+                .orElse(null);
+        if (offered == null) {
+            gameLogService.append(gameData, GameLog.text(entry.getDescription()
+                    + " — no card can be cast this way."));
+            return;
+        }
+        gameData.grantExilePlayPermission(offered.getId(), casterId, Duration.PERMANENT);
+        gameData.updateExilePlayPermission(offered.getId(), granted -> granted.withForLifeEqualToManaValue(true));
+        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(offered, casterId,
+                List.of(new MayCastExiledCardWithNormalCostEffect(UUID.randomUUID(), false)),
+                entry.getCard().getName() + " — Cast " + offered.getName()
+                        + " by paying life equal to its mana value?",
+                offered.getId(), null, entry.getSourcePermanentId()));
+    }
+
     private void offerCastFromExile(GameData gameData, StackEntry entry, CastCardEffect effect,
                                     Card card, UUID casterId) {
+        if (!exilesNothingInstead(effect) && predicateEvaluationService.matchesCardPredicate(card,
+                effect.exileInsteadOfGraveyardFilter(), entry.getCard().getId(), gameData)) {
+            // "If that spell would be put into a graveyard, exile it instead" (CR 614.1a): it follows the card onto
+            // the stack as it is cast, and ends if the card leaves exile any other way (CR 400.7).
+            gameData.exileInsteadOfGraveyard(entry, card.getId());
+        }
         MayPlayExiledCardWithoutPayingManaCostEffect exileOffer = effect.choiceGroupId() != null
                 ? MayPlayExiledCardWithoutPayingManaCostEffect.inChoiceGroup(effect.choiceGroupId(),
                 effect.maxSpellManaValue(), effect.nextOffers())

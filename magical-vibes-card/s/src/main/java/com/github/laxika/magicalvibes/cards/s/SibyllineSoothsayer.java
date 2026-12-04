@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTimeCountersAndGainSuspendEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
@@ -26,7 +26,7 @@ public class SibyllineSoothsayer extends Card {
                 new CardNotPredicate(new CardTypePredicate(CardType.LAND)), new CardMinManaValuePredicate(3)));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new RevealCardsFromTopUntilEffect(match),
-                ExileGraveyardCardsEffect.cards(Subjects.revealedThisWay(match)),
+                ExileCardsEffect.cards(Subjects.revealedThisWay(match)),
                 new PutTimeCountersAndGainSuspendEffect(Subjects.cardsThisWay(StepKind.EXILE), 3),
                 PutCardsIntoLibraryEffect.onBottomInRandomOrder(Subjects.restRevealedThisWay(match)));
     }

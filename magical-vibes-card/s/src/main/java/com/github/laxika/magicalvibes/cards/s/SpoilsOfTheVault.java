@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
@@ -22,7 +22,7 @@ public class SpoilsOfTheVault extends Card {
         addSpellEffect(new ChooseCardNameAtResolutionEffect());
         addSpellEffect(new RevealCardsFromTopUntilEffect(named));
         addSpellEffect(new PutCardsIntoHandEffect(Subjects.revealedThisWay(named)));
-        addSpellEffect(ExileGraveyardCardsEffect.cards(Subjects.restRevealedThisWay(named)));
+        addSpellEffect(ExileCardsEffect.cards(Subjects.restRevealedThisWay(named)));
         addSpellEffect(new LoseLifeEffect(new AmountThisWay(StepKind.EXILE), Subjects.you()));
     }
 }

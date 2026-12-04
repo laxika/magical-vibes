@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -39,10 +39,10 @@ public class MizzixsMastery extends Card {
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
                 SequenceEffect.of(
-                        ExileGraveyardCardsEffect.oneTargetFromControllerGraveyard(instantOrSorcery),
+                        ExileCardsEffect.oneTargetFromControllerGraveyard(instantOrSorcery),
                         CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))),
                 SequenceEffect.of(
-                        new ExileGraveyardCardsEffect(0, GraveyardExileScope.OWN_ALL_MATCHING, instantOrSorcery),
+                        new ExileCardsEffect(0, GraveyardExileScope.OWN_ALL_MATCHING, instantOrSorcery),
                         CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)))));
         target(new GraveyardCardPredicateTargetFilter(instantOrSorcery, ownGraveyard));
         addSpellEffect(new ExileSpellEffect());

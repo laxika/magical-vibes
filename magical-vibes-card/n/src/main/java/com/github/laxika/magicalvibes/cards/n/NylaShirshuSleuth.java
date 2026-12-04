@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMo
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -32,7 +32,7 @@ public class NylaShirshuSleuth extends Card {
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 SequenceEffect.of(
-                        ExileGraveyardCardsEffect.upToOneTargetFromControllerGraveyardWithSource(creature),
+                        ExileCardsEffect.upToOneTargetFromControllerGraveyardWithSource(creature),
                         new ConditionalEffect(HappenedThisWay.exiled(), SequenceEffect.of(
                                 new LoseLifeEffect(manaValue, Subjects.you()),
                                 CreateTokenEffect.ofClueToken(manaValue).withInvestigate(false)))));

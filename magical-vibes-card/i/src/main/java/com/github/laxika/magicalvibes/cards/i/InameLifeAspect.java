@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.i;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -22,7 +22,7 @@ public class InameLifeAspect extends Card {
         // from your graveyard to your hand." The Spirit targets are chosen as the trigger goes on
         // the stack; the exile is the resolution-time "you may" that gates the return.
         addTrigger(Triggers.dies(ObjectRelation.THIS), new MayEffect(
-                SequenceEffect.of(ExileGraveyardCardsEffect.cards(Subjects.sourceCard()),
+                SequenceEffect.of(ExileCardsEffect.cards(Subjects.sourceCard()),
                         new ConditionalEffect(HappenedThisWay.exiled(), new ReturnTargetCardsFromGraveyardToHandEffect(
                                 new CardSubtypePredicate(CardSubtype.SPIRIT), Integer.MAX_VALUE))),
                 "Exile Iname, Life Aspect to return the targeted Spirit cards to your hand?"));

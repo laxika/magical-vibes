@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.VoidCondition;
 import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -32,7 +32,7 @@ public class RovingActuator extends Card {
                         new CardTypePredicate(CardType.SORCERY))),
                 new CardMaxManaValuePredicate(2)));
         SequenceEffect exileAndCopy = SequenceEffect.of(
-                ExileGraveyardCardsEffect.upToOneTargetFromControllerGraveyard(instantOrSorceryWithManaValueAtMostTwo),
+                ExileCardsEffect.upToOneTargetFromControllerGraveyard(instantOrSorceryWithManaValueAtMostTwo),
                 CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)));
 
         target(new GraveyardCardPredicateTargetFilter(

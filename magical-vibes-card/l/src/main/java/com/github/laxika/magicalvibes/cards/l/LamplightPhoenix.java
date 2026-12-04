@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.SourceCardInGraveyard;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnSourceCardFromExileToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -27,7 +27,7 @@ public class LamplightPhoenix extends Card {
                         new CollectEvidenceEffect(4).otherThanThisCard(),
                         "Exile Lamplight Phoenix and collect evidence 4?")),
                 new ConditionalEffect(HappenedThisWay.collectedEvidence(), SequenceEffect.of(
-                        ExileGraveyardCardsEffect.cards(Subjects.sourceCard()),
+                        ExileCardsEffect.cards(Subjects.sourceCard()),
                         new ReturnSourceCardFromExileToBattlefieldEffect(true))));
     }
 }

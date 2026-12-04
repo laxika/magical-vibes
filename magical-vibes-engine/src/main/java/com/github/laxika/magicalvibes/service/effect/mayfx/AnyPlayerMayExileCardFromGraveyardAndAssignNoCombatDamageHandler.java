@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.AnyPlayerMayExileCardFromGrav
 import com.github.laxika.magicalvibes.model.effect.AssignNoCombatDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AnyPlayerMayExileCardFromGraveyardAndAssignNoCombatDamageEffectHandler;
@@ -49,7 +49,7 @@ public class AnyPlayerMayExileCardFromGraveyardAndAssignNoCombatDamageHandler
             effects.add(ChooseCardEffect.exactly(Subjects.cardsInGraveyards(Subjects.player(chooserId), null),
                     effect.cardsToExile(), effect.cardsToExile() == 1 ? "a card to exile" : "cards to exile")
                     .by(Subjects.player(chooserId)));
-            effects.add(ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)));
+            effects.add(ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)));
             effects.add(new AssignNoCombatDamageEffect());
             if (!remaining.isEmpty()) {
                 effects.add(new AnyPlayerMayExileCardFromGraveyardAndAssignNoCombatDamageEffect(

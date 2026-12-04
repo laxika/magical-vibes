@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.MayCastInstantOrSorceryCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -32,7 +32,7 @@ public class SummonEsperValigarmanda extends Card {
         addTrigger(Triggers.chapter(1),
                 ChooseCardEffect.oneOf(Subjects.cardsInGraveyards(Subjects.eachPlayer(), instantOrSorcery),
                         "an instant or sorcery card to exile").fromEachOwner(),
-                ExileGraveyardCardsEffect.cardsWithSource(Subjects.cardsThisWay(StepKind.CHOOSE)));
+                ExileCardsEffect.cardsWithSource(Subjects.cardsThisWay(StepKind.CHOOSE)));
 
         for (int chapter : Set.of(2, 3, 4)) {
             addTrigger(Triggers.chapter(chapter),

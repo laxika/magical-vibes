@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ManifestTopCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -33,7 +33,7 @@ public class CrypticPursuit extends Card {
                 new ManifestTopCardEffect());
         addTrigger(Triggers.creatureDies(new PermanentIsFaceDownPredicate(), ObjectRelation.YOU_CONTROL),
                 SequenceEffect.of(
-                        ExileGraveyardCardsEffect.cards(Subjects.triggeringCards(instantOrSorcery)),
+                        ExileCardsEffect.cards(Subjects.triggeringCards(instantOrSorcery)),
                         AllowPlayCardsFromExileEffect.untilEndOfYourNextTurn(
                                 Subjects.cardsThisWay(StepKind.EXILE))));
     }

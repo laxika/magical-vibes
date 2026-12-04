@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.effect.BecomePreparedEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -26,7 +26,7 @@ public class EmeritusOfIdeationAncestralRecall extends Card {
                 new GraveyardCardThreshold(8, null),
                 new MayEffect(
                         SequenceEffect.of(
-                                new ExileGraveyardCardsEffect(8, GraveyardExileScope.OWN),
+                                new ExileCardsEffect(8, GraveyardExileScope.OWN),
                                 new BecomePreparedEffect()),
                         "Exile eight cards from your graveyard to prepare this creature?")));
     }

@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
@@ -19,7 +19,7 @@ public class MorbidBloom extends Card {
     public MorbidBloom() {
         // Exile target creature card from a graveyard, then create X 1/1 green Saproling creature
         // tokens, where X is the exiled card's toughness.
-        addSpellEffect(ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(
+        addSpellEffect(ExileCardsEffect.exactTargetedFromAnyGraveyard(
                 1, new CardTypePredicate(CardType.CREATURE), false));
         addSpellEffect(new CreateTokenEffect(1, "Saproling", 1, 1, CardColor.GREEN,
                 List.of(CardSubtype.SAPROLING), Set.of(), Set.of())

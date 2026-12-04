@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 
 @CardRegistration(set = "ISD", collectorNumber = "27")
@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 public class PurifyTheGrave extends Card {
 
     public PurifyTheGrave() {
-        addSpellEffect(new ExileGraveyardCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD));
+        addSpellEffect(new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD));
         addCastingOption(new FlashbackCast("{W}"));
     }
 }

@@ -106,7 +106,7 @@ import com.github.laxika.magicalvibes.model.effect.EscalateCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetGraveyardCardsAndSeparateIntoPilesEffect;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
@@ -5301,7 +5301,7 @@ public class SpellCastingService {
                         && !(e instanceof ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect)
                         && !(e instanceof TargetedGraveyardCardsEffect)
                         && !(e instanceof ExileTargetGraveyardCardsAndSeparateIntoPilesEffect)
-                        && !(e instanceof ExileGraveyardCardsEffect exile && exile.allowZeroTargets()))
+                        && !(e instanceof ExileCardsEffect exile && exile.allowZeroTargets()))
                 .anyMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
         Set<GraveyardSearchScope> graveyardScopes = graveyardTargetingSource.stream()
                 .flatMap(e -> e.targetSpec().graveyardScope().stream())

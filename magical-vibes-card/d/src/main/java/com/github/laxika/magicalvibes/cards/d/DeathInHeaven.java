@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnAllCardsExiledWithSourceEffect;
@@ -39,7 +39,7 @@ public class DeathInHeaven extends Card {
     private CardEffect millThenExileTargetPlayerGraveyard() {
         return SequenceEffect.of(
                 new MillEffect(2, Subjects.targetPlayer()),
-                new ExileGraveyardCardsEffect(
+                new ExileCardsEffect(
                         0, GraveyardExileScope.TARGET_PLAYER_ENTIRE,
                         null, false, true, false));
     }

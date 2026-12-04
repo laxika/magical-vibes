@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfImprintedCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -27,7 +27,7 @@ public class MimicVat extends Card {
     public MimicVat() {
         addTrigger(Triggers.nontokenCreatureDies(ObjectRelation.ANY),
                 new MayEffect(SequenceEffect.of(
-                        ExileGraveyardCardsEffect.cards(Subjects.triggeringCards()).imprintingOnSource(),
+                        ExileCardsEffect.cards(Subjects.triggeringCards()).imprintingOnSource(),
                         new ConditionalEffect(HappenedThisWay.exiled(), new PutExiledCardsIntoOwnersGraveyardEffect(
                                 Subjects.except(Subjects.exiledWithSource(),
                                         Subjects.cardsThisWay(StepKind.EXILE))))),

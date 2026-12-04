@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 
 
 @CardRegistration(set = "SNC", collectorNumber = "141")
@@ -32,7 +32,7 @@ public class CleanupCrew extends Card {
                                 new PermanentIsEnchantmentPredicate(), "Target must be an enchantment.")),
                 new ChooseOneEffect.ChooseOneOption(
                         "Exile target card from a graveyard.",
-                        ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(1, null, false)),
+                        ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false)),
                 new ChooseOneEffect.ChooseOneOption("You gain 4 life.", new GainLifeEffect(4))
         ))));
     }

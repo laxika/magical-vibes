@@ -285,7 +285,7 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   card" is `ChooseCardEffect.exactly(cardsInHands(p, null), X, ...).by(p)` + the reveal + `ChooseCardEffect.oneOf(revealedThisWay(), ...)`
   + `DiscardCardsEffect(cardsThisWay(CHOOSE))`. Only a mana ability keeps `RevealAnyNumberOfCardsFromHandEffect` (no stack, no steps).
 - Hand exiles (entry 16 C65): "target player exiles N cards from their hand" is `ChooseCardEffect.exactly(cardsInHands(p, null), N,
-  ...).by(p)` + `ExileGraveyardCardsEffect.cards(cardsThisWay(CHOOSE))` (the hand is hidden, so only the chooser sees it, CR 402.3);
+  ...).by(p)` + `ExileCardsEffect.cards(cardsThisWay(CHOOSE))` (the hand is hidden, so only the chooser sees it, CR 402.3);
   "reveals ... You choose one of them and exile it" puts `RevealCardsFromHandEffect` + `ChooseCardEffect.oneOf(revealedThisWay(), ...)`
   before it, "if it's an instant or sorcery card, exile it" is `.cards(revealedThisWay(filter))`. The CARDS exile takes a hand card and
   counts it as exiled from a hand; its riders are steps or forms: `cardsWithSource` ("exiled with this"), `.exiledFaceDown()` (who may
@@ -536,7 +536,7 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   shuffled once, CR 701.24c, 701.24d), `ShuffleTargetPermanentIntoLibraryEffect.of(subject)`, `ReturnChosenPermanentsToHandEffect`,
   `ExileChosenPermanentsEffect`, `ExileCardFromHandEffect`, `ExileCardsWithSameNameEffect`, `ExileCardAtRandomEffect` / 
   `ExileCardsFromTopUntilEffect` (`.withSource()`, CR 607.2a), `ExileTargetPermanentEffect` (`.withSource([link])`,
-  `.imprintedOnSource()`), `ExileGraveyardCardsEffect.cards(...)` (`.imprintingOnSource()`),
+  `.imprintedOnSource()`), `ExileCardsEffect.cards(...)` (`.imprintingOnSource()`),
   `ExileTargetSpellEffect` (`.triggeringSpellWithSource()`), `ExileTopCardOfOwnLibraryEffect.exiledFaceDown()`, `RevealCardsFromTopUntilEffect`,
   `RevealCardsFromHandEffect`, `RevealTopCardOfLibraryEffect` (shown to every player, CR 701.20a), `DiscardCardsEffect`,
   `DiscardEffect.matching` / `.eachEvaluatedFor`, `DiscardHandEffectHandler.discardHand` (the one discard-hand primitive),
@@ -564,7 +564,9 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `PutCardsIntoLibraryEffect.onBottomInRandomOrder(revealedThisWay())`, entry 16 C9; `.play(cards)`, entry 16 C64: "you may play that
   card", a land in a library played as the caster's land play only on their turn with a land play left (CR 305.2a, 305.3), Djinn of
   Wishes = `RevealTopCardOfLibraryEffect` + `.play(revealedThisWay()).withoutPayingItsManaCost()` +
-  `ExileGraveyardCardsEffect.cards(revealedThisWay())`; `.castBy`; `.ifNotCast(X)`, entry 16 C10: "you may
+  `ExileCardsEffect.cards(revealedThisWay())`; `.castBy`; entry 16 C66: `.exilingInsteadOfGraveyard()` on a free cast of a card
+  in exile (CR 614.1a, Storm of Memories, Power Pack) and `.payingLifeEqualToManaValue()`, a card in exile cast now for life rather
+  than its mana cost (CR 118.9, 119.4, Bismuth Mindrender); `.ifNotCast(X)`, entry 16 C10: "you may
   cast it. If you don't, X" over an exiled card, offered for its mana cost (CR 601.2h, 608.2g), X put next when nothing was cast, a
   land, a decline, no legal target or an unpaid cost: `ExileTopCardOfOwnLibraryEffect.of(p)` + `.of(cardsThisWay(EXILE)).ifNotCast(X)`,
   Chandra, Torch of Defiance and Vaan, Street Thief; `ExileResolutionCastSupport` answers it; entry 16 C17: any cast records CAST,

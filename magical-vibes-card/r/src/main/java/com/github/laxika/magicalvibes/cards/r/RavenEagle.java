@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -31,7 +31,7 @@ public class RavenEagle extends Card {
 
     private static CardEffect exileAndInvestigate() {
         return SequenceEffect.of(
-                ExileGraveyardCardsEffect.upToOneTargetFromAnyGraveyard(),
+                ExileCardsEffect.upToOneTargetFromAnyGraveyard(),
                 new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE, new CardTypePredicate(CardType.CREATURE)),
                         CreateTokenEffect.ofClueToken(1).withInvestigate(false)));
     }

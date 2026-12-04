@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -23,7 +23,7 @@ public class RestInPeace extends Card {
 
     public RestInPeace() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new ExileGraveyardCardsEffect(GraveyardExileScope.ALL_PLAYERS));
+                new ExileCardsEffect(GraveyardExileScope.ALL_PLAYERS));
         addStaticEffect(GraveyardExileReplacementEffect.cardsAndTokens(GraveyardExileReplacementEffect.Graveyards.ANY));
     }
 }

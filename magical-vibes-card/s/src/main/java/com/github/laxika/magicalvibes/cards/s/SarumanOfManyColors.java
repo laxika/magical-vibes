@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -38,7 +38,7 @@ public class SarumanOfManyColors extends Card {
                 new MillEffect(2, Subjects.eachOpponent()),
                 new ConditionalEffect(HappenedThisWay.atLeast(StepKind.MILL, 1),
                         new QueueReflexiveAbilityEffect(SequenceEffect.of(
-                                ExileGraveyardCardsEffect.oneTargetFromOpponentGraveyard(new CardAllOfPredicate(
+                                ExileCardsEffect.oneTargetFromOpponentGraveyard(new CardAllOfPredicate(
                                         List.of(noncreatureSpell, new CardManaValueAtMostEventValuePredicate()))),
                                 CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))))));
     }

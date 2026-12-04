@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.DemonstrateEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -27,7 +27,7 @@ public class CreativeTechnique extends Card {
         addSpellEffect(SequenceEffect.of(
                 new ShuffleLibraryEffect(false),
                 new RevealCardsFromTopUntilEffect(nonland),
-                ExileGraveyardCardsEffect.cards(Subjects.revealedThisWay(nonland)),
+                ExileCardsEffect.cards(Subjects.revealedThisWay(nonland)),
                 PutCardsIntoLibraryEffect.onBottomInRandomOrder(Subjects.restRevealedThisWay(nonland)),
                 CastCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).withoutPayingItsManaCost()));
         addTrigger(Triggers.youCastThisSpell(),

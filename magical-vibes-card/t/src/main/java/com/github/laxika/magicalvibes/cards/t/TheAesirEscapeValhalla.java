@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.TotalManaValueOfCardsExiledWithSource;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutAllCardsExiledWithSourceIntoOwnersHandsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -22,7 +22,7 @@ public class TheAesirEscapeValhalla extends Card {
 
     public TheAesirEscapeValhalla() {
         addTrigger(Triggers.chapter(1), SequenceEffect.of(
-                ExileGraveyardCardsEffect.fromOwnGraveyardWithSource(1, new CardIsPermanentPredicate()),
+                ExileCardsEffect.fromOwnGraveyardWithSource(1, new CardIsPermanentPredicate()),
                 new GainLifeEffect(AmountThisWay.exiledManaValue())));
 
         addTrigger(Triggers.chapter(2), new PutCountersEffect(

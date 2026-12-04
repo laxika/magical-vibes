@@ -32,7 +32,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenThenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
@@ -118,7 +118,7 @@ class ReflexiveRouteRecordTest extends BaseCardTest {
         QUEUE_REFLEXIVE(QueueReflexiveAbilityEffect::new),
         REMOVE_COUNTER(effect -> SequenceEffect.of(RemoveCountersEffect.fromSelf(CounterType.PLUS_ONE_PLUS_ONE, 1),
                 new ConditionalEffect(HappenedThisWay.removedCounters(), new QueueReflexiveAbilityEffect(effect)))),
-        EXILE_GRAVEYARD_CARDS(effect -> SequenceEffect.of(ExileGraveyardCardsEffect.fromOwnGraveyard(2, null),
+        EXILE_GRAVEYARD_CARDS(effect -> SequenceEffect.of(ExileCardsEffect.fromOwnGraveyard(2, null),
                 new ConditionalEffect(HappenedThisWay.atLeast(StepKind.EXILE, 2), new QueueReflexiveAbilityEffect(effect)))),
         DRAW_THEN(effect -> SequenceEffect.of(new DrawCardEffect(1),
                 new ConditionalEffect(HappenedThisWay.drew(), new QueueReflexiveAbilityEffect(effect)))),
@@ -138,7 +138,7 @@ class ReflexiveRouteRecordTest extends BaseCardTest {
         CREATE_TOKEN_ABOUT_THAT_TOKEN(effect -> CreateTokenThenEffect.aboutThatToken(
                 CreateTokenEffect.ofTreasureToken(1), effect)),
         EXILE_OWN_GRAVEYARD_CARD(effect -> new MayEffect(SequenceEffect.of(
-                ExileGraveyardCardsEffect.fromOwnGraveyard(1, new CardTypePredicate(CardType.CREATURE)),
+                ExileCardsEffect.fromOwnGraveyard(1, new CardTypePredicate(CardType.CREATURE)),
                 new ConditionalEffect(HappenedThisWay.exiled(), new QueueReflexiveAbilityEffect(effect))),
                 "Exile a creature card?")),
         MAY_THEN(effect -> new MayEffect(new QueueReflexiveAbilityEffect(effect), "Do it?")),

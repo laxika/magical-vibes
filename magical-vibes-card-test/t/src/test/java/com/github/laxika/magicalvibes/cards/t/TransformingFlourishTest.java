@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -22,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class TransformingFlourishTest extends BaseCardTest {
 
     @Test
+    @DisplayName("The destroyed creature's controller exiles until a nonland card and may cast it for free")
     void destroysOpponentCreatureAndOffersItsControllerAFreeCast() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Card land = new Forest();
@@ -53,6 +55,7 @@ class TransformingFlourishTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target an artifact or creature you control")
     void cannotTargetArtifactOrCreatureYouControl() {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new TransformingFlourish()));
@@ -64,6 +67,7 @@ class TransformingFlourishTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The demonstrate choice is made as its trigger resolves")
     void demonstrateDecisionIsMadeWhenItsTriggerResolves() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new TransformingFlourish()));
@@ -79,6 +83,7 @@ class TransformingFlourishTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The caster may choose a new target for their demonstrate copy")
     void demonstrateOffersNewTargetsForTheCastersCopy() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
@@ -96,6 +101,7 @@ class TransformingFlourishTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Demonstrate still copies the spell after the original is countered")
     void demonstrateStillCopiesTheSpellAfterTheOriginalIsCountered() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addToBattlefield(player1, new GrizzlyBears());
@@ -121,6 +127,7 @@ class TransformingFlourishTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Destroying a noncreature artifact works and a declined card stays exiled")
     void destroysANoncreatureArtifactAndLeavesTheDeclinedCardExiled() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SolRing());
         Card revealed = new GrizzlyBears();
@@ -142,6 +149,7 @@ class TransformingFlourishTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An all-land library is exiled whole and no cast is offered")
     void exilesTheEntireAllLandLibraryWithoutOfferingACast() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Card first = new Forest();
@@ -162,6 +170,7 @@ class TransformingFlourishTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A regenerated permanent isn't destroyed, so nothing is exiled or cast")
     void regenerationPreventsTheExileAndFreeCast() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         gd.addRegenerationShields(target.getId(), 1);

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -28,7 +28,7 @@ public class AegisSculptor extends Card {
                 new AllOf(List.of(new GraveyardCardThreshold(2, new CardTruePredicate()))),
                 new MayEffect(
                         SequenceEffect.of(
-                                new ExileGraveyardCardsEffect(2, GraveyardExileScope.OWN),
+                                new ExileCardsEffect(2, GraveyardExileScope.OWN),
                                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)),
                         "Exile two cards from your graveyard?")));
     }

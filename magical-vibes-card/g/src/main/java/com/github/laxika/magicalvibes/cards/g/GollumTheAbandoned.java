@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -26,7 +26,7 @@ public class GollumTheAbandoned extends Card {
         addStaticEffect(new CantBlockEffect());
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                ExileGraveyardCardsEffect.upToOneTargetFromOpponentGraveyard(),
+                ExileCardsEffect.upToOneTargetFromOpponentGraveyard(),
                 new LoseLifeEffect(2, Subjects.eachOpponent()));
 
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(

@@ -17,7 +17,8 @@ import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.SourceIsRenowned;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileRandomInstantOrSorceryFromGraveyardAndCastNextUpkeepEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -196,7 +197,8 @@ class CombatDamageCollectorAbilityStackObjectTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(divination));
         Card card = creature("Lucky Raider");
         card.addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                new ExileRandomInstantOrSorceryFromGraveyardAndCastNextUpkeepEffect(), new GainLifeEffect(1));
+                ExileCardsEffect.oneTargetFromControllerGraveyard(CardPredicateUtils.instantOrSorcery()).chosenAtRandom(),
+                new GainLifeEffect(1));
         attacking(card);
 
         dealCombatDamage();

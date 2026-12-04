@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscoverEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
@@ -50,7 +50,7 @@ public class QuintoriusKand extends Card {
                 false,
                 null,
                 List.of(
-                        ExileGraveyardCardsEffect.targetedFromControllerGraveyardMayPlayThisTurn(),
+                        ExileCardsEffect.targetedFromControllerGraveyardMayPlayThisTurn(),
                         new AwardManaEffect(ManaColor.RED, new EventValue())
                 ),
                 "-6: Exile any number of target cards from your graveyard. Add {R} for each card exiled this way. You may play those cards this turn.",

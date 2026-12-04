@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 public class HonorTheFallen extends Card {
 
     public HonorTheFallen() {
-        addSpellEffect(new ExileGraveyardCardsEffect(
+        addSpellEffect(new ExileCardsEffect(
                 0, GraveyardExileScope.ALL_PLAYERS, new CardTypePredicate(CardType.CREATURE)));
         addSpellEffect(new GainLifeEffect(new Scaled(new EventValue(), 1)));
     }

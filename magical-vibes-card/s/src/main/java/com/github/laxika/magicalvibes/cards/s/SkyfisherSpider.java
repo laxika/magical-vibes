@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -45,7 +45,7 @@ public class SkyfisherSpider extends Card {
                 SequenceEffect.of(
                         new GainLifeEffect(new CardsInGraveyard(
                                 new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER)),
-                        ExileGraveyardCardsEffect.cards(Subjects.inYourGraveyard(Subjects.sourceCard()))),
+                        ExileCardsEffect.cards(Subjects.inYourGraveyard(Subjects.sourceCard()))),
                 "Gain life and exile Skyfisher Spider from your graveyard?"));
     }
 }

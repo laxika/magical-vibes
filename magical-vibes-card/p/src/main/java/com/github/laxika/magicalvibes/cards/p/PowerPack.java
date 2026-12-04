@@ -2,7 +2,14 @@ package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ExileRandomInstantOrSorceryFromGraveyardAndCastNextUpkeepEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "MSC", collectorNumber = "90")
@@ -10,7 +17,12 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class PowerPack extends Card {
 
     public PowerPack() {
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                new ExileRandomInstantOrSorceryFromGraveyardAndCastNextUpkeepEffect());
+        addTrigger(Triggers.dealsCombatDamageToPlayer(), SequenceEffect.of(
+                ExileCardsEffect.oneTargetFromControllerGraveyard(CardPredicateUtils.instantOrSorcery())
+                        .chosenAtRandom(),
+                RegisterDelayedStepTriggerEffect.aboutExiled(Triggers.upkeep(ActivePlayer.YOU),
+                        CastCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE))
+                                .withoutPayingItsManaCost()
+                                .exilingInsteadOfGraveyard())));
     }
 }

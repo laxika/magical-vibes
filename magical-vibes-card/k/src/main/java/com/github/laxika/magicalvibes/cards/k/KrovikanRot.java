@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
@@ -34,7 +34,7 @@ public class KrovikanRot extends Card {
         addTrigger(new TriggerCondition(Triggers.creatureDies(ObjectRelation.YOU_OWN),
                 AbilityZones.GRAVEYARD), TriggerOptions.DEFAULT,
                 UnlessPaysEffect.youMayPay("{1}{B}{B}", new PutCardsIntoHandEffect(Subjects.sourceCard()))
-                        .ifNotPaid(ExileGraveyardCardsEffect.cards(Subjects.sourceCard()))
+                        .ifNotPaid(ExileCardsEffect.cards(Subjects.sourceCard()))
                         .withPrompt("Pay {1}{B}{B} to return Krovikan Rot from your graveyard to your hand?"));
     }
 }

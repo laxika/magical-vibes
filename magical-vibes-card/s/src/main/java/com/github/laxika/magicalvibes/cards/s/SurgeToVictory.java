@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.TargetCardsManaValueSum;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -31,7 +31,7 @@ public class SurgeToVictory extends Card {
         target(new GraveyardCardPredicateTargetFilter(
                 instantOrSorcery, GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
                 .addSpellEffect(
-                        ExileGraveyardCardsEffect.oneTargetFromControllerGraveyardWithSource(instantOrSorcery)
+                        ExileCardsEffect.oneTargetFromControllerGraveyardWithSource(instantOrSorcery)
                                 .imprintingOnSource())
                 .addSpellEffect(BoostEffect.creaturesYouControl(new TargetCardsManaValueSum(), new Fixed(0)))
                 .addSpellEffect(new RegisterGlobalTriggeredAbilityEffect(

@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Min;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
@@ -35,7 +35,7 @@ public class KayaOrzhovUsurper extends Card {
     public KayaOrzhovUsurper() {
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new ExileGraveyardCardsEffect(2, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
+                List.of(new ExileCardsEffect(2, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
                                 null, false, false, false, new CardTypePredicate(CardType.CREATURE),
                                 false, true, false, false),
                         new GainLifeEffect(new Scaled(new Min(new EventValue(), new Fixed(1)), 2))),

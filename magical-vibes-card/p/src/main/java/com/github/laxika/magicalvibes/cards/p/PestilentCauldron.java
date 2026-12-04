@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -50,7 +50,7 @@ public class PestilentCauldron extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{4}",
-                List.of(ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(4, null, false),
+                List.of(ExileCardsEffect.exactTargetedFromAnyGraveyard(4, null, false),
                         new DrawCardEffect()),
                 "{4}, {T}: Exile four target cards from a single graveyard. Draw a card.",
                 List.of(graveyardCardTarget(), graveyardCardTarget(), graveyardCardTarget(), graveyardCardTarget()),

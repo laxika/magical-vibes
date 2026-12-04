@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -34,7 +34,7 @@ public class MaskedVandal extends Card {
                         new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()))),
                 "Target must be an artifact or enchantment an opponent controls"))
                 .addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(SequenceEffect.of(
-                        ExileGraveyardCardsEffect.fromOwnGraveyard(1, new CardTypePredicate(CardType.CREATURE)),
+                        ExileCardsEffect.fromOwnGraveyard(1, new CardTypePredicate(CardType.CREATURE)),
                         new ConditionalEffect(HappenedThisWay.exiled(), new ExileTargetPermanentEffect())),
                         "Exile a creature card from your graveyard?"));
     }

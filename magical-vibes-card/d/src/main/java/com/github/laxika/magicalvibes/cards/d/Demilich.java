@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.SpellsCastThisTurn;
 import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnColoredCastCostEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -37,7 +37,7 @@ public class Demilich extends Card {
         target(new GraveyardCardPredicateTargetFilter(instantOrSorcery, ownGraveyard), 0, 1)
                 .addTrigger(Triggers.attacks(),
                         SequenceEffect.of(
-                                ExileGraveyardCardsEffect.upToOneTargetFromControllerGraveyard(instantOrSorcery),
+                                ExileCardsEffect.upToOneTargetFromControllerGraveyard(instantOrSorcery),
                                 CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).payingItsCosts()));
         addCastingCost(new ExileCardsFromGraveyardCost(4, null, instantOrSorcery, true));
         addCastingOption(new GraveyardCast());

@@ -21,7 +21,7 @@ import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 
 
 public class KirinTouchedOrochi extends Card {
@@ -33,11 +33,11 @@ public class KirinTouchedOrochi extends Card {
                 new PermanentIsCreaturePredicate(),
                 new PermanentControlledBySourceControllerPredicate()));
         CardEffect creatureCardMode = SequenceEffect.of(
-                ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(
+                ExileCardsEffect.exactTargetedFromAnyGraveyard(
                         1, new CardTypePredicate(CardType.CREATURE), false),
                 new ConditionalEffect(HappenedThisWay.exiled(), new QueueReflexiveAbilityEffect(spiritToken)));
         CardEffect noncreatureCardMode = SequenceEffect.of(
-                ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(
+                ExileCardsEffect.exactTargetedFromAnyGraveyard(
                         1, new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)), false),
                 new ConditionalEffect(HappenedThisWay.exiled(), new QueueReflexiveAbilityEffect(
                         PutCountersEffect.withTargetRestriction(

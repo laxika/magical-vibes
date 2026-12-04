@@ -888,23 +888,12 @@ public class PlayerInteractionSupport {
     }
 
     /**
-     * As {@link #beginRevealCardsChooseDiscard(GameData, StackEntry, int, int)}, but the
-     * controller's pick goes to {@code destination} â€” {@code EXILE} exiles it from the target's hand
-     * instead of discarding it (no card uses it since entry 16 C65; a reveal-then-exile is
-     * {@code ChooseCardEffect} + {@code RevealCardsFromHandEffect} + {@code ExileGraveyardCardsEffect.cards}).
+     * As {@link #beginRevealCardsChooseDiscard(GameData, StackEntry, int, int)}, but the controller's pick goes to
+     * {@code destination}: {@code KEEP_IN_HAND} leaves it in the target's hand and offers it for a free cast
+     * (Extract Brain).
      */
     public void beginRevealCardsChooseDiscard(GameData gameData, StackEntry entry, int revealCount, int discardCount,
                                               HandChoiceDestination destination) {
-        beginRevealCardsChooseDiscard(gameData, entry, revealCount, discardCount, destination, null);
-    }
-
-    /**
-     * Begins the reveal-and-choose flow while preserving a source permanent for a source-linked
-     * exile destination.
-     */
-    public void beginRevealCardsChooseDiscard(GameData gameData, StackEntry entry, int revealCount, int discardCount,
-                                              HandChoiceDestination destination, UUID sourcePermanentId) {
-
         UUID targetPlayerId = entry.getTargetId();
         UUID controllerId = entry.getControllerId();
         List<Card> hand = gameData.playerHands.get(targetPlayerId);
@@ -930,7 +919,7 @@ public class PlayerInteractionSupport {
             // Whole hand is revealed â€” no choice for the target player.
             List<UUID> revealedCardIds = hand.stream().map(Card::getId).toList();
             beginRevealCardsDiscardStage(gameData, targetPlayerId, controllerId, revealedCardIds, discardCount,
-                    destination, sourcePermanentId);
+                    destination);
             return;
         }
 
@@ -943,7 +932,7 @@ public class PlayerInteractionSupport {
         // sibling â€” carried forward once the reveal picks complete (see the discard-stage begin).
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.RevealCardsDiscardChoice(
                 targetPlayerId, targetPlayerId, controllerId, true, validIndices, revealCount,
-                new ArrayList<>(), discardCount, destination, sourcePermanentId));
+                new ArrayList<>(), discardCount, destination));
 
         log.info("Game {} - {} choosing {} cards to reveal for reveal-and-discard",
                 gameData.id, targetName, revealCount);
@@ -957,15 +946,6 @@ public class PlayerInteractionSupport {
     public boolean beginRevealCardsDiscardStage(GameData gameData, UUID targetPlayerId,
                                                 UUID controllerId, List<UUID> revealedCardIds, int discardCount,
                                                 HandChoiceDestination destination) {
-        return beginRevealCardsDiscardStage(gameData, targetPlayerId, controllerId, revealedCardIds, discardCount,
-                destination, null);
-    }
-
-    /** Begins the controller's pick while preserving a source permanent for source-linked exile. */
-    public boolean beginRevealCardsDiscardStage(GameData gameData, UUID targetPlayerId,
-                                                UUID controllerId, List<UUID> revealedCardIds, int discardCount,
-                                                HandChoiceDestination destination, UUID sourcePermanentId) {
-
         List<Card> hand = gameData.playerHands.get(targetPlayerId);
         String targetName = gameData.playerIdToName.get(targetPlayerId);
 
@@ -998,7 +978,7 @@ public class PlayerInteractionSupport {
         }
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.RevealCardsDiscardChoice(
                 controllerId, targetPlayerId, controllerId, false, validIndices, toDiscard,
-                new ArrayList<>(revealedCardIds), toDiscard, destination, sourcePermanentId));
+                new ArrayList<>(revealedCardIds), toDiscard, destination));
         return true;
     }
 
@@ -1011,24 +991,13 @@ public class PlayerInteractionSupport {
                                                          UUID controllerId, List<UUID> revealedCardIds,
                                                          int remainingDiscards, int discardCount,
                                                          HandChoiceDestination destination) {
-        beginRevealCardsDiscardStageContinuation(gameData, targetPlayerId, controllerId, revealedCardIds,
-                remainingDiscards, discardCount, destination, null);
-    }
-
-    /** Continues a multi-pick controller choice while preserving source-linked exile metadata. */
-    public void beginRevealCardsDiscardStageContinuation(GameData gameData, UUID targetPlayerId,
-                                                         UUID controllerId, List<UUID> revealedCardIds,
-                                                         int remainingDiscards, int discardCount,
-                                                         HandChoiceDestination destination,
-                                                         UUID sourcePermanentId) {
-
         List<Integer> validIndices = new ArrayList<>();
         for (int i = 0; i < revealedCardIds.size(); i++) {
             validIndices.add(i);
         }
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.RevealCardsDiscardChoice(
                 controllerId, targetPlayerId, controllerId, false, validIndices, remainingDiscards,
-                new ArrayList<>(revealedCardIds), discardCount, destination, sourcePermanentId));
+                new ArrayList<>(revealedCardIds), discardCount, destination));
     }
 
     public boolean sharesCardType(List<Card> cards) {

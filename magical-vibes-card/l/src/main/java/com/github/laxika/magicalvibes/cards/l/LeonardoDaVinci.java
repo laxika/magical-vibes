@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.SetAllOwnCreaturesBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -64,7 +64,7 @@ public class LeonardoDaVinci extends Card {
                                 new ConditionalEffect(
                                         HappenedThisWay.toACard(StepKind.DISCARD, new CardTypePredicate(CardType.ARTIFACT)),
                                         SequenceEffect.of(
-                                                ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.DISCARD)),
+                                                ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.DISCARD)),
                                                 CreateTokenCopyOfCardEffect.of(
                                                         Subjects.cardsThisWay(StepKind.EXILE), thopterCopy))))),
                 "{2}{U}, {T}: Draw a card, then discard a card. If the discarded card was an artifact card, "

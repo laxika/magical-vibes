@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCreaturesInsteadOfDyingThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 @CardRegistration(set = "RNA", collectorNumber = "70")
@@ -13,7 +13,7 @@ public class CryOfTheCarnarium extends Card {
 
     public CryOfTheCarnarium() {
         addSpellEffect(BoostEffect.allCreatures(-2, -2));
-        addSpellEffect(ExileGraveyardCardsEffect.allPlayersMatchingFromBattlefieldThisTurn(
+        addSpellEffect(ExileCardsEffect.allPlayersMatchingFromBattlefieldThisTurn(
                 new CardTypePredicate(CardType.CREATURE)));
         addSpellEffect(new ExileCreaturesInsteadOfDyingThisTurnEffect());
     }

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.ClearChosenColorEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerAndPermanentsHexproofFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.MakeCreatureBlockableOnlyByFilterThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -22,8 +22,8 @@ import java.util.List;
 public class SungoldSentinel extends Card {
 
     public SungoldSentinel() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), ExileGraveyardCardsEffect.upToOneTargetFromAnyGraveyard());
-        addTrigger(Triggers.attacks(), ExileGraveyardCardsEffect.upToOneTargetFromAnyGraveyard());
+        addTrigger(Triggers.enters(ObjectRelation.THIS), ExileCardsEffect.upToOneTargetFromAnyGraveyard());
+        addTrigger(Triggers.attacks(), ExileCardsEffect.upToOneTargetFromAnyGraveyard());
 
         addActivatedAbility(new ActivatedAbility(
                 false,

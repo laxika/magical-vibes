@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
@@ -38,6 +38,6 @@ public class VizkopaConfessor extends Card {
                         .by(Subjects.targetPlayerDeclaredElsewhere()),
                 RevealCardsFromHandEffect.cards(Subjects.targetPlayer(), Subjects.cardsThisWay(StepKind.CHOOSE)),
                 ChooseCardEffect.oneOf(Subjects.revealedThisWay(), "a revealed card to exile"),
-                ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE))));
+                ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE))));
     }
 }

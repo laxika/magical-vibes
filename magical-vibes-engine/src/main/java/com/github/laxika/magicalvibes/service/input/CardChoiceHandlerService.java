@@ -2132,13 +2132,11 @@ public class CardChoiceHandlerService {
                 newValid.remove(Integer.valueOf(cardIndex));
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.RevealCardsDiscardChoice(
                         choice.decidingPlayerId(), targetPlayerId, choice.controllerId(), true,
-                        newValid, remaining, revealed, choice.discardCount(), choice.destination(),
-                        choice.sourcePermanentId()));
+                        newValid, remaining, revealed, choice.discardCount(), choice.destination()));
             } else {
                 gameData.interaction.clearAwaitingInput();
                 boolean hasChoice = playerInteractionSupport.beginRevealCardsDiscardStage(gameData, targetPlayerId,
-                        choice.controllerId(), revealed, choice.discardCount(), choice.destination(),
-                        choice.sourcePermanentId());
+                        choice.controllerId(), revealed, choice.discardCount(), choice.destination());
                 if (!hasChoice) {
                     if (gameData.pendingEffectResolutionEntry != null) {
                         effectResolutionService.resolveEffectsFrom(gameData,
@@ -2172,7 +2170,7 @@ public class CardChoiceHandlerService {
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.RevealCardsDiscardChoice(
                     choice.controllerId(), targetPlayerId, choice.controllerId(), false, validIndices,
                     remainingDiscards, remainingRevealed, choice.discardCount(), choice.destination(),
-                    choice.sourcePermanentId(), chosenIds));
+                    chosenIds));
             return;
         }
 
@@ -2185,7 +2183,7 @@ public class CardChoiceHandlerService {
         if (remainingDiscards > 0 && !remainingRevealed.isEmpty()) {
             playerInteractionSupport.beginRevealCardsDiscardStageContinuation(gameData, targetPlayerId,
                     choice.controllerId(), remainingRevealed, remainingDiscards, choice.discardCount(),
-                    choice.destination(), choice.sourcePermanentId());
+                    choice.destination());
             return;
         }
 
@@ -2203,8 +2201,7 @@ public class CardChoiceHandlerService {
 
     /**
      * Applies one card the controller picked in the discard stage of a reveal-and-discard choice.
-     * A KEEP_IN_HAND pick offers a free cast and leaves the card in hand; otherwise the card is
-     * removed from the target's hand, exiled or discarded.
+     * A KEEP_IN_HAND pick offers a free cast and leaves the card in hand; otherwise the target discards it.
      */
     private void applyRevealedDiscardChoice(GameData gameData, Player player,
                                             PendingInteraction.RevealCardsDiscardChoice choice, UUID cardId) {
@@ -2235,16 +2232,7 @@ public class CardChoiceHandlerService {
         targetHand.remove(handIndex);
         String controllerName = player.getUsername();
 
-        if (choice.destination() == HandChoiceDestination.EXILE) {
-            if (choice.sourcePermanentId() != null) {
-                exileService.exileCard(gameData, targetPlayerId, card, choice.sourcePermanentId());
-            } else {
-                exileService.exileCard(gameData, targetPlayerId, card);
-            }
-            gameLogService.append(gameData, GameLog.textCardText(
-                    controllerName + " chooses ", card, " and exiles it from " + targetName + "'s hand."));
-            log.info("Game {} - {} exiles {} from {}'s hand", gameData.id, controllerName, card.getName(), targetName);
-        } else if (hasEnterBattlefieldOnDiscardEffect(card) && gameData.discardCausedByOpponent) {
+        if (hasEnterBattlefieldOnDiscardEffect(card) && gameData.discardCausedByOpponent) {
             Permanent permanent = new Permanent(card);
             battlefieldEntryService.putPermanentOntoBattlefieldFromOpponentDiscard(
                     gameData, targetPlayerId, permanent);

@@ -34,7 +34,7 @@ import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetLibraryAction;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -152,7 +152,7 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
                 return;
             }
         }
-        if (leadingEffect instanceof ExileGraveyardCardsEffect ownExile
+        if (leadingEffect instanceof ExileCardsEffect ownExile
                 && ownExile.scope() == GraveyardExileScope.OWN
                 && !hasOwnGraveyardCardsToExile(gameData, entry, ownExile)) {
             // "You may exile [N] cards from your graveyard": with fewer such cards there is no choice to offer, so
@@ -502,7 +502,7 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
         return Math.max(1, amount);
     }
 
-    private boolean hasOwnGraveyardCardsToExile(GameData gameData, StackEntry entry, ExileGraveyardCardsEffect exile) {
+    private boolean hasOwnGraveyardCardsToExile(GameData gameData, StackEntry entry, ExileCardsEffect exile) {
         UUID sourceCardId = entry.getCard() == null ? null : entry.getCard().getId();
         return gameData.playerGraveyards.getOrDefault(entry.getControllerId(), List.of()).stream()
                 .filter(card -> exile.filter() == null || predicateEvaluationService.matchesCardPredicate(

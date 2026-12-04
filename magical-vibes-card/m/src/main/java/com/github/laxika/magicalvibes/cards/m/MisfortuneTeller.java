@@ -15,7 +15,7 @@ import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -33,7 +33,7 @@ public class MisfortuneTeller extends Card {
         var land = new CardTypePredicate(CardType.LAND);
         // "If it was a creature card, ... If it was a land card, ... Otherwise, ...": a creature land card makes both.
         var exileEffect = SequenceEffect.of(
-                ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
+                ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
                 new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE, creature), rogueToken),
                 new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE, land),
                         CreateTokenEffect.ofTreasureToken(1)),

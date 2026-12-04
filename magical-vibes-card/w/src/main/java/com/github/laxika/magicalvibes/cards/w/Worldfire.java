@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPlayerHandEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.SetLifeTotalEffect;
@@ -18,7 +18,7 @@ public class Worldfire extends Card {
         // Each player's life total becomes 1.
         addSpellEffect(ExileTargetPermanentEffect.all(new PermanentTruePredicate()));
         addSpellEffect(ExileTargetPlayerHandEffect.handsOf(Subjects.eachPlayer()));
-        addSpellEffect(new ExileGraveyardCardsEffect(GraveyardExileScope.ALL_PLAYERS));
+        addSpellEffect(new ExileCardsEffect(GraveyardExileScope.ALL_PLAYERS));
         addSpellEffect(new SetLifeTotalEffect(1, Subjects.eachPlayer()));
     }
 }

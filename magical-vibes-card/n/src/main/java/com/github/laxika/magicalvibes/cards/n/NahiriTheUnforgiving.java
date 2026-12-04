@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetCreatureMustAttackPlayerUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -49,7 +49,7 @@ public class NahiriTheUnforgiving extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 0,
-                List.of(ExileGraveyardCardsEffect.oneTargetFromControllerGraveyard(GRAVEYARD_TARGET),
+                List.of(ExileCardsEffect.oneTargetFromControllerGraveyard(GRAVEYARD_TARGET),
                         CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
                                 new CreateTokenCopyOfTargetPermanentEffect(true, true))),
                 "0: Exile target creature or Equipment card with mana value less than Nahiri's loyalty "

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilitiesOfCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -18,10 +18,10 @@ public class HazelsBrewmaster extends Card {
 
     public HazelsBrewmaster() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                ExileGraveyardCardsEffect.upToOneTargetFromAnyGraveyardWithSource(),
+                ExileCardsEffect.upToOneTargetFromAnyGraveyardWithSource(),
                 CreateTokenEffect.ofFoodToken(1));
         addTrigger(Triggers.attacks(),
-                ExileGraveyardCardsEffect.upToOneTargetFromAnyGraveyardWithSource(),
+                ExileCardsEffect.upToOneTargetFromAnyGraveyardWithSource(),
                 CreateTokenEffect.ofFoodToken(1));
         addStaticEffect(new GrantActivatedAbilitiesOfCardsExiledWithSourceEffect(
                 CardType.CREATURE, Subjects.permanentsYouControl(),

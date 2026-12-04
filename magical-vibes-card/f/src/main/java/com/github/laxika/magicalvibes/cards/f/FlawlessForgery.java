@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.condition.CasualtyCostPaid;
 import com.github.laxika.magicalvibes.model.effect.CasualtyCost;
 import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -34,7 +34,7 @@ public class FlawlessForgery extends Card {
                 new CopyTriggeringSpellEffect());
         addCastingCost(new CasualtyCost(3));
         target(new GraveyardCardPredicateTargetFilter(instantOrSorcery, opponentGraveyard));
-        addSpellEffect(ExileGraveyardCardsEffect.oneTargetFromOpponentGraveyard(instantOrSorcery));
+        addSpellEffect(ExileCardsEffect.oneTargetFromOpponentGraveyard(instantOrSorcery));
         addSpellEffect(CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)));
     }
 }

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -18,7 +18,7 @@ public class RotfeasterMaggot extends Card {
         // When this creature enters, exile target creature card from a graveyard. You gain life
         // equal to that card's toughness.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(
+                ExileCardsEffect.exactTargetedFromAnyGraveyard(
                         1, new CardTypePredicate(CardType.CREATURE), false),
                 new GainLifeEffect(AmountThisWay.exiledToughness()));
     }

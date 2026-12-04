@@ -20,7 +20,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayAdditionalLandsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -98,7 +98,7 @@ public class ImoenTricksterFriend extends Card {
         };
         // The specialized face's trigger wraps this in its "you may" (specializedFace).
         return SequenceEffect.of(
-                ExileGraveyardCardsEffect.fromOwnGraveyard(1, INSTANT_OR_SORCERY),
+                ExileCardsEffect.fromOwnGraveyard(1, INSTANT_OR_SORCERY),
                 new ConditionalEffect(HappenedThisWay.exiled(), effect));
     }
 

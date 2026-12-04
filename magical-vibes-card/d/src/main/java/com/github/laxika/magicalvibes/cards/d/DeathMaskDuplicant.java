@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainKeywordsOfCreatureCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -21,7 +21,7 @@ public class DeathMaskDuplicant extends Card {
                 false,
                 "{1}",
                 List.of(
-                        ExileGraveyardCardsEffect.oneTargetFromControllerGraveyardWithSource(
+                        ExileCardsEffect.oneTargetFromControllerGraveyardWithSource(
                                         new CardTypePredicate(CardType.CREATURE))
                                 .imprintingOnSource()),
                 "{1}: Exile target creature card from your graveyard."

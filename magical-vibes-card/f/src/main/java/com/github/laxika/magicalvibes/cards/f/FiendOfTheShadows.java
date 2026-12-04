@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -28,7 +28,7 @@ public class FiendOfTheShadows extends Card {
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
                 ChooseCardEffect.exactly(Subjects.cardsInHands(Subjects.triggeringPlayer(), null), 1, "a card to exile from your hand")
                         .by(Subjects.triggeringPlayer()),
-                ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)),
+                ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)),
                 AllowPlayCardsFromExileEffect.whileExiled(Subjects.cardsThisWay(StepKind.EXILE)));
 
         // Sacrifice a Human: Regenerate this creature.

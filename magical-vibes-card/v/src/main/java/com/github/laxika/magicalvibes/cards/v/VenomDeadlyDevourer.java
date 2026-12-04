@@ -15,7 +15,7 @@ import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 
 
@@ -33,7 +33,7 @@ public class VenomDeadlyDevourer extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{3}",
-                List.of(ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(
+                List.of(ExileCardsEffect.exactTargetedFromAnyGraveyard(
                                 1, new CardTypePredicate(CardType.CREATURE), true),
                         new ConditionalEffect(HappenedThisWay.exiled(),
                                 new QueueReflexiveAbilityEffect(counterEffect))),

@@ -3057,9 +3057,8 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * fixed revealed set shown to the controller and {@code validIndices} are the indices into that
      * set. Answers are {@link com.github.laxika.magicalvibes.model.effect.CardEffect}-agnostic
      * {@code CardIndexChosen} picks, dispatched by the deciding player. {@code destination} is
-     * {@code DISCARD} for the discard cards, or {@code EXILE} when the controller's pick is exiled
-     * from the target's hand instead (Vizkopa Confessor). {@code sourcePermanentId} tracks an exile
-     * with the permanent that caused the interaction when the effect needs source-linked behavior.
+     * {@code DISCARD} for the discard cards, or {@code KEEP_IN_HAND} when the controller's pick stays in
+     * the target's hand and is offered for a free cast (Extract Brain).
      * {@code chosenCardIds} holds the cards already picked by a multi-pick discard stage (Noggin
      * Whack): they stay in the target's hand until the last pick, then all leave together.
      */
@@ -3068,7 +3067,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                     int remainingCount, java.util.List<UUID> revealedCardIds,
                                     int discardCount,
                                     com.github.laxika.magicalvibes.model.effect.HandChoiceDestination destination,
-                                    UUID sourcePermanentId,
                                     java.util.List<UUID> chosenCardIds)
             implements PendingInteraction {
         // The decidingPlayerId component accessor doubles as the interface override.
@@ -3077,19 +3075,9 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                         boolean revealStage, java.util.List<Integer> validIndices,
                                         int remainingCount, java.util.List<UUID> revealedCardIds,
                                         int discardCount,
-                                        com.github.laxika.magicalvibes.model.effect.HandChoiceDestination destination,
-                                        UUID sourcePermanentId) {
-            this(decidingPlayerId, targetPlayerId, controllerId, revealStage, validIndices,
-                    remainingCount, revealedCardIds, discardCount, destination, sourcePermanentId, java.util.List.of());
-        }
-
-        public RevealCardsDiscardChoice(UUID decidingPlayerId, UUID targetPlayerId, UUID controllerId,
-                                        boolean revealStage, java.util.List<Integer> validIndices,
-                                        int remainingCount, java.util.List<UUID> revealedCardIds,
-                                        int discardCount,
                                         com.github.laxika.magicalvibes.model.effect.HandChoiceDestination destination) {
             this(decidingPlayerId, targetPlayerId, controllerId, revealStage, validIndices,
-                    remainingCount, revealedCardIds, discardCount, destination, null);
+                    remainingCount, revealedCardIds, discardCount, destination, java.util.List.of());
         }
 
         public RevealCardsDiscardChoice {

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DiscoverEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -23,7 +23,7 @@ public class DigsiteConservator extends Card {
                 null,
                 List.of(
                         new SacrificeSelfCost(),
-                        new ExileGraveyardCardsEffect(4, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
+                        new ExileCardsEffect(4, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
                                 null, false, false, false, null, false, true)
                 ),
                 "Sacrifice this creature: Exile up to four target cards from a single graveyard. Activate only as a sorcery.",

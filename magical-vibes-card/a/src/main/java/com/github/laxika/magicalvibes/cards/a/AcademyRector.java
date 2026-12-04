@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -24,7 +24,7 @@ public class AcademyRector extends Card {
         // resolution-time "you may" that gates the search, so both steps live inside one MayEffect.
         addTrigger(Triggers.dies(ObjectRelation.THIS), new ConditionalEffect(new SourceCardInGraveyard(), new MayEffect(
                 SequenceEffect.of(
-                        ExileGraveyardCardsEffect.cards(Subjects.sourceCard()),
+                        ExileCardsEffect.cards(Subjects.sourceCard()),
                         new SearchLibraryEffect(new CardTypePredicate(CardType.ENCHANTMENT),
                                 LibrarySearchDestination.BATTLEFIELD)),
                 "Exile Academy Rector to search your library for an enchantment?")));

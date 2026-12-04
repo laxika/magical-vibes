@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -24,7 +24,7 @@ public class LazavWearerOfFaces extends Card {
 
     public LazavWearerOfFaces() {
         addTrigger(Triggers.attacks(), SequenceEffect.of(
-                ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(1, null, true),
+                ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, true),
                 CreateTokenEffect.ofClueToken(1)));
         addTrigger(Triggers.sacrificed(new PermanentHasSubtypePredicate(CardSubtype.CLUE), ObjectRelation.YOU_CONTROL),
                 new MayEffect(

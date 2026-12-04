@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
@@ -31,6 +31,6 @@ public class DawnbringerCleric extends Card {
                                 "Target must be an enchantment")),
                 new ChooseOneEffect.ChooseOneOption(
                         "Gentle Repose — Exile target card from a graveyard.",
-                        ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(1, null, false))))));
+                        ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false))))));
     }
 }

@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseBasicLandTypeOnEnterEff
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyPermanentOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -215,7 +215,7 @@ class EtbTriggerServiceTest {
         Card creature = new Card();
         creature.setName("Graveyard Target Creature");
         creature.setType(CardType.CREATURE);
-        ExileGraveyardCardsEffect exile = ExileGraveyardCardsEffect.upToOneTargetFromOpponentGraveyard();
+        ExileCardsEffect exile = ExileCardsEffect.upToOneTargetFromOpponentGraveyard();
         LoseLifeEffect lifeLoss = new LoseLifeEffect(2, Subjects.eachOpponent());
         // One ability of two effects (CR 603.3): two addTrigger calls would be two abilities.
         creature.addTrigger(Triggers.enters(ObjectRelation.THIS), exile, lifeLoss);

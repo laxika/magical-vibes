@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -51,7 +51,7 @@ public class AniktheaHandOfErebos extends Card {
                 nonAuraEnchantment,
                 GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1);
         SequenceEffect copyEffect = SequenceEffect.of(
-                ExileGraveyardCardsEffect.upToOneTargetFromControllerGraveyard(nonAuraEnchantment),
+                ExileCardsEffect.upToOneTargetFromControllerGraveyard(nonAuraEnchantment),
                 CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
                         new CreateTokenCopyOfTargetPermanentEffect(List.of(CardSubtype.ZOMBIE),
                                 Set.of(CardType.CREATURE), 3, 3, Map.of(), false, false, false, false, false, false,

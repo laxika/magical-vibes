@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -33,7 +33,7 @@ public class CallousBloodmage extends Card {
                         List.of(new DrawCardEffect(1), new LoseLifeEffect(1))),
                 new ChooseOneEffect.ChooseOneOption(
                         "Exile target player's graveyard",
-                        new ExileGraveyardCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE))
+                        new ExileCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE))
         ))));
     }
 

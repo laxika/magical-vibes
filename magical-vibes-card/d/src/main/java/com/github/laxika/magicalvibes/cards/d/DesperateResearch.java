@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -19,6 +19,6 @@ public class DesperateResearch extends Card {
         addSpellEffect(ChooseCardNameAtResolutionEffect.otherThanABasicLand());
         addSpellEffect(RevealTopCardOfLibraryEffect.topCards(Subjects.you(), new Fixed(7)));
         addSpellEffect(new PutCardsIntoHandEffect(Subjects.revealedThisWay(named)));
-        addSpellEffect(ExileGraveyardCardsEffect.cards(Subjects.restRevealedThisWay(named)));
+        addSpellEffect(ExileCardsEffect.cards(Subjects.restRevealedThisWay(named)));
     }
 }

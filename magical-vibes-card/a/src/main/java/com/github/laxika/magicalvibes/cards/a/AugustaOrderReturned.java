@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -32,7 +32,7 @@ public class AugustaOrderReturned extends Card {
         addTrigger(Triggers.attacks(),
                 ChooseCardEffect.exactly(Subjects.cardsInGraveyards(Subjects.eachPlayer(), null), 1,
                         "a card to exile from your graveyard").eachChooses(Subjects.eachPlayer()),
-                ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)),
+                ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)),
                 new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE, nonland),
                         QueueReflexiveAbilityEffect.withEventValue(counters, AmountThisWay.exiledCards(nonland))));
     }

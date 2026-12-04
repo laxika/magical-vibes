@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
@@ -45,7 +45,7 @@ public class BreakExpectations extends Card {
                 .addSpellEffect(RevealCardsFromHandEffect.cards(Subjects.targetPlayer(), Subjects.cardsInHands(
                         Subjects.targetPlayerDeclaredElsewhere(), new CardMinManaValuePredicate(2))))
                 .addSpellEffect(ChooseCardEffect.oneOf(Subjects.revealedThisWay(), "a revealed card to exile"))
-                .addSpellEffect(ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)))
+                .addSpellEffect(ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)))
                 .addSpellEffect(new ConditionalEffect(HappenedThisWay.exiled(), new DraftCardFromSpellbookEffect(
                         SPELLBOOK, Subjects.targetPlayerDeclaredElsewhere(), true)));
     }

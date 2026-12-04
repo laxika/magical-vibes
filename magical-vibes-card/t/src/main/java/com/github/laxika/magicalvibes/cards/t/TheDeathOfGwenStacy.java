@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -36,7 +36,7 @@ public class TheDeathOfGwenStacy extends Card {
                         Subjects.playersThisWay(StepKind.DISCARD))));
 
         addTrigger(Triggers.chapter(3),
-                new ExileGraveyardCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE));
+                new ExileCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE));
         setSagaChapterTargetGroups(3, List.of(
                 new SagaChapterTargetGroup(
                         new PlayerPredicateTargetFilter(

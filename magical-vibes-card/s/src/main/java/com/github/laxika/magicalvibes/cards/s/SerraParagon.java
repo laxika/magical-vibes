@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityToCastSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayLandOrCastPermanentFromGraveyardOncePerTurnEffect;
@@ -30,7 +30,7 @@ public class SerraParagon extends Card {
                 new GrantTriggeredAbilityToCastSpellEffect(
                         new TriggeredAbility(Triggers.putIntoGraveyardFrom(Zone.BATTLEFIELD, ObjectRelation.THIS),
                         SequenceEffect.of(
-                                ExileGraveyardCardsEffect.cards(Subjects.sourceCard()),
+                                ExileCardsEffect.cards(Subjects.sourceCard()),
                                 new GainLifeEffect(2))))));
     }
 }

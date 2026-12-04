@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -18,7 +18,7 @@ public class CryptIncursion extends Card {
     public CryptIncursion() {
         // Exile all creature cards from target player's graveyard. You gain 3 life for each card
         // exiled this way — the exile effect records the count on the entry's event value.
-        addSpellEffect(new ExileGraveyardCardsEffect(
+        addSpellEffect(new ExileCardsEffect(
                 0, GraveyardExileScope.TARGET_PLAYER_ALL_MATCHING, new CardTypePredicate(CardType.CREATURE)));
         addSpellEffect(new GainLifeEffect(new Scaled(new EventValue(), 3)));
     }

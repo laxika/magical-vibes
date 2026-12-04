@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -33,7 +33,7 @@ public class TitaniasCommand extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "Exile target player's graveyard. You gain 1 life for each card exiled this way",
                         List.of(
-                                new ExileGraveyardCardsEffect(GraveyardExileScope.TARGET_PLAYER_ALL_MATCHING),
+                                new ExileCardsEffect(GraveyardExileScope.TARGET_PLAYER_ALL_MATCHING),
                                 new GainLifeEffect(new EventValue())
                         ),
                         new PlayerPredicateTargetFilter(

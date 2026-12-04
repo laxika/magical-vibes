@@ -51,7 +51,7 @@ import com.github.laxika.magicalvibes.model.effect.AggregateManaValueTargetEffec
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetedGraveyardCardsEffect;
@@ -442,7 +442,7 @@ public class TargetLegalityService {
             boolean zeroTargetsAllowed = effects.stream().anyMatch(effect ->
                     effect instanceof TargetedGraveyardCardsEffect targetCards && !targetCards.targetPlayer()
                             || effect instanceof ExileCardsFromGraveyardEffect
-                            || effect instanceof ExileGraveyardCardsEffect graveyardEffect
+                            || effect instanceof ExileCardsEffect graveyardEffect
                             && graveyardEffect.allowZeroTargets()
                             || effect instanceof ReturnTargetCardsFromGraveyardToHandEffect returnEffect
                             && returnEffect.minTargets() == 0
@@ -518,7 +518,7 @@ public class TargetLegalityService {
                 }
                 break;
             }
-            if (effect instanceof ExileGraveyardCardsEffect anyGraveyardEffect
+            if (effect instanceof ExileCardsEffect anyGraveyardEffect
                     && anyGraveyardEffect.scope() == GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD) {
                 // "Exile up to N target cards from a single graveyard" (Rag Dealer) — any player's
                 // graveyard, at most N distinct cards, and all of them in the same graveyard.
@@ -555,7 +555,7 @@ public class TargetLegalityService {
                 }
                 break;
             }
-            if (effect instanceof ExileGraveyardCardsEffect graveyardEffect
+            if (effect instanceof ExileCardsEffect graveyardEffect
                     && graveyardEffect.scope() == GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD) {
                 if ((!graveyardEffect.allowZeroTargets() || !targetCardIds.isEmpty())
                         && targetCardIds.size() != graveyardEffect.count()) {
@@ -582,7 +582,7 @@ public class TargetLegalityService {
                 }
                 break;
             }
-            if (effect instanceof ExileGraveyardCardsEffect graveyardEffect
+            if (effect instanceof ExileCardsEffect graveyardEffect
                     && graveyardEffect.scope() == GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD) {
                 if (targetCardIds.size() > graveyardEffect.count()) {
                     throw new IllegalStateException("Cannot target more than " + graveyardEffect.count() + " cards");
@@ -1238,7 +1238,7 @@ public class TargetLegalityService {
                 .anyMatch(effect -> effect.targetSpec().declaredTarget() != null
                         && !(effect instanceof ReturnCardFromGraveyardEffect returnEffect
                         && returnEffect.upTo())
-                        && !(effect instanceof ExileGraveyardCardsEffect exileEffect
+                        && !(effect instanceof ExileCardsEffect exileEffect
                         && exileEffect.allowZeroTargets()))
                 && !EffectResolution.needsDamageDistribution(abilityEffects);
         if (targetId == null && targetsSomething) {

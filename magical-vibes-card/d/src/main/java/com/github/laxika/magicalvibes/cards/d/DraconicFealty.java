@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.condition.BeholdCostPaid;
 import com.github.laxika.magicalvibes.model.effect.BeholdCost;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardGreatestManaValueCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -27,7 +27,7 @@ public class DraconicFealty extends Card {
                 new DiscardGreatestManaValueCardEffect(),
                 SequenceEffect.of(
                         new DiscardGreatestManaValueCardEffect(),
-                        new ExileGraveyardCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE)
+                        new ExileCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE)
                 )
         ));
     }

@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -116,7 +116,7 @@ class MayEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
     @DisplayName("Asks nothing for a graveyard-choosing effect whose choice took no card")
     void skipsGraveyardChoosingEffectWithoutChosenCards() {
         MayEffect mayEffect = new MayEffect(
-                new ExileGraveyardCardsEffect(1, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD), "Exile?");
+                new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD), "Exile?");
         // "That player" of a combat damage trigger is the entry's non-targeting referent, not a chosen card.
         StackEntry entry = createEntryWithTarget(createCard("Zombie Cannibal"), player1Id, List.of(mayEffect),
                 player2Id);
@@ -131,8 +131,8 @@ class MayEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
     @Test
     @DisplayName("Asks for a graveyard-choosing effect whose choice took a card")
     void asksForGraveyardChoosingEffectWithAChosenCard() {
-        ExileGraveyardCardsEffect exile =
-                new ExileGraveyardCardsEffect(1, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD);
+        ExileCardsEffect exile =
+                new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD);
         MayEffect mayEffect = new MayEffect(exile, "Exile?");
         StackEntry entry = createEntry(createCard("Zombie Cannibal"), player1Id, List.of(mayEffect));
         entry.setTargetCardIds(List.of(UUID.randomUUID()));

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEf
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -49,7 +49,7 @@ public class RiveteersCharm extends Card {
                                 .until(Duration.UNTIL_YOUR_NEXT_END_STEP)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Exile target player's graveyard",
-                        new ExileGraveyardCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE),
+                        new ExileCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE),
                         playerFilter)
         )));
     }

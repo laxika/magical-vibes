@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -28,7 +28,7 @@ public class BreakTies extends Card {
                         TargetFilters.enchantment()),
                 new ChooseOneEffect.ChooseOneOption(
                         "Exile target card from a graveyard",
-                        ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(1, null, false))
+                        ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false))
         )));
 
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(false, "{W}",

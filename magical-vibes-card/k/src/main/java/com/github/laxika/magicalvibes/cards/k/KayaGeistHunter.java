@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
@@ -57,7 +57,7 @@ public class KayaGeistHunter extends Card {
         addActivatedAbility(new ActivatedAbility(
                 -6,
                 List.of(
-                        new ExileGraveyardCardsEffect(GraveyardExileScope.ALL_PLAYERS),
+                        new ExileCardsEffect(GraveyardExileScope.ALL_PLAYERS),
                         new CreateTokenEffect(
                                 new EventValue(),
                                 "Spirit",

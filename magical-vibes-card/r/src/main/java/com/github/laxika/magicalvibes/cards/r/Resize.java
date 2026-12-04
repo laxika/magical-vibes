@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
@@ -22,7 +22,7 @@ public class Resize extends Card {
         addTrigger(new TriggerCondition(Triggers.creatureDies(ObjectRelation.YOU_OWN),
                 AbilityZones.GRAVEYARD), TriggerOptions.DEFAULT,
                 UnlessPaysEffect.youMayPay("{1}{G}", new PutCardsIntoHandEffect(Subjects.sourceCard()))
-                        .ifNotPaid(ExileGraveyardCardsEffect.cards(Subjects.sourceCard()))
+                        .ifNotPaid(ExileCardsEffect.cards(Subjects.sourceCard()))
                         .withPrompt("Pay {1}{G} to return Resize from your graveyard to your hand?"));
     }
 }

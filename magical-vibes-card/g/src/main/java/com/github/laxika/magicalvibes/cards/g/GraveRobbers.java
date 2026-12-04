@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import java.util.List;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 
 
@@ -17,7 +17,7 @@ public class GraveRobbers extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{B}",
-                List.of(ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(
+                List.of(ExileCardsEffect.exactTargetedFromAnyGraveyard(
                                 1, new CardTypePredicate(CardType.ARTIFACT), false),
                         new GainLifeEffect(2)),
                 "{B}, {T}: Exile target artifact card from a graveyard. You gain 2 life."));

@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -40,10 +40,10 @@ public class WasteManagement extends Card {
                 0, 2, 1, 1)
                 .addSpellEffect(new ConditionalReplacementEffect(
                         new Kicked(),
-                        new ExileGraveyardCardsEffect(
+                        new ExileCardsEffect(
                                 2, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
                                 null, false, false, false, creatureCard, false, true),
-                        new ExileGraveyardCardsEffect(
+                        new ExileCardsEffect(
                                 0, GraveyardExileScope.TARGET_PLAYER_ALL_MATCHING,
                                 null, false, false, false, creatureCard, false)));
 

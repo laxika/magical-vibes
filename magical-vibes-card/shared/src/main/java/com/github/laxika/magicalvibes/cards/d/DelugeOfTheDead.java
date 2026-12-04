@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -26,7 +26,7 @@ public class DelugeOfTheDead extends Card {
         // {2}{B}: Exile target card from a graveyard. If it was a creature card, create a 2/2
         // black Zombie creature token.
         addActivatedAbility(new ActivatedAbility(false, "{2}{B}",
-                List.of(ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
+                List.of(ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
                         new ConditionalEffect(
                                 HappenedThisWay.toACard(StepKind.EXILE, new CardTypePredicate(CardType.CREATURE)),
                                 CreateTokenEffect.blackZombie(1))),

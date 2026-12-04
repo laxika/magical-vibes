@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
@@ -24,7 +24,7 @@ public class SentinelTotem extends Card {
                 true,
                 null,
                 List.of(new ExileSelfCost(),
-                        new ExileGraveyardCardsEffect(GraveyardExileScope.ALL_PLAYERS)),
+                        new ExileCardsEffect(GraveyardExileScope.ALL_PLAYERS)),
                 "{T}, Exile Sentinel Totem: Exile all cards from all graveyards."
         ));
     }

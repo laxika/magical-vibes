@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.PhaseOutEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -48,7 +48,7 @@ public class UniteTheCoalition extends Card {
                         anyPlayer),
                 ChooseOneEffect.ChooseOneOption.withEffectFactory(
                         "Exile target player's graveyard",
-                        () -> new ExileGraveyardCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE),
+                        () -> new ExileCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE),
                         anyPlayer),
                 ChooseOneEffect.ChooseOneOption.withEffectFactory(
                         "Unite the Coalition deals 2 damage to any target",

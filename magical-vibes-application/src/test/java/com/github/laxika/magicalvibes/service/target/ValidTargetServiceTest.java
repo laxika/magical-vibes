@@ -24,7 +24,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyCreatureBlockingThisEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardWithConditionalBonusEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
@@ -2052,13 +2052,13 @@ class ValidTargetServiceTest {
                     ),
                     Arguments.of(
                             "ExileGraveyardCards(CREATURE) filters to creatures only",
-                            new ExileGraveyardCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
+                            new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
                                     new CardTypePredicate(CardType.CREATURE)),
                             Set.of("GY Creature")
                     ),
                     Arguments.of(
                             "ExileGraveyardCards(null) allows all card types",
-                            new ExileGraveyardCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD),
+                            new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD),
                             Set.of("GY Creature", "GY Instant", "GY Sorcery", "GY Artifact", "GY Enchantment", "GY Basic Land")
                     ),
                     Arguments.of(
@@ -2069,13 +2069,13 @@ class ValidTargetServiceTest {
                     ),
                     Arguments.of(
                             "An imprinting ExileGraveyardCards(ARTIFACT) filters to artifacts only",
-                            ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(
+                            ExileCardsEffect.exactTargetedFromAnyGraveyard(
                                     1, new CardTypePredicate(CardType.ARTIFACT), true).imprintingOnSource(),
                             Set.of("GY Artifact")
                     ),
                     Arguments.of(
                             "An imprinting ExileGraveyardCards reaches no opponent's graveyard when controller-scoped",
-                            ExileGraveyardCardsEffect.oneTargetFromControllerGraveyardWithSource(
+                            ExileCardsEffect.oneTargetFromControllerGraveyardWithSource(
                                     new CardTypePredicate(CardType.ARTIFACT)).imprintingOnSource(),
                             Set.of()
                     ),

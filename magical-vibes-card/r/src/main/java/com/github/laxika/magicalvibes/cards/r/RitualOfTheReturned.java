@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
@@ -19,7 +19,7 @@ public class RitualOfTheReturned extends Card {
     public RitualOfTheReturned() {
         // Exile target creature card from your graveyard. Create a black Zombie creature token.
         // Its power is equal to that card's power and its toughness is equal to that card's toughness.
-        addSpellEffect(ExileGraveyardCardsEffect.oneTargetFromControllerGraveyard(
+        addSpellEffect(ExileCardsEffect.oneTargetFromControllerGraveyard(
                 new CardTypePredicate(CardType.CREATURE)));
         addSpellEffect(new CreateTokenEffect("Zombie", AmountThisWay.exiledPower().keepingNegative(),
                 AmountThisWay.exiledToughness().keepingNegative(),

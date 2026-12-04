@@ -28,7 +28,7 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.VoteResult;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileUpToOneCardFromGraveyardEffect;
@@ -303,7 +303,7 @@ class StepResultsTest extends BaseCardTest {
             gd.playerGraveyards.get(player2.getId()).add(bears);
 
             StackEntry entry = resolveTargetingGraveyardCard(bears.getId(),
-                    ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
+                    ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
                     new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE, creatureCard), new GainLifeEffect(3)),
                     new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE, landCard), new GainLifeEffect(5)));
 
@@ -320,7 +320,7 @@ class StepResultsTest extends BaseCardTest {
             gd.playerGraveyards.get(player2.getId()).add(forest);
 
             resolveTargetingGraveyardCard(forest.getId(),
-                    ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
+                    ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
                     new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE, creatureCard), new GainLifeEffect(3)),
                     new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE, landCard), new GainLifeEffect(5)));
 
@@ -333,7 +333,7 @@ class StepResultsTest extends BaseCardTest {
             Card kavu = new GrizzlyBears();
             gd.playerGraveyards.get(player1.getId()).add(kavu);
 
-            StackEntry entry = resolveFor(kavu, ExileGraveyardCardsEffect.cards(Subjects.sourceCard()),
+            StackEntry entry = resolveFor(kavu, ExileCardsEffect.cards(Subjects.sourceCard()),
                     ifDone(StepKind.EXILE, new GainLifeEffect(2)));
 
             assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds()).containsExactly(kavu.getId());
@@ -345,7 +345,7 @@ class StepResultsTest extends BaseCardTest {
         void sourceCardGoneFromItsGraveyard() {
             Card kavu = new GrizzlyBears();
 
-            StackEntry entry = resolveFor(kavu, ExileGraveyardCardsEffect.cards(Subjects.sourceCard()),
+            StackEntry entry = resolveFor(kavu, ExileCardsEffect.cards(Subjects.sourceCard()),
                     ifDone(StepKind.EXILE, new GainLifeEffect(2)));
 
             assertThat(entry.getResolutionResults().outcome(StepKind.EXILE)).isEqualTo(StepOutcome.NONE);
@@ -478,7 +478,7 @@ class StepResultsTest extends BaseCardTest {
             harness.setGraveyard(player1, List.of(bears, forest, giant));
 
             StackEntry entry = resolve(player1, null, null,
-                    ExileGraveyardCardsEffect.fromOwnGraveyard(1, creatureCard),
+                    ExileCardsEffect.fromOwnGraveyard(1, creatureCard),
                     ifDone(StepKind.EXILE, new GainLifeEffect(1)));
 
             var choice = gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
@@ -536,14 +536,14 @@ class StepResultsTest extends BaseCardTest {
             harness.setGraveyard(player1, List.of(forest, bears));
 
             StackEntry entry = resolve(player1, null, null,
-                    ExileGraveyardCardsEffect.fromOwnGraveyard(1, creatureCard),
+                    ExileCardsEffect.fromOwnGraveyard(1, creatureCard),
                     ifDone(StepKind.EXILE, new GainLifeEffect(1)));
 
             assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds()).containsExactly(bears.getId());
             assertThat(gd.getLife(player1.getId())).isEqualTo(21);
 
             resolve(player1, null, null,
-                    ExileGraveyardCardsEffect.fromOwnGraveyard(1, creatureCard),
+                    ExileCardsEffect.fromOwnGraveyard(1, creatureCard),
                     ifDone(StepKind.EXILE, new GainLifeEffect(1)));
 
             assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(forest);
@@ -560,7 +560,7 @@ class StepResultsTest extends BaseCardTest {
             harness.setGraveyard(player1, List.of(first, forest, second, third));
 
             StackEntry entry = resolve(player1, null, null,
-                    ExileGraveyardCardsEffect.fromOwnGraveyard(2, creatureCard),
+                    ExileCardsEffect.fromOwnGraveyard(2, creatureCard),
                     new GainLifeEffect(new AmountThisWay(StepKind.EXILE), Subjects.you()));
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class).validIndices())

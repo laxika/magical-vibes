@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ForageEffect;
 import com.github.laxika.magicalvibes.model.effect.ForageTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
@@ -61,7 +61,7 @@ public class ForageEffectHandler implements NormalEffectHandlerBean {
 
         CardEffect forageTrigger = new ForageTriggerEffect();
         CardEffect exileCards = SequenceEffect.of(
-                new ExileGraveyardCardsEffect(3, GraveyardExileScope.OWN), forageTrigger);
+                new ExileCardsEffect(3, GraveyardExileScope.OWN), forageTrigger);
         CardEffect sacrificeFood = new SacrificePermanentThenEffect(
                 FOOD_FILTER, forageTrigger, "a Food", false, false);
 

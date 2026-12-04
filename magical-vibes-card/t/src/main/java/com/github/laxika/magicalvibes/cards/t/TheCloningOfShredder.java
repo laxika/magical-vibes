@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfExiledCreatureWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -26,7 +26,7 @@ public class TheCloningOfShredder extends Card {
                 CreateTokenCopyOfTargetPermanentEffect.nonLegendary(
                         List.of(CardSubtype.MUTANT), Set.of(), null, null, Map.of());
         addTrigger(Triggers.chapter(1), SequenceEffect.of(
-                ExileGraveyardCardsEffect.oneTargetFromControllerGraveyardWithSource(
+                ExileCardsEffect.oneTargetFromControllerGraveyardWithSource(
                         new CardTypePredicate(CardType.CREATURE)),
                 CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE), tokenCopyEffect)));
         addTrigger(Triggers.chapter(2),

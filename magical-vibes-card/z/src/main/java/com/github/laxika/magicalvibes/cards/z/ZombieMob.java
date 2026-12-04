@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -24,7 +24,7 @@ public class ZombieMob extends Card {
                 new CardsInGraveyard(new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER)));
 
         // When this creature enters, exile all creature cards from your graveyard.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new ExileGraveyardCardsEffect(
+        addTrigger(Triggers.enters(ObjectRelation.THIS), new ExileCardsEffect(
                 0, GraveyardExileScope.OWN_ALL_MATCHING, new CardTypePredicate(CardType.CREATURE)));
     }
 }

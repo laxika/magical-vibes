@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.SpellTarget;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardFromExileToHandEffect;
@@ -26,8 +26,8 @@ public class SentinelOfLostLore extends Card {
                 new ReturnTargetCardFromExileToHandEffect(new CardHasAdventurePredicate(), true);
         PutCardsIntoLibraryEffect putOnBottom = PutCardsIntoLibraryEffect.onBottom(
                 Subjects.targetExiledCard(new CardHasAdventurePredicate(), PlayerRelation.OPPONENT));
-        ExileGraveyardCardsEffect exileGraveyard =
-                new ExileGraveyardCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE);
+        ExileCardsEffect exileGraveyard =
+                new ExileCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE);
 
         SpellTarget returnTarget = target(1, 1);
         SpellTarget putOnBottomTarget = target(1, 1);

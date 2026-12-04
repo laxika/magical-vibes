@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
@@ -20,7 +20,7 @@ public class ScourTheDesert extends Card {
     public ScourTheDesert() {
         // Exile target creature card from your graveyard. Create X 1/1 white Bird creature
         // tokens with flying, where X is the exiled card's toughness.
-        addSpellEffect(ExileGraveyardCardsEffect.oneTargetFromControllerGraveyard(
+        addSpellEffect(ExileCardsEffect.oneTargetFromControllerGraveyard(
                 new CardTypePredicate(CardType.CREATURE)));
         addSpellEffect(new CreateTokenEffect("Bird", 1, 1, CardColor.WHITE,
                 List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of())

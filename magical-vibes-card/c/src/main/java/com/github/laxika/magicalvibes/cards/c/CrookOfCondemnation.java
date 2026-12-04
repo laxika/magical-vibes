@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 
@@ -17,7 +17,7 @@ public class CrookOfCondemnation extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{1}",
-                List.of(new ExileGraveyardCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD)),
+                List.of(new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD)),
                 "{1}, {T}: Exile target card from a graveyard."
         ));
 
@@ -27,7 +27,7 @@ public class CrookOfCondemnation extends Card {
                 "{1}",
                 List.of(
                         new ExileSelfCost(),
-                        new ExileGraveyardCardsEffect(GraveyardExileScope.ALL_PLAYERS)
+                        new ExileCardsEffect(GraveyardExileScope.ALL_PLAYERS)
                 ),
                 "{1}, Exile this artifact: Exile all graveyards."
         ));

@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithS
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemAsEntersEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardsToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -52,7 +52,7 @@ public class TibaltCosmicImpostor extends Card {
         addActivatedAbility(new ActivatedAbility(
                 -8,
                 List.of(
-                        new ExileGraveyardCardsEffect(0, GraveyardExileScope.ALL_PLAYERS, null, false,
+                        new ExileCardsEffect(0, GraveyardExileScope.ALL_PLAYERS, null, false,
                                 true, false, null, false, false),
                         new AwardManaEffect(ManaColor.RED, 3)
                 ),

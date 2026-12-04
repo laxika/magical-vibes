@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -29,7 +29,7 @@ public class ShadowsVerdict extends Card {
                 )),
                 new PermanentMaxManaValuePredicate(3)
         ))));
-        addSpellEffect(new ExileGraveyardCardsEffect(
+        addSpellEffect(new ExileCardsEffect(
                 0,
                 GraveyardExileScope.ALL_PLAYERS,
                 new CardAllOfPredicate(List.of(

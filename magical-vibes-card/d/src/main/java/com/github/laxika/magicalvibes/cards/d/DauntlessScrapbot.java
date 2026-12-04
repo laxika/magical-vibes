@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
@@ -37,7 +37,7 @@ public class DauntlessScrapbot extends Card {
 
     public DauntlessScrapbot() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new ExileGraveyardCardsEffect(GraveyardExileScope.ALL_OPPONENTS),
+                new ExileCardsEffect(GraveyardExileScope.ALL_OPPONENTS),
                 LANDER);
     }
 }

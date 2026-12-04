@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.GraveyardCardsCantBeTargetedEffect;
@@ -23,7 +23,7 @@ public class SilentGravestone extends Card {
                 "{4}",
                 List.of(
                         new ExileTargetPermanentEffect(Subjects.source()),
-                        new ExileGraveyardCardsEffect(GraveyardExileScope.ALL_PLAYERS),
+                        new ExileCardsEffect(GraveyardExileScope.ALL_PLAYERS),
                         new DrawCardEffect()
                 ),
                 "{4}, {T}: Exile this artifact and all cards from all graveyards. Draw a card."

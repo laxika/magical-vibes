@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -33,7 +33,7 @@ public class TerritorialKavu extends Card {
                                         new DrawCardEffect()))),
                 new ChooseOneEffect.ChooseOneOption(
                         "Exile up to one target card from a graveyard.",
-                        ExileGraveyardCardsEffect.upToOneTargetFromAnyGraveyard())
+                        ExileCardsEffect.upToOneTargetFromAnyGraveyard())
         ))));
     }
 }

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.EscalateCost;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
@@ -30,7 +30,7 @@ public class KayasGuile extends Card {
                                 Subjects.eachOpponent())),
                 new ChooseOneEffect.ChooseOneOption(
                         "Exile all opponents' graveyards",
-                        new ExileGraveyardCardsEffect(GraveyardExileScope.ALL_OPPONENTS)),
+                        new ExileCardsEffect(GraveyardExileScope.ALL_OPPONENTS)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 1/1 white and black Spirit creature token with flying",
                         new CreateTokenEffect(1, "Spirit", 1, 1, CardColor.WHITE,

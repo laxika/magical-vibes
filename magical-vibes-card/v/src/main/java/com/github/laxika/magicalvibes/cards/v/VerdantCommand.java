@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -52,7 +52,7 @@ public class VerdantCommand extends Card {
                         new CounterSpellEffect(), loyaltyAbility),
                 new ChooseOneEffect.ChooseOneOption(
                         "Exile target card from a graveyard",
-                        ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(1, null, false)),
+                        ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target player gains 3 life",
                         new GainLifeEffect(3, Subjects.targetPlayer()), anyPlayer)

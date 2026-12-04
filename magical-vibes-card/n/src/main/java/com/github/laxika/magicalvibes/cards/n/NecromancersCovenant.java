@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -37,7 +37,7 @@ public class NecromancersCovenant extends Card {
                 "Target must be a player"
         )).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 SequenceEffect.of(
-                        new ExileGraveyardCardsEffect(0, GraveyardExileScope.TARGET_PLAYER_ALL_MATCHING,
+                        new ExileCardsEffect(0, GraveyardExileScope.TARGET_PLAYER_ALL_MATCHING,
                                 new CardTypePredicate(CardType.CREATURE)),
                         new CreateTokenEffect(new AmountThisWay(StepKind.EXILE), "Zombie", 2, 2, CardColor.BLACK,
                                 List.of(CardSubtype.ZOMBIE), Set.of(), Set.of())));

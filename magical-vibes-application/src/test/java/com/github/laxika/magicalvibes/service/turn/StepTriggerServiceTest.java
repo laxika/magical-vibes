@@ -54,7 +54,7 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.DrawDuringEachOpponentsDrawStepEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.EarthbendTargetLandEffect;
@@ -1381,7 +1381,7 @@ class StepTriggerServiceTest {
             gd.turnNumber = 2;
             Card curseCard = createCardWithName("Curse of Oblivion");
             curseCard.addTrigger(Triggers.upkeep(ActivePlayer.ENCHANTED_PLAYER),
-                    new ExileGraveyardCardsEffect(2, GraveyardExileScope.TRIGGERING_PLAYER));
+                    new ExileCardsEffect(2, GraveyardExileScope.TRIGGERING_PLAYER));
             Permanent cursePerm = new Permanent(curseCard);
             cursePerm.setAttachedTo(player1Id); // Attached to active player
             gd.playerBattlefields.get(player2Id).add(cursePerm);
@@ -1391,7 +1391,7 @@ class StepTriggerServiceTest {
             assertThat(gd.stack).isNotEmpty();
             assertThat(gd.stack.getFirst().getDescription()).contains("Curse of Oblivion");
             assertThat(gd.stack.getFirst().getEffectsToResolve())
-                    .containsExactly(new ExileGraveyardCardsEffect(2, GraveyardExileScope.TRIGGERING_PLAYER));
+                    .containsExactly(new ExileCardsEffect(2, GraveyardExileScope.TRIGGERING_PLAYER));
             assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(player1Id);
         }
 
@@ -1401,7 +1401,7 @@ class StepTriggerServiceTest {
             gd.turnNumber = 2;
             Card curseCard = createCardWithName("Curse of Oblivion");
             curseCard.addTrigger(Triggers.upkeep(ActivePlayer.ENCHANTED_PLAYER),
-                    new ExileGraveyardCardsEffect(2, GraveyardExileScope.TRIGGERING_PLAYER));
+                    new ExileCardsEffect(2, GraveyardExileScope.TRIGGERING_PLAYER));
             Permanent cursePerm = new Permanent(curseCard);
             cursePerm.setAttachedTo(player2Id); // Attached to non-active player
             gd.playerBattlefields.get(player1Id).add(cursePerm);
@@ -2671,7 +2671,7 @@ class StepTriggerServiceTest {
             Card source = createCardWithName("Klothys, God of Destiny");
             source.addTrigger(Triggers.precombatMainPhase(ActivePlayer.YOU),
                     SequenceEffect.of(
-                            ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
+                            ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
                             new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE,
                                     new CardTypePredicate(CardType.LAND)), new GainLifeEffect(1))));
             Card land = createCardWithName("Forest");

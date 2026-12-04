@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaValueBound;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantKeywordsToTriggeringCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SeekCardsToHandEffect;
@@ -29,7 +29,7 @@ public class PuppetRaiser extends Card {
                 new CardTypePredicate(CardType.CREATURE), GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1)
                 .addTrigger(Triggers.endStep(ActivePlayer.YOU),
                         SequenceEffect.of(
-                                ExileGraveyardCardsEffect.upToOneTargetFromControllerGraveyard(
+                                ExileCardsEffect.upToOneTargetFromControllerGraveyard(
                                         new CardTypePredicate(CardType.CREATURE)),
                                 new ConditionalEffect(HappenedThisWay.exiled(), SequenceEffect.of(
                                         new SeekCardsToHandEffect(new Fixed(1), new CardTypePredicate(CardType.CREATURE),

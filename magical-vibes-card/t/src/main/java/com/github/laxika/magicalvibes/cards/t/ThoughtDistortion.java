@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CantBeCounteredEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileMatchingCardsFromTargetPlayerHandEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -32,7 +32,7 @@ public class ThoughtDistortion extends Card {
                 "Target must be an opponent"
         )).addSpellEffect(RevealCardsFromHandEffect.hand(Subjects.targetPlayer()))
                 .addSpellEffect(new ExileMatchingCardsFromTargetPlayerHandEffect(noncreatureNonland))
-                .addSpellEffect(new ExileGraveyardCardsEffect(
+                .addSpellEffect(new ExileCardsEffect(
                         0, GraveyardExileScope.TARGET_PLAYER_ALL_MATCHING, noncreatureNonland));
     }
 }

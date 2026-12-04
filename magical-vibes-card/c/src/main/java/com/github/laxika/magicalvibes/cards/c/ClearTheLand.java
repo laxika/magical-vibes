@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -22,7 +22,7 @@ public class ClearTheLand extends Card {
         addSpellEffect(SequenceEffect.of(
                 RevealTopCardOfLibraryEffect.topCards(Subjects.eachPlayer(), new Fixed(5)),
                 new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.REVEAL, land), true),
-                ExileGraveyardCardsEffect.cards(
+                ExileCardsEffect.cards(
                         Subjects.cardsThisWay(StepKind.REVEAL, new CardNotPredicate(land)))));
     }
 }

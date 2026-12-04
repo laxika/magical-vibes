@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
@@ -29,6 +29,6 @@ public class DemonicConsultation extends Card {
         addSpellEffect(new ExileTopCardOfOwnLibraryEffect(false, Subjects.you(), new Fixed(6)));
         addSpellEffect(new RevealCardsFromTopUntilEffect(named));
         addSpellEffect(new PutCardsIntoHandEffect(Subjects.revealedThisWay(named)));
-        addSpellEffect(ExileGraveyardCardsEffect.cards(Subjects.restRevealedThisWay(named)));
+        addSpellEffect(ExileCardsEffect.cards(Subjects.restRevealedThisWay(named)));
     }
 }

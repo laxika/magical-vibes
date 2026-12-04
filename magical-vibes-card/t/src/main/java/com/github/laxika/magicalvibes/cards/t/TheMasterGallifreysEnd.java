@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.ChoosePlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -37,7 +37,7 @@ public class TheMasterGallifreysEnd extends Card {
     public TheMasterGallifreysEnd() {
         addTrigger(Triggers.nontokenCreatureDies(new PermanentIsArtifactPredicate(), ObjectRelation.YOU_CONTROL),
                 new MayEffect(SequenceEffect.of(
-                        ExileGraveyardCardsEffect.cards(Subjects.triggeringCards()),
+                        ExileCardsEffect.cards(Subjects.triggeringCards()),
                         new ConditionalEffect(HappenedThisWay.exiled(), SequenceEffect.of(
                                 new ChoosePlayerEffect(Subjects.matching(Subjects.eachOpponent(),
                                         new PlayerLifeExactlyPredicate(new HighestOpponentLifeTotal())),

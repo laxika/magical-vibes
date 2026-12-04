@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
@@ -141,7 +141,7 @@ class MayAbilityHandlerServiceTest {
         gd.playerGraveyards.put(PLAYER1_ID, new ArrayList<>(List.of(targetCard)));
 
         CardEffect sequence = SequenceEffect.of(
-                ExileGraveyardCardsEffect.cards(Subjects.sourceCard()),
+                ExileCardsEffect.cards(Subjects.sourceCard()),
                 ReturnCardFromGraveyardEffect.builder()
                         .destination(GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY)
                         .targetGraveyard(true)

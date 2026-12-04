@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.service.trigger;
 
 import com.github.laxika.magicalvibes.cards.d.DarkBanishing;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -162,7 +162,7 @@ class ClassKeyedRecordCollectorTest extends BaseCardTest {
         auraCard.setType(CardType.ENCHANTMENT);
         auraCard.setSubtypes(List.of(CardSubtype.AURA));
         auraCard.setManaCost("{1}");
-        auraCard.addTrigger(Triggers.dies(ObjectRelation.ENCHANTED), ExileGraveyardCardsEffect.cards(Subjects.sourceCard()));
+        auraCard.addTrigger(Triggers.dies(ObjectRelation.ENCHANTED), ExileCardsEffect.cards(Subjects.sourceCard()));
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent aura = harness.addToBattlefieldAndReturn(player1, auraCard);
         aura.setAttachedTo(bears.getId());

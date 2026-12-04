@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -35,7 +35,7 @@ public class SoulSeparator extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true, "{5}",
                 List.of(new SacrificeSelfCost(),
-                        ExileGraveyardCardsEffect.oneTargetFromControllerGraveyard(
+                        ExileCardsEffect.oneTargetFromControllerGraveyard(
                                 new CardTypePredicate(CardType.CREATURE)),
                         CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
                                 new CreateTokenCopyOfTargetPermanentEffect(List.of(CardSubtype.SPIRIT), Set.of(), 1, 1,

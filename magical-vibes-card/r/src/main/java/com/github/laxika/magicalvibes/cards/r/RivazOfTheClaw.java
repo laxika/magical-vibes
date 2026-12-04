@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityToCastSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
 import com.github.laxika.magicalvibes.model.effect.PlayLandOrCastPermanentFromGraveyardOncePerTurnEffect;
@@ -50,6 +50,6 @@ public class RivazOfTheClaw extends Card {
                         .withStackEntryFilter(new StackEntryCastFromZonePredicate(Zone.GRAVEYARD)),
                 new GrantTriggeredAbilityToCastSpellEffect(
                         new TriggeredAbility(Triggers.dies(ObjectRelation.THIS),
-                                ExileGraveyardCardsEffect.cards(Subjects.sourceCard()))));
+                                ExileCardsEffect.cards(Subjects.sourceCard()))));
     }
 }

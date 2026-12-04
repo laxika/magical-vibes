@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -42,7 +42,7 @@ public class CalimDjinnEmperor extends Card {
                         new DrawCardEffect(1),
                         new MayEffect(
                                 SequenceEffect.of(
-                                        ExileGraveyardCardsEffect.fromOwnGraveyard(2, otherCalim),
+                                        ExileCardsEffect.fromOwnGraveyard(2, otherCalim),
                                         new ConditionalEffect(HappenedThisWay.atLeast(StepKind.EXILE, 2),
                                                 new QueueReflexiveAbilityEffect(
                                                         new PutCardsOntoBattlefieldEffect(Subjects.sourceObjectCard()).enteringTapped()))),

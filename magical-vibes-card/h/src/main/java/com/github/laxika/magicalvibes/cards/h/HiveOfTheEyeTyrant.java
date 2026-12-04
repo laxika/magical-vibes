@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -39,7 +39,7 @@ public class HiveOfTheEyeTyrant extends Card {
                 List.of(new AnimatePermanentsEffect(
                         3, 3, List.of(CardSubtype.BEHOLDER), Set.of(Keyword.MENACE), CardColor.BLACK),
                         GrantEffectToTargetEffect.untilEndOfTurn(new TriggeredAbility(Triggers.attacks(),
-                                new ExileGraveyardCardsEffect(1, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD)), Subjects.source())),
+                                new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD)), Subjects.source())),
                 "{3}{B}: Until end of turn, this land becomes a 3/3 black Beholder creature with menace and "
                         + "\"Whenever this creature attacks, exile target card from defending player's graveyard.\" "
                         + "It's still a land."

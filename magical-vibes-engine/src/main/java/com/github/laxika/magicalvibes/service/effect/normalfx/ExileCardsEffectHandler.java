@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithS
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -40,7 +40,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
- * Unified handler for {@link ExileGraveyardCardsEffect}, dispatching on
+ * Unified handler for {@link ExileCardsEffect}, dispatching on
  * {@link com.github.laxika.magicalvibes.model.effect.GraveyardExileScope}. Each branch preserves the
  * behaviour (and log strings) of the record it was collapsed from.
  *
@@ -53,7 +53,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean {
+public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
@@ -66,12 +66,12 @@ public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
-        return ExileGraveyardCardsEffect.class;
+        return ExileCardsEffect.class;
     }
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        var e = (ExileGraveyardCardsEffect) effect;
+        var e = (ExileCardsEffect) effect;
         // The subject is read before this step's own (empty) result replaces an earlier exile step's.
         List<SubjectResolutionService.LocatedCard> subjectCards = e.cards() == null ? List.of()
                 : subjectResolutionService.locatedCards(gameData, entry, e, e.cards());
@@ -103,7 +103,7 @@ public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean
      * instead) is not. A card exiled face down is named in no log line (CR 406.3), and the cards that came from a hand
      * are counted as such ("for each card exiled from their hand").
      */
-    private void resolveSubjectCards(GameData gameData, StackEntry entry, ExileGraveyardCardsEffect e,
+    private void resolveSubjectCards(GameData gameData, StackEntry entry, ExileCardsEffect e,
                                      List<SubjectResolutionService.LocatedCard> cards) {
         Map<UUID, LastKnownCardStats> known = asInGraveyard(gameData, cards.stream()
                 .filter(located -> located.zone() == Zone.GRAVEYARD)
@@ -163,7 +163,7 @@ public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean
      * the battlefield. The cards chosen at the prompt are added to the {@link StepKind#EXILE} step as they are chosen,
      * so the step ends with its result recorded.
      */
-    private void resolveOwn(GameData gameData, StackEntry entry, ExileGraveyardCardsEffect e, UUID affectedPlayerId) {
+    private void resolveOwn(GameData gameData, StackEntry entry, ExileCardsEffect e, UUID affectedPlayerId) {
         int count = e.count();
         String playerName = gameData.playerIdToName.get(affectedPlayerId);
         List<Card> graveyard = gameData.playerGraveyards.get(affectedPlayerId);
@@ -211,7 +211,7 @@ public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean
         }
     }
 
-    private void resolveOwnAllMatching(GameData gameData, StackEntry entry, ExileGraveyardCardsEffect e) {
+    private void resolveOwnAllMatching(GameData gameData, StackEntry entry, ExileCardsEffect e) {
         UUID playerId = entry.getControllerId();
         String playerName = gameData.playerIdToName.get(playerId);
         List<Card> graveyard = gameData.playerGraveyards.get(playerId);
@@ -267,7 +267,7 @@ public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean
         log.info("Game {} - {} exiles {} matching cards from graveyard", gameData.id, playerName, toExile.size());
     }
 
-    private void resolveEachOpponentKeep(GameData gameData, StackEntry entry, ExileGraveyardCardsEffect e) {
+    private void resolveEachOpponentKeep(GameData gameData, StackEntry entry, ExileCardsEffect e) {
         UUID controllerId = entry.getControllerId();
         int keepCount = e.count();
 
@@ -302,7 +302,7 @@ public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean
      * graveyard, or no longer matches the filter, is simply skipped; a single-target effect with an
      * illegal target therefore still logs the fizzle it always did.
      */
-    private void resolveTargetAnyGraveyardCards(GameData gameData, StackEntry entry, ExileGraveyardCardsEffect e) {
+    private void resolveTargetAnyGraveyardCards(GameData gameData, StackEntry entry, ExileCardsEffect e) {
         boolean controllerGraveyard = e.scope() == GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD;
         Integer triggerEventValue = triggerEventValue(entry);
         if (e.eventValueFilter() != null || controllerGraveyard) {
@@ -412,7 +412,7 @@ public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean
     }
 
     private void resolveTargetOpponentCards(GameData gameData, StackEntry entry,
-                                            ExileGraveyardCardsEffect effect) {
+                                            ExileCardsEffect effect) {
         // A spell's single graveyard target rides on its target id ("exile target instant or sorcery card from an
         // opponent's graveyard", Flawless Forgery); an ability's on its target card ids.
         List<UUID> targetCardIds = new ArrayList<>();
@@ -471,7 +471,7 @@ public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean
     }
 
     private void resolveTargetPlayerEntire(GameData gameData, StackEntry entry,
-                                            ExileGraveyardCardsEffect effect) {
+                                            ExileCardsEffect effect) {
         // "Its controller's graveyard": the dying creature's controller as it last existed (CR 603.10a).
         List<UUID> targetPlayerIds = effect.scope() == GraveyardExileScope.DYING_CREATURE_CONTROLLER
                 ? entry.getTriggeringPermanentControllerId() == null ? List.of()
@@ -520,7 +520,7 @@ public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean
      * cards exiled this way is recorded as the entry's event value so a following effect can read
      * "for each card exiled this way" via {@code EventValue}.
      */
-    private void resolveTargetPlayerAllMatching(GameData gameData, StackEntry entry, ExileGraveyardCardsEffect e) {
+    private void resolveTargetPlayerAllMatching(GameData gameData, StackEntry entry, ExileCardsEffect e) {
         UUID targetPlayerId = entry.getTargetId();
         List<Card> graveyard = gameData.playerGraveyards.get(targetPlayerId);
         String playerName = gameData.playerIdToName.get(targetPlayerId);
@@ -613,7 +613,7 @@ public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean
         }
     }
 
-    private void resolveAllGraveyards(GameData gameData, StackEntry entry, ExileGraveyardCardsEffect effect) {
+    private void resolveAllGraveyards(GameData gameData, StackEntry entry, ExileCardsEffect effect) {
         int[] totalExiled = {0};
         UUID sourcePermanentId = effect.trackWithSource()
                 && entry.getSourcePermanentId() != null
@@ -677,7 +677,7 @@ public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean
      * imprint exiled (CR 607.2a); a resolving spell with no source permanent remembers it on its own card, for its
      * delayed trigger (Surge to Victory).
      */
-    private void imprint(GameData gameData, StackEntry entry, ExileGraveyardCardsEffect e, Card card) {
+    private void imprint(GameData gameData, StackEntry entry, ExileCardsEffect e, Card card) {
         if (e.abilityLink() != null && e.trackWithSource() && entry.getSourcePermanentId() != null) {
             gameData.linkExiledCardToAbility(card.getId(), e.abilityLink());
         }
@@ -757,7 +757,7 @@ public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean
     }
 
     private void resolveAllOpponentsGraveyards(GameData gameData, StackEntry entry,
-                                                ExileGraveyardCardsEffect effect) {
+                                                ExileCardsEffect effect) {
         UUID controllerId = entry.getControllerId();
         UUID sourcePermanentId = effect.trackWithSource() ? entry.getSourcePermanentId() : null;
         List<UUID> exiledCardIds = new ArrayList<>();
@@ -786,7 +786,7 @@ public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean
             String playerName = gameData.playerIdToName.get(playerId);
             String logEntry = playerName + "'s graveyard is exiled (" + count + " card" + (count != 1 ? "s" : "") + ").";
             gameLogService.append(gameData, GameLog.text(logEntry));
-            log.info("Game {} - {}'s graveyard ({} cards) exiled by ExileGraveyardCardsEffect(ALL_OPPONENTS)",
+            log.info("Game {} - {}'s graveyard ({} cards) exiled by ExileCardsEffect(ALL_OPPONENTS)",
                     gameData.id, playerName, count);
         }
         entry.setResolutionExiledCardIds(exiledCardIds);

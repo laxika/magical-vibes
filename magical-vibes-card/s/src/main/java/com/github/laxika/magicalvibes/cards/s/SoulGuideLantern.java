@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -27,14 +27,14 @@ public class SoulGuideLantern extends Card {
 
     public SoulGuideLantern() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new ExileGraveyardCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD));
+                new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD));
 
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
                 List.of(
                         new SacrificeSelfCost(),
-                        new ExileGraveyardCardsEffect(GraveyardExileScope.ALL_OPPONENTS)
+                        new ExileCardsEffect(GraveyardExileScope.ALL_OPPONENTS)
                 ),
                 "{T}, Sacrifice this artifact: Exile each opponent's graveyard."
         ));

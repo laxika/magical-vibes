@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.ResolveEffectOnTargetDeathThisTurnEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -17,6 +17,6 @@ public class BurnAway extends Card {
         target(TargetFilters.creature())
                 .addSpellEffect(DealDamageEffect.toTargetCreature(6))
                 .addSpellEffect(new ResolveEffectOnTargetDeathThisTurnEffect(
-                        new ExileGraveyardCardsEffect(GraveyardExileScope.DYING_CREATURE_CONTROLLER)));
+                        new ExileCardsEffect(GraveyardExileScope.DYING_CREATURE_CONTROLLER)));
     }
 }

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.u;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainKeywordsOfCreatureCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -19,10 +19,10 @@ public class UrborgScavengers extends Card {
 
     public UrborgScavengers() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(1, null, true),
+                ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, true),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
         addTrigger(Triggers.attacks(),
-                ExileGraveyardCardsEffect.exactTargetedFromAnyGraveyard(1, null, true),
+                ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, true),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
         addStaticEffect(new GainKeywordsOfCreatureCardsExiledWithSourceEffect(Subjects.exiledWithSource(),
                 GainKeywordsOfCreatureCardsExiledWithSourceEffect.COMMON_KEYWORDS, false));

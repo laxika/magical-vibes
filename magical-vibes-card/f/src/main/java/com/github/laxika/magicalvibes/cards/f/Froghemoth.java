@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -21,7 +21,7 @@ public class Froghemoth extends Card {
 
     public Froghemoth() {
         CardTypePredicate creatureCard = new CardTypePredicate(CardType.CREATURE);
-        ExileGraveyardCardsEffect exile = new ExileGraveyardCardsEffect(Integer.MAX_VALUE,
+        ExileCardsEffect exile = new ExileCardsEffect(Integer.MAX_VALUE,
                 GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD, null, false, false, false, null, false, true);
         targetUpTo(new EventValue(),
                 new GraveyardCardPredicateTargetFilter(null, GraveyardSearchScope.OPPONENT_GRAVEYARD), 1000);
