@@ -931,7 +931,7 @@ public class SpellEvaluator {
         }
 
         // Removal (destroy / exile / single-target bounce) — see removalScore for the per-kind factors
-        if (effect instanceof RemovalEffect rem && rem.removalKind() != null) {
+        if (AiUtils.unconditional(effect) instanceof RemovalEffect rem && rem.removalKind() != null) {
             return removalScore(gameData, card, rem.removalKind(), oppBattlefield, opponentId, aiPlayerId);
         }
         if (effect instanceof ControlStealingEffect steal
@@ -1036,7 +1036,7 @@ public class SpellEvaluator {
         }
 
         // Removal (destroy / exile / single-target bounce) — see removalScore for the per-kind factors
-        if (effect instanceof RemovalEffect rem && rem.removalKind() != null) {
+        if (AiUtils.unconditional(effect) instanceof RemovalEffect rem && rem.removalKind() != null) {
             return removalScore(gameData, card, rem.removalKind(), oppBattlefield, opponentId, aiPlayerId);
         }
 
@@ -2022,7 +2022,7 @@ public class SpellEvaluator {
         // Single-target removal (destroy/exile/bounce) or creature-hitting damage counts as
         // removal; player-only damage (canDamageCreatures() == false) does not, matching the
         // former explicit any-target/creature-only list.
-        return (effect instanceof RemovalEffect rem && rem.removalKind() != null)
+        return (AiUtils.unconditional(effect) instanceof RemovalEffect rem && rem.removalKind() != null)
                 || (effect instanceof DamageDealingEffect dmg && dmg.canDamageCreatures())
                 || (effect instanceof ControlStealingEffect steal
                         && Duration.PERMANENT.equals(steal.controlDuration()));

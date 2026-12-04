@@ -80,7 +80,7 @@ public final class InstantCategoryClassifier {
 
         // Hard removal (destroy, exile, single-target bounce). removalKind() is non-null exactly for
         // the single-target destroy/exile/bounce configurations.
-        if (effect instanceof RemovalEffect rem && rem.removalKind() != null) return InstantCategory.REMOVAL;
+        if (AiUtils.unconditional(effect) instanceof RemovalEffect rem && rem.removalKind() != null) return InstantCategory.REMOVAL;
 
         // Damage-based removal (anything that can damage creatures — target-creature or any-target).
         // Player-only damage (canDamageCreatures() == false) drops through to the burn check below.

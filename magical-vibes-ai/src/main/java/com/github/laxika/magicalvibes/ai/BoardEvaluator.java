@@ -318,7 +318,7 @@ public class BoardEvaluator {
             return damage >= remaining;
         }
 
-        if (effect instanceof RemovalEffect removal && removal.removalKind() != null
+        if (AiUtils.unconditional(effect) instanceof RemovalEffect removal && removal.removalKind() != null
                 && targetsPermanent(entry, perm.getId())) {
             if (removal.removalKind() == RemovalKind.DESTROY
                     && gameQueryService.hasKeyword(gameData, perm, Keyword.INDESTRUCTIBLE)) {
@@ -421,9 +421,9 @@ public class BoardEvaluator {
                 if (effect instanceof DamageDealingEffect dmg && dmg.canDamageCreatures()) {
                     bonus += amountEvaluationService.evaluate(gameData, dmg.damageAmount(),
                             new AmountContext(controllerId, perm, null, 0, 0)) * 2.0;
-                } else if (effect instanceof RemovalEffect rem && rem.removalKind() == RemovalKind.EXILE) {
+                } else if (AiUtils.unconditional(effect) instanceof RemovalEffect rem && rem.removalKind() == RemovalKind.EXILE) {
                     bonus += 9.0;
-                } else if (effect instanceof RemovalEffect rem && rem.removalKind() == RemovalKind.DESTROY) {
+                } else if (AiUtils.unconditional(effect) instanceof RemovalEffect rem && rem.removalKind() == RemovalKind.DESTROY) {
                     bonus += 8.0;
                 } else if (AiUtils.drawOf(effect) instanceof CardDrawingEffect draw
                         && AiUtils.drawsForController(draw)) {

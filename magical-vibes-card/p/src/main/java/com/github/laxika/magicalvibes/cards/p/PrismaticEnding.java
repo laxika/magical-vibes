@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.TargetPermanentManaValueAtMostColorsSpent;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetNonlandPermanentIfManaValueAtMostConvergeEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -17,6 +16,7 @@ public class PrismaticEnding extends Card {
 
     public PrismaticEnding() {
         target(TargetFilters.nonlandPermanent())
-                .addSpellEffect(new ExileTargetNonlandPermanentIfManaValueAtMostConvergeEffect());
+                .addSpellEffect(new ConditionalEffect(new TargetPermanentManaValueAtMostColorsSpent(),
+                        new ExileTargetPermanentEffect()));
     }
 }

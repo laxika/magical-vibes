@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.DrawCardIfEventValueAtLeastEffect;
+import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MoveAllCountersFromTargetPermanentToTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -31,7 +32,7 @@ public class BlackPantherWakandanKing extends Card {
                         new MoveAllCountersFromTargetPermanentToTargetPermanentEffect(
                                 CounterType.PLUS_ONE_PLUS_ONE),
                         new GainLifeEffect(new EventValue()),
-                        new DrawCardIfEventValueAtLeastEffect(1)),
+                        new ConditionalEffect(new EventValueAtLeast(1), new DrawCardEffect())),
                 "{3}: Move all +1/+1 counters from target land you control onto target creature. "
                         + "If one or more +1/+1 counters are moved this way, you gain that much life and draw a card.",
                 List.of(TargetFilters.landYouControl(), TargetFilters.creature()),

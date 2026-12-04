@@ -29,7 +29,6 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerDiscardsByConvergeEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.amount.ColorManaPairsSpentToCast;
@@ -572,9 +571,6 @@ public final class EffectResolution {
      * Returns true if any of the given effects use the Converge mechanic.
      */
     public static boolean hasConvergeEffect(List<CardEffect> effects) {
-        if (effects.stream().anyMatch(TargetPlayerDiscardsByConvergeEffect.class::isInstance)) {
-            return true;
-        }
         boolean dealsConvergeDamage = effects.stream()
                 .filter(DealDamageEffect.class::isInstance)
                 .map(DealDamageEffect.class::cast)

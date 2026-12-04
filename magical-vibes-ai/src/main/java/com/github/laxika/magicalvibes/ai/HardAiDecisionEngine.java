@@ -938,7 +938,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             }
             return false;
         }
-        return (effect instanceof RemovalEffect removal && removal.removalKind() != null)
+        return (AiUtils.unconditional(effect) instanceof RemovalEffect removal && removal.removalKind() != null)
                 || (effect instanceof DamageDealingEffect dmg && dmg.canDamageCreatures())
                 || (effect instanceof ControlStealingEffect steal
                         && (Duration.PERMANENT.equals(steal.controlDuration())
@@ -977,7 +977,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             }
             return false;
         }
-        if (effect instanceof RemovalEffect removal && removal.removalKind() != null) {
+        if (AiUtils.unconditional(effect) instanceof RemovalEffect removal && removal.removalKind() != null) {
             if (removal.removalKind() == RemovalKind.DESTROY) {
                 return !gameQueryService.hasKeyword(gameData, creature, Keyword.INDESTRUCTIBLE);
             }

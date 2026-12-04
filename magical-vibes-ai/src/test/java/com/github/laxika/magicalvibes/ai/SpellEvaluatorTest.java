@@ -32,6 +32,7 @@ import com.github.laxika.magicalvibes.cards.m.MoggFanatic;
 import com.github.laxika.magicalvibes.cards.n.Nekrataal;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.p.PanicAttack;
+import com.github.laxika.magicalvibes.cards.p.PrismaticEnding;
 import com.github.laxika.magicalvibes.cards.p.Pyroclasm;
 import com.github.laxika.magicalvibes.cards.r.RelentlessAssault;
 import com.github.laxika.magicalvibes.cards.r.RodOfRuin;
@@ -120,6 +121,16 @@ class SpellEvaluatorTest {
         double withoutTarget = spellEvaluator.estimateSpellValue(gd, new Solitude(), player1.getId());
         gd.playerBattlefields.get(player2.getId()).add(new Permanent(new SerraAngel()));
         double withTarget = spellEvaluator.estimateSpellValue(gd, new Solitude(), player1.getId());
+
+        assertThat(withTarget).isGreaterThan(withoutTarget);
+    }
+
+    @Test
+    @DisplayName("An exile made only under a condition (Prismatic Ending) is scored as removal")
+    void conditionalExileIsScoredAsRemoval() {
+        double withoutTarget = spellEvaluator.estimateSpellValue(gd, new PrismaticEnding(), player1.getId());
+        harness.addToBattlefield(player2, new SerraAngel());
+        double withTarget = spellEvaluator.estimateSpellValue(gd, new PrismaticEnding(), player1.getId());
 
         assertThat(withTarget).isGreaterThan(withoutTarget);
     }

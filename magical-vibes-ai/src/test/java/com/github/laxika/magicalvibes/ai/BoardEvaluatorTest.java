@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.AbattoirGhoul;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.b.BaneslayerAngel;
 import com.github.laxika.magicalvibes.cards.b.BenalishMarshal;
+import com.github.laxika.magicalvibes.cards.b.BlackPantherWakandanKing;
 import com.github.laxika.magicalvibes.cards.b.BlindZealot;
 import com.github.laxika.magicalvibes.cards.b.BloodcrazedNeonate;
 import com.github.laxika.magicalvibes.cards.c.CrawWurm;
@@ -501,6 +502,19 @@ class BoardEvaluatorTest {
 
             // No other creatures to pump, so lord bonus is 0
             assertThat(threatScore).isEqualTo(baseScore);
+        }
+
+        @Test
+        @DisplayName("A draw an activated ability makes only under a condition still counts as its card-draw threat")
+        void conditionalDrawInActivatedAbilityIsAThreat() {
+            // Black Panther: "{3}: Move all +1/+1 counters ... If one or more +1/+1 counters are moved this way, you
+            // gain that much life and draw a card."
+            Permanent panther = harness.addToBattlefieldAndReturn(player1, new BlackPantherWakandanKing());
+
+            double threatScore = evaluator.creatureThreatScore(gd, panther, player1.getId(), player2.getId());
+            double baseScore = evaluator.creatureScore(gd, panther, player1.getId(), player2.getId());
+
+            assertThat(threatScore).isEqualTo(baseScore + 4.0);
         }
 
         @Test

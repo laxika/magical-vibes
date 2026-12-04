@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardDrawingEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
@@ -69,11 +70,26 @@ public final class AiUtils {
     }
 
     /**
-     * The draw {@code effect} makes: the effect itself when it is a draw, else the draw of a delayed ability about
+     * {@code effect} without the "if" around it: the effect a {@link ConditionalEffect} wraps (through any number of
+     * them), else {@code effect} itself. The AI reads a conditional draw or removal ("if one or more counters are moved
+     * this way, draw a card", Black Panther; "exile target nonland permanent if its mana value is at most …", Prismatic
+     * Ending) as the draw or the removal it may make.
+     */
+    public static CardEffect unconditional(CardEffect effect) {
+        while (effect instanceof ConditionalEffect conditional) {
+            effect = conditional.wrapped();
+        }
+        return effect;
+    }
+
+    /**
+     * The draw {@code effect} makes, seen through a condition around it ({@link #unconditional}): the effect itself
+     * when it is a draw, else the draw of a delayed ability about
      * nothing it creates ("draw a card at the beginning of the next turn's upkeep"), read as card advantage the way the
      * draw itself is; {@code null} when it makes none.
      */
     public static CardDrawingEffect drawOf(CardEffect effect) {
+        effect = unconditional(effect);
         if (effect instanceof CardDrawingEffect draw) {
             return draw;
         }

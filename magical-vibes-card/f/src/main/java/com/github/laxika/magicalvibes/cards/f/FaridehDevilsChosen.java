@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.DrawCardIfEventValueAtLeastEffect;
+import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -18,6 +20,6 @@ public class FaridehDevilsChosen extends Card {
         addTrigger(Triggers.youRollOneOrMoreDice(),
                 SequenceEffect.of(
                         new GrantKeywordEffect(Set.of(Keyword.FLYING, Keyword.MENACE), Subjects.source()),
-                        new DrawCardIfEventValueAtLeastEffect(10)));
+                        new ConditionalEffect(new EventValueAtLeast(10), new DrawCardEffect())));
     }
 }

@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerDiscardsByConvergeEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.cards.w.WiltLeafLiege;
@@ -22,38 +21,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ArcaneOmens.class, GrizzlyBears.class, SerraAngel.class, LightningBolt.class, GiantGrowth.class, WiltLeafLiege.class})
 class ArcaneOmensTest extends BaseCardTest {
-
-    
-
-    @Test
-    @DisplayName("Casting with one color of mana snapshots Converge 1 on the stack")
-    void convergeOneColor() {
-        harness.setHand(player1, List.of(new ArcaneOmens()));
-        harness.addMana(player1, ManaColor.BLACK, 5);
-
-        harness.castSorcery(player1, 0, player2.getId());
-
-        assertThat(gd.stack).hasSize(1);
-        StackEntry entry = gd.stack.getFirst();
-        assertThat(entry.getEntryType()).isEqualTo(StackEntryType.SORCERY_SPELL);
-        assertThat(entry.getXValue()).isEqualTo(1);
-        assertThat(entry.getTargetId()).isEqualTo(player2.getId());
-    }
-
-    @Test
-    @DisplayName("Casting with five colors of mana snapshots Converge 5 on the stack")
-    void convergeFiveColors() {
-        harness.setHand(player1, List.of(new ArcaneOmens()));
-        harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.addMana(player1, ManaColor.BLUE, 1);
-        harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.addMana(player1, ManaColor.RED, 1);
-        harness.addMana(player1, ManaColor.GREEN, 1);
-
-        harness.castSorcery(player1, 0, player2.getId());
-
-        assertThat(gd.stack.getFirst().getXValue()).isEqualTo(5);
-    }
 
     @Test
     @DisplayName("Resolving with Converge 1 discards one card from target player's hand")
@@ -97,18 +64,17 @@ class ArcaneOmensTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Converge 0 discards no cards")
-    void convergeZeroDiscardsNothing() {
+    @DisplayName("With no mana spent to cast it, the target player discards no cards")
+    void noManaSpentDiscardsNothing() {
         harness.setHand(player2, List.of(new GrizzlyBears(), new SerraAngel()));
-        harness.setHand(player1, List.of(new ArcaneOmens()));
-        // Alternate zero-cost path is not used here; cast without paying colored mana is impossible
-        // for {4}{B}, so test via direct stack entry with xValue 0 instead
+        harness.setHand(player1, List.of());
+        ArcaneOmens omens = new ArcaneOmens();
         gd.stack.add(new StackEntry(
                 StackEntryType.SORCERY_SPELL,
-                new ArcaneOmens(),
+                omens,
                 player1.getId(),
                 "Arcane Omens",
-                List.of(new TargetPlayerDiscardsByConvergeEffect()),
+                omens.getSpellEffects(),
                 0,
                 player2.getId(),
                 null
