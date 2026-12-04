@@ -56,8 +56,7 @@ import com.github.laxika.magicalvibes.service.combat.CombatCompanionRestrictions
 import com.github.laxika.magicalvibes.service.combat.CombatHelper;
 import com.github.laxika.magicalvibes.service.combat.CombatResult;
 import com.github.laxika.magicalvibes.service.combat.CombatTriggerService;
-import com.github.laxika.magicalvibes.service.effect.AttackReturnToHandCostService;
-import com.github.laxika.magicalvibes.service.effect.CombatTapCostService;
+import com.github.laxika.magicalvibes.service.effect.CombatCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectConditionResolver;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -143,8 +142,7 @@ public class CombatAttackService {
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final PlayerInputService playerInputService;
     private final com.github.laxika.magicalvibes.service.effect.AttackSacrificeCostService attackSacrificeCostService;
-    private final AttackReturnToHandCostService attackReturnToHandCostService;
-    private final CombatTapCostService combatTapCostService;
+    private final CombatCostPaymentService combatCostPaymentService;
     private final GraveyardTargetingService graveyardTargetingService;
     private final com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport;
     private final ETBTokenTargetService etbTokenTargetService;
@@ -190,7 +188,7 @@ public class CombatAttackService {
         for (int i = 0; i < battlefield.size(); i++) {
             Permanent p = battlefield.get(i);
             if (attackLegalityService.canAttack(gameData, p, playerId)
-                    && combatTapCostService.canPayAttackCost(gameData, p)
+                    && combatCostPaymentService.canPayAttackCost(gameData, p)
                     && canAttackAnyTarget(gameData, p, validAttackTargetIds)) {
                 indices.add(i);
             }
@@ -211,10 +209,10 @@ public class CombatAttackService {
     }
 
     /**
-     * Returns whether the given attacker group leaves enough eligible creatures to pay every
-     * creature-tap combat cost in the declaration.
+     * Returns whether the given attacker group can pay every non-mana attack cost in the declaration together
+     * (creatures to tap, permanents to return to hand).
      */
-    public boolean canPayAttackTapCosts(GameData gameData, UUID playerId, List<Integer> attackerIndices) {
+    public boolean canPayNonManaAttackCosts(GameData gameData, UUID playerId, List<Integer> attackerIndices) {
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         if (battlefield == null) {
             return attackerIndices.isEmpty();
@@ -226,7 +224,7 @@ public class CombatAttackService {
             }
             attackers.add(battlefield.get(index));
         }
-        return combatTapCostService.canPayAttackCosts(gameData, playerId, attackers);
+        return combatCostPaymentService.canPayAttackCosts(gameData, playerId, attackers);
     }
 
     /**
@@ -614,9 +612,8 @@ public class CombatAttackService {
         // Flooded Woodlands: the sacrifice cost is per matching attacker, so the whole declaration
         // must be affordable together, not just each attacker on its own.
         attackSacrificeCostService.validateGlobalSacrificeAttackCosts(gameData, playerId, attackerIndices);
-        attackReturnToHandCostService.validateReturnToHandAttackCosts(gameData, playerId, attackerIndices);
         List<Permanent> selectedAttackers = attackerIndices.stream().map(battlefield::get).toList();
-        combatTapCostService.validateAttackCosts(gameData, playerId, selectedAttackers);
+        combatCostPaymentService.validateAttackCosts(gameData, playerId, selectedAttackers);
 
         UUID defenderId = gameQueryService.getOpponentId(gameData, playerId);
         Set<UUID> validTargetIds = attackLegalityService.getValidAttackTargetIds(gameData, playerId);
@@ -798,7 +795,7 @@ public class CombatAttackService {
                         .collect(Collectors.<Integer>toSet()))
                 .toList();
 
-        combatTapCostService.payAttackCosts(gameData, playerId, declaredAttackers);
+        combatCostPaymentService.payAttackTapCosts(gameData, playerId, declaredAttackers);
         declaredAttackers.forEach(attacker -> gameData.declaredAttackerIdsThisCombat.add(attacker.getId()));
 
         // Track that this player declared attackers this turn (for Angelic Arbiter etc.)
@@ -1112,11 +1109,12 @@ public class CombatAttackService {
                     attacker.getCard().getName(), p, t, kws.isEmpty() ? "" : " (" + String.join(", ", kws) + ")");
         }
 
-        // Pay "can't attack unless you sacrifice N [permanents]" additional attack costs (Leviathan).
+        // Pay "can't attack unless you sacrifice N [permanents]" (Leviathan) and "unless you return [a permanent]"
+        // (Floodtide Serpent) additional attack costs.
         // Done last so all index-based combat bookkeeping is complete; the cost services use the
         // attacker snapshot because paying one cost can remove permanents from the battlefield.
         attackSacrificeCostService.paySacrificeAttackCosts(gameData, playerId, declaredAttackers);
-        attackReturnToHandCostService.payReturnToHandAttackCosts(gameData, playerId, declaredAttackers);
+        combatCostPaymentService.payAttackReturnCosts(gameData, playerId, declaredAttackers);
 
         if (!gameData.interaction.isAwaitingInput() && !gameData.pendingMayAbilities.isEmpty()) {
             playerInputService.processNextMayAbility(gameData);
@@ -1398,7 +1396,7 @@ public class CombatAttackService {
         List<AttackOptions> options = new ArrayList<>();
         for (int idx : attackableIndices) {
             Permanent creature = battlefield.get(idx);
-            if (requiresNonManaAttackCost(gameData, playerId, creature, idx)) {
+            if (requiresNonManaAttackCost(gameData, playerId, creature)) {
                 continue;
             }
             List<Map.Entry<UUID, Integer>> targets = new ArrayList<>();
@@ -1438,13 +1436,12 @@ public class CombatAttackService {
      * controller charges per attacker (CR 508.1d: the player is never required to pay it): its own attack tax, a
      * creature to tap, permanents to sacrifice or permanents to return to hand.
      */
-    private boolean requiresNonManaAttackCost(GameData gameData, UUID playerId, Permanent creature, int index) {
+    private boolean requiresNonManaAttackCost(GameData gameData, UUID playerId, Permanent creature) {
         if (gameQueryService.getCreatureAttackTax(gameData, creature) > 0
-                || combatTapCostService.hasCombatTapCost(gameData, creature)) {
+                || combatCostPaymentService.hasAttackCost(gameData, creature)) {
             return true;
         }
-        return attackSacrificeCostService.hasSacrificeAttackCost(gameData, playerId, creature)
-                || attackReturnToHandCostService.hasReturnToHandAttackCost(gameData, playerId, index);
+        return attackSacrificeCostService.hasSacrificeAttackCost(gameData, playerId, creature);
     }
 
     /**

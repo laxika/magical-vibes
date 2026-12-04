@@ -11945,7 +11945,7 @@ public class GameQueryService {
         int tax = getEnchantedCreatureBlockTax(gameData, attacker)
                 + getEnchantedCreatureBlockerTax(gameData, blocker);
         UUID controllerId = findPermanentController(gameData, blocker.getId());
-        for (CardEffect effect : blockCostEffects(gameData, blocker)) {
+        for (CardEffect effect : combatCostEffects(gameData, blocker)) {
             if (effect instanceof CantAttackOrBlockUnlessPaysEffect unlessPays && unlessPays.attackerFilter() != null) {
                 // "Can't block creatures with power 3 or greater unless you pay": each matching attacker blocked.
                 if (predicateEvaluationService.matchesPermanentPredicate(gameData, attacker,
@@ -11973,9 +11973,9 @@ public class GameQueryService {
     public int getPerCreatureBlockTax(GameData gameData, Permanent blocker) {
         UUID controllerId = findPermanentController(gameData, blocker.getId());
         int tax = 0;
-        for (CardEffect effect : blockCostEffects(gameData, blocker)) {
+        for (CardEffect effect : combatCostEffects(gameData, blocker)) {
             if (effect instanceof CantAttackOrBlockUnlessPaysEffect unlessPays && unlessPays.side().blocks()
-                    && unlessPays.attackerFilter() == null) {
+                    && unlessPays.amount() != null && unlessPays.attackerFilter() == null) {
                 tax += amountEvaluationService.evaluate(gameData, unlessPays.amount(),
                         AmountContext.forStaticEffect(blocker, controllerId));
             }
@@ -11984,10 +11984,10 @@ public class GameQueryService {
     }
 
     /**
-     * Static and granted effects of {@code blocker} that can contribute block costs; empty when the
-     * blocker has lost its printed or all abilities.
+     * Static and granted effects of {@code blocker} that can contribute attack or block costs; empty
+     * when the creature has lost its printed or all abilities.
      */
-    private List<CardEffect> blockCostEffects(GameData gameData, Permanent blocker) {
+    public List<CardEffect> combatCostEffects(GameData gameData, Permanent blocker) {
         StaticBonus bonus = computeStaticBonus(gameData, blocker);
         if (hasLostPrintedAbilities(gameData, blocker)
                 || bonus.losesAllAbilities()

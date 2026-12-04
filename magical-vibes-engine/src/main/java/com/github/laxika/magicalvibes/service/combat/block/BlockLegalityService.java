@@ -33,7 +33,7 @@ import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityContext.
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityContext.AttackerRestriction;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
-import com.github.laxika.magicalvibes.service.effect.CombatTapCostService;
+import com.github.laxika.magicalvibes.service.effect.CombatCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectConditionResolver;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -76,18 +76,18 @@ public class BlockLegalityService {
     private final ConditionEvaluationService conditionEvaluationService;
     private final StaticEffectConditionResolver staticEffectConditionResolver;
     private final BlockDenialMessageService blockDenialMessageService;
-    private final CombatTapCostService combatTapCostService;
+    private final CombatCostPaymentService combatCostPaymentService;
 
     /**
-     * Returns whether a complete blocker group leaves enough eligible creatures to pay every
-     * creature-tap combat cost in the declaration.
+     * Returns whether a complete blocker group can pay every non-mana block cost in the declaration
+     * together (creatures to tap).
      */
-    public boolean canPayBlockTapCosts(GameData gameData, UUID defenderId,
+    public boolean canPayNonManaBlockCosts(GameData gameData, UUID defenderId,
                                        Collection<Permanent> blockers) {
         List<Permanent> attackingBattlefield = gameData.activePlayerId == null
                 ? List.of()
                 : gameData.playerBattlefields.getOrDefault(gameData.activePlayerId, List.of());
-        return combatTapCostService.canPayBlockCosts(
+        return combatCostPaymentService.canPayBlockCosts(
                 gameData, defenderId, attackingBattlefield, blockers);
     }
 

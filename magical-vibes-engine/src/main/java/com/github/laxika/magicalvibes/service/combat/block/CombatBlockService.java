@@ -49,7 +49,7 @@ import com.github.laxika.magicalvibes.service.combat.CombatHelper;
 import com.github.laxika.magicalvibes.service.combat.CombatResult;
 import com.github.laxika.magicalvibes.service.combat.CombatTriggerService;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
-import com.github.laxika.magicalvibes.service.effect.CombatTapCostService;
+import com.github.laxika.magicalvibes.service.effect.CombatCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
@@ -86,7 +86,7 @@ public class CombatBlockService {
     private final GameLogService gameLogService;
     private final CombatAttackService combatAttackService;
     private final CombatTriggerService combatTriggerService;
-    private final CombatTapCostService combatTapCostService;
+    private final CombatCostPaymentService combatCostPaymentService;
     private final ConditionEvaluationService conditionEvaluationService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final GraveyardTargetingService graveyardTargetingService;
@@ -118,7 +118,7 @@ public class CombatBlockService {
         List<Integer> indices = new ArrayList<>();
         for (int i = 0; i < battlefield.size(); i++) {
             if (blockLegalityService.canBlock(blockContext, battlefield.get(i))
-                    && combatTapCostService.canPayBlockCost(gameData, battlefield.get(i))) {
+                    && combatCostPaymentService.canPayBlockCost(gameData, battlefield.get(i))) {
                 indices.add(i);
             }
         }
@@ -532,7 +532,7 @@ public class CombatBlockService {
                 .map(assignment -> defenderBattlefield.get(assignment.blockerIndex()))
                 .distinct()
                 .toList();
-        combatTapCostService.validateBlockCosts(gameData, defenderId, attackerBattlefield, declaredBlockers);
+        combatCostPaymentService.validateBlockCosts(gameData, defenderId, attackerBattlefield, declaredBlockers);
 
         // Block tax (e.g. Hipparion): the block is legal only if its additional cost can be paid.
         if (blockTaxTotal > 0) {
@@ -557,7 +557,7 @@ public class CombatBlockService {
                 PendingInteraction.BlockerDeclaration.class);
         if (!defenderAcceptedCosts && declaration != null && declaration.choosingForOpponent()
                 && (blockTaxTotal > 0 || blockLifeTaxTotal > 0
-                        || combatTapCostService.hasBlockTapCosts(gameData, declaredBlockers))) {
+                        || combatCostPaymentService.hasBlockTapCosts(gameData, declaredBlockers))) {
             Card sourceCard = gameData.declarationReplacements(DeclarationReplacementEffect.Kind.CONTROLLER_CHOOSES_BLOCKERS)
                     .stream()
                     .filter(control -> control.controllerId().equals(declaration.chooserId()))
@@ -601,7 +601,7 @@ public class CombatBlockService {
                     .toList();
         }
 
-        combatTapCostService.payBlockCosts(gameData, defenderId, attackerBattlefield, declaredBlockers);
+        combatCostPaymentService.payBlockCosts(gameData, defenderId, attackerBattlefield, declaredBlockers);
 
         // Mark creatures as blocking, and record turn-scoped combat-block opponent subtypes so
         // "target creature that blocked or was blocked by a [subtype] this turn" spells (Time to
@@ -1309,7 +1309,7 @@ public class CombatBlockService {
             List<Integer> potentials = new ArrayList<>();
             for (int blockerIdx : blockable) {
                 Permanent blocker = defenderBattlefield.get(blockerIdx);
-                if (combatTapCostService.hasCombatTapCost(gameData, blocker)
+                if (combatCostPaymentService.hasBlockCost(gameData, blocker)
                         || gameQueryService.getGlobalBlockManaTax(gameData, blocker) > 0) {
                     continue;
                 }

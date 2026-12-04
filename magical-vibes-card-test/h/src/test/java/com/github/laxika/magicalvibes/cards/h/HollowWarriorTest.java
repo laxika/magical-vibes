@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class HollowWarriorTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Taps another untapped creature its controller controls to attack")
     void tapsAnotherCreatureToAttack() {
         Permanent warrior = addCreatureReady(player1, new HollowWarrior());
         Permanent support = addCreatureReady(player1, new PygmyRazorback());
@@ -27,6 +29,7 @@ class HollowWarriorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Another creature declared as an attacker can't pay its attack cost")
     void cannotUseAnotherDeclaredAttackerToPay() {
         addCreatureReady(player1, new HollowWarrior());
         addCreatureReady(player1, new PygmyRazorback());
@@ -37,6 +40,7 @@ class HollowWarriorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Is not offered as an attacker without another untapped creature")
     void cannotAttackWithoutAnotherUntappedCreature() {
         addCreatureReady(player1, new HollowWarrior());
 
@@ -46,6 +50,7 @@ class HollowWarriorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tapped creature can't pay its attack cost")
     void cannotAttackWithOnlyTappedCreatureToPay() {
         addCreatureReady(player1, new HollowWarrior());
         Permanent support = addCreatureReady(player1, new PygmyRazorback());
@@ -57,6 +62,7 @@ class HollowWarriorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Taps another untapped creature its controller controls to block")
     void tapsAnotherCreatureToBlock() {
         Permanent attacker = addCreatureReady(player1, new PygmyRazorback());
         attacker.setAttacking(true);
@@ -71,6 +77,7 @@ class HollowWarriorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Is not offered as a blocker without another untapped creature")
     void cannotBlockWithoutAnotherUntappedCreature() {
         Permanent attacker = addCreatureReady(player1, new PygmyRazorback());
         attacker.setAttacking(true);
@@ -84,6 +91,7 @@ class HollowWarriorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Another creature declared as a blocker can't pay its block cost")
     void cannotUseAnotherDeclaredBlockerToPay() {
         Permanent attacker = addCreatureReady(player1, new PygmyRazorback());
         attacker.setAttacking(true);
@@ -99,6 +107,7 @@ class HollowWarriorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tapped creature can't pay its block cost")
     void cannotBlockWithOnlyTappedCreatureToPay() {
         Permanent attacker = addCreatureReady(player1, new PygmyRazorback());
         attacker.setAttacking(true);
@@ -114,6 +123,7 @@ class HollowWarriorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A summoning-sick creature can be tapped to pay the attack cost")
     void canTapASummoningSickCreatureToAttack() {
         Permanent warrior = addCreatureReady(player1, new HollowWarrior());
         Permanent support = harness.addToBattlefieldAndReturn(player1, new PygmyRazorback());
@@ -126,6 +136,7 @@ class HollowWarriorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two Warriors need a separate creature each to pay their attack costs")
     void twoWarriorsNeedSeparateCreaturesToPayTheirAttackCosts() {
         addCreatureReady(player1, new HollowWarrior());
         addCreatureReady(player1, new HollowWarrior());
@@ -137,6 +148,7 @@ class HollowWarriorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature declared as an attacker earlier this combat can't pay the block cost")
     void cannotTapACreaturePreviouslyDeclaredAsAnAttackerThisCombatToBlock() {
         Permanent attacker = addCreatureReady(player1, new PygmyRazorback());
         attacker.setAttacking(true);
@@ -156,6 +168,7 @@ class HollowWarriorTest extends BaseCardTest {
 
     @Test
     @CardUsed(Humility.class)
+    @DisplayName("Losing all abilities removes the attack cost")
     void losingAllAbilitiesRemovesTheAttackTapCost() {
         harness.addToBattlefieldAndReturn(player1, new Humility());
         Permanent warrior = addCreatureReady(player1, new HollowWarrior());
@@ -167,6 +180,7 @@ class HollowWarriorTest extends BaseCardTest {
 
     @Test
     @CardUsed(Humility.class)
+    @DisplayName("Losing all abilities removes the block cost")
     void losingAllAbilitiesRemovesTheBlockTapCost() {
         Permanent attacker = addCreatureReady(player1, new PygmyRazorback());
         attacker.setAttacking(true);
@@ -177,5 +191,20 @@ class HollowWarriorTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(1, 0)));
 
         assertThat(warrior.isBlocking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Attacks alongside another attacker by tapping a third creature that isn't attacking")
+    void tapsACreatureThatIsNotAttackingWhenAnotherCreatureAttacksToo() {
+        Permanent warrior = addCreatureReady(player1, new HollowWarrior());
+        Permanent attacker = addCreatureReady(player1, new PygmyRazorback());
+        Permanent support = addCreatureReady(player1, new PygmyRazorback());
+
+        declareAttackers(player1, List.of(0, 1));
+
+        assertThat(warrior.isAttackedThisTurn()).isTrue();
+        assertThat(attacker.isAttackedThisTurn()).isTrue();
+        assertThat(support.isTapped()).isTrue();
+        assertThat(support.isAttackedThisTurn()).isFalse();
     }
 }

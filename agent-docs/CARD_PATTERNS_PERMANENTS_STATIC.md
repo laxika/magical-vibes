@@ -18,7 +18,7 @@
 | Grant exiled creature abilities to matching permanents | `h/HazelsBrewmaster.java` | Triggers.enters(ObjectRelation.THIS)/Triggers.attacks() source-tracked graveyard exile plus STATIC `GrantActivatedAbilitiesOfCardsExiledWithSourceEffect(CREATURE, permanentsYouControl(), PermanentHasSubtypePredicate(FOOD))` — Foods you control gain activated abilities of creature cards exiled with the source |
 Non-Human creature-type-count anthem: `d/DiligentZookeeper.java` uses `BoostNonHumanCreaturesByCreatureTypeCountEffect(10)` for +1/+1 per creature type, capped at +10/+10; subtype counts use the layered characteristic state.
 
-| Attack cost paid by returning a permanent | `f/FloodtideSerpent.java` | STATIC `CantAttackOrBlockUnlessEffect.attack(new ControlsPermanentCount(1, filter), desc)` + `CantAttackUnlessReturnToHandEffect(1, filter, desc)` — the controller returns a matching permanent to its owner's hand as attackers are declared |
+| Attack cost paid by returning a permanent | `f/FloodtideSerpent.java` | STATIC `CantAttackOrBlockUnlessPaysEffect.paying(ReturnPermanentToHandCost.youControl(filter, desc), Side.ATTACK)` — the controller returns a matching permanent to its owner's hand as attackers are declared; Hollow Warrior's tap cost is the same record with a `TapMultiplePermanentsCost` |
 
 | Choose a creature type as an additional cast cost; P/T equal matching creatures | `c/CallerOfTheHunt.java` | SPELL ChooseCreatureTypeCost + STATIC SetPowerToughnessToAmountEffect(PermanentCount(AllOf(IsCreature, PermanentHasSourceChosenSubtypePredicate), ANY_PLAYER), same) - the cast-time choice is stored on the entering permanent and the count updates with the battlefield |
 

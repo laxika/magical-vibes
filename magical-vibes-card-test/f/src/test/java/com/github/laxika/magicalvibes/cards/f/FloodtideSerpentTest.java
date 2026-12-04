@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.NyxbornTriton;
 import com.github.laxika.magicalvibes.cards.n.NyxbornWolf;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -143,5 +144,30 @@ class FloodtideSerpentTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Nyxborn Triton");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Is not offered as an attacker without an enchantment to return")
+    void notOfferedAsAttackerWithoutEnchantment() {
+        addCreatureReady(player1, new FloodtideSerpent());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+
+        assertThat(harness.getCombatAttackService().getAttackableCreatureIndices(gd, player1.getId()))
+                .containsExactly(gd.playerBattlefields.get(player1.getId()).indexOf(bears));
+    }
+
+    @Test
+    @DisplayName("Blocks without returning an enchantment")
+    void blocksWithoutReturningAnEnchantment() {
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        attacker.setAttacking(true);
+        Permanent serpent = addCreatureReady(player2, new FloodtideSerpent());
+        harness.addToBattlefield(player2, new GloriousAnthem());
+
+        prepareDeclareBlockers(player1);
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+
+        assertThat(serpent.isBlocking()).isTrue();
+        harness.assertOnBattlefield(player2, "Glorious Anthem");
     }
 }

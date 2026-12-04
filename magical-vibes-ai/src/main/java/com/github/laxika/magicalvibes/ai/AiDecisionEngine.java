@@ -29,12 +29,12 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CastTimeCreatureTypeChoiceEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrWarpedCardCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
-import com.github.laxika.magicalvibes.model.effect.CombatTapCostEffect;
 import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
@@ -1523,7 +1523,7 @@ public abstract class AiDecisionEngine {
         DeclareAttackersRequest combatLimitLegalRequest =
                 capAttackersToCombatMaximum(gameData, restrictionLegalRequest);
         combatLimitLegalRequest = removeUnmetAttackRestrictions(gameData, combatLimitLegalRequest);
-        combatLimitLegalRequest = fitAttackersToTapCosts(gameData, combatLimitLegalRequest);
+        combatLimitLegalRequest = fitAttackersToNonManaCosts(gameData, combatLimitLegalRequest);
         if (combatLimitLegalRequest.attackerIndices().isEmpty()
                 && combatAttackService.isOpponentForcedToAttack(
                         gameData, activeDecisionPlayerId(gameData))) {
@@ -1550,16 +1550,17 @@ public abstract class AiDecisionEngine {
         fallback = removeUnmetAttackRestrictions(gameData, fallback);
         fallback = capAttackersToCombatMaximum(gameData, fallback);
         fallback = removeUnmetAttackRestrictions(gameData, fallback);
-        fallback = fitAttackersToTapCosts(gameData, fallback);
+        fallback = fitAttackersToNonManaCosts(gameData, fallback);
         return fallback;
     }
 
     /**
-     * Keeps an ordered subset whose declaration-wide creature-tap costs can be paid.
+     * Keeps an ordered subset whose declaration-wide non-mana attack costs (creatures to tap, permanents to
+     * return) can be paid.
      * Required attackers are considered first so an optional attacker cannot consume the creature
      * needed to pay a required attacker's cost.
      */
-    private DeclareAttackersRequest fitAttackersToTapCosts(
+    private DeclareAttackersRequest fitAttackersToNonManaCosts(
             GameData gameData, DeclareAttackersRequest request) {
         if (request.attackerIndices().isEmpty()) {
             return request;
@@ -1571,7 +1572,8 @@ public abstract class AiDecisionEngine {
                 .filter(index -> index >= 0 && index < battlefield.size())
                 .map(battlefield::get)
                 .flatMap(permanent -> permanent.getCard().getStaticEffects().stream())
-                .noneMatch(CombatTapCostEffect.class::isInstance)) {
+                .noneMatch(effect -> effect instanceof CantAttackOrBlockUnlessPaysEffect unlessPays
+                        && unlessPays.nonManaCostOf(true))) {
             return request;
         }
 
@@ -1590,7 +1592,7 @@ public abstract class AiDecisionEngine {
         for (int attackerIndex : ordered) {
             List<Integer> candidate = new ArrayList<>(fitted);
             candidate.add(attackerIndex);
-            if (combatAttackService.canPayAttackTapCosts(gameData, attackingPlayerId, candidate)) {
+            if (combatAttackService.canPayNonManaAttackCosts(gameData, attackingPlayerId, candidate)) {
                 fitted.add(attackerIndex);
             }
         }
@@ -1915,7 +1917,7 @@ public abstract class AiDecisionEngine {
             requirementLegal = new DeclareBlockersRequest(
                     normalizeBlockerAssignments(gameData, requirementLegal.blockerAssignments()));
             requirementLegal = new DeclareBlockersRequest(
-                    fitBlockersToTapCosts(gameData, requirementLegal.blockerAssignments()));
+                    fitBlockersToNonManaCosts(gameData, requirementLegal.blockerAssignments()));
             requirementLegal = new DeclareBlockersRequest(
                     normalizeBlockerAssignments(gameData, requirementLegal.blockerAssignments()));
         }
@@ -1924,7 +1926,7 @@ public abstract class AiDecisionEngine {
                 : new DeclareBlockersRequest(prepareBlockersForTax(gameData, requirementLegal.blockerAssignments()));
         if (gameData != null) {
             affordable = new DeclareBlockersRequest(
-                    fitBlockersToTapCosts(gameData, affordable.blockerAssignments()));
+                    fitBlockersToNonManaCosts(gameData, affordable.blockerAssignments()));
             affordable = new DeclareBlockersRequest(
                     normalizeBlockerAssignments(gameData, affordable.blockerAssignments()));
         }
@@ -1956,10 +1958,10 @@ public abstract class AiDecisionEngine {
                 : enforceBlockRequirements(gameData, List.of());
         if (gameData != null) {
             fallbackAssignments = capBlockersToLegalMaximum(gameData, fallbackAssignments);
-            fallbackAssignments = fitBlockersToTapCosts(gameData, fallbackAssignments);
+            fallbackAssignments = fitBlockersToNonManaCosts(gameData, fallbackAssignments);
             fallbackAssignments = normalizeBlockerAssignments(gameData, fallbackAssignments);
             fallbackAssignments = prepareBlockersForTax(gameData, fallbackAssignments);
-            fallbackAssignments = fitBlockersToTapCosts(gameData, fallbackAssignments);
+            fallbackAssignments = fitBlockersToNonManaCosts(gameData, fallbackAssignments);
             fallbackAssignments = normalizeBlockerAssignments(gameData, fallbackAssignments);
             fallbackAssignments = gameActions.requirementObeyingBlockers(fallbackAssignments);
         }
@@ -2020,7 +2022,7 @@ public abstract class AiDecisionEngine {
      * paid. Every assignment for one blocker is considered together because a creature that can
      * block multiple attackers pays its combat cost only once.
      */
-    private List<BlockerAssignment> fitBlockersToTapCosts(
+    private List<BlockerAssignment> fitBlockersToNonManaCosts(
             GameData gameData, List<BlockerAssignment> assignments) {
         if (assignments.isEmpty() || gameData.activePlayerId == null) {
             return assignments;
@@ -2042,7 +2044,8 @@ public abstract class AiDecisionEngine {
         boolean hasTapCost = blockerIndices.stream()
                 .map(defenderBattlefield::get)
                 .flatMap(blocker -> blocker.getCard().getStaticEffects().stream())
-                .anyMatch(CombatTapCostEffect.class::isInstance);
+                .anyMatch(effect -> effect instanceof CantAttackOrBlockUnlessPaysEffect unlessPays
+                        && unlessPays.nonManaCostOf(false));
         if (!hasTapCost) {
             return assignments;
         }
@@ -2058,7 +2061,7 @@ public abstract class AiDecisionEngine {
                     .distinct()
                     .map(defenderBattlefield::get)
                     .toList();
-            if (blockLegalityService.canPayBlockTapCosts(gameData, defenderId, candidateBlockers)) {
+            if (blockLegalityService.canPayNonManaBlockCosts(gameData, defenderId, candidateBlockers)) {
                 fitted = candidate;
             }
         }

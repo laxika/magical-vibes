@@ -12,11 +12,14 @@ import com.github.laxika.magicalvibes.cards.d.DuelingGrounds;
 import com.github.laxika.magicalvibes.cards.e.Errantry;
 import com.github.laxika.magicalvibes.cards.e.EkunduCyclops;
 import com.github.laxika.magicalvibes.cards.f.FearOfMissingOut;
+import com.github.laxika.magicalvibes.cards.f.FloodtideSerpent;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FormOfTheDragon;
 import com.github.laxika.magicalvibes.cards.g.GideonJura;
+import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.h.HollowWarrior;
 import com.github.laxika.magicalvibes.cards.j.JackalFamiliar;
 import com.github.laxika.magicalvibes.cards.j.Juggernaut;
 import com.github.laxika.magicalvibes.cards.k.KeldonBerserker;
@@ -819,5 +822,40 @@ class CombatAttackServiceTest extends BaseCardTest {
         assertThat(bears.isTapped()).isFalse();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
         assertThat(gameLogContains("declares no attackers.")).isTrue();
+    }
+
+    @Nested
+    @DisplayName("Non-mana attack costs")
+    class NonManaAttackCosts {
+
+        @Test
+        @CardUsed({HollowWarrior.class, FloodtideSerpent.class, GloriousAnthem.class})
+        @DisplayName("The tap and return costs of a whole declaration are weighed together")
+        void tapAndReturnCostsAreWeighedTogether() {
+            Permanent warrior = addCreatureReady(player1, new HollowWarrior());
+            Permanent serpent = addCreatureReady(player1, new FloodtideSerpent());
+            Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+            harness.addToBattlefield(player1, new GloriousAnthem());
+
+            assertThat(service().canPayNonManaAttackCosts(gd, player1.getId(),
+                    List.of(index(warrior), index(serpent)))).isTrue();
+            assertThat(service().canPayNonManaAttackCosts(gd, player1.getId(),
+                    List.of(index(warrior), index(serpent), index(bears)))).isFalse();
+        }
+
+        @Test
+        @CardUsed({FloodtideSerpent.class, GloriousAnthem.class})
+        @DisplayName("A declaration whose return costs can't all be paid is rejected")
+        void declarationThatCantPayItsReturnCostsIsRejected() {
+            Permanent first = addCreatureReady(player1, new FloodtideSerpent());
+            Permanent second = addCreatureReady(player1, new FloodtideSerpent());
+            harness.addToBattlefield(player1, new GloriousAnthem());
+            enterDeclareAttackers();
+
+            assertThatThrownBy(() -> declare(List.of(index(first), index(second))))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Not enough permanents to return to hand (2 required)");
+            harness.assertOnBattlefield(player1, "Glorious Anthem");
+        }
     }
 }

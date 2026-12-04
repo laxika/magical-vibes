@@ -19,7 +19,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 341 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 339 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
 ledger steps `entry 16 F1` to `entry 16 F5`); and 15 step-10 lines stay on their own records. The retired effect merge
 plan's sibling merges are all done (the last, `TapCreatureCost`, ledger step `entry 16 M16`). One line each: the class or
@@ -287,21 +287,19 @@ Folding would add a component only this card sets (the guard rail "never add a p
 - `SuspectChosenOtherCreatureEffect`: Frantic Scapegoat: 'if you do, this creature is no longer suspected' needs a verb that removes the suspected designation, which only this card has.
 - `TargetCreatureDealsPowerDamageToEachTargetEffect`: Spinning Wheel Kick; the bite would need every recipient of its group, and the AI scores this record as creature damage (canDamageCreatures, TargetPower) where the bite's group form is not; one card.
 
-#### Costs, "unless" and payments (26)
+#### Costs, "unless" and payments (24)
 
 C20 built a ransom read from the object a "for each [object] … unless" asks about (`PayManaCost.ofObjectAskedAbout()`, the
 object's mana cost as it is asked) and had `SacrificeSelfEffect` sacrifice a chosen set by each controller, folding Tariff. C49
 built a choice paid for (`ChoosePermanentsEffect.payingForEach` / `eachChoosesWhichToPayFor`, `AmountThisWay.notPaidFor()`),
-folding Fade Away, Killing Wave and Feather. Left by missing piece: non-mana attack and block costs through one
-cost path (Hollow Warrior, Floodtide Serpent); May's cost combinators and
+folding Fade Away, Killing Wave and Feather. C50 gave `CantAttackOrBlockUnlessPaysEffect` a non-mana cost object paid at declaration
+by `CombatCostPaymentService`, folding Hollow Warrior and Floodtide Serpent. Left by missing piece: May's cost combinators and
 the alternative-cost choices (Boulder Jockey, Mariposa Military Base, Channel, Rescuer Sphinx, Redirect Lightning, Dream
 Halls, Amazing Spider-Man); the rest are one card each.
 
 - `AllowPlayExiledCostCardThisTurnEffect`: Primordial Mist moved to AllowPlayCardsFromExileEffect.thisTurn(exiledAsCost()) and the this-turn mode deleted; Chitinous Crawler's undurationed 'you may play it' (CR 608.2g, a land too) needs a normal-cost play-now offer over a card subject.
 - `AllureOfTheUnknownEffect`: 'That opponent may cast the exiled card without paying its mana cost' has its cast-now step (`CastCardEffect.of(cards).withoutPayingItsManaCost().castBy(player)`), but needs a subject for the player who made a card choice (`playersThisWay(CHOOSE)` names the cards' owners).
 - `BoostOwnCreaturesByManaSymbolEffect`: a chroma amount of the amount source's own mana cost would be read only by Light from Within.
-- `CantAttackOrBlockUnlessTapEffect`: a non-mana combat cost (tap an untapped creature not declared this combat) through CombatTapCostEffect / CombatTapCostService and the AI; one user, a payment mechanic the mana survivor lacks; step 10's cost-combinator merge.
-- `CantAttackUnlessReturnToHandEffect`: a non-mana attack cost (return N matching permanents) picked and paid by AttackReturnToHandCostService at declaration; the mana survivor has no payment path for it and only this card would set a return cost.
 - `EmblemGrantsFlashbackEffect`: not folded: Jaya's emblem as CastSpellsFromGraveyardEffect(instant or sorcery) needs an exile-instead option no other user of that record sets (guard rail), and emblem graveyard permissions are not read by ….
 - `ExileGraveyardInstantsOrSorceriesAndCastCopiesEffect`: 'cast the copy if able' with the order choice (Spelltwine) and the random single copy (Mysterious Stranger) are one card each on CopyImprintedCardAndMayCastCopyEffect; Bloodthirsty Adversary's X targets ride a pay-any-number reflexive.
 - `ExileSacrificedCardsFromGraveyardEffect`: no card subject for the cards a cost sacrificed (Sword of the Ages).
